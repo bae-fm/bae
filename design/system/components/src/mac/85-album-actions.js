@@ -4,10 +4,51 @@
     function ModalHeader(props) {
       return h('div', { className: 'bae-m-modalhead' }, h('div', { className: 'bae-m-modalhead-text' }, h('div', { className: props.large ? 'bae-m-modalhead-large' : 'bae-m-modalhead-title' }, props.title), props.subtitle ? h('div', { className: 'bae-muted bae-ellipsis bae-m-modalhead-sub' }, props.subtitle) : null), props.children);
     }
-    return { ModalHeader: ModalHeader };
+    // The lightbox's thumbnails, each source's under its name (`groups`, `selected`, `cover`, `album`, `unknown` and `loading` as the lightbox takes them), along the foot under the caption. Each thumbnail is a button named by its picture's name and is `size-thumbnail` tall in the picture's own shape; the shown one has the accent ring.
+    function thumbnailStrip(model) {
+      return h(GalleryStrip, { model: model, className: P.face, height: tokenPoints('size-thumbnail'), spinner: function () { return h(P.Spinner, { stage: true }); } });
+    }
+    function ThumbnailStrip(props) {
+      return thumbnailStrip(galleryModel(props));
+    }
+    // Overlay the recognized words on the picture in a read-only field with transparent text.
+    function lightboxText(text, box) {
+      var edges = box.split(',').map(function (n) { return n + '%'; });
+      return h('textarea', { className: 'bae-m-lb-text', disabled: true, defaultValue: text.split('|').join('\n'), style: { left: edges[0], top: edges[1], width: edges[2], height: edges[3] } });
+    }
+    // The lightbox: the picture on the backdrop in its own shape, as large as the stage holds, Close at the top, the Back and Forward buttons, then at its foot the shown picture's name over the strip of every picture grouped by source. A lone picture goes without arrows and strip. Clicking anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox.
+    // `groups`, `selected`, `cover`, `album`, `unknown` and `loading` are the strip's (the folder's lightbox is one group, Images). `text`: the words recognized in the shown picture, lines split by `|`, which the person selects by dragging across them; `textBox` is where they are, `left,top,width,height` in percent of the picture. `state`: loading or failed; `details`: the failure has causes behind it, such as core's error when the picture's tiles could not be read, so the failed notice has Details.
+    function Lightbox(props) {
+      var model = galleryModel({ groups: props.groups || GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds, unknown: props.unknown, loading: props.loading });
+      var ratio = model.shown.ratio, alone = model.count < 2;
+      // macOS draws the Close glyph at 1.1 points, thinner than its xmark symbol.
+      var close = P.glyphs === 'gpui'
+        ? h(Glyph, { set: P.glyphs, name: 'close', size: 'small' })
+        : h('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': true },
+          h('path', { d: 'M2 2l10 10M12 2L2 12', stroke: 'currentColor', strokeWidth: 1.1, strokeLinecap: 'round', fill: 'none' }));
+      var arrow = function (label, point) {
+        return alone ? h('span') : h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': label },
+          h(Glyph, { set: P.glyphs, name: 'down', point: point, size: 'stageArrow' }));
+      };
+      var picture = props.state === 'failed'
+        ? h(P.Notice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load the image', secondary: props.details ? 'Details' : null, action: 'Retry' })
+        : props.state === 'loading'
+          ? h(P.Spinner, { stage: true, label: 'Loading the image…' })
+          : h('div', { className: 'bae-m-lb-picture' },
+            h('div', { className: 'bae-m-lb-fit', style: { aspectRatio: String(ratio), width: 'min(100cqw, calc(100cqh * ' + ratio + '))' } },
+              h(Artwork, { title: model.shown.image, className: 'bae-gs-fill', radius: 0 }),
+              props.text ? lightboxText(props.text, props.textBox) : null));
+      return h('div', { className: 'bae-m-lightbox' },
+        h('div', { className: 'bae-m-lb-top' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-close', 'aria-label': 'Close' }, close)),
+        h('div', { className: 'bae-m-lb-stage' }, arrow('Back', 'backward'), picture, arrow('Forward', 'forward')),
+        h('div', { className: 'bae-m-lb-foot' },
+          h('div', { className: 'bae-m-lb-cap' }, model.shown.name),
+          alone ? null : thumbnailStrip(model)));
+    }
+    return { ModalHeader: ModalHeader, ThumbnailStrip: ThumbnailStrip, Lightbox: Lightbox };
   }
   desktopParts(MAC, desktopAlbumActions(MAC));
-  var MacModalHeader = MAC.ModalHeader;
+  var MacModalHeader = MAC.ModalHeader, MacThumbnailStrip = MAC.ThumbnailStrip, MacLightbox = MAC.Lightbox;
   // One picture in the cover gallery: the picture keeps its own shape at a fixed height (`ratio`, its width over its height, 1 unless given; a 2:1 booklet spread is twice as wide as tall), with no frame, over its name and an optional second line (`detail`, secondary text). The section names the source, so the name says only what the picture shows. `cover` puts the Cover chip after the name, on the tile of the saved cover. `image` stands for the picture (the board draws it as artwork seeded by it, the name unless given); `selected` rings the one the preview shows.
   // The tile is one button, named by the image's name; the shown one is the current one, which the Mac reads as selected.
   var COVER_TILE_HEIGHT = 112;
@@ -70,29 +111,6 @@
           }),
           note ? h('div', { className: 'bae-m-cgal-sec bae-m-cgal-note' }, note) : null)),
         h('div', { className: 'bae-m-cgal-right' }, h(MacCoverPreview, { name: sel.name, image: sel.image, ratio: sel.ratio, source: sel.section === 'Cover' ? 'Library' : sel.section, position: all.indexOf(sel) + 1, count: all.length, saved: sel.isCover }))));
-  }
-  // The lightbox's thumbnails, each source's under its name (`groups`, `selected`, `cover`, `album`, `unknown` and `loading` as the lightbox takes them), along the foot under the caption. Each thumbnail is a button named by its picture's name and is `size-thumbnail` tall in the picture's own shape; the shown one has the accent ring.
-  function MacThumbnailStrip(props) {
-    return h(GalleryStrip, { model: galleryModel(props), height: 56, spinner: function () { return h(MacSpinner, { stage: true }); } });
-  }
-  // Live Text's words over the lightbox's picture: unseen, since the picture itself shows them, and read as a field that takes no typing.
-  function lightboxText(text, box) {
-    var edges = box.split(',').map(function (n) { return n + '%'; });
-    return h('textarea', { className: 'bae-m-lb-text', disabled: true, defaultValue: text.split('|').join('\n'), style: { left: edges[0], top: edges[1], width: edges[2], height: edges[3] } });
-  }
-  // The lightbox: the picture on the backdrop in its own shape, as large as the stage holds, Close at the top, the Back and Forward buttons, then at its foot the shown picture's name over the strip of every picture grouped by source. A lone picture goes without arrows and strip. Clicking anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox.
-  // `groups`, `selected`, `cover`, `album`, `unknown` and `loading` are the strip's (the folder's lightbox is one group, Images). `text`: the words Live Text reads in the shown picture, lines split by `|`, which the person selects by dragging across them; `textBox` is where they are, `left,top,width,height` in percent of the picture. `state`: loading or failed; `details`: the failure has causes behind it, such as core's error when the picture's tiles could not be read, so the failed notice has Details.
-  function MacLightbox(props) {
-    var model = galleryModel({ groups: props.groups || GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds, unknown: props.unknown, loading: props.loading });
-    var ratio = model.shown.ratio, alone = model.count < 2;
-    // The Close glyph is drawn thinner than the Mac's xmark symbol, at 1.1 points.
-    var close = h('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': true }, h('path', { d: 'M2 2l10 10M12 2L2 12', stroke: 'currentColor', strokeWidth: 1.1, strokeLinecap: 'round', fill: 'none' }));
-    return h('div', { className: 'bae-m-lightbox' },
-      h('div', { className: 'bae-m-lb-top' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-close', 'aria-label': 'Close' }, close)),
-      h('div', { className: 'bae-m-lb-stage' }, alone ? h('span') : h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': 'Back' }, h(Glyph, { set: 'mac', name: 'down', point: 'backward', size: 'stageArrow' })), props.state === 'failed' ? h(MacNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load the image', secondary: props.details ? 'Details' : null, action: 'Retry' }) : props.state === 'loading' ? h(MacSpinner, { stage: true, label: 'Loading the image…' }) : h('div', { className: 'bae-m-lb-picture' }, h('div', { className: 'bae-m-lb-fit', style: { aspectRatio: String(ratio), width: 'min(100cqw, calc(100cqh * ' + ratio + '))' } }, h(Artwork, { title: model.shown.image, className: 'bae-gs-fill', radius: 0 }), props.text ? lightboxText(props.text, props.textBox) : null)), alone ? h('span') : h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': 'Forward' }, h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'stageArrow' }))),
-      h('div', { className: 'bae-m-lb-foot' },
-        h('div', { className: 'bae-m-lb-cap' }, model.shown.name),
-        alone ? null : h(GalleryStrip, { model: model, height: 56, spinner: function () { return h(MacSpinner, { stage: true }); } })));
   }
   // A release's storage at rest (`state`: local, pinned or cloud): Local, Pinned or In cloud.
   function MacStorageState(props) {

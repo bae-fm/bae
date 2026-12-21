@@ -99,15 +99,6 @@
         provider === 's3' && props.oldKey ? h(MacNotice, { tone: 'info', dismiss: true, title: 'Saved the new S3 key.', subtitle: deleteOldKey(props.oldKey).replace('s console', 's\u00a0console') }) : null));
   }
 
-  // The two fields of an S3 access key, as Replace key and joining an S3 library ask for them. `focus`: 'id' or 'secret' (the default), the field that has focus; `refused`: S3 storage turned the key down, said above the fields.
-  function MacS3KeyFields(props) {
-    var focus = props.focus || (props.keyId ? 'secret' : 'id');
-    return h('div', { className: 'bae-m-s3key' },
-      flag(props.refused) ? h(MacNotice, { quiet: true, tone: 'danger', title: 'Could not use this key', subtitle: 'S3 storage does not accept this access key.' }) : null,
-      h(MacTextField, { label: 'Access key ID', labelWidth: 120, value: props.keyId || '', state: focus === 'id' ? 'focused' : 'normal' }),
-      h(MacTextField, { label: 'Secret access key', labelWidth: 120, value: props.secret || '', secret: true, state: focus === 'secret' ? 'focused' : 'normal' }));
-  }
-
   // The S3 storage form for a new library: where the data goes and the key that reaches it, then Cancel and Set up. `opened`: the sheet has just opened, so the Endpoint field has the focus, as a sheet's first field does. `error`: 'none', or what S3 storage refused: 'key' and 'denied' show above the form, 'region' under the region, and 'bucket' and 'occupied' under the bucket.
   function MacS3Form(props) {
     var error = props.error || 'none';
@@ -189,7 +180,16 @@
           h('span', { className: 'bae-m-savepanel-format-label' }, 'Format:'),
           h(P.PopUpButton, { native: true, label: 'Format', value: props.value, width: 190, open: props.open, items: props.items, chosen: props.chosen })));
     }
-    return { SavePanelFormat: SavePanelFormat };
+    // The two fields of an S3 access key, as Replace key and joining an S3 library ask for them. `focus`: 'id' or 'secret' (the default), the field that has focus; `refused`: S3 storage turned the key down, said above the fields.
+    function S3KeyFields(props) {
+      var focus = props.focus || (props.keyId ? 'secret' : 'id');
+      return h('div', { className: 'bae-m-s3key' },
+        flag(props.refused) ? h(P.Notice, { quiet: true, tone: 'danger', title: 'Could not use this key', subtitle: 'S3 storage does not accept this access key.' }) : null,
+        h(P.TextField, { label: 'Access key ID', labelWidth: 120, value: props.keyId || '', state: focus === 'id' ? 'focused' : 'normal' }),
+        h(P.TextField, { label: 'Secret access key', labelWidth: 120, value: props.secret || '', secret: true, state: focus === 'secret' ? 'focused' : 'normal' }));
+    }
+
+    return { SavePanelFormat: SavePanelFormat, S3KeyFields: S3KeyFields };
   }
   desktopParts(MAC, desktopWelcomeSync(MAC));
-  var MacSavePanelFormat = MAC.SavePanelFormat;
+  var MacSavePanelFormat = MAC.SavePanelFormat, MacS3KeyFields = MAC.S3KeyFields;

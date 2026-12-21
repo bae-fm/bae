@@ -22,9 +22,24 @@
     function RecordLinks(props) {
       return h('span', { className: 'bae-m-reclinks' }, list(props.records).map(function (s) { return h(props.buttons ? 'button' : 'a', props.buttons ? { key: s, type: 'button', className: 'bae-m-reclink bae-m-reclink-button' } : { key: s, href: '#', className: 'bae-m-reclink' }, s, h(Glyph, { set: P.glyphs, name: 'external', size: 8.3, frame: [12, 12] })); }));
     }
-    return { RecordLinks: RecordLinks, SearchField: SearchField, ProgressLine: ProgressLine };
+    // A dropdown for picking several things and adding new ones, as the artist field's picker does for people: the picked rows (`picked`, each a row that ends in ✕), then a label (`suggestedLabel`, Suggested) over rows the person may pick instead (`suggested`), then the label `searchLabel` (Search) over the search field (`placeholder`, `query`), then what the search found (`found`, rows that pick), then `note`, one line in secondary text where more found rows would be (what the search could not ask), and last the Add row (`add`: the words of the new thing, as typed). The caller supplies the rows. The dropdown hangs from the middle of the bottom of what opens it (`Popover`'s `center`). The labels, the note and the Add row start where the rows' pictures start.
+    function PickList(props) {
+      var label = function (t) { return h(P.SearchSection, { key: t, title: t }); };
+      var rows = function (nodes) { return kids(nodes); };
+      return h(P.Popover, { center: true, flush: true, width: 360 },
+        h('div', { className: 'bae-m-picklist' },
+          rows(props.picked),
+          props.suggested && rows(props.suggested).length ? [label(props.suggestedLabel || 'Suggested'), rows(props.suggested)] : null,
+          label(props.searchLabel || 'Search'),
+          h('div', { className: 'bae-m-picklist-field' }, h(P.TextField, { placeholder: props.placeholder, value: props.query, label: props.fieldLabel || 'Search', labelHidden: true })),
+          rows(props.found),
+          props.note ? h('div', { className: 'bae-m-picklist-note' }, props.note) : null,
+          props.add ? h('button', { type: 'button', className: 'bae-plainbtn bae-accent bae-m-idraft-add bae-m-picklist-add' }, h(Glyph, { set: P.glyphs, name: 'add', size: 'small' }), props.add) : null));
+    }
+    return { RecordLinks: RecordLinks, SearchField: SearchField, ProgressLine: ProgressLine, PickList: PickList };
   }
   desktopParts(MAC, desktopImport(MAC));
+  var MacPickList = MAC.PickList;
   var MacSearchField = MAC.SearchField, MacProgressLine = MAC.ProgressLine;
   // Found, Imported and Skipped, each a tab named with its count, `tab` the one open (Found unless given).
   function MacImportTabs(props) {
@@ -165,20 +180,6 @@
       // `reading`: the line a save or an import shows while it reads a file on this device before it writes (the audio file a CUE sheet is newly bound to), before the buttons, which are off until the read ends, as the Metadata menu is.
       props.reading ? h('span', { key: 'r', className: 'bae-m-idraft-reading bae-muted' }, h(MacSpinner, { size: 14, label: props.reading })) : null,
       save ? [h(MacButton, { key: 'c', off: !props.changed || !!props.reading }, 'Cancel'), h(MacButton, { key: 's', kind: 'primary', off: !!props.reading }, 'Save')] : props.blank ? null : h(MacButton, { kind: 'primary', off: !!props.reading }, props.retry ? 'Retry import' : 'Import')));
-  }
-  // A dropdown for picking several things and adding new ones, as the artist field's picker does for people: the picked rows (`picked`, each a row that ends in ✕), then a label (`suggestedLabel`, Suggested) over rows the person may pick instead (`suggested`), then the label `searchLabel` (Search) over the search field (`placeholder`, `query`), then what the search found (`found`, rows that pick), then `note`, one line in secondary text where more found rows would be (what the search could not ask), and last the Add row (`add`: the words of the new thing, as typed). Rows are `MacLibraryRow`s; the dropdown hangs from the middle of the bottom of what opens it (`MacPopover`'s `center`). The labels, the note and the Add row start where the rows' pictures start.
-  function MacPickList(props) {
-    var label = function (t) { return h(MacSearchSection, { key: t, title: t }); };
-    var rows = function (nodes) { return kids(nodes); };
-    return h(MacPopover, { center: true, flush: true, width: 360 },
-      h('div', { className: 'bae-m-picklist' },
-        rows(props.picked),
-        props.suggested && rows(props.suggested).length ? [label(props.suggestedLabel || 'Suggested'), rows(props.suggested)] : null,
-        label(props.searchLabel || 'Search'),
-        h('div', { className: 'bae-m-picklist-field' }, h(MacTextField, { placeholder: props.placeholder, value: props.query, label: props.fieldLabel || 'Search', labelHidden: true })),
-        rows(props.found),
-        props.note ? h('div', { className: 'bae-m-picklist-note' }, props.note) : null,
-        props.add ? h('button', { type: 'button', className: 'bae-plainbtn bae-accent bae-m-idraft-add bae-m-picklist-add' }, h(Glyph, { set: 'mac', name: 'add', size: 'small' }), props.add) : null));
   }
   // The artist picker's people: `credits` are the field's credits, each a person row ending in ✕, with the chip a credit that adds a person carries (`Juno Vale:New`; that person has no picture yet); `suggested` are library people who share a New credit's name; `query` is what the person typed; `found` are the library people it finds, separated by semicolons, each with the other name it matched after a colon (`Mara Quill:Mara Quil`, shown as Also known as) or what their catalog record says of them after a bar (`Mara Quill Quartet|jazz quartet, NO`); `catalog` are the people MusicBrainz and Discogs find that the library doesn't hold, the same way, after the library's and drawn as the same rows. `catalogs` says where the catalogs' answer stands: `searching` draws a loading row in the catalog people's place, and `unreachable` names the catalogs bae cannot reach, in one line there. A name ending in ! has no picture. Found, catalog and suggested rows end in › and pick the person; the dropdown never opens a person's page. The Add row names the typed words.
   function MacPeoplePicker(props) {

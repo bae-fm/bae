@@ -28,7 +28,7 @@
       var el = scroller.current, on = el && el.querySelector('[data-shown]');
       if (on) el.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - el.clientWidth / 2;
     });
-    return h('div', { className: cx('bae-gs', props.platform && 'bae-gs-' + props.platform), ref: scroller },
+    return h('div', { className: cx('bae-gs', props.className, props.platform && 'bae-gs-' + props.platform), ref: scroller },
       h('div', { className: 'bae-gs-run' }, model.groups.map(function (g) {
         var pictures = g.unknown ? g.pictures.filter(function (p) { return p === model.shown; }) : g.pictures;
         return h('div', { key: g.name, className: 'bae-gs-group' },

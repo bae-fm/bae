@@ -1662,6 +1662,14 @@
               "GpuiTrackCredits",
               "GpuiSavePanelFormat"
             ]
+          },
+          {
+            "name": "The lightbox",
+            "about": "The lightbox shows one image at a time with the thumbnails underneath.",
+            "components": [
+              "GpuiLightbox",
+              "GpuiThumbnailStrip"
+            ]
           }
         ]
       },
@@ -1761,7 +1769,7 @@
       },
       {
         "name": "Sync and sharing",
-        "about": "Settings shows the library’s restore code.",
+        "about": "Settings shows the library’s restore code and lets the person replace its S3 key.",
         "subgroups": [
           {
             "name": "The restore code",
@@ -1769,18 +1777,32 @@
             "components": [
               "GpuiRestoreCode"
             ]
+          },
+          {
+            "name": "S3 key fields",
+            "about": "The access key ID and secret access key fields appear when the person replaces a key or joins an S3 library.",
+            "components": [
+              "GpuiS3KeyFields"
+            ]
           }
         ]
       },
       {
         "name": "Import",
-        "about": "Catalog records describe the release a folder contains.",
+        "about": "Catalog records describe the release a folder contains. The picker lets the person edit its artists.",
         "subgroups": [
           {
             "name": "Identifiers and links",
             "about": "Links open each catalog’s page for the release.",
             "components": [
               "GpuiRecordLinks"
+            ]
+          },
+          {
+            "name": "The release's cover, title and artist",
+            "about": "The picker lets the person choose an artist or add a new one.",
+            "components": [
+              "GpuiPickList"
             ]
           }
         ]
