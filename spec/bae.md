@@ -4851,9 +4851,11 @@ album no longer holds the track. The menu offers
 *Remove from playlist* and the queue adds *Remove from queue* (not on the
 playing track), each under a line, which iOS draws in red. While the menu is
 open, the pressed row shows a highlight behind it, and on iOS the rest of the
-screen dims; the row's contents don't move. In the queue and on the owner's
-playlist, moving the finger while it still holds the row closes the menu and
-moves the row. Queue rows have no drag handle, and a swipe removes nothing:
+screen dims; the row's contents don't move. On Android the menu opens below
+the row, or above it when there's room above and the menu won't fit below.
+In the queue and on the owner's playlist, moving the finger while it still
+holds the row closes the menu and moves the row. Queue rows have no drag
+handle, and a swipe removes nothing:
 *Remove from queue* removes a track. The full player's More offers
 the same menu without *Play* and *Remove*, and is absent while the playing track
 is removed from the library. On iOS the full player shows More beside its title

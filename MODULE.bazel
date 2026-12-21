@@ -394,13 +394,12 @@ git_override(
 # the boards come from the shots module. builds writes the take's BUILD file,
 # which loads this module's rules (shots/rules.bzl, shots/take.bzl), so those
 # files must be the same here as in the commit that builds pins. The
-# install-shots action reads this pin. To check a change to the sources
-# or the programs before it lands, pass `--override_module=shots=<shots
-# worktree>` to `builds bazel`.
+# install-shots action reads this pin. To check a change in a local shots
+# worktree, temporarily replace the git override with a local path override.
 bazel_dep(name = "shots")
 git_override(
     module_name = "shots",
-    commit = "233eb7dcf37eb81b616ef71b2214d37c953c67e2",
+    commit = "98f7639fe071a57aa05357302c2034aa520e28f6",
     remote = "https://github.com/bae-fm/shots.git",
 )
 

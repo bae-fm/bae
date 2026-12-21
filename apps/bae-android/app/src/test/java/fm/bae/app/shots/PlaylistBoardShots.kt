@@ -1,7 +1,6 @@
 package fm.bae.app.shots
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -13,12 +12,9 @@ import androidx.compose.ui.unit.dp
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.R
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.AndroidSheetHeading
-import fm.bae.app.ui.components.TrackMenuItems
-import fm.bae.app.ui.components.TrackRemoval
 import fm.bae.app.ui.library.PlaylistContent
 import fm.bae.app.ui.library.PlaylistEntryActions
 import fm.bae.app.ui.library.PlaylistOptionsItems
@@ -128,25 +124,12 @@ class PlaylistBoardShots : BaeBoardShot() {
     /** An entry's menu open over the page: Play next, Add to queue, Add to playlist… and, on the person's own, Remove. */
     @Test
     fun androidPlaylistsTrackMenu() =
-        shot("android.playlists.track-menu") {
-            ScreenScene {
-                Box {
-                    Page()
-                    OpenMenu(top = TRACK_MENU_TOP, end = ThemeSpace.related) {
-                        AndroidMenuItemStyle {
-                            TrackMenuItems(
-                                actions.track.menu(
-                                    entries[2].trackRow.track,
-                                    onPlay = {},
-                                    removal = TrackRemoval(R.string.playlist_remove_entry) {},
-                                ),
-                                close = {},
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        shot("android.playlists.track-menu", interact = {
+            holdTrack(
+                entries[2]
+                    .trackRow.track.display.title,
+            )
+        }) { ScreenScene { Page() } }
 
     /** The page's Playlist options menu open: Shuffle, then Edit playlist… and Delete playlist…. */
     @Test
@@ -213,9 +196,6 @@ class PlaylistBoardShots : BaeBoardShot() {
             InPlaceDialogScene(behind = { Page() }) { deletePlaylistParts("Late night", onConfirm = {}, onDismiss = {}) }
         }
 }
-
-/** Where the board draws an entry's open menu, from the top of the screen: over its row, as the row is near the foot. */
-private val TRACK_MENU_TOP = 245.5.dp
 
 /** Where the board draws the page's options menu, from the top of the screen: under the bar's ⋮. */
 private val OPTIONS_MENU_TOP = 48.dp

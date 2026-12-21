@@ -76,12 +76,9 @@ class AlbumBoardShots : BaeBoardShot() {
     /** A track's menu open over the page, on the fifth row: Play, Play next, Add to queue, Add to playlist… and Credits. */
     @Test
     fun androidAlbumTrackMenu() =
-        shot("android.album.track-menu") {
+        shot("android.album.track-menu", interact = { holdTrack("Tin Roof") }) {
             ScreenScene {
-                Box {
-                    AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) }
-                    TrackRowMenu(top = ALBUM_TRACK_MENU_BOTTOM, withAlbum = false, above = true)
-                }
+                AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) }
             }
         }
 
@@ -540,6 +537,3 @@ internal val shotWording =
         catalogSite = { if (it == BridgeCatalog.DISCOGS) BridgeLinkSite.DISCOGS else BridgeLinkSite.MUSIC_BRAINZ },
         audioChannelsKey = { "core.audio.channels.stereo" },
     )
-
-/** Where the board draws the foot of the fifth track's open menu, over its row, from the screen's foot. */
-private val ALBUM_TRACK_MENU_BOTTOM = 230.dp

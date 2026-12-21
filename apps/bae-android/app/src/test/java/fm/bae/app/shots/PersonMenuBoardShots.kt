@@ -191,14 +191,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
     /** The second play's menu open over History: Play, Play next, Add to queue, Add to playlist…, Credits and Go to album. */
     @Test
     fun androidHistoryTrackMenu() =
-        shot("android.history.track-menu") {
-            ScreenScene {
-                Box {
-                    HistoryWithPlays()
-                    TrackRowMenu(top = HISTORY_TRACK_MENU_TOP)
-                }
-            }
-        }
+        shot("android.history.track-menu", interact = { holdTrack("Copper Sky") }) { ScreenScene { HistoryWithPlays() } }
 
     /** History with no plays: the line that says so, and the choice of whose plays in the bar. */
     @Test
@@ -222,9 +215,6 @@ class PersonMenuBoardShots : BaeBoardShot() {
             }
         }
 }
-
-/** Where the board draws the second play's open menu, from the top of the screen. */
-private val HISTORY_TRACK_MENU_TOP = 245.dp
 
 private val BOARD_TODAY = LocalDate.of(2026, 6, 15)
 

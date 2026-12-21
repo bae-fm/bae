@@ -2,10 +2,8 @@ package fm.bae.app.shots
 
 import android.os.Looper
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.unit.dp
 import builds.shots.ShotRequest
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.creditLineNamed
@@ -66,7 +64,7 @@ class SearchBoardShots : BaeBoardShot() {
     @Test
     fun androidSearchTrackMenu() =
         withSearch("android.search.track-menu", "low tide", results = ::lowTideResults) { session ->
-            shot("android.search.track-menu") { SearchScene(session, "low tide") { TrackRowMenu(top = SEARCH_TRACK_MENU_TOP) } }
+            shot("android.search.track-menu", interact = { holdTrack("Harbor Lights") }) { SearchScene(session, "low tide") }
         }
 
     /** Typed, but the answer has not landed: the results area is blank. */
@@ -109,7 +107,6 @@ class SearchBoardShots : BaeBoardShot() {
 private fun SearchScene(
     session: OpenLibrary,
     query: String,
-    overlay: @Composable BoxScope.() -> Unit = {},
 ) = ScreenScene {
     Box {
         Covers {
@@ -140,12 +137,8 @@ private fun SearchScene(
                 }
             }
         }
-        overlay()
     }
 }
-
-/** Where the board draws the first track's open menu, from the top of the screen. */
-private val SEARCH_TRACK_MENU_TOP = 384.dp
 
 /** What a search for "low tide" finds, as the board lists it: an album, an artist, two tracks and a work. */
 private fun lowTideResults(): BridgeSearchResults {

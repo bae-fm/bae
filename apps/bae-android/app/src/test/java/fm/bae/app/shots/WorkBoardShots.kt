@@ -1,12 +1,11 @@
 package fm.bae.app.shots
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.R
@@ -43,7 +42,6 @@ class WorkBoardShots : BaeBoardShot() {
     private fun Work(
         title: String,
         scrolled: Int,
-        menuTop: Dp? = null,
     ) {
         val offset = with(LocalDensity.current) { scrolled.dp.roundToPx() }
         val state = rememberLazyListState(initialFirstVisibleItemIndex = 0, initialFirstVisibleItemScrollOffset = offset)
@@ -92,23 +90,20 @@ class WorkBoardShots : BaeBoardShot() {
             )
         Covers {
             ScreenScene {
-                Box {
-                    AndroidDetailScreen(
-                        onBack = {},
-                        backLabel = stringResource(R.string.back_to_library),
-                        nowPlayingBar = { Bar(playingLowTideHours) },
-                        barSubject = rememberUpdatedState(BarSubject(title, BarPicture.Cover(cover))),
+                AndroidDetailScreen(
+                    onBack = {},
+                    backLabel = stringResource(R.string.back_to_library),
+                    nowPlayingBar = { Bar(playingLowTideHours) },
+                    barSubject = rememberUpdatedState(BarSubject(title, BarPicture.Cover(cover))),
+                    listState = state,
+                ) {
+                    WorkDetailContent(
+                        detail = detail,
                         listState = state,
-                    ) {
-                        WorkDetailContent(
-                            detail = detail,
-                            listState = state,
-                            track = noTrackActions,
-                            onSelectWork = {},
-                            onSelectAlbum = { _, _ -> },
-                        )
-                    }
-                    menuTop?.let { TrackRowMenu(top = it) }
+                        track = noTrackActions,
+                        onSelectWork = {},
+                        onSelectAlbum = { _, _ -> },
+                    )
                 }
             }
         }
@@ -116,8 +111,15 @@ class WorkBoardShots : BaeBoardShot() {
 
     @Test
     fun androidLibraryWorkTrackMenu() =
-        shot("android.library.work.track-menu") {
-            Work("Low Tide Suite", scrolled = 0, menuTop = WORK_TRACK_MENU_TOP)
+        shot(
+            "android.library.work.track-menu",
+            interact = {
+                holdTrack(
+                    hasText("Low Tide Suite: II. Slack Water") and hasText("Northlight String Quartet, Blue Room Sessions"),
+                )
+            },
+        ) {
+            Work("Low Tide Suite", scrolled = 0)
         }
 
     @Test
@@ -135,6 +137,3 @@ class WorkBoardShots : BaeBoardShot() {
             Work("Low Tide Suite for String Quartet and Harbor Bells", scrolled = 80)
         }
 }
-
-/** Where the board draws a recording's open menu, from the top of the screen: above its row, as the row is near the foot. */
-private val WORK_TRACK_MENU_TOP = 376.dp

@@ -222,9 +222,15 @@ fun AndroidTrackRow(
                 )
             }
         }
-        // The menu opens at the pressed layer's trailing edge, under the row or over it near the screen's foot.
+        // The anchor spans the row's height so the menu can open below its bottom or above its top.
         menu?.let {
-            Box(modifier = Modifier.align(Alignment.BottomEnd).offset(x = ThemeSpace.related - inset)) {
+            Box(
+                modifier =
+                    Modifier
+                        .matchParentSize()
+                        .wrapContentWidth(Alignment.End)
+                        .offset(x = ThemeSpace.related - inset),
+            ) {
                 AndroidMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
                     TrackMenuItems(it, close = { onMenuOpenChange(false) })
                 }
