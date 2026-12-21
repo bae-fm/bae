@@ -227,20 +227,6 @@ struct RecordedChange {
         )
     }
 
-    /// The samples a picture taken at `time` may show: the last sample at or
-    /// before it and the two after that; none when no sample came before it.
-    /// A sample reads what the window has committed at the display link's
-    /// frame, and the compositor draws a picture on its own clock, up to two
-    /// display frames after that, so the picture can show a commit that came
-    /// after the last sample before it, which one of the next samples reads.
-    func samples(around time: Double) -> ArraySlice<MotionRecording.Sample> {
-        let shown = shownSamples
-        guard let last = shown.lastIndex(where: { $0.time <= time }) else {
-            return []
-        }
-        return shown[last...min(last + 2, shown.count - 1)]
-    }
-
     /// Attaches the picture `frame`, named for `problem`, and beside it the
     /// change's record from 150 ms before the picture to 50 ms after: the
     /// time of each pass and sample, with its detail slots' frames and

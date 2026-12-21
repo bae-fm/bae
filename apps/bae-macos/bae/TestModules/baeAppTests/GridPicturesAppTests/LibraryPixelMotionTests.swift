@@ -13,8 +13,8 @@ import Testing
 /// sent to it (`GridMotionChecks`). Next to the rules on the grid's passes,
 /// these hold what the person sees:
 /// - no picture shows a card blank;
-/// - as a detail opens and closes, no picture draws its panel below its
-///   slot, over the cards below.
+/// - as a detail opens and closes, its rounded panel stays inside its slot
+///   and above the next row of cards.
 ///
 /// Spec, §2.1, *How the album grid moves*: "Every frame draws each card in
 /// view at the size and place that frame's layout gives it, never blank."
@@ -22,6 +22,92 @@ import Testing
 @MainActor
 @Suite("The pictures of the grid through a change")
 struct LibraryPixelMotionTests {
+    @Test(
+        "The picture shows a corner before the panel collapses",
+        arguments: [false, true]
+    )
+    func visibleCornerBeforeCollapse(square: Bool) throws {
+        let found = try panelProblems(
+            square: square,
+            samples: [sample(1, 115), sample(2, 0)]
+        )
+        if square {
+            #expect(
+                found.count == 1 && found[0].contains("bottom right corner")
+            )
+        }
+        else {
+            #expect(found.isEmpty)
+        }
+    }
+
+    @Test("The panel stays above the cards before its first sample")
+    func openingBeforeFirstDetailSample() throws {
+        let found = try panelProblems(
+            square: false,
+            samples: [sample(0, nil), sample(2, 160), sample(3, 180)]
+        )
+        #expect(found.isEmpty)
+    }
+
+    private func sample(_ time: Double, _ height: CGFloat?)
+        -> MotionRecording.Sample
+    {
+        let card = CGRect(x: 16, y: 36 + (height ?? 0), width: 128, height: 100)
+        var slots = ["album(1)": card]
+        if let height {
+            slots["detail"] = CGRect(x: 16, y: 20, width: 128, height: height)
+        }
+        return MotionRecording.Sample(
+            time: time,
+            offset: 0,
+            motion: true,
+            visible: CGRect(x: 0, y: 0, width: 160, height: 160),
+            content: 400,
+            pinned: nil,
+            slots: slots,
+            opacities: slots.mapValues { _ in 1 },
+            stack: slots.keys.sorted()
+        )
+    }
+
+    private func panelProblems(
+        square: Bool,
+        samples: [MotionRecording.Sample]
+    ) throws -> [String] {
+        let slot = CGRect(x: 16, y: 20, width: 128, height: 115)
+        // The last row stops short of the right edge on a rounded panel.
+        var bytes = Data(count: 160 * 160 * 4)
+        for y in Int(slot.minY)..<Int(slot.maxY) {
+            let inset = y == Int(slot.maxY) - 1 && !square ? 12 : 0
+            let start = (160 * y + Int(slot.minX)) * 4
+            let end = (160 * y + Int(slot.maxX) - inset) * 4
+            bytes[start..<end] = Data(repeating: 80, count: end - start)
+        }
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        try (bytes as NSData).compressed(using: .lz4).write(to: file)
+        let picture = MotionRecording.Frame(
+            time: 1,
+            file: file,
+            width: 160,
+            height: 160,
+            stride: 640
+        )
+        let change = RecordedChange(
+            input: 0,
+            windowRoots: 0,
+            before: nil,
+            sampleBefore: nil,
+            frames: [picture],
+            passes: [],
+            samples: samples
+        )
+        let found = GridMotionChecks.panelProblems(change, slot: slot)
+        try FileManager.default.removeItem(at: file)
+        return found
+    }
+
     /// Spec: "Every frame draws each card in view at the size and place that
     /// frame's layout gives it, never blank." and "Every frame draws the open
     /// detail only inside its row."
@@ -37,8 +123,15 @@ struct LibraryPixelMotionTests {
         ) { run in
             let recording = run.recording
             try await run.scroll(to: .middle)
+            // Leave room for the bottom edge at rest in the wide window.
+            let card = try #require(recording.cardRows().first?.first)
+            let visible = try #require(recording.passes().last).visible
+            let inset = card.frame.minY - visible.minY
+            if inset >= 9 {
+                try await run.scroll(by: inset - 8)
+            }
             try await run.waitForCovers()
-            let title = try #require(recording.cardRows().first?.first).title
+            let title = card.title
             let opened = try await run.click(
                 card: title,
                 then: .open,
@@ -46,15 +139,17 @@ struct LibraryPixelMotionTests {
             )
             let rest = try #require(opened.passes.last)
             let slot = try #require(rest.detail)
-            let x = Int(slot.maxX) - 70
+            try #require(
+                slot.maxY < rest.visible.maxY - 8,
+                "The panel needs eight points below its bottom at \(slot.maxY). The grid ends at \(rest.visible.maxY)."
+            )
             var found =
                 (GridMotionChecks.coverProblems(
                     opened,
                     titles: run.recorder.titles,
                     sizes: false
                 )
-                + GridMotionChecks.panelEnds(opened, x: x)
-                + GridMotionChecks.panelCorners(opened, x: x)
+                + GridMotionChecks.panelProblems(opened, slot: slot)
                 + GridMotionChecks.contentLaysOutOnce(opened))
                 .map { "open \($0)" }
             let closed = try await run.click(
@@ -68,8 +163,7 @@ struct LibraryPixelMotionTests {
                     titles: run.recorder.titles,
                     sizes: false
                 )
-                + GridMotionChecks.panelEnds(closed, x: x)
-                + GridMotionChecks.panelCorners(closed, x: x)
+                + GridMotionChecks.panelProblems(closed, slot: slot)
                 + GridMotionChecks.contentLaysOutOnce(closed))
                 .map { "close \($0)" }
             #expect(

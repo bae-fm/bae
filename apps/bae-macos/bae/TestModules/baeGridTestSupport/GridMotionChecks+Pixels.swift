@@ -103,11 +103,9 @@ extension GridMotionChecks {
     /// What the pictures of a change show wrong, by `problems`, which says
     /// what a picture shows wrong if it shows a sample, or nil for a sample
     /// it cannot judge. A picture shows the grid as one sample read it, and
-    /// which sample that is the picture's time bounds: the last sample at or
-    /// before the picture's time (the last before the change, for a picture
-    /// the change has not yet moved) or the one after it
-    /// (`RecordedChange.samples(around:)`), and no sample before the one the
-    /// previous picture showed. Of those samples the picture must show one
+    /// the picture can show a refined sample up to two display frames ahead
+    /// of its time, but no sample before the one the previous picture showed
+    /// (RefinedSamples.indices). Of those samples the picture must show one
     /// in whole (the earliest it shows), and a picture that shows none is a
     /// problem, reported with the problems of the sample it shows with the
     /// fewest, and the sample of the whole change it shows best. A picture
@@ -126,27 +124,11 @@ extension GridMotionChecks {
             [String]?
     ) -> [String] {
         if change.frames.isEmpty { return noPicture(change) }
-        var found: [String] = []
-        var shown = 0
         var judged = 0
         var skipped: [SkippedPicture] = []
         let steps = refined(change.shownSamples, spring: change.spring)
         let samples = steps.samples
-        for frame in change.frames {
-            let time = String(format: "%.3f", frame.time)
-            let pixels: MotionRecording.Pixels
-            do {
-                pixels = try frame.pixels()
-            }
-            catch {
-                found.append("\(time): the picture cannot be read: \(error)")
-                continue
-            }
-            guard let around = steps.indices(around: frame.time) else {
-                found.append("\(time): no sample of the grid came before it")
-                continue
-            }
-            let may = min(shown, around.upperBound)...around.upperBound
+        let found = readPictures(change, steps: steps) { frame, pixels, may in
             guard
                 let best = shownSample(
                     among: samples,
@@ -158,23 +140,17 @@ extension GridMotionChecks {
                 skipped.append(
                     SkippedPicture(frame: frame, pixels: pixels, may: may)
                 )
-                continue
+                return nil
             }
             judged += 1
-            if !best.problems.isEmpty {
-                change.attach(frame, named: "picture with problems")
-                found.append(
-                    "\(time): "
-                        + closest(
-                            of: pixels,
-                            samples: samples,
-                            may: may,
-                            problems
-                        )
-                )
-            }
-            shown = best.index
-            found += best.problems.map { "\(time): \($0)" }
+            if best.problems.isEmpty { return best }
+            let description = closest(
+                of: pixels,
+                samples: samples,
+                may: may,
+                problems
+            )
+            return (best.index, [description] + best.problems)
         }
         return found
             + judgedProblems(
@@ -184,6 +160,43 @@ extension GridMotionChecks {
                 samples: samples,
                 problems
             )
+    }
+
+    /// The recorder and the display link run on different clocks. Keep
+    /// the candidates in display order, including repeats of the last match.
+    private static func readPictures(
+        _ change: RecordedChange,
+        steps: RefinedSamples,
+        judge: (MotionRecording.Frame, MotionRecording.Pixels, ClosedRange<Int>)
+            -> (index: Int, problems: [String])?
+    ) -> [String] {
+        var found: [String] = []
+        var shown = 0
+        for frame in change.frames {
+            let time = String(format: "%.3f", frame.time)
+            let pixels: MotionRecording.Pixels
+            do {
+                pixels = try frame.pixels()
+            }
+            catch {
+                found.append(
+                    "\(time): the test could not read the picture: \(error)"
+                )
+                continue
+            }
+            guard let around = steps.indices(around: frame.time) else {
+                found.append("\(time): no sample of the grid came before it")
+                continue
+            }
+            let may = min(shown, around.upperBound)...around.upperBound
+            guard let best = judge(frame, pixels, may) else { continue }
+            shown = best.index
+            if !best.problems.isEmpty {
+                change.attach(frame, named: "picture with problems")
+                found += best.problems.map { "\(time): \($0)" }
+            }
+        }
+        return found
     }
 
     /// A picture `pictureProblems` skipped, and the samples it may show.
@@ -455,65 +468,6 @@ extension GridMotionChecks {
         )
     }
 
-    /// Every picture that shows the detail's panel with its bottom edge in
-    /// view shows the panel's bottom right corner rounded: the pixel 3 points
-    /// in from the slot's right edge, on the last row of the panel's colour
-    /// down column `x`, stands nearer the page's colour than the panel's,
-    /// both read on the panel's row 20 points down. The radius is
-    /// `ThemeRadius.panel`, which leaves that pixel outside the corner's
-    /// arc. Spec: "On every frame of a detail's opening and closing, the
-    /// panel shows as the board draws it, a rounded rectangle with its
-    /// border and shadow, at the height the motion gives it".
-    static func panelCorners(_ change: RecordedChange, x: Int) -> [String] {
-        var judged = 0
-        var found: [String] = []
-        for frame in change.frames {
-            let pixels: MotionRecording.Pixels
-            do {
-                pixels = try frame.pixels()
-            }
-            catch {
-                found.append(
-                    "\(String(format: "%.3f", frame.time)): the picture cannot be read: \(error)"
-                )
-                continue
-            }
-            // The newest sample the picture may show: the panel's right
-            // edge stands still as it opens and closes.
-            guard
-                let sample = change.samples(around: frame.time).last,
-                let slot = sample.detail, slot.height > 100
-            else { continue }
-            let row = Int(max(slot.minY, sample.visible.minY)) + 20
-            guard Double(row) < sample.visible.maxY else { continue }
-            let own = pixels.colour(x: x, y: row)
-            let page = pixels.colour(x: 8, y: row)
-            if MotionRecording.Pixels.similar(own, page) { continue }
-            guard
-                let run = pixels.run(x: x, containing: row, colour: own),
-                Double(run.upperBound) < sample.visible.maxY - 8
-            else { continue }
-            judged += 1
-            let corner = pixels.colour(
-                x: Int(slot.maxX) - 3,
-                y: run.upperBound
-            )
-            // The panel fades as it opens and closes, to a colour a few
-            // levels from the page's, so the corner is judged by the nearer
-            // of the two.
-            if MotionRecording.Pixels.nearer(corner, to: own, than: page) {
-                frame.attach(named: "square panel corner")
-                found.append(
-                    "t=\(String(format: "%.3f", frame.time)): the panel's bottom right corner at (\(Int(slot.maxX) - 3), \(run.upperBound)) shows a colour nearer the panel's than the page's, not a rounded corner"
-                )
-            }
-        }
-        if judged == 0 {
-            found.append("no picture shows the panel's bottom edge")
-        }
-        return found
-    }
-
     /// The detail's content lays out at one height through the change: the
     /// slot's own frame moves, and the content stays as tall as the panel
     /// ends or began.
@@ -675,53 +629,117 @@ extension GridMotionChecks {
         }
     }
 
-    /// No picture of the detail's panel reaches below its slot or over the
-    /// first row of cards below it, in the sample the picture shows
-    /// (`pictureProblems`): the panel's colour, found down the column `x`
-    /// from 20 points below the slot's visible top, ends at the slot's bottom
-    /// or above it, and above the top of the first row below the slot. The
-    /// panel's colour is the picture's own at that row, which shows a panel
-    /// that is still fading in. A sample whose slot is 100 points tall or
-    /// less, whose row is out of view, or whose picture shows nothing but the
-    /// page at the row is not judged, and a change whose pictures show no
-    /// panel in a sample judged is a problem. Spec: "Every frame draws the
-    /// open detail only inside its row."
-    static func panelEnds(
-        _ change: RecordedChange,
-        x: Int
-    ) -> [String] {
-        pictureProblems(change) { sample, pixels in
-            guard let slot = sample.detail, slot.height > 100 else {
-                return nil
-            }
-            let row = Int(max(slot.minY, sample.visible.minY)) + 20
-            // Below the grid's visible area the window draws no panel.
-            guard Double(row) < sample.visible.maxY else { return nil }
-            let own = pixels.colour(x: x, y: row)
-            guard
-                !MotionRecording.Pixels.similar(
-                    own,
-                    pixels.colour(x: 8, y: row)
-                ),
-                let run = pixels.run(x: x, containing: row, colour: own)
+    /// The panel opens and closes at a fixed top and width. Its fill
+    /// changes colour as it fades. A cover in the row below can cross the
+    /// probe row, but its colour does not extend up to the panel's top.
+    private struct Panel {
+        let bottom: Int
+        let fill: [UInt8]
+        let page: [UInt8]
+
+        init?(in pixels: MotionRecording.Pixels, slot: CGRect) {
+            let x = Int(slot.maxX) - 70
+            let row = Int(slot.minY) + 20
+            guard row >= 0, row < pixels.height, x >= 0,
+                Int(slot.maxX) <= pixels.width
             else { return nil }
-            let ends = Double(run.upperBound)
-            if ends > slot.maxY + 2 {
+            fill = pixels.colour(x: x, y: row)
+            page = pixels.colour(x: 8, y: row)
+            guard !MotionRecording.Pixels.similar(fill, page),
+                let run = pixels.run(x: x, containing: row, colour: fill),
+                abs(Double(run.lowerBound) - slot.minY) <= 3
+            else { return nil }
+            bottom = run.upperBound
+        }
+
+        /// Match the bottom before inspecting the corner. A later sample
+        /// can already show a collapsed slot while the picture still shows
+        /// a tall panel. The last fill pixel can precede the border.
+        func match(in samples: ArraySlice<MotionRecording.Sample>)
+            -> (index: Int, slot: CGRect)?
+        {
+            var best: (index: Int, slot: CGRect)?
+            var distance = CGFloat.infinity
+            for index in samples.indices {
+                let sample = samples[index]
+                guard let slot = sample.detail, slot.height > 100,
+                    sample.visible.minY <= slot.minY,
+                    slot.minY + 20 < sample.visible.maxY
+                else { continue }
+                let gap = abs(slot.maxY - CGFloat(bottom))
+                if gap < distance {
+                    distance = gap
+                    best = (index, slot)
+                }
+                if gap <= 2 { break }
+            }
+            return best
+        }
+
+        func panelEnds(in sample: MotionRecording.Sample, slot: CGRect)
+            -> [String]
+        {
+            if Double(bottom) > slot.maxY + 2 {
                 return [
-                    "the panel is drawn to \(run.upperBound), below its slot's bottom at \(Int(slot.maxY))"
+                    "the panel reaches row \(bottom) below its slot at \(Int(slot.maxY))"
                 ]
             }
-            // The first row below the slot: the cards that stand at or below
-            // the slot's top.
-            let below = cards(sample).values.map { Double($0.minY) }
-                .filter { $0 >= Double(slot.minY) - 1 }.min()
-            if let below, ends > below + 2 {
+            let below = cards(sample).values.map(\.minY)
+                .filter { $0 >= slot.minY - 1 }.min()
+            if let below, Double(bottom) > below + 2 {
                 return [
-                    "the panel is drawn to \(run.upperBound), over the first row of cards below it, which starts at \(Int(below))"
+                    "the panel reaches row \(bottom) over the cards at \(Int(below))"
                 ]
             }
             return []
         }
+
+        /// Three points inside the right edge, the last row of a rounded
+        /// panel shows the page through the arc.
+        func panelCorners(in pixels: MotionRecording.Pixels, slot: CGRect)
+            -> [String]
+        {
+            let x = Int(slot.maxX) - 3
+            let corner = pixels.colour(x: x, y: bottom)
+            if MotionRecording.Pixels.nearer(corner, to: fill, than: page) {
+                return [
+                    "the panel shows a square bottom right corner at (\(x), \(bottom))"
+                ]
+            }
+            return []
+        }
+    }
+
+    static func panelProblems(_ change: RecordedChange, slot: CGRect)
+        -> [String]
+    {
+        let steps = refined(change.shownSamples, spring: change.spring)
+        var panels = 0
+        var corners = 0
+        var found = readPictures(change, steps: steps) { _, pixels, may in
+            guard let panel = Panel(in: pixels, slot: slot),
+                let match = panel.match(in: steps.samples[may])
+            else { return nil }
+            let sample = steps.samples[match.index]
+            panels += 1
+            var problems = panel.panelEnds(in: sample, slot: match.slot)
+            if Double(panel.bottom) < sample.visible.maxY - 8 {
+                corners += 1
+                problems += panel.panelCorners(in: pixels, slot: slot)
+            }
+            return (match.index, problems)
+        }
+        if panels == 0 {
+            found.append(
+                "the test found no panel in \(change.frames.count) pictures"
+            )
+        }
+        else if corners == 0 {
+            found.append(
+                "the test found the panel in \(panels) pictures but could not see its bottom edge"
+            )
+        }
+        return found
     }
 
     /// The opacity at which `colour` is drawn over `page` to give `seen`:

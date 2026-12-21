@@ -1,6 +1,8 @@
 import Foundation
 import SwiftUI
 
+@testable import AlbumGrid
+
 /// What a picture of the grid may show between the grid's samples
 /// (`GridMotionChecks`).
 extension GridMotionChecks {
@@ -262,6 +264,27 @@ extension GridMotionChecks {
         return RefinedSamples(samples: all, recorded: recorded)
     }
 
+    /// A detail opens from zero height and closes to zero height. Give
+    /// it that endpoint so it moves with the cards in the next row even
+    /// when the display link misses the start or end of the spring.
+    private static func endpoints(
+        of key: String,
+        from a: MotionRecording.Sample,
+        to b: MotionRecording.Sample
+    ) -> (CGRect?, CGRect?) {
+        let from = a.slots[key]
+        let to = b.slots[key]
+        if key.hasPrefix("detail") {
+            if let to, from == nil {
+                return (AlbumGridMotion.collapsed(to), to)
+            }
+            if let from, to == nil {
+                return (from, AlbumGridMotion.collapsed(from))
+            }
+        }
+        return (from, to)
+    }
+
     /// How far the furthest edge of a slot, of the visible area or of the
     /// pinned strip moves from sample `a` to sample `b`, in points.
     private static func distance(
@@ -272,8 +295,8 @@ extension GridMotionChecks {
         if let from = a.pinned, let to = b.pinned {
             furthest = max(furthest, distance(from, to))
         }
-        for (key, from) in a.slots {
-            if let to = b.slots[key] {
+        for key in Set(a.slots.keys).union(b.slots.keys) {
+            if case (let from?, let to?) = endpoints(of: key, from: a, to: b) {
                 furthest = max(furthest, distance(from, to))
             }
         }
@@ -317,7 +340,7 @@ extension GridMotionChecks {
             }
         }
         func place(_ key: String) -> CGRect? {
-            switch (a.slots[key], b.slots[key]) {
+            switch endpoints(of: key, from: a, to: b) {
             case (let from?, let to?):
                 let straight = between(from, to, share)
                 return travels[key]?.moving(straight, by: step.bend)
