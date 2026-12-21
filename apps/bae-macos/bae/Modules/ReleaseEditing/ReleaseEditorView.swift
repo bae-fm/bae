@@ -109,16 +109,7 @@ public struct ReleaseEditorView: View {
             }
         }
         .onDisappear { endSearch() }
-        .macAlert(
-            isPresented: Binding(
-                get: { session.asksToDeleteTrackData },
-                set: { session.asksToDeleteTrackData = $0 }
-            )
-        ) {
-            DropTracksConfirmation.alert {
-                session.save(acceptingTrackDataLoss: true, onSuccess: onSaved)
-            }
-        }
+        .modifier(DropTracksConfirmation(session: session, onSaved: onSaved))
         .countsLayout(countsBody)
     }
 

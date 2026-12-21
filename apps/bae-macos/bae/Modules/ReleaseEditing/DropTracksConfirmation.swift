@@ -3,10 +3,21 @@ import BaeKitViews
 import SwiftUI
 
 /// The alert the editor shows once core refuses a save because it deletes
-/// tracks that have a rating, a play in the history or a playlist entry: Save
-/// runs `onSave`, which saves again accepting the loss, and Cancel leaves the
-/// editor as it is.
-enum DropTracksConfirmation {
+/// tracks that have a rating, a play in the history or a playlist entry.
+/// The modifier reads the question so dismissing it leaves the card alone.
+struct DropTracksConfirmation: ViewModifier {
+    @Bindable
+    var session: ReleaseMetadataEditSession
+    let onSaved: @MainActor @Sendable (String) -> Void
+
+    func body(content: Content) -> some View {
+        content.macAlert(isPresented: $session.asksToDeleteTrackData) {
+            Self.alert {
+                session.save(acceptingTrackDataLoss: true, onSuccess: onSaved)
+            }
+        }
+    }
+
     /// The alert; Save runs `onSave`.
     static func alert(
         onSave: @escaping @MainActor () -> Void

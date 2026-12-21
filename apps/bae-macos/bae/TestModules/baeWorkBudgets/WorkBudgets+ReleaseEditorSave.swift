@@ -55,11 +55,10 @@ extension WorkBudgets {
         of: .releaseEditor(.acceptDropReleaseTrackData),
         [
             (
-                "Closing the warning returns focus to the form. The editor redraws the changed track and the CUE caption in Files. The Save controls and notices redraw as the write starts and finishes, then the sheet detaches.",
+                "The editor disables the fields while it saves. The controls and notices update when Save starts, when the form answers and when Save finishes before the sheet closes.",
                 [
-                    "CardHeader": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "MacButton": [.body: 14],
+                    "MacButton": [.body: 6],
                     "MacInlineField": [.body: 18],
                     "ReleaseEditControls": [.body: 6],
                     "SaveRowControls": [.body: 6],
