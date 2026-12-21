@@ -9,13 +9,12 @@ import fm.bae.app.data.LiveValue
 import fm.bae.app.ui.library.PersonPictureViewer
 import fm.bae.app.ui.library.ViewedPicture
 import org.junit.Test
-import uniffi.bae_bridge_people.BridgeFetchedSource
 
 /** The component shots of `AndroidPictureViewer`, one for each row of its preview: a picture in a 412 by 874 screen. */
 class AndroidPictureViewerShots : BaeBoardShot() {
     @Test
     fun androidComponentPictureViewerSourcePicture() =
-        component("android.component.picture-viewer.source-picture") { Viewer(sourcePictureOf()) }
+        component("android.component.picture-viewer.source-picture") { Viewer(previewDiscogsPicture(1)) }
 
     @Test
     fun androidComponentPictureViewerKeptPicture() =
@@ -27,10 +26,8 @@ class AndroidPictureViewerShots : BaeBoardShot() {
 
     @Test
     fun androidComponentPictureViewerCopyAlreadyKept() =
-        component("android.component.picture-viewer.copy-already-kept") { Viewer(sourcePictureOf(), copyKept = true) }
+        component("android.component.picture-viewer.copy-already-kept") { Viewer(previewDiscogsPicture(3), copyKept = true) }
 }
-
-private fun sourcePictureOf() = ViewedPicture.Source(BridgeFetchedSource.DISCOGS, sourcePicture(2))
 
 @Composable
 private fun Viewer(

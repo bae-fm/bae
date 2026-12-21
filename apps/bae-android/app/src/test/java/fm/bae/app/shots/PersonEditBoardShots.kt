@@ -118,7 +118,7 @@ class PersonEditBoardShots : BaeBoardShot() {
             Portraits {
                 ScreenScene {
                     PersonPictureViewer(
-                        ViewedPicture.Source(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES.first()),
+                        previewDiscogsPicture(1),
                         kept = { LiveValue.Current(false) },
                         onRetryKept = {},
                         onClose = {},
@@ -169,13 +169,16 @@ private const val ENGLISH_BIO =
 
 /**
  * A source's picture as the board draws it: the portrait in one of the design system's looks, which the address names.
- * The board's tiles run through the looks in a fixed order: the viewer's picture is look 2, Wikimedia Commons' three are
- * 4, 5 and 6, and Discogs' four are 7, 3, 8 and 2.
+ * The board's tiles run through the looks in a fixed order: Wikimedia Commons' three are 4, 5 and 6 and Discogs' four
+ * are 7, 3, 8 and 2.
  */
 internal fun sourcePicture(look: Int) = "https://example.test/pictures/$look.jpg"
 
 private val COMMONS_PICTURES = listOf(4, 5, 6).map(::sourcePicture)
 private val DISCOGS_PICTURES = listOf(7, 3, 8, 2).map(::sourcePicture)
+
+/** The picture at [position], counting from one in the board's Discogs section. */
+internal fun previewDiscogsPicture(position: Int) = ViewedPicture.Source(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES[position - 1])
 
 private val languages =
     listOf(BridgeEditLanguage("en", "English", selected = true), BridgeEditLanguage("sv", "Svenska", selected = false))

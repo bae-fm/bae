@@ -40,7 +40,6 @@ private fun looked(
     look: Int,
 ): ByteArray {
     val color = checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
-    val result = Bitmap.createBitmap(color.width, color.height, Bitmap.Config.ARGB_8888)
     val filter =
         ColorMatrix().apply {
             when (look) {
@@ -49,18 +48,29 @@ private fun looked(
                 4 -> postConcat(brightness(0.85f))
                 5 -> postConcat(gray(1f)).also { postConcat(brightness(0.8f)) }.also { postConcat(contrast(1.3f)) }
                 6 -> postConcat(saturation(1.4f))
-                7 -> postConcat(sepia(0.7f)).also { postConcat(contrast(0.9f)) }
+                7 -> postConcat(sepia(0.7f))
                 8 -> postConcat(gray(0.6f))
                 9 -> postConcat(hueRotate(-20f)).also { postConcat(saturation(1.2f)) }.also { postConcat(brightness(1.05f)) }
             }
         }
-    val canvas = Canvas(result)
-    if (look == 4 || look == 8) canvas.scale(-1f, 1f, color.width / 2f, 0f)
-    canvas.drawBitmap(color, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(filter) })
+    val filtered = color.filtered(filter, mirror = look == 4 || look == 8)
+    // CSS clips the sepia output to the colour channel range before applying contrast.
+    val result = if (look == 7) filtered.filtered(contrast(0.9f)) else filtered
     return ByteArrayOutputStream().use { output ->
         check(result.compress(Bitmap.CompressFormat.PNG, 100, output))
         output.toByteArray()
     }
+}
+
+private fun Bitmap.filtered(
+    filter: ColorMatrix,
+    mirror: Boolean = false,
+): Bitmap {
+    val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(result)
+    if (mirror) canvas.scale(-1f, 1f, width / 2f, 0f)
+    canvas.drawBitmap(this, 0f, 0f, Paint().apply { colorFilter = ColorMatrixColorFilter(filter) })
+    return result
 }
 
 private fun gray(amount: Float) = ColorMatrix().apply { setSaturation(1f - amount) }
