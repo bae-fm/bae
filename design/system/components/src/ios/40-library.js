@@ -38,20 +38,19 @@
     return { content: content, over: over, modal: iosModal(over) };
   }
 
-  // The search field while Search is open, at the top of a library screen in the bar's place: the field with what the person typed (`search`) and its clear button, or the placeholder after the caret, and Cancel, which closes Search.
+  // The search field while Search is open, at the top of a library screen in the bar's place: the field with what the person typed (`search`) and its clear button, or the placeholder, and Cancel, which closes Search. The board shows the focused field between caret blinks.
   function iosActiveSearch(search, behind) {
-    var caret = h('span', { className: 'bae-i-field-caret', 'aria-hidden': true });
     var prompt = 'Search albums, tracks, composers, and works';
     // As the app's field: a textbox named Search, whose value is what's typed; the prompt is drawing only, named as aria-placeholder.
     return h('header', { className: 'bae-i-navbar', 'aria-hidden': behind }, h('div', { className: 'bae-i-search-active' },
       h('div', { className: 'bae-i-searchfield bae-i-searchfield-active' }, iosGlyph('search', 'icon-medium'),
         h('span', { className: cx('bae-i-searchfield-text', search && 'bae-i-searchfield-value'), role: 'textbox', 'aria-label': 'Search', 'aria-placeholder': prompt },
-          search ? h(React.Fragment, null, search, caret) : h(React.Fragment, null, caret, h('span', { 'aria-hidden': true }, prompt))),
+          search || h('span', { 'aria-hidden': true }, prompt)),
         search ? h('button', { type: 'button', className: 'bae-i-searchfield-clear', 'aria-label': 'Clear' }, iosGlyph('removefill', 'icon-medium')) : null),
       h(IosButton, { kind: 'plain' }, 'Cancel')));
   }
 
-  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search button under it, which opens Search; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's. The open search field has the caret, so Search draws the keyboard up, as `keyboard` does for a field in a sheet over the screen, or `keyboard: 'digits'` with the number pad for a field of digits: the screen and its sheets fit above the keyboard, which covers the mini player; Search's content runs on under the keyboard, as the app's does. `dimmed` dims the whole screen, its bars, mini player, keyboard and home indicator included, under a long-pressed track row, which `IosTrackRow` raises over the dim with its menu.
+  // A library screen on an iPhone: the status bar; the bar with the Activity button (`sync`), More and the person's picture, which opens their menu; the view's name (`view`) as the large title, with the chevron of the menu that picks the view; the search button under it, which opens Search; the content; and the mini player over the foot. `collapsed`, once the content scrolls, puts the title in the bar and hides the search field. `searching` opens Search: the search field, with what the person typed (`search`), and Cancel take the bar's place, and the content is Search's. The field takes focus and opens the keyboard, as `keyboard` does for a field in a sheet over the screen, or `keyboard: 'digits'` with the number pad for a field of digits: the screen and its sheets fit above the keyboard, which covers the mini player; Search's content runs on under the keyboard, as the app's does. `dimmed` dims the whole screen, its bars, mini player, keyboard and home indicator included, under a long-pressed track row, which `IosTrackRow` raises over the dim with its menu.
   function IosLibraryScreen(props) {
     var split = iosLibraryOverlays(props.children);
     var collapsed = !!props.collapsed;
