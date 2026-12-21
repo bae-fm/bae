@@ -294,13 +294,14 @@ private struct KeyTextField: NSViewRepresentable {
 
     func makeNSView(context: Context) -> FocusingTextField {
         let field = FocusingTextField()
-        field.placeholderString = prompt
         field.setAccessibilityLabel(label)
         field.isBezeled = false
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
-        field.font = ThemeText.body.nsFont
+        let font = ThemeText.body.nsFont
+        field.font = font
+        field.setBoxedPlaceholder(prompt, font: font)
         field.delegate = context.coordinator
         field.cell?.usesSingleLineMode = true
         field.cell?.wraps = false
