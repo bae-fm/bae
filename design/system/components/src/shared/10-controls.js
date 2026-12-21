@@ -44,7 +44,8 @@
           h('path', { d: 'M12 1.5a10.5 10.5 0 0 1 10.5 10.5', stroke: 'currentColor', strokeWidth: 2.5, strokeLinecap: 'round' }));
       // `onfill` draws the ring in the on-fill colour, for a spinner on the dark backdrop.
       var cls = cx(prefix + '-spinner', props.onfill && prefix + '-spinner-onfill');
-      return props.label ? h('span', { className: cls }, spin, h('span', null, props.label)) : h('span', { className: cls }, spin);
+      // The Mac lightbox stage stays dark in both appearance modes.
+      return h('span', { className: cls, 'data-theme': props.stage ? 'dark' : null }, spin, props.label ? h('span', null, props.label) : null);
     };
   }
 

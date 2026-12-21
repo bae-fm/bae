@@ -68,7 +68,7 @@
   }
   // The lightbox's thumbnails, each source's under its name (`groups`, `selected`, `cover`, `album`, `unknown` and `loading` as the lightbox takes them), along the foot under the caption. Each thumbnail is a button named by its picture's name and is `size-thumbnail` tall in the picture's own shape; the shown one has the accent ring.
   function MacThumbnailStrip(props) {
-    return h(GalleryStrip, { model: galleryModel(props), height: 56, spinner: function () { return h(MacSpinner); } });
+    return h(GalleryStrip, { model: galleryModel(props), height: 56, spinner: function () { return h(MacSpinner, { stage: true }); } });
   }
   // Live Text's words over the lightbox's picture: unseen, since the picture itself shows them, and read as a field that takes no typing.
   function lightboxText(text, box) {
@@ -84,10 +84,10 @@
     var close = h('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': true }, h('path', { d: 'M2 2l10 10M12 2L2 12', stroke: 'currentColor', strokeWidth: 1.1, strokeLinecap: 'round', fill: 'none' }));
     return h('div', { className: 'bae-m-lightbox' },
       h('div', { className: 'bae-m-lb-top' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-close', 'aria-label': 'Close' }, close)),
-      h('div', { className: 'bae-m-lb-stage' }, alone ? h('span') : h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': 'Back' }, h(Glyph, { set: 'mac', name: 'down', point: 'backward', size: 'stageArrow' })), props.state === 'failed' ? h(MacNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load the image', secondary: props.details ? 'Details' : null, action: 'Retry' }) : props.state === 'loading' ? h(MacSpinner, { label: 'Loading the image…' }) : h('div', { className: 'bae-m-lb-picture' }, h('div', { className: 'bae-m-lb-fit', style: { aspectRatio: String(ratio), width: 'min(100cqw, calc(100cqh * ' + ratio + '))' } }, h(Artwork, { title: model.shown.image, className: 'bae-gs-fill', radius: 0 }), props.text ? lightboxText(props.text, props.textBox) : null)), alone ? h('span') : h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': 'Forward' }, h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'stageArrow' }))),
+      h('div', { className: 'bae-m-lb-stage' }, alone ? h('span') : h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': 'Back' }, h(Glyph, { set: 'mac', name: 'down', point: 'backward', size: 'stageArrow' })), props.state === 'failed' ? h(MacNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load the image', secondary: props.details ? 'Details' : null, action: 'Retry' }) : props.state === 'loading' ? h(MacSpinner, { stage: true, label: 'Loading the image…' }) : h('div', { className: 'bae-m-lb-picture' }, h('div', { className: 'bae-m-lb-fit', style: { aspectRatio: String(ratio), width: 'min(100cqw, calc(100cqh * ' + ratio + '))' } }, h(Artwork, { title: model.shown.image, className: 'bae-gs-fill', radius: 0 }), props.text ? lightboxText(props.text, props.textBox) : null)), alone ? h('span') : h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-arrow', 'aria-label': 'Forward' }, h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'stageArrow' }))),
       h('div', { className: 'bae-m-lb-foot' },
         h('div', { className: 'bae-m-lb-cap' }, model.shown.name),
-        alone ? null : h(GalleryStrip, { model: model, height: 56, spinner: function () { return h(MacSpinner); } })));
+        alone ? null : h(GalleryStrip, { model: model, height: 56, spinner: function () { return h(MacSpinner, { stage: true }); } })));
   }
   // A release's storage at rest (`state`: local, pinned or cloud): Local, Pinned or In cloud.
   function MacStorageState(props) {
