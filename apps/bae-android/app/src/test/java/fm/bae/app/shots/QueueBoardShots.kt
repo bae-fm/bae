@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.unit.dp
 import fm.bae.app.DisplayError
 import fm.bae.app.R
@@ -39,12 +39,13 @@ class QueueBoardShots : BaeBoardShot() {
     /** The menu of the first Up next track open: Play, Play next, Add to queue, Add to playlist…, Credits, Go to album and Remove from queue. */
     @Test
     fun androidPlaybackQueueTrackMenu() =
-        shot("android.playback.queue.track-menu") {
-            QueueOverLibrary(upNext = true, trackMenuOpen = true)
+        shot(
+            "android.playback.queue.track-menu",
+            interact = { holdTrack(hasText("Margins") and hasText("Mara Quill, Northbound")) },
+        ) {
+            QueueOverLibrary(upNext = true)
         }
 }
-
-private val QUEUE_TRACK_MENU_TOP = 396.dp
 
 private fun row(
     title: String,
@@ -59,15 +60,15 @@ private fun row(
     listing = TrackListing(PreviewData.imageRef(album)),
 )
 
-/** The menu a long press opens on a row of the queue. */
+/** The playing track's menu and the upcoming tracks' menu, which offers removal. */
 private val rowMenu = noTrackActions.menu(trackId = "menu-track", title = "Track", onPlay = {}, album = AlbumTarget("menu-album"))
+private val upcomingMenu = rowMenu.copy(removal = TrackRemoval(R.string.track_menu_remove_from_queue) {})
 
-/** The Queue sheet, [top] 100 points from the screen's top, over the library with the bar playing. */
+/** The Queue sheet over the library with the bar playing. */
 @Composable
 private fun QueueOverLibrary(
     upNext: Boolean,
     tailFailed: Boolean = false,
-    trackMenuOpen: Boolean = false,
 ) = ScreenScene {
     Box(modifier = Modifier.fillMaxSize()) {
         PlayingLibraryScreen()
@@ -94,14 +95,8 @@ private fun QueueOverLibrary(
                                 clearDescription = stringResource(R.string.queue_clear_up_next),
                                 onClear = {},
                             )
-                            AndroidTrackRow(
-                                row("Margins", "Northbound", "4:55"),
-                                // The capture draws the open menu below because the popup creates a separate root.
-                                menu = if (trackMenuOpen) null else rowMenu,
-                                menuOpen = rememberUpdatedState(trackMenuOpen),
-                                onMenuOpenChange = {},
-                            )
-                            AndroidTrackRow(row("Night Ferry", "Driftwood", "4:36"), menu = rowMenu)
+                            AndroidTrackRow(row("Margins", "Northbound", "4:55"), menu = upcomingMenu)
+                            AndroidTrackRow(row("Night Ferry", "Driftwood", "4:36"), menu = upcomingMenu)
                         }
                         AndroidQueueSection(
                             title = stringResource(R.string.queue_section_playing_from),
@@ -110,25 +105,18 @@ private fun QueueOverLibrary(
                             shuffled = false,
                             onShuffle = {},
                         )
-                        AndroidTrackRow(row("Tin Roof", "Low Tide Hours", "5:41"), menu = rowMenu)
-                        AndroidTrackRow(row("Margins", "Low Tide Hours", "4:55"), menu = rowMenu)
+                        AndroidTrackRow(row("Tin Roof", "Low Tide Hours", "5:41"), menu = upcomingMenu)
+                        AndroidTrackRow(row("Margins", "Low Tide Hours", "4:55"), menu = upcomingMenu)
                     }
                     item {
                         if (tailFailed) {
                             UpcomingFailure(DisplayError("Could not read the rest of the queue", "QueueReadFailed", true), onRetry = {})
                         } else {
-                            AndroidTrackRow(row("Weather Report Card", "Low Tide Hours", "4:36"), menu = rowMenu)
+                            AndroidTrackRow(row("Weather Report Card", "Low Tide Hours", "4:36"), menu = upcomingMenu)
                         }
                     }
                 }
             }
-        }
-        if (trackMenuOpen) {
-            TrackRowMenu(
-                top = QUEUE_TRACK_MENU_TOP,
-                end = ThemeSpace.edge,
-                removal = TrackRemoval(R.string.track_menu_remove_from_queue) {},
-            )
         }
     }
 }
