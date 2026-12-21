@@ -48,6 +48,24 @@ extension GridWindow {
         return time
     }
 
+    private func gridScrollView() throws -> AlbumGridNSScrollView {
+        try #require(
+            window.contentView?
+                .firstDescendant(ofType: AlbumGridNSScrollView.self),
+            "the window has no grid"
+        )
+    }
+
+    /// AppKit can put the overlay scroller across a cover's centre while
+    /// the side pane slides. Leave a legacy scroller in place because it
+    /// takes width from the grid.
+    func hideOverlayScrollerForCoverMeasurements() throws {
+        let scrollView = try gridScrollView()
+        if scrollView.scrollerStyle == .overlay {
+            scrollView.hasVerticalScroller = false
+        }
+    }
+
     /// The wheel turns the grid's scroll by `delta` points, down when
     /// positive, as a person's scroll gesture does: it begins, moves and
     /// ends when the person lifts off, which the app announces as the scroll
@@ -56,11 +74,7 @@ extension GridWindow {
     /// is the point in the window's coordinates, which `window.sendEvent`
     /// reads it as.
     func scrollWheel(by delta: Double) async throws {
-        let scrollView = try #require(
-            window.contentView?
-                .firstDescendant(ofType: AlbumGridNSScrollView.self),
-            "the window has no grid"
-        )
+        let scrollView = try gridScrollView()
         let box = scrollView.convert(scrollView.bounds, to: nil)
         let primary = try #require(NSScreen.screens.first).frame
         let before = recording.passes().last?.offset

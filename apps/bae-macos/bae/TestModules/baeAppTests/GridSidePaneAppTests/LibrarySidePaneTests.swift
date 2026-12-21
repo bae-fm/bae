@@ -158,6 +158,10 @@ struct LibrarySidePaneTests {
     ) async throws {
         try await GridWindow.openFake(size, pictures: true) { run in
             let recording = run.recording
+            let measuresCovers = open == .none
+            if measuresCovers {
+                try run.hideOverlayScrollerForCoverMeasurements()
+            }
             try await run.scroll(to: place)
             if open != .none {
                 let cards = recording.cardRows()
@@ -172,7 +176,6 @@ struct LibrarySidePaneTests {
             }
             // With no detail open, the pictures also measure each cover's
             // size, from a picture that shows every cover in view.
-            let measuresCovers = open == .none
             if measuresCovers { try await run.waitForCovers() }
             let start = try #require(recording.passes().last)
             var found: [String] = []
