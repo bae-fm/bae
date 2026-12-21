@@ -387,17 +387,22 @@
     var cut = function (offer) {
       if (whole <= offer + 0.5) return { cut: null, width: whole };
       if (!text) return { cut: null, width: offer };
-      var t = text.data, span = function (from, to) { range.setStart(text, from); range.setEnd(text, to); return range.getBoundingClientRect().width; };
-      var mark = document.createTextNode('…');
-      el.appendChild(mark);
-      range.selectNodeContents(mark);
-      var ellipsis = range.getBoundingClientRect().width;
-      el.removeChild(mark);
+      var original = text.data;
+      var segments = Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(original), function (part) { return part.segment; });
       var middle = el.getAttribute('data-cut') === 'middle';
-      var shown = function (n) { var head = middle ? Math.floor(n / 2) : n, tail = n - head; return { words: t.slice(0, head) + '…' + t.slice(t.length - tail), width: span(0, head) + (tail ? span(t.length - tail, t.length) : 0) + ellipsis }; };
-      for (var n = t.length - 1; n > 0 && shown(n).width > offer; n--);
-      var s = shown(n);
-      return { cut: s.words, width: s.width };
+      var words, width;
+      // The glyph beside the ellipsis can kern against it. Measure the line
+      // the browser will draw with the ellipsis in place.
+      for (var kept = segments.length - 1; kept >= 0; kept--) {
+        var head = middle ? Math.floor(kept / 2) : kept, tail = kept - head;
+        words = segments.slice(0, head).join('') + '…' + segments.slice(segments.length - tail).join('');
+        text.data = words;
+        range.selectNodeContents(text);
+        width = range.getBoundingClientRect().width;
+        if (width <= offer) break;
+      }
+      text.data = original;
+      return { cut: words, width: width };
     };
     return { key: el.getAttribute('data-key'), width: whole, flex: whole, cut: cut };
   }
