@@ -8206,8 +8206,9 @@ controller and its server. Nothing in bae-playback depends on a server crate.
   reported again. A later call that waits on a service a panic ended fails the
   same way. Every call on a library an earlier bug failed shows "Something went
   wrong" until the library reopens.
-- **Logs stay in the platform's log.** bae sends its log lines to the unified
-  log on macOS and iOS and to logcat on Android. A Debug build of the
+- **Logs stay in the platform's log.** bae's log lines go to the platform's own
+  log on the device: the unified log on macOS and iOS, logcat on Android, ETW
+  on Windows, the systemd journal on Linux. A Debug build of the
   macOS or iOS app has the unified log save every level of its lines; a
   release keeps the system's defaults, which save default, error and fault
   lines and drop the rest, so bae doesn't fill a person's log with its detail.
