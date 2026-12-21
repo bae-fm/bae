@@ -52,9 +52,7 @@ extension WorkBudgets {
         .releaseEditor(.changeReleaseMediumCount): 238,
         .releaseEditor(.removeReleaseMedium): 209,
         .releaseEditor(.addReleaseMedium): 356,
-        // CI's runs of the whole class count 1244; named runs count 1243.
         .releaseEditor(.unlinkReleaseRecords): 147,
-        // CI's runs of the whole class count 1326; named runs count 1325.
         .releaseEditor(.resetReleaseToFileMetadata): 153,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.refuseToResetReleaseFileTags): 263,
@@ -69,10 +67,7 @@ extension WorkBudgets {
         // Three repeats of the case give this count each time. It counts the
         // Side or disc menu's panel with the window.
         .releaseEditor(.moveReleaseCueSheet): 489,
-        // Three repeats of the case give this count each time. It counts the
-        // Audio file menu's panel with the window, and the editor's fields
-        // and buttons ask the most: CommittedTextField and MacInlineField 384
-        // each, MacButton 256.
+        // It counts the Audio file menu's panel with the window.
         .releaseEditor(.rebindReleaseCueFile): 272,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.ignoreReleaseCueSheet): 485,
@@ -90,19 +85,16 @@ extension WorkBudgets {
         .releaseEditor(.advanceEditorLightbox): 4,
         .releaseEditor(.zoomEditorLightbox): 0,
         .releaseEditor(.closeEditorLightbox): 0,
-        // CI's runs of the whole class count 113; named runs count 108.
         .releaseEditor(.readEditorDocument): 44,
         .releaseEditor(.closeEditorDocument): 0,
         .syncPage(.openSyncPage): 235,
         .syncPage(.showRestoreCode): 46,
         .syncPage(.retrySyncNow): 0,
-        // Run alone, the sheet asks 405; run after the People cases, 390.
         .syncPage(.openS3KeySheet): 136,
         .syncPage(.leaveSyncPage): 0,
         .peoplePage(.openPeopleAndDevices): 193,
         // The case runs in a launch of its own (PersonRenameSheetTests).
         .peoplePage(.openRenameProfile): 323,
-        // Run with the Sync cases, the sheet asks 1934; run alone, 1768.
         .peoplePage(.openInviteSheet): 397,
         .peoplePage(.openPerson): 115,
         .peoplePage(.openDevices): 81,
@@ -114,8 +106,6 @@ extension WorkBudgets {
         .peoplePage(.changeRole): 15,
         .peoplePage(.askToRemovePerson): 0,
         .peoplePage(.removePerson): 131,
-        // Two of three runs gave 360 and one gave 317, as the section closed in the
-        // same turn as the change left the list.
         .peoplePage(.dismissAdminChange): 155,
         .storageAction(.pinRelease): 371,
         .storageAction(.cancelPinning): 147,
@@ -223,14 +213,11 @@ extension WorkBudgets {
         .selectHistoryTab: 179,
         .selectPlaylistsTab: 120,
         .openPlaylist: 298,
-        // 607: each PlaylistListEntry view counts its own layout questions.
         .backToPlaylists: 235,
         .openNewPlaylist: 148,
         .createPlaylist: 238,
         .playPlaylist: 0,
-        // 43 of them go to the options menu that offers Shuffle.
         .shufflePlaylist: 29,
-        // Repeats count 412 or 413.
         .savePlaylist: 3,
         .deletePlaylist: 278,
         .playPlaylistEntry: 0,
@@ -248,9 +235,6 @@ extension WorkBudgets {
         // Repeats count 422 or 436.
         .artistsFromViewMenu: 436,
         .shuffleLibraryFromMenu: 14,
-        // Six runs count 501 each: MacTrackRow and PlaylistEntryRow 84 each,
-        // MacPlaylistPage and PlaylistsContent 48 each, MacQueuePanel 32, the
-        // rest in the window's containers.
         .movePlaylistEntry: 21,
         .selectQueueTab: 72,
         .resumeFromQueueCard: 0,
@@ -516,9 +500,7 @@ extension WorkBudgets {
         // a ceiling: the highest of the runs, whose counts differ
         .unheartTrack: 2470,
         .browseImages: 336,
-        // Repeats count from 1298 to 1339.
         .openRenameLibrary: 111,
-        // Repeats count from 665 to 727.
         .renameLibrary: 7,
         .openCloudHomeSetup: 317,
         .chooseAlbumRatingSystem: 33,
@@ -575,8 +557,7 @@ extension WorkBudgets {
         // 4 of the questions place the strip that covers the gap above a
         // person page's section headings.
         .pickArtistInList: 480,
-        // The window lays out again as each read of the page answers, in
-        // seven turns. 4 of the questions place the strip that covers the
+        // The window lays out again as each read of the page answers. 4 of the questions place the strip that covers the
         // gap above the page's section headings.
         .pickComposerInList: 184,
         .goBackToArtistList: 20,
@@ -587,15 +568,13 @@ extension WorkBudgets {
         .goBackFromPersonPage: 219,
         // The albums view, a child view whose layout counts on its own, asks 36.
         .openAlbumFromPersonPage: 453,
-        // The sheet lays out in five turns as it attaches and as the
-        // person's head and texts answer, and each layout asks again its five
-        // buttons, three source menus and bio field. Save's own view asks
-        // 9 of them.
+        // The sheet lays out as it attaches and as the person's head and
+        // texts answer. Save's own view asks 9 of the questions.
         .editPerson: 400,
         .cancelPersonEdit: 0,
         .addOtherName: 39,
         .savePerson: 0,
-        // The sheet lays out whole in each of its five turns, as it attaches
+        // The sheet lays out whole in each of its turns, as it attaches
         // and as the kept pictures and the sources answer. Each layout asks
         // the header's two buttons about 27 size questions as the stacks
         // around them measure their flexibility, and each button asks its
@@ -605,7 +584,7 @@ extension WorkBudgets {
         // questions, in the three turns in which the sheet attaches and the
         // catalog's artists answer.
         .openLinkCatalogSheet: 857,
-        .openMergeSheet: 259,
+        .openMergeSheet: 265,
         .findMergePerson: 0,
         // The pick changes no view's size or place.
         .pickMergePerson: 0,

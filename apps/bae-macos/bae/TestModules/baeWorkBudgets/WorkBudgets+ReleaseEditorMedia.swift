@@ -77,7 +77,7 @@ extension WorkBudgets {
         interaction: .releaseEditor(.openImageInEditor),
         turns: 4,
         reason:
-            "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land. Repeats count from 14 to 16 turns."
+            "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land."
     )
 
     static let openImageInEditorExceptions = exceptions(
