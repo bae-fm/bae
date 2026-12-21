@@ -296,8 +296,8 @@ private struct KeyTextField: NSViewRepresentable {
     let label: String
     let prompt: String
 
-    func makeNSView(context: Context) -> FocusingTextField {
-        let field = FocusingTextField()
+    func makeNSView(context: Context) -> UndimmedTextField {
+        let field = UndimmedTextField()
         field.setAccessibilityLabel(label)
         field.isBezeled = false
         field.isBordered = false
@@ -312,30 +312,30 @@ private struct KeyTextField: NSViewRepresentable {
         field.cell?.isScrollable = true
         field.stringValue = text
         field.focus = context.coordinator.focus
-        let enabled = context.environment.isEnabled
-        context.coordinator.wasEnabled = enabled
-        field.isEnabled = enabled
-        if enabled {
-            context.coordinator.focus.request()
-        }
+        updateAvailability(of: field, context: context)
         return field
     }
 
-    func updateNSView(_ field: FocusingTextField, context: Context) {
+    func updateNSView(_ field: UndimmedTextField, context: Context) {
         context.coordinator.text = $text
         context.coordinator.focused = $focused
-        let enabled = context.environment.isEnabled
-        // SwiftUI sets the control's `isEnabled` itself before this runs, so
-        // the field cannot say whether the switch just turned it on.
-        let turnedOn = enabled && !context.coordinator.wasEnabled
-        context.coordinator.wasEnabled = enabled
-        field.isEnabled = enabled
-        if turnedOn {
-            context.coordinator.focus.request()
-        }
         if field.stringValue != text {
             field.stringValue = text
         }
+        updateAvailability(of: field, context: context)
+    }
+
+    private func updateAvailability(
+        of field: UndimmedTextField,
+        context: Context
+    ) {
+        let enabled = context.environment.isEnabled
+        field.refusesFirstResponder = !enabled
+        field.setAccessibilityEnabled(enabled)
+        if !enabled, field.currentEditor() != nil {
+            field.window?.makeFirstResponder(nil)
+        }
+        context.coordinator.focus.takeWhenTurnedOn(enabled)
     }
 
     func makeCoordinator() -> Coordinator {
@@ -347,8 +347,6 @@ private struct KeyTextField: NSViewRepresentable {
         var text: Binding<String>
         var focused: Binding<Bool>
         let focus = FieldFocus()
-        /// Whether the last update left the field enabled.
-        var wasEnabled = false
 
         init(text: Binding<String>, focused: Binding<Bool>) {
             self.text = text

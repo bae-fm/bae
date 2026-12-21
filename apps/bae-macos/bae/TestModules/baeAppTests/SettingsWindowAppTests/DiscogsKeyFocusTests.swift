@@ -50,10 +50,8 @@ struct DiscogsKeyFocusTests {
         }
     }
 
-    /// Switched off, the field is greyed and the keyboard stays where it was;
-    /// as the switch turns it on, the field takes the keyboard.
-    @Test("the key field takes the keyboard as the switch turns it on")
-    func theKeyFieldTakesTheKeyboardWhenTheSwitchTurnsOn() async throws {
+    @Test("the key field follows the Search Discogs switch")
+    func theKeyFieldFollowsTheSearchSwitch() async throws {
         let size = NSSize(width: 500, height: 200)
         let search = SearchSwitch()
         try await SnapshotTestSupport.withHostedWindow(
@@ -62,14 +60,22 @@ struct DiscogsKeyFocusTests {
             size: size
         ) { window, host in
             let field = try keyField(in: host)
-            #expect(!field.isEnabled)
+            #expect(!field.isAccessibilityEnabled())
             #expect(field.currentEditor() == nil)
 
             search.isOn = true
             try await Wait.untilLaidOut(host) {
-                field.isEnabled && field.currentEditor() != nil
+                field.isAccessibilityEnabled() && field.currentEditor() != nil
                     && field.currentEditor() === window.firstResponder
             }
+
+            search.isOn = false
+            try await Wait.untilLaidOut(host) {
+                !field.isAccessibilityEnabled() && field.currentEditor() == nil
+            }
+            #expect(field.stringValue == "fixture-key")
+            // SwiftUI dims the entire box. AppKit must draw the draft at full opacity.
+            #expect(field.isEnabled)
         }
     }
 }
@@ -86,7 +92,7 @@ private struct SwitchedKeyRows: View {
 
     var body: some View {
         DiscogsSettingsContent(
-            draft: .constant(""),
+            draft: .constant("fixture-key"),
             status: .notConfigured,
             isEnabled: search.isOn,
             isValidating: false,

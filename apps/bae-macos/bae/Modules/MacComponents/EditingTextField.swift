@@ -35,3 +35,13 @@ public class EditingTextField: FocusingTextField, EditingField {
         onEditingChange?(false)
     }
 }
+
+/// Keeps AppKit from dimming the text when SwiftUI propagates a disabled
+/// environment. The caller disables focus and dims the text and chrome together.
+public final class UndimmedTextField: EditingTextField {
+    public override var isEnabled: Bool {
+        didSet {
+            if !isEnabled { isEnabled = true }
+        }
+    }
+}

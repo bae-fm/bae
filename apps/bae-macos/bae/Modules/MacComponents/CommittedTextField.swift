@@ -432,18 +432,6 @@ private struct CommittedTextEditor: NSViewRepresentable {
         }
     }
 
-    /// A field AppKit never dims: the view that disables it dims it, and
-    /// `updateNSView` keeps it from taking the keyboard. SwiftUI turns a
-    /// representable's control off with its environment, so the field
-    /// refuses that.
-    final class UndimmedTextField: EditingTextField {
-        override var isEnabled: Bool {
-            didSet {
-                if !isEnabled { isEnabled = true }
-            }
-        }
-    }
-
     /// A secure field that says what `EditingTextField` says, with the typed
     /// characters shown as dots.
     final class SecureEditorField: NSSecureTextField, EditingField {
