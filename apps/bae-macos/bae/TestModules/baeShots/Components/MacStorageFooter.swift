@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 @testable import Fixtures
@@ -9,9 +10,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacStorageFooter`: the count and total alone, with the three queues
-    /// moving, and with two held back. An export has no rate in the app: its
-    /// queue counts the percent written, where the component says
-    /// "18 MB/s".
+    /// moving, and with two held back.
     public static let macStorageFooterScenes: [ShotScene] = [
         storageFooter(
             "mac.component.storage-footer.releases-only",
@@ -52,7 +51,7 @@ extension ShotScene {
     ) -> ShotScene {
         ShotScene(
             id: id,
-            size: CGSize(width: 842, height: 40)
+            size: CGSize(width: 842, height: 33)
         ) {
             let fixture = StorageManagerPreviewFixture(
                 rows: boardStorageRows,
@@ -62,12 +61,15 @@ extension ShotScene {
             let footer = ShotStorageList(store: fixture.storageManagerStore) {
                 store,
                 list in
-                MacStorageFooter(
-                    list: list,
-                    uploadQueue: store.uploadQueue,
-                    downloadQueue: store.downloadQueue,
-                    outputQueue: store.outputQueue
-                )
+                VStack(spacing: 0) {
+                    MacHairline()
+                    MacStorageFooter(
+                        list: list,
+                        uploadQueue: store.uploadQueue,
+                        downloadQueue: store.downloadQueue,
+                        outputQueue: store.outputQueue
+                    )
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Theme.surfaceElevated)
