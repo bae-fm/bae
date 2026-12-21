@@ -11,7 +11,8 @@ use bae_gpui_bae_kit::{
 
 fn main() -> io::Result<()> {
     configure_app_logging();
-    let preferences = GpuiAppearancePreferences::open(config_directory("bae")?)?;
+    let edition = if cfg!(feature = "baeium") { "baeium" } else { "bae" };
+    let preferences = GpuiAppearancePreferences::open(&config_directory(edition)?)?;
     let platform = gpui_platform::current_platform(false);
     load_bundled_fonts(platform.text_system().as_ref())?;
     gpui::Application::with_platform(platform).run(|cx| {

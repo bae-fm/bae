@@ -1,18 +1,13 @@
-use std::{
-    fs,
-    io::{self, Write},
-    path::PathBuf,
-};
+use std::{fs, io, path::Path};
 
-use gpui::{App, Global, WindowAppearance};
-use serde::{Deserialize, Serialize};
+use gpui::{Global, WindowAppearance};
+use serde::Deserialize;
 
 use crate::theme::{AccentChoice, SurfaceTone};
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum GpuiAppearanceMode {
-    #[default]
     System,
     Light,
     Dark,
@@ -47,17 +42,20 @@ impl Default for GpuiAppearance {
     }
 }
 
-#[derive(Deserialize, Serialize)]
+#[derive(Deserialize)]
 struct StoredAppearance {
     mode: GpuiAppearanceMode,
-    #[serde(default)]
-    accent: Option<String>,
+    #[serde(default = "standard_accent_key")]
+    accent: String,
     tone: String,
+}
+
+fn standard_accent_key() -> String {
+    AccentChoice::STANDARD.key().to_owned()
 }
 
 /// Device-local appearance choices shared by the app's windows.
 pub struct GpuiAppearancePreferences {
-    directory: PathBuf,
     appearance: GpuiAppearance,
 }
 
@@ -65,55 +63,36 @@ impl Global for GpuiAppearancePreferences {}
 
 impl GpuiAppearancePreferences {
     #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
-    pub fn open(edition_config: PathBuf) -> io::Result<Self> {
+    pub fn open(edition_config: &Path) -> io::Result<Self> {
         let path = edition_config.join("appearance.json");
+        let invalid = |reason| {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("Cannot read appearance preferences at {}. {reason}", path.display()),
+            )
+        };
         let appearance = match fs::read(&path) {
             Ok(bytes) => {
-                let stored: StoredAppearance = serde_json::from_slice(&bytes)
-                    .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-                let tone = SurfaceTone::from_key(&stored.tone).ok_or_else(|| {
-                    io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        format!("{}: Unknown tone {}", path.display(), stored.tone),
-                    )
-                })?;
-                let accent = stored.accent.as_deref().and_then(AccentChoice::from_key);
-                GpuiAppearance {
-                    mode: stored.mode,
-                    accent: accent.unwrap_or(AccentChoice::STANDARD),
-                    tone,
-                }
+                let stored: StoredAppearance =
+                    serde_json::from_slice(&bytes).map_err(|error| invalid(error.to_string()))?;
+                let tone = SurfaceTone::from_key(&stored.tone)
+                    .ok_or_else(|| invalid(format!("Unknown tone {:?}", stored.tone)))?;
+                let accent = AccentChoice::from_key(&stored.accent)
+                    .ok_or_else(|| invalid(format!("Unknown accent {:?}", stored.accent)))?;
+                GpuiAppearance { mode: stored.mode, accent, tone }
             }
             Err(error) if error.kind() == io::ErrorKind::NotFound => GpuiAppearance::default(),
-            Err(error) => return Err(error),
+            Err(error) => {
+                return Err(io::Error::new(
+                    error.kind(),
+                    format!("Cannot read appearance preferences at {}. {error}", path.display()),
+                ));
+            }
         };
-        Ok(Self { directory: edition_config, appearance })
+        Ok(Self { appearance })
     }
 
     pub fn appearance(&self) -> GpuiAppearance {
         self.appearance
-    }
-
-    /// Saves the three choices together before publishing the change to the windows.
-    #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
-    pub fn save(appearance: GpuiAppearance, cx: &mut App) -> io::Result<()> {
-        let current = cx.global::<Self>();
-        if current.appearance == appearance {
-            return Ok(());
-        }
-        let directory = current.directory.clone();
-        let stored = StoredAppearance {
-            mode: appearance.mode,
-            accent: Some(appearance.accent.key().to_owned()),
-            tone: appearance.tone.key().to_owned(),
-        };
-        fs::create_dir_all(&directory)?;
-        let mut staged = tempfile::NamedTempFile::new_in(&directory)?;
-        serde_json::to_writer(&mut staged, &stored)?;
-        staged.flush()?;
-        staged.as_file().sync_all()?;
-        staged.persist(directory.join("appearance.json")).map_err(|error| error.error)?;
-        cx.set_global(Self { directory, appearance });
-        Ok(())
     }
 }

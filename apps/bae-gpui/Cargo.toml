@@ -15,6 +15,9 @@ path = "src/lib.rs"
 name = "bae"
 path = "src/main.rs"
 
+[features]
+baeium = []
+
 [dependencies]
 bae-gpui-album-grid = { workspace = true }
 bae-gpui-album-tracks = { workspace = true }

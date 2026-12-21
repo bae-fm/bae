@@ -60,9 +60,11 @@ def _dev_feature(name, feature):
 
 
 def _baeium_dev_feature(name, feature):
-    """`_dev_feature` with the one bridge feature that baeium's apps turn on."""
+    """Select baeium's bridge features and identify the GPUI edition."""
     if name == "bae-bridge":
         return feature in ("test-utils", "cast")
+    if name == "bae-gpui":
+        return feature == "baeium"
     return _dev_feature(name, feature)
 
 

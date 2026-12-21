@@ -43,7 +43,9 @@ rust_library(
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_baeium": [
+            "baeium",
+        ],
         "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
@@ -188,7 +190,9 @@ rust_binary(
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_baeium": [
+            "baeium",
+        ],
         "//bazel/config:dev_linux": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
@@ -325,7 +329,9 @@ rust_test(
     crate = ":bae-gpui",
     crate_features = select({
         "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_baeium": [
+            "baeium",
+        ],
         "//bazel/config:dev_linux": [],
         "//conditions:default": [],
     }),

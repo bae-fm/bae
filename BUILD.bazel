@@ -34,13 +34,10 @@ exports_files([
     "design/system/tokens.json",
 ])
 
-# The GPUI kit embeds the fonts and symbol drawings.
+# The GPUI kit embeds the fonts.
 gpui_theme_assets(
     name = "gpui_theme_assets",
-    assets = glob([
-        "design/system/assets/Fonts/*.ttf",
-        "design/system/assets/Symbols/*.svg",
-    ]),
+    assets = glob(["design/system/assets/Fonts/*.ttf"]),
     visibility = ["//apps/bae-gpui/bae-kit:__pkg__"],
 )
 

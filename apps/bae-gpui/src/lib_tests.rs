@@ -16,7 +16,7 @@ pub(super) fn install_test_appearance(cx: &mut TestAppContext) {
     let directory = tempfile::tempdir().unwrap();
     cx.update(|cx| {
         cx.set_reduce_motion(true);
-        cx.set_global(GpuiAppearancePreferences::open(directory.path().to_owned()).unwrap());
+        cx.set_global(GpuiAppearancePreferences::open(directory.path()).unwrap());
     });
 }
 
@@ -53,11 +53,11 @@ async fn fixed_appearance_draws_the_themed_background(cx: &mut TestAppContext) {
     clippy::disallowed_methods,
     reason = "the test supplies its own temporary device preferences"
 )]
-async fn theme_across_windows_updates_once_and_persists(cx: &mut TestAppContext) {
+async fn theme_across_windows_updates_once(cx: &mut TestAppContext) {
     let directory = tempfile::tempdir().unwrap();
     cx.update(|cx| {
         cx.set_reduce_motion(true);
-        cx.set_global(GpuiAppearancePreferences::open(directory.path().to_owned()).unwrap());
+        cx.set_global(GpuiAppearancePreferences::open(directory.path()).unwrap());
     });
     let open = |cx: &mut App| {
         open_window_with_locales(
@@ -82,80 +82,102 @@ async fn theme_across_windows_updates_once_and_persists(cx: &mut TestAppContext)
     let (first_updates, _first_observer) = observe(first);
     let (second_updates, _second_observer) = observe(second);
 
-    let appearance = GpuiAppearance {
-        mode: GpuiAppearanceMode::Dark,
-        accent: AccentChoice::Mint,
-        tone: SurfaceTone::STANDARD,
-    };
-    let theme = GpuiTheme::resolve(appearance, WindowAppearance::Light);
-    cx.update(|cx| GpuiAppearancePreferences::save(appearance, cx)).unwrap();
+    std::fs::write(
+        directory.path().join("appearance.json"),
+        br#"{"mode":"dark","tone":"plum","accent":"mint"}"#,
+    )
+    .unwrap();
+    let updated = GpuiAppearancePreferences::open(directory.path()).unwrap();
+    assert_eq!(
+        updated.appearance(),
+        GpuiAppearance {
+            mode: GpuiAppearanceMode::Dark,
+            accent: AccentChoice::Mint,
+            tone: SurfaceTone::STANDARD,
+        }
+    );
+    let theme = GpuiTheme::resolve(updated.appearance(), WindowAppearance::Light);
+    cx.update(|cx| cx.set_global(updated));
     painted_background(first, cx, theme);
     painted_background(second, cx, theme);
     assert_eq!(first_updates.get(), 1);
     assert_eq!(second_updates.get(), 1);
-    assert_eq!(
-        GpuiAppearancePreferences::open(directory.path().to_owned()).unwrap().appearance(),
-        appearance,
-    );
 }
 
-#[gpui::test]
+#[test]
 #[expect(
     clippy::disallowed_methods,
     reason = "the test supplies its own temporary device preferences"
 )]
-fn theme_across_windows_defaults_missing_accent_and_keeps_choices_when_save_fails(
-    cx: &mut TestAppContext,
-) {
+fn appearance_preferences_default_a_missing_accent() {
     let directory = tempfile::tempdir().unwrap();
     let file = directory.path().join("appearance.json");
     std::fs::write(&file, br#"{"mode":"light","tone":"plum"}"#).unwrap();
-    let preferences = GpuiAppearancePreferences::open(directory.path().to_owned()).unwrap();
-    let prior = preferences.appearance();
-    assert_eq!(prior.mode, GpuiAppearanceMode::Light);
-    assert_eq!(prior.accent, AccentChoice::STANDARD);
+    let preferences = GpuiAppearancePreferences::open(directory.path()).unwrap();
+    assert_eq!(preferences.appearance().mode, GpuiAppearanceMode::Light);
+    assert_eq!(preferences.appearance().accent, AccentChoice::STANDARD);
+}
 
-    std::fs::rename(&file, directory.path().join("prior.json")).unwrap();
-    std::fs::create_dir(&file).unwrap();
-    cx.update(|cx| {
-        cx.set_global(preferences);
-        assert!(GpuiAppearancePreferences::save(GpuiAppearance::default(), cx).is_err());
-        assert_eq!(cx.global::<GpuiAppearancePreferences>().appearance(), prior);
-    });
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test supplies its own temporary device preferences"
+)]
+fn appearance_preferences_report_an_unknown_accent() {
+    let directory = tempfile::tempdir().unwrap();
+    let file = directory.path().join("appearance.json");
+    std::fs::write(&file, br#"{"mode":"light","tone":"plum","accent":"unknown"}"#).unwrap();
+    let error = GpuiAppearancePreferences::open(directory.path())
+        .err()
+        .expect("opening preferences rejects an unknown accent");
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+    let message = error.to_string();
+    assert!(message.contains(file.to_str().unwrap()));
+    assert!(message.contains("Unknown accent \"unknown\""));
 }
 
 #[cfg(target_os = "linux")]
 #[test]
-fn bundled_fonts_shape_right_to_left_text() {
-    use std::sync::Arc;
+fn bundled_fonts_shape_arabic_right_to_left() {
+    assert_right_to_left_layout("مرحبا", "Noto Sans Arabic");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn bundled_fonts_shape_hebrew_right_to_left() {
+    assert_right_to_left_layout("שלום", "Noto Sans Hebrew");
+}
+
+#[cfg(target_os = "linux")]
+fn assert_right_to_left_layout(text: &str, fallback: &str) {
+    use std::sync::{Arc, OnceLock};
 
     use bae_gpui_bae_kit::fonts::{load_bundled_fonts, TEXT_FAMILY};
     use gpui::{font, px, PlatformTextSystem, TestDispatcher, TextRun, WindowTextSystem};
     use gpui_renderer_wgpu::CosmicTextSystem;
 
-    let platform = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
-    assert!(platform.all_font_names().is_empty());
-    load_bundled_fonts(platform.as_ref()).unwrap();
+    static PLATFORM: OnceLock<Arc<CosmicTextSystem>> = OnceLock::new();
+    let platform = PLATFORM.get_or_init(|| {
+        let platform = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
+        assert!(platform.all_font_names().is_empty());
+        load_bundled_fonts(platform.as_ref()).unwrap();
+        platform
+    });
     let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, platform.clone());
     let text_system = WindowTextSystem::new(cx.text_system().clone());
 
-    for (text, fallback) in [("مرحبا", "Noto Sans Arabic"), ("שלום", "Noto Sans Hebrew")] {
-        let style = GpuiThemeTextStyle::BODY;
-        let run = TextRun { len: text.len(), font: style.font(), ..TextRun::default() };
-        let layout = text_system.layout_line(text, style.size, &[run], None);
-        let fallback_id = platform.font_id(&font(fallback)).unwrap();
-        assert!(layout.width > px(0.));
-        assert_eq!(layout.runs.len(), 1);
-        let run = &layout.runs[0];
-        assert_eq!(run.font_id, fallback_id);
-        assert!(run.glyphs.iter().all(|glyph| glyph.id.0 != 0));
-        let first = run.glyphs.iter().min_by_key(|glyph| glyph.index).unwrap();
-        let last = run.glyphs.iter().max_by_key(|glyph| glyph.index).unwrap();
-        assert!(
-            first.position.x > last.position.x,
-            "{fallback} should lay out {text} from the right"
-        );
-    }
+    let style = GpuiThemeTextStyle::BODY;
+    let run = TextRun { len: text.len(), font: style.font(), ..TextRun::default() };
+    let layout = text_system.layout_line(text, style.size, &[run], None);
+    let fallback_id = platform.font_id(&font(fallback)).unwrap();
+    assert!(layout.width > px(0.));
+    assert_eq!(layout.runs.len(), 1);
+    let run = &layout.runs[0];
+    assert_eq!(run.font_id, fallback_id);
+    assert!(run.glyphs.iter().all(|glyph| glyph.id.0 != 0));
+    let first = run.glyphs.iter().min_by_key(|glyph| glyph.index).unwrap();
+    let last = run.glyphs.iter().max_by_key(|glyph| glyph.index).unwrap();
+    assert!(first.position.x > last.position.x, "{fallback} should lay out {text} from the right");
 }
 
 #[test]

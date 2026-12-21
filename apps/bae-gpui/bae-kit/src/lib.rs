@@ -4,7 +4,6 @@ pub mod appearance_preferences;
 pub mod diagnostics;
 pub mod fonts;
 pub mod strings;
-pub mod symbols;
 pub mod theme;
 
 pub use bae_bridge::{
@@ -13,6 +12,7 @@ pub use bae_bridge::{
     BridgeLibraryClosing, BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening,
     BridgeLibraryState, BridgeUnfinishedRemoval, FastValueStream, OpenedLibrary,
 };
+
 pub use bae_bridge_settings::{
     BridgeAlbumHeadDetail, BridgeConfig, BridgeDiscogsTokenStatus, BridgeHistorySharing,
     BridgeLibraryMember, BridgeLookupCatalogSetting, BridgeLoudness, BridgeMcpConfig, BridgeMember,

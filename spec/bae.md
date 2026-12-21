@@ -9827,9 +9827,9 @@ then Accent. Each control shows the current value: on the Mac, Accent names
 the chosen accent in secondary text before its swatches. The apps start with the
 System theme, Plum tone and Pink accent. Accent offers Blue, Orchid, Pink,
 Lime, Mint and Sky, in that order. Every locale uses the labels Theme, Tone
-and Accent and names each accent. The app uses Pink when it cannot find the
-stored accent. On the Mac, Theme and Tone are pop-up buttons; on the
-phones each opens a screen of checked rows, which stays open after a
+and Accent and names each accent. The Mac and phone apps use Pink when they
+cannot find the stored accent. On the Mac, Theme and Tone are pop-up buttons.
+On the phones, each opens a screen of checked rows that stays open after a
 choice. On the phones, Settings' Playback row names what is on, "Pauses
 between sides · Restores on launch", or says "Off". iOS's About page shows
 the logo at 96 points over the version. Changing the
@@ -9838,9 +9838,11 @@ panel's Format pop-up as they were.
 
 On Windows and Linux, System follows changes to the desktop's light or dark
 mode. Light and Dark keep the chosen mode when the desktop changes. Open
-windows and their in-app overlays use the chosen tone and bae accent. The
-app saves the three choices together in the edition's device preferences.
-If a save fails, the app keeps the prior choices. Native panels use the
+windows and their in-app overlays use the chosen tone and bae accent. At
+startup, the app reads the edition's device preferences. The app uses the
+default choices when the file is missing and uses Pink when the file omits
+the accent. If the app cannot read the file or it contains an invalid
+choice, the app reports the error and exits. Native panels use the
 desktop's appearance.
 
 Mac popovers use the theme, tone and accent of the window that opens them.

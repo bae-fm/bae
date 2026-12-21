@@ -37,22 +37,6 @@ impl GpuiTheme {
     pub fn surfaces(self) -> GpuiThemeSurface {
         self.tone.surfaces(self.appearance)
     }
-
-    pub fn accents(self) -> GpuiThemeAccent {
-        self.accent.colors()
-    }
-
-    pub fn accent(self) -> Rgba {
-        self.accents().foreground(self.appearance)
-    }
-
-    pub fn accent_soft(self) -> Rgba {
-        self.accent().opacity(ThemeOpacity::TINT)
-    }
-
-    pub fn accent_strong(self) -> Rgba {
-        self.accent().opacity(ThemeOpacity::TINT_STRONG)
-    }
 }
 
 /// The observed theme for a window and its overlays.
