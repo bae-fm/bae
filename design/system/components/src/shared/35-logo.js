@@ -39,6 +39,7 @@
     return h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: Math.round(size * FORMS.pair.gap) } }, sheep, h('div', { className: cx(props.glow && 'bae-word-lift', props.bob && 'bae-word-bob') }, h(Word, { width: size * FORMS.pair.word })));
   }
   // An app icon as each platform shows it. macOS, iOS and Android put the sheep on the pale pink tile; Windows and Linux show the sheep with no tile. Android's `mask` is the launcher's shape: circle, squircle or rounded.
+  // The macOS AppIcon artwork scales the sheep to 82% of the tile width.
   // On Android the sheep is 84% of the tile and 2% right of centre: one icon serves every launcher's crop, and its left earcup sticks out further than its right side, so centring its box looks off in a circle.
   function AppIcon(props) {
     var platform = props.platform || 'macos';
@@ -47,5 +48,8 @@
     var android = platform === 'android';
     var mask = props.mask || 'circle';
     var radius = !android ? '22.5%' : mask === 'circle' ? '50%' : mask === 'squircle' ? '36%' : '18%';
-    return h('div', { style: { width: size, height: size, borderRadius: radius, background: ICON_TILE, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' } }, android ? h('div', { style: { transform: 'translateX(' + (size * 0.02).toFixed(1) + 'px)' } }, h(Sheep, { size: Math.round(size * 0.84), alt: 'bae' })) : h(Sheep, { size: Math.round(size * 0.88), alt: 'bae' }));
+    var sheepScale = { macos: 0.82, ios: 0.88, android: 0.84 };
+    var sheep = h(Sheep, { size: Math.round(size * (sheepScale[platform] ?? sheepScale.ios)), alt: 'bae' });
+    return h('div', { style: { width: size, height: size, borderRadius: radius, background: ICON_TILE, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' } },
+      android ? h('div', { style: { transform: 'translateX(' + (size * 0.02).toFixed(1) + 'px)' } }, sheep) : sheep);
   }
