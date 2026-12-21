@@ -7563,8 +7563,10 @@ connects to his laptop, lists the artists, opens an album and plays it.
   network alone when closed ("Wi-Fi") and with its address in its menu. Why it isn't running: a
   missing username or password goes with its field, an occupied port goes
   with the port, and a network with no address is a network status.
-  Other failures appear as general server errors. The
-  server starts as soon as nothing stands in its way; the switch stays on.
+  Other failures appear as general server errors. On Windows and Linux,
+  Settings offers *Details* and *Retry* for a general start failure.
+  *Retry* asks bae to start the server with the saved settings.
+  The switch stays on, and bae starts the server as soon as it can.
   While another program holds the port, bae tries it again every second, so
   the server starts when that program lets go, with no change to a setting.
   Each field saves on its own when the person presses Return or leaves it; a
@@ -7597,9 +7599,12 @@ token. A request that hits a bug is reported as one and answered with an
 internal error: HTTP 500, or, for a tool call, the call's own internal error
 in the response stream already under way.
 
-On macOS, Settings' Automation page turns the server on or off and sets its port.
+On desktop, Settings' Automation page turns the server on or off and sets its port.
 Its switch shows the new setting while bae saves it, and the stored setting once
 the save returns, so a save that fails puts the switch back.
+On Windows and Linux, Automation offers *Details* and *Retry* if the server
+fails to start while the switch is on. *Retry* asks bae to start the
+server with the saved settings.
 
 ---
 ## 9. Across the apps

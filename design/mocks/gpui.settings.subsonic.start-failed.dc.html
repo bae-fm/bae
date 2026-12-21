@@ -21,7 +21,9 @@ body{margin:0;background:var(--background)}
       <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Subsonic server"></x-import>
     </x-import>
     <x-import component-from-global-scope="Bae.GpuiNested">
-      <x-import component-from-global-scope="Bae.GpuiNotice" tone="danger" title="Start failed" subtitle="Turn the server off and on to try again." secondary="Details"></x-import>
+      <!-- Retry reapplies the saved settings. The switch at
+           bae-bridge/settings/src/services.rs:61 changes the saved preference. -->
+      <x-import component-from-global-scope="Bae.GpuiNotice" tone="danger" title="Start failed" subtitle="Subsonic apps cannot connect." secondary="Details" action="Retry"></x-import>
     </x-import>
     <x-import component-from-global-scope="Bae.GpuiRow" label="Available on">
       <x-import component-from-global-scope="Bae.GpuiPopUpButton" label="Available on">Wi-Fi</x-import>
