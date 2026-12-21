@@ -8,9 +8,10 @@
   var B = window.Bae, h = React.createElement;
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  var error = 'The file name pattern is empty.';
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    N('Error', h(B.GpuiErrorLine, null, 'The pattern needs at least one value.')),
-    W('Long error', h(B.GpuiErrorLine, null, 'bae cannot use “/” or “:” in a file name. Remove those characters from the text you typed in the pattern.'))));
+    N('Error', h(B.GpuiErrorLine, null, error)),
+    W('Long error', h(B.GpuiErrorLine, null, error + ' Type part of the file name or add a value such as Title.'))));
 </script>
 </body>
 </html>
