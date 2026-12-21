@@ -320,52 +320,13 @@ async fn fetched(http: &bae_util::http::Http, url: &str) -> String {
     response.text().await.expect("the answer has a body")
 }
 
-#[cfg(all(debug_assertions, desktop))]
-#[tokio::test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "file system: bae's own directory, which coven does not own"
-)]
-async fn a_debug_desktop_build_sends_requests_to_the_server_the_app_directory_names() {
-    let server = answering("the named server").await;
-    let app_dir = bae_app_dir::AppDir::temporary().unwrap();
-    std::fs::write(app_dir.coven_app_dir().join("host-test-catalog-server"), server.base_url())
-        .unwrap();
-    let clock: coven::ClockRef = std::sync::Arc::new(coven::SystemClock);
-
-    let http = super::outbound_http(&app_dir, &clock).unwrap();
-
-    assert_eq!(fetched(&http, "https://catalog.invalid/ws/2/release").await, "the named server");
-    assert_eq!(server.requests(), ["/ws/2/release"]);
-}
-
 #[cfg(desktop)]
 #[tokio::test]
-async fn an_app_directory_that_names_no_server_leaves_requests_as_addressed() {
+async fn the_desktop_transport_sends_requests_to_their_destinations() {
     let server = answering("the addressed server").await;
-    let app_dir = bae_app_dir::AppDir::temporary().unwrap();
     let clock: coven::ClockRef = std::sync::Arc::new(coven::SystemClock);
 
-    let http = super::outbound_http(&app_dir, &clock).unwrap();
+    let http = super::outbound_http(&clock).unwrap();
 
     assert_eq!(fetched(&http, server.base_url()).await, "the addressed server");
-}
-
-#[cfg(all(debug_assertions, desktop))]
-#[test]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "file system: bae's own directory, which coven does not own"
-)]
-fn a_catalog_server_that_names_no_origin_is_an_error() {
-    let app_dir = bae_app_dir::AppDir::temporary().unwrap();
-    std::fs::write(app_dir.coven_app_dir().join("host-test-catalog-server"), "not an origin")
-        .unwrap();
-    let clock: coven::ClockRef = std::sync::Arc::new(coven::SystemClock);
-
-    let Err(error) = super::outbound_http(&app_dir, &clock) else {
-        panic!("a file that names no origin builds no transport");
-    };
-
-    assert!(matches!(error, crate::BootstrapError::Internal(_)), "{error:?}");
 }

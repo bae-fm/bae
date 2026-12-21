@@ -8769,11 +8769,6 @@ signal leaves out. The app also announces the start of the side pane's spring, w
 test's recorder times against the grid's springs. An optimized build counts
 nothing. The Mac smoke tests use a local fixture library.
 
-A debug build of the Mac app routes the library's outbound HTTP requests to
-the test catalog server when the app directory names one. When the directory
-names no server or the app uses an optimized build, the library sends those
-requests to their original destinations.
-
 A debug build of the iOS app tells a hosted test the same way: no view of the
 test's windows waits to lay out (no view's layer needs layout), no motion with
 an end runs (UIKit screen transitions, Core Animation animations of the

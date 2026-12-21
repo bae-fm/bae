@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 const LIBRARIES_DIRNAME: &str = "libraries";
 /// The file a test writes the address of its stand-in catalog server to, in
 /// the app directory (`AppDir::host_test_catalog_server`).
-#[cfg(any(bae_phone, debug_assertions))]
+#[cfg(bae_phone)]
 const HOST_TEST_CATALOG_SERVER_FILE: &str = "host-test-catalog-server";
 
 /// The name every temporary app directory's folder starts with.
@@ -305,11 +305,9 @@ impl AppDir {
 
     /// The origin (`http://host:port`) of the server a test answers the
     /// catalogs' requests on, as the file in the app directory names it
-    /// before the library opens, or `None` when there is no file. The phones'
-    /// build on a desktop host (`bae_phone`), which the Android app's host
-    /// tests load, and a debug build of the desktop app send every outbound
-    /// request there instead of to the network.
-    #[cfg(any(bae_phone, debug_assertions))]
+    /// before the library opens, or `None` when there is no file. The Android
+    /// host tests load the phone build on a desktop host (`bae_phone`).
+    #[cfg(bae_phone)]
     pub fn host_test_catalog_server(&self) -> Result<Option<String>, AppDirError> {
         read_optional_file(&self.path.join(HOST_TEST_CATALOG_SERVER_FILE))
     }

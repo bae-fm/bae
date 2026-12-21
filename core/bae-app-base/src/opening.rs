@@ -449,36 +449,20 @@ async fn open_store(
     Ok(bae_store::Store::new(handle, clock, diagnostics.bug_sink()))
 }
 
-/// The transport every outbound request of the library goes out on, whose
-/// waits pass on `clock`. A debug build sends each request to the catalog
-/// server a test names in the app directory, and to the network when no test
-/// names one.
+/// The library's outbound HTTP transport, whose waits pass on `clock`.
 #[cfg(not(bae_phone))]
-fn outbound_http(
-    app_dir: &bae_app_dir::AppDir,
-    clock: &ClockRef,
-) -> Result<bae_util::http::Http, BootstrapError> {
-    let http = bae_util::http::Http::new(Arc::clone(clock)).map_err(|e| {
+fn outbound_http(clock: &ClockRef) -> Result<bae_util::http::Http, BootstrapError> {
+    bae_util::http::Http::new(Arc::clone(clock)).map_err(|e| {
         let causes = bae_util::error_text::CauseChain(&e);
         BootstrapError::Internal(format!("Failed to build the HTTP client: {causes}"))
-    })?;
-    #[cfg(all(debug_assertions, desktop))]
-    if let Some(origin) = test_catalog_server(app_dir)? {
-        return Ok(http.serve_every_host(origin));
-    }
-    #[cfg(not(all(debug_assertions, desktop)))]
-    let _ = app_dir;
-    Ok(http)
+    })
 }
 
 /// In the phone build that runs on a desktop, no request reaches the network:
 /// each goes to the server the host test names, and fails when the test names
 /// none.
 #[cfg(bae_phone)]
-fn outbound_http(
-    app_dir: &bae_app_dir::AppDir,
-    _clock: &ClockRef,
-) -> Result<bae_util::http::Http, BootstrapError> {
+fn phone_test_http(app_dir: &bae_app_dir::AppDir) -> Result<bae_util::http::Http, BootstrapError> {
     let http = bae_util::http::Http::for_test();
     Ok(match test_catalog_server(app_dir)? {
         Some(origin) => http.serve_every_host(origin),
@@ -487,7 +471,7 @@ fn outbound_http(
 }
 
 /// The catalog server a test names in the app directory, if one does.
-#[cfg(any(bae_phone, all(debug_assertions, desktop)))]
+#[cfg(bae_phone)]
 fn test_catalog_server(app_dir: &bae_app_dir::AppDir) -> Result<Option<url::Url>, BootstrapError> {
     let failed =
         |cause: String| BootstrapError::Internal(format!("the test's catalog server: {cause}"));
@@ -694,7 +678,10 @@ fn open_library(
     // The one transport every outbound request goes out on, and the providers
     // that ask over it: each keeps its own rate limit and answers for as long
     // as this library is open. Only the desktop's import asks the catalogs.
-    let http = outbound_http(app_dir, &clock)?;
+    #[cfg(not(bae_phone))]
+    let http = outbound_http(&clock)?;
+    #[cfg(bae_phone)]
+    let http = phone_test_http(app_dir)?;
     let providers = bae_catalogs::providers::Providers::new(http.clone());
 
     // The library's store, opened once; each part of the open library is
