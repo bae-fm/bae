@@ -1726,8 +1726,656 @@ dependencies = [
 name = "bae-gpui"
 version = "0.0.0-dev"
 dependencies = [
+ "bae-gpui-album-grid",
+ "bae-gpui-album-tracks",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-document-viewer",
+ "bae-gpui-form-fields",
+ "bae-gpui-import-preview",
+ "bae-gpui-import-window",
+ "bae-gpui-library-kit",
+ "bae-gpui-library-screen",
+ "bae-gpui-now-playing",
+ "bae-gpui-playback-panes",
+ "bae-gpui-release-editing",
+ "bae-gpui-services",
+ "bae-gpui-settings-window",
+ "bae-gpui-storage-manager",
+ "bae-gpui-welcome-screen",
  "gpui",
  "gpui_platform",
+]
+
+[[package]]
+name = "bae-gpui-album-grid"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-album-page"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-album-grid",
+ "bae-gpui-album-tracks",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-library-kit",
+ "bae-gpui-release-editing",
+ "bae-gpui-services",
+ "bae-gpui-storage-cells",
+ "bae-gpui-storage-manager",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-album-tracks"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-app-host"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui",
+ "bae-gpui-app-test-support",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-fake-core",
+ "bae-gpui-library-kit",
+ "bae-gpui-now-playing",
+ "bae-gpui-playback-panes",
+ "bae-gpui-services",
+ "bae-gpui-settings-window",
+ "bae-gpui-shots-harness",
+ "bae-gpui-test-support",
+ "bae-gpui-work-budgets",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-app-test-support"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-fake-core",
+ "bae-gpui-services",
+ "bae-gpui-shots-harness",
+ "bae-gpui-test-support",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-bae-kit"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-bridge",
+ "bae-bridge-albums",
+ "bae-bridge-editing",
+ "bae-bridge-import",
+ "bae-bridge-people",
+ "bae-bridge-playback",
+ "bae-bridge-playlists",
+ "bae-bridge-search",
+ "bae-bridge-settings",
+ "bae-bridge-shared",
+ "bae-bridge-sync",
+ "bae-bridge-transfers",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-bae-kit-services"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-bridge",
+ "bae-bridge-albums",
+ "bae-bridge-people",
+ "bae-bridge-playback",
+ "bae-bridge-shared",
+ "bae-bridge-transfers",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-store",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-bae-kit-store"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-bae-kit-views"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-component-shots"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui",
+ "bae-gpui-album-grid",
+ "bae-gpui-album-page",
+ "bae-gpui-album-tracks",
+ "bae-gpui-app-test-support",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-fixtures",
+ "bae-gpui-form-fields",
+ "bae-gpui-import-confirmation",
+ "bae-gpui-import-window",
+ "bae-gpui-library-browse",
+ "bae-gpui-library-kit",
+ "bae-gpui-now-playing",
+ "bae-gpui-picture-gallery",
+ "bae-gpui-playback-panes",
+ "bae-gpui-playlists",
+ "bae-gpui-release-editing",
+ "bae-gpui-services",
+ "bae-gpui-settings-window",
+ "bae-gpui-shot-staging",
+ "bae-gpui-shots-harness",
+ "bae-gpui-sort-pills",
+ "bae-gpui-storage-cells",
+ "bae-gpui-storage-manager",
+ "bae-gpui-test-support",
+ "bae-gpui-welcome-screen",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-components"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-form-fields",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-document-viewer"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-views",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-fake-core"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+]
+
+[[package]]
+name = "bae-gpui-fixtures"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-components",
+ "bae-gpui-fake-core",
+ "bae-gpui-import-confirmation",
+ "bae-gpui-library-kit",
+ "bae-gpui-library-screen",
+ "bae-gpui-now-playing",
+ "bae-gpui-release-editing",
+ "bae-gpui-services",
+ "bae-gpui-settings-window",
+ "bae-gpui-shots-harness",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-form-fields"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-views",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-grid-test-support"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui",
+ "bae-gpui-album-grid",
+ "bae-gpui-album-page",
+ "bae-gpui-app-host",
+ "bae-gpui-app-test-support",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-fake-core",
+ "bae-gpui-library-kit",
+ "bae-gpui-library-screen",
+ "bae-gpui-playback-panes",
+ "bae-gpui-services",
+ "bae-gpui-shots-harness",
+ "bae-gpui-test-support",
+ "bae-gpui-work-budgets",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-import-confirmation"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-import-preview"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-import-window"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-import-confirmation",
+ "bae-gpui-release-editing",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-library-browse"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-album-grid",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-form-fields",
+ "bae-gpui-library-kit",
+ "bae-gpui-page-heading",
+ "bae-gpui-picture-gallery",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-library-kit"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-album-grid",
+ "bae-gpui-album-tracks",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-picture-gallery",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-library-screen"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-album-grid",
+ "bae-gpui-album-page",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-library-browse",
+ "bae-gpui-library-kit",
+ "bae-gpui-page-heading",
+ "bae-gpui-services",
+ "bae-gpui-sort-pills",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-now-playing"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-form-fields",
+ "bae-gpui-playback-panes",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-page-heading"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-album-grid",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-library-kit",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-picture-gallery"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-playback-panes"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-album-tracks",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-library-browse",
+ "bae-gpui-playlists",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-playlists"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-album-tracks",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-form-fields",
+ "bae-gpui-library-kit",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-release-editing"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-form-fields",
+ "bae-gpui-import-confirmation",
+ "bae-gpui-library-kit",
+ "bae-gpui-search-signals",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-search-signals"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-services"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-settings-window"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-form-fields",
+ "bae-gpui-now-playing",
+ "bae-gpui-release-editing",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-shot-staging"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui",
+ "bae-gpui-album-grid",
+ "bae-gpui-album-page",
+ "bae-gpui-album-tracks",
+ "bae-gpui-app-test-support",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-fixtures",
+ "bae-gpui-import-confirmation",
+ "bae-gpui-library-kit",
+ "bae-gpui-library-screen",
+ "bae-gpui-picture-gallery",
+ "bae-gpui-playlists",
+ "bae-gpui-release-editing",
+ "bae-gpui-services",
+ "bae-gpui-settings-window",
+ "bae-gpui-shots-harness",
+ "bae-gpui-test-support",
+ "bae-gpui-welcome-screen",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-shots"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui",
+ "bae-gpui-album-grid",
+ "bae-gpui-album-page",
+ "bae-gpui-album-tracks",
+ "bae-gpui-app-test-support",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-fixtures",
+ "bae-gpui-import-confirmation",
+ "bae-gpui-import-window",
+ "bae-gpui-library-browse",
+ "bae-gpui-library-kit",
+ "bae-gpui-library-screen",
+ "bae-gpui-now-playing",
+ "bae-gpui-picture-gallery",
+ "bae-gpui-playback-panes",
+ "bae-gpui-playlists",
+ "bae-gpui-release-editing",
+ "bae-gpui-services",
+ "bae-gpui-settings-window",
+ "bae-gpui-shot-staging",
+ "bae-gpui-shots-harness",
+ "bae-gpui-storage-cells",
+ "bae-gpui-storage-manager",
+ "bae-gpui-test-support",
+ "bae-gpui-welcome-screen",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-shots-harness"
+version = "0.0.0-dev"
+dependencies = [
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-sort-pills"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-services",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-storage-cells"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-storage-manager"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-release-editing",
+ "bae-gpui-services",
+ "bae-gpui-storage-cells",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-test-support"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-album-grid",
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-components",
+ "bae-gpui-fake-core",
+ "bae-gpui-fixtures",
+ "bae-gpui-now-playing",
+ "bae-gpui-services",
+ "bae-gpui-shots-harness",
+ "bae-gpui-storage-manager",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-welcome-screen"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-components",
+ "bae-gpui-form-fields",
+ "bae-gpui-services",
+ "bae-gpui-settings-window",
+ "gpui",
+]
+
+[[package]]
+name = "bae-gpui-work-budget-table"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit-views",
+]
+
+[[package]]
+name = "bae-gpui-work-budgets"
+version = "0.0.0-dev"
+dependencies = [
+ "bae-gpui-bae-kit-views",
+ "bae-gpui-work-budget-table",
 ]
 
 [[package]]

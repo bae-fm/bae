@@ -1,0 +1,193 @@
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:member_rustc.bzl", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
+load("//bazel:rust_test.bzl", "rust_test")
+load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_library")
+
+package(default_visibility = ["//visibility:public"])
+
+check_srcs()
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+rust_library(
+    name = "bae-gpui-bae-kit",
+    crate_name = "bae_gpui_bae_kit",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.0.0-dev",
+    rustc_env = {"CARGO_PKG_NAME": "bae-gpui-bae-kit"} | MEMBER_RUSTC_ENV,
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }) + MEMBER_RUSTC_FLAGS,
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//bae-bridge/albums:bae-bridge-albums",
+            "//bae-bridge/editing:bae-bridge-editing",
+            "//bae-bridge/import:bae-bridge-import",
+            "//bae-bridge/people:bae-bridge-people",
+            "//bae-bridge/playback:bae-bridge-playback",
+            "//bae-bridge/playlists:bae-bridge-playlists",
+            "//bae-bridge/search:bae-bridge-search",
+            "//bae-bridge/settings:bae-bridge-settings",
+            "//bae-bridge/shared:bae-bridge-shared",
+            "//bae-bridge/sync:bae-bridge-sync",
+            "//bae-bridge/transfers:bae-bridge-transfers",
+            "//bae-bridge:bae-bridge",
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:dev_baeium": [
+            "//bae-bridge/albums:bae-bridge-albums",
+            "//bae-bridge/editing:bae-bridge-editing",
+            "//bae-bridge/import:bae-bridge-import",
+            "//bae-bridge/people:bae-bridge-people",
+            "//bae-bridge/playback:bae-bridge-playback",
+            "//bae-bridge/playlists:bae-bridge-playlists",
+            "//bae-bridge/search:bae-bridge-search",
+            "//bae-bridge/settings:bae-bridge-settings",
+            "//bae-bridge/shared:bae-bridge-shared",
+            "//bae-bridge/sync:bae-bridge-sync",
+            "//bae-bridge/transfers:bae-bridge-transfers",
+            "//bae-bridge:bae-bridge",
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:dev_linux": [
+            "//bae-bridge/albums:bae-bridge-albums",
+            "//bae-bridge/editing:bae-bridge-editing",
+            "//bae-bridge/import:bae-bridge-import",
+            "//bae-bridge/people:bae-bridge-people",
+            "//bae-bridge/playback:bae-bridge-playback",
+            "//bae-bridge/playlists:bae-bridge-playlists",
+            "//bae-bridge/search:bae-bridge-search",
+            "//bae-bridge/settings:bae-bridge-settings",
+            "//bae-bridge/shared:bae-bridge-shared",
+            "//bae-bridge/sync:bae-bridge-sync",
+            "//bae-bridge/transfers:bae-bridge-transfers",
+            "//bae-bridge:bae-bridge",
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:app_lint": [
+            "//bae-bridge/albums:bae-bridge-albums",
+            "//bae-bridge/editing:bae-bridge-editing",
+            "//bae-bridge/import:bae-bridge-import",
+            "//bae-bridge/people:bae-bridge-people",
+            "//bae-bridge/playback:bae-bridge-playback",
+            "//bae-bridge/playlists:bae-bridge-playlists",
+            "//bae-bridge/search:bae-bridge-search",
+            "//bae-bridge/settings:bae-bridge-settings",
+            "//bae-bridge/shared:bae-bridge-shared",
+            "//bae-bridge/sync:bae-bridge-sync",
+            "//bae-bridge/transfers:bae-bridge-transfers",
+            "//bae-bridge:bae-bridge",
+            "@crates//:gpui-0.3.0",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
+        "//bazel/config:dev_linux": {},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-gpui-bae-kit",
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
+        "//bazel/config:dev_linux": {},
+        "//conditions:default": {},
+    }),
+    data = [
+        "//:Cargo.toml",
+        "//bae-bridge/albums:files",
+        "//bae-bridge/editing:files",
+        "//bae-bridge/import:files",
+        "//bae-bridge/people:files",
+        "//bae-bridge/playback:files",
+        "//bae-bridge/playlists:files",
+        "//bae-bridge/search:files",
+        "//bae-bridge/settings:files",
+        "//bae-bridge/shared:files",
+        "//bae-bridge/sync:files",
+        "//bae-bridge/transfers:files",
+        "//bae-bridge:files",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
+        "//core/bae-import/base:files",
+        ":files",
+    ],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+libvips_linux_x86_64/lib"] + MEMBER_RUSTC_FLAGS,
+    lint_config = ":lints",
+    size = "medium",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)

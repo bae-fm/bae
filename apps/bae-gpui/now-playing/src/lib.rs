@@ -1,0 +1,1 @@
+//! The now playing bar.

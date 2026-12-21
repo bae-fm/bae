@@ -1,0 +1,43 @@
+[package]
+name = "bae-gpui-bae-kit"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[dependencies]
+bae-bridge = { workspace = true }
+bae-bridge-albums = { workspace = true }
+bae-bridge-editing = { workspace = true }
+bae-bridge-import = { workspace = true }
+bae-bridge-people = { workspace = true }
+bae-bridge-playback = { workspace = true }
+bae-bridge-playlists = { workspace = true }
+bae-bridge-search = { workspace = true }
+bae-bridge-settings = { workspace = true }
+bae-bridge-shared = { workspace = true }
+bae-bridge-sync = { workspace = true }
+bae-bridge-transfers = { workspace = true }
+gpui = { workspace = true }
+
+[lints]
+workspace = true
+
+# The crate layout declares the Mac module imports before the Rust port uses them.
+[package.metadata.cargo-machete]
+ignored = [
+    "bae-bridge",
+    "bae-bridge-albums",
+    "bae-bridge-editing",
+    "bae-bridge-import",
+    "bae-bridge-people",
+    "bae-bridge-playback",
+    "bae-bridge-playlists",
+    "bae-bridge-search",
+    "bae-bridge-settings",
+    "bae-bridge-shared",
+    "bae-bridge-sync",
+    "bae-bridge-transfers",
+    "gpui",
+]

@@ -1,0 +1,23 @@
+[package]
+name = "bae-gpui-fake-core"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[dependencies]
+bae-gpui-bae-kit = { workspace = true }
+bae-gpui-bae-kit-services = { workspace = true }
+bae-gpui-bae-kit-store = { workspace = true }
+
+[lints]
+workspace = true
+
+# The crate layout declares the Mac module imports before the Rust port uses them.
+[package.metadata.cargo-machete]
+ignored = [
+    "bae-gpui-bae-kit",
+    "bae-gpui-bae-kit-services",
+    "bae-gpui-bae-kit-store",
+]

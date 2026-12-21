@@ -49,6 +49,47 @@ members = [
     "core/bae-util",
     "core/bae-views",
     "apps/bae-gpui",
+    "apps/bae-gpui/album-grid",
+    "apps/bae-gpui/album-page",
+    "apps/bae-gpui/album-tracks",
+    "apps/bae-gpui/app-host",
+    "apps/bae-gpui/app-test-support",
+    "apps/bae-gpui/bae-kit",
+    "apps/bae-gpui/bae-kit-services",
+    "apps/bae-gpui/bae-kit-store",
+    "apps/bae-gpui/bae-kit-views",
+    "apps/bae-gpui/component-shots",
+    "apps/bae-gpui/components",
+    "apps/bae-gpui/document-viewer",
+    "apps/bae-gpui/fake-core",
+    "apps/bae-gpui/fixtures",
+    "apps/bae-gpui/form-fields",
+    "apps/bae-gpui/grid-test-support",
+    "apps/bae-gpui/import-confirmation",
+    "apps/bae-gpui/import-preview",
+    "apps/bae-gpui/import-window",
+    "apps/bae-gpui/library-browse",
+    "apps/bae-gpui/library-kit",
+    "apps/bae-gpui/library-screen",
+    "apps/bae-gpui/now-playing",
+    "apps/bae-gpui/page-heading",
+    "apps/bae-gpui/picture-gallery",
+    "apps/bae-gpui/playback-panes",
+    "apps/bae-gpui/playlists",
+    "apps/bae-gpui/release-editing",
+    "apps/bae-gpui/search-signals",
+    "apps/bae-gpui/services",
+    "apps/bae-gpui/settings-window",
+    "apps/bae-gpui/shot-staging",
+    "apps/bae-gpui/shots",
+    "apps/bae-gpui/shots-harness",
+    "apps/bae-gpui/sort-pills",
+    "apps/bae-gpui/storage-cells",
+    "apps/bae-gpui/storage-manager",
+    "apps/bae-gpui/test-support",
+    "apps/bae-gpui/welcome-screen",
+    "apps/bae-gpui/work-budget-table",
+    "apps/bae-gpui/work-budgets",
 ]
 resolver = "2"
 
@@ -126,6 +167,7 @@ bae-sync-status = { path = "core/bae-sync-status" }
 bae-records = { path = "core/bae-records" }
 bae-store = { path = "core/bae-store" }
 bae-app-desktop = { path = "core/bae-app-desktop" }
+bae-bridge = { path = "bae-bridge" }
 bae-bridge-editing = { path = "bae-bridge/editing" }
 bae-bridge-import = { path = "bae-bridge/import" }
 bae-bridge-people = { path = "bae-bridge/people" }
@@ -137,6 +179,47 @@ bae-bridge-search = { path = "bae-bridge/search" }
 bae-bridge-settings = { path = "bae-bridge/settings" }
 bae-bridge-sync = { path = "bae-bridge/sync" }
 bae-bridge-shared = { path = "bae-bridge/shared" }
+
+bae-gpui = { path = "apps/bae-gpui" }
+bae-gpui-album-grid = { path = "apps/bae-gpui/album-grid" }
+bae-gpui-album-page = { path = "apps/bae-gpui/album-page" }
+bae-gpui-album-tracks = { path = "apps/bae-gpui/album-tracks" }
+bae-gpui-app-host = { path = "apps/bae-gpui/app-host" }
+bae-gpui-app-test-support = { path = "apps/bae-gpui/app-test-support" }
+bae-gpui-bae-kit = { path = "apps/bae-gpui/bae-kit" }
+bae-gpui-bae-kit-services = { path = "apps/bae-gpui/bae-kit-services" }
+bae-gpui-bae-kit-store = { path = "apps/bae-gpui/bae-kit-store" }
+bae-gpui-bae-kit-views = { path = "apps/bae-gpui/bae-kit-views" }
+bae-gpui-components = { path = "apps/bae-gpui/components" }
+bae-gpui-document-viewer = { path = "apps/bae-gpui/document-viewer" }
+bae-gpui-fake-core = { path = "apps/bae-gpui/fake-core" }
+bae-gpui-fixtures = { path = "apps/bae-gpui/fixtures" }
+bae-gpui-form-fields = { path = "apps/bae-gpui/form-fields" }
+bae-gpui-import-confirmation = { path = "apps/bae-gpui/import-confirmation" }
+bae-gpui-import-preview = { path = "apps/bae-gpui/import-preview" }
+bae-gpui-import-window = { path = "apps/bae-gpui/import-window" }
+bae-gpui-library-browse = { path = "apps/bae-gpui/library-browse" }
+bae-gpui-library-kit = { path = "apps/bae-gpui/library-kit" }
+bae-gpui-library-screen = { path = "apps/bae-gpui/library-screen" }
+bae-gpui-now-playing = { path = "apps/bae-gpui/now-playing" }
+bae-gpui-page-heading = { path = "apps/bae-gpui/page-heading" }
+bae-gpui-picture-gallery = { path = "apps/bae-gpui/picture-gallery" }
+bae-gpui-playback-panes = { path = "apps/bae-gpui/playback-panes" }
+bae-gpui-playlists = { path = "apps/bae-gpui/playlists" }
+bae-gpui-release-editing = { path = "apps/bae-gpui/release-editing" }
+bae-gpui-search-signals = { path = "apps/bae-gpui/search-signals" }
+bae-gpui-services = { path = "apps/bae-gpui/services" }
+bae-gpui-settings-window = { path = "apps/bae-gpui/settings-window" }
+bae-gpui-shot-staging = { path = "apps/bae-gpui/shot-staging" }
+bae-gpui-shots-harness = { path = "apps/bae-gpui/shots-harness" }
+bae-gpui-sort-pills = { path = "apps/bae-gpui/sort-pills" }
+bae-gpui-storage-cells = { path = "apps/bae-gpui/storage-cells" }
+bae-gpui-storage-manager = { path = "apps/bae-gpui/storage-manager" }
+bae-gpui-test-support = { path = "apps/bae-gpui/test-support" }
+bae-gpui-welcome-screen = { path = "apps/bae-gpui/welcome-screen" }
+bae-gpui-work-budget-table = { path = "apps/bae-gpui/work-budget-table" }
+bae-gpui-work-budgets = { path = "apps/bae-gpui/work-budgets" }
+
 bae-desktop-cfg = { path = "tools/bae-desktop-cfg" }
 bae-fragments-build = { path = "tools/bae-fragments-build" }
 bae-schema-manifest = { path = "tools/bae-schema-manifest" }

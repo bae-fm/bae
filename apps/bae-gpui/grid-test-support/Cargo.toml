@@ -1,0 +1,55 @@
+[package]
+name = "bae-gpui-grid-test-support"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[dependencies]
+bae-gpui = { workspace = true }
+bae-gpui-album-grid = { workspace = true }
+bae-gpui-album-page = { workspace = true }
+bae-gpui-app-host = { workspace = true }
+bae-gpui-app-test-support = { workspace = true }
+bae-gpui-bae-kit = { workspace = true }
+bae-gpui-bae-kit-services = { workspace = true }
+bae-gpui-bae-kit-store = { workspace = true }
+bae-gpui-bae-kit-views = { workspace = true }
+bae-gpui-components = { workspace = true }
+bae-gpui-fake-core = { workspace = true }
+bae-gpui-library-kit = { workspace = true }
+bae-gpui-library-screen = { workspace = true }
+bae-gpui-playback-panes = { workspace = true }
+bae-gpui-services = { workspace = true }
+bae-gpui-shots-harness = { workspace = true }
+bae-gpui-test-support = { workspace = true }
+bae-gpui-work-budgets = { workspace = true }
+gpui = { workspace = true }
+
+[lints]
+workspace = true
+
+# The crate layout declares the Mac module imports before the Rust port uses them.
+[package.metadata.cargo-machete]
+ignored = [
+    "bae-gpui",
+    "bae-gpui-album-grid",
+    "bae-gpui-album-page",
+    "bae-gpui-app-host",
+    "bae-gpui-app-test-support",
+    "bae-gpui-bae-kit",
+    "bae-gpui-bae-kit-services",
+    "bae-gpui-bae-kit-store",
+    "bae-gpui-bae-kit-views",
+    "bae-gpui-components",
+    "bae-gpui-fake-core",
+    "bae-gpui-library-kit",
+    "bae-gpui-library-screen",
+    "bae-gpui-playback-panes",
+    "bae-gpui-services",
+    "bae-gpui-shots-harness",
+    "bae-gpui-test-support",
+    "bae-gpui-work-budgets",
+    "gpui",
+]

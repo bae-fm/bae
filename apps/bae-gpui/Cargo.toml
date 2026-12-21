@@ -16,6 +16,26 @@ name = "bae"
 path = "src/main.rs"
 
 [dependencies]
+bae-gpui-album-grid = { workspace = true }
+bae-gpui-album-tracks = { workspace = true }
+bae-gpui-bae-kit = { workspace = true }
+bae-gpui-bae-kit-services = { workspace = true }
+bae-gpui-bae-kit-store = { workspace = true }
+bae-gpui-bae-kit-views = { workspace = true }
+bae-gpui-components = { workspace = true }
+bae-gpui-document-viewer = { workspace = true }
+bae-gpui-form-fields = { workspace = true }
+bae-gpui-import-preview = { workspace = true }
+bae-gpui-import-window = { workspace = true }
+bae-gpui-library-kit = { workspace = true }
+bae-gpui-library-screen = { workspace = true }
+bae-gpui-now-playing = { workspace = true }
+bae-gpui-playback-panes = { workspace = true }
+bae-gpui-release-editing = { workspace = true }
+bae-gpui-services = { workspace = true }
+bae-gpui-settings-window = { workspace = true }
+bae-gpui-storage-manager = { workspace = true }
+bae-gpui-welcome-screen = { workspace = true }
 # The UI framework the app draws with.
 gpui = { workspace = true }
 # Each platform's windows and renderer, which the program starts GPUI on.
@@ -31,3 +51,28 @@ gpui = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true
+
+# The crate layout declares the Mac module imports before the Rust port uses them.
+[package.metadata.cargo-machete]
+ignored = [
+    "bae-gpui-album-grid",
+    "bae-gpui-album-tracks",
+    "bae-gpui-bae-kit",
+    "bae-gpui-bae-kit-services",
+    "bae-gpui-bae-kit-store",
+    "bae-gpui-bae-kit-views",
+    "bae-gpui-components",
+    "bae-gpui-document-viewer",
+    "bae-gpui-form-fields",
+    "bae-gpui-import-preview",
+    "bae-gpui-import-window",
+    "bae-gpui-library-kit",
+    "bae-gpui-library-screen",
+    "bae-gpui-now-playing",
+    "bae-gpui-playback-panes",
+    "bae-gpui-release-editing",
+    "bae-gpui-services",
+    "bae-gpui-settings-window",
+    "bae-gpui-storage-manager",
+    "bae-gpui-welcome-screen",
+]

@@ -1,0 +1,192 @@
+# Written by coven's tools/bazel-build-gen/gen.py from the Cargo manifests; do not edit.
+
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:member_rustc.bzl", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
+load("//bazel:rust_test.bzl", "rust_test")
+load("@rules_rust//cargo:defs.bzl", "extract_cargo_lints")
+load("@rules_rust//rust:defs.bzl", "rust_library")
+
+package(default_visibility = ["//visibility:public"])
+
+check_srcs()
+
+filegroup(
+    name = "schema_files",
+    srcs = glob(["schema.toml", "**/*.sql"], allow_empty = True),
+)
+
+extract_cargo_lints(
+    name = "lints",
+    manifest = "Cargo.toml",
+    workspace = "//:Cargo.toml",
+)
+
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+)
+
+rust_library(
+    name = "bae-gpui-album-page",
+    crate_name = "bae_gpui_album_page",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/lib.rs",
+    edition = "2021",
+    version = "0.0.0-dev",
+    rustc_env = {"CARGO_PKG_NAME": "bae-gpui-album-page"} | MEMBER_RUSTC_ENV,
+    rustc_flags = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }) + MEMBER_RUSTC_FLAGS,
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [
+            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
+            "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
+            "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
+            "//apps/bae-gpui/components:bae-gpui-components",
+            "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
+            "//apps/bae-gpui/release-editing:bae-gpui-release-editing",
+            "//apps/bae-gpui/services:bae-gpui-services",
+            "//apps/bae-gpui/storage-cells:bae-gpui-storage-cells",
+            "//apps/bae-gpui/storage-manager:bae-gpui-storage-manager",
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:dev_baeium": [
+            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
+            "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
+            "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
+            "//apps/bae-gpui/components:bae-gpui-components",
+            "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
+            "//apps/bae-gpui/release-editing:bae-gpui-release-editing",
+            "//apps/bae-gpui/services:bae-gpui-services",
+            "//apps/bae-gpui/storage-cells:bae-gpui-storage-cells",
+            "//apps/bae-gpui/storage-manager:bae-gpui-storage-manager",
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:dev_linux": [
+            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
+            "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
+            "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
+            "//apps/bae-gpui/components:bae-gpui-components",
+            "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
+            "//apps/bae-gpui/release-editing:bae-gpui-release-editing",
+            "//apps/bae-gpui/services:bae-gpui-services",
+            "//apps/bae-gpui/storage-cells:bae-gpui-storage-cells",
+            "//apps/bae-gpui/storage-manager:bae-gpui-storage-manager",
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:app_lint": [
+            "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
+            "//apps/bae-gpui/album-tracks:bae-gpui-album-tracks",
+            "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
+            "//apps/bae-gpui/components:bae-gpui-components",
+            "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
+            "//apps/bae-gpui/release-editing:bae-gpui-release-editing",
+            "//apps/bae-gpui/services:bae-gpui-services",
+            "//apps/bae-gpui/storage-cells:bae-gpui-storage-cells",
+            "//apps/bae-gpui/storage-manager:bae-gpui-storage-manager",
+            "@crates//:gpui-0.3.0",
+        ],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
+        "//bazel/config:dev_linux": {},
+        "//bazel/config:app_lint": {},
+        "//conditions:default": {},
+    }),
+    lint_config = ":lints",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//bazel/config:app_lint": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+rust_test(
+    name = "unit_tests",
+    crate = ":bae-gpui-album-page",
+    crate_features = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    proc_macro_deps = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": [],
+    }),
+    aliases = select({
+        "//bazel/config:dev": {},
+        "//bazel/config:dev_baeium": {},
+        "//bazel/config:dev_linux": {},
+        "//conditions:default": {},
+    }),
+    data = [
+        "//:Cargo.toml",
+        "//apps/bae-gpui/album-grid:files",
+        "//apps/bae-gpui/album-tracks:files",
+        "//apps/bae-gpui/bae-kit-services:files",
+        "//apps/bae-gpui/bae-kit-store:files",
+        "//apps/bae-gpui/bae-kit-views:files",
+        "//apps/bae-gpui/bae-kit:files",
+        "//apps/bae-gpui/components:files",
+        "//apps/bae-gpui/library-kit:files",
+        "//apps/bae-gpui/release-editing:files",
+        "//apps/bae-gpui/services:files",
+        "//apps/bae-gpui/storage-cells:files",
+        "//apps/bae-gpui/storage-manager:files",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
+        ":files",
+    ],
+    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+libvips_linux_x86_64/lib"] + MEMBER_RUSTC_FLAGS,
+    lint_config = ":lints",
+    size = "medium",
+    target_compatible_with = select({
+        "//bazel/config:dev": [],
+        "//bazel/config:dev_baeium": [],
+        "//bazel/config:dev_linux": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)

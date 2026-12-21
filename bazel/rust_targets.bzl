@@ -99,6 +99,129 @@ RUST_TARGETS = {
         "apps/bae-gpui/src/lib.rs": False,
         "apps/bae-gpui/src/main.rs": False,
     },
+    "apps/bae-gpui/album-grid": {
+        "apps/bae-gpui/album-grid/src/lib.rs": False,
+    },
+    "apps/bae-gpui/album-page": {
+        "apps/bae-gpui/album-page/src/lib.rs": False,
+    },
+    "apps/bae-gpui/album-tracks": {
+        "apps/bae-gpui/album-tracks/src/lib.rs": False,
+    },
+    "apps/bae-gpui/app-host": {
+        "apps/bae-gpui/app-host/src/lib.rs": False,
+    },
+    "apps/bae-gpui/app-test-support": {
+        "apps/bae-gpui/app-test-support/src/lib.rs": False,
+    },
+    "apps/bae-gpui/bae-kit": {
+        "apps/bae-gpui/bae-kit/src/lib.rs": False,
+    },
+    "apps/bae-gpui/bae-kit-services": {
+        "apps/bae-gpui/bae-kit-services/src/lib.rs": False,
+    },
+    "apps/bae-gpui/bae-kit-store": {
+        "apps/bae-gpui/bae-kit-store/src/lib.rs": False,
+    },
+    "apps/bae-gpui/bae-kit-views": {
+        "apps/bae-gpui/bae-kit-views/src/lib.rs": False,
+    },
+    "apps/bae-gpui/component-shots": {
+        "apps/bae-gpui/component-shots/src/lib.rs": False,
+    },
+    "apps/bae-gpui/components": {
+        "apps/bae-gpui/components/src/lib.rs": False,
+    },
+    "apps/bae-gpui/document-viewer": {
+        "apps/bae-gpui/document-viewer/src/lib.rs": False,
+    },
+    "apps/bae-gpui/fake-core": {
+        "apps/bae-gpui/fake-core/src/lib.rs": False,
+    },
+    "apps/bae-gpui/fixtures": {
+        "apps/bae-gpui/fixtures/src/lib.rs": False,
+    },
+    "apps/bae-gpui/form-fields": {
+        "apps/bae-gpui/form-fields/src/lib.rs": False,
+    },
+    "apps/bae-gpui/grid-test-support": {
+        "apps/bae-gpui/grid-test-support/src/lib.rs": False,
+    },
+    "apps/bae-gpui/import-confirmation": {
+        "apps/bae-gpui/import-confirmation/src/lib.rs": False,
+    },
+    "apps/bae-gpui/import-preview": {
+        "apps/bae-gpui/import-preview/src/lib.rs": False,
+    },
+    "apps/bae-gpui/import-window": {
+        "apps/bae-gpui/import-window/src/lib.rs": False,
+    },
+    "apps/bae-gpui/library-browse": {
+        "apps/bae-gpui/library-browse/src/lib.rs": False,
+    },
+    "apps/bae-gpui/library-kit": {
+        "apps/bae-gpui/library-kit/src/lib.rs": False,
+    },
+    "apps/bae-gpui/library-screen": {
+        "apps/bae-gpui/library-screen/src/lib.rs": False,
+    },
+    "apps/bae-gpui/now-playing": {
+        "apps/bae-gpui/now-playing/src/lib.rs": False,
+    },
+    "apps/bae-gpui/page-heading": {
+        "apps/bae-gpui/page-heading/src/lib.rs": False,
+    },
+    "apps/bae-gpui/picture-gallery": {
+        "apps/bae-gpui/picture-gallery/src/lib.rs": False,
+    },
+    "apps/bae-gpui/playback-panes": {
+        "apps/bae-gpui/playback-panes/src/lib.rs": False,
+    },
+    "apps/bae-gpui/playlists": {
+        "apps/bae-gpui/playlists/src/lib.rs": False,
+    },
+    "apps/bae-gpui/release-editing": {
+        "apps/bae-gpui/release-editing/src/lib.rs": False,
+    },
+    "apps/bae-gpui/search-signals": {
+        "apps/bae-gpui/search-signals/src/lib.rs": False,
+    },
+    "apps/bae-gpui/services": {
+        "apps/bae-gpui/services/src/lib.rs": False,
+    },
+    "apps/bae-gpui/settings-window": {
+        "apps/bae-gpui/settings-window/src/lib.rs": False,
+    },
+    "apps/bae-gpui/shot-staging": {
+        "apps/bae-gpui/shot-staging/src/lib.rs": False,
+    },
+    "apps/bae-gpui/shots": {
+        "apps/bae-gpui/shots/src/lib.rs": False,
+    },
+    "apps/bae-gpui/shots-harness": {
+        "apps/bae-gpui/shots-harness/src/lib.rs": False,
+    },
+    "apps/bae-gpui/sort-pills": {
+        "apps/bae-gpui/sort-pills/src/lib.rs": False,
+    },
+    "apps/bae-gpui/storage-cells": {
+        "apps/bae-gpui/storage-cells/src/lib.rs": False,
+    },
+    "apps/bae-gpui/storage-manager": {
+        "apps/bae-gpui/storage-manager/src/lib.rs": False,
+    },
+    "apps/bae-gpui/test-support": {
+        "apps/bae-gpui/test-support/src/lib.rs": False,
+    },
+    "apps/bae-gpui/welcome-screen": {
+        "apps/bae-gpui/welcome-screen/src/lib.rs": False,
+    },
+    "apps/bae-gpui/work-budget-table": {
+        "apps/bae-gpui/work-budget-table/src/lib.rs": False,
+    },
+    "apps/bae-gpui/work-budgets": {
+        "apps/bae-gpui/work-budgets/src/lib.rs": False,
+    },
     "core/bae-identify": {
         "core/bae-identify/build.rs": False,
         "core/bae-identify/src/lib.rs": False,

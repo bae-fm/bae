@@ -1,0 +1,77 @@
+[package]
+name = "bae-gpui-shots"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[dependencies]
+bae-gpui = { workspace = true }
+bae-gpui-album-grid = { workspace = true }
+bae-gpui-album-page = { workspace = true }
+bae-gpui-album-tracks = { workspace = true }
+bae-gpui-app-test-support = { workspace = true }
+bae-gpui-bae-kit = { workspace = true }
+bae-gpui-bae-kit-services = { workspace = true }
+bae-gpui-bae-kit-store = { workspace = true }
+bae-gpui-bae-kit-views = { workspace = true }
+bae-gpui-components = { workspace = true }
+bae-gpui-fixtures = { workspace = true }
+bae-gpui-import-confirmation = { workspace = true }
+bae-gpui-import-window = { workspace = true }
+bae-gpui-library-browse = { workspace = true }
+bae-gpui-library-kit = { workspace = true }
+bae-gpui-library-screen = { workspace = true }
+bae-gpui-now-playing = { workspace = true }
+bae-gpui-picture-gallery = { workspace = true }
+bae-gpui-playback-panes = { workspace = true }
+bae-gpui-playlists = { workspace = true }
+bae-gpui-release-editing = { workspace = true }
+bae-gpui-services = { workspace = true }
+bae-gpui-settings-window = { workspace = true }
+bae-gpui-shot-staging = { workspace = true }
+bae-gpui-shots-harness = { workspace = true }
+bae-gpui-storage-cells = { workspace = true }
+bae-gpui-storage-manager = { workspace = true }
+bae-gpui-test-support = { workspace = true }
+bae-gpui-welcome-screen = { workspace = true }
+gpui = { workspace = true }
+
+[lints]
+workspace = true
+
+# The crate layout declares the Mac module imports before the Rust port uses them.
+[package.metadata.cargo-machete]
+ignored = [
+    "bae-gpui",
+    "bae-gpui-album-grid",
+    "bae-gpui-album-page",
+    "bae-gpui-album-tracks",
+    "bae-gpui-app-test-support",
+    "bae-gpui-bae-kit",
+    "bae-gpui-bae-kit-services",
+    "bae-gpui-bae-kit-store",
+    "bae-gpui-bae-kit-views",
+    "bae-gpui-components",
+    "bae-gpui-fixtures",
+    "bae-gpui-import-confirmation",
+    "bae-gpui-import-window",
+    "bae-gpui-library-browse",
+    "bae-gpui-library-kit",
+    "bae-gpui-library-screen",
+    "bae-gpui-now-playing",
+    "bae-gpui-picture-gallery",
+    "bae-gpui-playback-panes",
+    "bae-gpui-playlists",
+    "bae-gpui-release-editing",
+    "bae-gpui-services",
+    "bae-gpui-settings-window",
+    "bae-gpui-shot-staging",
+    "bae-gpui-shots-harness",
+    "bae-gpui-storage-cells",
+    "bae-gpui-storage-manager",
+    "bae-gpui-test-support",
+    "bae-gpui-welcome-screen",
+    "gpui",
+]

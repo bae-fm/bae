@@ -8118,8 +8118,9 @@ opens and closes each library through one composition root, bae-app-desktop in
 the desktop apps and bae-app-base in the phone apps. The apps' Settings screen
 reads the servers' status through bae-app-desktop, which re-exports Subsonic's
 status types for bae-bridge-settings.
-`owner-construction-check.toml` separates bae-gpui from each bae crate that is
-neither a bridge crate nor one of the GPUI app's crates.
+`deny.toml` names the direct GPUI crate imports in §11.9.
+The dependency checker enforces their order and separates the GPUI crates from
+the core crates the bridge serves.
 bae-app-base also does domain work for the library manager beside its
 composition root work.
 
@@ -8173,7 +8174,48 @@ composition root work.
 | bae-fragments-build | build tool | the build step that each crate holding a `fragment!`, a `read!` or a `write!` runs: it checks the crate's `fragment!`, `read!` and `write!` calls against the library's schema on coven's readable objects (a desktop build checks a desktop's schema, and a phone's too for a crate a phone holds, but for a call that only a desktop build compiles, by its own `#[cfg]` or a module's around it; a phone build checks the phone's schema alone), writes the Rust they include, with each `read!` statement's footprint, which coven's sqlive-compose builds against the schema of the device the build targets (the phone's for iOS, Android and the phones' build on a desktop, the desktop's for every other build) and compresses, and which the app decompresses when the statement first runs, hands the crate's fragments to the crates that spread them, and fails the build when a call reads a table of a domain whose homes don't hold the call's file. It also writes the record that a `fragment!` or a `read!` declares, with the function that builds it from the call's columns, and the crate's records macro, which passes each `pub` record to the crate that declares it for the apps. It also writes the crate's view part, the views of its fragments with no inputs, for a crate that bae-app-base's `schema.toml` lists a part of; a crate the list leaves out, such as an interface's, has an empty view part, and each of its fragments with no inputs is a WITH entry of each statement that spreads it, and the fingerprint of that view part and of each of the crate's parts and test parts, and bae-store's build the base of coven's setup and SQLite's builtins. It prepares every statement with SQLite built as the app's, with an expression depth limit of 4,000, so a statement that SQLite would refuse, because it reads a WITH table after 4,000 tables or nests an expression deeper, fails the build and never the app. The build fails on each column of a read, or of a fragment its domain doesn't mark complete, that no Rust code reads: the call removes the column or declares it for SQL alone. A domain marks complete each fragment that other crates spread, since such a fragment states every public fact of what it reads whether or not a caller reads it. Its `sql-only-columns` check, which the commit hook runs apart from every crate's build, reads the fragments that each crate's build step hands on and fails on each column that a fragment not marked complete declares for SQL alone and no statement of any crate names |
 | bae-uniffi-bindgen | build tool | the bindings generator, and the list of the fields screen reads answer, which each bridge build writes beside its bindings. After an app's build compiles it, a check fails the build on a listed field that no app reads, unless `screen-fields.toml` names it |
 | bae-desktop-cfg | build tool | the `desktop` cfg, which each crate with desktop-only code sets from its build script, and the test that says whether a build is a desktop's: a build for a desktop OS is, unless the `bae_phone` cfg makes it the phones' build on that desktop, which the Android app's unit tests load; that build lists the cast receivers a test wrote in the app folder, where the phone's build browses the network |
+| bae-gpui-bae-kit | app | Bridge types, the theme, display text, logging, crash reports and image loading. |
+| bae-gpui-bae-kit-store | app | Live query subscriptions, fast values and the records the stores read. |
+| bae-gpui-bae-kit-services | app | Services and stores for opening libraries, running app actions and reading screens. |
+| bae-gpui-bae-kit-views | app | Shared components and views. |
+| bae-gpui-services | app | Navigation, screen stores, actions and values for the lightbox and sort pills. |
+| bae-gpui-form-fields | app | The shared borders, backgrounds and labels for form fields. |
+| bae-gpui-search-signals | app | Badges for the signals that identify a release. |
+| bae-gpui-document-viewer | app | The import document viewer. |
+| bae-gpui-components | app | The desktop design system components and views that screens share. |
+| bae-gpui-album-tracks | app | Track rows and their menus. |
+| bae-gpui-picture-gallery | app | The library pages’ picture gallery. |
+| bae-gpui-sort-pills | app | The controls that change a library list’s sort order. |
+| bae-gpui-storage-cells | app | The Storage Manager’s table cells. |
+| bae-gpui-import-confirmation | app | The cover gallery and confirmation banners for import. |
+| bae-gpui-import-preview | app | The import inspector’s audio preview. |
+| bae-gpui-album-grid | app | The album grid, its motion and its pinned library heading. |
+| bae-gpui-library-kit | app | The library session and the track lists that library pages share. |
+| bae-gpui-page-heading | app | Headings for library pages. |
+| bae-gpui-release-editing | app | The release editor, identification search and track mapping. |
+| bae-gpui-storage-manager | app | The Storage Manager. |
+| bae-gpui-import-window | app | Import candidates and the panes that show their details. |
+| bae-gpui-library-browse | app | The artist, composer, person and work pages. |
+| bae-gpui-playlists | app | Playlist views in the side pane. |
+| bae-gpui-album-page | app | The album page. |
+| bae-gpui-playback-panes | app | The side pane’s play queue and history. |
+| bae-gpui-now-playing | app | The now playing bar. |
+| bae-gpui-settings-window | app | The settings window. |
+| bae-gpui-welcome-screen | app | The welcome screen and its steps and sheets. |
+| bae-gpui-library-screen | app | The library screen that shows the album grid and library pages. |
 | bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens an empty window titled "bae" with the standard tone's background in light or dark. |
+| bae-gpui-fake-core | app (test support) | The fake core for tests of services and screens. |
+| bae-gpui-shots-harness | app (test support) | The screenshot harness. |
+| bae-gpui-work-budget-table | app (test support) | Work counters and their baseline table. |
+| bae-gpui-work-budgets | app (test support) | Work limits for each tested interaction. |
+| bae-gpui-fixtures | app (test support) | Fixture data for tests and screenshots. |
+| bae-gpui-test-support | app (test support) | The tests’ waits and readers. |
+| bae-gpui-app-test-support | app (test support) | Windows that tests open. |
+| bae-gpui-app-host | app (test support) | The started app and its service over the fake core. |
+| bae-gpui-grid-test-support | app (test support) | The grid helpers and motion checks. |
+| bae-gpui-shot-staging | app (test support) | Windows, boxes and screens for screenshot scenes. |
+| bae-gpui-component-shots | app (test support) | The design system component screenshot scenes. |
+| bae-gpui-shots | app (test support) | The app screen screenshot scenes. |
 
 bae-cast is above bae-playback, which holds the renderer session: bae-cast uses
 playback, and playback uses no bae-cast code. bae-playback holds no device
@@ -8943,7 +8985,7 @@ bar. The fourth test uses the host to create and open a library because
 the iPhone welcome offers Scan code and Enter code. The test checks for
 an empty grid, reopens the fixture and removes the library it created.
 
-### 11.9 The Swift modules of the Mac and iPhone apps
+### 11.9 The Apple apps’ Swift modules and the GPUI app’s crates
 
 The Mac app, its tests and its shots are one Swift module for each folder of
 Swift files. A module takes its folder's name.
@@ -9097,6 +9139,64 @@ two successive samples agree inside the frame. Changes outside the frame do
 not delay the picture. The test reports the elapsed time and display capture
 count for each completed scene. The wrappers in `InAppScreen` call Apple's
 private functions to read control types and the display.
+
+#### Windows and Linux
+
+The GPUI app uses the Mac and BaeKit module layout. The table gives the
+crate names in dependency order. The Rust program opens the app window.
+GPUI cancels a task when its owner drops it, so the kit services crate
+uses GPUI tasks for the work of BaeKitConcurrency.
+
+| Mac or BaeKit module | Crate |
+|---|---|
+| BaeKit | `bae-gpui-bae-kit` |
+| BaeKitStore | `bae-gpui-bae-kit-store` |
+| BaeKitServices | `bae-gpui-bae-kit-services` |
+| BaeKitViews | `bae-gpui-bae-kit-views` |
+| MacServices (GpuiServices) | `bae-gpui-services` |
+| FormFields | `bae-gpui-form-fields` |
+| SearchSignals | `bae-gpui-search-signals` |
+| DocumentViewer | `bae-gpui-document-viewer` |
+| MacComponents (GpuiComponents) | `bae-gpui-components` |
+| AlbumTracks | `bae-gpui-album-tracks` |
+| PictureGallery | `bae-gpui-picture-gallery` |
+| SortPills | `bae-gpui-sort-pills` |
+| StorageCells | `bae-gpui-storage-cells` |
+| ImportConfirmation | `bae-gpui-import-confirmation` |
+| ImportPreview | `bae-gpui-import-preview` |
+| AlbumGrid | `bae-gpui-album-grid` |
+| LibraryKit | `bae-gpui-library-kit` |
+| PageHeading | `bae-gpui-page-heading` |
+| ReleaseEditing | `bae-gpui-release-editing` |
+| StorageManager | `bae-gpui-storage-manager` |
+| ImportWindow | `bae-gpui-import-window` |
+| LibraryBrowse | `bae-gpui-library-browse` |
+| Playlists | `bae-gpui-playlists` |
+| AlbumPage | `bae-gpui-album-page` |
+| PlaybackPanes | `bae-gpui-playback-panes` |
+| NowPlaying | `bae-gpui-now-playing` |
+| SettingsWindow | `bae-gpui-settings-window` |
+| WelcomeScreen | `bae-gpui-welcome-screen` |
+| LibraryScreen | `bae-gpui-library-screen` |
+| bae | `bae-gpui` |
+
+The test crates can use preceding product and test crates. The program and
+its libraries depend on product crates.
+
+| Mac or BaeKit test module | Crate |
+|---|---|
+| FakeCore | `bae-gpui-fake-core` |
+| ShotsHarness | `bae-gpui-shots-harness` |
+| WorkBudgetTable | `bae-gpui-work-budget-table` |
+| baeWorkBudgets | `bae-gpui-work-budgets` |
+| Fixtures | `bae-gpui-fixtures` |
+| baeTestSupport | `bae-gpui-test-support` |
+| baeAppTestSupport | `bae-gpui-app-test-support` |
+| baeAppHost | `bae-gpui-app-host` |
+| baeGridTestSupport | `bae-gpui-grid-test-support` |
+| ShotStaging | `bae-gpui-shot-staging` |
+| Components | `bae-gpui-component-shots` |
+| baeShots | `bae-gpui-shots` |
 
 ### 11.10 Releases
 

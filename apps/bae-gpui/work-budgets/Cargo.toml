@@ -1,0 +1,21 @@
+[package]
+name = "bae-gpui-work-budgets"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[dependencies]
+bae-gpui-bae-kit-views = { workspace = true }
+bae-gpui-work-budget-table = { workspace = true }
+
+[lints]
+workspace = true
+
+# The crate layout declares the Mac module imports before the Rust port uses them.
+[package.metadata.cargo-machete]
+ignored = [
+    "bae-gpui-bae-kit-views",
+    "bae-gpui-work-budget-table",
+]
