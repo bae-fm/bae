@@ -33,9 +33,7 @@ body{margin:0;background:var(--background)}
     </x-import>
     <x-import component-from-global-scope="Bae.GpuiImportFolderLine" folder="Mara Quill - Low Tide Hours (1992) [FLAC]"></x-import>
     <x-import component-from-global-scope="Bae.GpuiReleaseEditor" actions="import" searching="{{yes}}" images="Low Tide Hours|cover.jpg" files="rip.log|4 KB">
-      <x-import component-from-global-scope="Bae.GpuiFindOnline" automatic="working">
-        <x-import component-from-global-scope="Bae.GpuiIdentifierBand" chips="Disc ID|v8n2Kq1Z…|found,Barcode|0 41234 56789 2|found|searching,Catalog #|HR-1042|on|searching,ISRC||dash"></x-import>
-        <x-import component-from-global-scope="Bae.GpuiDivider"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiFindOnline" automatic="working" chips="Disc ID|v8n2Kq1Z…|found,Barcode|0 41234 56789 2|found|searching,Catalog #|HR-1042|on|searching,ISRC||dash">
         <x-import component-from-global-scope="Bae.GpuiPressingTable" kinds="Disc ID,Barcode">
           <x-import component-from-global-scope="Bae.GpuiReleaseGroup" title="Low Tide Hours" artist="Mara Quill">
             <x-import component-from-global-scope="Bae.GpuiPressingRow" year="1992" label="Harbor Records" catalog="HR-1042" country="US" format="CD" matches="Disc ID,Barcode"></x-import>
