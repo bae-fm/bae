@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows and Linux: Storage…</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--background)}
+
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.GpuiMainWindow" height="1020" track-title="Low Tide Hours" track-artist="Mara Quill" track-album="Low Tide Hours" playing="{{yes}}" held="0.6" elapsed="1:42" duration="5:03">
+  <x-import component-from-global-scope="Bae.GpuiLibraryHeading" view="Albums">
+    <x-import component-from-global-scope="Bae.GpuiCheckbox" label="Group by artist"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiSortCriteria" criteria="Date added:down"></x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiAlbumGrid">
+    <x-import component-from-global-scope="Bae.GpuiAlbumTile" title="Low Tide Hours" artist="Mara Quill" year="1992" open="{{yes}}"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiAlbumTile" title="Paper Lanterns" artist="The Cold Assassins" year="1971"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiAlbumTile" title="Glass Harbor" artist="Ines Varga Trio" year="1959"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiAlbumTile" title="Copper Sky" artist="Odile Fen" year="1972"></x-import>
+  </x-import>
+  <div style="padding:0 16px 32px">
+    <x-import component-from-global-scope="Bae.GpuiAlbumPanel" title="Low Tide Hours" artist="Mara Quill" year="1992">
+      <x-import component-from-global-scope="Bae.GpuiTrackColumns">
+        <div>
+          <x-import component-from-global-scope="Bae.GpuiTrackRow" position="1" title="Harbor Lights" duration="4:32"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiTrackRow" position="2" title="The Long Way Home" duration="5:12"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiTrackRow" position="3" title="Second Floor" duration="3:45"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiTrackRow" position="4" title="Low Tide Hours" duration="5:03" current="{{yes}}" playing="{{yes}}"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiTrackRow" position="5" title="Tin Roof" duration="5:41"></x-import>
+        </div>
+        <div>
+          <x-import component-from-global-scope="Bae.GpuiTrackRow" position="6" title="Margins" duration="4:55"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiTrackRow" position="7" title="Weather Report Card" duration="4:36"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiTrackRow" position="8" title="Old Dog" duration="2:57"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiTrackRow" position="9" title="Night Ferry" duration="4:36"></x-import>
+          <x-import component-from-global-scope="Bae.GpuiTrackRow" position="10" title="Slow Morning" duration="10:22"></x-import>
+        </div>
+      </x-import>
+    </x-import>
+  </div>
+  <x-import component-from-global-scope="Bae.GpuiSheet" overlay="{{yes}}" width="640" height="600">
+    <x-import component-from-global-scope="Bae.GpuiModalHeader" title="Storage">
+      <x-import component-from-global-scope="Bae.GpuiButton">Done</x-import>
+    </x-import>
+    <x-import component-from-global-scope="Bae.GpuiStorageBand" state="cloud" actions="Pin,Move to This computer…,Export…,Save as…"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiDivider"></x-import>
+    <div style="padding:var(--space-related) var(--space-edge) var(--space-inline)">
+      <x-import component-from-global-scope="Bae.GpuiEyebrow">Files</x-import>
+    </div>
+    <x-import component-from-global-scope="Bae.GpuiReleaseFileTable" files="01 Harbor Lights.flac|FLAC · 44.1 kHz · 16‑bit · Stereo|34.1 MB|audio/flac; 02 The Long Way Home.flac|FLAC · 44.1 kHz · 16‑bit · Stereo|38.9 MB|audio/flac; 03 Second Floor.flac|FLAC · 44.1 kHz · 16‑bit · Stereo|28.2 MB|audio/flac; cover.jpg||1.2 MB|image/jpeg; Low Tide Hours.cue||2 KB|application/x-cue; Low Tide Hours.log||6 KB|text/plain"></x-import>
+  </x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":1020}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

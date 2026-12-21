@@ -9049,6 +9049,358 @@
    "w": 1100,
    "x": 2360,
    "y": 7060
+  },
+  "gpui.album.record-sides.dc.html": {
+   "h": 1080,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Album: a record\u2019s sides",
+   "w": 1200,
+   "x": 0,
+   "y": 400
+  },
+  "gpui.album.credits.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Album details",
+   "w": 1200,
+   "x": 1280,
+   "y": 400
+  },
+  "gpui.album.credits.none.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Album details, no credits",
+   "w": 1200,
+   "x": 2560,
+   "y": 400
+  },
+  "gpui.album.track-credits.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Track credits",
+   "w": 1200,
+   "x": 3840,
+   "y": 400
+  },
+  "gpui.album.play-picked-tracks.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Three tracks picked, played together",
+   "w": 1200,
+   "x": 5120,
+   "y": 400
+  },
+  "gpui.album.rating.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Rating an album and its tracks",
+   "w": 1200,
+   "x": 0,
+   "y": 2060
+  },
+  "gpui.album.track-menu.rate.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: A track\u2019s menu, Rate",
+   "w": 1200,
+   "x": 1280,
+   "y": 2060
+  },
+  "gpui.album.rating.heart.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: An album and its tracks under Heart",
+   "w": 1200,
+   "x": 2560,
+   "y": 2060
+  },
+  "gpui.album.track-menu.heart.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: A track\u2019s menu under Heart",
+   "w": 1200,
+   "x": 3840,
+   "y": 2060
+  },
+  "gpui.album.rating.none.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: An album and its tracks under None",
+   "w": 1200,
+   "x": 5120,
+   "y": 2060
+  },
+  "gpui.album.track-menu.none.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: A track\u2019s menu under None",
+   "w": 1200,
+   "x": 6400,
+   "y": 2060
+  },
+  "gpui.album.change-cover.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Change cover",
+   "w": 1200,
+   "x": 0,
+   "y": 3640
+  },
+  "gpui.album.change-cover.no-linked-release.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Change cover, no linked release",
+   "w": 1200,
+   "x": 1280,
+   "y": 3640
+  },
+  "gpui.album.lightbox.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: the cover in the lightbox",
+   "w": 1200,
+   "x": 2560,
+   "y": 3640
+  },
+  "gpui.album.lightbox.catalogs-loading.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: lightbox from a catalog cover, catalogs loading",
+   "w": 1200,
+   "x": 3840,
+   "y": 3640
+  },
+  "gpui.album.lightbox.no-stored-list.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: lightbox from a catalog cover, no stored list",
+   "w": 1200,
+   "x": 5120,
+   "y": 3640
+  },
+  "gpui.album.lightbox.failed.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: lightbox, image failed",
+   "w": 1200,
+   "x": 6400,
+   "y": 3640
+  },
+  "gpui.album.lightbox.zoom-failed.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: lightbox, zoom failed",
+   "w": 1200,
+   "x": 7680,
+   "y": 3640
+  },
+  "gpui.album.edit.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026",
+   "w": 1200,
+   "x": 0,
+   "y": 5220
+  },
+  "gpui.album.edit.album-picker.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: the album picker",
+   "w": 1200,
+   "x": 1280,
+   "y": 5220
+  },
+  "gpui.album.edit.cover.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: its cover",
+   "w": 1200,
+   "x": 2560,
+   "y": 5220
+  },
+  "gpui.album.edit.country.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: the Country menu",
+   "w": 1200,
+   "x": 3840,
+   "y": 5220
+  },
+  "gpui.album.edit.cue-image.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: a release from a CUE image",
+   "w": 1200,
+   "x": 5120,
+   "y": 5220
+  },
+  "gpui.album.edit.reading-file.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: a release from a CUE image: reading a newly chosen audio file",
+   "w": 1200,
+   "x": 6400,
+   "y": 5220
+  },
+  "gpui.album.edit.drop-tracks.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: a release from a CUE image: saving drops the sheet's tracks",
+   "w": 1200,
+   "x": 7680,
+   "y": 5220
+  },
+  "gpui.album.edit.artist.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: its album artist field, open",
+   "w": 1200,
+   "x": 0,
+   "y": 6880
+  },
+  "gpui.album.edit.artist-searching.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: searching for an artist while the catalogs answer",
+   "w": 1200,
+   "x": 1280,
+   "y": 6880
+  },
+  "gpui.album.edit.artist-search.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: searching for an artist",
+   "w": 1200,
+   "x": 2560,
+   "y": 6880
+  },
+  "gpui.album.edit.artist-unreachable.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: searching for an artist with the catalogs out of reach",
+   "w": 1200,
+   "x": 3840,
+   "y": 6880
+  },
+  "gpui.album.edit.artist-new.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: a typed new artist",
+   "w": 1200,
+   "x": 5120,
+   "y": 6880
+  },
+  "gpui.album.edit.artist-suggested.dc.html": {
+   "h": 1100,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Edit\u2026: people suggested for a new artist",
+   "w": 1200,
+   "x": 6400,
+   "y": 6880
+  },
+  "gpui.album.storage.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Storage\u2026",
+   "w": 1200,
+   "x": 0,
+   "y": 8540
+  },
+  "gpui.album.storage.uploading.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Storage\u2026, uploading",
+   "w": 1200,
+   "x": 1280,
+   "y": 8540
+  },
+  "gpui.album.storage.on-another-mac.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Storage\u2026, on another Mac",
+   "w": 1200,
+   "x": 2560,
+   "y": 8540
+  },
+  "gpui.album.storage.unpin.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Unpin, asking first",
+   "w": 1200,
+   "x": 3840,
+   "y": 8540
+  },
+  "gpui.album.storage.every-state.dc.html": {
+   "h": 402,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Storage\u2026: every state",
+   "w": 1592,
+   "x": 5120,
+   "y": 8540
+  },
+  "gpui.album.delete-release.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Delete release",
+   "w": 1200,
+   "x": 6792,
+   "y": 8540
+  },
+  "gpui.album.delete-album.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Delete album\u2026",
+   "w": 1200,
+   "x": 8072,
+   "y": 8540
+  },
+  "gpui.album.save-as.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Save as\u2026 on a track",
+   "w": 1200,
+   "x": 0,
+   "y": 10120
+  },
+  "gpui.album.save-as.format-menu.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Save as\u2026 on a track, its Format menu",
+   "w": 1200,
+   "x": 1280,
+   "y": 10120
+  },
+  "gpui.album.save-as.edit-formats.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Save as\u2026 on a track, Edit formats\u2026",
+   "w": 1200,
+   "x": 2560,
+   "y": 10120
+  },
+  "gpui.album.save-as.edit-formats-adding.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Save as\u2026 on a track, adding a format",
+   "w": 1200,
+   "x": 3840,
+   "y": 10120
+  },
+  "gpui.album.save-as.edit-formats-added.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Save as\u2026 on a track, the format added",
+   "w": 1200,
+   "x": 5120,
+   "y": 10120
+  },
+  "gpui.album.save-as.new-format-chosen.dc.html": {
+   "h": 1020,
+   "page": "gpui-album",
+   "title": "Windows and Linux: Save as\u2026 on a track, back with the new format",
+   "w": 1200,
+   "x": 6400,
+   "y": 10120
   }
  },
  "createdOnFiles": {
@@ -9307,7 +9659,15 @@
   "row-gpui-storage-actions",
   "row-gpui-storage-uploads",
   "row-gpui-storage-pins",
-  "row-gpui-storage-moves"
+  "row-gpui-storage-moves",
+  "needs-gpui-album",
+  "row-gpui-album-details",
+  "row-gpui-album-rating",
+  "row-gpui-album-pictures",
+  "row-gpui-album-edit",
+  "row-gpui-album-artist",
+  "row-gpui-album-storage",
+  "row-gpui-album-save"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -11497,6 +11857,78 @@
    "w": 240,
    "x": 0,
    "y": 6820
+  },
+  "needs-gpui-album": {
+   "fill": "yellow",
+   "size": 24,
+   "text": "The app opens an empty window (apps/bae-gpui/src/lib.rs:24). Add album details, ratings, track menus, cover pictures, release editing, storage, Save as and deletion confirmations.",
+   "w": 720,
+   "x": 0,
+   "y": -520,
+   "page": "gpui-album"
+  },
+  "row-gpui-album-details": {
+   "kind": "title1",
+   "maxW": 6320,
+   "text": "Album and track details",
+   "w": 240,
+   "x": 0,
+   "y": 240,
+   "page": "gpui-album"
+  },
+  "row-gpui-album-rating": {
+   "kind": "title1",
+   "maxW": 7600,
+   "text": "Album ratings and track menus",
+   "w": 240,
+   "x": 0,
+   "y": 1900,
+   "page": "gpui-album"
+  },
+  "row-gpui-album-pictures": {
+   "kind": "title1",
+   "maxW": 8880,
+   "text": "Cover pictures and lightbox",
+   "w": 240,
+   "x": 0,
+   "y": 3480,
+   "page": "gpui-album"
+  },
+  "row-gpui-album-edit": {
+   "kind": "title1",
+   "maxW": 8880,
+   "text": "Edit a release",
+   "w": 240,
+   "x": 0,
+   "y": 5060,
+   "page": "gpui-album"
+  },
+  "row-gpui-album-artist": {
+   "kind": "title1",
+   "maxW": 7600,
+   "text": "Edit the album artist",
+   "w": 240,
+   "x": 0,
+   "y": 6720,
+   "page": "gpui-album"
+  },
+  "row-gpui-album-storage": {
+   "kind": "title1",
+   "maxW": 9272,
+   "text": "Storage and deletion",
+   "w": 240,
+   "x": 0,
+   "y": 8380,
+   "page": "gpui-album"
+  },
+  "row-gpui-album-save": {
+   "kind": "title1",
+   "maxW": 7600,
+   "text": "Save a track",
+   "w": 240,
+   "x": 0,
+   "y": 9960,
+   "page": "gpui-album"
   }
  },
  "order": [
@@ -12603,7 +13035,51 @@
   "gpui.storage.window.pin-failed.dc.html",
   "gpui.storage.window.move-to-this-device-queued.dc.html",
   "gpui.storage.window.moving-to-mac.dc.html",
-  "gpui.storage.window.move-to-this-device-failed.dc.html"
+  "gpui.storage.window.move-to-this-device-failed.dc.html",
+  "gpui.album.record-sides.dc.html",
+  "gpui.album.credits.dc.html",
+  "gpui.album.credits.none.dc.html",
+  "gpui.album.track-credits.dc.html",
+  "gpui.album.play-picked-tracks.dc.html",
+  "gpui.album.rating.dc.html",
+  "gpui.album.track-menu.rate.dc.html",
+  "gpui.album.rating.heart.dc.html",
+  "gpui.album.track-menu.heart.dc.html",
+  "gpui.album.rating.none.dc.html",
+  "gpui.album.track-menu.none.dc.html",
+  "gpui.album.change-cover.dc.html",
+  "gpui.album.change-cover.no-linked-release.dc.html",
+  "gpui.album.lightbox.dc.html",
+  "gpui.album.lightbox.catalogs-loading.dc.html",
+  "gpui.album.lightbox.no-stored-list.dc.html",
+  "gpui.album.lightbox.failed.dc.html",
+  "gpui.album.lightbox.zoom-failed.dc.html",
+  "gpui.album.edit.dc.html",
+  "gpui.album.edit.album-picker.dc.html",
+  "gpui.album.edit.cover.dc.html",
+  "gpui.album.edit.country.dc.html",
+  "gpui.album.edit.cue-image.dc.html",
+  "gpui.album.edit.reading-file.dc.html",
+  "gpui.album.edit.drop-tracks.dc.html",
+  "gpui.album.edit.artist.dc.html",
+  "gpui.album.edit.artist-searching.dc.html",
+  "gpui.album.edit.artist-search.dc.html",
+  "gpui.album.edit.artist-unreachable.dc.html",
+  "gpui.album.edit.artist-new.dc.html",
+  "gpui.album.edit.artist-suggested.dc.html",
+  "gpui.album.storage.dc.html",
+  "gpui.album.storage.uploading.dc.html",
+  "gpui.album.storage.on-another-mac.dc.html",
+  "gpui.album.storage.unpin.dc.html",
+  "gpui.album.storage.every-state.dc.html",
+  "gpui.album.delete-release.dc.html",
+  "gpui.album.delete-album.dc.html",
+  "gpui.album.save-as.dc.html",
+  "gpui.album.save-as.format-menu.dc.html",
+  "gpui.album.save-as.edit-formats.dc.html",
+  "gpui.album.save-as.edit-formats-adding.dc.html",
+  "gpui.album.save-as.edit-formats-added.dc.html",
+  "gpui.album.save-as.new-format-chosen.dc.html"
  ],
  "pages": [
   {
@@ -12661,6 +13137,10 @@
   {
    "id": "gpui-library",
    "name": "Windows and Linux: Library"
+  },
+  {
+   "id": "gpui-album",
+   "name": "Windows and Linux: Album"
   },
   {
    "id": "gpui-search",

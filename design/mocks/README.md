@@ -28,7 +28,7 @@ canvases, split by page:
   setup, Sync and devices, People, and Logo and icons pages.
 - "bae boards: home, import, storage": the Library, Album, Playlists,
   Playback, Search, Import and Storage pages.
-- "bae boards: Windows and Linux" includes Welcome, Library, Search, Playback,
+- "bae boards: Windows and Linux" includes Welcome, Library, Album, Search, Playback,
   Storage, Sync setup, and Sync and sharing.
 
 `canvases.toml` names each canvas and the design system ("bae") by title, and
