@@ -1676,7 +1676,7 @@
           },
           {
             "name": "Details, credits and saving",
-            "about": "Details shows release credits. The Credits popover lists the people who worked on a track. Save as lets the person choose a format.",
+            "about": "The Credits popover lists the people who worked on a track. The Save as panel lets you choose a format.",
             "components": [
               "GpuiReleaseDetails",
               "GpuiTrackCredits",
