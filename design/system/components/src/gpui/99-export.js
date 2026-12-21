@@ -4,7 +4,16 @@
   GPUI.s3KeyRefusalHelp = 'Check the access key ID and secret access key.';
   Object.assign(GPUI, {
     deviceName: 'this computer',
-    cameraDenied: 'Camera access is off. Paste the code below instead.'
+    cameraDenied: 'Camera access is off. Paste the code below instead.',
+    cameraStartingSpinner: true,
+    selectedPaneChip: 'solid',
+    syncSetupNotices: {
+      key: { title: 'Key rejected', subtitle: GPUI.s3KeyRefusalHelp },
+      denied: { title: 'Access denied', subtitle: 'Give this key read and write access to this S3 storage, or use another key.' },
+      notEmpty: { title: 'Folder occupied', subtitle: 'Choose an empty folder or make a new one.' }
+    },
+    unreadableLibraryRemove: { kind: 'borderless', destructive: true },
+    inviteOwnKeyNote: 'To remove them later, make a new key for yourself and enter it on each of your devices.'
   });
   [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopPersonPictures, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
   desktopParts(GPUI, desktopLibrarySetup(GPUI));

@@ -9,10 +9,7 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Field and notice', h(B.GpuiBox, null,
-      h(B.GpuiRow, { label: 'Search Discogs' }, h(B.GpuiSwitch, { on: true, label: 'Search Discogs' })),
-      h(B.GpuiNested, null,
-        h(B.GpuiFieldRow, null, h(B.GpuiTextField, { label: 'API key', labelHidden: true, placeholder: 'Your free Discogs key' }), h(B.GpuiButton, { off: true }, 'Save')),
-        h(B.GpuiNotice, { tone: 'danger', title: 'Invalid key' }))))));
+      h(B.GpuiNested, null, h('div', { className: 'bae-preview-slot' }, 'Content'))))));
 </script>
 </body>
 </html>

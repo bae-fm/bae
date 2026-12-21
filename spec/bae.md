@@ -5713,6 +5713,8 @@ shows other reasons as general errors. A
 refused key reads "This key was not accepted. Check the access key ID and secret
 access key.", and a key the S3 storage doesn't allow reads "This key cannot use this
 S3 storage. Give it read and write access, or use another key."
+On Windows and Linux, the notices show **Key rejected** and **Access denied**,
+with the steps to fix the key below the title.
 
 **Replacing the S3 key.** The Sync page of an S3 library shows the id of the
 access key the library records for the person, which another of their devices may have replaced, in its Cloud home rows (the

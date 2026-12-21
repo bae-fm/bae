@@ -11,7 +11,7 @@
     W('Field and notice', h(B.MacBox, null,
       h(B.MacRow, { label: 'Search Discogs' }, h(B.MacSwitch, { on: true, label: 'Search Discogs' })),
       h(B.MacNested, null,
-        h(B.MacFieldRow, null, h(B.MacTextField, { label: 'API key', labelHidden: true, placeholder: 'Your free Discogs key' }), h(B.MacButton, { off: true }, 'Save')),
+        h(B.MacFieldRow, null, h(B.MacTextField, { label: 'API key', labelHidden: true, placeholder: 'Your free Discogs key' }), h(B.MacButton, { size: 'field', off: true }, 'Save')),
         h(B.MacNotice, { tone: 'danger', title: 'Invalid key' }))))));
 </script>
 </body>

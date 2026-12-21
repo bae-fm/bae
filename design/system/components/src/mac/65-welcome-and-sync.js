@@ -1,44 +1,5 @@
   // ---- Pieces that several screens share: welcome, cloud home, restore code, sync status, invites ----
 
-  // The welcome window's first choices when this Mac has no library: create one, or add one from a code another device shows.
-  function MacWelcomeActions() {
-    return h('div', { className: 'bae-m-welcome-actions' },
-      h('div', { className: 'bae-m-welcome-actions-stack' },
-        h(MacButton, { kind: 'primary', size: 'large' }, 'Create new library…'),
-        h('div', { className: 'bae-m-welcome-actions-pair' },
-          h('div', { className: 'bae-m-welcome-actions-half' }, h(MacButton, { size: 'large' }, 'Scan code')),
-          h('div', { className: 'bae-m-welcome-actions-half' }, h(MacButton, { size: 'large' }, 'Enter code')))));
-  }
-
-  // The libraries on this device, as the welcome window lists them, at most 420pt wide and centred, as the app caps its welcome column. `state`: '' (both open), 'removing' (bae is leaving the first), 'open-failed' (the first could not open), 'unreadable' or 'damaged-join' (a third row that bae cannot read).
-  function MacWelcomeLibraries(props) {
-    var s = props.state || '';
-    var removing = s === 'removing';
-    return h('div', { className: 'bae-m-welcome-libraries' },
-      h(MacSection, { title: 'Your libraries' },
-        h(MacBox, null,
-          removing ? null : h(MacRow, { label: 'Home music', strong: true, button: true }, h(MacMoreMenu)),
-          s === 'open-failed' ? h(MacNested, null, h(MacNotice, { tone: 'danger', title: 'Could not open', subtitle: 'Something is wrong with this library’s data.', secondary: 'Details', action: 'Reset from cloud…', buttons: 'below' })) : null,
-          removing ? h(MacRow, { label: 'Home music', strong: true, note: 'Leaving the library…' }, h('div', { className: 'bae-m-welcome-libraries-wait' }, h(MacSpinner))) : null,
-          h(MacRow, { label: 'Odile’s records', strong: true, button: true, off: removing }, h(MacMoreMenu, { off: removing })),
-          s === 'damaged-join' ? h(MacRow, { label: 'Unfinished join that cannot be read', strong: true, note: '3b9e07d4-51a2-4c8f-b6e3-0f2d9a7c4e81' }, h(MacButton, null, 'Discard…')) : null,
-          s === 'unreadable' ? h(MacRow, { label: 'Library that cannot be read', strong: true, note: '6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14' }, h(MacButton, null, 'Remove…')) : null),
-        h(MacSheetFooter, null, h(MacButton, { off: removing, menu: true }, 'Add library…'))));
-  }
-
-  // The welcome window's content: the logo over "Your music, everywhere", then the libraries on this Mac (`state` is MacWelcomeLibraries') and what follows them (`children`, such as the restore codes iCloud Keychain holds). `empty`: this Mac has no library yet, so a larger logo sits over MacWelcomeActions.
-  function MacWelcomeHome(props) {
-    if (props.empty) {
-      return h('div', { className: 'bae-m-welcome-home bae-m-welcome-home-empty' },
-        h(Logo, { size: 120, bob: true, glow: true }),
-        h('div', { className: 'bae-m-welcome-tagline' }, 'Your music, everywhere'),
-        h('div', { className: 'bae-m-welcome-home-actions' }, h(MacWelcomeActions)));
-    }
-    return h('div', { className: 'bae-m-welcome-home' },
-      h(Logo, { size: 72, bob: true, glow: true }),
-      h('div', { className: 'bae-m-welcome-tagline' }, 'Your music, everywhere'),
-      h('div', { className: 'bae-m-welcome-home-libraries' }, h(MacWelcomeLibraries, { state: props.state }), props.children));
-  }
   // The code in groups of four, its prefix the first, as Show reveals it.
   function restoreGroups() { return ['CVR1'].concat(RESTORE_CODE.slice(5).match(/.{1,4}/g)); }
 
@@ -95,6 +56,16 @@
   var MacSavePanelFormat = MAC.SavePanelFormat, MacS3KeyFields = MAC.S3KeyFields;
 
   function desktopLibrarySetup(P) {
+    var setupNotices = P.syncSetupNotices || {
+      key: { title: 'This key was not accepted. Check the access key ID and secret access key.' },
+      denied: { title: 'This key cannot use this S3 storage. Give it read and write access, or use another key.' },
+      notEmpty: { title: 'This folder is not empty. Choose an empty folder, or make a new one.' }
+    };
+
+    function setupNotice(state) {
+      var copy = setupNotices[state];
+      return h(P.Notice, { quiet: true, tone: 'danger', title: copy.title, subtitle: copy.subtitle });
+    }
     // The welcome window's first choices when this device has no library: create one, or add one from a code another device shows.
     function WelcomeActions() {
       return h('div', { className: 'bae-m-welcome-actions' },
@@ -117,7 +88,7 @@
             removing ? h(P.Row, { label: 'Home music', strong: true, note: 'Leaving the library…' }, h('div', { className: 'bae-m-welcome-libraries-wait' }, h(P.Spinner))) : null,
             h(P.Row, { label: 'Odile’s records', strong: true, button: true, off: removing }, h(P.MoreMenu, { off: removing })),
             s === 'damaged-join' ? h(P.Row, { label: 'Unfinished join that cannot be read', strong: true, note: '3b9e07d4-51a2-4c8f-b6e3-0f2d9a7c4e81' }, h(P.Button, null, 'Discard…')) : null,
-            s === 'unreadable' ? h(P.Row, { label: 'Library that cannot be read', strong: true, note: '6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14' }, h(P.Button, null, 'Remove…')) : null),
+            s === 'unreadable' ? h(P.Row, { label: 'Library that cannot be read', strong: true, note: '6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14' }, h(P.Button, P.unreadableLibraryRemove, 'Remove…')) : null),
           h(P.SheetFooter, null, h(P.Button, { off: removing, menu: true }, 'Add library…'))));
     }
 
@@ -165,14 +136,13 @@
     // The S3 storage form for a new library: where the data goes and the key that reaches it, then Cancel and Set up. `opened`: the sheet has just opened, so the Endpoint field has the focus, as a sheet's first field does. `error`: 'none', or what S3 storage refused: 'key' and 'denied' show above the form, 'region' under the region, and 'bucket' and 'occupied' under the bucket.
     function S3Form(props) {
       var error = props.error || 'none';
-      var top = { key: 'This key was not accepted. Check the access key ID and secret access key.', denied: 'This key cannot use this S3 storage. Give it read and write access, or use another key.' }[error] || '';
       var bucketError = { bucket: 'The cloud home was not found.', occupied: 'Use empty S3 storage or a folder that only this library uses.' }[error] || '';
       var regionError = error === 'region' ? 'The region or endpoint does not match this S3 storage.' : '';
       var field = function (label, value, err, secret, focused) {
         return h(P.FieldRow, { label: label, labelWidth: 120 }, h(P.TextField, { value: value, state: err ? 'error' : focused ? 'focused' : 'normal', error: err, secret: secret }));
       };
       return h('div', { className: 'bae-m-s3form' },
-        top ? h(P.Notice, { quiet: true, tone: 'danger', title: top }) : null,
+        error === 'key' || error === 'denied' ? setupNotice(error) : null,
         h(P.Section, { title: 'Location' },
           h(P.Box, null, field('Endpoint', 'https://s3.home.lan', '', false, flag(props.opened)), field('Region', 'us-east-1', regionError), field('Bucket', 'my-bucket', bucketError))),
         h(P.Section, { title: 'Key' },
@@ -196,9 +166,9 @@
           h(P.Button, { kind: 'borderless', neutral: true, off: naming }, 'Up')),
         h(P.Box, { empty: dropbox ? 'No shared folders yet' : 'No folders here yet' },
           folders.map(function (name) { return h(P.Row, { key: name, label: name, selected: name === picked, chevron: dropbox ? false : 'open-folder' }); }),
-          naming ? h(P.FieldRow, { alignText: true }, h(P.TextField, { label: 'Folder name', labelHidden: true, value: taken ? 'Music' : 'bae', state: taken ? 'focused' : 'selected' }), h(P.Button, null, 'Create')) : null),
+          naming ? h(P.FieldRow, { alignText: true }, h(P.TextField, { label: 'Folder name', labelHidden: true, value: taken ? 'Music' : 'bae', state: taken ? 'focused' : 'selected' }), h(P.Button, { size: 'field' }, 'Create')) : null),
         taken ? h(P.Notice, { quiet: true, tone: 'danger', title: 'That name is taken', subtitle: 'Choose another name.' }) : null,
-        state === 'notEmpty' ? h(P.Notice, { quiet: true, tone: 'danger', title: 'This folder is not empty. Choose an empty folder, or make a new one.' }) : null);
+        state === 'notEmpty' ? setupNotice(state) : null);
     }
 
     // The invite form's fields: the person's account email on Dropbox, OneDrive or iCloud, or on S3 the key they join with, then their role and how long the invite lasts. `storage`: 'dropbox', 'onedrive', 'icloud' or 's3' (the default); `keyOwner`: on S3, 'theirs' (their own key, in two fields) or 'mine' (they use yours).
@@ -212,7 +182,7 @@
         s3 && !mine ? h(P.Box, null,
           h(P.FieldRow, { label: 'Access key ID', labelWidth: lw }, h(P.TextField, { label: 'Access key ID', labelHidden: true, value: 'AKIAEXAMPLEKEY', state: 'focused' })),
           h(P.FieldRow, { label: 'Secret access key', labelWidth: lw }, h(P.TextField, { label: 'Secret access key', labelHidden: true, value: 'abcdefghijkl', secret: true, note: INVITE_THEIR_KEY }))) : null,
-        mine ? h(P.Note, null, INVITE_MINE) : null,
+        mine ? h(P.Note, null, P.inviteOwnKeyNote || INVITE_MINE) : null,
         h(P.Box, null,
           h(P.FieldRow, { label: 'Role', labelWidth: lw }, h(P.SegmentedControl, { options: 'Member,Admin', selected: 'Member' })),
           h(P.FieldRow, { label: 'Invite lasts', labelWidth: lw }, h(P.SegmentedControl, { options: '7 days,30 days', selected: '7 days' }))));

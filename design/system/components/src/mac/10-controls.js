@@ -1,7 +1,7 @@
   // ---- macOS ----
   // The Mac app's components are also the Windows and Linux app's (Gpui…, in gpui/): that app is a port of the Mac app, and draws each component as the Mac app does except where Windows and Linux differ. Each desktop file makes its components once for each platform (desktopControls, desktopLibrary and the rest), and each draws the platform's own components as P.<Name>.
   // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `appIcon`, the platform whose icon the alert shows; `sheetClass`, the system or in-window sheet style; `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `passwordAutoFill`, whether the system offers saved passwords under an empty field.
-  var MAC = { glyphs: 'mac', localDevice: 'This Mac', addedPicture: 'From this Mac', appIcon: 'macos', sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', deviceName: 'this Mac', cameraDenied: 'Camera access is off. Enable it in System Settings, or paste the code below.', passwordAutoFill: true };
+  var MAC = { glyphs: 'mac', localDevice: 'This Mac', addedPicture: 'From this Mac', appIcon: 'macos', sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', deviceName: 'this Mac', cameraDenied: 'Camera access is off. Enable it in System Settings, or paste the code below.', selectedPaneChip: 'on-accent', passwordAutoFill: true };
   // <el> with the face class on each host element at its root, or at a fragment's: a component's own root, so the face reaches its parts and never a component that another passes in.
   function withFace(el, face) {
     if (!el || typeof el !== 'object') return el;
@@ -366,16 +366,18 @@
     function QRScanner(props) {
       var state = props.state || 'starting';
       var words = { starting: 'Starting camera…', denied: P.cameraDenied, unavailable: 'No camera available. Paste the code below instead.' }[state];
-      return h('div', { className: cx('bae-m-qrscan', state === 'camera' && 'bae-m-qrscan-camera'), role: state === 'camera' ? 'img' : null, 'aria-label': state === 'camera' ? 'Camera' : null }, words ? h('span', null, words) : null);
+      return h('div', { className: cx('bae-m-qrscan', state === 'camera' && 'bae-m-qrscan-camera'), role: state === 'camera' ? 'img' : null, 'aria-label': state === 'camera' ? 'Camera' : null },
+        state === 'starting' && P.cameraStartingSpinner ? h(P.Spinner, { label: words }) : words ? h('span', null, words) : null);
     }
     // The Settings window's list of panes, on its inset panel; the window's traffic lights sit over its top. `pane` is the open pane, marked current as the app's sidebar marks its row selected; `status` puts a chip in `statusTone` (warning unless given) on `statusPane`; `statusLabel` names the chip to a screen reader when its own words draw a symbol.
     function SettingsSidebar(props) {
       return h('nav', { className: 'bae-m-sidebar', 'aria-label': 'Settings panes' },
         PANES.map(function (p) {
           var flagged = props.status && p === props.statusPane;
-          return h('button', { key: p, type: 'button', className: cx('bae-m-pane', p === props.pane && 'bae-m-pane-on'), 'aria-current': p === props.pane ? 'page' : null, 'aria-label': flagged ? p + ', ' + (props.statusLabel || props.status) : null },
+          var selected = p === props.pane;
+          return h('button', { key: p, type: 'button', className: cx('bae-m-pane', selected && 'bae-m-pane-on'), 'aria-current': selected ? 'page' : null, 'aria-label': flagged ? p + ', ' + (props.statusLabel || props.status) : null },
             h('span', null, p),
-            flagged ? h(StatusChip, { tone: props.statusTone || 'warning' }, props.status) : null);
+            flagged ? h(StatusChip, { tone: props.statusTone || 'warning', appearance: selected ? P.selectedPaneChip : null }, props.status) : null);
         }));
     }
     // A Settings pane's heading, with the back button before it on a page inside a pane (`back`, where the button goes back to).

@@ -12,7 +12,7 @@
     W('A pane', h(B.GpuiSettingsWindow, { pane: 'Library', title: 'Library' }, slot())),
     W('A page in a pane', h(B.GpuiSettingsWindow, { pane: 'Library', title: 'Sync', back: 'Library' }, slot())),
     W('A pane with a status', h(B.GpuiSettingsWindow, { pane: 'Library', title: 'Library', statusPane: 'Library', status: 'Offline', statusTone: 'warning' }, slot())),
-    W('In front', h(B.GpuiSettingsWindow, { pane: 'Save as', title: 'Save as', front: true }, slot())),
+    W('In front', h(B.GpuiSettingsWindow, { pane: 'Library', title: 'Library', front: true }, slot())),
     W('A pane with a danger status', h(B.GpuiSettingsWindow, { pane: 'Library', title: 'Library', statusPane: 'Library', status: 'Offline', statusTone: 'danger' }, slot()))));
 </script>
 </body>
