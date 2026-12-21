@@ -269,6 +269,9 @@ private struct KeyField: View {
     @State
     private var focused = false
 
+    @Environment(\.isEnabled)
+    private var isEnabled
+
     var body: some View {
         KeyTextField(
             text: $text,
@@ -277,6 +280,7 @@ private struct KeyField: View {
             prompt: prompt
         )
         .modifier(FieldChrome(focused: focused, style: .boxed))
+        .opacity(isEnabled ? 1 : ThemeOpacity.off)
         .countsLayout(countsBody)
     }
 }

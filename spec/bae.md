@@ -2415,8 +2415,9 @@ everything it asked has answered.
 
 Discogs needs an API key; without one it is not asked. Its switch moves
 without a key: switched on with none, Discogs waits for one, and switched off,
-its key is cleared (Settings asks first when one is saved). Saving a key, or
-checking a stored one again, asks Discogs whether it works, and the key's
+its key is cleared (Settings asks first when one is saved). On the Mac, Import
+settings dims and disables the key field while Search Discogs is off. Saving a
+key, or checking a stored one again, asks Discogs whether it works, and the key's
 setting says so while it asks, with Save off until Discogs answers. A check that never reaches Discogs leaves the
 key stored and unvalidated, which says the person is offline, and is checked
 again on request; one Discogs answers with no verdict on the key (an error
