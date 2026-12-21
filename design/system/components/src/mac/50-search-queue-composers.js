@@ -79,7 +79,7 @@
   // A queued track still loading: the track row's shape in a list (`MacTrackRow` with a cover), a 40pt cover and two lines, in placeholder grey.
   function MacQueuePlaceholderRow() {
     return h('div', { className: 'bae-m-track bae-m-track-listed' }, h(MacPlaceholderLine, { width: 40, height: 40, radius: 'radius-artwork', fixed: true }),
-      h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'var(--space-group)' } }, h(MacPlaceholderLine, { width: 140, height: 12 }), h(MacPlaceholderLine, { width: 90, height: 10 })));
+      h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'calc(var(--space-inline) + var(--space-hairline))' } }, h(MacPlaceholderLine, { width: 140, height: 12 }), h(MacPlaceholderLine, { width: 90, height: 10 })));
   }
   function MacQueueInsertLine() { return h('div', { className: 'bae-m-queue-insert' }); }
 

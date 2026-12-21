@@ -6652,6 +6652,9 @@ When shuffle turns on or off, the queue keeps showing the rows of the old order
 until the new order's count and first rows arrive, so the list never empties
 between the two.
 
+While a queue entry loads, the Mac shows gray shapes in place of the track
+row's cover and two text lines.
+
 When the read of what's playing from's tracks fails, the rows it hasn't read
 stay placeholders, and under them the queue says it couldn't read the rest,
 with *Details* and *Retry*, which reads them again. Turning shuffle on or off

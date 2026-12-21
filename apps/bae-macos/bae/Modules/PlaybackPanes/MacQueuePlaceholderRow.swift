@@ -19,7 +19,10 @@ struct MacQueuePlaceholderRow: View {
                 height: MacQueueRow.artworkSize,
                 radius: ThemeRadius.artwork
             )
-            VStack(alignment: .leading, spacing: ThemeSpace.group) {
+            VStack(
+                alignment: .leading,
+                spacing: ThemeSpace.inline + ThemeSpace.hairline
+            ) {
                 MacPlaceholderLine(width: 140, height: 12)
                 MacPlaceholderLine(width: 90, height: Self.detailBarHeight)
             }
