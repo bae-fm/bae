@@ -15,7 +15,6 @@ from pathlib import Path
 ROOT = Path(__file__).absolute().parents[2]
 CHECKER = ROOT / "scripts" / "check-uniffi-runtime-boundary.py"
 BRIDGE = "bae-bridge/src/handle/fixture.rs"
-LOGGER = "apps/bae-avalonia/BaeLogger.cs"
 SWIFT = "apps/bae-macos/bae/Modules/Views/FixtureScreen.swift"
 KOTLIN = "apps/bae-android/app/src/main/java/fm/bae/app/Fixture.kt"
 
@@ -47,43 +46,14 @@ class RuntimeBoundaryTests(unittest.TestCase):
                 check=False,
             )
 
-    def assert_passes(self, files: dict[str, str]) -> None:
-        result = self.run_check(files)
-        self.assertEqual(result.returncode, 0, result.stderr)
-
     def assert_fails(self, files: dict[str, str], message: str) -> None:
         result = self.run_check(files)
         self.assertEqual(result.returncode, 1, result.stdout)
         self.assertIn(message, result.stderr)
 
-    def test_the_flush_on_a_worker_thread_fails(self) -> None:
-        self.assert_fails(
-            {
-                LOGGER: "var e = await Task.Run(() => NativeBae.FlushDiagnostics(Handle));\n",
-            },
-            "Avalonia diagnostics flush duplicates the bridge runtime dispatch",
-        )
-
-    def test_the_flush_on_a_worker_thread_fails_in_any_spacing(self) -> None:
-        self.assert_fails(
-            {
-                LOGGER: "var e = await Task . Run(\n    () =>\n        NativeBae.FlushDiagnostics( host ));\n",
-            },
-            "Avalonia diagnostics flush duplicates the bridge runtime dispatch",
-        )
-
-    def test_a_comment_naming_the_flush_on_a_worker_thread_passes(self) -> None:
-        self.assert_passes(
-            {
-                LOGGER: "// Task.Run(() => NativeBae.FlushDiagnostics(Handle)) is not used\n"
-                "var e = await NativeBae.FlushDiagnostics(host);\n",
-            }
-        )
-
     def test_an_async_bridge_call_in_task_detached_fails(self) -> None:
         self.assert_fails(
             {
-                LOGGER: "",
                 SWIFT: "func f() {\n    Task.detached {\n        try await handle.load()\n    }\n}\n",
             },
             f"{SWIFT}:2 wraps an async bridge call in Task.detached",
@@ -93,7 +63,6 @@ class RuntimeBoundaryTests(unittest.TestCase):
         self.assert_fails(
             {
                 BRIDGE: OWNED,
-                LOGGER: "",
                 KOTLIN: "suspend fun f() {\n    withContext(Dispatchers.IO) {\n        handle.load()\n    }\n}\n",
             },
             f"{KOTLIN}:2 wraps async load in withContext",

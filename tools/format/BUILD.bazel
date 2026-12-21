@@ -27,14 +27,4 @@ sh_binary(
     deps = ["@bazel_tools//tools/bash/runfiles"],
 )
 
-sh_binary(
-    name = "dotnet-format",
-    srcs = ["dotnet-format.sh"],
-    data = [
-        "@dotnet_sdk//:all",
-        "@dotnet_sdk//:dotnet",
-    ],
-    deps = ["@bazel_tools//tools/bash/runfiles"],
-)
-
 check_srcs()

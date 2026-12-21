@@ -252,9 +252,6 @@ pub struct BridgeDurationClock {
 /// The variants are the label's shape: a component that would be zero does not
 /// exist, so no UI has to filter one out. Each maps to the `core.duration.*`
 /// catalog messages — the words and the join between them belong to the catalog.
-///
-/// No variant carries a field whose name is the variant's own: that generates a
-/// C# member named the same as its enclosing type, which does not compile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeDurationUnits {
     HoursOnly { hours: u64 },

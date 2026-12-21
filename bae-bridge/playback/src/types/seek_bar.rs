@@ -72,9 +72,6 @@ pub fn bridge_next_clock_change(
 
 /// The seek bar's two labels, for a position within a track.
 ///
-/// Named apart from the record it returns: uniffi-bindgen-cs would otherwise emit
-/// a C# method whose name is the type's, and Windows has no compiler here.
-///
 /// `show_remaining` is the user's `show_remaining_time` config, which the UI
 /// reads off the config mirror and never stores itself. The pregap countdown
 /// overrides it while `position_ms` is negative. A `duration_ms` of `None` is a

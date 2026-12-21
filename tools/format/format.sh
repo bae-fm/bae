@@ -2,7 +2,7 @@
 # bazel run //:format -- [--check] <file>...
 #
 # Formats each named file in place with the formatter of its kind (rustfmt,
-# swift-format, ktlint, dotnet format) and skips a file no formatter takes or
+# swift-format and ktlint) and skips a file no formatter takes or
 # that no longer exists. With --check, it changes nothing and exits 1, naming
 # each file it would change. Paths are relative to the top of the repository.
 # It first writes the generated Bazel files: when a named file can change them,
@@ -63,7 +63,7 @@ selected=()
 for file in ${files[@]+"${files[@]}"}; do
     [ -f "$file" ] || continue
     case "$file" in
-    *.rs | *.swift | apps/bae-android/*.kt | apps/bae-avalonia/*.cs) selected+=("$file") ;;
+    *.rs | *.swift | apps/bae-android/*.kt) selected+=("$file") ;;
     esac
 done
 if [ "${#selected[@]}" -gt 0 ]; then

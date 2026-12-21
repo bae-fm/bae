@@ -39,10 +39,7 @@ class AppSources:
     suffix: str
     roots: tuple[str, ...]
     # The attach API files that may touch the stream.
-    attach_files: tuple[str, ...] = ()
-    # Paths under the roots that are not the app's own code: tests, and the
-    # bindings the bridge generates.
-    skipped: tuple[str, ...] = ()
+    attach_files: tuple[str, ...]
 
 
 APPS = (
@@ -63,14 +60,6 @@ APPS = (
             "apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LatestValues.kt",
             "apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues/LibraryStepFeeds.kt",
         ),
-    ),
-    # The Avalonia skeleton draws no fast value yet: nothing of it may touch
-    # the stream until its attach API does.
-    AppSources(
-        "csharp",
-        ".cs",
-        ("apps/bae-avalonia",),
-        skipped=("apps/bae-avalonia/bae-avalonia.Tests", "apps/bae-avalonia/obj", "apps/bae-avalonia/bin"),
     ),
 )
 
@@ -197,10 +186,7 @@ def app_files(root: Path, app: AppSources) -> list[str]:
     for source_root in app.roots:
         for path in sorted((root / source_root).rglob(f"*{app.suffix}")):
             relative = path.relative_to(root).as_posix()
-            if is_generated(relative) or any(
-                relative == skipped or relative.startswith(f"{skipped}/")
-                for skipped in app.skipped
-            ):
+            if is_generated(relative):
                 continue
             files.append(relative)
     return files
@@ -244,7 +230,7 @@ def check_apps(root: Path, calls: set[str], package: Package | None = None) -> l
     violations = []
     for app in APPS:
         attach_touched: set[str] = set()
-        attach_api = ", ".join(app.attach_files) or "an attach API"
+        attach_api = ", ".join(app.attach_files)
         for relative in app_files(root, app):
             tokens = tokenize((root / relative).read_text(), app.language)
             found = touches(tokens, calls)

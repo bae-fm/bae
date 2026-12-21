@@ -153,10 +153,7 @@ class AppSources:
     language: str
     suffix: str
     roots: tuple[str, ...]
-    # The one file that pulls; `None` for an app with no screens to pull for.
-    helper: str | None
-    # Paths under the roots that are not the app's own code.
-    skipped: tuple[str, ...] = ()
+    helper: str
 
 
 APPS = (
@@ -175,14 +172,6 @@ APPS = (
             "apps/bae-android/screensubscription/src/main",
         ),
         "apps/bae-android/screensubscription/src/main/java/fm/bae/screensubscription/ScreenSubscription.kt",
-    ),
-    # The Avalonia skeleton shows no screen yet: it pulls nothing.
-    AppSources(
-        "csharp",
-        ".cs",
-        ("apps/bae-avalonia",),
-        None,
-        ("apps/bae-avalonia/bae-avalonia.Tests", "apps/bae-avalonia/obj", "apps/bae-avalonia/bin"),
     ),
 )
 
@@ -343,10 +332,7 @@ def app_files(root: Path, app: AppSources) -> list[str]:
     for source_root in app.roots:
         for path in sorted((root / source_root).rglob(f"*{app.suffix}")):
             relative = path.relative_to(root).as_posix()
-            if is_generated(relative) or any(
-                relative == skipped or relative.startswith(f"{skipped}/")
-                for skipped in app.skipped
-            ):
+            if is_generated(relative):
                 continue
             files.append(relative)
     return files
@@ -357,7 +343,7 @@ def next_calls(tokens: list[Token]) -> list[tuple[int, str]]:
     found = []
     for index in range(1, len(tokens) - 1):
         token = tokens[index]
-        if token.text not in {"next", "Next"} or tokens[index + 1].text != "(":
+        if token.text != "next" or tokens[index + 1].text != "(":
             continue
         if tokens[index - 1].text not in {".", "?."}:
             continue
@@ -410,7 +396,7 @@ def check_apps(root: Path, package: Package | None = None) -> list[str]:
                     continue
                 violations.append(
                     f"{relative}:{line}: pulls {receiver}.next() itself; "
-                    f"a screen reads through {app.helper or 'its helper'}"
+                    f"a screen reads through {app.helper}"
                 )
             if app.language != "swift":
                 continue
@@ -421,7 +407,7 @@ def check_apps(root: Path, package: Package | None = None) -> list[str]:
                     f"{relative}:{line}: iterates {receiver} with for await "
                     f"itself; a screen reads through {app.helper}"
                 )
-        if app.helper is not None and answers_for(app.helper):
+        if answers_for(app.helper):
             if not (root / app.helper).is_file():
                 violations.append(f"{app.helper}: the helper is missing")
             elif not helper_pulls:

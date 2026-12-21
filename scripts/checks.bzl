@@ -26,7 +26,6 @@ load("//bazel:rust_targets.bzl", "RUST_TARGETS")
 _APP_FOLDERS = [
     "apps/BaeKit",
     "apps/bae-android",
-    "apps/bae-avalonia",
     "apps/bae-ios",
     "apps/bae-macos",
 ]
@@ -51,7 +50,7 @@ def files_under(folder, kind):
 
 def check_sh_test(name, script, args = [], data = [], env = {}, mac = False):
     """The shell checker `script`, with `data` the files it reads. `mac` is for
-    one whose tool is a Mac binary (a downloaded actionlint, dotnet or node)."""
+    one whose tool is a Mac binary (a downloaded actionlint or node)."""
     (mac_sh_test if mac else sh_test)(
         name = name,
         srcs = ["run-check.sh"],

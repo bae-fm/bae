@@ -1,10 +1,3 @@
-# bae-avalonia's .editorconfig declares lf endings (the skeleton builds on
-# Windows and Linux from one tree). Windows runners check out with autocrlf
-# on, which would rewrite every line to crlf and fail the formatting gate —
-# pin the working-tree encoding so a checkout is identical on every OS.
-*.cs text eol=lf
-*.axaml text eol=lf
-
 # bae-types compiles its MusicBrainz and Discogs lists in with include_str! and
 # looks entries up by their exact bytes: a crlf checkout on Windows leaves a
 # carriage return on every name, and no instrument is found by name.

@@ -8,10 +8,6 @@ node_modules
 website/node_modules
 website/dist
 website/.astro
-apps/bae-avalonia/bin
-apps/bae-avalonia/obj
-apps/bae-avalonia/bae-avalonia.Tests/bin
-apps/bae-avalonia/bae-avalonia.Tests/obj
 bae-ffmpeg
 bae-libvips
 apps/BaeKit/.build

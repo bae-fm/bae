@@ -21,7 +21,6 @@ SOURCE_SUFFIXES = {
     ".c",
     ".cc",
     ".cpp",
-    ".cs",
     ".css",
     ".gradle",
     ".h",
@@ -32,7 +31,6 @@ SOURCE_SUFFIXES = {
     ".kt",
     ".kts",
     ".mjs",
-    ".ps1",
     ".py",
     ".rb",
     ".rs",
@@ -41,7 +39,6 @@ SOURCE_SUFFIXES = {
     ".swift",
     ".ts",
     ".tsx",
-    ".xaml",
 }
 INLINE_TEST_MODULE = re.compile(
     rb"(?m)^[ \t]*#\[cfg\(test\)\][ \t]*\r?\n"

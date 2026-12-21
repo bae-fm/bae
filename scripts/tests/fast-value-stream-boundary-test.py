@@ -155,25 +155,7 @@ class FastValueStreamBoundaryTests(unittest.TestCase):
                 ],
             )
 
-    def test_the_skeleton_touching_the_stream_fails(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            self.copied_tree(root)
-            relative = "apps/bae-avalonia/FixtureStream.cs"
-            self.write(
-                root,
-                relative,
-                'var label = $"{stream} FastValueStream";\nBridgeFastValue value;\n',
-            )
-            self.assertEqual(
-                BOUNDARY.check(root),
-                [
-                    f"{relative}:2: touches the bridge's BridgeFastValue, "
-                    "which only an attach API may"
-                ],
-            )
-
-    def test_tests_and_generated_bindings_are_not_the_apps_code(self) -> None:
+    def test_generated_bindings_are_not_the_apps_code(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.copied_tree(root)
@@ -181,11 +163,6 @@ class FastValueStreamBoundaryTests(unittest.TestCase):
                 root,
                 "apps/bae-macos/bae/Modules/bae_bridge.swift",
                 "open class FastValueStream {}\n",
-            )
-            self.write(
-                root,
-                "apps/bae-avalonia/bae-avalonia.Tests/FixtureTest.cs",
-                "FastValueStream stream;\n",
             )
             self.assertEqual(BOUNDARY.check(root), [])
 

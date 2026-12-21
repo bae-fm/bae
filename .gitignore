@@ -14,7 +14,6 @@ target-macos
 target-ios
 target-android
 target-android-host
-target-windows/
 target-iso/
 **/*.rs.bk
 # The typed lints' driver, a link to CI's build (tools/typed-lints/driver.sh).
@@ -96,10 +95,6 @@ bae-bridge/kotlin-bindings-baeium/
 apps/bae-android/app/src/main/jniLibs/
 apps/bae-android/debug-symbols
 apps/bae-android/local.properties
-
-# C# bindings for the Avalonia skeleton, one dir per edition
-bae-bridge/csharp-bindings-full/
-bae-bridge/csharp-bindings-baeium/
 
 # Each app's own OAuth client credentials; OAuthLinking (macOS),
 # OAuthSignIn (iOS) and OAuthSignIn (Android) describe the file each reads.

@@ -33,9 +33,6 @@ pub enum FactTerm {
     /// ISO 3166-1 code.
     Country { code: String },
     /// A value worded as its label says.
-    ///
-    /// Not `Label`: C# nests each variant as a record in the enum's scope, and
-    /// a variant named `Label` would shadow `Counted`'s `Label` member's type.
     Worded { label: TermLabel },
     /// More than one of a medium: the surface words it with
     /// `core.pressing.media_count`, its `count` and the medium's label.

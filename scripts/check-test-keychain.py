@@ -20,7 +20,6 @@ keychain and the home, `coven::Coven::new` and `dirs::home_dir`
   load only the bridge built for it as the phones' build
   (bae-bridge/build-android-host.sh), whose `BridgeHost::new` keeps the keys
   in an in-memory keychain (bae-app-dir's `AppDir::coven`).
-- C#: the projects that reference `Microsoft.NET.Test.Sdk`.
 
 The apps call `BridgeHost::new` through their generated bindings as the
 `BridgeHost(...)` constructor; a fake made from a handle
@@ -116,12 +115,6 @@ def constructor_calls(tokens: list[Token], allowed_first: set[str]) -> list[Toke
 
 def check_apps(root: Path, files: list[str]) -> list[str]:
     violations: list[str] = []
-    test_projects = [
-        str(Path(project).parent) + "/"
-        for project in files
-        if project.endswith(".csproj")
-        and "Microsoft.NET.Test.Sdk" in (root / project).read_text()
-    ]
     for relative in files:
         path = root / relative
         if not path.is_file():
@@ -134,15 +127,6 @@ def check_apps(root: Path, files: list[str]) -> list[str]:
             for index, part in enumerate(parts)
         ):
             calls = constructor_calls(tokenize(path.read_text(), "kotlin"), KOTLIN_HANDLE_ARGUMENTS)
-        elif relative.endswith(".cs") and any(relative.startswith(project) for project in test_projects):
-            tokens = tokenize(path.read_text(), "csharp")
-            calls = [
-                token
-                for index, token in enumerate(tokens[1:], start=1)
-                if token.text == "BridgeHost"
-                and tokens[index - 1].text == "new"
-                and tokens[index + 1].text == "("
-            ]
         else:
             continue
         violations.extend(f"{relative}:{call.line}: BridgeHost(...)" for call in calls)

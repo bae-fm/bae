@@ -84,10 +84,8 @@ Ben's MP3s are the same album.
 bae solves this in four steps:
 
 - **It plays the household's own music.** bae is a music library and player for
-  a household, for macOS, iOS, Android, Windows and Linux; macOS and Android
-  have their apps, and the others hold start-up and release machinery only
-  (§1.1). It plays the files the household already has; it sells and streams
-  nothing.
+  a household. The macOS, iOS and Android apps play the files the household
+  already has (§1.1). bae offers no music store or streaming catalog.
 - **It looks folders up.** bae can look up a folder of audio files on
   MusicBrainz and Discogs. A match links the album, its edition and its artists
   to their entries there. Those entries link on to other linked data, such as
@@ -116,11 +114,8 @@ releases. A phone browses, downloads and plays them.
 | Subsonic and MCP servers | yes | no |
 | Export and save files | yes | no |
 
-The macOS app is the full desktop app. On Windows and Linux, bae-avalonia
-holds the desktop app's start-up, update and packaging machinery and one
-window; the desktop views are ported from the macOS app later. Opening it
-while it runs hands the launch to the running copy; a launch that can't hand
-over, logged, takes over when that copy is gone.
+The macOS app is the full desktop app. The planned Windows and Linux app,
+`apps/bae-gpui`, uses GPUI and calls the bridge crates directly from Rust.
 
 On macOS, when a menu opens in the focused window, the window keeps focus.
 The open menu handles arrow keys, Return and Escape.
@@ -8211,9 +8206,8 @@ controller and its server. Nothing in bae-playback depends on a server crate.
   reported again. A later call that waits on a service a panic ended fails the
   same way. Every call on a library an earlier bug failed shows "Something went
   wrong" until the library reopens.
-- **Logs stay in the platform's log.** bae's log lines go to the platform's own
-  log on the device: the unified log on macOS and iOS, logcat on Android, ETW
-  on Windows, the systemd journal on Linux. A Debug build of the
+- **Logs stay in the platform's log.** bae sends its log lines to the unified
+  log on macOS and iOS and to logcat on Android. A Debug build of the
   macOS or iOS app has the unified log save every level of its lines; a
   release keeps the system's defaults, which save default, error and fault
   lines and drop the rest, so bae doesn't fill a person's log with its detail.
@@ -9082,9 +9076,9 @@ private functions to read control types and the display.
 
 ### 11.10 Releases
 
-bae publishes each release of the Mac, iPhone, Android and Windows apps on
-GitHub, which builds it there from source. bae publishes a release only once
-every test of its platform passes, the shots among them. A shot fails when it
+bae publishes the Mac, iPhone and Android app releases on GitHub, which
+builds them from source. The Windows and Linux app awaits a release workflow.
+bae publishes a release once the platform's tests and shots pass. A shot fails when it
 differs from its board. On Android and iPhone, the shots checker's "moved"
 warning, for an element that the app places elsewhere than the board does,
 fails the shot. Each release has its build log attached, which shows what

@@ -23,9 +23,7 @@ const ASSETS: Record<Exclude<Platform, 'windows'>, Record<Edition, string>> = {
   android: { full: 'bae-android.apk', baeium: 'baeium-android.apk' },
 };
 /**
- * Windows asset filenames per arch, fixed by release-windows.yml. Windows
- * publishes the full edition only — the baeium build has no installer of its
- * own there, so it has no entry to resolve.
+ * The published Windows releases provide one installer per architecture.
  */
 const WINDOWS_ASSETS: Record<WindowsArch, string> = {
   x64: 'bae-windows-x64-setup.exe',

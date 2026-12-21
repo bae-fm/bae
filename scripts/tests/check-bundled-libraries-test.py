@@ -209,21 +209,21 @@ class ElfTests(unittest.TestCase):
 class PeTests(unittest.TestCase):
     def test_sibling_and_system_imports_pass(self):
         with tempfile.TemporaryDirectory() as root:
-            write(root, "uniffi_bae_bridge.dll", pe(
+            write(root, "fixture.dll", pe(
                 ["avcodec-62.dll", "KERNEL32.dll", "api-ms-win-crt-runtime-l1-1-0.dll"]))
             write(root, "avcodec-62.dll", pe(["KERNEL32.dll"]))
             self.assertEqual(check(root)[0], 0)
 
     def test_visual_cpp_runtime_import_fails(self):
         with tempfile.TemporaryDirectory() as root:
-            write(root, "uniffi_bae_bridge.dll", pe(["VCRUNTIME140.dll", "KERNEL32.dll"]))
+            write(root, "fixture.dll", pe(["VCRUNTIME140.dll", "KERNEL32.dll"]))
             status, output = check(root)
             self.assertEqual(status, 1)
             self.assertIn("imports VCRUNTIME140.dll", output)
 
     def test_bundled_visual_cpp_runtime_passes(self):
         with tempfile.TemporaryDirectory() as root:
-            write(root, "uniffi_bae_bridge.dll", pe(["VCRUNTIME140.dll"]))
+            write(root, "fixture.dll", pe(["VCRUNTIME140.dll"]))
             write(root, "vcruntime140.dll", pe(["KERNEL32.dll"]))
             self.assertEqual(check(root)[0], 0)
 

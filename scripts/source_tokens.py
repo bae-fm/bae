@@ -1,4 +1,4 @@
-"""Swift, Kotlin, C# and Rust sources as tokens.
+"""Swift, Kotlin and Rust sources as tokens.
 
 The tokenizer drops comments, keeps each string literal's text out of the
 code, and keeps the expressions interpolated into a string as code, so
@@ -173,8 +173,6 @@ class Tokenizer:
                 self.literal('"', interpolate=None)
                 return True
             return False
-        if self.language == "csharp":
-            return self.csharp_string_start()
         if self.language == "swift":
             match = re.compile(r'(#+)("""|")').match(source, index)
             if match is not None:
@@ -208,59 +206,6 @@ class Tokenizer:
             self.skip_literal(source[index : end + 1])
             return True
         return False
-
-    def csharp_string_start(self) -> bool:
-        """A C# string at the cursor: raw, verbatim, interpolated, plain, or
-        a character literal, its interpolated expressions read as code."""
-        source = self.source
-        index = self.index
-        match = re.compile(r'(\$*)("{3,})').match(source, index)
-        if match is not None:
-            closing = match.group(2)
-            end = source.index(closing, match.end())
-            self.skip_literal(source[index : end + len(closing)])
-            return True
-        match = re.compile(r'(\$@|@\$|@|\$)?"').match(source, index)
-        if match is not None:
-            prefix = match.group(1) or ""
-            self.index = match.end()
-            self.csharp_literal(verbatim="@" in prefix, interpolated="$" in prefix)
-            return True
-        if source[index] == "'":
-            end = index + 1
-            while source[end] != "'":
-                end += 2 if source[end] == "\\" else 1
-            self.skip_literal(source[index : end + 1])
-            return True
-        return False
-
-    def csharp_literal(self, verbatim: bool, interpolated: bool) -> None:
-        source = self.source
-        self.emit("str", '"')
-        while True:
-            if self.index >= len(source):
-                raise ValueError(f"unclosed string at line {self.line}")
-            char = source[self.index]
-            following = source[self.index + 1 : self.index + 2]
-            if char == '"':
-                if verbatim and following == '"':
-                    self.index += 2
-                    continue
-                self.index += 1
-                return
-            if char == "\n":
-                self.line += 1
-            if not verbatim and char == "\\":
-                self.index += 2
-                continue
-            if interpolated and char == "{":
-                if following == "{":
-                    self.index += 2
-                    continue
-                self.index += 1
-                self.interpolation("{", "}")
-                continue
-            self.index += 1
 
     def skip_literal(self, text: str) -> None:
         self.emit("str", text)

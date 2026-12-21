@@ -49,7 +49,7 @@ sends no telemetry and needs nothing proprietary to build or run.
 - **Callers:** the apps call the Rust core inside their own process, while AI
   agents, Subsonic players, speakers and TVs connect over the network.
 - **Apps' interface:** `bae-bridge` and the `bae-bridge-*` crates give the apps
-  the core through generated Swift, Kotlin and C# bindings.
+  the core through generated Swift and Kotlin bindings.
 - **Composition roots:** `bae-app-base` opens and closes a library in every
   app, and `bae-app-desktop` adds the MCP and Subsonic servers in the desktop
   apps.

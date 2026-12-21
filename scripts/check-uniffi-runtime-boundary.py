@@ -8,22 +8,6 @@ import re
 import sys
 
 
-def reject_flush_on_worker_thread(root: Path, violations: list[str]) -> None:
-    """The Avalonia diagnostics flush is an async bridge export, which runs on
-    the bridge's runtime: a `Task.Run(...)` around it puts it on a second
-    worker thread for nothing."""
-    for path in sorted((root / "apps" / "bae-avalonia").rglob("*.cs")):
-        masked = mask_non_code(path.read_text())
-        for found in re.finditer(r"\bTask\s*\.\s*Run\s*\(", masked):
-            opening = found.end() - 1
-            closing = matching_bracket(masked, opening, "(", ")")
-            if re.search(r"\bFlushDiagnostics\b", masked[opening:closing]):
-                violations.append(
-                    "Avalonia diagnostics flush duplicates the bridge runtime dispatch"
-                )
-                return
-
-
 def reject_detached_async_bridge_calls(root: Path, violations: list[str]) -> None:
     pattern = re.compile(r"Task\.detached(?:\([^)]*\))?\s*\{")
     swift_roots = ("apps/BaeKit", "apps/bae-macos", "apps/bae-ios")
@@ -153,20 +137,16 @@ def mask_non_code(source: str) -> str:
     return "".join(chars)
 
 
-def matching_bracket(masked: str, opening: int, open_char: str, close_char: str) -> int:
+def matching_brace(masked: str, opening: int) -> int:
     depth = 0
     for index in range(opening, len(masked)):
-        if masked[index] == open_char:
+        if masked[index] == "{":
             depth += 1
-        elif masked[index] == close_char:
+        elif masked[index] == "}":
             depth -= 1
             if depth == 0:
                 return index
-    raise ValueError(f"unclosed {open_char} at byte {opening}")
-
-
-def matching_brace(masked: str, opening: int) -> int:
-    return matching_bracket(masked, opening, "{", "}")
+    raise ValueError(f"unclosed brace at byte {opening}")
 
 
 def exported_methods(path: Path) -> list[tuple[str, bool]]:
@@ -221,7 +201,6 @@ def async_exports(root: Path) -> set[str]:
 
 def check_apps(root: Path, exports: set[str]) -> list[str]:
     violations: list[str] = []
-    reject_flush_on_worker_thread(root, violations)
     reject_detached_async_bridge_calls(root, violations)
     reject_android_async_worker_wrappers(root, exports, violations)
     return violations

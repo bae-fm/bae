@@ -223,12 +223,6 @@ format_multirun(
     # and the box's config puts Linux first (.bazelrc); the runner starts on
     # this Mac.
     exec_compatible_with = ["@platforms//os:macos"],
-    csharp = "//tools/format:dotnet-format",
-    csharp_check_args = [
-        "--verify-no-changes",
-        "--include",
-    ],
-    csharp_fix_args = ["--include"],
     kotlin = "//tools/format:ktlint",
     # ktlint lints with no option, but rules_lint takes an empty list as
     # none and passes ktfmt's options instead.

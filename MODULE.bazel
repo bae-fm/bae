@@ -831,16 +831,6 @@ http_archive(
     url = "https://nodejs.org/dist/v22.17.0/node-v22.17.0-darwin-arm64.tar.gz",
 )
 
-# The .NET SDK whose `dotnet format whitespace` formats and checks
-# bae-avalonia.
-http_archive(
-    name = "dotnet_sdk",
-    build_file_content = """filegroup(name = "all", srcs = glob(["**"]), visibility = ["//visibility:public"])
-exports_files(["dotnet"], visibility = ["//visibility:public"])""",
-    sha256 = "766ffd361c23af25498b9814480142a2071e3b74c2e95123258bb1230b5f15a3",
-    url = "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.301/dotnet-sdk-10.0.301-osx-arm64.tar.gz",
-)
-
 # The Android platform of bae.compileSdk (apps/bae-android/gradle.properties), whose
 # android.jar detekt's type-resolved rules read.
 http_archive(
