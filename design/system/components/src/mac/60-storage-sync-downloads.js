@@ -144,16 +144,25 @@
       h('div', { className: 'bae-m-readout-line' }, h('span', null, props.bytes), h('span', null, props.rate)),
       h('div', { className: 'bae-m-readout-bar' }, h(ProgressBar, { value: Number(props.progress || 0.3), label: name })));
   }
-  var filenameGraphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-  // Each half can shrink toward the middle without cutting a character at the split.
-  function fileRowName(name, color) {
-    var line = name.replace(/\r\n|[\n\r\f\u0085\u2028\u2029]/g, ' ');
-    var letters = Array.from(filenameGraphemes.segment(line), function (part) { return part.segment; });
-    var middle = Math.ceil(letters.length / 2);
-    return h('div', { className: cx('bae-m-filerow-name', color) },
-      h('span', { className: 'bae-m-filerow-full-name' }, line),
-      h('span', { 'aria-hidden': true, className: 'bae-m-filerow-start' }, letters.slice(0, middle).join('')),
-      h('span', { 'aria-hidden': true, className: 'bae-m-filerow-end' }, letters.slice(middle).join('')));
+  function StorageFileName(props) {
+    var line = props.name.replace(/\r\n|[\n\r\f\u0085\u2028\u2029]/g, ' ');
+    var row = React.useRef(null), fullName = React.useRef(null);
+    var [shown, setShown] = React.useState(line);
+    React.useLayoutEffect(function () {
+      var measure = function () {
+        var offer = row.current.getBoundingClientRect().width;
+        setShown(cutText(fullName.current).cut(offer).cut ?? line);
+      };
+      measure();
+      // The available width and the font can change independently.
+      var observer = new ResizeObserver(measure);
+      observer.observe(row.current);
+      observer.observe(fullName.current);
+      return function () { observer.disconnect(); };
+    }, [line]);
+    return h('div', { ref: row, className: cx('bae-m-filerow-name', props.color), 'aria-hidden': true },
+      h('span', { ref: fullName, className: 'bae-m-filerow-full-name', 'data-cut': 'middle' }, line),
+      shown);
   }
   // One file in the inspector: a mark for queued to upload (`queued`), to pin (`pin-queued`) or to move to This Mac (`move-queued`), all dashed, sending, pinning or moving to This Mac (`moving`, a ring filling), or the file a move stopped on (`error`, in danger) or an upload waits for (`waiting`, in warning); its name and size. The mark is the only thing on the row that says where the file stands, so its words lead the row's name. The inspector's list makes each row one button, named by the mark's words, the file's name and its size; `selected` is the chosen row, in the accent's tint.
   function MacFileRow(props) {
@@ -169,7 +178,7 @@
     // The button takes its name from the mark's words, the file's name and its size, so the mark is no element of its own.
     return h('div', { role: 'button', 'aria-label': [label, props.name, props.size].filter(Boolean).join(', '), 'aria-selected': props.selected ? 'true' : null, className: cx('bae-m-filerow', props.selected && 'bae-m-filerow-selected') },
       h(MacItem, { lead: mark ? h('span', { 'aria-hidden': true, style: { display: 'contents' } }, mark) : null, trail: h('span', { className: 'bae-muted bae-num' }, props.size) },
-        fileRowName(props.name, cx(queued && 'bae-muted', (s === 'sending' || download) && 'bae-accent'))));
+        h(StorageFileName, { name: props.name, color: cx(queued && 'bae-muted', (s === 'sending' || download) && 'bae-accent') })));
   }
   // Label and value pairs in two columns, the labels in secondary text: a file's facts, a release's fields, an album's credits. `facts` is a list of [label, value] pairs, or text with one "Label: value" a pair, separated by semicolons; a pair with no value is left out. `numeric` names the labels whose values are numbers, drawn in tabular figures (Size).
   function MacFactsGrid(props) {
