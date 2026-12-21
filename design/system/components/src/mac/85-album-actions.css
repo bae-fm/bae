@@ -15,7 +15,7 @@
 /* A heading at rest starts its fill below its top, so the outline of a picked tile in the row above shows whole. */
 .bae-m-cgal-head:not(.bae-m-cgal-stuck) { background: linear-gradient(transparent var(--space-inline), var(--elevated) var(--space-inline)); }
 .bae-m-cgal-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-section) var(--space-edge); padding: var(--space-inline) 0 0; }
-.bae-m-cgal-right { width: 400px; flex: none; background: var(--well); padding: var(--space-section); display: flex; flex-direction: column; align-items: center; gap: var(--space-compact); border-left: 1px solid var(--hairline); }
+.bae-m-cgal-right { width: 400px; flex: none; background: var(--well) padding-box; padding: var(--space-section); display: flex; flex-direction: column; align-items: center; gap: var(--space-compact); border-left: var(--space-hairline) solid var(--hairline); }
 .bae-m-ctile { display: flex; flex-direction: column; gap: var(--space-inline); min-width: 0; text-align: left; }
 .bae-m-ctile-img { display: block; border-radius: var(--radius-artwork); }
 .bae-m-ctile-sel { outline: 2px solid var(--accent); outline-offset: var(--space-line); }
