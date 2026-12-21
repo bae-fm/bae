@@ -188,7 +188,9 @@
   }
   // An error's causes, one a line, in an inset panel with Copy in its corner, in an alert (`MacAlert`'s `details`).
   function MacErrorDetails(props) {
-    return h('div', { className: 'bae-errdis-panel bae-errdis-panel-hover' }, h('div', { className: 'bae-errdis-chain' }, props.details), h(Glyph, { set: 'mac', name: 'copy', size: 'small', className: 'bae-errdis-copy', button: 'Copy details' }));
+    // Keep the last two words of a cause together, as SwiftUI's text wraps them.
+    var details = props.details.replace(/(\S) (?=\S+[ \t]*$)/gm, '$1\u00a0');
+    return h('div', { className: 'bae-errdis-panel bae-errdis-panel-hover' }, h('div', { className: 'bae-errdis-chain' }, details), h(Glyph, { set: 'mac', name: 'copy', size: 'small', className: 'bae-errdis-copy', button: 'Copy details' }));
   }
   // macOS's notice: a glyph (`icon: false` drops it), a title and a subtitle saying what to do, then up to two buttons: `action`, the primary one (Retry), and `secondary` (Dismiss, or Details, which opens MacAlert with the error's causes in `details`: a notice never shows the error itself). The buttons sit on the title's line at the right, secondary first; `buttons: 'below'` puts them on a line under the text. `dismiss` adds an × at the end of that line. `layout: 'centered'` is a failed view.
   // `opens`: a click on the row opens the error's details, so the title is the button that opens them and the notice has no Details button.
