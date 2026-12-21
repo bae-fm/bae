@@ -13,7 +13,7 @@
   function cancel() { return h(B.GpuiButton, { size: 'alert' }, 'Cancel'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Two buttons', over(300, h(B.GpuiAlert, { title: title, message: message }, remove(), cancel()))),
-    W('Destructive', over(300, h(B.GpuiAlert, { title: title, message: 'You will lose unsent changes. ' + message }, h(B.GpuiButton, { destructive: true, size: 'alert' }, 'Remove'), cancel()))),
+    W('Destructive', over(300, h(B.GpuiAlert, { title: title, message: message }, h(B.GpuiButton, { destructive: true, size: 'alert' }, 'Remove'), cancel()))),
     W('Centred', over(260, h(B.GpuiAlert, { title: 'Remove Home music?', message: 'The library stays in the cloud.' }, remove(), cancel()))),
     W('Stacked', over(360, h(B.GpuiAlert, { title: title, message: message }, remove(), h(B.GpuiButton, { size: 'alert' }, 'Details…'), cancel()))),
     W('Label too wide', over(320, h(B.GpuiAlert, { title: title, message: message }, remove('Remove from this computer'), cancel()))),
