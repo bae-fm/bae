@@ -1022,11 +1022,10 @@ type a new name"). While the person searches, the library people it finds
 come next, then the people MusicBrainz and Discogs list under the typed name
 whose record no library person links (the first five of each catalog the
 device asks, Discogs only with a stored Discogs key), and last comes an
-*Add “…” as a new person* row for the typed name. Windows and Linux omit
-the quotation marks around the name. The dropdown opens on desktop.
-The dropdown has no heading
-for the field's kind. Every person is a library row: the person's picture,
-their name and a second line that describes them. A library person's says
+*Add “…” as a new person* row for the typed name. The dropdown opens on
+macOS, Windows and Linux. The dropdown has no heading for the field's kind.
+Every person is a library row: the person's picture, their name and a second
+line that describes them. A library person's says
 "Also known as …" when the search matched one of the person's other
 names, else what MusicBrainz says of them (its disambiguation, country and
 years, stored with the person's data), and is empty when it says nothing. A
