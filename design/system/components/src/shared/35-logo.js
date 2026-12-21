@@ -45,11 +45,12 @@
     var platform = props.platform || 'macos';
     var size = Number(props.size || 128);
     if (platform === 'windows' || platform === 'linux') return h('div', { style: { width: size, height: size, display: 'flex', alignItems: 'center', justifyContent: 'center' } }, size <= 32 ? h(SmallSheep, { size: size, alt: 'bae' }) : h(Sheep, { size: size, alt: 'bae' }));
-    var android = platform === 'android';
+    var macos = platform === 'macos', android = platform === 'android';
     var mask = props.mask || 'circle';
-    var radius = !android ? '22.5%' : mask === 'circle' ? '50%' : mask === 'squircle' ? '36%' : '18%';
+    var radius = macos ? '26%' : '22.5%';
+    if (android) radius = mask === 'circle' ? '50%' : mask === 'squircle' ? '36%' : '18%';
     var sheepScale = { macos: 0.82, ios: 0.88, android: 0.84 };
     var sheep = h(Sheep, { size: Math.round(size * (sheepScale[platform] ?? sheepScale.ios)), alt: 'bae' });
-    return h('div', { style: { width: size, height: size, borderRadius: radius, background: ICON_TILE, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' } },
+    return h('div', { className: macos ? 'bae-app-icon-macos' : null, style: { width: size, height: size, borderRadius: radius, background: ICON_TILE, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' } },
       android ? h('div', { style: { transform: 'translateX(' + (size * 0.02).toFixed(1) + 'px)' } }, sheep) : sheep);
   }

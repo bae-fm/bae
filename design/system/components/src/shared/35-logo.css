@@ -1,5 +1,21 @@
 /* ---- Logo ---- */
 
+/* macOS draws a light rim on the icon, brightest along the top and bottom. */
+.bae-app-icon-macos { position: relative; }
+.bae-app-icon-macos::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 var(--space-hairline) color-mix(in srgb, var(--on-fill) 24%, transparent);
+  background: linear-gradient(to bottom,
+    color-mix(in srgb, var(--on-fill) 80%, transparent),
+    transparent 3%,
+    transparent 97%,
+    color-mix(in srgb, var(--on-fill) 62%, transparent));
+}
+
 /* The logo's float and glow, which Logo (35-logo.js) and the website's logo draw with. */
 @keyframes bae-sheep-rise { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4%; } }
 @keyframes bae-tilt { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } }
