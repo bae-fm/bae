@@ -27,6 +27,7 @@ shots-window mac .bae-m-window, .bae-m-mainwin, .bae-m-storewin, .bae-m-face-she
 shots-focus mac .bae-m-input-focused, .bae-m-sfield-focused, .bae-m-pin-cell-focused, .bae-m-pin-focused
 shots-selection mac .bae-m-selection, .bae-m-pin-selected
 shots-body-class android bae-preview-android
+shots-body-class ios bae-preview-platform-ios
 # The warning kinds that fail an app's scenes: an element that the app places
 # elsewhere than its board does fails an Android or iPhone scene.
 shots-failing android moved
