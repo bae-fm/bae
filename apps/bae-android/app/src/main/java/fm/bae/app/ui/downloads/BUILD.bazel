@@ -28,6 +28,5 @@ kt_jvm_library(
         "@maven//:androidx_compose_ui_ui_android",
         "@maven//:androidx_compose_ui_ui_text_android",
         "@maven//:androidx_compose_ui_ui_unit_android",
-        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
     ],
 )

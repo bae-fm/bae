@@ -17,8 +17,6 @@ import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.work.countsLayout
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** Sets how many files a pin fetches at once, reporting a failure to the person. */
 fun setDownloadConcurrency(
@@ -26,7 +24,7 @@ fun setDownloadConcurrency(
     option: UInt,
 ) {
     session.messages.perform("set download concurrency") {
-        withContext(Dispatchers.IO) { session.appHandle.settingsArea.setMaxConcurrentDownloads(option) }
+        session.appHandle.settingsArea.setMaxConcurrentDownloads(option)
     }
 }
 
