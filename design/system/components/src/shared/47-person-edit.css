@@ -64,6 +64,7 @@
 .bae-pp-ios .bae-pp-linked-chip span, .bae-pp-ios .bae-pp-linked-chip i { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-linked-chip span, .bae-pp-android .bae-pp-linked-chip i { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-pp-linked-add { color: var(--accent); }
+.bae-pp-android .bae-pp-linked-add { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
 .bae-pp-linked-fix { color: var(--text-tertiary); }
 .bae-pp-ios .bae-pp-linked-fix { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-linked-fix { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
