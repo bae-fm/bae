@@ -119,11 +119,12 @@
   function IosRow(props) {
     var trail = kids(props.children);
     var tap = !!(props.opens || props.action || props.destructive || props.button || props.checked != null);
+    var title = h('div', { className: cx('bae-i-row-title', props.action && 'bae-i-row-action', props.destructive && 'bae-i-row-destructive') }, props.title);
     var inner = [
       props.icon ? h('span', { key: 'i', className: 'bae-i-row-icon' }, iosGlyph(props.icon, 'icon-medium')) : null,
       props.avatar != null ? h('span', { key: 'a', className: 'bae-i-row-lead' }, h(Avatar, { name: props.avatar, image: props.avatarImage, size: tokenPoints('size-row-artwork-ios') })) : null,
       h('div', { key: 'l', className: 'bae-i-row-lines' },
-        h('div', { className: cx('bae-i-row-title', props.action && 'bae-i-row-action', props.destructive && 'bae-i-row-destructive') }, props.title, props.tag ? h(StatusChip, { ios: true }, props.tag) : null),
+        props.tag ? h('div', { className: 'bae-i-row-tagged-title' }, title, h(StatusChip, { ios: true }, props.tag)) : title,
         props.subtitle ? h('div', { className: cx('bae-i-row-subtitle', props.tone && 'bae-tone-' + props.tone) }, props.subtitle) : null),
       props.value != null ? h('span', { key: 'v', className: cx('bae-i-row-value', props.tone && !props.subtitle && 'bae-tone-' + props.tone) }, props.value) : null,
       props.checked ? h('span', { key: 'c', className: 'bae-i-row-check', 'aria-hidden': true }, iosGlyph('checkmark', 'icon-medium')) : null,

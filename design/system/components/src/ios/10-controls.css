@@ -49,8 +49,7 @@
 .bae-i-row-icon { flex: none; display: flex; justify-content: center; width: var(--size-lead-ios); color: var(--accent); }
 /* A person's picture leads the row. A status chip follows the title. */
 .bae-i-row-lead { flex: none; display: flex; }
-/* A title's chip is centred on its words, as iOS centres it: `middle` alone sets it 2 points low. */
-.bae-i-row-title .bae-chip { position: relative; top: calc(-1 * var(--space-line)); margin-left: var(--space-related); vertical-align: middle; }
+.bae-i-row-tagged-title { display: flex; align-items: center; gap: var(--space-related); }
 .bae-i-row-lines { flex: 1; min-width: 0; }
 .bae-i-row-title { overflow: hidden; text-overflow: ellipsis; text-wrap: pretty; }
 .bae-i-row-action { color: var(--accent); }
