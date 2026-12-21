@@ -1,6 +1,8 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -52,7 +54,7 @@ enum ImportListHosting {
         hasGroups: false
     )
 
-    /// How many candidates the run's fixture library watches.
+    /// The number of candidates the fake lists on Found.
     static let fixtureCandidateCount = 200
 
     /// The first of the list's first twenty rows that reads a draft, which a
@@ -70,42 +72,109 @@ enum ImportListHosting {
         return nil
     }
 
-    /// The app's own import list, on the candidates the run's fixture library
-    /// watches, shown on Found with no filter, nothing selected and no place
-    /// kept, and read from its top, for the length of `body`. The tests of a
-    /// run share the app's stores, so `body` runs alone.
+    /// Runs the test with a fresh import list that answers with pages of rows.
     static func withApp<Value>(
         _ body: (AppImportList) async throws -> Value
     ) async throws -> Value {
-        try await GridHost.alone {
-            let service = try await GridHost.service()
-            let stores = try await AppStores.read()
-            let slot = stores.importList
-            slot.setTab(.pending)
-            slot.setFilterText("")
-            slot.setPendingFilter(.all)
-            slot.selection.select([])
-            slot.place = nil
-            try await Wait.until(
-                "the list to show Found with no filter: \(Self.describe(slot))"
-            ) {
-                let view = slot.current?.request.view
-                return view?.tab == .pending && view?.filterText == ""
-                    && view?.pendingFilter == .all
+        let titles = (0..<fixtureCandidateCount)
+            .map {
+                String(format: "Release %03d", $0)
             }
-            // A new order keeps the row on top on top, so a test before that
-            // sorted the list anew leaves it read around that row, far from
-            // its top, with no table to read the top.
-            await slot.list?.reopen(at: 0)
-            try await Wait.until(
-                "the list to read Found's first rows: \(Self.describe(slot))"
-            ) {
-                slot.list?.idAt(0) != nil
-            }
-            return try await body(
-                AppImportList(service: service, stores: stores)
+        let key = Data(titles[0].utf8)
+        let rows = Recorded(titles.map { title in row(title, album: title) })
+        let reads = MappingFixtures.reads(
+            mapping: nil,
+            candidateKey: key,
+            folderName: titles[0]
+        )
+        let candidate = FakeImportCandidates.Candidate(
+            head: reads.head,
+            summary: reads.draft.summary,
+            albumArtists: reads.draft.albumArtists,
+            tracks: reads.draft.tracks,
+            files: reads.draft.files,
+            images: reads.draft.images,
+            filedAlbum: reads.draft.filedAlbum,
+            leftOut: reads.draft.leftOut
+        )
+        let handle = FakeAppHandle(albumRows: [])
+        let importing = handle.fakeImport
+        importing.list.fixture.change {
+            $0 = .init(
+                summary: .init(hasWatchedFolders: true, hasGroups: false),
+                entries: [],
+                pages: true,
+                list: { request in answer(rows.value, for: request) },
+                change: { _, _, _ in .init(opening: .top, left: []) }
             )
         }
+        importing.list.selectionSummary.change {
+            $0 = { selected in
+                .init(
+                    count: 1,
+                    single: .candidate(key: selected[0]),
+                    offers: []
+                )
+            }
+        }
+        importing.candidates.deliver(candidate, for: key)
+        return try await GridHost.alone {
+            try await FakeApp.with(handle: handle) { app in
+                let stores = try await AppStores.read(fake: app.line) {
+                    AppHost.installed($0, in: .mainWindow, over: app.service)
+                }
+                try #require(stores.importList.list?.idAt(0) != nil)
+                return try await body(
+                    AppImportList(app: app, stores: stores, rows: rows)
+                )
+            }
+        }
+    }
+
+    nonisolated static func answer(
+        _ rows: [BridgeImportListItem],
+        for request: BridgeImportListRequest
+    ) -> FakeImportList.Answer {
+        let visible = request.view.tab == .pending ? rows : []
+        return .init(
+            rows: visible,
+            count: .init(
+                rows: UInt64(visible.count),
+                narrowed: request.view.filterText.isEmpty
+                    ? nil
+                    : .init(
+                        shown: UInt32(visible.count),
+                        total: UInt32(rows.count)
+                    ),
+                tabs: .init(pending: UInt32(rows.count), done: 0, skipped: 0)
+            )
+        )
+    }
+
+    nonisolated static func row(_ folder: String, album: String)
+        -> BridgeImportListItem
+    {
+        .candidate(
+            stableKey: folder,
+            row: .init(
+                candidateKey: Data(folder.utf8),
+                folderName: folder,
+                watchedFolderPath: Data("/imports".utf8),
+                actionable: true,
+                placement: .pending,
+                live: .init(
+                    identifying: nil,
+                    offers: [],
+                    badge: nil,
+                    status: nil
+                ),
+                cover: nil,
+                importStatus: nil,
+                metadataProvenance: nil,
+                reading: .prefilled(album: .titleAlone(title: album))
+            ),
+            group: nil
+        )
     }
 
     /// What the slot shows: its view, its order, the positions its list has
@@ -155,8 +224,9 @@ enum ImportListHosting {
 /// The app's own import list, hosted in windows of its own.
 @MainActor
 struct AppImportList {
-    let service: bae.AppService
+    let app: FakeApp
     let stores: AppStores
+    let rows: Recorded<[BridgeImportListItem]>
 
     var slot: ImportListSlot { stores.importList }
 
@@ -168,10 +238,41 @@ struct AppImportList {
         _ body: (NSWindow, HostedView<AnyView>) async throws -> Value
     ) async throws -> Value {
         try await SnapshotTestSupport.withHostedWindow(
-            AppHost.installed(view, in: .mainWindow, over: service),
+            AppHost.installed(view, in: .mainWindow, over: app.service),
             size: size,
+            fake: app.line,
             body
         )
+    }
+
+    /// Delivers the selected candidate and its list row after its draft changes.
+    func changeTitle(
+        of row: BridgeTriageRow,
+        at position: Int,
+        to title: String
+    ) throws {
+        let importing = app.handle.fakeImport
+        var candidate = try #require(
+            importing.candidates.candidates.value[row.candidateKey]
+        )
+        candidate.summary?.metadataDraft.albumTitle = title
+        importing.candidates.deliver(candidate, for: row.candidateKey)
+        let updated = rows.change { items in
+            items[position] = ImportListHosting.row(
+                row.folderName,
+                album: title
+            )
+            return items
+        }
+        let request = try #require(slot.current?.request)
+        importing.list.publish(
+            ImportListHosting.answer(updated, for: request),
+            for: request
+        )
+    }
+
+    func settled(in window: NSWindow) async throws {
+        try await Wait.untilSettled(window: window, fake: app.line)
     }
 
     /// Host the list in the app's environment, wait for its table to lay out

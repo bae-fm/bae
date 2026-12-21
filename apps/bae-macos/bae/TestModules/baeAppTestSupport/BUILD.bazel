@@ -30,7 +30,6 @@ bae_swift_test_library(
         "Settled.swift",
         "SnapshotTestSupport+HostedWindow.swift",
         "SystemPanel.swift",
-        "TestCatalogs.swift",
         "ViewWorkCounter+Bodies.swift",
         "Wait+Grid.swift",
         "WithAppQueue.swift",

@@ -43,7 +43,7 @@
             ) {
                 for (readRequest, read) in rowReads.all
                 where readRequest == request {
-                    read.values.owe(.init(start: 0, rows: answer.rows))
+                    read.deliver(answer.rows)
                 }
                 for (readRequest, read) in countReads.all
                 where readRequest == request {
@@ -92,12 +92,12 @@
                 let answer = try answer(request)
                 let read = FakeImportListView(
                     line: line,
-                    arguments: .of(FakeImportList.recorded(request))
+                    arguments: .of(FakeImportList.recorded(request)),
+                    rows: answer.rows,
+                    shown: first...last,
+                    pages: fixture.value?.pages ?? false
                 )
                 rowReads.record((request, read))
-                read.values.owe(
-                    BridgeImportListWindow(start: 0, rows: answer.rows)
-                )
                 return read
             }
 
@@ -297,6 +297,7 @@
             public struct Fixture: Sendable {
                 let summary: BridgeImportQueueSummary
                 let entries: [BridgePendingFilterEntry]
+                let pages: Bool
                 let list: @Sendable (BridgeImportListRequest) throws -> Answer
                 let change:
                     @Sendable (
@@ -306,6 +307,7 @@
                 public init(
                     summary: BridgeImportQueueSummary,
                     entries: [BridgePendingFilterEntry],
+                    pages: Bool = false,
                     list:
                         @escaping @Sendable (BridgeImportListRequest) throws ->
                         Answer,
@@ -317,6 +319,7 @@
                 ) {
                     self.summary = summary
                     self.entries = entries
+                    self.pages = pages
                     self.list = list
                     self.change = change
                 }

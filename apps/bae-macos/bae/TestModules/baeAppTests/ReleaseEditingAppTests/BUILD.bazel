@@ -3,7 +3,6 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "ReleaseEditingAppTests",
     srcs = [
-        "AppHostedWindow+FirstRelease.swift",
         "AutocompleteTextFieldTests.swift",
         "CandidateIdentifyFollowerTests.swift",
         "CoverLightboxTests.swift",
@@ -21,7 +20,6 @@ bae_swift_test_library(
         "InlineFieldWidthTests.swift",
         "LibraryArtworkBrowserTests.swift",
         "ReleaseEditControlsTests.swift",
-        "ReleaseEditorSearchTests.swift",
         "ReleaseEditorWaitTests.swift",
         "TriageRowIdentifiedTests.swift",
     ],
@@ -33,7 +31,6 @@ bae_swift_test_library(
         "//apps/BaeKit/Sources/BaeKitStore",
         "//apps/BaeKit/Sources/BaeKitViews",
         "//apps/bae-macos/bae:ShotsHarness",
-        "//apps/bae-macos/bae/Modules/LibraryKit",
         "//apps/bae-macos/bae/Modules/MacComponents",
         "//apps/bae-macos/bae/Modules/MacComponents/FormFields",
         "//apps/bae-macos/bae/Modules/MacServices",

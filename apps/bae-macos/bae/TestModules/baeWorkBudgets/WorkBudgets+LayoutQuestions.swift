@@ -508,6 +508,10 @@ extension WorkBudgets {
         .browseImages: 336,
         .openRenameLibrary: 111,
         .renameLibrary: 7,
+        .cancelLibraryRename: 0,
+        .cancelPlaylistEdit: 0,
+        // The primary window replaces the library with the welcome chooser.
+        .closeLibrary: 339,
         .openCloudHomeSetup: 317,
         .chooseAlbumRatingSystem: 33,
         .chooseTrackRatingSystem: 33,

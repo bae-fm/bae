@@ -7,6 +7,7 @@ import Testing
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeTestSupport
 
 /// The main menu's commands for the open library, which the primary
 /// window's controller takes: disabled without the library, and enabled and
@@ -36,33 +37,29 @@ struct LibraryMenuCommandsTests {
 
     @Test("a library's commands are enabled and checked from what it holds")
     func libraryCommandsFollowTheLibrary() async throws {
-        let target = try await GridHost.library()
-        try await GridHost.alone { try await commandsFollow(target) }
+        try await GridHost.alone {
+            try await FakeApp.with(albums: [.album(number: 1, tracks: 1)]) {
+                app in
+                try await SnapshotTestSupport.withHostedWindow(
+                    Color.clear,
+                    size: NSSize(width: 10, height: 10),
+                    fake: app.line
+                ) { _, _ in
+                    try commandsFollow(app.service.mainAppMenuTarget)
+                }
+            }
+        }
     }
 
-    private func commandsFollow(_ target: MainAppMenuTarget) async throws {
+    private func commandsFollow(_ target: MainAppMenuTarget) throws {
         let menu = try #require(NSApp.mainMenu)
         // A delegate of its own, so that the screen the test changes at the
         // end is not the running app's.
         let delegate = AppDelegate(runtime: .testHost)
-        // Nothing plays in the library, so its queue status is the idle one
-        // that `showSettings` writes, and the defer restores everything the
-        // test changes in the shared store.
+        // The fake library starts with idle playback.
         let store = target.playbackStore
-        let settings = store.settings
         #expect(store.queueContext == nil && store.queueIsEmpty)
         #expect(store.upNextCount == 0 && !store.shuffled)
-        let mode = target.uiStore.libraryBrowserMode
-        defer {
-            if let settings {
-                store.showSettings(
-                    volume: settings.volume,
-                    isMuted: settings.isMuted,
-                    repeatMode: settings.repeatMode
-                )
-            }
-            target.uiStore.setLibraryBrowserMode(mode)
-        }
         let controller = MainWindowController(
             appDelegate: delegate,
             library: { target },
@@ -78,8 +75,7 @@ struct LibraryMenuCommandsTests {
         )
         #expect(try !valid("goToNowPlaying:"), "nothing is playing")
 
-        // The library's 40 albums are counted.
-        try await Wait.until { target.libraryBrowseSession.canShuffle == true }
+        #expect(target.libraryBrowseSession.canShuffle == true)
         #expect(try valid("shuffleLibrary:"))
 
         let config = target.configStore.config

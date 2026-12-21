@@ -146,10 +146,14 @@
                         "The test gave no answer to \(name) for \(key.base64EncodedString())."
                     )
                 }
-                let after = try write(command, before)
-                candidates.change { $0[key] = after }
-                for changed in reads.all { changed(key) }
+                deliver(try write(command, before), for: key)
             }
+        }
+
+        /// Supplies a changed candidate to the reads of its pane.
+        public func deliver(_ candidate: Candidate, for key: Data) {
+            candidates.change { $0[key] = candidate }
+            for changed in reads.all { changed(key) }
         }
     }
 #endif

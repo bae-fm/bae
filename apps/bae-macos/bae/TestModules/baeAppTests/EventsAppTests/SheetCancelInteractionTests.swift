@@ -8,6 +8,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person types in the name field of a sheet in a window of the running
 /// app, cancels the sheet, and then gives the keys to the search field, which
@@ -19,6 +20,9 @@ struct SheetCancelInteractionTests {
     func renameLibraryStaysClosed() async throws {
         let handle = FakeAppHandle(albumRows: [])
         handle.fakeSettings.libraryName = "Home"
+        handle.fakeSettings.deliverMembership(
+            BridgeMembership(members: [], selfIsAdmin: true)
+        )
         try await FakeApp.with(handle: handle) { app in
             let delegate = app.appDelegate()
             try await GridWindow.open(
@@ -28,8 +32,8 @@ struct SheetCancelInteractionTests {
                 minimumCardRows: 0
             ) { run in
                 try await run.withKeyFocus {
-                    delegate.presentRenameLibrary()
-                    try await run.typeAndCancelNameSheet()
+                    try run.choose("Rename Library…", in: "File")
+                    try await run.editAndCancelNameSheet(.cancelLibraryRename)
 
                     try await run.focusSearchField()
                     try await run.settled()
@@ -68,7 +72,7 @@ struct SheetCancelInteractionTests {
                     "Edit playlist…",
                     fromMenuAt: CGPoint(x: options.midX, y: options.midY)
                 )
-                try await run.typeAndCancelNameSheet()
+                try await run.editAndCancelNameSheet(.cancelPlaylistEdit)
 
                 try await run.focusSearchField()
                 try await run.settled()
@@ -81,7 +85,9 @@ struct SheetCancelInteractionTests {
 extension GridWindow {
     /// Types a character in the name field of the sheet that opens on the
     /// window, cancels the sheet with Escape, and returns once it has closed.
-    fileprivate func typeAndCancelNameSheet() async throws {
+    fileprivate func editAndCancelNameSheet(
+        _ interaction: baeWorkBudgets.Interaction
+    ) async throws {
         try await settled("the sheet to open") {
             window.attachedSheet != nil
         }
@@ -94,9 +100,13 @@ extension GridWindow {
         editor.insertText("x", replacementRange: editor.selectedRange())
         try await settled()
         let content = try #require(sheet.contentView)
-        #expect(try HostedInput.keyEquivalent(.escape, in: content))
-        try await settled("the sheet to close") {
-            window.attachedSheet == nil
+        try await interact(interaction) {
+            #expect(try HostedInput.keyEquivalent(.escape, in: content))
+            try await settled("the sheet to close") {
+                window.attachedSheet == nil
+            }
+        } check: {
+            #expect(window.attachedSheet == nil)
         }
     }
 }

@@ -1,4 +1,5 @@
 import BaeKitServices
+import FakeCore
 import HostForeground
 import SwiftUI
 import Testing
@@ -56,11 +57,10 @@ protocol RunningAppHost {
     /// foreground turns (`ForegroundTurn`).
     var foreground: HostForeground { get }
 
-    /// Installs what the app installs in its views' environment, and what
-    /// `surroundings` adds to it, on a view of any type, so that the view's
-    /// type reaches SwiftUI as the test made it.
-    func install(
-        _ view: some View,
-        in surroundings: AppHostedWindow.Surroundings
-    ) -> AnyView
+    /// Build the app's environment for a component over a fresh empty library.
+    func withFakeEnvironment<Result>(
+        for view: some View,
+        in surroundings: AppHostedWindow.Surroundings,
+        _ body: @MainActor (AnyView, OwedAnswers) async throws -> Result
+    ) async throws -> Result
 }

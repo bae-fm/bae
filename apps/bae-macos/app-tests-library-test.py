@@ -9,9 +9,9 @@ import tempfile
 import unittest
 
 
-def write_fixture(directory, bundle):
+def write_fixture(directory):
     subprocess.run(
-        [sys.executable, Path(__file__).with_name("app-tests-library.py"), bundle],
+        [sys.executable, Path(__file__).with_name("app-tests-library.py")],
         env=dict(os.environ, TEST_TMPDIR=str(directory)),
         check=True,
     )
@@ -20,22 +20,21 @@ def write_fixture(directory, bundle):
 class HostedLibraries(unittest.TestCase):
     def test_second_launch_preserves_the_first_library(self):
         with tempfile.TemporaryDirectory() as first, tempfile.TemporaryDirectory() as second:
-            write_fixture(first, "baeAppTests")
+            write_fixture(first)
             first = Path(first)
-            address = first / "home/.bae/host-test-catalog-server"
-            server = address.read_text()
             log = first / "app.log"
-            log.write_text("import")
-            write_fixture(second, "baeAppSmokeTests")
+            log.write_text("smoke")
+            write_fixture(second)
             second = Path(second)
-            self.assertEqual(address.read_text(), server)
-            self.assertEqual(log.read_text(), "import")
+            self.assertEqual(log.read_text(), "smoke")
             self.assertTrue((second / "home").is_dir())
             self.assertFalse((second / "app.log").exists())
-            for directory, count in [(first, 40), (second, 6)]:
+            for directory in [first, second]:
                 fixture = json.loads((directory / "library.json").read_text())
-                self.assertEqual(len(fixture["albums"]), count)
-                self.assertEqual(len(list(directory.glob("cover-*.png"))), count)
+                self.assertEqual(len(fixture["albums"]), 6)
+                self.assertEqual(len(list(directory.glob("cover-*.png"))), 6)
+                self.assertEqual(fixture["track_seconds"], 30)
+                self.assertEqual(fixture["watched_folders"], [])
                 for album in fixture["albums"]:
                     cover = Path(album["cover"])
                     self.assertEqual(cover.parent, directory)

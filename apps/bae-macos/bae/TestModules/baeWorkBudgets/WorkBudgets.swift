@@ -8,6 +8,12 @@ import WorkBudgetTable
 /// An interaction the person has with the app, which one interaction test
 /// performs.
 enum Interaction: Hashable, Sendable {
+    /// Close Library returns to the welcome chooser.
+    case closeLibrary
+    /// Escape closes Rename Library.
+    case cancelLibraryRename
+    /// Escape closes Edit playlist.
+    case cancelPlaylistEdit
     /// Create new library opens the creator's name step.
     case startNewLibrary
     /// Typing the creator's name enables Create.
@@ -614,6 +620,12 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
         + storageActionTurnExceptions
         + cloudHomeSetupTurnExceptions
         + menuChoiceTurns + [
+            TurnException(
+                interaction: .closeLibrary,
+                turns: 3,
+                reason:
+                    "The window shows the closing screen, replaces it with the welcome chooser and fits the chooser's size."
+            ),
             openAlbumDetailTurns,
             playAlbumFromCardMenuTurns,
             addAlbumSortCriterionTurns,
@@ -736,11 +748,57 @@ extension WorkBudgets {
 
     static let exceptions: [Exception] =
         (welcomeExceptions + openingExceptions + settingsExceptions
+        + librarySessionExceptions
         + libraryExceptions + releaseEditorExceptions + importPaneExceptions
         + syncAndPeopleExceptions
         + storageManagerExceptions + welcomeCodeExceptions
         + cloudHomeSetupExceptions)
         .flatMap { $0 }
+
+    private static let librarySessionExceptions: [[Exception]] = [
+        exceptions(
+            of: .closeLibrary,
+            [
+                (
+                    "The primary window shows shutdown progress and then switches to the welcome chooser.",
+                    ["MainWindowRoot": [.body: 2], "MacTitleBar": [.body: 2]]
+                ),
+                (
+                    "The window installs the welcome session's error store.",
+                    ["ErrorAlert": [.body: 3]]
+                ),
+                (
+                    "The chooser shows the first-run actions after the library and restore-code listings arrive.",
+                    ["MacWelcomeHome": [.body: 3], "Logo": [.body: 2]]
+                ),
+            ]
+        ),
+        exceptions(
+            of: .cancelLibraryRename,
+            [
+                (
+                    "The name field ends editing as AppKit dismisses the sheet and returns focus to the window.",
+                    [
+                        "BoxedField": [.body: 2],
+                        "FieldColumn": [.body: 2],
+                        "MacSheet": [.body: 2],
+                        "MacTextField": [.body: 2],
+                        "RenameLibrarySheet": [.body: 2],
+                        "ModalHosted": [.body: 9],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .cancelPlaylistEdit,
+            [
+                (
+                    "The sheet leaves the modal stack and AppKit returns focus to the playlist window.",
+                    ["ModalHosted": [.body: 8]]
+                )
+            ]
+        ),
+    ]
 
     private static let openingExceptions: [[Exception]] = [
         openAlbumDetailExceptions

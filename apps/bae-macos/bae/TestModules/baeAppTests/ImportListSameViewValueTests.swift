@@ -33,16 +33,10 @@ struct ImportListSameViewValueTests {
                 let window = try #require(table.window)
                 let focused = window.firstResponder
 
-                try await app.stores.importer.setCandidateEditField(
-                    selected.candidateKey,
-                    .albumTitle,
-                    "Typed \(UUID().uuidString)"
-                )
-                try await Wait.until {
-                    slot.list?.row(at: position).map { $0 != before } ?? false
-                }
-                try await Wait.untilSteady { table.selectedRowIndexes }
+                try app.changeTitle(of: selected, at: position, to: "New title")
+                try await app.settled(in: window)
 
+                #expect(slot.list?.row(at: position) != before)
                 #expect(table.selectedRowIndexes == [position])
                 #expect(slot.selection.keys == [selected.candidateKey])
                 #expect(window.firstResponder === focused)

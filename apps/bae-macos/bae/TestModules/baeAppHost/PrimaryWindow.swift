@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitViews
+import MacComponents
 import Testing
 
 @testable import bae
@@ -18,21 +19,10 @@ enum PrimaryWindow {
     ) async throws -> Result {
         let temporary = try TemporaryRecorder()
         defer { temporary.removeFolder() }
-        let controller = MainWindowController(
-            appDelegate: delegate,
-            library: { [unowned delegate] in
-                delegate.appService?.mainAppMenuTarget
-            },
-            motionRecorder: temporary.recorder,
-            filePanels: SystemPanel.Asked(),
-            root: {
-                $0.environment(\.clockNow, Date(timeIntervalSince1970: 0))
-                    .transaction {
-                        $0.animation = nil
-                        $0.disablesAnimations = true
-                    }
-            },
-            onClose: {}
+        let controller = controller(
+            over: delegate,
+            recorder: temporary.recorder,
+            panels: SystemPanel.Asked()
         )
         let window = try #require(controller.window)
         defer {
@@ -44,10 +34,35 @@ enum PrimaryWindow {
             window.close()
             window.contentViewController = nil
         }
-        window.holdsSpinnersStill = true
         // The window opens in the inactive app, and a case takes the key
         // focus only for its steps that need it (`KeyFocusScope`).
         try await HarnessWindow.show(window)
         return try await body(window, temporary.recorder.viewWork)
+    }
+
+    /// Builds the test's primary window with the clock and animations fixed.
+    static func controller(
+        over delegate: AppDelegate,
+        recorder: MotionRecorder,
+        panels: SystemPanel.Asked
+    ) -> MainWindowController {
+        let controller = MainWindowController(
+            appDelegate: delegate,
+            library: { [unowned delegate] in
+                delegate.appService?.mainAppMenuTarget
+            },
+            motionRecorder: recorder,
+            filePanels: panels,
+            root: {
+                $0.environment(\.clockNow, Date(timeIntervalSince1970: 0))
+                    .transaction {
+                        $0.animation = nil
+                        $0.disablesAnimations = true
+                    }
+            },
+            onClose: {}
+        )
+        controller.window?.holdsSpinnersStill = true
+        return controller
     }
 }

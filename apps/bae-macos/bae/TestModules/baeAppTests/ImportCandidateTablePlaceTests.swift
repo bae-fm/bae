@@ -63,6 +63,7 @@ struct ImportCandidateTablePlaceTests {
             var key: String?
             try await app.hosting(size: Self.size) { table in
                 Self.scroll(table, toRow: 30)
+                try await app.settled(in: try #require(table.window))
                 try await Wait.until {
                     slot.place?.position == 30 && slot.list?.idAt(30) != nil
                 }
@@ -93,15 +94,12 @@ struct ImportCandidateTablePlaceTests {
                 try await Wait.until { slot.place?.position == 30 }
             }
 
-            // Every fixture folder is named Release and a number.
+            // Each fixture folder matches the new filter.
             slot.setFilterText("release")
-            try await Wait.until {
-                slot.current?.request.view.filterText == "release"
-                    && slot.place?.position == 0
-            }
             try await app.hosting(size: Self.size) { table in
                 try await Wait.until(notices: [.scroll(of: table)]) {
-                    Self.topRow(of: table) == 0
+                    slot.current?.request.view.filterText == "release"
+                        && Self.topRow(of: table) == 0
                 }
             }
         }
@@ -122,6 +120,7 @@ struct ImportCandidateTablePlaceTests {
                 let content = try #require(table.window?.contentView)
 
                 slot.setFilterText("release")
+                try await app.settled(in: try #require(table.window))
 
                 // Until core sends the narrowed list's count, the sidebar
                 // shows in place of the table, so the wait looks for the
@@ -145,7 +144,7 @@ struct ImportCandidateTablePlaceTests {
             #expect(slot.list?.idAt(120) == nil)
             try await app.hosting(size: Self.size) { table in
                 Self.scroll(table, toRow: 120)
-                try await Wait.until { slot.list?.idAt(120) != nil }
+                try await app.settled(in: try #require(table.window))
                 #expect(slot.list?.idAt(120) != nil)
             }
         }

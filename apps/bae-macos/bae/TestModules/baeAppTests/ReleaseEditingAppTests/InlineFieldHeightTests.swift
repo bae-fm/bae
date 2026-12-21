@@ -4,7 +4,9 @@ import BaeKitStore
 import SwiftUI
 import Testing
 
+@testable import Fixtures
 @testable import FormFields
+@testable import MacServices
 @testable import ReleaseEditing
 @testable import ShotsHarness
 @testable import baeAppTestSupport
@@ -152,8 +154,7 @@ struct InlineFieldHeightTests {
     }
 }
 
-/// The library's first release, opened for editing through the app's own
-/// release editor: the session and the parts core read for it.
+/// The fixture release's editing session and its loaded parts.
 @MainActor
 private struct OpenedRelease {
     let session: ReleaseMetadataEditSession
@@ -161,12 +162,8 @@ private struct OpenedRelease {
     var title: String { session.values.albumTitle }
 
     static func open() async throws -> OpenedRelease {
-        let editor = try await AppHostedWindow.store(ReleaseEditor.self)
-        let releaseId = try await AppHostedWindow.firstReleaseId()
-        let session = ReleaseMetadataEditSession(
-            releaseId: releaseId,
-            opened: try await editor.openReleaseEdit(releaseId),
-            commands: editor.editCommands()
+        let session = PreviewData.releaseEditSession(
+            release: PreviewData.releaseEdit(trackCount: 2)
         )
         try await Wait.until("the release's parts to arrive") {
             session.isLoaded

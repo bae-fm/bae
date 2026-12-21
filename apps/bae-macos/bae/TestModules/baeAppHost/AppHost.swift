@@ -1,6 +1,7 @@
 import AppKit
 import BaeKitServices
 import BaeKitViews
+import FakeCore
 import HostForeground
 import SwiftUI
 import XCTest
@@ -49,14 +50,21 @@ enum AppHost {
 
         var libraryChange: String? { AppHost.delegate.libraryChange }
 
-        func install(
-            _ view: some View,
-            in surroundings: AppHostedWindow.Surroundings
-        ) -> AnyView {
-            guard let service = AppHost.delegate.appService else {
-                preconditionFailure("the library closed while a test began")
+        func withFakeEnvironment<Result>(
+            for view: some View,
+            in surroundings: AppHostedWindow.Surroundings,
+            _ body: @MainActor (AnyView, OwedAnswers) async throws -> Result
+        ) async throws -> Result {
+            try await FakeApp.with(albums: []) { app in
+                try await body(
+                    AppHost.installed(
+                        view,
+                        in: surroundings,
+                        over: app.service
+                    ),
+                    app.line
+                )
             }
-            return AppHost.installed(view, in: surroundings, over: service)
         }
     }
 

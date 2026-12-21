@@ -304,9 +304,9 @@ bae_mac_test(
     deps = UNIT_TESTS,
 )
 
-# The host opens the real library that its pre-action writes. The Mac runner
+# The smoke host opens the real library that its pre-action writes. The Mac runner
 # expands TEST_TMPDIR for this action before it starts Xcode.
-APP_TESTS_ENV = {
+SMOKE_TESTS_ENV = {
     "BAE_UI_TESTING": "1",
     "BAE_UI_TESTING_CREATE_LIBRARY": "1",
     "BAE_UI_TESTING_LIBRARY_FIXTURE": "${TEST_TMPDIR}/library.json",
@@ -356,15 +356,11 @@ APP_TESTS_OWN_LAUNCH = [
     "WelcomeNameStepAppTests",
 ]
 
-# Before each bundle's run, the library its bae opens.
-[python_step(
-    name = bundle + "_library",
-    arguments = [bundle],
+# Prepare the smoke bundle's real library in the test action's home.
+python_step(
+    name = "baeAppSmokeTests_library",
     script = "//apps/bae-macos:app-tests-library.py",
-) for bundle in [
-    "baeAppTests",
-    "baeAppSmokeTests",
-]]
+)
 
 # The tests that open or use a window, each in a window of its own on a
 # virtual display, in one bundle that runs only when a run names it, such as
@@ -377,10 +373,8 @@ bae_mac_test(
     by_name = True,
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
-    env = APP_TESTS_ENV,
     opens_windows = True,
-    pre_action = ":baeAppTests_library",
-    principal_class = "AppOpensItsLibrary",
+    principal_class = "AppHostRegistered",
     test_host = ":bae",
     timeout = "moderate",
     deps = [
@@ -400,18 +394,16 @@ APP_TESTS_MOST_CASES = 100
 # target with one launch of bae, and in which a run of one class builds that
 # class's module alone: `//apps/bae-macos/bae:<folder>` for the module of a
 # folder of baeAppTests/, and `baeAppTestsRoot` for the module of the folder
-# itself. Each has the host, library and arguments of baeAppTests, and their
+# itself. Each has the host and arguments of baeAppTests, and their
 # targets run at the same time on the display workers' slots.
 [bae_mac_test(
     name = module,
     kind = "interaction",
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
-    env = APP_TESTS_ENV,
     most_cases = APP_TESTS_MOST_CASES,
     opens_windows = True,
-    pre_action = ":baeAppTests_library",
-    principal_class = "AppOpensItsLibrary",
+    principal_class = "AppHostRegistered",
     test_host = ":bae",
     timeout = "moderate",
     deps = [label, APP_HOST],
@@ -444,7 +436,7 @@ bae_mac_test(
     kind = "smoke",
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
-    env = APP_TESTS_ENV,
+    env = SMOKE_TESTS_ENV,
     opens_windows = True,
     pre_action = ":baeAppSmokeTests_library",
     principal_class = "AppHostRegistered",

@@ -1,4 +1,5 @@
 import AppKit
+import FakeCore
 import Testing
 
 @testable import ShotsHarness
@@ -6,6 +7,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// File ▸ Close Library closes the fake session shown in the primary window.
 @MainActor
@@ -31,18 +33,37 @@ struct CloseLibraryTests {
                             == ["Close Library": true]
                     )
 
-                    try run.choose("Close Library", in: "File")
-                    try await Wait.untilSettled(
-                        "the welcome chooser to show at its width",
-                        window: run.window,
-                        fake: app.line,
-                        {
-                            try run.lists("Your music, everywhere")
-                                && abs(run.window.frame.width - 690) <= 2
-                        },
-                        libraryChange: { delegate.libraryChange }
+                    let before = app.line.calls.all.count
+                    let over = try await run.overBudget(.closeLibrary) {
+                        try run.choose("Close Library", in: "File")
+                        try await Wait.untilSettled(
+                            "the welcome window to resize",
+                            window: run.window,
+                            fake: app.line,
+                            { abs(run.window.frame.width - 690) <= 2 },
+                            libraryChange: { delegate.libraryChange }
+                        )
+                    }
+                    #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+                    let calls = app.line.calls.all.dropFirst(before)
+                    #expect(
+                        Array(calls.prefix(2))
+                            == [
+                                RecordedCall("previewStop"),
+                                RecordedCall("closeLibrary"),
+                            ]
                     )
-                    #expect(run.calls("closeLibrary") == [""])
+                    // The chooser reads its listings and unfinished work concurrently.
+                    #expect(
+                        calls.dropFirst(2).map(\.description).sorted()
+                            == [
+                                "listLibraries", "savedRestoreCodes",
+                                "unfinishedJoins", "unfinishedRestores",
+                            ]
+                    )
+                    let showsWelcome = try run.lists("Your music, everywhere")
+                    #expect(showsWelcome)
                 }
             }
         }

@@ -706,10 +706,7 @@ extension AppDelegate {
     /// and end its session. Gives the failure for the caller to show once it
     /// has gone on, none when the close succeeded.
     private func close(_ service: AppService) async -> DisplayError? {
-        let steps = LibraryClosingSteps(
-            host: requiredApplicationServices.host,
-            bugReporter: bugReports
-        )
+        let steps = requiredApplicationServices.wiring.closingSteps()
         closingSteps = steps
         let failure = await Self.close(service, showing: steps)
         closingSteps = nil

@@ -50,28 +50,35 @@ enum GridWindowContent {
     case library
 }
 
-extension GridWindowContent {
-    /// The window controller that hosts this content over `fake`, or the main
-    /// window over the started bae's own library when `fake` is nil, whose
-    /// views report to `recorder` from their first frame.
-    @MainActor
+/// The session whose content a grid test hosts.
+@MainActor
+private enum GridWindowSession {
+    case fake(FakeApp, GridWindowContent)
+    case smoke(AppDelegate)
+
+    var fake: FakeApp? {
+        switch self {
+        case .fake(let app, _): app
+        case .smoke: nil
+        }
+    }
+
     func controller(
-        on fake: FakeApp?,
         size: GridWindowSize,
         recorder: MotionRecorder,
         panels: SystemPanel.Asked,
         debounceClock: any Clock<Duration>
-    ) throws -> HostingWindowController {
-        switch (self, fake) {
-        case (.mainWindow, let fake?):
-            return fake.mainWindow(
+    ) -> HostingWindowController {
+        switch self {
+        case .fake(let app, .mainWindow):
+            return app.mainWindow(
                 motionRecorder: recorder,
                 filePanels: panels,
                 debounceClock: debounceClock
             )
-        case (.library, let fake?):
+        case .fake(let app, .library):
             return HostingWindowController(
-                content: fake.primaryContent(
+                content: app.primaryContent(
                     MainWindowChrome { LibraryOnly() },
                     searchFocusRequests: PassthroughSubject(),
                     motionRecorder: recorder,
@@ -85,43 +92,12 @@ extension GridWindowContent {
                 configureWindow: { $0.showOnlyWindowButtons() },
                 onClose: {}
             )
-        case (.primaryWindow(let delegate), _):
-            return primaryWindow(
+        case .fake(_, .primaryWindow(let delegate)), .smoke(let delegate):
+            return PrimaryWindow.controller(
                 over: delegate,
                 recorder: recorder,
                 panels: panels
             )
-        case (.mainWindow, nil):
-            return primaryWindow(
-                over: AppHost.delegate,
-                recorder: recorder,
-                panels: panels
-            )
-        case (.library, nil):
-            throw LibraryAloneNeedsFakeCore()
-        }
-    }
-
-    @MainActor
-    private func primaryWindow(
-        over delegate: AppDelegate,
-        recorder: MotionRecorder,
-        panels: SystemPanel.Asked
-    ) -> MainWindowController {
-        MainWindowController(
-            appDelegate: delegate,
-            library: { [unowned delegate] in
-                delegate.appService?.mainAppMenuTarget
-            },
-            motionRecorder: recorder,
-            filePanels: panels,
-            onClose: {}
-        )
-    }
-
-    struct LibraryAloneNeedsFakeCore: Error, CustomStringConvertible {
-        var description: String {
-            "the Library alone is hosted over a fake core, not the started bae's library"
         }
     }
 }
@@ -156,12 +132,12 @@ final class GridWindow: HarnessWindow {
     /// whose pictures the recorder records when `pictures` asks for them.
     private init(
         _ size: GridWindowSize,
-        hosting content: GridWindowContent,
-        on fake: FakeApp?,
+        session windowSession: GridWindowSession,
         debounceClock: any Clock<Duration>,
         pictures: Bool
     ) async throws {
         let target: MainAppMenuTarget
+        let fake = windowSession.fake
         if let fake {
             target = fake.service.mainAppMenuTarget
         }
@@ -177,8 +153,7 @@ final class GridWindow: HarnessWindow {
         // does.
         target.uiStore.navigateToImport()
         let panels = SystemPanel.Asked()
-        let controller = try content.controller(
-            on: fake,
+        let controller = windowSession.controller(
             size: size,
             recorder: recorder,
             panels: panels,
@@ -198,7 +173,16 @@ final class GridWindow: HarnessWindow {
         )
         // The window shows at once, with no zoom, which the recording and the
         // grid's passes would catch half done (`show`).
-        try await HarnessWindow.show(window)
+        do {
+            try await HarnessWindow.show(window)
+        }
+        catch {
+            window.close()
+            window.contentViewController = nil
+            temporary.removeFolder()
+            if fake == nil { target.uiStore.navigateToLibraryRoot() }
+            throw error
+        }
         if pictures { recorder.record(window) }
         self.temporary = temporary
         self.recorder = recorder
@@ -335,7 +319,7 @@ extension GridWindow {
     static func open<Result>(
         _ size: GridWindowSize,
         hosting content: GridWindowContent = .mainWindow,
-        on fake: FakeApp? = nil,
+        on fake: FakeApp,
         minimumCardRows: Int = 2,
         pictures: Bool = false,
         _ body: (GridWindow) async throws -> Result
@@ -343,10 +327,25 @@ extension GridWindow {
         try await GridHost.alone {
             try await withWindow(
                 size,
-                hosting: content,
-                on: fake,
+                session: .fake(fake, content),
                 minimumCardRows: minimumCardRows,
                 pictures: pictures,
+                body
+            )
+        }
+    }
+
+    /// Opens the primary window over the library the smoke host opened.
+    static func openSmoke<Result>(
+        _ size: GridWindowSize,
+        over delegate: AppDelegate,
+        _ body: (GridWindow) async throws -> Result
+    ) async throws -> Result {
+        try await GridHost.alone {
+            try await withWindow(
+                size,
+                session: .smoke(delegate),
+                pictures: false,
                 body
             )
         }
@@ -383,8 +382,7 @@ extension GridWindow {
             try await FakeApp.with(handle: handle()) { app in
                 try await withWindow(
                     size,
-                    hosting: content,
-                    on: app,
+                    session: .fake(app, content),
                     minimumCardRows: minimumCardRows,
                     debounceClock: debounceClock,
                     pictures: pictures,
@@ -397,8 +395,7 @@ extension GridWindow {
     /// Runs the window's test with the grid recorder reserved by the caller.
     private static func withWindow<Result>(
         _ size: GridWindowSize,
-        hosting content: GridWindowContent,
-        on fake: FakeApp?,
+        session windowSession: GridWindowSession,
         minimumCardRows: Int = 2,
         debounceClock: any Clock<Duration> = ContinuousClock(),
         pictures: Bool,
@@ -409,8 +406,7 @@ extension GridWindow {
         try await KeyFocusCheck.reporting {
             let grid = try await GridWindow(
                 size,
-                hosting: content,
-                on: fake,
+                session: windowSession,
                 debounceClock: debounceClock,
                 pictures: pictures
             )

@@ -4,8 +4,7 @@ import SwiftUI
 @testable import MacServices
 @testable import baeTestSupport
 
-/// A view hosted over the stores and the core of the running app, the ones
-/// its own windows read, on the library the run's fixture wrote.
+/// Hosts a component with the app's stores on an empty fake library.
 @MainActor
 enum HostedInApp {
     /// Hosts `view` in a window of `size` with the app's environment
@@ -18,26 +17,19 @@ enum HostedInApp {
         size: NSSize,
         _ body: (NSWindow, NSView) async throws -> Value
     ) async throws -> Value {
-        _ = try await GridHost.core()
-        return try await GridHost.alone {
-            try await SnapshotTestSupport.withHostedWindow(
-                AppHostedWindow.installed(view, in: .stores),
-                size: size
-            ) { window, host in
-                try await body(window, host)
-            }
+        try await AppHostedWindow.with(view, in: .stores, size: size) {
+            window,
+            host in
+            try await body(window, host)
         }
     }
 
-    /// Runs `body` with the app's own `UiStore`, once no other test uses the
-    /// app's stores, and clears the error the test left in it.
+    /// Gives the error alert test a fresh store for the windows it opens.
     static func withUiStore<Value>(
         _ body: (UiStore) async throws -> Value
     ) async throws -> Value {
         try await GridHost.alone {
-            let uiStore = try await AppHostedWindow.storeInTurn(UiStore.self)
-            defer { uiStore.clearError() }
-            return try await body(uiStore)
+            try await body(UiStore())
         }
     }
 }

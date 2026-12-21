@@ -14,7 +14,7 @@ import Testing
 struct EditMenuClipboardTests {
     @Test("The clipboard items follow what the focused text can do")
     func clipboardItemsFollowWhatTheFocusedTextCanDo() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await SearchFixture.open { run, _, _ in
             // Nothing on the clipboard, so nothing can be pasted.
             NSPasteboard.general.clearContents()
 

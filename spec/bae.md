@@ -8729,16 +8729,15 @@ A Mac test on the fake core whose window opens, closes or resets a library
 also waits until the next screen replaces the loading screen, and hands on
 the fake's answers while the loading screen shows. A Mac screen test on the fake core
 builds the app's `AppService` over the fake in a window of its own, and the
-test's wait for the app to settle hands on the fake's answers. A fake screen
-test leaves the host's library as it found it. When a Mac test's hosted window
+test's wait for the app to settle hands on the fake's answers. The Mac screen
+test host starts without opening a library. When a Mac test's hosted window
 ends, the harness takes the test's views down before the next test starts, so
 each view's disappearance runs, as it does when the person closes a window,
 whether or not the test clicked in the window. AppKit gives every SwiftUI text
 field of the app one field editor, which keeps the views of its last text after
 the window closes, so the harness then empties that editor and lays out its
 text. The next window's first focus of a field then counts the same work
-whichever test typed before it. The host for the Mac work-page
-interaction tests starts without opening a library. The Mac Sync page tests give
+whichever test typed before it. The Mac Sync page tests give
 the fake a library with storage, a sync status and a restore code. The tests
 check that the Library pane requests the code, that the Sync page shows the
 status and that Show reveals the code the app has already received. They count
@@ -8787,10 +8786,10 @@ after the animations' end time, so the settled signal waits for the work the
 end does on a fast Mac and a slow one alike. The commit hook refuses a Core
 Animation completion that does not commit through the helper. A hosted test performs an
 interaction, waits until the app has settled, and then reads what the
-interaction did. The Mac release editor test waits for the search results
-read to receive the catalog's release before settling the window and checking
-that the results show it. A Mac test that counts work fails if bae's
-activation changes during the count. A count outside a turn runs while bae is
+interaction did. The Mac release editor test gives the fake the catalog's
+results and checks that the editor lists the release after the window settles.
+A Mac test that counts work fails if bae's activation changes during the count.
+A count outside a turn runs while bae is
 in the background, which no other run's turn changes. When another app is
 active as a count in a turn begins, the test first activates bae and waits for
 it to settle, so the count holds the interaction's work and none of the
@@ -9011,8 +9010,8 @@ alone over the fake core, in a window that shows the Library's heading, the
 album grid, the album detail, the Library's pages and the window's sheets, and
 no other part of the main window. A test that uses the title bar, the sidebar,
 the now playing bar or the side pane, or that counts the main window's hosting
-views, opens the whole main window, over the fake core or over the started
-bae's library.
+views, opens the whole main window over the fake core. The smoke bundle opens
+the main window over its real library.
 The bundle's own folder contains the tests of the app's own folder. The test
 bundles and the shots import ShotsHarness, the shots harness; Fixtures and
 baeTestSupport, the fixtures and the tests' waits and readers; and, in the
@@ -9035,13 +9034,15 @@ track, and the welcome creates a library and the app opens it. Each test waits
 for its result on the screen and counts no work. The create test reopens its
 starting library and removes the library it created. The Close Library and
 sheet cancellation tests run in `baeAppTests` with a fake library per case.
-The Mac's test bundles are `baeTests`, `baeAppTests`, `baeAppSmokeTests` and
-`baeUITests`. A test that opens no window runs in `baeTests`, and a test that
-opens one runs in one of the other bundles.
+The Mac groups tests that open no window in `baeTests`. The screen tests run
+in `baeAppTests`, its per-module bundles and the separate
+`baeWorkPageAppTests` bundle. Two screen test modules run in separate launches
+because AppKit carries text field layout work between cases.
+`baeAppSmokeTests` uses a fixture library, and `baeUITests` checks startup.
 
-Mac tests that open a fixture library use a separate home, library and log
-for the duration of each run. If the library fails to open, the tests show
-the end of their own log.
+The smoke test runner gives each launch a separate home, fixture library and
+app log. If the library fails to open, the tests
+show the end of their own log.
 
 The Mac shots launch the app with the multicolour accent of macOS, so that the
 controls macOS colours draw bae's own accent colour, whatever accent the Mac

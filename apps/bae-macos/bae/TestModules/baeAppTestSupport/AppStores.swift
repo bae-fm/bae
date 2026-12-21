@@ -1,8 +1,11 @@
 import BaeKit
 import BaeKitStore
+import FakeCore
 import SwiftUI
+import Testing
 
 @testable import MacServices
+@testable import baeTestSupport
 
 /// The stores the app installs in its views' environment, read the way a
 /// view reads them.
@@ -10,15 +13,22 @@ import SwiftUI
 struct AppStores {
     public let importStore: ImportStore
     let uiStore: UiStore
-    let importer: Importer
     let importList: ImportListSlot
 
-    /// What the app installs, read in one window inside `GridHost.alone`.
-    static func read() async throws -> AppStores {
-        try await AppHostedWindow.read(
-            what: "the probe to read the app's stores"
-        ) { found in
-            Probe(found: found)
+    /// Reads the test's environment after the fake has delivered its first answers.
+    static func read(
+        fake: OwedAnswers,
+        installing: (AnyView) -> AnyView
+    ) async throws -> AppStores {
+        let found = Recorded<AppStores?>(nil)
+        return try await SnapshotTestSupport.withHostedWindow(
+            installing(
+                AnyView(Probe { stores in found.change { $0 = stores } })
+            ),
+            size: NSSize(width: 10, height: 10),
+            fake: fake
+        ) { _, _ in
+            try #require(found.value)
         }
     }
 
@@ -28,8 +38,6 @@ struct AppStores {
         private var importStore
         @Environment(UiStore.self)
         private var uiStore
-        @Environment(Importer.self)
-        private var importer
         @Environment(ImportListSlot.self)
         private var importList
 
@@ -39,7 +47,6 @@ struct AppStores {
                     AppStores(
                         importStore: importStore,
                         uiStore: uiStore,
-                        importer: importer,
                         importList: importList
                     )
                 )

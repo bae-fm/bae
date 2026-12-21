@@ -39,7 +39,7 @@ struct MainMenuTests {
         from start: String,
         to target: String
     ) async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             try await run.withKeyFocus {
                 if start == "import" { try await run.showImport() }
 
