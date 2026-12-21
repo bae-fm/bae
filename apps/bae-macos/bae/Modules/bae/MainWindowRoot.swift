@@ -41,7 +41,8 @@ struct MainWindowRoot: View {
     }
 
     var body: some View {
-        Group {
+        // Keep the window's alert attached when the content switches screens.
+        ZStack {
             if let appService = appDelegate.appService {
                 libraryModals(
                     MainWindowChrome {

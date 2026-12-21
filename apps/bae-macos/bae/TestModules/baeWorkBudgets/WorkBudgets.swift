@@ -764,10 +764,6 @@ extension WorkBudgets {
                     ["MainWindowRoot": [.body: 2], "MacTitleBar": [.body: 2]]
                 ),
                 (
-                    "The window installs the welcome session's error store.",
-                    ["ErrorAlert": [.body: 3]]
-                ),
-                (
                     "The chooser shows the first-run actions after the library and restore-code listings arrive.",
                     ["MacWelcomeHome": [.body: 3], "Logo": [.body: 2]]
                 ),
