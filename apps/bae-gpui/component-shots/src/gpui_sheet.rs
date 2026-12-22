@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::theme::ThemeSpace;
 use bae_gpui_bae_kit_views::modal_overlay;
 use bae_gpui_components::{GpuiSheet, GpuiWindow, SheetHeading, SheetLayout, WindowFrame};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, Div, IntoElement, ParentElement, Styled, Tiling};
+use gpui::{div, px, App, Div, IntoElement, ParentElement, Styled, Tiling};
 
 use crate::{
     gpui_sheet_footer::footer,
