@@ -65,7 +65,7 @@ impl GpuiErrorDetails {
     }
 
     pub fn element(self, theme: GpuiTheme, bundled_fonts: bool, cx: &App) -> impl IntoElement {
-        let excerpt = keep_cause_endings_together(self.text.displayed());
+        let excerpt = keep_line_endings_together(self.text.displayed());
         let copy = Control::new("alert-copy", self.copy_label, &self.copy_focus);
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
         semantics.label = Some(copy.label.to_string());
@@ -118,10 +118,9 @@ impl GpuiErrorDetails {
     }
 }
 
-/// Keep the last two words of each displayed cause together.
-fn keep_cause_endings_together(causes: &str) -> String {
-    causes
-        .split('\n')
+/// Keep the last two words of each line together.
+pub(super) fn keep_line_endings_together(text: &str) -> String {
+    text.split('\n')
         .map(|line| {
             let end = line.trim_end_matches([' ', '\t']).len();
             let Some(space) = line[..end].rfind(' ') else { return line.to_owned() };

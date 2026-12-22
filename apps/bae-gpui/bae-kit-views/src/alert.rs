@@ -9,6 +9,7 @@ use gpui::{
 };
 
 use crate::{
+    error_details::keep_line_endings_together,
     shot_elements::{observed, shot_overlay, shot_text, Role as ShotRole, Semantics},
     GpuiErrorDetails,
 };
@@ -44,6 +45,7 @@ impl RenderOnce for GpuiAlert {
         let centered = self.details.is_none()
             && fits_on_one_line(window, &self.title, &strong, self.bundled_fonts, text_width)
             && fits_on_one_line(window, &self.message, &body, self.bundled_fonts, text_width);
+        let title = keep_line_endings_together(&self.title);
         let details = self.details.map(|details| {
             div()
                 .mx(ThemeSpace::COMPACT)
@@ -95,7 +97,7 @@ impl RenderOnce for GpuiAlert {
                     .flex_col()
                     .gap(ThemeSpace::FIELD_INSET)
                     .when(centered, |text| text.text_center())
-                    .child(strong.styled_div(self.bundled_fonts).child(shot_text(self.title, cx)))
+                    .child(strong.styled_div(self.bundled_fonts).child(shot_text(title, cx)))
                     .child(shot_text(self.message, cx)),
             )
             .children(details)
