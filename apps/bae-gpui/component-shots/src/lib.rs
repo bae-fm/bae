@@ -13,6 +13,8 @@ mod gpui_checkbox;
 #[cfg(target_os = "linux")]
 mod gpui_close_button;
 #[cfg(target_os = "linux")]
+mod gpui_divider;
+#[cfg(target_os = "linux")]
 mod gpui_error_details;
 #[cfg(target_os = "linux")]
 mod gpui_icon_button;
@@ -70,6 +72,7 @@ mod scenes {
             .chain(super::gpui_picture_choice::SCENES)
             .chain(super::gpui_radio::SCENES)
             .chain(super::gpui_segmented_control::SCENES)
+            .chain(super::gpui_divider::SCENES)
             .chain(super::gpui_alert::SCENES)
             .chain(super::gpui_error_details::SCENES)
             .chain(super::gpui_progress::SCENES)

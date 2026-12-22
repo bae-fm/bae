@@ -5,14 +5,15 @@ use bae_gpui_bae_kit::{
     },
 };
 use gpui::{
-    div, img, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, ClipboardItem,
-    DevicePixels, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
-    Role, SharedString, StatefulInteractiveElement, Styled, TextRun, Window,
+    div, img, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, DevicePixels,
+    FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Role,
+    SharedString, StatefulInteractiveElement, Styled, TextRun, Window,
 };
 
 use crate::{
     control::{help_tip, symbol, Control},
     shot_elements::{observed, shot_button, shot_overlay, shot_text, Role as ShotRole, Semantics},
+    Pasteboard,
 };
 
 const PANEL_WIDTH: Pixels = px(260.);
@@ -64,9 +65,7 @@ impl GpuiErrorDetails {
             .focus(|button| button.opacity(1.))
             .tooltip(help_tip(copy.label.clone(), theme));
         let button = shot_button(
-            copy.action(button, false, move |_, cx| {
-                cx.write_to_clipboard(ClipboardItem::new_string(self.causes.to_string()))
-            }),
+            copy.action(button, false, move |_, cx| Pasteboard::copy(&self.causes, cx)),
             semantics,
             &copy.focus,
             cx,
