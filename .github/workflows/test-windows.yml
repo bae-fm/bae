@@ -42,11 +42,13 @@ jobs:
         with:
           python-version: '3.x'
 
-      - name: Cache Bazel downloads and build outputs
-        uses: actions/cache@v5
+      - name: Restore Bazel downloads and build outputs
+        id: cache
+        uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/bazel-cache
           key: windows-${{ matrix.cpu }}-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock', 'Cargo.lock', 'bazel/*-crates/cargo-bazel-lock.json') }}
+          restore-keys: windows-${{ matrix.cpu }}-
 
       - name: Build the Windows app
         shell: pwsh
@@ -54,9 +56,18 @@ jobs:
         # Prefer the MSVC platform for tools that run during the build.
         run: |
           $platform = '//bazel/platforms:windows_${{ matrix.cpu }}'
-          bae-bazel build --//bazel/config:bridge=windows `
+          bae-bazel build --keep_going --//bazel/config:bridge=windows `
             "--host_platform=$platform" "--platforms=$platform" `
             "--extra_execution_platforms=$platform" `
             "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos" `
             "--disk_cache=$env:RUNNER_TEMP/bazel-cache/disk" `
             //apps/bae-gpui:bae
+
+      # Preserve the successful actions when an independent action fails.
+      # A partial cache gets a suffix so a passing job can save the full key.
+      - name: Save Bazel downloads and build outputs
+        if: ${{ !cancelled() && steps.cache.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/bazel-cache
+          key: ${{ steps.cache.outputs.cache-primary-key }}${{ failure() && format('-partial-{0}', github.run_id) || '' }}
