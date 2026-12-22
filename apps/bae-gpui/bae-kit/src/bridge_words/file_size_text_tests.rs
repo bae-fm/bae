@@ -3,24 +3,33 @@ use super::{
     ShownText,
 };
 
-#[test]
-fn boards_sizes() {
-    let strings = strings("en-US");
-    for (bytes, expected) in [
-        (3_860_000_000, "3.9 GB"),
-        (1_200_000_000, "1.2 GB"),
-        (420_000_000, "420 MB"),
-        (1_000_000_000, "1 GB"),
-        (20_000_000_000, "20 GB"),
-        (6_400_000, "6.4 MB"),
-        (6_000, "6 KB"),
-        (0, "0 B"),
-        (1, "1 B"),
-        (999, "999 B"),
-        (1_000, "1 KB"),
-        (1_050, "1.1 KB"),
-    ] {
-        assert_eq!(ShownFileSize::new(bytes).text(&strings), expected);
+mod boards_sizes {
+    use super::*;
+
+    macro_rules! cases {
+        ($($name:ident: $bytes:literal => $expected:literal),+ $(,)?) => {
+            $(
+                #[test]
+                fn $name() {
+                    assert_eq!(ShownFileSize::new($bytes).text(&strings("en-US")), $expected);
+                }
+            )+
+        };
+    }
+
+    cases! {
+        rounds_gigabytes: 3_860_000_000 => "3.9 GB",
+        fractional_gigabytes: 1_200_000_000 => "1.2 GB",
+        whole_megabytes: 420_000_000 => "420 MB",
+        one_gigabyte: 1_000_000_000 => "1 GB",
+        whole_gigabytes: 20_000_000_000 => "20 GB",
+        fractional_megabytes: 6_400_000 => "6.4 MB",
+        whole_kilobytes: 6_000 => "6 KB",
+        zero_bytes: 0 => "0 B",
+        one_byte: 1 => "1 B",
+        largest_byte_count: 999 => "999 B",
+        one_kilobyte: 1_000 => "1 KB",
+        rounds_kilobytes: 1_050 => "1.1 KB",
     }
 }
 

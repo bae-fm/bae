@@ -1,10 +1,11 @@
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use bae_bridge::BridgeDay;
+use bae_bridge_shared::{BridgeSyncShown, BridgeSyncStatusWord, BridgeSyncTone};
 use bae_bridge_sync::BridgeSyncRetryOutcome;
 use jiff::Timestamp;
 
-use super::{strings, SyncRetryFailure};
+use super::{strings, SyncRetryFailure, SyncWords};
 use crate::strings::{DesktopTimeZone, HistoryWords};
 
 fn timestamp(text: &str) -> Timestamp {
@@ -34,25 +35,32 @@ fn desktop_dates_history_keeps_the_recorded_day() {
     assert!(heading.contains("Tuesday"), "{heading}");
 }
 
-#[test]
-fn desktop_dates_use_the_offset_at_the_instant() {
-    let strings = strings("de-DE");
-    let zone = new_york();
-    for (instant, expected) in [
-        ("2026-03-08T06:59:00Z", "01:59"),
-        ("2026-03-08T07:00:00Z", "03:00"),
-        ("2026-11-01T05:30:00Z", "01:30"),
-        ("2026-11-01T06:30:00Z", "01:30"),
-    ] {
-        assert_eq!(
-            HistoryWords::time(timestamp(instant).as_millisecond(), &zone, &strings).as_deref(),
-            Some(expected)
-        );
+mod desktop_dates_use_the_offset_at_the_instant {
+    use super::*;
+
+    macro_rules! cases {
+        ($($name:ident: $instant:literal => $expected:literal),+ $(,)?) => {
+            $(
+                #[test]
+                fn $name() {
+                    let millis = timestamp($instant).as_millisecond();
+                    let text = HistoryWords::time(millis, &new_york(), &strings("de-DE"));
+                    assert_eq!(text.as_deref(), Some($expected));
+                }
+            )+
+        };
+    }
+
+    cases! {
+        before_spring_change: "2026-03-08T06:59:00Z" => "01:59",
+        after_spring_change: "2026-03-08T07:00:00Z" => "03:00",
+        before_autumn_change: "2026-11-01T05:30:00Z" => "01:30",
+        after_autumn_change: "2026-11-01T06:30:00Z" => "01:30",
     }
 }
 
 #[test]
-fn desktop_dates_format_clock_retry_and_calendar_date() {
+fn desktop_dates_format_clock_and_retry() {
     let de = strings("de-DE");
     let en = strings("en-US");
     let zone = new_york();
@@ -70,5 +78,19 @@ fn desktop_dates_format_clock_retry_and_calendar_date() {
     let error = cooldown.failure(&en, &zone).expect("cooldown");
     assert!(error.line.contains("Mar 8, 2026"), "{}", error.line);
     assert!(error.line.contains("3:09"), "{}", error.line);
-    assert_eq!(en.calendar_date(until, &zone).as_deref(), Some("Mar 8, 2026"));
+}
+
+#[test]
+fn desktop_dates_subsecond_sync_reads_as_elapsed() {
+    let now: SystemTime = timestamp("2026-03-08T19:09:00Z").into();
+    let shown = BridgeSyncShown {
+        status: BridgeSyncStatusWord::Offline,
+        status_key: "core.sync.offline".into(),
+        short_status_key: "core.sync.offline".into(),
+        tone: BridgeSyncTone::Warning,
+        cause: None,
+        fix: None,
+        last_synced: Some(now - Duration::from_millis(250)),
+    };
+    assert_eq!(shown.last_synced_line(now, &strings("en-US")).as_deref(), Some("0 seconds ago"));
 }

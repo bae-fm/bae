@@ -1,3 +1,5 @@
+use std::borrow::Borrow;
+
 use bae_bridge::bridge_audio_channels_key;
 use bae_bridge_albums::{BridgeCoveredTracks, BridgeFactLine};
 use bae_bridge_shared::{
@@ -24,16 +26,20 @@ impl FactList {
         Self::separator(strings).trim()
     }
 
-    pub fn joined<'a>(
-        facts: impl IntoIterator<Item = Option<&'a str>>,
+    pub fn joined<T: Borrow<str>>(
+        facts: impl IntoIterator<Item = Option<T>>,
         strings: &Strings,
     ) -> String {
         facts
             .into_iter()
             .flatten()
-            .filter(|fact| !fact.is_empty())
+            .filter(|fact| !fact.borrow().is_empty())
             .collect::<Vec<_>>()
             .join(Self::separator(strings))
+    }
+
+    pub(super) fn texts(values: &[impl BridgeText], strings: &Strings) -> String {
+        Self::joined(values.iter().map(|value| Some(value.text(strings))), strings)
     }
 }
 
@@ -45,8 +51,7 @@ impl PressingText {
     }
 
     pub fn line(terms: &[BridgeFactTerm], strings: &Strings) -> String {
-        let facts: Vec<_> = terms.iter().map(|term| term.text(strings)).collect();
-        FactList::joined(facts.iter().map(|fact| Some(fact.as_str())), strings)
+        FactList::texts(terms, strings)
     }
 
     pub fn copy_line(
@@ -65,7 +70,7 @@ impl PressingText {
 impl BridgeText for BridgeFactTerm {
     fn text(&self, strings: &Strings) -> String {
         match self {
-            Self::Country { code } => strings.region(code).to_owned(),
+            Self::Country { code } => strings.region(code).into_owned(),
             Self::Worded { label } => label.text(strings),
             Self::Counted { count, label } => {
                 text!(strings, Core, "core.pressing.media_count", *count, label.text(strings))
@@ -132,7 +137,7 @@ impl BridgeText for BridgeReleaseName {
 impl BridgeText for BridgeReleaseArea {
     fn text(&self, strings: &Strings) -> String {
         match self {
-            Self::Country { code } => strings.region(code).to_owned(),
+            Self::Country { code } => strings.region(code).into_owned(),
             Self::Region { region } => strings.core(&bridge_region_key(*region), &[]).into_owned(),
         }
     }
@@ -154,12 +159,14 @@ pub trait HeadingText {
 
 impl HeadingText for BridgeTrackSide {
     fn heading_text(&self, strings: &Strings) -> String {
-        match self {
-            Self::Sided { side_letter } => text!(strings, Core, "core.track.side", side_letter),
-            Self::Disc { disc } => text!(strings, Core, "core.track.disc", *disc),
+        let heading = match self {
+            Self::Sided { side_letter } => {
+                BridgeSideHeading::Sided { side_letter: side_letter.clone() }
+            }
+            Self::Disc { disc } => BridgeSideHeading::Disc { disc: *disc },
             Self::Flat => return String::new(),
-        }
-        .into_owned()
+        };
+        heading.text(strings)
     }
 }
 

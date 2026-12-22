@@ -4449,9 +4449,10 @@ folder
 ([coven §17.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#173-staging-a-file)),
 checking its content hash as every download does,
 writes it under a temporary name in its final folder, and renames it once it
-is whole and synced. While it downloads, the action says *Moving to This Mac…*
-on macOS or *Moving to This computer…* on Windows and Linux. The Storage
-column says *Moving* and shows download progress. The inspector uses
+is whole and synced. While the release downloads, the album page shows
+*Moving to This Mac…* on macOS or *Moving to This computer…* on Windows and
+Linux, with download progress. The Storage column says *Moving* and shows
+download progress. The inspector uses
 *This computer* in Windows and Linux file counts for files moving or queued
 to move. The inspector shows progress for the release and the file
 downloading and updates a few times a second as bytes arrive. Then one

@@ -18,7 +18,6 @@ use super::{DynamicMessageBug, Strings};
 
 pub(super) struct DateFormats {
     clock: NoCalendarFormatter<T>,
-    date: DateTimeFormatter<YMD>,
     heading: DateTimeFormatter<YMDE>,
     retry: DateTimeFormatter<YMDT>,
     relative_seconds: RelativeTimeFormatter,
@@ -32,8 +31,6 @@ impl DateFormats {
         Self {
             clock: NoCalendarFormatter::try_new(locale.clone().into(), T::hm())
                 .expect("ICU compiled data covers clock times"),
-            date: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium())
-                .expect("ICU compiled data covers dates"),
             heading: DateTimeFormatter::try_new(locale.clone().into(), YMDE::long())
                 .expect("ICU compiled data covers weekday headings"),
             retry: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium().with_time_hm())
@@ -64,17 +61,23 @@ impl DateFormats {
 
 impl Strings {
     pub(crate) fn relative_time(&self, instant: SystemTime, now: SystemTime) -> String {
-        let seconds = match instant.duration_since(now) {
-            Ok(span) => i128::from(span.as_secs()),
-            Err(error) => -i128::from(error.duration().as_secs()),
+        let (elapsed, seconds) = match now.duration_since(instant) {
+            Ok(span) => (true, span.as_secs()),
+            Err(error) => (false, error.duration().as_secs()),
         };
-        let (divisor, formatter) = match seconds.abs() {
+        let (divisor, formatter) = match seconds {
             0..=59 => (1, &self.dates.relative_seconds),
             60..=3599 => (60, &self.dates.relative_minutes),
             3600..=86399 => (3600, &self.dates.relative_hours),
             _ => (86400, &self.dates.relative_days),
         };
-        formatter.format(Decimal::from(seconds / divisor)).to_string()
+        let amount = i128::from(seconds / divisor);
+        let value = match (elapsed, amount) {
+            (true, 0) => "-0".parse().expect("ICU accepts signed zero"),
+            (true, amount) => Decimal::from(-amount),
+            (false, amount) => Decimal::from(amount),
+        };
+        formatter.format(value).to_string()
     }
 
     pub fn clock_time(&self, millis: i64, zone: &DesktopTimeZone) -> Option<String> {
@@ -83,14 +86,6 @@ impl Strings {
             let local = instant.to_zoned(zone.clone());
             let time = civil_time(local.time())?;
             Some(self.dates.clock.format(&time).to_string())
-        })
-    }
-
-    pub fn calendar_date(&self, instant: SystemTime, zone: &DesktopTimeZone) -> Option<String> {
-        self.show_date("The calendar date", || {
-            let local = Timestamp::try_from(instant).ok()?.to_zoned(zone.clone());
-            let date = local_date(local.date())?;
-            Some(self.dates.date.format(&date).to_string())
         })
     }
 

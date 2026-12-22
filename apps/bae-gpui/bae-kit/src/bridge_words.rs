@@ -17,8 +17,7 @@ pub use errors::{
     PlayOutcomeLine, SyncRetryFailure,
 };
 pub use measurements::{
-    percent_points, transfer_throughput, LocalizedLine, ShownBytesProgress, ShownFileSize,
-    ShownText,
+    percent_points, transfer_throughput, ShownBytesProgress, ShownFileSize, ShownText,
 };
 pub use metadata::{sample_rate_text, FactList, HeadingText, PressingText, SpokenAudioText};
 pub use status::{

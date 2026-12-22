@@ -1,6 +1,4 @@
-use std::borrow::Cow;
-
-use bae_bridge_shared::{BridgeCountLabel, BridgeDurationUnits, BridgeMessage};
+use bae_bridge_shared::BridgeDurationUnits;
 use icu_decimal::input::Decimal;
 
 use super::BridgeText;
@@ -94,7 +92,6 @@ impl BridgeText for ShownFileSize {
         .into_owned()
     }
 }
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ShownBytesProgress {
     pub done: ShownFileSize,
@@ -145,21 +142,5 @@ impl BridgeText for BridgeDurationUnits {
             ),
         }
         .into_owned()
-    }
-}
-
-pub trait LocalizedLine {
-    fn localized_line(&self, strings: &Strings) -> Cow<'static, str>;
-}
-
-impl LocalizedLine for BridgeMessage {
-    fn localized_line(&self, strings: &Strings) -> Cow<'static, str> {
-        strings.message(self)
-    }
-}
-
-impl LocalizedLine for BridgeCountLabel {
-    fn localized_line(&self, strings: &Strings) -> Cow<'static, str> {
-        strings.count_label(self)
     }
 }

@@ -45,17 +45,27 @@ fn written_join() {
     assert_eq!(credits.text(&strings("en-US")), "Artist A / Artist B");
 }
 
-#[test]
-fn every_recognized_join() {
-    let strings = strings("en-US");
-    for (join, expected) in [
-        (BridgeCreditJoin::Featuring, "Artist A feat. Artist B"),
-        (BridgeCreditJoin::Ampersand, "Artist A & Artist B"),
-        (BridgeCreditJoin::And, "Artist A and Artist B"),
-        (BridgeCreditJoin::With, "Artist A with Artist B"),
-        (BridgeCreditJoin::Versus, "Artist A vs. Artist B"),
-    ] {
-        assert_eq!(line(&[("Artist A", Some(join)), ("Artist B", None)]).text(&strings), expected);
+mod every_recognized_join {
+    use super::*;
+
+    macro_rules! cases {
+        ($($name:ident: $join:ident => $expected:literal),+ $(,)?) => {
+            $(
+                #[test]
+                fn $name() {
+                    let credits = line(&[("Artist A", Some(BridgeCreditJoin::$join)), ("Artist B", None)]);
+                    assert_eq!(credits.text(&strings("en-US")), $expected);
+                }
+            )+
+        };
+    }
+
+    cases! {
+        featuring: Featuring => "Artist A feat. Artist B",
+        ampersand: Ampersand => "Artist A & Artist B",
+        and: And => "Artist A and Artist B",
+        with: With => "Artist A with Artist B",
+        versus: Versus => "Artist A vs. Artist B",
     }
 }
 

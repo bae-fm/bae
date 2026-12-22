@@ -8,7 +8,7 @@ pub use locales::{DesktopLocales, LocalePreferences};
 pub use system::{system_locale_preferences, LocaleReadError};
 
 use std::borrow::Cow;
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::HashSet;
 use std::fmt::Write;
 use std::ops::Range;
@@ -26,6 +26,7 @@ use icu_experimental::{
     },
 };
 use icu_list::ListFormatter;
+use icu_locale::subtags::Region;
 use icu_plurals::{PluralCategory, PluralRules};
 
 #[macro_use]
@@ -110,7 +111,7 @@ impl MessageBugs {
     }
 
     fn report(&self, key: &str, bug: DynamicMessageBug) {
-        if self.0.reported.borrow_mut().insert((key.to_owned(), bug)) {
+        if self.0.reported.borrow_mut().insert((key.to_owned(), bug.clone())) {
             let detail = match bug {
                 DynamicMessageBug::UnknownKey => format!("The catalog has no message for {key:?}"),
                 DynamicMessageBug::Signature => {
@@ -120,18 +121,26 @@ impl MessageBugs {
                     format!("The argument {name:?} for {key:?} is absent or invalid")
                 }
                 DynamicMessageBug::InvalidDate => format!("{key} is outside the supported dates"),
+                DynamicMessageBug::InvalidRegion(cause) => {
+                    format!("The app could not parse country code {key:?} ({cause})")
+                }
+                DynamicMessageBug::MissingRegionName => {
+                    format!("The locale has no name for country code {key:?}")
+                }
             };
             (self.0.report)(&detail);
         }
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 enum DynamicMessageBug {
     UnknownKey,
     Signature,
     Argument(&'static str),
     InvalidDate,
+    InvalidRegion(String),
+    MissingRegionName,
 }
 
 pub struct Strings {
@@ -142,7 +151,7 @@ pub struct Strings {
     plurals: PluralRules,
     list: ListFormatter,
     list_or: ListFormatter,
-    names: CollatorBorrowed<'static>,
+    names: OnceCell<CollatorBorrowed<'static>>,
     regions: RegionDisplayNames,
     long_duration: DurationFormatter,
     zero_wait: String,
@@ -164,9 +173,6 @@ impl Strings {
             .expect("ICU compiled data covers disjunction formatting");
         let regions = RegionDisplayNames::try_new(translation.into(), Default::default())
             .expect("ICU compiled data covers region names");
-        let names =
-            CollatorBorrowed::try_new(locales.name_order.clone().into(), Default::default())
-                .expect("ICU compiled data covers collation");
         let numbers = DecimalFormatter::try_new(locales.numbers.clone().into(), Default::default())
             .expect("ICU compiled data covers decimal formatting");
         let ungrouped = DecimalFormatter::try_new(
@@ -197,7 +203,7 @@ impl Strings {
             plurals,
             list,
             list_or,
-            names,
+            names: OnceCell::new(),
             regions,
             long_duration,
             zero_wait,
@@ -212,7 +218,15 @@ impl Strings {
 
     /// Compares names in the system's collation order.
     pub fn compare_names(&self, left: &str, right: &str) -> std::cmp::Ordering {
-        self.names.compare(left, right)
+        self.names
+            .get_or_init(|| {
+                CollatorBorrowed::try_new(
+                    self.locales.name_order.clone().into(),
+                    Default::default(),
+                )
+                .expect("ICU compiled data covers collation")
+            })
+            .compare(left, right)
     }
 
     pub(crate) fn list(&self) -> &ListFormatter {
@@ -238,8 +252,18 @@ impl Strings {
         self.percent.format(points).to_string()
     }
 
-    pub(crate) fn region<'a>(&'a self, code: &'a str) -> &'a str {
-        code.parse().ok().and_then(|region| self.regions.of(region)).unwrap_or(code)
+    pub(crate) fn region(&self, code: &str) -> Cow<'_, str> {
+        let region = code
+            .parse::<Region>()
+            .map_err(|error| DynamicMessageBug::InvalidRegion(error.to_string()))
+            .and_then(|region| self.regions.of(region).ok_or(DynamicMessageBug::MissingRegionName));
+        match region {
+            Ok(name) => Cow::Borrowed(name),
+            Err(bug) => {
+                self.bugs.report(code, bug);
+                text!(self, Core, "core.error.category.internal")
+            }
+        }
     }
 
     pub(crate) fn wait_duration(&self, seconds: u64) -> String {

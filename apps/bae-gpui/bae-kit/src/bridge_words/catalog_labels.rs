@@ -208,15 +208,13 @@ impl BridgeText for BridgeHearter {
 
 impl BridgeText for [BridgeRater] {
     fn text(&self, strings: &Strings) -> String {
-        let words: Vec<_> = self.iter().map(|rater| rater.text(strings)).collect();
-        FactList::joined(words.iter().map(|word| Some(word.as_str())), strings)
+        FactList::texts(self, strings)
     }
 }
 
 impl BridgeText for [BridgeHearter] {
     fn text(&self, strings: &Strings) -> String {
-        let words: Vec<_> = self.iter().map(|hearter| hearter.text(strings)).collect();
-        FactList::joined(words.iter().map(|word| Some(word.as_str())), strings)
+        FactList::texts(self, strings)
     }
 }
 
@@ -288,12 +286,13 @@ impl CatalogSaysLine for BridgeCatalogSays {
             (Some(date), None) | (None, Some(date)) => Some(Cow::Borrowed(date.as_str())),
             (None, None) => None,
         };
+        let mut parts =
+            [disambiguation.as_deref(), country.as_deref(), years.as_deref()].into_iter().flatten();
+        let first = Cow::Borrowed(parts.next()?);
         Some(
-            [disambiguation.as_deref(), country.as_deref(), years.as_deref()]
-                .into_iter()
-                .flatten()
-                .collect::<Vec<_>>()
-                .join(", "),
+            parts
+                .fold(first, |line, part| text!(strings, Person, "%@, %@", line, part))
+                .into_owned(),
         )
     }
 }
