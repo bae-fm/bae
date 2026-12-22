@@ -2170,7 +2170,8 @@ Selecting it opens it the way a Found release opens, read-only: its images,
 then every other file with each damaged one marked and why. On the Mac, VoiceOver reads a
 damaged file's reason and skips the warning icon before it. Where a release's
 Import would be, the pane states the reason. On macOS, Windows and Linux,
-the notice also gives one sentence of advice for the reason shown.
+the notice says *Folder skipped*, states the reason and gives one sentence
+of advice for that reason.
 
 - Files with the same name. “Rename the files that share a name so each has a different name.”
 - Damaged audio. “Replace the damaged files with playable copies.”

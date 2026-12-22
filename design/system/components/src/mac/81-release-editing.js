@@ -199,7 +199,7 @@
     // The warning notice shows the skip reason and repair advice before the folder's cover and release details.
     function InvalidCandidateCard(props) {
       return h('div', { className: 'bae-m-card bae-m-idraft' },
-        h(P.Notice, { tone: 'warning', title: props.reason, subtitle: props.advice }),
+        h(P.Notice, { tone: 'warning', title: 'Folder skipped', subtitle: props.reason + ' ' + props.advice }),
         h('div', { className: 'bae-m-idraft-head' },
           h(Artwork, { title: props.cover, size: 132, radius: 'radius-artwork', missing: !props.cover }),
           props.title ? h(P.ImportReleaseSummary, { title: props.title, artist: props.artist }) : h('span', { className: 'bae-mono' }, props.folder)));
