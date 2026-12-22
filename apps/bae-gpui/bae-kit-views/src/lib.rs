@@ -45,7 +45,7 @@ pub use heart::Heart;
 pub use item::GpuiItem;
 pub use logo::Logo;
 pub use logo_motion::LogoPose;
-pub use modal_overlay::modal_overlay;
+pub use modal_overlay::{face_shadow, modal_overlay};
 pub use motion_settings::MotionSettings;
 pub use pasteboard::Pasteboard;
 pub use progress_indicator::progress_indicator;

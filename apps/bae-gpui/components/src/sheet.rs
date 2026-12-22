@@ -1,13 +1,14 @@
 use bae_gpui_bae_kit::theme::{
     GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
 };
-use bae_gpui_bae_kit_views::shot_elements::{
-    observed, shot_overlay, shot_text, Role as ShotRole, Semantics,
+use bae_gpui_bae_kit_views::{
+    face_shadow,
+    shot_elements::{observed, shot_overlay, shot_text, Role as ShotRole, Semantics},
 };
 use gpui::{
-    div, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, InteractiveElement,
-    IntoElement, ParentElement, Pixels, RenderOnce, Role, SharedString, StatefulInteractiveElement,
-    Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, InteractiveElement, IntoElement,
+    ParentElement, Pixels, RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled,
+    Window,
 };
 
 pub struct SheetHeading {
@@ -48,13 +49,7 @@ impl RenderOnce for GpuiSheet {
             .bg(theme.surfaces().elevated)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .text_left()
-            .shadow(vec![BoxShadow {
-                color: theme.color(GpuiThemeColor::SHADOW).into(),
-                offset: point(px(0.), px(16.)),
-                blur_radius: px(36.),
-                spread_radius: px(-4.),
-                inset: false,
-            }]);
+            .shadow(face_shadow(theme));
         let (panel, name) = match self.layout {
             SheetLayout::Content(heading) => {
                 let (title, message) =

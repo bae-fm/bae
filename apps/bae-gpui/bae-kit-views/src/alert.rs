@@ -5,16 +5,16 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use gpui::{
-    div, img, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, DevicePixels,
-    InteractiveElement, IntoElement, KeyDownEvent, ObjectFit, ParentElement, Pixels, RenderOnce,
-    Role, SharedString, StatefulInteractiveElement, Styled, StyledImage, TextRun, Window,
+    div, img, prelude::FluentBuilder, px, AnyElement, App, DevicePixels, InteractiveElement,
+    IntoElement, KeyDownEvent, ObjectFit, ParentElement, Pixels, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement, Styled, StyledImage, TextRun, Window,
 };
 
 use crate::{
     control::Control,
     error_details::keep_line_endings_together,
     focus::ConfirmControl,
-    modal_overlay,
+    modal_overlay::{face_shadow, modal_overlay},
     shot_elements::{observed, shot_overlay, shot_text, Role as ShotRole, Semantics},
     ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiErrorDetails,
 };
@@ -145,13 +145,7 @@ impl RenderOnce for GpuiAlert {
             .w(width)
             .rounded(ThemeRadius::PANEL)
             .bg(theme.surfaces().elevated)
-            .shadow(vec![BoxShadow {
-                color: theme.color(GpuiThemeColor::SHADOW).into(),
-                offset: point(px(0.), px(10.)),
-                blur_radius: px(30.),
-                spread_radius: px(0.),
-                inset: false,
-            }])
+            .shadow(face_shadow(theme))
             .text_left()
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .px(ThemeSpace::EDGE)
