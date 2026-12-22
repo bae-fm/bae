@@ -1,5 +1,5 @@
 # MacInvalidCandidateCard
 
-A skipped folder's card, read-only: why bae can't import the folder (`reason`) in a warning `MacNotice` where a release's Import would be, then the folder's cover (`cover`, or a plain tile) beside what its tags call the release, a `MacImportReleaseSummary` of `title` and `artist`. When the tags call it nothing, the folder's name (`folder`) shows in mono instead. It has no Identify row, fields, Release grid or records.
+The skipped-folder component shows a warning where a release's Import button would appear. The warning gives the skip reason (`reason`) and the action that makes the folder importable (`advice`). The component shows the cover (`cover`) beside the release title and artist (`title` and `artist`), or shows the folder's name (`folder`) when the tags give no title.
 
-**In the code:** macOS: `MacInvalidCandidateCard` (`Views/Import/Mapping/MacInvalidCandidateCard.swift`), in `InvalidCandidatePane`.
+On macOS, `InvalidCandidatePane` uses `MacInvalidCandidateCard` from `Modules/ReleaseEditing/MacInvalidCandidateCard.swift`.

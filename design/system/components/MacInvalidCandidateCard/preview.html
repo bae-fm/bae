@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Import" height=560 -->
+<!-- @dsCard section="macOS" group="Import" height=1240 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacInvalidCandidateCard</title></head>
@@ -11,8 +11,11 @@
   function box(w, c) { return h('div', { style: { width: w } }, c); }
 
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Tagged', box(720, h(B.MacInvalidCandidateCard, { reason: '2 audio files are damaged', title: 'Low Tide Hours', artist: 'Mara Quill', cover: 'Low Tide Hours' }))),
-    W('No tags', box(720, h(B.MacInvalidCandidateCard, { reason: '2 audio files are damaged', folder: 'untitled 07' })))));
+    W('Tagged', box(720, h(B.MacInvalidCandidateCard, { reason: '2 audio files are damaged', advice: 'Replace the damaged files with playable copies.', title: 'Low Tide Hours', artist: 'Mara Quill', cover: 'Low Tide Hours' }))),
+    W('No tags', box(720, h(B.MacInvalidCandidateCard, { reason: '2 audio files are damaged', advice: 'Replace the damaged files with playable copies.', folder: 'untitled 07' }))),
+    W('Same name', box(720, h(B.MacInvalidCandidateCard, { reason: 'More than one file is named track-01.flac', advice: 'Rename the files that share a name so each has a different name.', title: 'Low Tide Hours', artist: 'Mara Quill', cover: 'Low Tide Hours' }))),
+    W('Audio deeper than 32 bits', box(720, h(B.MacInvalidCandidateCard, { reason: 'track-01.wav is 64-bit audio; bae imports up to 32 bits', advice: 'Convert the audio files that exceed 32 bits per sample to 32 bits per sample or less.', title: 'Low Tide Hours', artist: 'Mara Quill', cover: 'Low Tide Hours' }))),
+    W('No playable audio', box(720, h(B.MacInvalidCandidateCard, { reason: 'No audio files', advice: 'Add playable audio files to this folder.', folder: 'untitled 07' })))));
 </script>
 </body>
 </html>

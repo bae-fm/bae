@@ -196,10 +196,10 @@
         tracks.length ? editable(h(P.ImportTable, null, tracks)) : null,
         props.files ? editable(h(P.ReleaseFiles, { files: props.files })) : null);
     }
-    // A skipped folder's card, read-only: why bae can't import it (`reason`) in a warning notice where Import would be, then its cover and what its tags call the release (`title`, `artist`), or its `folder` name when they call it nothing.
+    // The warning notice shows the skip reason and repair advice before the folder's cover and release details.
     function InvalidCandidateCard(props) {
       return h('div', { className: 'bae-m-card bae-m-idraft' },
-        h(P.Notice, { tone: 'warning', title: props.reason }),
+        h(P.Notice, { tone: 'warning', title: props.reason, subtitle: props.advice }),
         h('div', { className: 'bae-m-idraft-head' },
           h(Artwork, { title: props.cover, size: 132, radius: 'radius-artwork', missing: !props.cover }),
           props.title ? h(P.ImportReleaseSummary, { title: props.title, artist: props.artist }) : h('span', { className: 'bae-mono' }, props.folder)));

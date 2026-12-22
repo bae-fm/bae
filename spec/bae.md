@@ -2169,8 +2169,15 @@ folder's name, and why bae cannot import it, such as
 Selecting it opens it the way a Found release opens, read-only: its images,
 then every other file with each damaged one marked and why. On the Mac, VoiceOver reads a
 damaged file's reason and skips the warning icon before it. Where a release's
-Import would be, the pane states the reason. The person can still audition
-tracks that play.
+Import would be, the pane states the reason. On macOS, Windows and Linux,
+the notice also gives one sentence of advice for the reason shown.
+
+- Files with the same name. “Rename the files that share a name so each has a different name.”
+- Damaged audio. “Replace the damaged files with playable copies.”
+- Audio deeper than 32 bits. “Convert the audio files that exceed 32 bits per sample to 32 bits per sample or less.”
+- No playable audio. “Add playable audio files to this folder.”
+
+The person can still audition tracks that play.
 
 The person can select any number of rows. A change the person makes to the view takes out of the selection the rows it stops showing:
 another tab, filter or search takes out each selected row the new view doesn't
