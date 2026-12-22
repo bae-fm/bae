@@ -2,7 +2,6 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
-import MacComponents
 import MacServices
 import SwiftUI
 import os.log
