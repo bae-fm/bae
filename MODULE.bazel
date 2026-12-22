@@ -783,6 +783,15 @@ crate.annotation_select(
     triples = ["aarch64-pc-windows-msvc", "x86_64-pc-windows-msvc"],
 )
 
+# The launch check requests WARP explicitly. The desktop adapter on the
+# runner has the same name as WARP but lacks DXGI's software flag.
+crate.annotation(
+    crate = "gpui_renderer_d3d11",
+    patch_args = ["-p1"],
+    patches = ["//bazel/patches:gpui-test-warp.patch"],
+    repositories = ["crates_bridge"],
+)
+
 crate.annotation(
     build_script_env = {"CARGO_CFG_DEBUG_ASSERTIONS": "1"},
     crate = "gpui_renderer_d3d11",

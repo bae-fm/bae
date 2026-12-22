@@ -315,6 +315,11 @@ fn window_root<H: LibraryHost>(
                 use std::io::Write;
 
                 let mut output = io::stdout().lock();
+                for cause in font_failure.iter().chain(&locale_failure) {
+                    if let Err(error) = writeln!(output, "bae could not start. {cause}") {
+                        diagnostics::log_failure("Report the startup failure", &error);
+                    }
+                }
                 let report = match window.gpu_specs() {
                     Some(gpu) => writeln!(
                         output,

@@ -68,6 +68,7 @@ jobs:
           )
           $app = $flags + @(
             '--//bazel/config:bridge=windows',
+            '--@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__gpui_renderer_d3d11@--cfg=bae_windows_launch_test',
             '--@rules_rust//rust/settings:per_crate_rustc_flag=apps/bae-gpui/src/lib.rs@--cfg=bae_windows_launch_test'
           )
           bae-bazel build @app --keep_going //apps/bae-gpui:bae //bazel/deps:ffmpeg_dlls //bazel/deps:libvips
@@ -106,7 +107,7 @@ jobs:
           }
           if ($failed.Count) { throw "Windows tests failed for $($failed -join ', ')." }
 
-      # GPUI selects the runner's Direct3D adapter. Verify the software
+      # The launch build requests WARP from DXGI. Verify the software
       # flag and the WARP device name on a visible frame before accepting it.
       - name: Open bae on Direct3D 11 WARP and quit
         if: ${{ !cancelled() && steps.native.outputs.staged == 'true' }}
