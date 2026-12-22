@@ -1,4 +1,4 @@
-# MacQueueRate
+# MacTransferQueueRate
 
 One transfer queue under the Storage Manager's list (`MacStorageFooter`), in secondary text: its arrow, an image named for its queue (Uploads, Downloads, Exports), its rate or what holds the whole queue back, and the Pause button, or Resume while the person has paused it.
 
@@ -8,4 +8,4 @@ One transfer queue under the Storage Manager's list (`MacStorageFooter`), in sec
 | `rate` | How fast the queue goes: 2.4 MB/s. Exports count how far they have got instead, as a percent: 42%. |
 | `wait` | What holds the queue back, in place of the rate: Paused, Waiting for network, Waiting for Wi-Fi, Retrying at 6:40 PM. Paused turns Pause into Resume. |
 
-**In the code:** macOS: `MacQueueRate` (`Views/Storage/MacQueueRate.swift`), with `QueuePauseButton` (`Views/Storage/QueuePauseButton.swift`).
+**In the code:** macOS: `MacTransferQueueRate` (`Views/Storage/MacTransferQueueRate.swift`), with `QueuePauseButton` (`Views/Storage/QueuePauseButton.swift`).

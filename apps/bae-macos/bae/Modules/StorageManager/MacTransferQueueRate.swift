@@ -6,8 +6,8 @@ import SwiftUI
 /// for exports, which count percent rather than bytes, or in the rate's place
 /// what holds the queue back, and the button that pauses it, or resumes it
 /// while paused.
-struct MacQueueRate<Progress: View>: View {
-    @CountsBody(MacQueueRate.self)
+struct MacTransferQueueRate<Progress: View>: View {
+    @CountsBody(MacTransferQueueRate.self)
     private var countsBody
 
     let queue: StorageQueueKind

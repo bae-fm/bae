@@ -10,24 +10,30 @@ import SwiftUI
 @testable import StorageManager
 
 extension ShotScene {
-    /// `MacQueueRate`, a queue's rate and a queue held back. An export has
+    /// `MacTransferQueueRate`, a queue's rate and a queue held back. An export has
     /// no rate: its queue counts the percent written.
-    public static let macQueueRateScenes: [ShotScene] = [
-        queueRate("mac.component.queue-rate.uploads", .uploads),
-        queueRate("mac.component.queue-rate.pins", .downloads),
-        queueRate("mac.component.queue-rate.exports", .outputs),
-        queueRate(
-            "mac.component.queue-rate.waiting",
+    public static let macTransferQueueRateScenes: [ShotScene] = [
+        transferQueueRate(
+            "mac.component.transfer-queue-rate.uploads",
+            .uploads
+        ),
+        transferQueueRate("mac.component.transfer-queue-rate.pins", .downloads),
+        transferQueueRate(
+            "mac.component.transfer-queue-rate.exports",
+            .outputs
+        ),
+        transferQueueRate(
+            "mac.component.transfer-queue-rate.waiting",
             .uploads,
             hold: BridgeUploadQueueWait.offline.text
         ),
-        queueRate(
-            "mac.component.queue-rate.retrying",
+        transferQueueRate(
+            "mac.component.transfer-queue-rate.retrying",
             .uploads,
             hold: BridgeUploadQueueWait.retrying(atMs: retryTimeMs).text
         ),
-        queueRate(
-            "mac.component.queue-rate.paused",
+        transferQueueRate(
+            "mac.component.transfer-queue-rate.paused",
             .downloads,
             hold: BridgeQueueWait.paused.text,
             paused: true
@@ -36,7 +42,7 @@ extension ShotScene {
 
     /// One transfer queue's rate or hold, over the streams the app's footer
     /// reads: uploads 6.4 MB/s, pins 3.1 MB/s, exports 42 percent.
-    private static func queueRate(
+    private static func transferQueueRate(
         _ id: String,
         _ queue: StorageQueueKind,
         hold: String? = nil,
@@ -71,7 +77,7 @@ extension ShotScene {
             let outputs = OutputStore(
                 percents: .exportPercents(holding: ["rel-rate": 42])
             )
-            MacQueueRate(queue: queue, paused: paused, hold: hold) {
+            MacTransferQueueRate(queue: queue, paused: paused, hold: hold) {
                 switch queue {
                 case .uploads:
                     StreamLabel(stream: .uploadRate(outbox.totalProgress))

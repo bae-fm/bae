@@ -294,7 +294,7 @@
     };
   }
   desktopParts(MAC, desktopStorageManager(MAC));
-  var MacProgressRing = MAC.ProgressRing, MacQueueRate = MAC.TransferQueueRate, MacStorageChip = MAC.StorageChip;
+  var MacProgressRing = MAC.ProgressRing, MacTransferQueueRate = MAC.TransferQueueRate, MacStorageChip = MAC.StorageChip;
   var MacTransferReadout = MAC.TransferReadout, MacFileDetails = MAC.FileDetails, MacFileRow = MAC.FileRow;
   var MacReleaseCell = MAC.ReleaseCell, MacStorageCell = MAC.StorageCell, MacStorageFooter = MAC.StorageFooter;
   var MacStorageToolbar = MAC.StorageToolbar, MacTransferSummary = MAC.TransferSummary, MacFailedTransferRow = MAC.FailedTransferRow;

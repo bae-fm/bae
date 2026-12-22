@@ -704,7 +704,7 @@
             "about": "The footer under the release list with each queue's rate, and a transfer's bytes, rate and bar.",
             "components": [
               "MacStorageFooter",
-              "MacQueueRate",
+              "MacTransferQueueRate",
               "MacTransferReadout",
               "MacTransferSummary"
             ]

@@ -558,7 +558,7 @@ export declare function MacReleaseFileTable(props: { files: string; sort?: strin
 /** Label and value pairs in two columns. */
 export declare function MacFactsGrid(props: { facts: string | [string, string | undefined][]; numeric?: string; wide?: boolean }): React.ReactElement;
 /** One transfer queue's rate or hold under the Storage Manager's list, with Pause or Resume. */
-export declare function MacQueueRate(props: { kind: 'uploads' | 'pins' | 'exports'; rate?: string; wait?: string }): React.ReactElement;
+export declare function MacTransferQueueRate(props: { kind: 'uploads' | 'pins' | 'exports'; rate?: string; wait?: string }): React.ReactElement;
 /** The Storage Manager's toolbar. */
 export declare function MacStorageToolbar(props: { filter?: 'All' | 'Local' | 'Cloud'; search?: string; inspector?: boolean; disabled?: boolean }): React.ReactElement;
 /** One kind in a storage legend: dot, label, size. */

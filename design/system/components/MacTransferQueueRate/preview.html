@@ -1,7 +1,7 @@
 <!-- @dsCard section="macOS" group="Storage and transfers" height=280 -->
 <!doctype html>
 <html>
-<head><meta charset="utf-8"><title>MacQueueRate</title></head>
+<head><meta charset="utf-8"><title>MacTransferQueueRate</title></head>
 <body class="bae-preview" style="">
 <div id="root" style="display: contents"></div>
 <script>
@@ -10,12 +10,12 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    N('Uploads', h(B.MacQueueRate, { kind: 'uploads', rate: '6.4 MB/s' })),
-    N('Pins', h(B.MacQueueRate, { kind: 'pins', rate: '3.1 MB/s' })),
-    N('Exports', h(B.MacQueueRate, { kind: 'exports', rate: '42%' })),
-    N('Waiting', h(B.MacQueueRate, { kind: 'uploads', wait: 'Waiting for network' })),
-    N('Retrying', h(B.MacQueueRate, { kind: 'uploads', wait: 'Retrying at 6:40\u202fPM' })),
-    N('Paused', h(B.MacQueueRate, { kind: 'pins', wait: 'Paused' }))));
+    N('Uploads', h(B.MacTransferQueueRate, { kind: 'uploads', rate: '6.4 MB/s' })),
+    N('Pins', h(B.MacTransferQueueRate, { kind: 'pins', rate: '3.1 MB/s' })),
+    N('Exports', h(B.MacTransferQueueRate, { kind: 'exports', rate: '42%' })),
+    N('Waiting', h(B.MacTransferQueueRate, { kind: 'uploads', wait: 'Waiting for network' })),
+    N('Retrying', h(B.MacTransferQueueRate, { kind: 'uploads', wait: 'Retrying at 6:40\u202fPM' })),
+    N('Paused', h(B.MacTransferQueueRate, { kind: 'pins', wait: 'Paused' }))));
 </script>
 </body>
 </html>

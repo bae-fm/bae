@@ -28,6 +28,6 @@
     MacReleaseDetails: MacReleaseDetails, MacTrackCredits: MacTrackCredits, MacSortPill: MacSortPill, MacPersonTag: MacPersonTag, MacPlaylistHeader: MacPlaylistHeader, MacArtistAlbumGrid: MacArtistAlbumGrid,
     MacCoverTile: MacCoverTile, MacCoverPreview: MacCoverPreview, MacThumbnailStrip: MacThumbnailStrip, MacStorageState: MacStorageState, MacPlaceholderLine: MacPlaceholderLine,
     MacSettingsSidebar: MacSettingsSidebar, MacPageHeading: MacPageHeading, MacToken: MacToken, MacErrorLine: MacErrorLine, MacTransferLine: MacTransferLine, MacReleaseFileTable: MacReleaseFileTable,
-    MacFactsGrid: MacFactsGrid, MacQueueRate: MacQueueRate, MacStorageToolbar: MacStorageToolbar, MacUsageKey: MacUsageKey, MacSidePaneHeader: MacSidePaneHeader,
+    MacFactsGrid: MacFactsGrid, MacTransferQueueRate: MacTransferQueueRate, MacStorageToolbar: MacStorageToolbar, MacUsageKey: MacUsageKey, MacSidePaneHeader: MacSidePaneHeader,
     MacStorageUsage: MacStorageUsage
   });
