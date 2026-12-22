@@ -58,6 +58,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         width,
         theme,
         |_, _| {},
+        window,
         cx,
     );
     preview(div().pl(ThemeSpace::EDGE).pb(ThemeSpace::EDGE).child(tile.element(

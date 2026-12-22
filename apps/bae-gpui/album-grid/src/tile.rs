@@ -154,18 +154,20 @@ impl GpuiAlbumTile {
     }
 
     /// The card's options button, placed within the card's `width`. Shown, it
-    /// is a round button over the cover's top trailing corner. Concealed, it
-    /// draws nothing and covers the cover, where the keyboard and a screen
-    /// reader still reach it without a pointer.
+    /// is a round button over the cover's top trailing corner. It shows when
+    /// `shown` is true and while it has keyboard focus. Concealed, it draws
+    /// nothing and covers the cover, where the keyboard and a screen reader
+    /// still reach it without a pointer.
     pub fn options_button(
         control: Control,
         shown: bool,
         width: Pixels,
         theme: GpuiTheme,
         action: impl Fn(&mut Window, &mut App) + 'static,
+        window: &Window,
         cx: &App,
     ) -> AnyElement {
-        if shown {
+        if shown || control.focus.is_focused(window) {
             let margin = ThemeSpace::COMPACT * 2.;
             let button = GpuiIconButton {
                 control,
