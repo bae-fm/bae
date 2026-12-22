@@ -124,7 +124,7 @@ pub fn open_window(
         cx,
         system_locale_preferences,
         bugs,
-        Some(reporter),
+        reporter,
         fonts,
         GpuiWindowTheme::observe,
         move |root, cx| root.start(runtime, cx),
@@ -138,7 +138,15 @@ pub fn open_window_with_locales(
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
-    open_themed_window(cx, preferences, bugs, None, Ok(()), GpuiWindowTheme::observe, |_, _| {})
+    open_themed_window(
+        cx,
+        preferences,
+        bugs,
+        diagnostics::Reporter::new(None),
+        Ok(()),
+        GpuiWindowTheme::observe,
+        |_, _| {},
+    )
 }
 
 /// Opens a window in the theme supplied by a shot or test.
@@ -152,7 +160,7 @@ pub fn open_fixed_window(
         cx,
         preferences,
         bugs,
-        None,
+        diagnostics::Reporter::new(None),
         Ok(()),
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
         |_, _| {},
@@ -171,7 +179,7 @@ pub fn open_window_with_host<H: LibraryHost>(
         cx,
         preferences,
         bugs,
-        None,
+        diagnostics::Reporter::new(None),
         Ok(()),
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
         move |root, cx| root.load_host(HostWiring::new(host), cx),
@@ -182,7 +190,7 @@ fn open_themed_window<H: LibraryHost>(
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
-    reporter: Option<diagnostics::Reporter>,
+    reporter: diagnostics::Reporter,
     fonts: io::Result<()>,
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
     start: impl FnOnce(&mut RootView<H>, &mut Context<RootView<H>>) + 'static,
@@ -190,14 +198,14 @@ fn open_themed_window<H: LibraryHost>(
     let font_failure = match fonts {
         Ok(()) => None,
         Err(error) => {
-            diagnostics::report_font(reporter.as_ref(), &error);
+            diagnostics::report_font(&reporter, &error);
             Some(format!("{:#}", CauseChain(&error)))
         }
     };
     let (initial, locale_failure) = match preferences() {
         Ok(preferences) => (preferences, None),
         Err(error) => {
-            diagnostics::report_locale(reporter.as_ref(), &error);
+            diagnostics::report_locale(&reporter, &error);
             let english =
                 LocalePreferences { languages: vec!["en-US".into()], ..Default::default() };
             (english, Some(format!("{:#}", CauseChain(&error))))
@@ -227,7 +235,7 @@ fn open_themed_window<H: LibraryHost>(
                                 strings.refresh(preferences.resolve(), cx)
                             });
                         }
-                        Err(error) => diagnostics::report_locale(reporter.as_ref(), &error),
+                        Err(error) => diagnostics::report_locale(&reporter, &error),
                     }
                 }
             })

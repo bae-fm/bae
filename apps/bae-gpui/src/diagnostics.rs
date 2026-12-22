@@ -31,6 +31,10 @@ pub trait CrashCapture: Send {
 pub struct Reporter(Arc<Mutex<Option<Box<dyn CrashCapture>>>>);
 
 impl Reporter {
+    pub(crate) fn new(capture: Option<Box<dyn CrashCapture>>) -> Self {
+        Self(Arc::new(Mutex::new(capture)))
+    }
+
     fn capture(&self, event: BugEvent<'_>) {
         let mut capture = self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(capture) = capture.as_mut() {
@@ -94,7 +98,7 @@ pub fn start(
         Err(error) => (None, Some(error)),
     };
     let capturing = capture.is_some();
-    let reporter = Reporter(Arc::new(Mutex::new(capture)));
+    let reporter = Reporter::new(capture);
     let bridge =
         configure_rust_diagnostics(BridgeDiagnosticsConfig::Disabled, Arc::new(reporter.clone()));
     if let Some(error) = error {
@@ -111,7 +115,7 @@ impl Reporter {
         let reporter = self.clone();
         MessageBugs::new(move |detail| {
             report_app_bug(
-                Some(&reporter),
+                &reporter,
                 "Resolve a desktop message",
                 detail,
                 "The desktop message could not be resolved",
@@ -120,7 +124,7 @@ impl Reporter {
     }
 }
 
-pub(crate) fn report_locale(reporter: Option<&Reporter>, error: &LocaleReadError) {
+pub(crate) fn report_locale(reporter: &Reporter, error: &LocaleReadError) {
     report_app_bug(
         reporter,
         "Read desktop locale preferences",
@@ -129,7 +133,7 @@ pub(crate) fn report_locale(reporter: Option<&Reporter>, error: &LocaleReadError
     );
 }
 
-pub(crate) fn report_font(reporter: Option<&Reporter>, error: &io::Error) {
+pub(crate) fn report_font(reporter: &Reporter, error: &io::Error) {
     report_app_bug(
         reporter,
         "Load bundled fonts",
@@ -139,16 +143,14 @@ pub(crate) fn report_font(reporter: Option<&Reporter>, error: &io::Error) {
 }
 
 fn report_app_bug(
-    reporter: Option<&Reporter>,
+    reporter: &Reporter,
     operation: &'static str,
     local_detail: impl std::fmt::Display,
     detail: &str,
 ) {
     let backtrace = Backtrace::force_capture();
     tracing::error!(target: "bae_gpui", operation, detail = %local_detail, %backtrace, "The GPUI app reported a bug");
-    if let Some(reporter) = reporter {
-        reporter.capture(BugEvent { operation, detail, stack: &format_report_stack(&backtrace) });
-    }
+    reporter.capture(BugEvent { operation, detail, stack: &format_report_stack(&backtrace) });
 }
 
 /// Log a desktop operation's failure with its causes and stack.

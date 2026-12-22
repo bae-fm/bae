@@ -75,7 +75,7 @@ fn notice_strings(reporter: &diagnostics::Reporter) -> Strings {
     let preferences = match system_locale_preferences() {
         Ok(preferences) => preferences,
         Err(error) => {
-            diagnostics::report_locale(Some(reporter), &error);
+            diagnostics::report_locale(reporter, &error);
             LocalePreferences::default()
         }
     };
