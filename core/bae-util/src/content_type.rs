@@ -99,32 +99,6 @@ impl ContentType {
         }
     }
 
-    /// File extension for this content type (e.g., "flac", "mp3").
-    pub fn file_extension(&self) -> &'static str {
-        match self {
-            Self::Flac => "flac",
-            Self::Mp3 => "mp3",
-            Self::Ape => "ape",
-            Self::Alac => "m4a",
-            Self::Aac => "m4a",
-            Self::Pcm => "wav",
-            Self::Opus => "opus",
-            Self::Vorbis => "ogg",
-            Self::WavPack => "wv",
-            Self::Dsd => "dsf",
-            Self::Jpeg => "jpg",
-            Self::Png => "png",
-            Self::Gif => "gif",
-            Self::Webp => "webp",
-            Self::Bmp => "bmp",
-            Self::Svg => "svg",
-            Self::PlainText => "txt",
-            Self::Pdf => "pdf",
-            Self::OctetStream => "bin",
-            Self::Other(_) => "bin",
-        }
-    }
-
     pub fn is_audio(&self) -> bool {
         self.is_supported_audio() || matches!(self, Self::Other(s) if s.starts_with("audio/"))
     }

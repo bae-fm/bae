@@ -6,32 +6,31 @@ use ContentType as C;
 /// round-trip through `from_mime` — if that breaks, stored DB rows read back
 /// as `Other(...)` and lose the codec.
 #[test]
-fn mime_display_name_and_extension() {
-    for (ct, mime, display_name, extension) in [
-        (C::Flac, "audio/flac", "FLAC", "flac"),
-        (C::Mp3, "audio/mpeg", "MP3", "mp3"),
-        (C::Ape, "audio/x-ape", "APE", "ape"),
-        (C::Alac, "audio/alac", "ALAC", "m4a"),
-        (C::Aac, "audio/aac", "AAC", "m4a"),
-        (C::Pcm, "audio/pcm", "PCM", "wav"),
-        (C::Opus, "audio/opus", "Opus", "opus"),
-        (C::Vorbis, "audio/vorbis", "Vorbis", "ogg"),
-        (C::WavPack, "audio/wavpack", "WavPack", "wv"),
-        (C::Dsd, "audio/dsd", "DSD", "dsf"),
-        (C::Jpeg, "image/jpeg", "JPEG", "jpg"),
-        (C::Png, "image/png", "PNG", "png"),
-        (C::Gif, "image/gif", "GIF", "gif"),
-        (C::Webp, "image/webp", "WebP", "webp"),
-        (C::Bmp, "image/bmp", "BMP", "bmp"),
-        (C::Svg, "image/svg+xml", "SVG", "svg"),
-        (C::PlainText, "text/plain", "Text", "txt"),
-        (C::Pdf, "application/pdf", "PDF", "pdf"),
-        (C::OctetStream, "application/octet-stream", "Binary", "bin"),
+fn mime_and_display_name() {
+    for (ct, mime, display_name) in [
+        (C::Flac, "audio/flac", "FLAC"),
+        (C::Mp3, "audio/mpeg", "MP3"),
+        (C::Ape, "audio/x-ape", "APE"),
+        (C::Alac, "audio/alac", "ALAC"),
+        (C::Aac, "audio/aac", "AAC"),
+        (C::Pcm, "audio/pcm", "PCM"),
+        (C::Opus, "audio/opus", "Opus"),
+        (C::Vorbis, "audio/vorbis", "Vorbis"),
+        (C::WavPack, "audio/wavpack", "WavPack"),
+        (C::Dsd, "audio/dsd", "DSD"),
+        (C::Jpeg, "image/jpeg", "JPEG"),
+        (C::Png, "image/png", "PNG"),
+        (C::Gif, "image/gif", "GIF"),
+        (C::Webp, "image/webp", "WebP"),
+        (C::Bmp, "image/bmp", "BMP"),
+        (C::Svg, "image/svg+xml", "SVG"),
+        (C::PlainText, "text/plain", "Text"),
+        (C::Pdf, "application/pdf", "PDF"),
+        (C::OctetStream, "application/octet-stream", "Binary"),
     ] {
         assert_eq!(ct.as_str(), mime, "{ct:?}");
         assert_eq!(C::from_mime(mime), ct, "round trip failed for {ct:?}");
         assert_eq!(ct.display_name(), display_name, "{ct:?}");
-        assert_eq!(ct.file_extension(), extension, "{ct:?}");
     }
 }
 

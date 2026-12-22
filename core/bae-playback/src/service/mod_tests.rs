@@ -603,7 +603,7 @@ async fn seed_track(
     let file_id = bae_util::test_ids::test_uuid(&format!("{track_id}-file"));
     let mut file = NewReleaseFile::new(
         release_id,
-        &format!("track.{}", content_type.file_extension()),
+        "track",
         content_type.clone(),
         bae_records::ReleaseFileRole::Audio,
         file_id.clone(),
