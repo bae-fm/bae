@@ -11,7 +11,7 @@
 .bae-m-iconbtn:hover { color: var(--text-primary); background: var(--hover); }
 /* boxed: a filled box at rest, the push button's fill, so it reads as a button among text. */
 .bae-m-iconbtn-boxed { background: var(--control); color: var(--text-primary); box-shadow: 0 0 0 0.5px var(--control-edge), 0 0.5px 1px var(--control-edge); }
-.bae-m-iconbtn-boxed:hover, .bae-preview-boxed-hover .bae-m-iconbtn-boxed { background: color-mix(in srgb, var(--control) 85%, var(--text-primary)); }
+.bae-m-iconbtn-boxed:is(:hover, .bae-m-iconbtn-boxed-hover) { background: color-mix(in srgb, var(--control) 85%, var(--text-primary)); }
 /* overlay: round on a dark fill, for a place on a cover. */
 .bae-m-iconbtn-overlay, .bae-m-iconbtn-overlay:hover { border-radius: 999px; background: var(--scrim); color: var(--on-fill); }
 .bae-m-iconbtn-on { color: var(--accent); background: var(--accent-tint); }

@@ -8,11 +8,13 @@
   function desktopLibrary(P) {
     var SeekBar = SeekLine('bae-m');
     function IconButton(props) {
+      var boxed = props.boxed && !props.overlay;
       return h('button', {
         type: 'button',
         disabled: props.off ? true : null,
         className: cx('bae-m-iconbtn', props.active && 'bae-m-iconbtn-on', props.faint && 'bae-m-iconbtn-faint', props.destructive && 'bae-m-iconbtn-destructive', props.small && 'bae-m-iconbtn-small',
-          props.overlay ? 'bae-m-iconbtn-overlay' : props.boxed && 'bae-m-iconbtn-boxed', props.off && 'bae-off'),
+          props.overlay && 'bae-m-iconbtn-overlay', boxed && 'bae-m-iconbtn-boxed',
+          boxed && props.hover && !props.off && 'bae-m-iconbtn-boxed-hover', props.off && 'bae-off'),
         'aria-label': props.label || props.icon,
         'aria-haspopup': props.menu ? 'menu' : null,
         'aria-expanded': props.menu ? !!(props.expanded ?? props.active) : null,
