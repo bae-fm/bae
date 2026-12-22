@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{div, svg, AnyElement, App, ParentElement, Pixels, Rgba, Styled, Svg};
 
-use crate::shot_elements::{labelled_image, shot_text};
+use crate::shot_elements::labelled_image;
 
 pub enum Stars {
     Scale(Option<BridgeStars>),
@@ -52,7 +52,7 @@ impl Stars {
                 row.font(style.font_for(strings.locales().translation()))
                     .text_size(style.size)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(direction.line(&number), cx))
+                    .child(direction.line(&number))
                     .child(star(true, side, theme.accent()))
             }
         };

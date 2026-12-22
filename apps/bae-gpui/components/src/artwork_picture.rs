@@ -181,7 +181,7 @@ impl<H: ImageCore> Render for ArtworkPicture<H> {
             }
             PictureSlot::Cover { missing, .. } => self.style.face(None, Some(missing.clone()), cx),
             PictureSlot::Avatar { initials } => {
-                crate::Avatar::initials(initials.clone(), self.style, cx)
+                crate::Avatar::initials(initials.clone(), self.style)
             }
         }
     }

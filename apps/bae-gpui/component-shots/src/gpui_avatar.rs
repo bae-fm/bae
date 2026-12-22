@@ -4,8 +4,8 @@ use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{px, AnyElement, App, Window};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
-    component("gpui.component.avatar.initials", |_, cx| {
-        preview(Avatar::initials("MQ".into(), style(), cx))
+    component("gpui.component.avatar.initials", |_, _| {
+        preview(Avatar::initials("MQ".into(), style()))
     }),
     component("gpui.component.avatar.picture", picture),
 ];

@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     BridgeProfile, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, LibraryImages};
-use bae_gpui_bae_kit_views::shot_elements::{labelled_image, shot_text};
+use bae_gpui_bae_kit_views::shot_elements::labelled_image;
 use gpui::{
     div, AnyElement, App, ElementId, IntoElement, ParentElement, Pixels, SharedString, Styled,
     Window,
@@ -36,11 +36,13 @@ impl Avatar {
                 window,
                 cx,
             ),
-            None => Self::initials(initials, style, cx),
+            None => Self::initials(initials, style),
         }
     }
 
-    pub fn initials(initials: SharedString, style: Artwork, cx: &App) -> AnyElement {
+    /// The initials are a drawing: a reader hears the person's name where
+    /// [`Self::named`] states it, and nothing for the picture otherwise.
+    pub fn initials(initials: SharedString, style: Artwork) -> AnyElement {
         let initials_tile = div()
             .size(style.side)
             .rounded_full()
@@ -52,7 +54,7 @@ impl Avatar {
             .font(GpuiThemeTextStyle::STRONG.font())
             .text_size(style.side * 0.4)
             .line_height(style.side)
-            .child(shot_text(initials, cx));
+            .child(initials);
         initials_tile.into_any_element()
     }
 
