@@ -4479,6 +4479,8 @@ cancelled and retried. Pausing stops the download that is running at once
 rather than after its file, and its release stays queued in its place; resuming
 continues from the bytes the stopped download kept, which coven holds apart
 from the cache, and nothing of it was pinned until every file is whole.
+On the Mac, a storage action the person chooses runs to its end when the album
+page closes and when they choose another action.
 Cancelling a pin removes what it downloaded, in the write that takes its entry
 out of the queue: the release's files leave this device, partial downloads
 included. The queue takes no entry while the device has no

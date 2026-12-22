@@ -276,7 +276,7 @@
 
         public override func queuePinReleases(releaseIds: [String]) async throws
         {
-            try await line.call(
+            try await line.cancellableCall(
                 "queuePinReleases",
                 String(reflecting: releaseIds)
             ) {

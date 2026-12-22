@@ -241,17 +241,44 @@ struct AlbumPageStorageActionTests {
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
+}
+
+/// What the person asked for outlives the page they asked it on.
+extension AlbumPageStorageActionTests {
+    @Test("A pin the person asked for is queued after the page closes")
+    func closingThePageLeavesThePinQueuing() async throws {
+        let shown = AlbumPageScreen.Shown()
+        try await Self.open(
+            band(.inStorage(pinned: false), actions: [.pin]),
+            shown: shown
+        ) { run, _ in
+            run.app.line.hold(call: "queuePinReleases")
+            let pin = try await run.layerControl(containing: "Pin", "Pin")
+            try run.press(pin)
+            try await run.settled("the pin to be asked for") {
+                !run.calls("queuePinReleases").isEmpty
+            }
+            shown.isShown = false
+            try await run.settled("the page to close") { shown.hasClosed }
+            #expect(
+                run.app.line.handOnHeld(call: "queuePinReleases"),
+                "Closing the page ended the pin"
+            )
+        }
+    }
 
     /// The album's page with its Storage sheet open on a release whose
     /// storage reads as `first`, and as `then` once an action changes it.
     private static func open(
         _ first: BridgeReleaseStorageBand,
         then next: BridgeReleaseStorageBand? = nil,
+        shown: AlbumPageScreen.Shown = AlbumPageScreen.Shown(),
         _ body: (HarnessWindow, NSWindow) async throws -> Void
     ) async throws {
         try await PageAlbum.open(
             storage: first,
-            change: next.map { .storage($0) }
+            change: next.map { .storage($0) },
+            shown: shown
         ) { run in
             try await run.withKeyFocus {
                 let options = try run.enabledElement(named: "Album options")

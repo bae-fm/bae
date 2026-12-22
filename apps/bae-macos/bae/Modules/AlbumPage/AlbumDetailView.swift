@@ -53,8 +53,6 @@ public struct AlbumDetailView: View, Equatable {
 
     @State
     private var transferError: DisplayError?
-    @State
-    private var storageTask: Task<Void, Never>?
     /// The release the menu asked to delete, while its confirmation shows.
     @State
     private var releaseIdPendingDelete: String?
@@ -207,7 +205,6 @@ public struct AlbumDetailView: View, Equatable {
             uiStore.pickedTracks.clear()
             uiStore.dismissAllSheets()
             exportTask?.cancel()
-            storageTask?.cancel()
             editTask.cancel()
         }
         .errorAlert("Transfer failed", error: $transferError)
@@ -472,17 +469,17 @@ extension AlbumDetailView {
 
     // MARK: - Actions
 
-    /// Run one storage transition with the shared cancel-prior/error plumbing.
-    /// `transition` is the single bridge call that
-    /// differs per action. The bridge call is async (it descends into the cloud
+    /// Run one storage transition and show its failure. Nothing cancels it:
+    /// the person asked for it, so closing the page or choosing another action
+    /// leaves it running. `transition` is the single bridge call that differs
+    /// per action. The bridge call is async (it descends into the cloud
     /// future chain on a runtime worker); progress is rendered from the
     /// subscribed release summary, not from local view state.
     private func runStorageTransition(
         _ transition: @escaping @Sendable () async throws -> Void
     ) {
         transferError = nil
-        storageTask?.cancel()
-        storageTask = UnansweredCommand.task(counting: commandCount) {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await transition()
             }

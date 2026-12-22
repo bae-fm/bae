@@ -43,11 +43,13 @@ extension PageAlbum {
     static func open(
         storage: BridgeReleaseStorageBand = .fakeOnOneDevice,
         change: FakeAlbumChange? = nil,
+        shown: AlbumPageScreen.Shown = AlbumPageScreen.Shown(),
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await AlbumPageScreen.open(
             albumId: albumId,
             handle: fake(storage: storage, change: change),
+            shown: shown,
             body
         )
     }

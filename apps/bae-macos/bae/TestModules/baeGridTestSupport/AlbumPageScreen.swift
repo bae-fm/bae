@@ -17,19 +17,29 @@ import SwiftUI
 /// the grid's do, and its sheets show over the window.
 @MainActor
 enum AlbumPageScreen {
+    /// Whether the page shows, which a test turns off to close the page as
+    /// the grid does, and whether the page has gone.
+    @Observable
+    final class Shown {
+        var isShown = true
+        @ObservationIgnored
+        fileprivate(set) var hasClosed = false
+    }
+
     /// Opens the page of the album `albumId` over a fake core on `handle`
     /// and runs `body` once the page shows.
     static func open<Result>(
         albumId: String,
         handle: @autoclosure () throws -> FakeAppHandle,
         debounceClock: any Clock<Duration> = ContinuousClock(),
+        shown: Shown = Shown(),
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
         try await HarnessWindow.open(
             handle: handle(),
             debounceClock: debounceClock
         ) {
-            Page(albumId: albumId)
+            Page(albumId: albumId, shown: shown)
                 .newPlaylistSheet()
                 .sheetStack()
         } _: { run in
@@ -44,6 +54,7 @@ enum AlbumPageScreen {
     /// playlists the library view reads for every track's Add to playlist.
     private struct Page: View {
         let albumId: String
+        let shown: Shown
         @Environment(Library.self)
         private var library
         @Environment(LibraryProjectionStore.self)
@@ -55,13 +66,14 @@ enum AlbumPageScreen {
             // The window's whole content, which appears before the page.
             Color.clear
                 .overlay(alignment: .top) {
-                    if let reader {
+                    if let reader, shown.isShown {
                         AlbumDetailView(
                             albumId: albumId,
                             library: library,
                             pageReader: reader
                         )
                         .modifier(AlbumGridPageChoice(read: reader.show))
+                        .onDisappear { shown.hasClosed = true }
                     }
                 }
                 .onAppear { reader = AlbumPageReader(library: library) }
