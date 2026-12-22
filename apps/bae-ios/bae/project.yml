@@ -581,6 +581,11 @@ schemes:
       targets:
         - name: baeAppTests
           parallelizable: false
+      # Turns macOS's ApplicationAccessibilityEnabled setting on for the test's
+      # app alone, without which the tests can find no control on a Mac.
+      # bazel/ios/mac-runner-header.sh says why no documented way does.
+      commandLineArguments: &accessibilityOn
+        '-ApplicationAccessibilityEnabled "<true/>"': true
       environmentVariables:
         BAE_UI_TESTING: "1"
         BAE_UI_TESTING_LOG: hosted-tests.log
@@ -601,6 +606,7 @@ schemes:
       targets:
         - name: baeAppSmokeTests
           parallelizable: false
+      commandLineArguments: *accessibilityOn
       environmentVariables:
         BAE_UI_TESTING: "1"
         BAE_UI_TESTING_LOG: hosted-tests.log

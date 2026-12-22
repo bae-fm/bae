@@ -6,7 +6,8 @@ import UIKit
 /// The accessibility elements that SwiftUI gives the app's views, which the
 /// hosted tests read. SwiftUI makes them only in an app that starts with
 /// macOS's `ApplicationAccessibilityEnabled` setting on, which the run's launch
-/// argument turns on for this app (bazel/ios/mac-runner-header.sh).
+/// argument turns on for this app (bazel/ios/mac-runner-header.sh, and the
+/// hosted tests' schemes in project.yml).
 @MainActor
 enum AppAccessibility {
     struct Off: Error, CustomStringConvertible {
