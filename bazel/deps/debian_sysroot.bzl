@@ -94,6 +94,14 @@ _debian_sysroot = repository_rule(
 
 def _debian_sysroots_impl(mctx):
     _debian_sysroot(name = "linux_x86_64_sysroot", packages = AMD64_PACKAGES)
+    # The MinGW-w64 common package contains the headers. The architecture
+    # packages add links to them and import libraries, which a check skips.
+    _debian_sysroot(
+        name = "mingw_headers",
+        packages = {
+            "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/m/mingw-w64/mingw-w64-common_12.0.0-5_all.deb": "97dce5d0d8aff1cade4786ad4ef5078345477a598829afcac2e7f2fbc5399990",
+        },
+    )
     return mctx.extension_metadata(reproducible = True)
 
 debian_sysroots = module_extension(implementation = _debian_sysroots_impl)

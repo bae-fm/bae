@@ -38,6 +38,7 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],

@@ -46,6 +46,9 @@ cargo_build_script(
             "default",
             "test-utils",
         ],
+        "//bazel/config:gpui_windows": [
+            "default",
+        ],
         "//bazel/config:macos": [
             "default",
         ],
@@ -94,6 +97,7 @@ cargo_build_script(
         "//bazel/config:dev": {},
         "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
+        "//bazel/config:gpui_windows": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
         "//bazel/config:macos_release": {},
@@ -112,6 +116,7 @@ cargo_build_script(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -145,6 +150,7 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -176,6 +182,9 @@ rust_library(
         "//bazel/config:dev_linux": [
             "default",
             "test-utils",
+        ],
+        "//bazel/config:gpui_windows": [
+            "default",
         ],
         "//bazel/config:macos": [
             "default",
@@ -237,6 +246,17 @@ rust_library(
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
+            "//core/bae-audio:bae-audio",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:gpui_windows": [
             "//core/bae-audio:bae-audio",
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-store:bae-store",

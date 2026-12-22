@@ -4,6 +4,7 @@ Config, Variant, HOST and ROOT.
 
 Each configuration is one cargo selection: `dev` is every target of the
 workspace on the Mac, `dev_baeium` the same with baeium's bridge features,
+`gpui_windows` the GPUI program with the desktop bridge features,
 `app_lint` its libraries and binaries as the apps' releases build them, and each bridge configuration is the
 `cargo rustc -p bae-bridge` command of one bridge script (bazel/bridge sets
 //bazel/config:bridge to it).
@@ -11,9 +12,9 @@ workspace on the Mac, `dev_baeium` the same with baeium's bridge features,
 Third-party crates come from two crate_universe repositories, each reading a
 manifest the generator writes, which names every third-party crate of its
 configurations with the features cargo turned on, per target triple. `crates`
-(bazel/dev-crates/Cargo.toml) serves `dev`, `dev_linux`, `app_lint` and the
-phone host's configurations. `crates_bridge` (bazel/bridge-crates/Cargo.toml)
-serves the other bridge configurations, so a release's own crates take no
+(bazel/dev-crates/Cargo.toml) serves `dev`, `dev_linux`, `gpui_windows`,
+`app_lint` and the phone host's configurations. `crates_bridge`
+(bazel/bridge-crates/Cargo.toml) serves the other bridge configurations, so a release's own crates take no
 feature that only the workspace's tests turn on. `crates`
 also has every configuration's build tools (the proc macros, the build
 scripts' dependencies and the crates below them), each with the features that
@@ -117,6 +118,12 @@ CONFIGS = [
         edges="normal,build,dev",
         tests=True,
         what="every target of the workspace, for the Linux workers",
+    ),
+    Config(  # noqa: F821
+        "gpui_windows",
+        ["x86_64-pc-windows-gnu"],
+        ["-p", "bae-gpui", "-p", "bae-bridge", "--features", "bae-bridge/oauth-providers,bae-bridge/cast"],
+        what="the GPUI program and its desktop bridge for Windows",
     ),
     # The Mac and iPhone bridges, then as an optimized build (`-c opt`) makes
     # them (`--release`), without the in-memory keychain that only a debug
@@ -226,6 +233,7 @@ BUILD_SCRIPT_ENV = {
     + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
     + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
     + '"//bazel/platforms:is_linux_x86_64": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
+    + '"//bazel/platforms:is_windows_x86_64": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
     + '"//conditions:default": {"LIBVIPS_DIR": "%smacos"}})' % _LIBVIPS,
 }
 # The branch lint runs on the GPUI build script when its source changes.

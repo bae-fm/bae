@@ -38,6 +38,7 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -71,6 +72,9 @@ rust_library(
             "default",
             "dev-reset",
             "test-utils",
+        ],
+        "//bazel/config:gpui_windows": [
+            "default",
         ],
         "//bazel/config:macos": [
             "default",
@@ -140,6 +144,15 @@ rust_library(
             "@crates//:tempfile-3.27.0",
             "@crates//:thiserror-2.0.21",
             "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+            "@crates//:uuid-1.28.0",
+        ],
+        "//bazel/config:gpui_windows": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:tempfile-3.27.0",
+            "@crates//:thiserror-2.0.21",
             "@crates//:tracing-0.1.44",
             "@crates//:uuid-1.28.0",
         ],

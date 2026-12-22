@@ -84,6 +84,7 @@ PACKAGES = {
     "apps/bae-gpui/storage-manager": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/test-support": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/welcome-screen": ["any", "bazel", "cargo", "rs", "toml"],
+    "apps/bae-gpui/windows": ["any", "bazel"],
     "apps/bae-gpui/work-budget-table": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/work-budgets": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-ios": ["any", "bazel", "py", "sh", "swift_format"],

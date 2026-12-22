@@ -107,6 +107,7 @@ single_version_override(
         "//bazel/patches:rules_rust-failed-build-script-runfiles.patch",
         "//bazel/patches:rules_rust-compiles-stage-what-they-read.patch",
         "//bazel/patches:rules_rust-exec-groups.patch",
+        "//bazel/patches:rules_rust-windows.patch",
         "//bazel/patches:rules_rust-bridge-crate-configs.patch",
     ],
 )
@@ -159,7 +160,7 @@ register_execution_platforms(
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
 debian_sysroots = use_extension("//bazel/deps:debian_sysroot.bzl", "debian_sysroots")
-use_repo(debian_sysroots, "linux_x86_64_sysroot")
+use_repo(debian_sysroots, "linux_x86_64_sysroot", "mingw_headers")
 
 llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
 
@@ -186,6 +187,8 @@ use_repo(llvm, "llvm_linux_x86_64")
 
 register_toolchains("@llvm_linux_x86_64//:cc-toolchain-x86_64-linux")
 
+register_toolchains("//bazel/platforms:windows_check_cc")
+
 # rust-toolchain.toml's channel, pinned by checksum.
 RUST_SHA256S = {
     "cargo-1.100.1-aarch64-apple-darwin.tar.xz": "cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f",
@@ -198,6 +201,7 @@ RUST_SHA256S = {
     "rust-std-1.100.1-aarch64-apple-ios-sim.tar.xz": "4e9d34e7b0beac7b0eec7299b9eac24b9ca8f75a72a164096f19c31f675823a7",
     "rust-std-1.100.1-aarch64-apple-ios.tar.xz": "48dc655243512242e75aa4d7c4006ae7d137acc25e0d03c340a029ff33f6dddc",
     "rust-std-1.100.1-aarch64-linux-android.tar.xz": "d9daf1a486f35c2fa586ec6404c523bdbb45fc5de4bb491a7e5f8c0f6b798e64",
+    "rust-std-1.100.1-x86_64-pc-windows-gnu.tar.xz": "3a0f58898d137dd68c8cfc3533989914420d7f4135cde62fbefec2d9a83058d6",
     "rust-std-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1",
     "rust-std-1.100.1-x86_64-linux-android.tar.xz": "2d102317b894f02d8624bec3905b17d7b6025e689b1cd8f697fa1eaedd7e84b5",
     "rustc-1.100.1-aarch64-apple-darwin.tar.xz": "48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201",
@@ -269,6 +273,27 @@ rust.repository_set(
     ],
     target_settings = ["@@//bazel/rust:rust_exec_linux"],
     target_triple = "x86_64-unknown-linux-gnu",
+    versions = ["1.100.1"],
+)
+
+# Linux rustc checks the Windows branches of the GPUI program, bridge
+# and core with the Windows GNU standard library and no Microsoft SDK.
+rust.repository_set(
+    name = "rust_linux_x86_64_windows",
+    edition = "2021",
+    exec_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    exec_triple = "x86_64-unknown-linux-gnu",
+    rustfmt_version = "1.100.1",
+    sha256s = RUST_SHA256S,
+    target_compatible_with = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:windows",
+    ],
+    target_settings = ["@@//bazel/rust:rust_exec_linux"],
+    target_triple = "x86_64-pc-windows-gnu",
     versions = ["1.100.1"],
 )
 
@@ -433,6 +458,7 @@ use_repo(
     "ffmpeg_ios_sim",
     "ffmpeg_linux_aarch64",
     "ffmpeg_linux_x86_64",
+    "ffmpeg_windows_x86_64",
     "libvips_linux_aarch64",
     "libvips_linux_x86_64",
     # The macOS dists, which the Mac app also links and carries.
@@ -494,6 +520,7 @@ RELEASED_FFMPEG = {
         "ffmpeg_ios",
         "ffmpeg_ios_sim",
         "ffmpeg_linux_x86_64",
+        "ffmpeg_windows_x86_64",
         "ffmpeg_macos",
     ]
 }
@@ -545,6 +572,26 @@ ANDROID_BINDGEN = dict(
     ],
 )
 
+# cc-rs appends target-specific flags after the C toolchain's Linux flags.
+WINDOWS_CFLAGS = "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64"
+
+WINDOWS_HEADERS = "@@+debian_sysroots+mingw_headers//:sysroot"
+
+WINDOWS_C = {"CFLAGS_x86_64_pc_windows_gnu": WINDOWS_CFLAGS}
+
+LINUX_HOST_C = dict(
+    # The program a build script compiles and runs for the host (the lemon
+    # parser generator) links through clang alone, which has no linker of
+    # its own here: the toolchain's lld, against the sysroot.
+    host_c = {
+        "HOST_CFLAGS": "--sysroot=" + LINUX_SYSROOT + " -fuse-ld=lld --ld-path=" + LLVM_LINUX + "/bin/ld.lld -Wno-unused-command-line-argument",
+    },
+    host_data = [
+        "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
+        "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ld",
+    ],
+)
+
 # Each triple's clang arguments for bindgen, its FFmpeg, and the files both
 # read.
 BINDGEN_TRIPLES = {
@@ -574,17 +621,17 @@ BINDGEN_TRIPLES = {
             "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
         ],
         libclang = LLVM_LINUX + "/lib",
-        # The program a build script compiles and runs for the host (the lemon
-        # parser generator) links through clang alone, which has no linker of
-        # its own here: the toolchain's lld, against the sysroot.
-        host_c = {
-            "HOST_CFLAGS": "--sysroot=" + LINUX_SYSROOT + " -fuse-ld=lld --ld-path=" + LLVM_LINUX + "/bin/ld.lld -Wno-unused-command-line-argument",
-        },
-        host_data = [
-            "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
-            "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ld",
+    ) | LINUX_HOST_C | RELEASED_FFMPEG["ffmpeg_linux_x86_64"],
+    "x86_64-pc-windows-gnu": dict(
+        clang_args = WINDOWS_CFLAGS + " -resource-dir=" + LLVM_LINUX + "/lib/clang/22",
+        data = [
+            WINDOWS_HEADERS,
+            "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:libclang",
+            "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
         ],
-    ) | RELEASED_FFMPEG["ffmpeg_linux_x86_64"],
+        libclang = LLVM_LINUX + "/lib",
+        target_c = WINDOWS_C,
+    ) | LINUX_HOST_C | RELEASED_FFMPEG["ffmpeg_windows_x86_64"],
     "aarch64-linux-android": dict(
         clang_args = "--target=aarch64-linux-android26 --sysroot=" + NDK_SYSROOT + " -resource-dir=" + NDK_CLANG + "/lib/clang/21",
     ) | ANDROID_BINDGEN | BUILT_FFMPEG["aarch64"],
@@ -634,6 +681,24 @@ THIRD_PARTY_C = {
 crate.annotation(
     build_script_env = THIRD_PARTY_C,
     crate = "sqlite3-parser",
+)
+
+[
+    crate.annotation_select(
+        build_script_data = [WINDOWS_HEADERS],
+        build_script_env = WINDOWS_C,
+        crate = name,
+        triples = ["x86_64-pc-windows-gnu"],
+    )
+    for name in ["aws-lc-sys", "zstd-sys"]
+]
+
+# GPUI supplies placeholder shaders for debug checks on non-Windows hosts.
+# The build script runner sends target cfgs but omits debug_assertions.
+crate.annotation(
+    build_script_env = {"CARGO_CFG_DEBUG_ASSERTIONS": "1"},
+    crate = "gpui_renderer_d3d11",
+    repositories = ["crates"],
 )
 
 # The C libraries that crates link on Linux come from the sysroot (bazel/deps/
@@ -747,7 +812,7 @@ crate.annotation(
 [
     crate.annotation_select(
         build_script_data = BINDGEN_TRIPLES[triple]["data"],
-        build_script_env = {
+        build_script_env = BINDGEN_TRIPLES[triple].get("target_c", {}) | {
             "BINDGEN_EXTRA_CLANG_ARGS": BINDGEN_TRIPLES[triple]["clang_args"],
             "LIBCLANG_PATH": BINDGEN_TRIPLES[triple]["libclang"],
         },

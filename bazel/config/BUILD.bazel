@@ -14,6 +14,7 @@ string_flag(
         "dev",
         "dev_baeium",
         "dev_linux",
+        "gpui_windows",
         "macos",
         "macos_opt",
         "macos_release",
@@ -44,6 +45,12 @@ config_setting(
 config_setting(
     name = "dev_linux",
     flag_values = {":bridge": "dev_linux"},
+)
+
+# the GPUI program and its desktop bridge for Windows
+config_setting(
+    name = "gpui_windows",
+    flag_values = {":bridge": "gpui_windows"},
 )
 
 # bae-bridge/build-macos.sh, debug

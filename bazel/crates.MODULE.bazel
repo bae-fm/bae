@@ -5,6 +5,7 @@ crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev
 # The third-party crates of every target of the workspace on this Mac;
 # and of every target of the workspace on this Mac, with baeium's bridge features;
 # and of every target of the workspace, for the Linux workers;
+# and of the GPUI program and its desktop bridge for Windows;
 # and of bae-bridge/build-macos.sh, debug;
 # and of bae-bridge/build-android-host.sh, debug;
 # and of bae-bridge/build-android-host.sh, debug;
@@ -19,6 +20,7 @@ crate.from_cargo(
     ],
     supported_platform_triples = [
         "aarch64-apple-darwin",
+        "x86_64-pc-windows-gnu",
         "x86_64-unknown-linux-gnu",
     ],
 )
@@ -220,6 +222,13 @@ crate.annotation(
 
 crate.annotation(
     crate = "gpui_platform_apple",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.3.0",
+)
+
+crate.annotation(
+    crate = "gpui_renderer_d3d11",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
     version = "0.3.0",
@@ -580,6 +589,13 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
     version = "31.0.1",
+)
+
+crate.annotation(
+    crate = "windows_x86_64_gnu",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.53.1",
 )
 
 crate.annotation(

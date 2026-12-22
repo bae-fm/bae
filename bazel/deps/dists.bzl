@@ -1,10 +1,9 @@
 """The native libraries bae's build scripts link: FFmpeg and libvips.
 
-For macOS, iOS and Linux each comes from a release that a file of scripts/
-pins, one archive per platform, checked against its SHA-256 here: FFmpeg from
-bae-ffmpeg's (scripts/bae-ffmpeg-release), and libvips from this repository's
-(scripts/bae-libvips-release), which .github/workflows/release-libvips.yml
-builds from source.
+The build checks the SHA-256 of each archive. scripts/bae-ffmpeg-release
+pins the bae-ffmpeg release for macOS, iOS, Linux and Windows.
+scripts/bae-libvips-release pins the libvips release for macOS and Linux,
+which .github/workflows/release-libvips.yml builds from source.
 
 For Android, Bazel builds both from the source archives that
 `android_sources` downloads (bazel/deps/android_dists.bzl).
@@ -20,6 +19,7 @@ FFMPEG_ARCHIVES = {
     "ffmpeg_ios_sim": ("ffmpeg-ios-sim-arm64.tar.gz", "0c8d8c4f374a0a1beb237b45aa1e6920bba8950b22a47e62eb4a417c48682fd5"),
     "ffmpeg_linux_aarch64": ("ffmpeg-linux-aarch64.tar.gz", "9945c8f81b369b44638ed2a76bc4f71b1c792eb8375b85b7e7e99d70966e31d0"),
     "ffmpeg_linux_x86_64": ("ffmpeg-linux-x86_64.tar.gz", "7ab717647bf14b36c130d0a24a0163be97c427154eaa79445408b2c2110fab65"),
+    "ffmpeg_windows_x86_64": ("ffmpeg-windows-x86_64.zip", "812175822b65cc3739ea5ff955d5a7f5cce4bbc85d60e065e430a300da80155f"),
     "ffmpeg_macos": ("ffmpeg-macos-arm64.tar.gz", "4739a2d3ebbc13e2eb8324a8cf7824d05cb05071d72ed9a27a964c7aa807d779"),
 }
 

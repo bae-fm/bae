@@ -49,6 +49,9 @@ cargo_build_script(
             "test-instrumentation",
             "test-utils",
         ],
+        "//bazel/config:gpui_windows": [
+            "default",
+        ],
         "//bazel/config:macos": [
             "default",
         ],
@@ -100,6 +103,9 @@ cargo_build_script(
         "//bazel/config:dev_linux": [
             "@crates//:ffmpeg-sys-next-8.1.0",
         ],
+        "//bazel/config:gpui_windows": [
+            "@crates//:ffmpeg-sys-next-8.1.0",
+        ],
         "//bazel/config:macos": [
             "@crates//:ffmpeg-sys-next-8.1.0",
         ],
@@ -139,6 +145,7 @@ cargo_build_script(
         "//bazel/config:dev": {},
         "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
+        "//bazel/config:gpui_windows": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
         "//bazel/config:macos_release": {},
@@ -157,6 +164,7 @@ cargo_build_script(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -194,6 +202,7 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -228,6 +237,9 @@ rust_library(
             "default",
             "test-instrumentation",
             "test-utils",
+        ],
+        "//bazel/config:gpui_windows": [
+            "default",
         ],
         "//bazel/config:macos": [
             "default",
@@ -295,6 +307,20 @@ rust_library(
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates//:bytes-1.12.1",
+            "@crates//:coven-0.1.0",
+            "@crates//:ffmpeg-next-8.1.0",
+            "@crates//:ffmpeg-sys-next-8.1.0",
+            "@crates//:futures-util-0.3.34",
+            "@crates//:lofty-0.25.4",
+            "@crates//:rtrb-0.3.5",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+        ],
+        "//bazel/config:gpui_windows": [
             "//core/bae-types:bae-types",
             "//core/bae-util:bae-util",
             "@crates//:bytes-1.12.1",

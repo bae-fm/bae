@@ -46,6 +46,9 @@ cargo_build_script(
             "default",
             "test-utils",
         ],
+        "//bazel/config:gpui_windows": [
+            "default",
+        ],
         "//bazel/config:macos": [
             "default",
         ],
@@ -72,6 +75,9 @@ cargo_build_script(
             "//tools/bae-desktop-cfg:bae-desktop-cfg",
         ],
         "//bazel/config:dev_linux": [
+            "//tools/bae-desktop-cfg:bae-desktop-cfg",
+        ],
+        "//bazel/config:gpui_windows": [
             "//tools/bae-desktop-cfg:bae-desktop-cfg",
         ],
         "//bazel/config:macos": [
@@ -95,6 +101,7 @@ cargo_build_script(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -106,6 +113,7 @@ cargo_build_script(
         "//bazel/config:dev": {},
         "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
+        "//bazel/config:gpui_windows": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
         "//bazel/config:macos_release": {},
@@ -117,6 +125,7 @@ cargo_build_script(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -128,6 +137,7 @@ cargo_build_script(
         "//bazel/config:dev": {},
         "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
+        "//bazel/config:gpui_windows": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
         "//bazel/config:macos_release": {},
@@ -140,6 +150,7 @@ cargo_build_script(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -151,6 +162,7 @@ cargo_build_script(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -172,6 +184,7 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -191,6 +204,9 @@ rust_library(
         "//bazel/config:dev_linux": [
             "default",
             "test-utils",
+        ],
+        "//bazel/config:gpui_windows": [
+            "default",
         ],
         "//bazel/config:macos": [
             "default",
@@ -226,6 +242,13 @@ rust_library(
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
+            "//core/bae-catalogs:bae-catalogs",
+            "//core/bae-types:bae-types",
+            "@crates//:serde-1.0.230",
+            "@crates//:tracing-0.1.44",
+            "@crates//:url-2.5.9",
+        ],
+        "//bazel/config:gpui_windows": [
             "//core/bae-catalogs:bae-catalogs",
             "//core/bae-types:bae-types",
             "@crates//:serde-1.0.230",
@@ -275,6 +298,7 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -286,6 +310,7 @@ rust_library(
         "//bazel/config:dev": {},
         "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
+        "//bazel/config:gpui_windows": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
         "//bazel/config:macos_release": {},
@@ -298,6 +323,7 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:gpui_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],

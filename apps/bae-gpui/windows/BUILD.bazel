@@ -1,0 +1,20 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("//bazel:check_srcs.bzl", "check_srcs")
+load(":check.bzl", "windows_metadata")
+
+check_srcs()
+
+# Agents who change Windows code and CI on main check the program and its
+# Rust dependencies on the Linux workers. The check stops before linking.
+windows_metadata(
+    name = "metadata",
+    program = "//apps/bae-gpui:bae",
+    tags = ["manual"],
+)
+
+build_test(
+    name = "compile_test",
+    size = "small",
+    tags = ["ci", "manual"],
+    targets = [":metadata"],
+)

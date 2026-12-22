@@ -1,5 +1,5 @@
 {
-  "checksum": "1b723c3042c960fbf60207947365a77e67fce1ae655adc47e4d817d3d4c41629",
+  "checksum": "c9d002ac6fa1fa4ad3769996eda7bafcaeaf7b46403377403797c67fbe99ee78",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -1975,10 +1975,25 @@
     "aws-lc-sys 0.45.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-          "DEBUG": "false",
-          "OPT_LEVEL": "3"
+          "common": {
+            "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "DEBUG": "false",
+            "OPT_LEVEL": "3"
+          },
+          "selects": {
+            "x86_64-pc-windows-gnu": {
+              "CFLAGS_x86_64_pc_windows_gnu": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64"
+            }
+          }
+        },
+        "data": {
+          "common": [],
+          "selects": {
+            "x86_64-pc-windows-gnu": [
+              "@@+debian_sysroots+mingw_headers//:sysroot"
+            ]
+          }
         },
         "deps": {
           "common": [
@@ -21586,6 +21601,12 @@
               "HOST_CC": "$(execpath @@//bazel/android:host_cc)",
               "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
             },
+            "x86_64-pc-windows-gnu": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64 -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22 -I$${pwd}/external/+native_dists+ffmpeg_windows_x86_64/include",
+              "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_windows_x86_64",
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib"
+            },
             "x86_64-unknown-linux-gnu": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22 -I$${pwd}/external/+native_dists+ffmpeg_linux_x86_64/include",
               "FFMPEG_DIR": "$${pwd}/external/+native_dists+ffmpeg_linux_x86_64",
@@ -21621,6 +21642,14 @@
               "@@//bazel/android:ndk_libclang",
               "@@//bazel/android:ndk_sysroot_includes",
               "@@//bazel/deps:ffmpeg_android_x86_64"
+            ],
+            "x86_64-pc-windows-gnu": [
+              "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
+              "@@+debian_sysroots+mingw_headers//:sysroot",
+              "@@+native_dists+ffmpeg_windows_x86_64//:all",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ld",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:libclang"
             ],
             "x86_64-unknown-linux-gnu": [
               "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
@@ -27319,6 +27348,11 @@
               "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-linux-android26 --sysroot=$${pwd}/$(ANDROID_NDK_CLANG)/sysroot -resource-dir=$${pwd}/$(ANDROID_NDK_CLANG)/lib/clang/21",
               "LIBCLANG_PATH": "$(execpath @@//bazel/android:ndk_libclang)"
             },
+            "x86_64-pc-windows-gnu": {
+              "BINDGEN_EXTRA_CLANG_ARGS": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64 -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22",
+              "CFLAGS_x86_64_pc_windows_gnu": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64",
+              "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib"
+            },
             "x86_64-unknown-linux-gnu": {
               "BINDGEN_EXTRA_CLANG_ARGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -resource-dir=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib/clang/22",
               "LIBCLANG_PATH": "$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/lib"
@@ -27337,6 +27371,11 @@
               "@@//bazel/android:ndk_bindgen_headers",
               "@@//bazel/android:ndk_libclang",
               "@@//bazel/android:ndk_sysroot_includes"
+            ],
+            "x86_64-pc-windows-gnu": [
+              "@@+debian_sysroots+mingw_headers//:sysroot",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:include",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:libclang"
             ],
             "x86_64-unknown-linux-gnu": [
               "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
@@ -37344,6 +37383,9 @@
             "x86_64-linux-android": {
               "HOST_CC": "$(execpath @@//bazel/android:host_cc)"
             },
+            "x86_64-pc-windows-gnu": {
+              "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument"
+            },
             "x86_64-unknown-linux-gnu": {
               "HOST_CFLAGS": "--sysroot=$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot -fuse-ld=lld --ld-path=$${pwd}/external/toolchains_llvm++llvm+llvm_linux_x86_64_llvm/bin/ld.lld -Wno-unused-command-line-argument"
             }
@@ -37359,6 +37401,10 @@
             "x86_64-linux-android": [
               "@@//bazel/android:host_cc",
               "@@//bazel/android:host_cc_files"
+            ],
+            "x86_64-pc-windows-gnu": [
+              "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
+              "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ld"
             ],
             "x86_64-unknown-linux-gnu": [
               "@@+debian_sysroots+linux_x86_64_sysroot//:sysroot",
@@ -45583,10 +45629,25 @@
     "zstd-sys 2.2.0+zstd.1.6.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-          "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-          "DEBUG": "false",
-          "OPT_LEVEL": "3"
+          "common": {
+            "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
+            "DEBUG": "false",
+            "OPT_LEVEL": "3"
+          },
+          "selects": {
+            "x86_64-pc-windows-gnu": {
+              "CFLAGS_x86_64_pc_windows_gnu": "--target=x86_64-w64-windows-gnu --sysroot=$${pwd}/external/+debian_sysroots+mingw_headers/usr/share/mingw-w64"
+            }
+          }
+        },
+        "data": {
+          "common": [],
+          "selects": {
+            "x86_64-pc-windows-gnu": [
+              "@@+debian_sysroots+mingw_headers//:sysroot"
+            ]
+          }
         },
         "deps": [
           {
