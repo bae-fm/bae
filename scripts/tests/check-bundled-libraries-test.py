@@ -58,7 +58,7 @@ def elf(needed=(), runpath=None):
     return header + load + dyn + dynamic + strings
 
 
-def pe(imports):
+def pe(imports, machine=0x8664):
     section_rva, section_raw = 0x1000, 0x200
     descriptors_size = 20 * (len(imports) + 1)
     names, name_rvas = b"", []
@@ -68,7 +68,7 @@ def pe(imports):
     descriptors = b"".join(struct.pack("<5I", 0, 0, 0, rva, 0) for rva in name_rvas)
     section = descriptors + b"\0" * 20 + names
     dos = b"MZ" + b"\0" * 58 + struct.pack("<I", 0x40)
-    coff = b"PE\0\0" + struct.pack("<2H3I2H", 0x8664, 1, 0, 0, 0, 240, 0x2022)
+    coff = b"PE\0\0" + struct.pack("<2H3I2H", machine, 1, 0, 0, 0, 240, 0x2022)
     optional = bytearray(240)
     struct.pack_into("<H", optional, 0, 0x20B)
     struct.pack_into("<I", optional, 108, 16)
@@ -207,6 +207,30 @@ class ElfTests(unittest.TestCase):
 
 
 class PeTests(unittest.TestCase):
+    def test_machine_and_transitive_imports(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(root, "app.exe", pe(["media.dll"], machine=0xAA64))
+            write(root, "media.dll", pe(["codec.dll"], machine=0xAA64))
+            status, output = check("--pe-machine", "aarch64", root)
+            self.assertEqual(status, 1)
+            self.assertIn("media.dll: imports codec.dll", output)
+
+            write(root, "codec.dll", pe([]))
+            status, output = check("--pe-machine", "aarch64", root)
+            self.assertEqual(status, 1)
+            self.assertIn("codec.dll: the PE header names CPU 0x8664, expected aarch64", output)
+
+            write(root, "codec.dll", pe([], machine=0xAA64))
+            self.assertEqual(check("--pe-machine", "aarch64", root)[0], 0)
+
+    def test_invalid_pe_header(self):
+        with tempfile.TemporaryDirectory() as root:
+            write(root, "app.exe", pe(["media.dll"]))
+            write(root, "media.dll", b"MZ")
+            status, output = check("--pe-machine", "x86_64", root)
+            self.assertEqual(status, 1)
+            self.assertIn("media.dll: the file lacks a valid PE header", output)
+
     def test_sibling_and_system_imports_pass(self):
         with tempfile.TemporaryDirectory() as root:
             write(root, "fixture.dll", pe(

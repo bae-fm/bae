@@ -19,8 +19,8 @@ provides:
   also searches the APK's own library directory, so on Android a sibling
   resolves without a runpath. A runpath must be $ORIGIN-relative and stay
   inside the bundle.
-- PE: an imported DLL is a Windows system DLL or a file in the importer's own
-  directory, where the Windows loader looks first.
+- PE: Windows supplies the DLL or the loader finds it beside the importer.
+  With --pe-machine, the checker also verifies the CPU of the programs and DLLs.
 
 In an APK, every lib/<abi>/ directory must carry the same libraries: an ABI
 directory missing one would install on a device of that ABI and fail to load.
@@ -87,6 +87,7 @@ WINDOWS_SYSTEM = {
     "winspool.drv", "wintrust.dll", "ws2_32.dll", "wtsapi32.dll",
 }
 WINDOWS_API_SET_PREFIXES = ("api-ms-win-", "ext-ms-win-")
+PE_MACHINES = {"x86_64": 0x8664, "aarch64": 0xAA64}
 
 ELF_SYSTEM = {"android": ANDROID_SYSTEM, "linux": LINUX_SYSTEM}
 
@@ -106,6 +107,7 @@ class Elf:
 
 @dataclass
 class Pe:
+    machine: int
     imports: list = field(default_factory=list)
 
 
@@ -253,7 +255,7 @@ def parse_pe(data):
     if data[pe_offset:pe_offset + 4] != b"PE\0\0":
         return None
     coff = pe_offset + 4
-    _, sections, _, _, _, optional_size, _ = struct.unpack_from("<2H3I2H", data, coff)
+    machine, sections, _, _, _, optional_size, _ = struct.unpack_from("<2H3I2H", data, coff)
     optional = coff + 20
     (magic,) = struct.unpack_from("<H", data, optional)
     directories = optional + (112 if magic == 0x20B else 96)
@@ -277,7 +279,7 @@ def parse_pe(data):
             return 0, 0
         return struct.unpack_from("<2I", data, directories + index * 8)
 
-    pe = Pe()
+    pe = Pe(machine)
     import_rva, _ = directory(1)
     at = offset_of(import_rva) if import_rva else None
     while at is not None:
@@ -341,10 +343,11 @@ class Checker:
             for path in (rpath, real)
         )
 
-    def __init__(self, root, label, platform, allowed_rpaths=()):
+    def __init__(self, root, label, platform, allowed_rpaths=(), pe_machine=None):
         self.root = Path(root)
         self.label = label
         self.platform = platform
+        self.pe_machine = pe_machine
         # Compared by real path: a build folder reached through a symlink is
         # recorded in the binary by its target.
         self.allowed_rpaths = list(allowed_rpaths)
@@ -365,7 +368,10 @@ class Checker:
                     continue
                 if name in files:
                     parsed = read_binary(path)
-                    if parsed is not None:
+                    if (self.pe_machine and path.suffix.lower() in (".exe", ".dll")
+                            and not isinstance(parsed, Pe)):
+                        self.problem(path, "the file lacks a valid PE header")
+                    elif parsed is not None:
                         self.binaries[path] = parsed
 
     def check(self):
@@ -461,7 +467,9 @@ class Checker:
                              "system library nor found in the bundle by its runpath")
 
     def check_pe(self, path, pe):
-        present = {entry.name.lower() for entry in path.parent.iterdir()}
+        if self.pe_machine and pe.machine != PE_MACHINES[self.pe_machine]:
+            self.problem(path, f"the PE header names CPU {pe.machine:#06x}, expected {self.pe_machine}")
+        present = {entry.name.lower() for entry in path.parent.iterdir() if entry.is_file()}
         for name in pe.imports:
             lowered = name.lower()
             if lowered in WINDOWS_SYSTEM or lowered.startswith(WINDOWS_API_SET_PREFIXES):
@@ -505,6 +513,7 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("bundles", nargs="+", type=Path)
     parser.add_argument("--platform", choices=sorted(ELF_SYSTEM))
+    parser.add_argument("--pe-machine", choices=sorted(PE_MACHINES))
     parser.add_argument("--allow-rpath", action="append", default=[], metavar="PATH")
     args = parser.parse_args()
     problems, checked = [], 0
@@ -513,14 +522,14 @@ def main():
             problems.append(f"{bundle}: does not exist")
             continue
         if bundle.is_dir():
-            checker = Checker(bundle, str(bundle), args.platform, args.allow_rpath)
+            checker = Checker(bundle, str(bundle), args.platform, args.allow_rpath, args.pe_machine)
             checker.check()
             problems.extend(checker.problems)
             checked += len(checker.binaries)
             continue
         with tempfile.TemporaryDirectory() as directory:
             extract(bundle, directory)
-            checker = Checker(directory, str(bundle), args.platform, args.allow_rpath)
+            checker = Checker(directory, str(bundle), args.platform, args.allow_rpath, args.pe_machine)
             checker.check()
             if bundle.suffix == ".apk":
                 checker.check_apk_abis()
@@ -531,7 +540,7 @@ def main():
     for line in problems:
         print(line, file=sys.stderr)
     if problems:
-        print(f"{len(problems)} reference(s) outside the bundle or the OS", file=sys.stderr)
+        print(f"The bundle check found {len(problems)} problem(s)", file=sys.stderr)
         return 1
     print(f"{checked} binaries load only bundled or system libraries")
     return 0
