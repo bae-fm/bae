@@ -21,6 +21,7 @@ baekit_swift_library(
         "BridgeHost+DeviceReset.swift",
         "BridgeListQueries.swift",
         "BridgeMemberAccess+Lines.swift",
+        "CancellableTaskSlot+Counted.swift",
         "Cast.swift",
         "CastStart.swift",
         "CastStore.swift",

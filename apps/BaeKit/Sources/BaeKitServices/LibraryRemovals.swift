@@ -129,9 +129,8 @@ public final class LibraryRemovals {
     public func readingLoss(
         closedLibrary library: BridgeLibrary
     ) -> Task<RemovalLoss?, Never> {
-        let read = UnansweredCommand.pressed(counting: unanswered)
-        return Task {
-            await read.run { await self.loss(closedLibrary: library) }
+        UnansweredCommand.task(counting: unanswered) {
+            await self.loss(closedLibrary: library)
         }
     }
 

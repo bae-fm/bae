@@ -387,7 +387,7 @@ final class McpStatusRead {
         let automation = automation
         slot.replace(
             "MCP status read",
-            starting: { UnansweredCommand.task(counting: commandCount, $0) },
+            counting: commandCount,
             work: { try await automation.getMcpServerStatus() },
             onSuccess: { [weak self] in self?.show($0) },
             onError: { error in

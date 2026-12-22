@@ -39,12 +39,6 @@ struct MacLibraryAlbums<Heading: View, Grid: View>: View {
         self.grid = grid
     }
 
-    /// Starts a Retry's read, counted from the press.
-    private var countedRead: CancellableTaskSlot.TaskStart {
-        let commandCount = commandCount
-        return { UnansweredCommand.task(counting: commandCount, $0) }
-    }
-
     var body: some View {
         Group {
             switch shown {
@@ -101,7 +95,7 @@ extension MacLibraryAlbums {
                 error: error,
                 look: .centered,
                 action: error.retryAction {
-                    retryRead.replace(starting: countedRead) {
+                    retryRead.replace(counting: commandCount) {
                         await albumList.loadInitial()
                     }
                 }

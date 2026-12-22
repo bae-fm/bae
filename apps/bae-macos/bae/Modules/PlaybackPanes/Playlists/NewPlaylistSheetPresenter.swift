@@ -55,10 +55,7 @@ private struct NewPlaylistSheetPresenter: ViewModifier {
     ) {
         let library = library
         let uiStore = uiStore
-        let counted: CancellableTaskSlot.TaskStart = {
-            UnansweredCommand.task(counting: library.unanswered, $0)
-        }
-        creating.replace(starting: counted) {
+        creating.replace(counting: library.unanswered) {
             do {
                 let playlistId = try await library.playlistWrites
                     .createOfPicked(

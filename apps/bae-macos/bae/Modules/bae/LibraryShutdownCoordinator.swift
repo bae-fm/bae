@@ -31,8 +31,7 @@ final class LibraryShutdownCoordinator<Owner: AnyObject> {
             return Attempt(task: pending.task, started: false)
         }
 
-        let sent = UnansweredCommand.pressed(counting: unanswered)
-        let task = Task { @MainActor in await sent.run(operation) }
+        let task = UnansweredCommand.task(counting: unanswered, operation)
         pending = PendingShutdown(owner: owner, task: task)
         return Attempt(task: task, started: true)
     }

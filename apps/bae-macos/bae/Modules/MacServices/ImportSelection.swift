@@ -239,9 +239,7 @@ public final class ImportSelection {
         // test's settle waits for it.
         keysRead.replace(
             "Selection keys read",
-            starting: { [unanswered] in
-                UnansweredCommand.task(counting: unanswered, $0)
-            },
+            counting: unanswered,
             work: { try await read(operations, request) },
             onSuccess: { [weak self] found in
                 guard let self else { return }

@@ -124,12 +124,13 @@ public final class UnansweredCommand: Sendable {
     }
 
     /// Runs `command` on the main actor in a new task, and counts it in
-    /// `unanswered` from now until it ends.
+    /// `unanswered` from now until it ends. The task's value is what
+    /// `command` returns.
     @discardableResult
-    public static func task(
+    public static func task<Value: Sendable>(
         counting unanswered: UnansweredCount?,
-        _ command: sending @escaping @MainActor () async -> Void
-    ) -> Task<Void, Never> {
+        _ command: sending @escaping @MainActor () async -> Value
+    ) -> Task<Value, Never> {
         let sent = pressed(counting: unanswered)
         return Task { @MainActor in await sent.run(command) }
     }

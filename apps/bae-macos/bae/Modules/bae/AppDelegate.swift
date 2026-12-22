@@ -179,7 +179,7 @@ extension AppDelegate {
         // process's total.
         renameReadSlot.replace(
             "name read of \(libraryId)",
-            starting: { UnansweredCommand.task(counting: unanswered, $0) },
+            counting: unanswered,
             work: { try await names.current() },
             onSuccess: { name in
                 self.renameLibrarySheet = RenameLibrarySheetState(
@@ -387,7 +387,9 @@ extension AppDelegate {
         }
         prepareForLibraryShutdown()
         screen = .loading(.closing)
-        resetSlot.replace(starting: countedReset) {
+        resetSlot.replace(
+            counting: requiredApplicationServices.wiring.unanswered
+        ) {
             let failure = await self.close(open)
             self.screen = .restoreRequired(libraryId: libraryId)
             if let failure { self.uiStore.showError(failure) }
@@ -433,12 +435,6 @@ extension AppDelegate {
         screen = .home
     }
 
-    /// Starts a reset's task, counted from the press.
-    private var countedReset: CancellableTaskSlot.TaskStart {
-        let unanswered = requiredApplicationServices.wiring.unanswered
-        return { UnansweredCommand.task(counting: unanswered, $0) }
-    }
-
     /// Reset from cloud for a library: close it if it is open, then load it
     /// from storage again under a fresh device id. The person saw the warning
     /// before choosing, so nothing is shown after. A failed reset returns to
@@ -453,7 +449,9 @@ extension AppDelegate {
         }
         loadError = nil
         screen = .loading(open == nil ? .resetting : .closing)
-        resetSlot.replace(starting: countedReset) {
+        resetSlot.replace(
+            counting: requiredApplicationServices.wiring.unanswered
+        ) {
             do {
                 if let open {
                     let failure = await self.close(open)
@@ -543,7 +541,9 @@ extension AppDelegate {
         loadError = nil
         showAddLibrarySheet = false
         screen = .loading(.resetting)
-        resetSlot.replace(starting: countedReset) {
+        resetSlot.replace(
+            counting: requiredApplicationServices.wiring.unanswered
+        ) {
             let steps = DeviceResetSteps(
                 host: host,
                 bugReporter: self.bugReports
@@ -810,7 +810,7 @@ extension AppDelegate {
         let unanswered = requiredApplicationServices.wiring.unanswered
         renameSlot.replace(
             "rename of \(libraryId)",
-            starting: { UnansweredCommand.task(counting: unanswered, $0) },
+            counting: unanswered,
             work: {
                 try await appService.renameLibrary(to: trimmed)
             },
