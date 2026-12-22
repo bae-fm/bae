@@ -1,5 +1,7 @@
 import BaeKit
 import BaeKitViews
+import MacComponents
+import MacServices
 import SwiftUI
 
 /// The alert the editor shows once core refuses a save because it deletes
@@ -8,12 +10,21 @@ import SwiftUI
 struct DropTracksConfirmation: ViewModifier {
     @Bindable
     var session: ReleaseMetadataEditSession
+    /// Where the editor is, which the save reads as it ends.
+    let presence: ScreenPresence
+    let uiStore: UiStore
     let onSaved: @MainActor @Sendable (String) -> Void
 
     func body(content: Content) -> some View {
         content.macAlert(isPresented: $session.asksToDeleteTrackData) {
-            Self.alert {
-                session.save(acceptingTrackDataLoss: true, onSuccess: onSaved)
+            let (presence, uiStore) = (presence, uiStore)
+            return Self.alert {
+                session.save(
+                    acceptingTrackDataLoss: true,
+                    presence: presence,
+                    uiStore: uiStore,
+                    onSuccess: onSaved
+                )
             }
         }
     }

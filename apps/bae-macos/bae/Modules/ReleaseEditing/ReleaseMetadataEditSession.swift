@@ -5,6 +5,9 @@ import BaeKitStore
 import MacComponents
 import MacServices
 import Observation
+import os.log
+
+private let logger = Logger.bae("ReleaseMetadataEditSession")
 
 /// What the form a release editor holds does. Every editor holds its own,
 /// so two editors on one release never share an edit, an apply or a pick,
@@ -259,18 +262,20 @@ public final class ReleaseMetadataEditSession {
     /// opens it as it is now. Core also refuses it when the save deletes
     /// track data and `acceptingTrackDataLoss` is false: the editor then asks
     /// the person (`asksToDeleteTrackData`) and saves again accepting.
+    ///
+    /// The save runs on after the editor closes. `onSuccess` runs only while
+    /// `presence` still presents the editor, and `uiStore`'s alert shows why
+    /// a save failed once the editor has closed.
     func save(
         acceptingTrackDataLoss: Bool = false,
+        presence: ScreenPresence,
+        uiStore: UiStore,
         onSuccess: @escaping @MainActor @Sendable (String) -> Void
     ) {
         let serial = begin(.saving)
         failure = nil
-        operationRun.replace(counting: unanswered) { [self] in
+        UnansweredCommand.task(counting: unanswered) { [self] in
             await editingCommands.commitActiveEdits()
-            guard !Task.isCancelled else {
-                finish(serial)
-                return
-            }
             do {
                 let saved = try await serially(
                     applying: { self.values = $0.values }
@@ -278,22 +283,29 @@ public final class ReleaseMetadataEditSession {
                     try await form.save(acceptingTrackDataLoss)
                 }
                 finish(serial)
-                onSuccess(saved.albumId)
+                if presence.isPresented {
+                    onSuccess(saved.albumId)
+                }
             }
-            catch is CancellationError {
-                finish(serial)
-            }
-            catch BridgeError.Diagnostic(.trackDataWouldBeLost, _) {
+            catch BridgeError.Diagnostic(.trackDataWouldBeLost, _)
+            where presence.isPresented {
                 finish(serial)
                 asksToDeleteTrackData = true
             }
             catch {
-                guard serial == operationSerial else { return }
+                logger.error(
+                    "Saving the release failed: \(String(reflecting: error))"
+                )
                 finish(serial)
-                failure = DisplayError(error)?
-                    .rewording {
-                        String(localized: "Save failed: \($0)")
-                    }
+                guard
+                    let failure = DisplayError(error)?
+                        .rewording({
+                            String(localized: "Save failed: \($0)")
+                        })
+                else { return }
+                presence.show(failure, orAlertIn: uiStore) {
+                    self.failure = $0
+                }
             }
         }
     }

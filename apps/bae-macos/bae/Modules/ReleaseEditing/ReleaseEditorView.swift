@@ -54,6 +54,8 @@ public struct ReleaseEditorView: View {
     /// The cover picker's lightbox image as it loads.
     @State
     private var coverLightboxLoad = LightboxImageLoad()
+    @State
+    private var presence = ScreenPresence()
     @Environment(Importer.self)
     private var importer
     @Environment(ImportStore.self)
@@ -110,7 +112,15 @@ public struct ReleaseEditorView: View {
             }
         }
         .onDisappear { endSearch() }
-        .modifier(DropTracksConfirmation(session: session, onSaved: onSaved))
+        .modifier(
+            DropTracksConfirmation(
+                session: session,
+                presence: presence,
+                uiStore: uiStore,
+                onSaved: onSaved
+            )
+        )
+        .tracksPresence(presence, inSheetOf: uiStore)
         .countsLayout(countsBody)
     }
 
@@ -134,32 +144,6 @@ public struct ReleaseEditorView: View {
                     }
                 }
         }
-    }
-
-    /// Cancel and Save, the step of an apply, and why the form can't be
-    /// saved, each read where the row draws it.
-    private var saveRow: ReleaseSaveRow {
-        let session = session
-        let onSaved = onSaved
-        return ReleaseSaveRow(
-            controls: {
-                ReleaseEditControls(
-                    changed: session.facts.changed,
-                    isBusy: session.isBusy,
-                    reading: session.readingLine,
-                    onCancel: {
-                        searchSection = nil
-                        session.cancelChanges()
-                    },
-                    onSave: { session.save(onSuccess: onSaved) }
-                )
-            },
-            applying: { session.catalogApplying },
-            notice: {
-                session.validationMessage.map { DisplayError(line: $0) }
-                    ?? session.failure
-            }
-        )
     }
 
     /// The card's parts, each read by the view that draws it.
@@ -298,5 +282,40 @@ public struct ReleaseEditorView: View {
             do { try await importer.endReleaseIdentification(releaseId) }
             catch { uiStore.showError(error) }
         }
+    }
+}
+
+extension ReleaseEditorView {
+    /// Cancel and Save, the step of an apply, and why the form can't be
+    /// saved, each read where the row draws it.
+    private var saveRow: ReleaseSaveRow {
+        let session = session
+        let onSaved = onSaved
+        let (presence, uiStore) = (presence, uiStore)
+        return ReleaseSaveRow(
+            controls: {
+                ReleaseEditControls(
+                    changed: session.facts.changed,
+                    isBusy: session.isBusy,
+                    reading: session.readingLine,
+                    onCancel: {
+                        searchSection = nil
+                        session.cancelChanges()
+                    },
+                    onSave: {
+                        session.save(
+                            presence: presence,
+                            uiStore: uiStore,
+                            onSuccess: onSaved
+                        )
+                    }
+                )
+            },
+            applying: { session.catalogApplying },
+            notice: {
+                session.validationMessage.map { DisplayError(line: $0) }
+                    ?? session.failure
+            }
+        )
     }
 }

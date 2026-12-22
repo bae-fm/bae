@@ -3428,6 +3428,8 @@ own front image, *(album)*. Every picker and gallery names only what a picture s
 their section or group names the source: no service, no number and no separator (below). A release's gallery, which desktops show as a lightbox, holds every picture of the release, in the *Change cover* sheet's groups and order: *Your files*; *Embedded*, only when the release has embedded pictures; then, on a desktop, one group for each catalog that offered pictures: a phone downloads no catalog's pictures, so its gallery has the release's files and embedded pictures and no catalog group. It names each picture as that sheet's tiles do, and each group has its source's name above it, in secondary text. The album's cover opens it on the cover's own entry, shown at once from bae's own copy of the cover: a cover made from a release file opens on that file under *Your files*, a cover made from embedded art on that picture under *Embedded*, and a catalog cover, on a desktop, on that picture in its catalog's group. On the Mac, clicking the cover in the expanded album panel opens the lightbox, never the *Change cover* sheet; only the cover in *Edit release* opens that sheet, where the saved cover's own tile carries a *Cover* chip after its name (below). On Android and iOS the album page's cover opens the gallery only when the release has a picture to show. On Android, TalkBack names a cover that opens the gallery by the album's title, whether or not the cover's image shows. Saving the cover picked, in the import's picker or a library
 release's, can download it from its catalog or read it from the release's
 storage, so the picker says it is saving the cover while it does. On the Mac,
+closing the picker leaves that save running, and one that fails after the picker
+closed shows why in an alert. On the Mac,
 the release editor's cover opens the *Change cover*
 sheet. While the sheet waits for the gallery, it shows *Fetching pictures…*.
 The sheet shows the preview or opens the requested lightbox once the gallery
@@ -3940,7 +3942,8 @@ applied one first) and the album those name. None of them is written yet, and
 the cover stays the release's own. Saving writes the whole form in one
 transaction: the edited fields, and where the person applied values, every one
 of them too, each track's listed length among them, so nothing a previous
-source credited survives. Save writes the form's records and the place the
+source credited survives. On the Mac, closing the editor leaves a save running,
+and one that fails after the editor closed shows why in an alert. Save writes the form's records and the place the
 person picked for each CUE sheet, including *Ignored*. For each sheet the
 person leaves on a side or disc, Save writes the picks for its `FILE` lines as
 their bindings. For such a sheet, the save writes each track's

@@ -352,7 +352,7 @@ extension ReleaseEditorInteractionTests {
     }
 }
 
-private enum EditorMedia {
+enum EditorMedia {
     static let releaseId = EditorFixture.album.release.id
     static let front = image("front")
     static let back = image("back-cover")

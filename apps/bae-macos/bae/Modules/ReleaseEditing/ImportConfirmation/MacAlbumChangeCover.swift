@@ -27,6 +27,10 @@ public struct MacAlbumChangeCover: View {
     private var state: CoverPickerState
     @State
     private var covers: CoverGalleryState
+    @State
+    private var presence = ScreenPresence()
+    @Environment(UiStore.self)
+    private var uiStore
 
     public init(
         owner: CoverGalleryOwner,
@@ -69,8 +73,12 @@ public struct MacAlbumChangeCover: View {
             onRetry: { covers.retry() },
             onFindRelease: onFindRelease,
             onSelect: { selection in
+                let (presence, uiStore) = (presence, uiStore)
                 state.save(
                     { try await onSelect(selection) },
+                    report: { failure, here in
+                        presence.show(failure, orAlertIn: uiStore, here: here)
+                    },
                     onSaved: onDone
                 )
             },
@@ -79,10 +87,8 @@ public struct MacAlbumChangeCover: View {
         .readTask {
             await covers.open()
         }
-        .onDisappear {
-            state.cancel()
-            covers.cancel()
-        }
+        .onDisappear { covers.cancel() }
+        .tracksPresence(presence, inSheetOf: uiStore)
         .countsLayout(countsBody)
     }
 }

@@ -16,6 +16,8 @@ extension WorkBudgets {
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeLibraryReleaseEditor): 0,
         .releaseEditor(.editReleaseAlbumTitle): 0,
+        .releaseEditor(.closeReleaseEditorWhileSaving): 0,
+        .releaseEditor(.closeCoverPickerWhileSaving): 18,
         // Over the fake core, whose search answers in the order the test
         // gives; the release groups' views answer most.
         .releaseEditor(.searchCatalog): 1176,

@@ -22,6 +22,8 @@
         private let storageReads = CallLog<FakeReleaseStorageBandRead>()
         #if os(macOS)
             private let releaseMedia = Recorded<ReleaseMedia?>(nil)
+            /// What a change of cover fails with, when a test sets it.
+            public let changeCoverError = Recorded<BridgeError?>(nil)
 
             private struct ReleaseMedia: Sendable {
                 let releaseId: String
@@ -238,8 +240,11 @@
                 releaseId: String,
                 selection: BridgeCoverSelection
             ) async throws {
-                try await line.call("changeCover", "\(releaseId), \(selection)")
-                {
+                try await line.cancellableCall(
+                    "changeCover",
+                    "\(releaseId), \(selection)"
+                ) {
+                    if let error = changeCoverError.value { throw error }
                     guard let media = releaseMedia.value,
                         media.releaseId == releaseId
                     else {

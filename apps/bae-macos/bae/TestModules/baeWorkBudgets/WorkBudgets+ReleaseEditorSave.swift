@@ -140,6 +140,23 @@ extension WorkBudgets {
         ]
     )
 
+    static let closeReleaseEditorWhileSavingExceptions = exceptions(
+        of: .releaseEditor(.closeReleaseEditorWhileSaving),
+        [
+            (
+                "The editor turns its controls off as the save starts, and Close dismisses it. A refusal that arrives before SwiftUI drops the closed sheet's views turns the save row's controls back on.",
+                [
+                    "IconHoverButtonStyle.Hovering": [.body: 8],
+                    "MacButton": [.body: 4],
+                    "MacInlineField": [.body: 20],
+                    "ReleaseEditControls": [.body: 4],
+                    "SaveRowControls": [.body: 4],
+                    "SaveRowNotices": [.body: 2],
+                ]
+            )
+        ]
+    )
+
     static let saveLibraryReleaseEditExceptions = exceptions(
         of: .releaseEditor(.saveLibraryReleaseEdit),
         [

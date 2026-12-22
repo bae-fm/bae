@@ -44,6 +44,13 @@ extension HarnessWindow {
             .flatMap(words)
     }
 
+    /// The words of `alert`, with plain spaces where it keeps two words on
+    /// one line.
+    func alertWords(in alert: NSWindow) throws -> [String] {
+        try layerWords(in: alert)
+            .map { $0.replacingOccurrences(of: "\u{00a0}", with: " ") }
+    }
+
     /// The first enabled button, in a layer, for which `matches` holds of one
     /// of its names. A layer whose tree cannot be read fails the test with
     /// the read's error.

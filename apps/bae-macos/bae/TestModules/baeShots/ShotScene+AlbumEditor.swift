@@ -311,7 +311,9 @@ extension ShotScene {
             )
         )
         if saving {
-            session.save { _ in }
+            session.save(presence: ScreenPresence(), uiStore: UiStore()) {
+                _ in
+            }
         }
         return session
     }

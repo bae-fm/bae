@@ -33,6 +33,7 @@ private struct SheetStack: ViewModifier {
                 )
             ) { sheet in
                 SizedSheet(sheet: sheet)
+                    .environment(\.presentedSheetId, sheet.id)
                     .modifier(SheetStack(level: level + 1))
             }
     }

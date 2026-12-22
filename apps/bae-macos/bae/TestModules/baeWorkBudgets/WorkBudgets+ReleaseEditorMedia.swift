@@ -13,6 +13,30 @@ extension WorkBudgets {
         ]
     )
 
+    static let closeCoverPickerWhileSavingTurns = TurnException(
+        interaction: .releaseEditor(.closeCoverPickerWhileSaving),
+        turns: 3,
+        reason:
+            "The cover picker shows the write in progress, its sheets close, and the alert with the failure opens."
+    )
+
+    static let closeCoverPickerWhileSavingExceptions = exceptions(
+        of: .releaseEditor(.closeCoverPickerWhileSaving),
+        [
+            (
+                "The cover picker shows the write in progress, and its sheets close.",
+                [
+                    "MacAlbumChangeCover": [.body: 2],
+                    "MacButton": [.body: 2],
+                    "MacCoverGallery": [.body: 2],
+                    "MacCoverPreview": [.body: 2],
+                    "MacCoverTile": [.body: 4],
+                    "MacModalHeader": [.body: 2],
+                ]
+            )
+        ]
+    )
+
     static let changeCoverInEditorTurns = TurnException(
         interaction: .releaseEditor(.changeCoverInEditor),
         turns: 4,

@@ -22,7 +22,8 @@ struct ReleaseEditorWaitTests {
     func savingShowsNoSpinner() async throws {
         let session = heldSession()
         try await hosted(session) { host in
-            session.save { _ in }
+            session.save(presence: ScreenPresence(), uiStore: UiStore()) { _ in
+            }
             try await Wait.until { session.isBusy }
             try await SnapshotTestSupport.settle(host)
             let spinners = SnapshotTestSupport.descendants(of: host)

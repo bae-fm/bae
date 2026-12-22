@@ -11,9 +11,10 @@ import SwiftUI
 @MainActor
 public final class ScreenPresence {
     fileprivate let anchor = WindowAnchor()
-    /// Whether the window is still on the pane's page and, for a sheet, the
-    /// pane still presents it.
-    fileprivate var presented: @MainActor () -> Bool = { false }
+    /// Whether the window is still on the pane's page and, for a sheet, what
+    /// presents it still does. This holds until a view that tracks it says
+    /// otherwise: a write starts only from a view that is up.
+    fileprivate var presented: @MainActor () -> Bool = { true }
 
     public init() {}
 
@@ -53,6 +54,10 @@ extension EnvironmentValues {
     /// included when the pane's content presents it; nil outside a pane.
     @Entry
     public var settingsPage: SettingsPage?
+
+    /// The sheet of the store that shows the view, none outside one.
+    @Entry
+    var presentedSheetId: UUID?
 }
 
 extension View {
@@ -67,6 +72,16 @@ extension View {
         modifier(
             PresenceTracking(presence: presence, isPresented: isPresented)
         )
+    }
+
+    /// `tracksPresence(_:while:)` for a view that `uiStore` may show in one of
+    /// its sheets: it is presented while the store keeps that sheet, or, in no
+    /// sheet of the store, while it is in a window.
+    public func tracksPresence(
+        _ presence: ScreenPresence,
+        inSheetOf uiStore: UiStore
+    ) -> some View {
+        modifier(SheetPresence(presence: presence, uiStore: uiStore))
     }
 }
 
@@ -98,5 +113,19 @@ private struct PresenceTracking: ViewModifier {
                     navigation.selectedPage == page && isPresented()
                 }
             }
+    }
+}
+
+private struct SheetPresence: ViewModifier {
+    let presence: ScreenPresence
+    let uiStore: UiStore
+    @Environment(\.presentedSheetId)
+    private var sheetId
+
+    func body(content: Content) -> some View {
+        content.tracksPresence(presence) { [uiStore, sheetId] in
+            guard let sheetId else { return true }
+            return uiStore.sheets.contains { $0.id == sheetId }
+        }
     }
 }

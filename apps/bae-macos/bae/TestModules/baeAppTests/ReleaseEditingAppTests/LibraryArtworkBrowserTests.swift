@@ -168,6 +168,7 @@ extension LibraryArtworkBrowserTests {
                     onSelect: calls.onSelect,
                     onDone: calls.onDone
                 )
+                .environment(UiStore())
                 .lightboxLayerEnvironment(images)
                 .modalWindows(modals)
                 .frame(width: size.width, height: size.height)

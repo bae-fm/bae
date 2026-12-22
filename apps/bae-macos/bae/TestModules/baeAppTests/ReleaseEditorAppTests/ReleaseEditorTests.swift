@@ -5,6 +5,7 @@ import Testing
 
 @testable import AlbumPage
 @testable import Fixtures
+@testable import MacComponents
 @testable import MacServices
 @testable import ReleaseEditing
 @testable import ShotsHarness
@@ -47,7 +48,9 @@ struct ReleaseEditorTests {
         await session.fieldWriter.setField(.albumTitle, "Saved title")
 
         await withCheckedContinuation { continuation in
-            session.save { _ in continuation.resume() }
+            session.save(presence: ScreenPresence(), uiStore: UiStore()) { _ in
+                continuation.resume()
+            }
         }
 
         #expect(await library.open().values.albumTitle == "Saved title")
@@ -111,7 +114,9 @@ struct ReleaseEditorTests {
             try await SnapshotTestSupport.settle(host)
 
             await withCheckedContinuation { continuation in
-                session.save { _ in continuation.resume() }
+                session.save(presence: ScreenPresence(), uiStore: UiStore()) {
+                    _ in continuation.resume()
+                }
             }
 
             #expect(await library.open().values.albumTitle == "Focused title")
@@ -279,14 +284,18 @@ extension ReleaseEditorTests {
         )
         await session.fieldWriter.setField(.albumTitle, "Saved title")
 
-        session.save { _ in }
+        session.save(presence: ScreenPresence(), uiStore: UiStore()) { _ in }
         try await Wait.until { session.asksToDeleteTrackData }
         try await Wait.until { !session.isBusy }
         #expect(session.failure == nil)
         #expect(await library.open().values.albumTitle != "Saved title")
 
         await withCheckedContinuation { continuation in
-            session.save(acceptingTrackDataLoss: true) { _ in
+            session.save(
+                acceptingTrackDataLoss: true,
+                presence: ScreenPresence(),
+                uiStore: UiStore()
+            ) { _ in
                 continuation.resume()
             }
         }

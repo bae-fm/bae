@@ -9,6 +9,7 @@ import Testing
 
 @testable import ImportConfirmation
 @testable import MacComponents
+@testable import MacServices
 @testable import ShotsHarness
 @testable import baeAppTestSupport
 @testable import baeTestSupport
@@ -61,6 +62,7 @@ struct CoverPickerTests {
                 onSelect: { recorder.select($0) },
                 onDone: {}
             )
+            .environment(UiStore())
             .lightboxLayerEnvironment(images)
             .modalWindows(modals)
             .frame(width: size.width, height: size.height),

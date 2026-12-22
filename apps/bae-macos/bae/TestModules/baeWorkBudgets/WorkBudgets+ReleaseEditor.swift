@@ -24,6 +24,10 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case cancelDropReleaseTrackData
     /// Save refuses a cleared form with an empty album title.
     case refuseToSaveClearedRelease
+    /// Save, then Close, then core refuses the save.
+    case closeReleaseEditorWhileSaving
+    /// Use as cover, then the sheets close, then core refuses the cover.
+    case closeCoverPickerWhileSaving
     /// Save shows the stale-release error and keeps the edited form open.
     case refuseStaleReleaseSave
     /// The album pop-up files the release under a new album after Save.
@@ -111,6 +115,7 @@ extension WorkBudgets {
         openImageInEditorTurns,
         clearReleaseMetadataTurns,
         changeCoverInEditorTurns,
+        closeCoverPickerWhileSavingTurns,
         rebindReleaseCueFileTurns,
         ignoreReleaseCueSheetTurns,
         searchCatalogTurns,
@@ -129,6 +134,8 @@ extension WorkBudgets {
         pickReleasePressingExceptions,
         cancelLibraryReleaseEditsExceptions,
         saveLibraryReleaseEditExceptions,
+        closeReleaseEditorWhileSavingExceptions,
+        closeCoverPickerWhileSavingExceptions,
         editReleaseAlbumTitleExceptions,
         askToDropReleaseTrackDataExceptions,
         unlinkReleaseRecordsExceptions,

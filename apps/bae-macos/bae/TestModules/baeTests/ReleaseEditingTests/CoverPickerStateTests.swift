@@ -13,6 +13,7 @@ struct CoverPickerStateTests {
         var dismissed = false
         state.save(
             { throw StubError.notImplemented },
+            report: { failure, here in here(failure) },
             onSaved: { dismissed = true }
         )
         try await Wait.until { !state.isSaving }
@@ -21,6 +22,7 @@ struct CoverPickerStateTests {
         #expect(state.error != nil)
         state.save(
             {},
+            report: { failure, here in here(failure) },
             onSaved: { dismissed = true }
         )
         try await Wait.until { !state.isSaving }

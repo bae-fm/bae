@@ -7,6 +7,7 @@ bae_swift_test_library(
         "ReleaseEditorInteractionTests+Cue.swift",
         "ReleaseEditorInteractionTests+Form.swift",
         "ReleaseEditorInteractionTests+Identify.swift",
+        "ReleaseEditorInteractionTests+Leaving.swift",
         "ReleaseEditorInteractionTests+Media.swift",
         "ReleaseEditorInteractionTests+Pressing.swift",
         "ReleaseEditorInteractionTests+Search.swift",
