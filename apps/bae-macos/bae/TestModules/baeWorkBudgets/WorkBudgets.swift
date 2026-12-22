@@ -30,6 +30,9 @@ enum Interaction: Hashable, Sendable {
     case showWelcomeLibraryDetails
     /// Remove in the library's menu asks for confirmation.
     case askToRemoveWelcomeLibrary
+    /// Create new library, chosen while Remove counts, leaves the first
+    /// screen and stops the count.
+    case stopWelcomeRemovalCount
     /// Cancel dismisses the warning and leaves the library on the Mac.
     case cancelWelcomeRemoval
     /// Confirming Remove takes the library out of the list.

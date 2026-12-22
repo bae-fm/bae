@@ -185,6 +185,7 @@ extension WorkBudgets {
         .openWelcomeLibrary: 1254,
         .showWelcomeLibraryDetails: 233,
         .askToRemoveWelcomeLibrary: 1077,
+        .stopWelcomeRemovalCount: 47,
         .cancelWelcomeRemoval: 0,
         // The row lays out its reported step before the refreshed list lays out.
         .removeWelcomeLibrary: 2059,

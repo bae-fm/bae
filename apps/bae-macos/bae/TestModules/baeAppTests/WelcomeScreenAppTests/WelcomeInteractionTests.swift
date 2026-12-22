@@ -296,8 +296,9 @@ extension WelcomeInteractionTests {
                 try await welcome.held("unsentBeforeRemoval")
                 try welcome.press("Add library…", role: "AXPopUpButton")
                 try await welcome.settle { !OpenMenu.titles().isEmpty }
-                try OpenMenu.press("Create new library…")
-                try await welcome.settle {
+                try await welcome.count(.stopWelcomeRemovalCount) {
+                    try OpenMenu.press("Create new library…")
+                } until: {
                     try welcome.control("Create") != nil
                 }
             }
