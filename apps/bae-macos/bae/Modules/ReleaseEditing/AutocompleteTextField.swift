@@ -38,6 +38,8 @@ struct AutocompleteTextField: View, @MainActor Equatable {
     /// Whether the field's editor has the keyboard, which the box shows.
     @State
     private var focused = false
+    @Environment(\.isEnabled)
+    private var isEnabled
 
     var body: some View {
         // A hidden Text of the placeholder's font gives the box its height
@@ -50,6 +52,8 @@ struct AutocompleteTextField: View, @MainActor Equatable {
             .hidden()
             .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(FieldChrome(focused: focused, style: .boxed))
+            // The box alone: AppKit dims the text of a field that is off.
+            .opacity(isEnabled ? 1 : ThemeOpacity.off)
             .overlay {
                 InlineCompletionTextFieldNS(
                     text: text,

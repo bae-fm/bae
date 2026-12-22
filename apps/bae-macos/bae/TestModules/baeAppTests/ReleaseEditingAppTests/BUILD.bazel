@@ -21,6 +21,7 @@ bae_swift_test_library(
         "LibraryArtworkBrowserTests.swift",
         "ReleaseEditControlsTests.swift",
         "ReleaseEditorWaitTests.swift",
+        "TitleSearchChipOffTests.swift",
         "TriageRowIdentifiedTests.swift",
     ],
     module_name = "ReleaseEditingAppTests",

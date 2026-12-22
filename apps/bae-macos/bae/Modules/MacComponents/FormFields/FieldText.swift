@@ -5,8 +5,8 @@ import SwiftUI
 extension View {
     /// Sets the text of this `TextField` or `SecureField`, `text`, in `role`
     /// and `color`, and draws it as bright while the field is off as while it
-    /// is on. What turns the field off dims it or changes `color`, as its
-    /// board does.
+    /// is on. The view that contains the field reads whether it is on, and
+    /// dims it or changes `color` as its board does.
     public func fieldText(
         _ text: Binding<String>,
         _ role: ThemeText,

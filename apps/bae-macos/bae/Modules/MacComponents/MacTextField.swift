@@ -12,7 +12,8 @@ public struct MacTextField<Field: View>: View {
     let note: LocalizedStringKey?
     /// What is wrong with the field, shown as given, which replaces the note.
     let error: String?
-    /// The field takes no typing, and its label dims with it.
+    /// The field takes no typing. The label dims with the field, whether this
+    /// or a view around the row turns it off.
     let off: Bool
     /// The label only names the field to assistive technology, and the field
     /// takes the label's column too, as the board draws a field whose label
@@ -21,6 +22,8 @@ public struct MacTextField<Field: View>: View {
     private let field: Field
     @Environment(\.fieldLabelWidth)
     private var labelWidth
+    @Environment(\.isEnabled)
+    private var isEnabled
 
     public init(
         _ label: LocalizedStringKey,
@@ -45,16 +48,13 @@ public struct MacTextField<Field: View>: View {
             if !labelHidden {
                 Text(label)
                     .frame(width: labelWidth, alignment: .trailing)
-                    .opacity(off ? ThemeOpacity.off : 1)
+                    .opacity(off || !isEnabled ? ThemeOpacity.off : 1)
                     .gridColumnAlignment(.trailing)
             }
             VStack(alignment: .leading, spacing: ThemeSpace.inline) {
                 field
                     .accessibilityLabel(Text(label))
                     .disabled(off)
-                    // The board dims the whole field by `off`, text and box
-                    // together.
-                    .opacity(off ? ThemeOpacity.off : 1)
                     // The row aligns by the field's middle, which its frame
                     // gives, so no guide inside the field or its note is
                     // asked for each time a sheet sizes the column.

@@ -9,21 +9,20 @@ import Testing
 
 @MainActor
 struct BoxedFieldOffTests {
-    /// The field `MacTextField` dims while it is off draws its text as bright
-    /// as one that is on, so that the row's dimming is the one dimming the
-    /// text takes.
+    /// A field that is off, whatever view turned it off, looks like one that is
+    /// on and dimmed as a whole. AppKit's own dimming of the text does not add
+    /// to it.
     @Test(arguments: [false, true])
-    func drawsTheSameTextOffAsOn(secret: Bool) async throws {
-        let on = try await picture(off: false, secret: secret)
-        let off = try await picture(off: true, secret: secret)
-        #expect(on == off)
+    func dimsAsAWhole(secret: Bool) async throws {
+        let field = BoxedField(text: .constant("us-east-1"), secret: secret)
+        let dimmed = try await picture(field.opacity(ThemeOpacity.off))
+        let off = try await picture(field.disabled(true))
+        #expect(off == dimmed)
     }
 
-    private func picture(off: Bool, secret: Bool) async throws -> Data {
+    private func picture(_ field: some View) async throws -> Data {
         try await SnapshotTestSupport.withHostedWindow(
-            BoxedField(text: .constant("us-east-1"), secret: secret)
-                .disabled(off)
-                .frame(width: 200),
+            field.frame(width: 200),
             size: NSSize(width: 200, height: 40)
         ) { _, host in
             try await SnapshotTestSupport.settle(host)

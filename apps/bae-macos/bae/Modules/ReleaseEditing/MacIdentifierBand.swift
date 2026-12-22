@@ -338,6 +338,8 @@ struct TitleSearchChip<Trailing: View>: View {
     private var artistText: String
     @FocusState
     private var focused: Field?
+    @Environment(\.isEnabled)
+    private var isEnabled
 
     /// The least width of a field with no words in it.
     private static var fieldLeastWidth: CGFloat { 14 }
@@ -396,8 +398,10 @@ struct TitleSearchChip<Trailing: View>: View {
         .countsLayout(countsBody)
     }
 
+    /// The words are secondary while the fields take no typing: before the run
+    /// reaches the search, and while the pane around the chip is off.
     private var valueColor: Color {
-        isWaiting ? Theme.textSecondary : style.valueColor
+        isWaiting || !isEnabled ? Theme.textSecondary : style.valueColor
     }
 
     /// A field with no placeholder; `name` is what accessibility reads.

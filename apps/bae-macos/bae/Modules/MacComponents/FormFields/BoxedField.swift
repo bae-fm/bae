@@ -7,7 +7,8 @@ import SwiftUI
 /// the tertiary colour, which a plain `TextField` on macOS would draw in the
 /// system's own. A field under a visible label has no placeholder, since the
 /// label names it; its label names it to assistive technology.
-/// `invalid` turns its edge red.
+/// `invalid` turns its edge red. A field that is off dims as a whole, whatever
+/// view turned it off.
 /// A field that owns its focus can take the keyboard whenever it is on: as
 /// it appears, and again each time it turns back on, since turning a field
 /// off takes the keyboard from it and AppKit gives it back to no field.
@@ -150,5 +151,6 @@ private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
         content.modifier(
             FieldChrome(focused: focused, style: .boxed, invalid: invalid)
         )
+        .opacity(isEnabled ? 1 : ThemeOpacity.off)
     }
 }
