@@ -7,8 +7,8 @@ extension WorkBudgets {
                 ["AlbumOptionsMenu": [.body: 2], "AlbumOptionsMenuFace": [.body: 2]]
             ),
             (
-                "The release storage read updates AlbumPage after it draws the tracks",
-                ["AlbumPage": [.body: 2]]
+                "The release storage read updates IosAlbumPageContent after it draws the tracks",
+                ["IosAlbumPageContent": [.body: 2]]
             ),
             (
                 "AlbumScreen builds for the push and updates as the album and release reads answer",

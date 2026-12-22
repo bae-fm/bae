@@ -191,7 +191,7 @@ private struct AlbumScreen: View {
                     retry: { reader.retry() }
                 )
             case .read(let detail):
-                AlbumPage(
+                IosAlbumPageContent(
                     detail: detail,
                     pendingHeart: pendingHeart,
                     storage: storage,

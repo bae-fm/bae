@@ -127,7 +127,7 @@ extension WorkBudgets {
                 [
                     "AlbumOptionsMenu": [.body: 2],
                     "AlbumOptionsMenuFace": [.body: 2],
-                    "AlbumPage": [.body: 2],
+                    "IosAlbumPageContent": [.body: 2],
                     "AlbumScreen": [.body: 2],
                     "IosDetailScreen": [.body: 2],
                     "IosMoreMenu": [.body: 2],

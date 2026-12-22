@@ -6,7 +6,7 @@ extension WorkBudgets {
                 "The release choice moves the page and storage reads, which update the header, selected release and menu.",
                 [
                     "AlbumOptionsMenu": [.body: 4], "AlbumOptionsMenuFace": [.body: 3],
-                    "AlbumPage": [.body: 4],
+                    "IosAlbumPageContent": [.body: 4],
                     "AlbumPageHead": [.body: 2],
                     "AlbumScreen": [.body: 4],
                     "IosDetailScreen": [.body: 4],

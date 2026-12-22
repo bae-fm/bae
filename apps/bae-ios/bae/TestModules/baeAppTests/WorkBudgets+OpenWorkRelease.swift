@@ -9,7 +9,7 @@ extension WorkBudgets {
                 "the page's header, its buttons and its entries run as the page is made and again as its head read and its entries read answer",
                 [
                     "AlbumOptionsMenu": [.body: 2], "AlbumOptionsMenuFace": [.body: 2],
-                    "AlbumPage": [.body: 2],
+                    "IosAlbumPageContent": [.body: 2],
                 ]
             ),
             (

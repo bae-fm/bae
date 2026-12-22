@@ -12,8 +12,8 @@ import SwiftUI
 /// and the release's details under the last track. The cover opens the
 /// release's images, and a release only another device holds names the device
 /// in a sheet. A page opened at a track scrolls to it.
-struct AlbumPage<Notice: View>: View {
-    @CountsBody(AlbumPage.self)
+struct IosAlbumPageContent<Notice: View>: View {
+    @CountsBody(IosAlbumPageContent.self)
     private var countsBody
 
     let detail: AlbumPageValue
