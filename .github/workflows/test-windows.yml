@@ -62,7 +62,10 @@ jobs:
             "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos",
             "--disk_cache=$env:RUNNER_TEMP/bazel-cache/disk"
           )
-          $app = $flags + '--//bazel/config:bridge=windows'
+          $app = $flags + @(
+            '--//bazel/config:bridge=windows',
+            '--@rules_rust//rust/settings:per_crate_rustc_flag=apps/bae-gpui/src/lib.rs@--cfg=bae_windows_launch_test'
+          )
           bae-bazel build @app --keep_going //apps/bae-gpui:bae //bazel/deps:ffmpeg_dlls //bazel/deps:libvips
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $root = bae-bazel info @app execution_root
@@ -82,6 +85,27 @@ jobs:
               -- //core/... //bae-bridge/... //apps/bae-gpui/... //tools/... -//tools/bazel-gen/...
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
+
+      # GPUI selects the runner's Direct3D adapter. Verify the software
+      # flag and the WARP device name on a visible frame before accepting it.
+      - name: Open bae on Direct3D 11 WARP and quit
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          import subprocess
+          import tempfile
+
+          app = Path(os.environ["RUNNER_TEMP"]) / "bae" / "bae.exe"
+          with tempfile.TemporaryDirectory() as home:
+              env = dict(os.environ, USERPROFILE=home, HOME=home, APPDATA=home, LOCALAPPDATA=home,
+                         PATH=os.path.join(os.environ["SystemRoot"], "System32"))
+              result = subprocess.run([app], cwd=app.parent, env=env, timeout=60,
+                                      stdout=subprocess.PIPE, encoding="utf-8", check=True)
+          expected = "started=true visible=true Direct3D 11 software=true adapter=Microsoft Basic Render Driver"
+          if result.stdout.strip() != expected:
+              raise SystemExit(f"bae did not report a visible WARP window. Output was {result.stdout!r}")
+          print(f"bae opened its window with WARP and quit. {result.stdout.strip()}")
 
       # Preserve the successful actions when an independent action fails.
       # A partial cache gets a suffix so a passing job can save the full key.

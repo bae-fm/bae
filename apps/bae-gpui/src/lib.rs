@@ -306,6 +306,31 @@ fn window_root<H: LibraryHost>(
                 }))
             }
         };
+        // The Windows workflow reads the rendered window's adapter from
+        // stdout. A startup error screen must not pass the launch check.
+        #[cfg(all(windows, bae_windows_launch_test))]
+        {
+            let started = matches!(opening, AppScreen::FindingLibraries);
+            window.on_next_frame(move |window, cx| {
+                use std::io::Write;
+
+                let mut output = io::stdout().lock();
+                let report = match window.gpu_specs() {
+                    Some(gpu) => writeln!(
+                        output,
+                        "started={started} visible={} Direct3D 11 software={} adapter={}",
+                        window.is_visible(),
+                        gpu.is_software_emulated,
+                        gpu.device_name
+                    ),
+                    None => writeln!(output, "GPUI could not identify the window adapter"),
+                };
+                if let Err(error) = report {
+                    diagnostics::log_failure("Report the window adapter", &error);
+                }
+                cx.quit();
+            });
+        }
         cx.new(|cx: &mut Context<RootView<H>>| {
             cx.observe(&strings, |_, _, cx| cx.notify()).detach();
             let library_reporter = reporter.clone();
