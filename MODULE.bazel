@@ -787,6 +787,8 @@ crate.annotation(
     )
     for name, patches in [
         ("gpui", ["//bazel/patches:gpui-motion.patch"]),
+        ("gpui_platform_linux", ["//bazel/patches:gpui-motion-linux.patch"]),
+        ("gpui_platform_windows", ["//bazel/patches:gpui-motion-windows.patch"]),
         ("gpui_renderer_wgpu", [
             "//bazel/patches:gpui-headless-transparent.patch",
             "//bazel/patches:gpui-motion-wgpu.patch",

@@ -8,8 +8,8 @@ use std::{
 
 use bae_gpui_fake_core::{FakeBridgeHost, OwedAnswers};
 use gpui::{
-    canvas, div, fill, motion, point, prelude::*, px, rgb, size, App, AsyncApp, Bounds, Context,
-    Entity, GpuSpecs, MouseMoveEvent, PlatformInput, Render, Window, WindowBounds, WindowOptions,
+    canvas, div, fill, point, prelude::*, px, rgb, size, App, AsyncApp, Bounds, Context, Entity,
+    GpuSpecs, MouseMoveEvent, PlatformInput, Render, Window, WindowBounds, WindowOptions,
 };
 use serde::Serialize;
 
@@ -174,9 +174,6 @@ pub enum DriverEvent {
         at_ns: u64,
         viewport: Viewport,
     },
-    Drain {
-        scene: &'static str,
-    },
     Complete {
         scene: &'static str,
         completed: bool,
@@ -331,7 +328,7 @@ impl SceneRun {
 fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>>) {
     window.on_next_frame(move |window, cx| {
         let frame_time = Instant::now();
-        let Some(now) = motion::elapsed(frame_time) else { return };
+        let Some(now) = window.motion_elapsed(frame_time) else { return };
         let viewport = Viewport::read(window, cx);
         let mut state = run.borrow_mut();
         let scene = state.scene;
@@ -366,7 +363,8 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
                 if ready {
                     let slot = step.slot;
                     let revision = step.revision;
-                    let due_ns = motion::elapsed(due).expect("scene start follows capture start");
+                    let due_ns =
+                        window.motion_elapsed(due).expect("scene start follows capture start");
                     // A fake answer owns its slot when the fixture can hand it
                     // to a waiting reader in subscription order.
                     let eligible = match step.stimulus {
@@ -375,13 +373,14 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
                     };
                     if eligible {
                         let step = state.steps.pop_front().expect("ready step");
-                        let dispatch_ns = motion::elapsed(Instant::now()).expect("active capture");
+                        let dispatch_ns =
+                            window.motion_elapsed(Instant::now()).expect("active capture");
                         let change =
                             &mut state.action.as_mut().expect("active scene action").changes[index];
                         change.pose = Some(viewport.pose(revision));
                         change.dispatched_ns = Some(dispatch_ns);
                         change.request = match step.stimulus {
-                            Stimulus::Input(_) => motion::current_request(handle.window_id()),
+                            Stimulus::Input(_) => window.motion_request(),
                             Stimulus::FakeAnswer => None,
                         };
                         change.due_ns = due_ns;
@@ -403,13 +402,7 @@ fn arm(window: &Window, handle: gpui::AnyWindowHandle, run: Rc<RefCell<SceneRun>
             } else {
                 let completed =
                     (state.final_condition)(initial, viewport, state.observed_native_change);
-                state.emit(DriverEvent::Drain { scene });
-                drop(state);
-                cx.spawn(async move |cx| {
-                    motion::drain_feedback().await;
-                    cx.update(|cx| run.borrow_mut().end(completed, cx));
-                })
-                .detach();
+                state.end(completed, cx);
                 return;
             }
         }
@@ -461,7 +454,7 @@ impl Render for Rectangle {
                             rgb(0x82c8ff),
                         ));
                         let pose = Viewport::read(window, cx).pose(revision);
-                        motion::pose(
+                        window.record_motion_pose(
                             pose.revision,
                             pose.logical_width,
                             pose.logical_height,

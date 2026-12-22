@@ -1,21 +1,16 @@
 use std::collections::BTreeMap;
 
-use gpui::motion::{Capture, Event, Receipt, RendererEvent};
+use gpui::motion::{Event, Recording, RendererEvent};
 
 use crate::{
     scene::{Scene, SceneResult},
-    trace::{
-        Attempt, Delivery, Draw, DrawPhases, Feedback, OutputMode, Pose, RefreshCounter,
-        RefreshRate, Request, Submission, Trace, VERSION,
-    },
+    trace::{Attempt, Draw, DrawPhases, Feedback, Pose, Request, Submission, Trace, VERSION},
 };
 
-pub fn trace(scene: Scene, run: SceneResult, capture: &Capture) -> Trace {
+pub fn trace(scene: Scene, run: SceneResult, capture: &Recording) -> Trace {
     let mut requests = BTreeMap::new();
     let mut draws = BTreeMap::new();
     let mut attempts = BTreeMap::new();
-    let mut receipts = BTreeMap::new();
-    let mut modes = Vec::new();
     let mut lost = capture.lost + run.lost_events;
     for record in &capture.records {
         let at_ns = record.at_ns;
@@ -99,50 +94,9 @@ pub fn trace(scene: Scene, run: SceneResult, capture: &Capture) -> Trace {
                     lost += 1;
                 }
             }
-            Event::OutputMode(mode) => {
-                if let Some(rate) =
-                    RefreshRate::from_ratio(mode.refresh_numerator, mode.refresh_denominator)
-                {
-                    modes.push(OutputMode {
-                        output: mode.output,
-                        rate,
-                        hardware: mode.hardware,
-                        fixed: mode.fixed,
-                    });
-                }
-            }
-            Event::FeedbackPending { submission } => {
-                receipts.entry(submission).or_insert(Feedback::Pending);
-            }
-            Event::Feedback { submission, receipt } => {
-                let receipt = match receipt {
-                    Receipt::Discarded => Feedback::Discarded,
-                    Receipt::Delivered {
-                        output,
-                        clock,
-                        timestamp_ns,
-                        monotonic_ns,
-                        uncertainty_ns,
-                        counter,
-                    } => Feedback::Delivered(Delivery {
-                        output,
-                        clock,
-                        timestamp_ns,
-                        monotonic_ns,
-                        uncertainty_ns,
-                        counter: counter
-                            .map(|(epoch, sequence)| RefreshCounter { epoch, sequence }),
-                    }),
-                };
-                if matches!(
-                    receipts.insert(submission, receipt),
-                    Some(Feedback::Discarded | Feedback::Delivered(_))
-                ) {
-                    lost += 1;
-                }
-            }
             Event::PlatformSignal { .. }
             | Event::CoalescedSignal { .. }
+            | Event::Callback { .. }
             | Event::RequestSkipped { .. }
             | Event::Input { .. } => {}
         }
@@ -156,14 +110,6 @@ pub fn trace(scene: Scene, run: SceneResult, capture: &Capture) -> Trace {
             ended.then_some(row)
         })
         .collect();
-    for (id, receipt) in receipts {
-        match attempts.get_mut(&id) {
-            Some((attempt, _)) if matches!(attempt.outcome, Submission::Submitted(_)) => {
-                attempt.outcome = Submission::Submitted(receipt);
-            }
-            _ => lost += 1,
-        }
-    }
     let attempts: Vec<_> = attempts
         .into_values()
         .filter_map(|(row, ended)| {
@@ -204,7 +150,7 @@ pub fn trace(scene: Scene, run: SceneResult, capture: &Capture) -> Trace {
         lost_records: lost,
         completed: run.completed,
         issues,
-        modes,
+        modes: Vec::new(),
         actions: actions.into(),
         draws,
         attempts,

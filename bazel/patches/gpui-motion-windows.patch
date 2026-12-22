@@ -1,0 +1,148 @@
+diff --git a/src/events.rs b/src/events.rs
+index b28715e..78f3402 100644
+--- a/src/events.rs
++++ b/src/events.rs
+@@ -301,18 +301,19 @@ impl WindowsWindowInner {
+ 
+     fn handle_timer_msg(&self, handle: HWND, wparam: WPARAM) -> Option<isize> {
+         if wparam.0 == SIZE_MOVE_LOOP_TIMER_ID {
++            let timer_at = PlatformFrameSignal::capture(gpui_scheduler::Instant::now);
+             let mut runnables = self.main_receiver.clone().try_iter();
+             while let Some(Ok(runnable)) = runnables.next() {
+                 WindowsDispatcher::execute_runnable(runnable);
+             }
+-            self.handle_paint_msg(handle)
++            self.draw_window(handle, false, timer_at)
+         } else {
+             None
+         }
+     }
+ 
+     fn handle_paint_msg(&self, handle: HWND) -> Option<isize> {
+-        self.draw_window(handle, false)
++        self.draw_window(handle, false, None)
+     }
+ 
+     fn handle_close_msg(&self) -> Option<isize> {
+@@ -1287,7 +1288,7 @@ impl WindowsWindowInner {
+     ) -> Option<isize> {
+         self.report_visibility();
+         if wparam.0 == 1 {
+-            self.draw_window(handle, false);
++            self.draw_window(handle, false, None);
+         }
+         None
+     }
+@@ -1339,7 +1340,7 @@ impl WindowsWindowInner {
+         }
+         match message {
+             WM_GPUI_CURSOR_STYLE_CHANGED => self.handle_cursor_changed(lparam),
+-            WM_GPUI_FORCE_UPDATE_WINDOW => self.draw_window(handle, true),
++            WM_GPUI_FORCE_UPDATE_WINDOW => self.draw_window(handle, true, None),
+             #[cfg(feature = "d3d11")]
+             WM_GPUI_GPU_DEVICE_LOST => self.handle_device_lost(lparam),
+             _ => unreachable!(),
+@@ -1371,7 +1372,12 @@ impl WindowsWindowInner {
+     }
+ 
+     #[inline]
+-    fn draw_window(&self, handle: HWND, force_render: bool) -> Option<isize> {
++    fn draw_window(
++        &self,
++        handle: HWND,
++        force_render: bool,
++        timer_at: Option<gpui_scheduler::Instant>,
++    ) -> Option<isize> {
+         let Some(_guard) = self.state.draw_coordinator.try_begin_draw() else {
+             log::debug!("deferring re-entrant draw of window {handle:?}");
+             if force_render {
+@@ -1406,10 +1412,12 @@ impl WindowsWindowInner {
+             // will rebuild the scene with fresh atlas textures.
+             self.state.renderer.borrow_mut().mark_drawable();
+         }
+-        let (signal_at, signal_source) = self.state.frame_signal.take().map_or(
+-            (None, FrameRequestSource::NativeCallback),
+-            |(at, source)| (Some(at), source),
+-        );
++        let native = self.state.frame_signal.take();
++        let (signal_at, signal_source) = match (native, timer_at) {
++            (Some((at, source)), timer) if timer.is_none_or(|timer| at <= timer) => (Some(at), source),
++            (_, Some(at)) => (Some(at), FrameRequestSource::LocalSchedule),
++            _ => (None, FrameRequestSource::NativeCallback),
++        };
+         request_frame(RequestFrameOptions {
+             require_presentation: false,
+             force_render,
+diff --git a/src/graphics.rs b/src/graphics.rs
+index 8051572..b4ea5ee 100644
+--- a/src/graphics.rs
++++ b/src/graphics.rs
+@@ -57,6 +57,7 @@ mod unavailable {
+             &mut self,
+             _scene: &Scene,
+             _background_appearance: WindowBackgroundAppearance,
++            _submission: Option<&gpui::motion::Submission>,
+         ) -> Result<()> {
+             match *self {}
+         }
+diff --git a/src/window.rs b/src/window.rs
+index 24677fa..51b5d3b 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -125,6 +125,7 @@ impl WindowsWindowState {
+         min_size: Option<Size<Pixels>>,
+         appearance: WindowAppearance,
+         draw_coordinator: Rc<DrawCoordinator>,
++        frame_signal: Arc<PlatformFrameSignal>,
+     ) -> Result<Self> {
+         let scale_factor = {
+             let monitor_dpi = unsafe { GetDpiForWindow(hwnd) } as f32;
+@@ -173,7 +174,7 @@ impl WindowsWindowState {
+             restore_from_minimized: Cell::new(restore_from_minimized),
+             min_size,
+             callbacks,
+-            frame_signal: Arc::new(PlatformFrameSignal::new()),
++            frame_signal,
+             input_handler: Cell::new(input_handler),
+             ime_enabled: Cell::new(true),
+             pending_surrogate: Cell::new(pending_surrogate),
+@@ -286,6 +287,7 @@ impl WindowsWindowInner {
+             context.min_size,
+             context.appearance,
+             context.draw_coordinator.clone(),
++            context.frame_signal.clone(),
+         )?;
+ 
+         Ok(Rc::new(Self {
+@@ -420,6 +422,7 @@ pub(crate) struct Callbacks {
+ }
+ 
+ struct WindowCreateContext {
++    frame_signal: Arc<PlatformFrameSignal>,
+     inner: Option<Result<Rc<WindowsWindowInner>>>,
+     handle: AnyWindowHandle,
+     hide_title_bar: bool,
+@@ -533,6 +536,7 @@ impl WindowsWindow {
+         .context("failed to find any monitor")?;
+         let appearance = system_appearance().unwrap_or_default();
+         let mut context = WindowCreateContext {
++            frame_signal: params.motion_frame_signal,
+             inner: None,
+             handle,
+             hide_title_bar,
+@@ -1062,10 +1066,14 @@ impl PlatformWindow for WindowsWindow {
+     }
+ 
+     fn draw(&self, scene: &Scene) {
++        self.draw_with_motion(scene, None);
++    }
++
++    fn draw_with_motion(&self, scene: &Scene, submission: Option<&gpui::motion::Submission>) {
+         self.state
+             .renderer
+             .borrow_mut()
+-            .draw(scene, self.state.background_appearance.get())
++            .draw(scene, self.state.background_appearance.get(), submission)
+             .log_err();
+     }
+ 

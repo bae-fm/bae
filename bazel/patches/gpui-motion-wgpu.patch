@@ -1,6 +1,8 @@
+diff --git a/src/wgpu_renderer.rs b/src/wgpu_renderer.rs
+index 23dd0d2..4ca0e16 100644
 --- a/src/wgpu_renderer.rs
 +++ b/src/wgpu_renderer.rs
-@@ -251,6 +251,7 @@
+@@ -251,6 +251,7 @@ enum RendererState {
  }
  
  pub struct WgpuRenderer {
@@ -8,35 +10,45 @@
      /// Shared GPU context for device recovery coordination (unused on WASM).
      #[allow(dead_code)]
      context: Option<GpuContext>,
-@@ -509,6 +510,7 @@
+@@ -509,6 +510,7 @@ impl WgpuRenderer {
  
          Ok(Self {
              context: gpu_context,
-+            motion_generation: gpui::motion::id(),
++            motion_generation: 1,
              compositor_gpu,
              state: RendererState::Ready { surface, core },
              surface_config,
-@@ -1023,6 +1025,7 @@
+@@ -1023,6 +1025,7 @@ impl WgpuRenderer {
  
          if let RendererState::Ready { surface, core } = &self.state {
              surface.configure(&core.resources.device, &self.surface_config);
-+            self.motion_generation = gpui::motion::id();
++            self.motion_generation += 1;
          }
      }
  
-@@ -1052,6 +1055,7 @@
+@@ -1052,6 +1055,7 @@ impl WgpuRenderer {
  
          if let RendererState::Ready { surface, core } = &self.state {
              surface.configure(&core.resources.device, &self.surface_config);
-+            self.motion_generation = gpui::motion::id();
++            self.motion_generation += 1;
          }
      }
  
-@@ -1088,6 +1092,21 @@
+@@ -1088,6 +1092,31 @@ impl WgpuRenderer {
      }
  
      pub fn draw(&mut self, scene: &Scene) -> bool {
-+        use gpui::motion::{RendererEvent, renderer_in_submission as record};
++        self.draw_with_motion(scene, None)
++    }
++
++    /// Draws the scene and reports renderer outcomes for the current submission.
++    pub fn draw_with_motion(&mut self, scene: &Scene, submission: Option<&gpui::motion::Submission>) -> bool {
++        use gpui::motion::RendererEvent;
++        let record = |event| {
++            if let Some(submission) = submission {
++                submission.record(event);
++            }
++        };
 +        let config = &self.surface_config;
 +        record(RendererEvent::Surface {
 +            generation: self.motion_generation,
@@ -54,15 +66,7 @@
          #[cfg(target_family = "wasm")]
          if self.device_lost() {
              if matches!(self.state, RendererState::Ready { .. }) {
-@@ -1096,6 +1115,7 @@
-                 );
-                 self.unconfigure_surface();
-             }
-+            record(RendererEvent::Failed { reason: "device lost" });
-             return false;
-         }
- 
-@@ -1104,6 +1124,7 @@
+@@ -1104,6 +1133,7 @@ impl WgpuRenderer {
          // a texture from an unconfigured surface can block indefinitely on
          // some drivers (Adreno).
          let RendererState::Ready { surface, core } = &mut self.state else {
@@ -70,7 +74,7 @@
              return false;
          };
  
-@@ -1124,22 +1145,37 @@
+@@ -1124,22 +1154,37 @@ impl WgpuRenderer {
                  self.atlas.clear();
                  self.needs_redraw = true;
                  self.failed_frame_count = 0;
@@ -100,16 +104,16 @@
                  // Textures must be destroyed before the surface can be reconfigured.
                  drop(frame);
                  surface.configure(&core.resources.device, &self.surface_config);
-+                self.motion_generation = gpui::motion::id();
++                self.motion_generation += 1;
                  return false;
              }
              wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
                  surface.configure(&core.resources.device, &self.surface_config);
-+                self.motion_generation = gpui::motion::id();
++                self.motion_generation += 1;
                  return false;
              }
              wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
-@@ -1157,6 +1193,10 @@
+@@ -1157,17 +1202,24 @@ impl WgpuRenderer {
              width: DevicePixels(frame.texture.width() as i32),
              height: DevicePixels(frame.texture.height() as i32),
          };
@@ -120,8 +124,9 @@
          let frame_view = frame
              .texture
              .create_view(&wgpu::TextureViewDescriptor::default());
-@@ -1164,10 +1204,13 @@
-             core.render_frame(scene, &frame_view, size, wgpu::Color::TRANSPARENT, None)
+         if let Err(error) =
+-            core.render_frame(scene, &frame_view, size, wgpu::Color::TRANSPARENT, None)
++            core.render_frame(scene, &frame_view, size, wgpu::Color::TRANSPARENT, None, submission)
          {
              log::error!("{error:#}");
 +            record(RendererEvent::Failed { reason: "encode" });
@@ -134,25 +139,71 @@
          #[cfg(not(target_family = "wasm"))]
          if core.atlas.take_dropped_textures() {
              core.atlas.schedule_reclaim_poll();
-@@ -1569,9 +1612,10 @@
+@@ -1340,6 +1392,7 @@ impl WgpuRendererCore {
+         size: Size<DevicePixels>,
+         clear_color: wgpu::Color,
+         queries: Option<&mut (dyn FrameQueries + 'static)>,
++        submission: Option<&gpui::motion::Submission>,
+     ) -> Result<()> {
+         anyhow::ensure!(
+             size.width.0 > 0 && size.height.0 > 0,
+@@ -1367,11 +1420,19 @@ impl WgpuRendererCore {
+             bytemuck::bytes_of(&gamma_params),
+         );
+ 
+-        self.record_frame(scene, target_view, size, clear_color, queries)
++        let commands = self.record_frame(scene, target_view, size, clear_color, queries)
+             .inspect_err(|_| {
+                 // Queue writes are staged before encoding; flush them even if the frame fails.
+                 self.resources.queue.submit(std::iter::empty());
+-            })
++            })?;
++        if let Some(submission) = submission {
++            submission.record(gpui::motion::RendererEvent::QueueSubmitStart);
++        }
++        self.resources().queue.submit(std::iter::once(commands));
++        if let Some(submission) = submission {
++            submission.record(gpui::motion::RendererEvent::QueueSubmitEnd);
++        }
++        Ok(())
+     }
+ 
+     fn record_frame(
+@@ -1381,7 +1442,7 @@ impl WgpuRendererCore {
+         size: Size<DevicePixels>,
+         clear_color: wgpu::Color,
+         mut queries: Option<&mut (dyn FrameQueries + 'static)>,
+-    ) -> Result<()> {
++    ) -> Result<wgpu::CommandBuffer> {
+         let mut instance_offset = 0;
+         let instance_bindings = self
+             .write_instances(scene, &mut instance_offset)
+@@ -1569,10 +1630,7 @@ impl WgpuRendererCore {
              }
          }
  
 -        self.resources()
 -            .queue
 -            .submit(std::iter::once(encoder.finish()));
-+        let commands = encoder.finish();
-+        gpui::motion::renderer_in_submission(gpui::motion::RendererEvent::QueueSubmitStart);
-+        self.resources().queue.submit(std::iter::once(commands));
-+        gpui::motion::renderer_in_submission(gpui::motion::RendererEvent::QueueSubmitEnd);
-         Ok(())
+-        Ok(())
++        Ok(encoder.finish())
      }
  
-@@ -2159,6 +2203,7 @@
+     fn ensure_depth_texture(&mut self, size: Size<DevicePixels>) {
+@@ -2159,6 +2217,7 @@ impl WgpuRenderer {
              core.rebuild_pipelines(self.surface_config.format, alpha_mode);
          }
          surface.configure(&core.resources.device, &self.surface_config);
-+        self.motion_generation = gpui::motion::id();
++        self.motion_generation += 1;
          self.state = RendererState::Ready { surface, core };
  
          Ok(())
+@@ -2635,7 +2694,7 @@ impl WgpuHeadlessRenderer {
+         };
+         let result = self
+             .core
+-            .render_frame(scene, &view, size, wgpu::Color::TRANSPARENT, queries);
++            .render_frame(scene, &view, size, wgpu::Color::TRANSPARENT, queries, None);
+         #[cfg(feature = "bench-support")]
+         if result.is_err() && recorded_frame {
+             if let Some(profiler) = &mut self.gpu_frame_profiler {

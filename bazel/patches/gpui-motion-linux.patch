@@ -1,0 +1,76 @@
+diff --git a/src/linux/wayland/window.rs b/src/linux/wayland/window.rs
+index d3df641..dddd2bb 100644
+--- a/src/linux/wayland/window.rs
++++ b/src/linux/wayland/window.rs
+@@ -2066,13 +2066,24 @@ impl PlatformWindow for WaylandWindow {
+     }
+ 
+     fn draw(&self, scene: &Scene) {
++        self.draw_with_motion(scene, None);
++    }
++
++    fn draw_with_motion(&self, scene: &Scene, submission: Option<&gpui::motion::Submission>) {
++        use gpui::motion::RendererEvent;
+         let mut state = self.borrow_mut();
+         let state = &mut *state;
+         let Some(renderer) = &mut state.renderer else {
++            if let Some(submission) = submission {
++                submission.record(RendererEvent::Skipped { reason: "renderer unavailable" });
++            }
+             return;
+         };
+ 
+         if renderer.device_lost() {
++            if let Some(submission) = submission {
++                submission.record(RendererEvent::Failed { reason: "device lost" });
++            }
+             let raw_window = RawWindow {
+                 window: state.surface.id().as_ptr().cast::<std::ffi::c_void>(),
+                 display: state
+@@ -2100,7 +2111,7 @@ impl PlatformWindow for WaylandWindow {
+             let callback = state.surface.frame(&state.globals.qh, state.surface.id());
+             state.pending_frame_callback = Some(callback);
+         }
+-        if renderer.draw(scene) {
++        if renderer.draw_with_motion(scene, submission) {
+             state.presentation = PresentationState::Presented;
+             self.0.frame_loop.set(FrameLoop::AwaitingCallback);
+         } else {
+diff --git a/src/linux/x11/window.rs b/src/linux/x11/window.rs
+index f86d609..2cab156 100644
+--- a/src/linux/x11/window.rs
++++ b/src/linux/x11/window.rs
+@@ -1779,13 +1779,24 @@ impl PlatformWindow for X11Window {
+     }
+ 
+     fn draw(&self, scene: &Scene) {
++        self.draw_with_motion(scene, None);
++    }
++
++    fn draw_with_motion(&self, scene: &Scene, submission: Option<&gpui::motion::Submission>) {
++        use gpui::motion::RendererEvent;
+         let mut inner = self.0.state.borrow_mut();
+         let inner = &mut *inner;
+         let Some(renderer) = &mut inner.renderer else {
++            if let Some(submission) = submission {
++                submission.record(RendererEvent::Skipped { reason: "renderer unavailable" });
++            }
+             return;
+         };
+ 
+         if renderer.device_lost() {
++            if let Some(submission) = submission {
++                submission.record(RendererEvent::Failed { reason: "device lost" });
++            }
+             let raw_window = RawWindow {
+                 connection: as_raw_xcb_connection::AsRawXcbConnection::as_raw_xcb_connection(
+                     &*self.0.xcb,
+@@ -1805,7 +1816,7 @@ impl PlatformWindow for X11Window {
+             return;
+         }
+ 
+-        renderer.draw(scene);
++        renderer.draw_with_motion(scene, submission);
+ 
+         if renderer.needs_redraw() {
+             inner.force_render_after_recovery = true;

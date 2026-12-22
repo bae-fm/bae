@@ -66,10 +66,8 @@ fn output_line<T: Serialize>(output: &mut impl Write, event: &T) -> Result<()> {
 fn run_scene(
     scene: Scene,
     rate: RefreshRate,
-) -> Result<(Trace, motion::Capture, Vec<DriverEvent>)> {
-    if !motion::begin(RECORDS) {
-        return Err("A frame capture already runs".into());
-    }
+) -> Result<(Trace, motion::Recording, Vec<DriverEvent>)> {
+    let capture = motion::Capture::new(RECORDS);
     let (events, inbox) = mpsc::sync_channel::<DriverEvent>(256);
     let writer = thread::spawn(move || -> std::result::Result<Vec<DriverEvent>, String> {
         let mut output = io::stdout().lock();
@@ -83,7 +81,9 @@ fn run_scene(
 
     let run = Rc::new(RefCell::new(None));
     let run_in_app = Rc::clone(&run);
+    let capture_for_app = capture.clone();
     gpui_platform::application().run(move |cx| {
+        cx.set_motion_capture(capture_for_app);
         cx.set_app_identity("fm.bae.motion", "bae motion recorder");
         cx.spawn(async move |cx| {
             let result = SceneRun::open(scene, rate, events, cx).await;
@@ -97,7 +97,7 @@ fn run_scene(
         cx.activate(true);
     });
 
-    let capture = motion::finish().ok_or("The frame capture closed before the scene ended")?;
+    let capture = capture.finish();
     let result = run.borrow_mut().take().ok_or("GPUI did not start the scene")?;
     let trace = match result {
         Ok(run) => capture::trace(scene, run.borrow_mut().take_result(), &capture),

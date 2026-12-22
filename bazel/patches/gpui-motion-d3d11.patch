@@ -1,7 +1,8 @@
 diff --git a/src/directx_renderer.rs b/src/directx_renderer.rs
+index 56c05c8..c2044fe 100644
 --- a/src/directx_renderer.rs
 +++ b/src/directx_renderer.rs
-@@ -73,6 +73,7 @@
+@@ -73,6 +73,7 @@ const MAX_INSTANCE_BUFFER_SIZE: usize = 256 * 1024 * 1024;
  
  /// Renders GPUI scenes into a window using Direct3D 11.
  pub struct D3D11Renderer {
@@ -9,25 +10,27 @@ diff --git a/src/directx_renderer.rs b/src/directx_renderer.rs
      hwnd: HWND,
      atlas: Arc<DirectXAtlas>,
      devices: Option<DirectXRendererDevices>,
-@@ -224,6 +225,7 @@
+@@ -224,6 +225,7 @@ impl D3D11Renderer {
  
          Ok(Self {
              hwnd,
-+            motion_generation: gpui::motion::id(),
++            motion_generation: 1,
              atlas,
              devices: Some(devices),
              resources: Some(resources),
-@@ -310,13 +312,51 @@
+@@ -309,14 +311,57 @@ impl D3D11Renderer {
+     }
  
      #[inline]
-     fn present(&mut self) -> Result<()> {
+-    fn present(&mut self) -> Result<()> {
 -        let result = unsafe {
 -            self.resources
 -                .as_ref()
 -                .expect("resources missing")
 -                .swap_chain
 -                .Present(0, DXGI_PRESENT(0))
-+        use gpui::motion::{RendererEvent, renderer_in_submission as record};
++    fn present(&mut self, submission: Option<&gpui::motion::Submission>) -> Result<()> {
++        use gpui::motion::RendererEvent;
 +        use windows::Win32::{
 +            Graphics::Dxgi::DXGI_FRAME_STATISTICS,
 +            System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency},
@@ -35,6 +38,11 @@ diff --git a/src/directx_renderer.rs b/src/directx_renderer.rs
 +        use windows::core::Interface;
 +
 +        let chain = &self.resources.as_ref().expect("resources missing").swap_chain;
++        let Some(submission) = submission else {
++            return unsafe { chain.Present(0, DXGI_PRESENT(0)) }
++                .ok().context("Presenting swap chain failed");
++        };
++        let record = |event| submission.record(event);
 +        record(RendererEvent::Surface {
 +            generation: self.motion_generation,
 +            width: self.width,
@@ -75,39 +83,44 @@ diff --git a/src/directx_renderer.rs b/src/directx_renderer.rs
          result.ok().context("Presenting swap chain failed")
      }
  
-@@ -388,6 +428,7 @@
+@@ -388,6 +433,7 @@ impl D3D11Renderer {
          }
          self.devices = Some(devices);
          self.resources = Some(resources);
-+        self.motion_generation = gpui::motion::id();
++        self.motion_generation += 1;
          self.globals = globals;
          self.pipelines = pipelines;
          self.direct_composition = direct_composition;
-@@ -402,11 +443,18 @@
+@@ -400,14 +446,22 @@ impl D3D11Renderer {
+         &mut self,
+         scene: &Scene,
          background_appearance: WindowBackgroundAppearance,
++        submission: Option<&gpui::motion::Submission>,
      ) -> Result<()> {
          if self.skip_draws {
-+            gpui::motion::renderer_in_submission(gpui::motion::RendererEvent::Skipped {
-+                reason: "device recovery",
-+            });
++            if let Some(submission) = submission {
++                submission.record(gpui::motion::RendererEvent::Skipped { reason: "device recovery" });
++            }
              // skip drawing this frame, we just recovered from a device lost event
              // and so likely do not have the textures anymore that are required for drawing
              return Ok(());
          }
 -        self.render(scene, background_appearance)?;
+-        self.present()
 +        self.render(scene, background_appearance).inspect_err(|_| {
-+            gpui::motion::renderer_in_submission(gpui::motion::RendererEvent::Failed {
-+                reason: "render",
-+            });
++            if let Some(submission) = submission {
++                submission.record(gpui::motion::RendererEvent::Failed { reason: "render" });
++            }
 +        })?;
-         self.present()
++        self.present(submission)
      }
  
-@@ -659,6 +707,7 @@
+     /// Clear the render target for `background_appearance` and encode every
+@@ -659,6 +713,7 @@ impl D3D11Renderer {
                  .context("Failed to resize swap chain")?;
          }
  
-+        self.motion_generation = gpui::motion::id();
++        self.motion_generation += 1;
          resources.recreate_resources(devices, width, height)?;
  
          unsafe {
