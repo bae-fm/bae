@@ -300,13 +300,20 @@
         }
 
         /// Queues the call and changes the read it acts on under the same lock.
+        /// `isCommand` is false for a screen's read (`read`).
         func call<Value: Sendable>(
             _ name: String,
             _ arguments: String,
+            isCommand: Bool = true,
             whenParked: @Sendable () -> Void,
             answer: @Sendable () throws -> Value
         ) async throws -> Value {
-            try await waitForCall(name, arguments, whenParked: whenParked)
+            try await waitForCall(
+                name,
+                arguments,
+                isCommand: isCommand,
+                whenParked: whenParked
+            )
             defer { locking { onTheirWayNow -= 1 } }
             return try answer()
         }
@@ -316,9 +323,10 @@
         func callOnMainActor<Value: Sendable>(
             _ name: String,
             _ arguments: String,
+            isCommand: Bool = true,
             answer: @MainActor () throws -> Value
         ) async throws -> Value {
-            try await waitForCall(name, arguments)
+            try await waitForCall(name, arguments, isCommand: isCommand)
             defer { locking { onTheirWayNow -= 1 } }
             return try answer()
         }
@@ -503,22 +511,13 @@
             _ arguments: String = "",
             answer: @Sendable () throws -> Value
         ) async throws -> Value {
-            try await waitForCall(name, arguments, isCommand: false)
-            defer { locking { onTheirWayNow -= 1 } }
-            return try answer()
-        }
-
-        /// `read`, which can make and register a read on the main actor
-        /// before returning, as `callOnMainActor` can.
-        @MainActor
-        func readOnMainActor<Value: Sendable>(
-            _ name: String,
-            _ arguments: String,
-            answer: @MainActor () throws -> Value
-        ) async throws -> Value {
-            try await waitForCall(name, arguments, isCommand: false)
-            defer { locking { onTheirWayNow -= 1 } }
-            return try answer()
+            try await call(
+                name,
+                arguments,
+                isCommand: false,
+                whenParked: {},
+                answer: answer
+            )
         }
     }
 
