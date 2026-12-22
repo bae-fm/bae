@@ -8,7 +8,7 @@ mod budgets {
     use bae_gpui_work_budget_table::DISCRETE_INPUT_DRAWS;
 
     pub use bae_gpui_work_budget_table::{
-        FLIPPED_RESIZE_AND_GLIDE_DRAWS, FLIPPED_RESIZE_DRAWS, GLIDE_AT_120_HZ_DRAWS,
+        FLIPPED_RESIZE_DRAWS, GLIDE_AT_120_HZ_DRAWS, GLIDE_AT_60_HZ_DRAWS,
     };
 
     pub struct WorkBudget {
@@ -86,6 +86,4 @@ mod budgets {
 }
 
 #[cfg(debug_assertions)]
-pub use budgets::{
-    WorkBudget, FLIPPED_RESIZE_AND_GLIDE_DRAWS, FLIPPED_RESIZE_DRAWS, GLIDE_AT_120_HZ_DRAWS,
-};
+pub use budgets::{WorkBudget, FLIPPED_RESIZE_DRAWS, GLIDE_AT_120_HZ_DRAWS, GLIDE_AT_60_HZ_DRAWS};

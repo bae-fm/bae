@@ -16,11 +16,11 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_fake_core::OwedAnswers;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::{
-    WorkBudget, FLIPPED_RESIZE_AND_GLIDE_DRAWS, FLIPPED_RESIZE_DRAWS, GLIDE_AT_120_HZ_DRAWS,
+    WorkBudget, FLIPPED_RESIZE_DRAWS, GLIDE_AT_120_HZ_DRAWS, GLIDE_AT_60_HZ_DRAWS,
 };
 use gpui::{
     canvas, div, fill, point, px, rgb, size, uniform_list, AppContext, Bounds, Context, Entity,
-    IntoElement, ParentElement, Render, ScrollStrategy, Styled, TestAppContext,
+    IntoElement, ParentElement, Pixels, Render, ScrollStrategy, Styled, TestAppContext,
     UniformListScrollHandle, Window, WindowBounds, WindowHandle, WindowOptions,
 };
 
@@ -116,18 +116,19 @@ impl Render for Grid {
     }
 }
 
-async fn mount(cx: &mut TestAppContext) -> (WindowHandle<Grid>, Settling, ViewWorkCounter) {
-    let (settling, counter) = cx.update(|cx| {
-        cx.set_reduce_motion(false);
-        (Settling::install(cx, OwedAnswers::default()), ViewWorkCounter::install(cx))
-    });
+async fn mount(
+    cx: &mut TestAppContext,
+    height: Pixels,
+) -> (WindowHandle<Grid>, Settling, ViewWorkCounter) {
+    let (settling, counter) = cx
+        .update(|cx| (Settling::install(cx, OwedAnswers::default()), ViewWorkCounter::install(cx)));
     let window = cx
         .update(|cx| {
             cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(Bounds::new(
                         point(px(0.), px(0.)),
-                        size(px(160.), px(45.)),
+                        size(px(160.), height),
                     ))),
                     ..Default::default()
                 },
@@ -160,14 +161,15 @@ async fn mount(cx: &mut TestAppContext) -> (WindowHandle<Grid>, Settling, ViewWo
     (window, settling, counter)
 }
 
-fn check_glide(
-    grid: &Entity<Grid>,
-    settling: &Settling,
-    counter: &ViewWorkCounter,
+async fn check_glide(
+    cx: &mut TestAppContext,
+    height: Pixels,
     frame_interval: Duration,
     limit: usize,
-    cx: &mut TestAppContext,
 ) {
+    cx.update(|cx| cx.set_reduce_motion(false));
+    let (window, settling, counter) = mount(cx, height).await;
+    let grid = window.entity(cx).unwrap();
     let progress = grid.read_with(cx, |grid, _| grid.progress.clone());
     progress.update(cx, |progress, cx| progress.deliver(0.25, cx));
     settling.wait(cx, |_| 0).unwrap();
@@ -188,8 +190,9 @@ fn check_glide(
 }
 
 #[gpui::test]
-async fn flipped_resize_and_glide(cx: &mut TestAppContext) {
-    let (window, settling, counter) = mount(cx).await;
+async fn flipped_resize(cx: &mut TestAppContext) {
+    cx.update(|cx| cx.set_reduce_motion(true));
+    let (window, settling, counter) = mount(cx, px(45.)).await;
     let grid = window.entity(cx).unwrap();
     grid.read_with(cx, |grid, _| assert_eq!(*grid.reports.borrow(), [(3..8, 6)]));
     counter.take();
@@ -201,27 +204,14 @@ async fn flipped_resize_and_glide(cx: &mut TestAppContext) {
         .allow_draws(FLIPPED_RESIZE_DRAWS, "Resize updates the viewport")
         .check(&counter.take())
         .unwrap();
+}
 
-    check_glide(
-        &grid,
-        &settling,
-        &counter,
-        Duration::from_nanos(16_666_667),
-        FLIPPED_RESIZE_AND_GLIDE_DRAWS,
-        cx,
-    );
+#[gpui::test]
+async fn glide_at_60_hz(cx: &mut TestAppContext) {
+    check_glide(cx, px(25.), Duration::from_nanos(16_666_667), GLIDE_AT_60_HZ_DRAWS).await;
 }
 
 #[gpui::test]
 async fn glide_at_120_hz(cx: &mut TestAppContext) {
-    let (window, settling, counter) = mount(cx).await;
-    let grid = window.entity(cx).unwrap();
-    check_glide(
-        &grid,
-        &settling,
-        &counter,
-        Duration::from_nanos(8_333_334),
-        GLIDE_AT_120_HZ_DRAWS,
-        cx,
-    );
+    check_glide(cx, px(45.), Duration::from_nanos(8_333_334), GLIDE_AT_120_HZ_DRAWS).await;
 }
