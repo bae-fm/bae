@@ -20,16 +20,13 @@ public final class HostForeground {
 
     /// Register before XCTest can start cases, including after a relaunch.
     /// A setup failure ends the host before it acknowledges registration, once
-    /// the host has told the runner the reason, which the runner prints.
+    /// the host has logged the reason and sent it to the runner, which prints it.
     public init(address: String?, prepare: () throws -> Void = {}) {
         // Get the runner's permission before setting up the test display.
         do {
             connection = try address.map(Self.connect)
             do { try prepare() }
-            catch {
-                try connection?.write(contentsOf: Data("X\(error)\n".utf8))
-                throw error
-            }
+            catch { Self.endHost(error, telling: connection) }
             if let connection {
                 try Self.exchange(connection, request: "P", reply: "R")
             }
@@ -50,11 +47,22 @@ public final class HostForeground {
         }
     }
 
-    private static func endHost(_ error: Error) -> Never {
-        Logger.bae("hosted-tests")
-            .error(
-                "The host could not continue the foreground session. \(error)"
+    /// Logs `error` before it sends it to `runner`, so the log has the reason
+    /// even when the runner has closed the connection.
+    private static func endHost(
+        _ error: Error,
+        telling runner: FileHandle? = nil
+    ) -> Never {
+        let log = Logger.bae("hosted-tests")
+        log.error(
+            "The host could not continue the foreground session. \(error)"
+        )
+        do { try runner?.write(contentsOf: Data("X\(error)\n".utf8)) }
+        catch {
+            log.error(
+                "The host could not send the runner that reason. \(error)"
             )
+        }
         BaeLogger.flushLaunchLog()
         exit(EXIT_FAILURE)
     }
