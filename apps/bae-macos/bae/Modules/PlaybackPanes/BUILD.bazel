@@ -4,11 +4,11 @@ bae_swift_library(
     name = "PlaybackPanes",
     srcs = [
         "HistoryContent.swift",
-        "MacQueuePanel.swift",
         "MacQueuePlaceholderRow.swift",
         "MacQueueRow.swift",
         "MacQueueSection.swift",
         "MacShuffleButton.swift",
+        "MacSidePane.swift",
         "MacSidePaneContainer.swift",
         "MacSidePaneHeader.swift",
         "ProgressStripNSView.swift",
