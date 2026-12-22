@@ -1,3 +1,5 @@
+mod atlas;
+
 use std::{collections::HashSet, sync::Arc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;

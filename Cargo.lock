@@ -1850,6 +1850,7 @@ dependencies = [
  "bae-gpui-work-budgets",
  "gpui",
  "gpui_renderer_wgpu",
+ "image",
  "tempfile",
 ]
 
