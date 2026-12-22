@@ -6,4 +6,4 @@ The columns are the year, the label, the catalog number, the country, the format
 
 The label column is as wide as its widest label, and 200pt where the box has room, with 8pt more space after it, and the details column takes the spare width, at least 100pt. Every other column is as wide as its widest cell, the year's at least 48pt. Columns are 16pt apart, and the chevron is 40pt from the last column.
 
-**In the code:** macOS: `ReleaseGroupListView` (`apps/bae-macos/bae/Modules/ReleaseEditing/ReleaseGroupListView.swift`).
+**In the code:** macOS: `MacPressingTable` (`apps/bae-macos/bae/Modules/ReleaseEditing/MacPressingTable.swift`), which `ReleaseGroupListView` (`apps/bae-macos/bae/Modules/ReleaseEditing/ReleaseGroupListView.swift`) draws.

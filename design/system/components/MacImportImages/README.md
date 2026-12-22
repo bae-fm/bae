@@ -4,4 +4,4 @@ The folder's images on the import pane, under the release: a ruled Images headin
 
 The heading is a `MacFormHeading`.
 
-**In the code:** macOS: `MacImportImages` (`apps/bae-macos/bae/Modules/ReleaseEditing/ImportMappingGallery.swift`): the ruled heading and `ImportMappingGallery`.
+**In the code:** macOS: `MacImportImages` (`apps/bae-macos/bae/Modules/ReleaseEditing/MacImportImages.swift`): the ruled heading and `ImportMappingGallery` (`apps/bae-macos/bae/Modules/ReleaseEditing/ImportMappingGallery.swift`).
