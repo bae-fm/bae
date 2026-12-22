@@ -29,14 +29,14 @@ import uniffi.bae_bridge_settings.BridgeMemberAccess
 
 /** What the invite's dialog shows under its title: the code or what holds it, the S3 key's notes and any [error]. */
 @Composable
-internal fun InviteShownContent(
+internal fun AndroidInvite(
     invite: BridgeInvite,
     offline: () -> Boolean,
     error: () -> DisplayError?,
 ) {
     val context = LocalContext.current
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()).countsLayout("InviteShownContent"),
+        modifier = Modifier.verticalScroll(rememberScrollState()).countsLayout("AndroidInvite"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) {

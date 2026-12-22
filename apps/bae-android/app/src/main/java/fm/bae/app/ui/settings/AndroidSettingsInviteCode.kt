@@ -184,7 +184,7 @@ fun inviteCodeParts(
             if (waitingOffline && invite.access !is BridgeMemberAccess.S3AccessKey && error() == null) {
                 null
             } else {
-                { InviteShownContent(invite, offline, error) }
+                { AndroidInvite(invite, offline, error) }
             },
         action = DialogAction(stringResource(R.string.done), onDismiss),
         dismiss = DialogAction(stringResource(R.string.invite_cancel), onCancelInvite, enabled = { !busy() }),
