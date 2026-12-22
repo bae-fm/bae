@@ -82,35 +82,57 @@ fn resolve_file_content_type_without_an_extension_is_opaque_binary() {
     );
 }
 
-#[test]
-fn resolve_file_content_type_uses_scan_facts_for_new_audio_formats() {
-    let formats = [
-        ("placeholder-pcm.wav", bae_util::content_type::ContentType::Pcm),
-        ("placeholder-pcm.aiff", bae_util::content_type::ContentType::Pcm),
-        ("placeholder-opus.opus", bae_util::content_type::ContentType::Opus),
-        ("placeholder-vorbis.ogg", bae_util::content_type::ContentType::Vorbis),
-        ("placeholder-wavpack.wv", bae_util::content_type::ContentType::WavPack),
-        ("placeholder-dsd.dsf", bae_util::content_type::ContentType::Dsd),
-        ("placeholder-dsd.dff", bae_util::content_type::ContentType::Dsd),
-    ];
+/// Scan a folder with the audio fixture `name` alone and check the content
+/// type its scanned facts give.
+fn assert_scanned_content_type(name: &str, expected: ContentType) {
     // Bazel can supply fixtures as symlinks. A folder scan takes regular files.
     let folder = bae_util::test_files::TestFolder::new();
-    let fixtures = bae_audio::test_fixtures::audio_format_dir();
-    for (name, _) in &formats {
-        folder.copy_fixture(fixtures.join(name), name);
-    }
-    let files = crate::folder_scanner::collect_release_candidate_files_with_scope(
+    folder.copy_fixture(bae_audio::test_fixtures::audio_format_dir().join(name), name);
+    let scan = crate::folder_scanner::collect_release_candidate_files_with_scope(
         folder.path(),
         crate::ReleaseFileScope::Recursive,
         &crate::folder_scanner::StoredCandidateEdits::none(),
     )
-    .expect("scan audio-format fixtures");
-    for (name, expected) in formats {
-        let entry = files
-            .files
-            .iter()
-            .find(|entry| entry.file.relative_path == name)
-            .expect("fixture is present in the scan");
-        assert_eq!(resolve_file_content_type(entry).unwrap(), expected, "{name}");
-    }
+    .expect("scan the audio fixture");
+    let entry = scan
+        .files
+        .iter()
+        .find(|entry| entry.file.relative_path == name)
+        .expect("fixture is present in the scan");
+    assert_eq!(resolve_file_content_type(entry).unwrap(), expected);
+}
+
+#[test]
+fn a_scanned_wav_file_is_pcm() {
+    assert_scanned_content_type("placeholder-pcm.wav", ContentType::Pcm);
+}
+
+#[test]
+fn a_scanned_aiff_file_is_pcm() {
+    assert_scanned_content_type("placeholder-pcm.aiff", ContentType::Pcm);
+}
+
+#[test]
+fn a_scanned_opus_file_is_opus() {
+    assert_scanned_content_type("placeholder-opus.opus", ContentType::Opus);
+}
+
+#[test]
+fn a_scanned_ogg_file_is_vorbis() {
+    assert_scanned_content_type("placeholder-vorbis.ogg", ContentType::Vorbis);
+}
+
+#[test]
+fn a_scanned_wv_file_is_wavpack() {
+    assert_scanned_content_type("placeholder-wavpack.wv", ContentType::WavPack);
+}
+
+#[test]
+fn a_scanned_dsf_file_is_dsd() {
+    assert_scanned_content_type("placeholder-dsd.dsf", ContentType::Dsd);
+}
+
+#[test]
+fn a_scanned_dff_file_is_dsd() {
+    assert_scanned_content_type("placeholder-dsd.dff", ContentType::Dsd);
 }
