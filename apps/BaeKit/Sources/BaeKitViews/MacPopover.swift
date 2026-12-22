@@ -107,7 +107,6 @@ import BaeKit
         let model: MacPopoverModel
 
         var body: some View {
-            let arrowEdges = Edge.Set(model.arrowSide)
             model.content
                 .clipShape(
                     RoundedRectangle(
@@ -115,16 +114,28 @@ import BaeKit
                         style: .continuous
                     )
                 )
-                .padding(arrowEdges, MacPopoverMetrics.arrowLength)
+                .modifier(MacPopoverArrowRoom(model: model))
                 .background { MacPopoverBackdrop(model: model) }
                 .padding(MacPopoverMetrics.shadowRoom)
                 .countsLayout(countsBody)
         }
     }
 
-    /// What a popover's face draws behind its content. The backdrop alone
-    /// reads where the arrow is, so an arrow that moves runs no body of the
-    /// content's.
+    /// The room for the arrow beside a popover's content. This and the
+    /// backdrop read where the arrow is and the face does not, so an arrow that
+    /// moves along its side or to the other side runs the face no second time.
+    private struct MacPopoverArrowRoom: ViewModifier {
+        let model: MacPopoverModel
+
+        func body(content: Content) -> some View {
+            content.padding(
+                Edge.Set(model.arrowSide),
+                MacPopoverMetrics.arrowLength
+            )
+        }
+    }
+
+    /// What a popover's face draws behind its content.
     private struct MacPopoverBackdrop: View {
         @CountsBody(MacPopoverBackdrop.self)
         private var countsBody

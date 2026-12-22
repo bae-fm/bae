@@ -29,7 +29,7 @@ struct MacPopoverTests {
         let systemAppearance = NSApp.appearance
         NSApp.appearance = NSAppearance(named: system)
         defer { NSApp.appearance = systemAppearance }
-        try await withPopover(mode: mode, at: \.midX) { window, panel, _ in
+        try await withPopover(mode: mode, x: \.midX) { window, panel, _ in
             let opened = try Self.bitmap(of: window)
             let shown = try Self.bitmap(of: panel)
             // The window and the popover's content are each the raised colour
@@ -49,18 +49,32 @@ struct MacPopoverTests {
 
     @Test("a popover that a screen edge moves aside runs its face once")
     func faceRunsOnceBesideAScreenEdge() async throws {
-        try await withPopover(mode: .dark, at: \.maxX) { window, panel, work in
+        try await withPopover(mode: .dark, x: \.maxX) { window, panel, work in
             #expect(panel.frame.midX < window.frame.midX)
             #expect(work.work(of: "MacPopoverFace")?.bodies == 1)
         }
     }
 
-    /// Opens a popover from the whole of a window whose centre is at `place`
-    /// of the screen, and gives `check` the window, the popover's panel and
-    /// the count of both windows' work.
+    @Test("a popover with no room below its anchor runs its face once above it")
+    func faceRunsOnceOnTheOtherSide() async throws {
+        try await withPopover(mode: .dark, x: \.midX, y: \.minY) {
+            window,
+            panel,
+            work in
+            #expect(panel.frame.midY > window.frame.maxY)
+            #expect(work.work(of: "MacPopoverFace")?.bodies == 1)
+        }
+    }
+
+    /// Opens a popover from the whole of a window whose centre is at `x` of
+    /// the screen, or as near as the window fits, and whose bottom is at `y`
+    /// of it. Gives `check` the window, the popover's panel and the count of
+    /// both windows' work. A window past the screen's edge could be on the
+    /// display beside it, where the popover has room.
     private func withPopover(
         mode: AppearanceMode,
-        at place: KeyPath<NSRect, CGFloat>,
+        x: KeyPath<NSRect, CGFloat>,
+        y: KeyPath<NSRect, CGFloat> = \.midY,
         check: (NSWindow, NSWindow, ViewWorkCounter) throws -> Void
     ) async throws {
         let counter = ViewWorkCounter()
@@ -83,8 +97,11 @@ struct MacPopoverTests {
         window.animationBehavior = .none
         window.setFrameOrigin(
             NSPoint(
-                x: visible[keyPath: place] - window.frame.width / 2,
-                y: visible.midY
+                x: min(
+                    visible[keyPath: x] - window.frame.width / 2,
+                    visible.maxX - window.frame.width
+                ),
+                y: visible[keyPath: y]
             )
         )
         window.orderFront(nil)
