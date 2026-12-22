@@ -122,16 +122,16 @@ fn open_themed_window(
         Ok(()) => None,
         Err(error) => {
             report_error("Load bundled fonts", &error);
-            Some(CauseChain(&error).to_string())
+            Some(format!("{:#}", CauseChain(&error)))
         }
     };
-    let (initial, mut last_locale_failure) = match preferences() {
+    let (initial, locale_failure) = match preferences() {
         Ok(preferences) => (preferences, None),
         Err(error) => {
             report_locale(&error);
             let english =
                 LocalePreferences { languages: vec!["en-US".into()], ..Default::default() };
-            (english, Some(CauseChain(&error).to_string()))
+            (english, Some(format!("{:#}", CauseChain(&error))))
         }
     };
     let strings = cx.new(|_| Strings::new(initial.resolve(), bugs));
@@ -139,7 +139,7 @@ fn open_themed_window(
     cx.open_window(Default::default(), move |window, cx| {
         window.set_window_title(WINDOW_TITLE);
         let theme = window_theme(window, cx);
-        let opening = match (&font_failure, &last_locale_failure) {
+        let opening = match (&font_failure, &locale_failure) {
             (None, None) => Opening::FindingLibraries,
             (fonts, locale) => {
                 let causes = fonts.iter().chain(locale).cloned().collect::<Vec<_>>().join("\n");
@@ -154,18 +154,11 @@ fn open_themed_window(
                 if window.is_window_active() {
                     match preferences() {
                         Ok(preferences) => {
-                            last_locale_failure = None;
                             view.strings.update(cx, |strings, cx| {
                                 strings.refresh(preferences.resolve(), cx)
                             });
                         }
-                        Err(error) => {
-                            let detail = CauseChain(&error).to_string();
-                            if last_locale_failure.as_ref() != Some(&detail) {
-                                report_locale(&error);
-                                last_locale_failure = Some(detail);
-                            }
-                        }
+                        Err(error) => report_locale(&error),
                     }
                 }
             })

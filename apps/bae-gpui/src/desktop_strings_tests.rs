@@ -1,11 +1,11 @@
 use std::{cell::Cell, rc::Rc};
 
-use gpui::{KeyUpEvent, Keystroke, TestAppContext, VisualTestContext};
+use gpui::{Modifiers, TestAppContext, VisualTestContext};
 
 use super::*;
 
 #[gpui::test]
-async fn startup_locale_failure_keeps_the_window_open(cx: &mut TestAppContext) {
+async fn startup_locale_failure_refreshes_the_notice_on_activation(cx: &mut TestAppContext) {
     tests::install_test_appearance(cx);
     let preference = Rc::new(Cell::new(None));
     let source = preference.clone();
@@ -14,20 +14,12 @@ async fn startup_locale_failure_keeps_the_window_open(cx: &mut TestAppContext) {
             open_window_with_locales(
                 cx,
                 move || {
-                    source.get().map_or_else(
-                        || {
-                            Err(LocaleReadError::new(
-                                "GetUserPreferredUILanguages",
-                                std::io::Error::other("locale query failed"),
-                            ))
-                        },
-                        |language: &str| {
-                            Ok(LocalePreferences {
-                                languages: vec![language.into()],
-                                ..Default::default()
-                            })
-                        },
-                    )
+                    source.get().map_or_else(locale_failure, |language: &str| {
+                        Ok(LocalePreferences {
+                            languages: vec![language.into()],
+                            ..Default::default()
+                        })
+                    })
                 },
                 MessageBugs::new(|detail| panic!("{detail}")),
             )
@@ -52,19 +44,88 @@ async fn startup_locale_failure_keeps_the_window_open(cx: &mut TestAppContext) {
     visual.update(|_, cx| {
         assert_eq!(failure.read(cx).title(cx), "Nie udało się uruchomić bae");
     });
+}
 
-    let enter = KeyUpEvent { keystroke: Keystroke::parse("enter").unwrap() };
-    visual.simulate_keystrokes("tab enter");
-    visual.simulate_event(enter.clone());
-    visual.update(|window, cx| window.draw(cx).clear(cx));
-    visual.simulate_keystrokes("tab enter");
-    visual.simulate_event(enter);
+#[gpui::test]
+async fn startup_locale_failure_opens_details(cx: &mut TestAppContext) {
+    let mut visual = startup_failure_window(cx).await;
+    assert!(visual.debug_bounds("startup-details-alert").is_none());
+
+    click(&mut visual, "startup-details");
+
+    assert!(visual.debug_bounds("startup-details-alert").is_some());
+}
+
+#[gpui::test]
+async fn startup_locale_failure_copies_details(cx: &mut TestAppContext) {
+    let mut visual = startup_failure_window(cx).await;
+    click(&mut visual, "startup-details");
+
+    click(&mut visual, "copy-startup-causes");
+
+    assert!(visual.debug_bounds("startup-details-alert").is_some());
     assert_eq!(
         visual.read_from_clipboard().and_then(|item| item.text()).as_deref(),
-        Some("GetUserPreferredUILanguages failed: locale query failed")
+        Some("GetUserPreferredUILanguages failed\nlocale query failed")
     );
-    visual.simulate_keystrokes("escape ctrl-w");
+}
+
+#[gpui::test]
+async fn startup_locale_failure_escape_closes_details(cx: &mut TestAppContext) {
+    let mut visual = startup_failure_window(cx).await;
+    click(&mut visual, "startup-details");
+    assert!(visual.debug_bounds("startup-details-alert").is_some());
+
+    visual.simulate_keystrokes("escape");
+    draw_window(&mut visual);
+
+    assert!(visual.debug_bounds("startup-details-alert").is_none());
+    assert!(visual.debug_bounds("startup-details").is_some());
+}
+
+#[gpui::test]
+async fn startup_locale_failure_closes_the_window(cx: &mut TestAppContext) {
+    let mut visual = startup_failure_window(cx).await;
+    assert!(visual.debug_bounds("startup-details").is_some());
+
+    visual.simulate_keystrokes("ctrl-w");
+
     assert!(cx.windows().is_empty());
+}
+
+fn locale_failure() -> Result<LocalePreferences, LocaleReadError> {
+    Err(LocaleReadError::new(
+        "GetUserPreferredUILanguages",
+        std::io::Error::other("locale query failed"),
+    ))
+}
+
+async fn startup_failure_window(cx: &mut TestAppContext) -> VisualTestContext {
+    tests::install_test_appearance(cx);
+    let window = cx
+        .update(|cx| {
+            open_window_with_locales(
+                cx,
+                locale_failure,
+                MessageBugs::new(|detail| panic!("{detail}")),
+            )
+        })
+        .await
+        .expect("the window opens to show the launch failure");
+    let mut visual = VisualTestContext::from_window(window.into(), cx);
+    draw_window(&mut visual);
+    visual
+}
+
+fn click(visual: &mut VisualTestContext, selector: &'static str) {
+    let bounds = visual.debug_bounds(selector).expect("the window shows the button");
+    visual.simulate_click(bounds.center(), Modifiers::none());
+    draw_window(visual);
+}
+
+fn draw_window(visual: &mut VisualTestContext) {
+    visual.run_until_parked();
+    visual.update(|window, cx| window.draw(cx).clear(cx));
 }
 
 #[gpui::test]

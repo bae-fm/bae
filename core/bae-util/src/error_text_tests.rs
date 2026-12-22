@@ -33,6 +33,11 @@ fn every_cause_prints_with_its_urls_cut_to_the_host() {
         "error sending request for url (https://api.example:8443/…): \
          client error (Connect): dns error: no such host"
     );
+    assert_eq!(
+        format!("{:#}", CauseChain(&error)),
+        "error sending request for url (https://api.example:8443/…)\n\
+         client error (Connect)\ndns error: no such host"
+    );
     for hidden in ["secret", "user", "rel-123", "deadbeef", "token"] {
         assert!(!printed.contains(hidden), "{hidden} in {printed}");
     }

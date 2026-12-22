@@ -137,6 +137,9 @@ impl StartupFailure {
             .child(
                 div()
                     .id("startup-details-alert")
+                    .when(cfg!(test), |element| {
+                        element.debug_selector(|| "startup-details-alert".into())
+                    })
                     .role(Role::AlertDialog)
                     .aria_label(self.title(cx))
                     .w_full()
@@ -202,6 +205,7 @@ fn button(
 ) -> Stateful<Div> {
     div()
         .id(id)
+        .when(cfg!(test), |element| element.debug_selector(|| id.into()))
         .role(Role::Button)
         .track_focus(focus)
         .cursor_pointer()

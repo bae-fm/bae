@@ -12,17 +12,18 @@
 use std::error::Error;
 use std::fmt;
 
-/// `error` and every cause below it, joined by ": ", each with its URLs cut
-/// to scheme, host and port.
+/// The error and its causes, with URLs cut to scheme, host and port.
+/// Alternate formatting (`{:#}`) puts each cause on its own line.
 pub struct CauseChain<'a>(pub &'a (dyn Error + 'static));
 
 impl fmt::Display for CauseChain<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut cause = Some(self.0);
         let mut separator = "";
+        let between_causes = if f.alternate() { "\n" } else { ": " };
         while let Some(error) = cause {
             write!(f, "{separator}{}", redact_urls(&error.to_string()))?;
-            separator = ": ";
+            separator = between_causes;
             cause = error.source();
         }
         Ok(())

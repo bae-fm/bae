@@ -17,8 +17,8 @@ body{margin:0;background:var(--background)}
 </helmet>
 <x-import component-from-global-scope="Bae.GpuiWelcomeWindow" width="900" height="600">
   <x-import component-from-global-scope="Bae.GpuiNotice" layout="centered" quiet="{{yes}}" tone="danger" title="bae could not start" subtitle="bae cannot set itself up on this device. Restart the device, then open bae again." secondary="Details"></x-import>
-  <x-import component-from-global-scope="Bae.GpuiAlert" title="bae could not start" message="Something went wrong." details="GetUserPreferredUILanguages failed: The device could not read its language settings">
-    <x-import component-from-global-scope="Bae.GpuiButton" size="alert">OK</x-import>
+  <x-import component-from-global-scope="Bae.GpuiAlert" title="bae could not start" message="Something went wrong." details="GetUserPreferredUILanguages failed&#10;The device could not read its language settings">
+    <x-import component-from-global-scope="Bae.GpuiButton" kind="primary" size="alert">OK</x-import>
   </x-import>
 </x-import>
 </x-dc>
