@@ -4,7 +4,7 @@ bae_ios_swift_library(
     name = "IosStorage",
     srcs = [
         "IosStoragePinning.swift",
-        "StorageReleasesScreen.swift",
+        "IosStorageReleases.swift",
     ],
     module_name = "IosStorage",
     visibility = ["//visibility:public"],

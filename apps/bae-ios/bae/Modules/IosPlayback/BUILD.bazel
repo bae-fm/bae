@@ -5,7 +5,7 @@ bae_ios_swift_library(
     srcs = [
         "CastRefusalAlertContainer.swift",
         "IosFullPlayerContainer.swift",
-        "IosHistory.swift",
+        "IosHistoryPage.swift",
         "IosPlaybackCastPicker.swift",
         "IosPlaybackCastPin.swift",
         "IosPlaybackQueue.swift",
