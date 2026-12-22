@@ -43,10 +43,22 @@ extension ShotScene {
         },
         notice("mac.component.notice.warning-title-and-subtitle", height: 90) {
             MacNotice(
-                title: "Mara Quill’s phone is out of date",
-                advice: "Update bae on it to keep syncing.",
+                title: "Key not checked",
+                advice: "Your key is saved.",
                 error: nil,
                 tone: .warning
+            )
+        },
+        notice(
+            "mac.component.notice.warning-title-subtitle-and-action",
+            height: 90
+        ) {
+            MacNotice(
+                title: "Key not checked",
+                advice: "Your key is saved.",
+                error: nil,
+                tone: .warning,
+                action: ErrorAction("Check now", perform: {})
             )
         },
         notice("mac.component.notice.danger", height: 70) {

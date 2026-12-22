@@ -2502,8 +2502,8 @@ settings dims and disables the key field while Search Discogs is off. Saving a
 key, or checking a stored one again, asks Discogs whether it works, and the key's
 setting says so while it asks, with Save off until Discogs answers. When a
 check cannot reach Discogs, bae keeps the key and marks it unvalidated. On
-macOS, Windows and Linux, Import settings shows *Key not checked*, says “Discogs has not
-confirmed that it works yet.” and offers *Check now* to ask Discogs again.
+macOS, Windows and Linux, Import settings shows *Key not checked*, says
+“Your key is saved.” and offers *Check now* to ask Discogs again.
 When Discogs rejects a key, Import settings shows *Invalid key* beside the key
 field. If Discogs answers with no verdict on the key (an error status or an
 unreadable reply), bae stores no verdict and reports the error. A call
@@ -5190,10 +5190,11 @@ read a picked image, it shows "Could not read that picture." in a snackbar on
 Android and in an alert with OK on iOS.
 Next, *Change…* lets the person
 rename themselves. The sheet says everyone in the library sees the name.
-When a rename fails, the sheet keeps the name as typed, says "Could not
-save the name." and offers *Details* for the cause. The person can try
-again with *Save*. On iOS, closing the sheet leaves a submitted rename of the
-person or library running. If the write fails as the sheet closes or after
+When a rename fails, the sheet keeps the name as typed and offers *Details*
+for the cause. On macOS, Windows and Linux, the notice says *Save failed*
+and “Try saving again.” On Android and iOS, it says “Could not save the name.”
+The person can try again with *Save*. On iOS, closing the sheet leaves a
+submitted rename of the person or library running. If the write fails as the sheet closes or after
 it closes, iOS shows the failure in an alert. The page also shows their role,
 which only an admin can change from another person's page. The listening
 history setting offers
