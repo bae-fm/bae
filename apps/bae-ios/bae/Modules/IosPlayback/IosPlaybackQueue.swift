@@ -145,18 +145,8 @@ private struct IosQueueSheet: View {
                 let rows = playbackStore.manualQueue
                 laneRows(.manual, count: rows.count) { rows[$0] }
             } header: {
-                IosQueueSection(
-                    Text("Up next"),
-                    clear: (
-                        Text("Clear up next"),
-                        {
-                            commands.send(messages, "Clear up next") {
-                                try await queue.clearUpNext()
-                            }
-                        }
-                    )
-                )
-                .queueListRow()
+                UpNextHeading(commands: commands)
+                    .queueListRow()
             }
         }
     }
@@ -176,17 +166,10 @@ private struct IosQueueSheet: View {
                     .queueListRow()
                 }
             } header: {
-                IosQueueSection(
-                    Text(verbatim: context.heading),
-                    clear: (
-                        Text("Clear playing from"),
-                        {
-                            commands.send(messages, "Clear playing from") {
-                                try await queue.clearPlayingFrom()
-                            }
-                        }
-                    ),
-                    shuffle: (playbackStore.shuffled, { queue.setShuffle($0) })
+                PlayingFromHeading(
+                    heading: context.heading,
+                    shuffled: playbackStore.shuffled,
+                    commands: commands
                 )
                 .queueListRow()
             }
@@ -287,6 +270,70 @@ private struct IosQueueSheet: View {
         }
     }
 
+}
+
+/// The heading of Up next, with Clear. It takes the sheet's stable command
+/// receiver and no closure, so a move that runs the sheet leaves it as it was.
+private struct UpNextHeading: View {
+    @CountsBody(UpNextHeading.self)
+    private var countsBody
+
+    let commands: QueueCommands
+
+    @Environment(Queue.self)
+    private var queue
+    @Environment(SessionMessages.self)
+    private var messages
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        IosQueueSection(
+            Text("Up next"),
+            clear: (
+                Text("Clear up next"),
+                {
+                    commands.send(messages, "Clear up next") {
+                        try await queue.clearUpNext()
+                    }
+                }
+            )
+        )
+    }
+}
+
+/// The heading of what's playing from, with Clear and Shuffle. It takes the
+/// values it shows and the sheet's stable command receiver, so a move that
+/// runs the sheet leaves it as it was.
+private struct PlayingFromHeading: View {
+    @CountsBody(PlayingFromHeading.self)
+    private var countsBody
+
+    let heading: String
+    let shuffled: Bool
+    let commands: QueueCommands
+
+    @Environment(Queue.self)
+    private var queue
+    @Environment(SessionMessages.self)
+    private var messages
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        IosQueueSection(
+            Text(verbatim: heading),
+            clear: (
+                Text("Clear playing from"),
+                {
+                    commands.send(messages, "Clear playing from") {
+                        try await queue.clearPlayingFrom()
+                    }
+                }
+            ),
+            shuffle: (shuffled, { queue.setShuffle($0) })
+        )
+    }
 }
 
 /// A count change resizes the lane before its updated entries arrive.
