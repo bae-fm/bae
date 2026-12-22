@@ -9,6 +9,8 @@ use bae_mcp::{Automation, McpServerController};
 use bae_preferences::{McpConfig, PreferencesError, SubsonicNetwork};
 use bae_subsonic::SubsonicView;
 use bae_subsonic::{AddressChanges, SubsonicLibrary, SubsonicServerController};
+#[cfg(test)]
+use bae_util::server::ServerWatch;
 use bae_util::server::{ServerError, ServerStatus};
 use bae_util::task_failure::caught;
 use tokio::runtime::Handle;
@@ -80,7 +82,6 @@ impl DesktopServices {
             }),
             Arc::new(bae_subsonic::machine_addresses),
             diagnostics.clone(),
-            runtime.clone(),
         );
         // The servers' settings now, applied before this returns, then each
         // change to them as its write commits.
@@ -176,6 +177,12 @@ impl DesktopServices {
 
     pub async fn mcp_server_status(&self) -> ServerStatus {
         self.mcp_controller.status().await
+    }
+
+    /// A watch on the MCP server's status, for a test to wait on.
+    #[cfg(test)]
+    pub(crate) fn follow_mcp_server_status(&self) -> ServerWatch {
+        self.mcp_controller.follow()
     }
 
     pub async fn set_mcp_config(&self, config: McpConfig) -> Result<(), DesktopConfigError> {

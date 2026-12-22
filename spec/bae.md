@@ -7870,6 +7870,12 @@ token. A request that hits a bug is reported as one and answered with an
 internal error: HTTP 500, or, for a tool call, the call's own internal error
 in the response stream already under way.
 
+While the server is on and its port is taken, bae tries the port again every
+second, so the server starts as soon as the port is free, with no change to a
+setting. A switch between two libraries that both have the server on one port
+starts the next library's server this way, once bae has closed the library it
+left.
+
 On desktop, Settings' Automation page turns the server on or off and sets its port.
 Its switch shows the new setting while bae saves it, and the stored setting once
 the save returns, so a save that fails puts the switch back. On the Mac, a save

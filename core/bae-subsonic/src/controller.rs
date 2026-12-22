@@ -1,8 +1,9 @@
 //! Wires the Subsonic server onto [`bae_util::server::ServerController`], which
-//! runs the shared lifecycle: start, stop, and restart as the configuration
-//! changes. What is Subsonic's own is here: working out from what the person
-//! set, the saved password and the networks the machine is on whether the
-//! server can run, where it listens, and why not when it can't.
+//! runs the shared lifecycle: start, stop, restart as the configuration
+//! changes, and try a taken port again. What is Subsonic's own is here:
+//! working out from what the person set, the saved password and the networks
+//! the machine is on whether the server can run, where it listens, and why not
+//! when it can't.
 //!
 //! The person's settings are kept whatever the server can do with them. This
 //! controller follows them: it starts the server as soon as nothing stands in
@@ -14,10 +15,11 @@
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 
-use bae_diagnostics::{Diagnostics, ReportedTask};
+use bae_diagnostics::Diagnostics;
 use bae_preferences::{SubsonicConfig, SubsonicCredential, SubsonicNetwork};
-use bae_util::server::{ServerController, ServerError, ServerStatus};
+use bae_util::server::{Listening, ServerController, ServerError, Wanted};
 use tokio::sync::{watch, Mutex};
+use tokio_util::sync::CancellationToken;
 
 use crate::network::{NetworkAddress, NetworkLister};
 #[cfg(test)]
@@ -33,10 +35,6 @@ type SubsonicPasswordProvider = dyn Fn() -> std::pin::Pin<
     > + Send
     + Sync;
 
-/// How long a server held off by a taken port waits before it tries the port
-/// again.
-const RETRY_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
-
 /// The address and port a running server is bound to. A different one must
 /// restart the server.
 #[derive(Clone, PartialEq)]
@@ -50,35 +48,18 @@ struct Binding {
 struct Inputs {
     config: SubsonicConfig,
     password: Result<Option<String>, String>,
-    /// The task that tries a taken port again, while the server is switched on
-    /// and held off by a port another program holds.
-    retry: Option<ReportedTask>,
-}
-
-impl Inputs {
-    fn stop_retrying(&mut self) {
-        if let Some(retry) = self.retry.take() {
-            retry.abort();
-        }
-    }
 }
 
 #[derive(Clone)]
 pub struct SubsonicServerController {
-    library: SubsonicLibrary,
     password_provider: Arc<SubsonicPasswordProvider>,
     networks: Arc<NetworkLister>,
     server: ServerController<Binding>,
-    /// What the settings, password and networks add up to now; held while
-    /// they are worked out, so one change is carried through before the next.
+    /// The settings and password the server follows now.
     inputs: Arc<Mutex<Inputs>>,
     plan: Arc<watch::Sender<Plan>>,
     /// The credential the running server checks each sign-in against.
     credential: Arc<watch::Sender<SubsonicCredential>>,
-    /// Where a panic in the server, a request or a stream is reported.
-    diagnostics: Diagnostics,
-    /// The runtime the task that tries a taken port again runs on.
-    runtime: tokio::runtime::Handle,
 }
 
 impl SubsonicServerController {
@@ -89,57 +70,66 @@ impl SubsonicServerController {
         password_provider: Arc<SubsonicPasswordProvider>,
         networks: Arc<NetworkLister>,
         diagnostics: Diagnostics,
-        runtime: tokio::runtime::Handle,
     ) -> Self {
+        let credential = Arc::new(watch::Sender::new(SubsonicCredential::empty()));
+        let checked = credential.clone();
+        let bugs = diagnostics.bug_sink();
+        let server = ServerController::new("Subsonic", bugs, move |binding, cancellation| {
+            listen(library.clone(), checked.subscribe(), diagnostics.clone(), binding, cancellation)
+        });
         Self {
-            library,
             password_provider,
             networks,
-            server: ServerController::new("Subsonic", diagnostics.bug_sink()),
+            server,
             inputs: Arc::new(Mutex::new(Inputs {
                 config: SubsonicConfig::disabled_default(),
                 password: Ok(None),
-                retry: None,
             })),
             plan: Arc::new(watch::Sender::new(Plan::off())),
-            credential: Arc::new(watch::Sender::new(SubsonicCredential::empty())),
-            diagnostics,
-            runtime,
+            credential,
         }
     }
 
     /// Follow `config`, the settings as the person set them now: the server
     /// starts, moves or stops to match, and the password is read again.
     pub async fn apply_config(&self, config: SubsonicConfig) {
-        let mut inputs = self.inputs.lock().await;
-        inputs.config = config;
-        inputs.password = (self.password_provider)().await;
-        self.follow(&mut inputs).await;
+        {
+            let mut inputs = self.inputs.lock().await;
+            inputs.config = config;
+            inputs.password = (self.password_provider)().await;
+        }
+        self.follow().await;
     }
 
     /// The person's settings couldn't be read, so what to serve is unknown:
     /// the server stops, and Settings says why instead of showing it off.
     pub async fn settings_unreadable(&self, detail: String) {
-        let mut inputs = self.inputs.lock().await;
-        inputs.stop_retrying();
-        self.server.shutdown().await;
-        self.plan
-            .send_modify(|plan| plan.stage = Stage::Blocked(vec![NotRunning::Failed { detail }]));
+        let plan = self.plan.clone();
+        self.server
+            .bring_in_line(move || {
+                let detail = detail.clone();
+                plan.send_modify(|plan| {
+                    plan.stage = Stage::Blocked(vec![NotRunning::Failed { detail }]);
+                });
+                std::future::ready(Wanted::Off)
+            })
+            .await;
     }
 
     /// The password in the keyring changed: read it again. A running server
     /// checks the next sign-in against it; one that lacked it starts.
     pub async fn password_changed(&self) {
-        let mut inputs = self.inputs.lock().await;
-        inputs.password = (self.password_provider)().await;
-        self.follow(&mut inputs).await;
+        {
+            let mut inputs = self.inputs.lock().await;
+            inputs.password = (self.password_provider)().await;
+        }
+        self.follow().await;
     }
 
     /// An address on this machine came, changed or went: read the networks
     /// again and move, stop or start the server as its network requires.
     pub async fn networks_changed(&self) {
-        let mut inputs = self.inputs.lock().await;
-        self.follow(&mut inputs).await;
+        self.follow().await;
     }
 
     /// The server as Settings shows it, now and as it changes.
@@ -155,59 +145,32 @@ impl SubsonicServerController {
 
     /// Stop the server for good: the app is closing.
     pub async fn shutdown(&self) {
-        let mut inputs = self.inputs.lock().await;
-        inputs.config = SubsonicConfig::disabled_default();
-        inputs.stop_retrying();
-        self.server.shutdown().await;
-        self.plan.send_replace(Plan::off());
-    }
-
-    /// Bring the server and what is told of it in line with `inputs` and the
-    /// networks as they are now, and keep trying the port again while another
-    /// program holds it.
-    async fn follow(&self, inputs: &mut Inputs) {
-        if self.settle(inputs).await {
-            if inputs.retry.as_ref().is_none_or(ReportedTask::is_finished) {
-                self.retry_taken_port(inputs);
-            }
-        } else {
-            inputs.stop_retrying();
-        }
-    }
-
-    /// Try the port again every [`RETRY_EVERY`] until the server binds it or
-    /// something else stands in its way, such as the switch going off.
-    fn retry_taken_port(&self, inputs: &mut Inputs) {
-        let controller = self.clone();
+        self.inputs.lock().await.config = SubsonicConfig::disabled_default();
         let plan = self.plan.clone();
-        inputs.retry = Some(self.diagnostics.spawn_reported(
-            &self.runtime,
-            "try a taken Subsonic port again",
-            async move {
-                loop {
-                    tokio::time::sleep(RETRY_EVERY).await;
-                    let inputs = controller.inputs.lock().await;
-                    if !controller.settle(&inputs).await {
-                        return;
-                    }
-                }
-            },
-            // The panic hook reported it. Nothing tries the port again now, so
-            // Settings says why the server is not running instead of keeping
-            // "port taken".
-            move |bug| {
-                let detail = bug.to_string();
-                plan.send_modify(|plan| {
-                    plan.stage = Stage::Blocked(vec![NotRunning::Failed { detail }]);
-                });
-            },
-        ));
+        self.server
+            .bring_in_line(move || {
+                plan.send_replace(Plan::off());
+                std::future::ready(Wanted::Off)
+            })
+            .await;
     }
 
-    /// Bring the server and what is told of it in line with `inputs` and the
-    /// networks as they are now. Returns whether the server is held off by a
-    /// port another program holds.
-    async fn settle(&self, inputs: &Inputs) -> bool {
+    /// Bring the server and what is told of it in line with the settings,
+    /// password and networks as they are now, and keep trying the port again
+    /// while another program holds it.
+    async fn follow(&self) {
+        let controller = self.clone();
+        self.server
+            .bring_in_line(move || {
+                let controller = controller.clone();
+                async move { controller.wanted(&*controller.inputs.lock().await) }
+            })
+            .await;
+    }
+
+    /// What `inputs` and the networks as they are now ask of the server, which
+    /// the plan tells of.
+    fn wanted(&self, inputs: &Inputs) -> Wanted<Binding> {
         let config = &inputs.config;
         let (listed, listing_failure) = match (self.networks)() {
             Ok(listed) => (listed, None),
@@ -226,25 +189,15 @@ impl SubsonicServerController {
             changed
         });
 
-        let mut port_taken = false;
-        let stage = if !config.enabled {
-            self.server.shutdown().await;
-            Stage::Off
+        let (stage, wanted) = if !config.enabled {
+            (Stage::Off, Wanted::Off)
         } else {
             match self.serving(inputs, &listed, listing_failure) {
                 Ok(serving) => {
                     let binding = Binding { address: serving.bind_address(), port: serving.port };
-                    let status = self.server.apply(binding, |binding| self.start(binding)).await;
-                    port_taken = matches!(
-                        status,
-                        ServerStatus::Error { error: ServerError::PortInUse { .. } }
-                    );
-                    Stage::Serving(serving)
+                    (Stage::Serving(serving), Wanted::Serving(binding))
                 }
-                Err(causes) => {
-                    self.server.shutdown().await;
-                    Stage::Blocked(causes)
-                }
+                Err(causes) => (Stage::Blocked(causes), Wanted::Off),
             }
         };
         self.plan.send_replace(Plan {
@@ -252,7 +205,7 @@ impl SubsonicServerController {
             networks: networks_to_choose(&config.network, &listed),
             password_saved: !password.is_empty(),
         });
-        port_taken
+        wanted
     }
 
     /// What to serve, or everything that stands in the way of serving.
@@ -296,30 +249,28 @@ impl SubsonicServerController {
             _ => Err(causes),
         }
     }
+}
 
-    async fn start(&self, binding: Binding) -> ServerStatus {
-        let addr = SocketAddr::new(binding.address.into(), binding.port);
-        let listener = match tokio::net::TcpListener::bind(addr).await {
-            Ok(listener) => listener,
-            Err(e) => {
-                return self.server.record_error(ServerError::from_bind(addr, &e)).await;
-            }
-        };
+/// Bind the server on `binding`, to serve `library` until `cancellation` and
+/// check each sign-in against `credential`.
+async fn listen(
+    library: SubsonicLibrary,
+    credential: watch::Receiver<SubsonicCredential>,
+    diagnostics: Diagnostics,
+    binding: Binding,
+    cancellation: CancellationToken,
+) -> Result<Listening, ServerError> {
+    let addr = SocketAddr::new(binding.address.into(), binding.port);
+    let listener =
+        tokio::net::TcpListener::bind(addr).await.map_err(|e| ServerError::from_bind(addr, &e))?;
 
-        let url = format!("http://{}:{}/rest", binding.address, binding.port);
-        let router = crate::router_following(
-            self.library.clone(),
-            self.credential.subscribe(),
-            self.diagnostics.clone(),
-        );
-        self.server
-            .start(binding, url, |cancellation| {
-                let shutdown = cancellation.clone();
-                axum::serve(listener, router)
-                    .with_graceful_shutdown(async move { shutdown.cancelled_owned().await })
-            })
-            .await
-    }
+    let url = format!("http://{}:{}/rest", binding.address, binding.port);
+    let router = crate::router_following(library, credential, diagnostics);
+    Ok(Listening::new(
+        url,
+        axum::serve(listener, router)
+            .with_graceful_shutdown(async move { cancellation.cancelled_owned().await }),
+    ))
 }
 
 /// The networks to choose from: one per interface that has an address, and

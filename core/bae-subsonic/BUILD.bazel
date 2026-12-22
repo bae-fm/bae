@@ -285,6 +285,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
@@ -308,6 +309,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
@@ -331,6 +333,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_windows": [
@@ -354,6 +357,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_motion_linux": [
@@ -377,6 +381,7 @@ rust_library(
             "@crates_motion//:serde_json-1.0.157",
             "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:tokio-stream-0.1.18",
+            "@crates_motion//:tokio-util-0.7.18",
             "@crates_motion//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_motion_windows": [
@@ -400,6 +405,7 @@ rust_library(
             "@crates_motion//:serde_json-1.0.157",
             "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:tokio-stream-0.1.18",
+            "@crates_motion//:tokio-util-0.7.18",
             "@crates_motion//:tracing-0.1.44",
         ],
         "//bazel/config:macos": [
@@ -423,6 +429,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:macos_opt": [
@@ -446,6 +453,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-stream-0.1.18",
+            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:macos_release": [
@@ -469,6 +477,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-stream-0.1.18",
+            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:macos_baeium_release": [
@@ -492,6 +501,7 @@ rust_library(
             "@crates_bridge//:serde_json-1.0.157",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tokio-stream-0.1.18",
+            "@crates_bridge//:tokio-util-0.7.18",
             "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
@@ -515,6 +525,7 @@ rust_library(
             "@crates//:serde_json-1.0.157",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
@@ -703,6 +714,7 @@ rust_test(
             "@crates//:time-0.3.47",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tower-0.5.3",
             "@crates//:tracing-0.1.44",
         ],
@@ -733,6 +745,7 @@ rust_test(
             "@crates//:time-0.3.47",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tower-0.5.3",
             "@crates//:tracing-0.1.44",
         ],
@@ -763,6 +776,7 @@ rust_test(
             "@crates//:time-0.3.47",
             "@crates//:tokio-1.53.3",
             "@crates//:tokio-stream-0.1.18",
+            "@crates//:tokio-util-0.7.18",
             "@crates//:tower-0.5.3",
             "@crates//:tracing-0.1.44",
         ],

@@ -13,7 +13,9 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 
 use bae_diagnostics::Diagnostics;
-use bae_util::server::{ServerController, ServerError, ServerStatus};
+use bae_util::server::{
+    Listening, ServerController, ServerError, ServerStatus, ServerWatch, Wanted,
+};
 use bae_util::task_failure::caught;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ListToolsResult,
@@ -28,6 +30,7 @@ use serde_json::Value;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::net::TcpListener;
+use tokio_util::sync::CancellationToken;
 use tracing::warn;
 
 /// Reads the MCP bearer token from the keychain. Async, because a keychain read
@@ -38,11 +41,7 @@ type McpTokenProvider = dyn Fn() -> std::pin::Pin<Box<dyn std::future::Future<Ou
 
 #[derive(Clone)]
 pub struct McpServerController {
-    automation: Automation,
-    token_provider: Arc<McpTokenProvider>,
     server: ServerController<u16>,
-    /// Where a panic in the server or in one of its requests is reported.
-    diagnostics: Diagnostics,
 }
 
 impl McpServerController {
@@ -51,87 +50,99 @@ impl McpServerController {
         token_provider: Arc<McpTokenProvider>,
         diagnostics: Diagnostics,
     ) -> Self {
+        let bugs = diagnostics.bug_sink();
         Self {
-            automation,
-            token_provider,
-            server: ServerController::new("MCP", diagnostics.bug_sink()),
-            diagnostics,
+            server: ServerController::new("MCP", bugs, move |port, cancellation| {
+                listen(
+                    automation.clone(),
+                    token_provider.clone(),
+                    diagnostics.clone(),
+                    port,
+                    cancellation,
+                )
+            }),
         }
     }
 
+    /// Follow `config`: the server starts, moves or stops to match, and one
+    /// whose port another program holds starts once that program lets go.
     pub async fn apply_config(&self, config: bae_preferences::McpConfig) -> ServerStatus {
-        if !config.enabled {
-            return self.server.disable().await;
-        }
-        if let Err(error) = config.validate() {
-            return self
-                .server
-                .record_error(ServerError::InvalidConfig { detail: error.to_string() })
-                .await;
-        }
-        self.server.apply(config.port, |port| self.start(port)).await
+        self.server.bring_in_line(move || std::future::ready(wanted(&config))).await
     }
 
     /// The person's settings couldn't be read, so whether to serve is unknown:
     /// the server stops, and Settings shows why.
     pub async fn settings_unreadable(&self, detail: String) -> ServerStatus {
-        self.server.record_error(ServerError::InvalidConfig { detail }).await
+        self.server
+            .bring_in_line(move || {
+                let error = ServerError::InvalidConfig { detail: detail.clone() };
+                std::future::ready(Wanted::Blocked(error))
+            })
+            .await
     }
 
     pub async fn status(&self) -> ServerStatus {
         self.server.status().await
     }
 
+    /// A watch on the server's status: now, then each time it settles in
+    /// another.
+    pub fn follow(&self) -> ServerWatch {
+        self.server.follow()
+    }
+
     pub async fn shutdown(&self) {
         self.server.shutdown().await;
     }
+}
 
-    async fn start(&self, port: u16) -> ServerStatus {
-        if let Err(e) = self.token_provider.as_ref()().await {
-            return self
-                .server
-                .record_error(ServerError::CredentialUnavailable { detail: e })
-                .await;
-        }
-
-        let addr = SocketAddr::from(([127, 0, 0, 1], port));
-        let listener = match TcpListener::bind(addr).await {
-            Ok(listener) => listener,
-            Err(e) => {
-                return self
-                    .server
-                    .record_error(ServerError::from_bind(format!("127.0.0.1:{port}"), &e))
-                    .await;
-            }
-        };
-
-        let automation = self.automation.clone();
-        let token_provider = self.token_provider.clone();
-        let diagnostics = self.diagnostics.clone();
-        let tool_diagnostics = self.diagnostics.clone();
-        self.server
-            .start(port, format!("http://127.0.0.1:{port}/mcp"), |cancellation| {
-                let service: StreamableHttpService<BaeMcpServer, LocalSessionManager> =
-                    StreamableHttpService::new(
-                        move || Ok(BaeMcpServer::new(automation.clone(), tool_diagnostics.clone())),
-                        Default::default(),
-                        StreamableHttpServerConfig::default()
-                            .with_sse_keep_alive(None)
-                            .with_cancellation_token(cancellation.child_token()),
-                    );
-                let router = axum::Router::new()
-                    .nest_service("/mcp", service)
-                    .layer(middleware::from_fn_with_state(
-                        AuthState { token_provider },
-                        bearer_auth,
-                    ))
-                    .layer(middleware::from_fn_with_state(diagnostics, answer_panics));
-                let shutdown = cancellation.clone();
-                axum::serve(listener, router)
-                    .with_graceful_shutdown(async move { shutdown.cancelled_owned().await })
-            })
-            .await
+/// What `config` asks of the server.
+fn wanted(config: &bae_preferences::McpConfig) -> Wanted<u16> {
+    if !config.enabled {
+        Wanted::Off
+    } else if let Err(error) = config.validate() {
+        Wanted::Blocked(ServerError::InvalidConfig { detail: error.to_string() })
+    } else {
+        Wanted::Serving(config.port)
     }
+}
+
+/// Bind the server on `port` of this machine, to serve until `cancellation`.
+async fn listen(
+    automation: Automation,
+    token_provider: Arc<McpTokenProvider>,
+    diagnostics: Diagnostics,
+    port: u16,
+    cancellation: CancellationToken,
+) -> Result<Listening, ServerError> {
+    // The port first: while another program holds it the server is tried again
+    // and again, and no try reads the keychain.
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let listener = TcpListener::bind(addr)
+        .await
+        .map_err(|e| ServerError::from_bind(format!("127.0.0.1:{port}"), &e))?;
+    token_provider.as_ref()()
+        .await
+        .map_err(|detail| ServerError::CredentialUnavailable { detail })?;
+
+    let tool_diagnostics = diagnostics.clone();
+    let service: StreamableHttpService<BaeMcpServer, LocalSessionManager> =
+        StreamableHttpService::new(
+            move || Ok(BaeMcpServer::new(automation.clone(), tool_diagnostics.clone())),
+            Default::default(),
+            StreamableHttpServerConfig::default()
+                .with_sse_keep_alive(None)
+                .with_cancellation_token(cancellation.child_token()),
+        );
+    let router = axum::Router::new()
+        .nest_service("/mcp", service)
+        .layer(middleware::from_fn_with_state(AuthState { token_provider }, bearer_auth))
+        .layer(middleware::from_fn_with_state(diagnostics, answer_panics));
+    Ok(Listening::new(
+        format!("http://127.0.0.1:{port}/mcp"),
+        axum::serve(listener, router)
+            .with_graceful_shutdown(async move { cancellation.cancelled_owned().await }),
+    ))
 }
 
 /// Answer a request whose handling panicked with an internal error: the

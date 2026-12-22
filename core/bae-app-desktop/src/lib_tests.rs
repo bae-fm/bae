@@ -30,6 +30,44 @@ fn a_server_that_cannot_start_leaves_the_library_open() {
     });
 }
 
+/// A switch between libraries opens the next one while the current one stays
+/// open. With one MCP port between them, the next library's server finds the
+/// port held, and starts once the current library closes.
+#[test]
+fn the_mcp_server_of_the_library_switched_to_starts_once_the_port_is_free() {
+    let (current_runtime, current, _current_folder) =
+        bae_app_base::test_libraries::runtime_with_open_library();
+    let (next_runtime, next, _next_folder) =
+        bae_app_base::test_libraries::runtime_with_open_library();
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mcp = bae_preferences::McpConfig { enabled: true, port };
+    current_runtime.block_on(current.preferences().set_mcp_config(mcp)).unwrap();
+    next_runtime.block_on(next.preferences().set_mcp_config(mcp)).unwrap();
+
+    let current = DesktopLibrary::start(current, &current_runtime, Diagnostics::noop())
+        .expect("the current library opens");
+    let next = DesktopLibrary::start(next, &next_runtime, Diagnostics::noop())
+        .expect("the next library opens");
+    let mut status = next_runtime.block_on(async { next.servers().follow_mcp_server_status() });
+    assert!(matches!(
+        status.current(),
+        ServerStatus::Error { error: ServerError::PortInUse { .. } }
+    ));
+
+    current_runtime.block_on(current.close_reporting(&|_| ())).unwrap();
+
+    next_runtime.block_on(async {
+        tokio::time::timeout(bae_util::test_channels::HANG_GUARD, async {
+            while !matches!(status.current(), ServerStatus::Running { .. }) {
+                status.changed().await.expect("the server's controller is still there");
+            }
+        })
+        .await
+        .expect("the next library's server starts once its port is free");
+        next.close_reporting(&|_| ()).await.unwrap();
+    });
+}
+
 /// Closing stops the servers first, then closes the library.
 #[test]
 fn closing_stops_the_servers_before_the_library() {

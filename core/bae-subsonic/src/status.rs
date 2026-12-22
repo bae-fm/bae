@@ -163,8 +163,7 @@ impl Serving {
 }
 
 /// The view the plan and the server's own state make together, or none while
-/// the server is between two states of a restart the plan has not caught up
-/// with.
+/// the server has not caught up with the plan.
 fn view(plan: &Plan, server: &ServerStatus) -> Option<SubsonicView> {
     let status = match &plan.stage {
         Stage::Off => SubsonicStatus::Off,
