@@ -8,11 +8,13 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeLibrary, BridgeLibraryState, BridgeUnfinishedRemoval,
 };
 use bae_gpui_bae_kit_services::LibraryHost;
+use bae_gpui_bae_kit_store::LibraryProgress;
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, AlertButtonRole, ButtonAction, ButtonKind,
     GpuiAlert, GpuiAlertButton, GpuiButton, GpuiErrorDetails, GpuiErrorDetailsText,
 };
 use bae_gpui_components::{GpuiStep, GpuiStepActions};
+use bae_gpui_services::load_error::LoadError;
 use gpui::{
     div, AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
     Window,
@@ -20,7 +22,6 @@ use gpui::{
 
 use crate::{
     app_runtime::LibraryRequest,
-    library_open_progress::ProgressRead,
     startup_failure::{failure_glyph, StartupFailure},
     RootView,
 };
@@ -29,7 +30,7 @@ pub(super) enum AppScreen {
     Idle,
     FindingLibraries,
     StartupFailure(Entity<StartupFailure>),
-    Progress { view: Entity<bae_gpui_components::GpuiProgressContainer>, _read: ProgressRead },
+    Progress { view: Entity<bae_gpui_components::GpuiProgressContainer>, _read: LibraryProgress },
     EmptyLibraryList,
     Home,
     Notice(LibraryNotice),
@@ -40,7 +41,7 @@ pub(super) enum LibraryFailure {
     Unreadable(BridgeLibrary),
     Removal(BridgeUnfinishedRemoval),
     Locked(BridgeError),
-    Open(BridgeError),
+    Open(LoadError),
     Seed { error: BridgeError, cleanup: Option<Box<BridgeError>> },
     Close(BridgeError),
 }
@@ -49,10 +50,10 @@ impl LibraryFailure {
     fn bridge_error(&self) -> Option<&BridgeError> {
         match self {
             Self::Discovery(error)
-            | Self::Open(error)
             | Self::Seed { error, .. }
             | Self::Close(error)
             | Self::Locked(error) => Some(error),
+            Self::Open(failure) => Some(&failure.error),
             Self::Removal(removal) => Some(&removal.error),
             Self::Unreadable(library) => match &library.state {
                 BridgeLibraryState::Unreadable { error } => Some(error),
@@ -79,6 +80,13 @@ fn close_title(strings: &Strings) -> Cow<'static, str> {
 impl LibraryNotice {
     pub(super) fn new(failure: LibraryFailure, retry: Option<LibraryRequest>) -> Self {
         Self { failure, retry, details: false }
+    }
+
+    pub(super) fn locked_library_id(&self) -> Option<&str> {
+        match (&self.failure, &self.retry) {
+            (LibraryFailure::Locked(_), Some(LibraryRequest::Open(id))) => Some(id),
+            _ => None,
+        }
     }
 
     fn set_details<H: LibraryHost>(

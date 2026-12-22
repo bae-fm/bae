@@ -7,7 +7,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     configure_local_logging, configure_rust_diagnostics, BridgeAppDir, BridgeDiagnosticsConfig,
-    BridgeError, BridgeFastValueChange, BridgeHost, BridgeLibrarySetup, BugReporter,
+    BridgeError, BridgeHost, BridgeLibrarySetup, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
     HostWiring, LibraryOpenFailure, LibrarySessionOpener, PreparedLibrary,
@@ -87,41 +87,6 @@ async fn library_session_shows_details_for_a_broken_notice(cx: &mut TestAppConte
     assert!(visual.debug_bounds("library-details").is_some());
 }
 
-#[gpui::test]
-async fn library_session_stops_reading_progress_when_the_key_is_missing(cx: &mut TestAppContext) {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    use bae_gpui_bae_kit_store::FastStream;
-
-    use crate::library_open_progress::{LibraryOpenProgress, LibraryWork};
-
-    #[derive(Default)]
-    struct MissingKey(AtomicUsize);
-
-    impl FastStream for MissingKey {
-        type Change = BridgeFastValueChange;
-
-        async fn next(self: Arc<Self>) -> Result<Vec<BridgeFastValueChange>, BridgeError> {
-            match self.0.fetch_add(1, Ordering::Relaxed) {
-                0 => Ok(vec![BridgeFastValueChange { key: vec![1], value: None }]),
-                _ => Err(BridgeError::ShuttingDown),
-            }
-        }
-
-        fn cancel(&self) {}
-    }
-
-    let window = preview_window(cx).await;
-    let mut visual = VisualTestContext::from_window(window.into(), cx);
-    let root = window.root(&mut visual).unwrap();
-    let source = Arc::new(MissingKey::default());
-    let (_view, _read) = root.update(cx, |root, cx| {
-        LibraryOpenProgress::follow(LibraryWork::Opening, source.clone(), root, cx)
-    });
-    visual.run_until_parked();
-    assert_eq!(source.0.load(Ordering::Relaxed), 1);
-}
-
 #[derive(Clone, Default)]
 struct BugReports(Arc<Mutex<Vec<String>>>);
 
@@ -153,14 +118,19 @@ async fn fixture(host: &Arc<BridgeHost>, name: &str, cx: &TestAppContext) -> Str
     id
 }
 
-async fn profile(root: &Entity<RootView>, cx: &mut TestAppContext) -> Entity<CurrentProfile> {
+/// The open library's profile, once it isn't `replaced`'s.
+async fn profile(
+    root: &Entity<RootView>,
+    replaced: Option<&Entity<CurrentProfile>>,
+    cx: &mut TestAppContext,
+) -> Entity<CurrentProfile> {
     loop {
         let next = root.next_notification(Duration::ZERO, cx);
         let profile = root.read_with(cx, |view, _| {
             assert!(!matches!(view.screen, AppScreen::Notice(_) | AppScreen::StartupFailure(_)));
             view.active_service().map(|service| service.profile().clone())
         });
-        if let Some(profile) = profile {
+        if let Some(profile) = profile.filter(|profile| Some(profile) != replaced) {
             return profile;
         }
         next.await;
@@ -219,7 +189,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     let root = window.root(&mut visual).unwrap();
     root.update(cx, |root, cx| root.load_host(HostWiring::new(host.clone()), cx));
-    let first_profile = profile(&root, cx).await;
+    let first_profile = profile(&root, None, cx).await;
     expect_profile(&first_profile, "First fixture", &mut visual, cx).await;
 
     let rename = |cx: &TestAppContext, name: &str| {
@@ -243,7 +213,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     expect_profile(&first_profile, "First fixture renamed", &mut visual, cx).await;
 
     root.update(cx, |root, cx| root.switch_library(second, cx)).unwrap();
-    let second_profile = profile(&root, cx).await;
+    let second_profile = profile(&root, Some(&first_profile), cx).await;
     expect_profile(&second_profile, "Second fixture", &mut visual, cx).await;
     assert_eq!(*changes.borrow(), ["First fixture renamed"]);
     drop(subscription);

@@ -7967,6 +7967,8 @@ Creating a library registers this device under the device name the person
 gives it and gives the creator their profile, under the name they typed, in
 the same step (§5.4). Given no library name, bae names the library itself. A
 blank creator's name fails before anything is made.
+On Windows and Linux, Create stays disabled until the person enters a name.
+bae trims the name before it creates the profile and chooses the library name.
 
 Deleting a saved restore code (§5.6) deletes it, readable or not, with the S3
 key beside it; no library, storage or device's copy changes, and deleting a
@@ -7989,6 +7991,23 @@ the view shows the reason for that library. A failure to discover or open a
 library shows its own notice and offers *Retry* when the reported cause
 allows another attempt.
 
+The Windows and Linux welcome list refreshes after a removal. The app
+offers *Delete* for an openable library kept on this computer and *Remove*
+for a synced library or a copy it cannot open. Before removing an openable
+library, bae checks for unsent changes. If that check fails, retrying repeats
+the check and asks for confirmation. If the removal fails after confirmation,
+retrying repeats the confirmed removal. When a device has already left the
+library, retrying deletes the remaining local files (§6.4).
+
+The Windows and Linux setup screen starts a scanned code once it has the
+information it needs. A typed or pasted code waits for Continue. The screen
+asks for an S3 key when the code lacks one. An invitation asks for the
+person's name unless this computer has a join under way for that library.
+The app resumes an unfinished join before an unfinished restore. If an
+installation cannot resume because bae cannot read it, the welcome screen
+asks before discarding it. A code for an unavailable provider shows the
+translated storage failure (§5.6).
+
 **How far an open has come.** Opening a library can take a while on a large
 one: after an app update it runs the migrations the library hasn't run, and
 after a new version of SQLite or of one of bae's orders or functions it
@@ -8008,9 +8027,10 @@ step, the app centres the spinner with the operation's waiting message. A row
 that already shows a spinner can show the step's name in place of the bar.
 Screen readers on Windows and Linux announce the work by name and report a
 number when progress has a known fraction.
-At launch it can be finding the device's libraries or opening the library.
-On the Mac it can also be setting a library up, and on the Mac and the
-iPhone closing it, removing it or resetting from cloud. A reset says "Resetting from cloud…" until it first
+At launch bae can be finding the device's libraries or opening the library.
+On desktop it can also be setting a library up, closing it, removing it or
+resetting from cloud, and on iPhone it can be closing it, removing it or
+resetting from cloud. A reset says "Resetting from cloud…" until it first
 reports a step.
 
 **How far a setup has come.** Creating a library, a restore and a join each
@@ -8049,6 +8069,11 @@ join that has found its approval can no longer be cancelled. A restore can be
 cancelled until it ends, a join while it opens or connects, and a reset never;
 the apps show Cancel only while it can.
 
+On Windows and Linux, a failed open offers *Reset from cloud* when core
+reports that reset can recover the copy. A busy database offers *Retry*.
+When a reset fails because Dropbox or OneDrive refused the saved sign-in,
+the app offers *Sign in*. A network failure offers *Retry*.
+
 **Closing a library** stops the desktop's servers, then playback, saving where
 it was, then identification, import and sync, and then the library's store. A
 close the app shows reports each step as it starts: stopping the desktop's
@@ -8072,19 +8097,25 @@ screen, and the next Quit quits. A failed close of the library that a newly
 opened one replaced shows the alert over the new library, titled *Could not
 close the previous library*.
 
-On Windows and Linux, the app closes the current library before opening the
-requested one and clears the previous profile. If the close fails, the app
-shows *Could not close the library* and stops the switch or window close.
-When reading the initial settings fails, the app closes the opened library
-and shows the settings failure. Details also shows a failure during that
-cleanup, and Retry keeps the original open request when the cause allows it.
-If cancellation or shutdown ends the settings read and the cleanup fails,
-the app shows the close failure.
+On Windows and Linux, a switch keeps the current library open until the
+requested one has opened, and the window shows how far that open has come.
+Asking to switch dismisses the file pickers that still wait for an answer.
+Once the new library opens, bae closes the previous one, which stops its reads
+and clears its profile. A switch whose open fails leaves the current library
+open and shows the failure over it, in Activity. A locked keychain instead
+shows the locked screen until the person tries again. Asking for the library
+that is already open shows it again and opens nothing.
 
-On Windows and Linux, bae stops the old library's reads when it leaves that
-library. The window shows closing progress before it opens a replacement or
-closes. A failure to close leaves the window open with the cause. bae closes
-the previous handle before it can open a new session.
+When reading a library's initial settings fails, the app closes that library
+and shows the settings failure. With no other library open, Details also shows
+a failure during that close, and Retry repeats the original open request when
+the cause allows it. If cancellation or shutdown ends the settings read and
+the close fails, the app shows the close failure.
+
+On Windows and Linux, closing the window shows closing progress before the
+window closes. A failure to close leaves the window open and shows *Could not
+close the library* with the cause. bae finishes closing a replaced library
+before it starts the next open.
 
 ### 9.2 Reading and watching
 
@@ -8491,6 +8522,8 @@ is enabled and safe. Escape activates Cancel when the alert offers it. When
 the sheet under an alert that states a failure closes, the alert stays on the
 window or sheet below. A confirmation closes with its sheet, as if the person
 had pressed Cancel or its only button.
+If bae cannot read this build's sign-in settings, the welcome screen or
+Activity can show that problem alongside a library failure.
 Desktop and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
 "Something went wrong.", asks the person to copy the details and send them
 with a bug report, and an alert that offers *Retry* offers *Cancel* beside it. On a Mac every alert and

@@ -27,6 +27,7 @@ use gpui::{
 };
 
 pub(super) struct AppService<H: LibrarySessionHandle> {
+    library_id: String,
     library: Library<H>,
     profile: Entity<CurrentProfile>,
     _playback: PlaybackMirrors,
@@ -55,6 +56,7 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
 
 impl<H: LibrarySessionHandle> AppService<H> {
     pub(super) fn new(
+        library_id: String,
         mut library: Library<H>,
         root: &super::RootView<impl LibraryHost<Handle = H>>,
         cx: &mut App,
@@ -104,10 +106,6 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 members: membership.people().clone(),
             }
         });
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
-        let media = root
-            .media
-            .and_then(|open| open(&library, &playback, root.strings.clone(), root.window, cx));
         let projection = cx.new(|cx| {
             let bugs = root.reporter.message_bugs();
             let initial =
@@ -135,9 +133,10 @@ impl<H: LibrarySessionHandle> AppService<H> {
             root.strings.clone(),
         );
         let mut service = Self {
+            library_id,
             library,
             #[cfg(any(target_os = "linux", target_os = "windows"))]
-            media,
+            media: None,
             profile,
             _playback: playback,
             playback_reads,
@@ -162,6 +161,50 @@ impl<H: LibrarySessionHandle> AppService<H> {
         };
         service.refresh_sort_language(root.strings.clone(), root.window.window_id(), cx);
         service
+    }
+
+    pub(super) fn library_id(&self) -> &str {
+        &self.library_id
+    }
+
+    /// Takes the system's media controls. A library this one replaces releases them first.
+    pub(super) fn open_media(
+        &mut self,
+        root: &super::RootView<impl LibraryHost<Handle = H>>,
+        cx: &mut App,
+    ) {
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        {
+            self.media = root.media.and_then(|open| {
+                open(&self.library, &self._playback, root.strings.clone(), root.window, cx)
+            });
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+        let _ = (root, cx);
+    }
+
+    /// Releases the system's media controls. The task ends once another session can take them.
+    pub(super) fn release_media(&mut self, cx: &mut App) -> Option<Task<()>> {
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        return self.media.take().map(|media| media.close(cx));
+        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+        {
+            let _ = cx;
+            None
+        }
+    }
+
+    pub(super) fn show_error(
+        &self,
+        window: WindowId,
+        error: &BridgeError,
+        title: Option<String>,
+        strings: &Entity<Strings>,
+        cx: &mut App,
+    ) {
+        if let Some(error) = error.display_error(strings.read(cx)) {
+            self.ui.update(cx, |ui, cx| ui.show_error(window, error, title, cx));
+        }
     }
 
     #[cfg(any(test, all(debug_assertions, feature = "test-utils", target_os = "linux")))]
@@ -248,6 +291,11 @@ impl<H: LibrarySessionHandle> AppService<H> {
         panels.open(&self.file_panel_session, panel, strings, complete)
     }
 
+    /// Ends the pickers asked for so far, whose answers then reach nothing.
+    pub(super) fn end_file_panels(&mut self) {
+        self.file_panel_session = FilePanelSession::default();
+    }
+
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     pub(super) fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
         self.library.save_playback()
@@ -259,8 +307,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
         progress: Option<Arc<H::Closing>>,
         cx: &mut App,
     ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
-        let media = self.media.map(|media| media.close(cx));
+        let media = self.release_media(cx);
         drop(self.file_panel_session);
         drop(self.drag_session);
         drop(self.folders);
@@ -279,7 +326,6 @@ impl<H: LibrarySessionHandle> AppService<H> {
             .chain(self.sync_activity.stop());
         let playback_ends = self.playback_reads.map(|mut read| read.stop());
         async move {
-            #[cfg(any(target_os = "linux", target_os = "windows"))]
             if let Some(media) = media {
                 media.await;
             }

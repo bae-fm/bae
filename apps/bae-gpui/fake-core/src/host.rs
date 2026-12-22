@@ -26,6 +26,9 @@ pub struct FakeBridgeHost {
     pub discovery: Result<(), BridgeError>,
     pub unfinished: Result<Option<BridgeUnfinishedRemoval>, BridgeError>,
     pub finish_removal: Result<(), BridgeError>,
+    pub removals: crate::FakeLibraryRemovals,
+    pub bootstrap: crate::FakeBootstrap,
+    pub(super) creations: crate::library_setup::FakeLibraryCreations,
 }
 
 impl FakeBridgeHost {
@@ -36,6 +39,9 @@ impl FakeBridgeHost {
             discovery: Ok(()),
             unfinished: Ok(None),
             finish_removal: Ok(()),
+            removals: crate::FakeLibraryRemovals::default(),
+            bootstrap: crate::FakeBootstrap::default(),
+            creations: Default::default(),
         }
     }
 
@@ -55,18 +61,23 @@ impl FakeBridgeHost {
 impl LibraryHost for FakeBridgeHost {
     type Handle = FakeAppHandle;
     type Opening = FakeOpening;
+    type Setup = crate::FakeLibrarySetup;
 
     async fn list_libraries(self: Arc<Self>) -> Result<BridgeLibraryListing, BridgeError> {
         self.line
             .call("list_libraries", "", || {
                 self.discovery.clone()?;
+                let created = self.creations.created();
+                let libraries: Vec<_> = self
+                    .libraries
+                    .iter()
+                    .chain(&created)
+                    .filter(|library| !self.removals.is_removed(&library.library.id))
+                    .map(|library| library.library.clone())
+                    .collect();
                 Ok(BridgeLibraryListing {
-                    libraries: self
-                        .libraries
-                        .iter()
-                        .map(|library| library.library.clone())
-                        .collect(),
-                    has_libraries: !self.libraries.is_empty(),
+                    has_libraries: !libraries.is_empty(),
+                    libraries,
                     active_neighbors: None,
                 })
             })
@@ -79,8 +90,42 @@ impl LibraryHost for FakeBridgeHost {
         self.line.call("unfinished_removal", "", || self.unfinished.clone()).await
     }
 
-    async fn finish_removals(self: Arc<Self>) -> Result<(), BridgeError> {
-        self.line.call("finish_removals", "", || self.finish_removal.clone()).await
+    async fn library_standing(
+        self: Arc<Self>,
+        id: String,
+    ) -> Result<BridgeLibraryStanding, BridgeError> {
+        self.line
+            .call("library_standing", &id, || {
+                let created = self.creations.created();
+                self.libraries
+                    .iter()
+                    .chain(&created)
+                    .find(|library| library.library.id == id)
+                    .expect("The fixture supplies the selected library")
+                    .standing
+                    .clone()
+            })
+            .await
+    }
+
+    async fn finish_removals(self: Arc<Self>, setup: Arc<Self::Setup>) -> Result<(), BridgeError> {
+        setup.deliver_step(BridgeFastValue::SetupProgress {
+            progress: BridgeSetupProgress::new(BridgeSetupStep::FinishingRemovals, 0, 0),
+        });
+        let result = self
+            .line
+            .call("finish_removals", "", || {
+                self.removals.next_finishing().unwrap_or_else(|| self.finish_removal.clone())
+            })
+            .await;
+        setup.clear_steps();
+        result
+    }
+
+    fn setup(self: Arc<Self>) -> Arc<Self::Setup> {
+        let setup = crate::FakeLibrarySetup::new(&self.line);
+        self.bootstrap.follow_setup(&setup);
+        setup
     }
 
     fn opening(self: Arc<Self>) -> Arc<FakeOpening> {
@@ -100,7 +145,9 @@ impl LibraryHost for FakeBridgeHost {
     ) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {
         let request =
             RecordedCall::new("open_library", &format!("{library_id}, {restore_playback}"));
-        let Some(library) = self.libraries.iter().find(|fixture| fixture.library.id == library_id)
+        let created = self.creations.created();
+        let Some(library) =
+            self.libraries.iter().chain(&created).find(|fixture| fixture.library.id == library_id)
         else {
             self.line.unexpected(request);
         };
@@ -127,6 +174,10 @@ pub struct FakePreparedLibrary {
 impl PreparedLibrary for FakePreparedLibrary {
     type Handle = FakeAppHandle;
 
+    fn library_id(&self) -> String {
+        self.library.library.id.clone()
+    }
+
     fn open(&self, restore_playback: bool) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {
         self.library.start(
             self.line.begin_session(&RecordedCall::new("open", &restore_playback.to_string())),
@@ -136,6 +187,7 @@ impl PreparedLibrary for FakePreparedLibrary {
 
 pub struct FakeLibrary {
     pub library: BridgeLibrary,
+    pub standing: Result<BridgeLibraryStanding, BridgeError>,
     pub config: Result<BridgeConfig, BridgeError>,
     pub config_edit: Result<(), BridgeError>,
     pub seed: Result<LibrarySessionSeed, BridgeError>,
@@ -161,6 +213,7 @@ impl FakeLibrary {
         let people = fake_alone(person);
         Self {
             library: fake_library(id),
+            standing: Ok(crate::library_setup::local_standing()),
             config: Ok(fake_config(id)),
             config_edit: Ok(()),
             seed: Ok(fake_seed()),
@@ -240,6 +293,33 @@ impl FakeAppHandle {
                 ))
             })
             .clone()
+    }
+}
+
+impl FakeAppHandle {
+    pub(super) async fn answer_removal(
+        &self,
+        removals: &crate::FakeLibraryRemovals,
+        closing: &FakeClosing,
+    ) -> Result<BridgeLibraryRemoval, BridgeError> {
+        let library = &self.settings.library;
+        closing.0.publish(
+            library
+                .closing_steps
+                .iter()
+                .cloned()
+                .map(|progress| BridgeFastValue::ClosingStep { progress }),
+        );
+        let result = self
+            .settings
+            .line
+            .call("remove_library", &library.library.id, || removals.remove(&library.library.id))
+            .await;
+        closing.0.clear();
+        if result.is_ok() {
+            self.settings.line.close();
+        }
+        result
     }
 }
 
@@ -530,24 +610,24 @@ impl LibraryClosing for FakeClosing {
     }
 }
 
-struct Progress {
+pub(super) struct Progress {
     line: OwedAnswers,
     latest: Mutex<Weak<FakeSteps>>,
 }
 
 impl Progress {
-    fn new(line: &OwedAnswers, name: &str) -> Self {
+    pub(super) fn new(line: &OwedAnswers, name: &str) -> Self {
         line.record_infallible(name);
         Self { line: line.clone(), latest: Mutex::default() }
     }
 
-    fn feed(&self, name: &str) -> Arc<FakeSteps> {
+    pub(super) fn feed(&self, name: &str) -> Arc<FakeSteps> {
         let stream = FakeStream::new(&self.line, name);
         *self.latest.lock().unwrap() = Arc::downgrade(&stream);
         stream
     }
 
-    fn publish(&self, values: impl Iterator<Item = BridgeFastValue>) {
+    pub(super) fn publish(&self, values: impl Iterator<Item = BridgeFastValue>) {
         if let Some(stream) = self.latest.lock().unwrap().upgrade() {
             for value in values {
                 stream.owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value: Some(value) }]));
@@ -555,7 +635,7 @@ impl Progress {
         }
     }
 
-    fn clear(&self) {
+    pub(super) fn clear(&self) {
         if let Some(stream) = self.latest.lock().unwrap().upgrade() {
             stream.owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value: None }]));
         }

@@ -10,7 +10,24 @@ use bae_gpui_bae_kit::{
 };
 use gpui::BackgroundExecutor;
 
-use crate::{LibraryHost, LibrarySessionHandle};
+use crate::{ActivityProblemId, AppProblem, LibraryHost, LibrarySessionHandle};
+
+/// What went wrong as bae started that leaves it usable.
+#[derive(Default)]
+pub struct LaunchProblems {
+    pub sign_in_settings: Option<BridgeError>,
+}
+
+impl LaunchProblems {
+    pub fn sign_in_problem(&self, strings: &Strings) -> Option<AppProblem> {
+        Some(AppProblem {
+            id: ActivityProblemId::SignInSettings,
+            title: text!(strings, Core, "ui.load_error.sign_in_settings.title").into_owned(),
+            advice: Some(text!(strings, Core, "ui.load_error.sign_in_settings.line").into_owned()),
+            error: self.sign_in_settings.as_ref()?.clone(),
+        })
+    }
+}
 
 pub struct BaeHost {
     oauth: Option<&'static str>,
@@ -98,14 +115,8 @@ impl<H: LibraryHost> HostWiring<H> {
         self.oauth.as_ref()
     }
 
-    pub fn sign_in_problem(&self, strings: &Strings) -> Option<crate::AppProblem> {
-        let error = self.oauth.as_ref().err()?.clone();
-        Some(crate::AppProblem {
-            id: crate::ActivityProblemId::SignInSettings,
-            title: text!(strings, Core, "ui.load_error.sign_in_settings.title").into_owned(),
-            advice: Some(text!(strings, Core, "ui.load_error.sign_in_settings.line").into_owned()),
-            error,
-        })
+    pub fn launch_problems(&self) -> LaunchProblems {
+        LaunchProblems { sign_in_settings: self.oauth.as_ref().err().cloned() }
     }
 
     pub async fn discover(&self) -> Result<LibraryDiscovery, BridgeError> {
@@ -119,8 +130,12 @@ impl<H: LibraryHost> HostWiring<H> {
         })
     }
 
-    pub async fn finish_removals(&self) -> Result<(), BridgeError> {
-        self.host().finish_removals().await
+    pub async fn finish_removals(&self, setup: Arc<H::Setup>) -> Result<(), BridgeError> {
+        self.host().finish_removals(setup).await
+    }
+
+    pub fn setup(&self) -> Arc<H::Setup> {
+        self.host().setup()
     }
 
     pub fn opening(&self) -> Arc<H::Opening> {

@@ -1,0 +1,222 @@
+use std::{
+    collections::{BTreeMap, VecDeque},
+    sync::{Arc, Mutex, Weak},
+};
+
+use bae_gpui_bae_kit::{
+    BridgeBootstrapState, BridgeBootstrapStep, BridgeCancellation, BridgeCodeInfo, BridgeError,
+    BridgeFastValue, BridgeInviteInfo,
+};
+use bae_gpui_bae_kit_services::{
+    BootstrapOutcome, JoinControl, JoinLibrary, LibraryBootstrapHost, ResetLibrary, RestoreLibrary,
+};
+
+use crate::{FakeBridgeHost, FakeLibrarySetup, FakeOpening, FakePreparedLibrary, OwedAnswers};
+
+type Outcome = Result<BootstrapOutcome<FakePreparedLibrary>, BridgeError>;
+
+#[derive(Default)]
+pub struct FakeBootstrap {
+    setup: Mutex<Weak<FakeLibrarySetup>>,
+    codes: Mutex<BTreeMap<String, Result<BridgeCodeInfo, BridgeError>>>,
+    submitted: Mutex<Vec<String>>,
+    answers: Mutex<VecDeque<Outcome>>,
+    joins: Mutex<Vec<BridgeInviteInfo>>,
+    restores: Mutex<Vec<String>>,
+}
+
+impl FakeBootstrap {
+    pub(super) fn follow_setup(&self, setup: &Arc<FakeLibrarySetup>) {
+        *self.setup.lock().unwrap() = Arc::downgrade(setup);
+    }
+
+    pub fn code(&self, text: String, decoded: Result<BridgeCodeInfo, BridgeError>) {
+        self.codes.lock().unwrap().insert(text, decoded);
+    }
+
+    pub fn submitted_codes(&self) -> Vec<String> {
+        self.submitted.lock().unwrap().clone()
+    }
+
+    pub fn answer(&self, outcome: Outcome) {
+        self.answers.lock().unwrap().push_back(outcome);
+    }
+
+    pub fn unfinished_join(&self, invite: BridgeInviteInfo) {
+        self.joins.lock().unwrap().push(invite);
+    }
+
+    pub fn unfinished_restore(&self, library_id: String) {
+        self.restores.lock().unwrap().push(library_id);
+    }
+
+    pub fn state(&self, state: BridgeBootstrapState) {
+        self.setup.lock().unwrap().upgrade().expect("The fixture has a setup").deliver_state(state);
+    }
+
+    pub fn step(&self, step: BridgeBootstrapStep) {
+        self.setup
+            .lock()
+            .unwrap()
+            .upgrade()
+            .expect("The fixture has a setup")
+            .deliver_step(BridgeFastValue::BootstrapStep { step });
+    }
+
+    async fn run(&self, line: &OwedAnswers, op: &str, arguments: &str) -> Outcome {
+        line.call(op, arguments, || {
+            self.answers
+                .lock()
+                .unwrap()
+                .pop_front()
+                .expect("The fixture supplies a bootstrap answer")
+        })
+        .await
+    }
+}
+
+pub struct FakeJoinControl(OwedAnswers);
+
+impl JoinControl for FakeJoinControl {
+    fn cancel(&self) {
+        self.0.record_infallible("cancel_join");
+    }
+
+    fn set_screen_shown(&self, shown: bool) {
+        self.0.record_infallible_with("set_screen_shown", &shown.to_string());
+    }
+}
+
+impl LibraryBootstrapHost for FakeBridgeHost {
+    type Join = BridgeInviteInfo;
+    type Restore = String;
+    type JoinControl = FakeJoinControl;
+
+    fn decode(&self, code: String) -> Result<BridgeCodeInfo, BridgeError> {
+        self.line.record_infallible("decode_code_info");
+        self.bootstrap
+            .codes
+            .lock()
+            .unwrap()
+            .get(&code)
+            .cloned()
+            .unwrap_or_else(|| bae_gpui_bae_kit::decode_code_info(code))
+    }
+
+    fn join_info(join: &Self::Join) -> BridgeInviteInfo {
+        join.clone()
+    }
+
+    fn join_control(&self) -> Arc<Self::JoinControl> {
+        Arc::new(FakeJoinControl(self.line.clone()))
+    }
+
+    async fn unfinished_joins(self: Arc<Self>) -> Result<Vec<Self::Join>, BridgeError> {
+        self.line
+            .call("unfinished_joins", "", || Ok(self.bootstrap.joins.lock().unwrap().clone()))
+            .await
+    }
+
+    async fn unfinished_join_for(
+        self: Arc<Self>,
+        id: String,
+    ) -> Result<Option<Self::Join>, BridgeError> {
+        self.line
+            .call("unfinished_join_for", &id, || {
+                Ok(self
+                    .bootstrap
+                    .joins
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .find(|join| join.metadata.library_id == id)
+                    .cloned())
+            })
+            .await
+    }
+
+    async fn unfinished_restores(self: Arc<Self>) -> Result<Vec<Self::Restore>, BridgeError> {
+        self.line
+            .call("unfinished_restores", "", || Ok(self.bootstrap.restores.lock().unwrap().clone()))
+            .await
+    }
+
+    async fn discard_unfinished_installation(
+        self: Arc<Self>,
+        id: String,
+    ) -> Result<(), BridgeError> {
+        self.line
+            .call("discard_unfinished_installation", &id, || {
+                self.bootstrap.joins.lock().unwrap().retain(|join| join.metadata.library_id != id);
+                self.bootstrap.restores.lock().unwrap().retain(|restore| restore != &id);
+                Ok(())
+            })
+            .await
+    }
+
+    async fn join(
+        self: Arc<Self>,
+        request: JoinLibrary<Self::Join>,
+        _setup: Arc<FakeLibrarySetup>,
+        _control: Arc<FakeJoinControl>,
+    ) -> Outcome {
+        let (op, arguments) = match request {
+            JoinLibrary::Invite { code, name, device_name } => {
+                self.bootstrap.submitted.lock().unwrap().push(code);
+                ("join_with_invite", format!("{name}, {device_name}"))
+            }
+            JoinLibrary::Pairing { code, credentials, device_name } => {
+                self.bootstrap.submitted.lock().unwrap().push(code);
+                (
+                    "join_with_pairing",
+                    format!("{device_name}, credentials={}", credentials.is_some()),
+                )
+            }
+            JoinLibrary::Resume(join) => ("resume_join", join.metadata.library_id),
+        };
+        self.bootstrap.run(&self.line, op, &arguments).await
+    }
+
+    async fn restore(
+        self: Arc<Self>,
+        request: RestoreLibrary<Self::Restore, FakeOpening>,
+        _setup: Arc<FakeLibrarySetup>,
+        _cancellation: Arc<BridgeCancellation>,
+    ) -> Outcome {
+        let (op, arguments) = match request {
+            RestoreLibrary::Code { code, credentials, device_name } => {
+                self.bootstrap.submitted.lock().unwrap().push(code);
+                (
+                    "restore_from_code",
+                    format!("{device_name}, credentials={}", credentials.is_some()),
+                )
+            }
+            RestoreLibrary::Replace { library_id, credentials, .. } => (
+                "restore_replacing_device",
+                format!("{library_id}, credentials={}", credentials.is_some()),
+            ),
+            RestoreLibrary::Resume(id) => ("resume_restore", id),
+            RestoreLibrary::ResumeReplacement { library_id } => ("resume_replacement", library_id),
+        };
+        self.bootstrap.run(&self.line, op, &arguments).await
+    }
+
+    async fn reset(
+        self: Arc<Self>,
+        request: ResetLibrary,
+        _setup: Arc<FakeLibrarySetup>,
+    ) -> Outcome {
+        let (op, id) = match request {
+            ResetLibrary::Confirm { library_id, device_name } => {
+                self.line.record_infallible_with(
+                    "prepare_device_reset",
+                    &format!("{library_id}, {device_name}"),
+                );
+                ("confirm_reset", library_id)
+            }
+            ResetLibrary::Resume { library_id } => ("resume_replacement", library_id),
+            ResetLibrary::ResumeSignedIn { library_id } => ("finish_reset_signed_in", library_id),
+        };
+        self.bootstrap.run(&self.line, op, &id).await
+    }
+}

@@ -4,6 +4,7 @@ mod album_detail;
 mod download_store;
 mod import_progress;
 mod latest_values;
+mod library_progress;
 mod outbox_store;
 mod recorded;
 mod screen_subscription;
@@ -14,6 +15,7 @@ pub use album_detail::{AlbumDetail, ReleaseDetail, ReleaseSummary, Track, TrackG
 pub use download_store::{DownloadFeeds, DownloadStore};
 pub use import_progress::{follow_import_progress, follow_selection_action};
 pub use latest_values::{LatestFeed, LatestStream, ValueFollowing};
+pub use library_progress::{LibraryProgress, ProgressStep};
 pub use outbox_store::{OutboxFeeds, OutboxStore};
 pub use recorded::{PendingAnswer, Recorded, UnansweredCount};
 pub use screen_subscription::{Delivery, ScreenSubscription, SubscriptionEnd};

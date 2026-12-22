@@ -850,6 +850,8 @@ non_owner_types = [
     "bae_bridge::handle::SessionState",
     # What is left of a session once it begins to end: the runtime to end.
     "bae_bridge::handle::Ending",
+    # What one restore, join or reset is started with.
+    "bae_gpui_bae_kit_services::library_bootstrap_host::BootstrapRun",
 ]
 
 # Values an owner makes for its caller's one operation, view or read and
@@ -948,6 +950,9 @@ task_types = [
     "bae_gpui_bae_kit_services::storage_setup::Reconnecting",
     # The caller creates a fixed query for a shot or test and drops it when its read ends.
     "bae_gpui_bae_kit_services::fixed_queries::Requests",
+    # One restore, join or reset attempt and what cancels it.
+    "bae_gpui_bae_kit_services::library_bootstrap::Running",
+    "bae_gpui_bae_kit_services::library_bootstrap::Control",
     "bae_bridge_shared::lists::values::LiveListPosition",
     "bae_bridge_shared::lists::values::LiveListWindow",
     "bae_bridge_albums::live_reads::album_selection::LiveAlbumSelection",
@@ -1462,6 +1467,16 @@ task_types = [
 ]
 # GPUI starts its process host and builds the settings facet as it opens each session.
 "apps/bae-gpui/bae-kit-services/src/host_wiring.rs" = ["BaeHost::new", "BaeHost::start"]
+# The code form connects the process host to its setup attempt, and hands the opened store on once.
+"apps/bae-gpui/bae-kit-services/src/bootstrap_code_form.rs" = ["BootstrapCodeForm::new", "BootstrapCodeForm::take_ready"]
+# The welcome makes the one-attempt owner; a restore, join or reset starts there and returns its store.
+"apps/bae-gpui/bae-kit-services/src/library_bootstrap.rs" = ["LibraryBootstrap::default", "LibraryBootstrap::start", "LibraryBootstrap::take_answer"]
+# The GPUI app restores, joins and resets through these calls, as it opens a library through BridgeHost::open_library.
+"apps/bae-gpui/bae-kit-services/src/library_bootstrap_host.rs" = ["BridgeHost::join_control", "BridgeHost::join", "BridgeHost::restore", "BridgeHost::reset"]
+# Creating a library returns its opened store.
+"apps/bae-gpui/bae-kit-services/src/library_create.rs" = ["BridgeHost::create_library", "CreateLibraryForm::create"]
+# The welcome creates the removal owner over the process host.
+"apps/bae-gpui/bae-kit-services/src/library_removals.rs" = ["LibraryRemovals::new"]
 "apps/bae-gpui/bae-kit-services/src/library.rs" = [
     "Library::read",
     "Library::start_transfer_stores",
@@ -1512,8 +1527,8 @@ task_types = [
 # An accepted desktop launch can reopen the player window.
 "apps/bae-gpui/src/launch_window.rs" = ["receive_launches"]
 # The root starts the process host and composes each app session.
-"apps/bae-gpui/src/app_runtime.rs" = ["AppRuntime::application", "LibraryLifecycle::new", "RootView::start", "RootView::request"]
-"apps/bae-gpui/src/app_service.rs" = ["AppService::new"]
+"apps/bae-gpui/src/app_runtime.rs" = ["AppRuntime::application", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::publish"]
+"apps/bae-gpui/src/app_service.rs" = ["AppService::new", "AppService::open_media"]
 "apps/bae-gpui/services/src/ui_store.rs" = ["UiStore::new"]
 # The open library's watched-folder scans and import counts.
 "apps/bae-gpui/services/src/import_store.rs" = ["ImportStore::new"]

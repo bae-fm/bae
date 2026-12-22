@@ -18,5 +18,7 @@ pub mod import_list_slot;
 pub mod import_panes;
 pub mod import_selection;
 pub mod import_store;
+pub mod library_removal_confirmation;
 pub mod lightbox_place;
+pub mod load_error;
 pub mod ui_store;

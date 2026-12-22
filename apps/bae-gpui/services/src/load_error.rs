@@ -1,0 +1,97 @@
+use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure, strings::Strings, text, BridgeCloudProvider, BridgeError,
+    BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy,
+};
+use bae_gpui_bae_kit_services::{ActivityProblemId, AppProblem};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LoadStep {
+    List,
+    Open { library_id: String },
+    Reset { library_id: String },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LoadAction {
+    Retry,
+    RetryAfterUnlock,
+    ResetFromCloud,
+    SignIn(BridgeCloudProvider),
+    ResumeReplacement(BridgeReplacedBy),
+    FinishDeletion,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LoadError {
+    pub step: LoadStep,
+    pub error: BridgeError,
+    pub action: Option<LoadAction>,
+}
+
+impl LoadError {
+    pub fn list(error: BridgeError) -> Option<Self> {
+        let action = retry(&error);
+        Self::new(LoadStep::List, error, action)
+    }
+
+    pub fn open(library_id: String, error: BridgeOpenError) -> Option<Self> {
+        let (error, action) = match error {
+            BridgeOpenError::ResetFromCloud { error } => (error, Some(LoadAction::ResetFromCloud)),
+            BridgeOpenError::ReplacementUnfinished { by, error } => {
+                (error, Some(LoadAction::ResumeReplacement(by)))
+            }
+            BridgeOpenError::DeletionUnfinished { error } => {
+                (error, Some(LoadAction::FinishDeletion))
+            }
+            BridgeOpenError::KeychainLocked { error } => {
+                (error, Some(LoadAction::RetryAfterUnlock))
+            }
+            BridgeOpenError::Failed { error } => {
+                let action = retry(&error);
+                (error, action)
+            }
+        };
+        Self::new(LoadStep::Open { library_id }, error, action)
+    }
+
+    pub fn reset(library_id: String, error: BridgeError) -> Option<Self> {
+        let action = match &error {
+            BridgeError::Diagnostic {
+                category:
+                    BridgeErrorCategory::SignedOut {
+                        provider:
+                            provider @ (BridgeCloudProvider::Dropbox | BridgeCloudProvider::OneDrive),
+                    },
+                ..
+            } => Some(LoadAction::SignIn(provider.clone())),
+            _ => retry(&error),
+        };
+        Self::new(LoadStep::Reset { library_id }, error, action)
+    }
+
+    fn new(step: LoadStep, error: BridgeError, action: Option<LoadAction>) -> Option<Self> {
+        (!matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown)).then_some(Self {
+            step,
+            error,
+            action,
+        })
+    }
+
+    pub fn problem(&self, strings: &Strings) -> AppProblem {
+        let title = match self.step {
+            LoadStep::List => text!(strings, Core, "ui.load_error.library_list.title"),
+            LoadStep::Open { .. } => text!(strings, Core, "ui.load_error.library_open.title"),
+            LoadStep::Reset { .. } => text!(strings, Core, "ui.load_error.device_reset.title"),
+        };
+        AppProblem {
+            id: ActivityProblemId::LibraryLoad,
+            title: title.into_owned(),
+            advice: None,
+            error: self.error.clone(),
+        }
+    }
+}
+
+fn retry(error: &BridgeError) -> Option<LoadAction> {
+    error.offers_retry().then_some(LoadAction::Retry)
+}

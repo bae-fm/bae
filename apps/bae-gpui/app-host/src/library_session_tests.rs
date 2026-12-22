@@ -1,10 +1,15 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError};
-use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
-use bae_gpui_services::file_panels::FilePanel;
+use bae_gpui_bae_kit_services::CreateLibraryForm;
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, RecordedCall};
+use bae_gpui_services::{
+    file_panels::FilePanel,
+    load_error::{LoadAction, LoadStep},
+};
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::TestAppContext;
+use gpui::{AppContext, TestAppContext};
 
 use crate::FakeApp;
 
@@ -148,5 +153,123 @@ async fn library_session_drops_a_picker_request_when_switching(_cx: &mut TestApp
     app.window.shortcut("ctrl-w");
     app.settle().unwrap();
     assert!(app.cx.windows().is_empty());
+    app.finish();
+}
+
+/// The calls that open and close library sessions.
+fn session_calls(app: &FakeApp) -> Vec<RecordedCall> {
+    app.host
+        .line
+        .calls()
+        .into_iter()
+        .filter(|call| matches!(call.name.as_str(), "open_library" | "open" | "close_library"))
+        .collect()
+}
+
+fn switch(app: &mut FakeApp, id: &str) {
+    app.cx.update(|cx| {
+        app.root.update(cx, |root, _, cx| root.switch_library(id.into(), cx)).unwrap().unwrap();
+    });
+    app.settle().unwrap();
+}
+
+#[gpui::test]
+async fn library_session_keeps_the_open_library_through_a_failed_switch(_cx: &mut TestAppContext) {
+    let mut broken = FakeLibrary::new("library-2");
+    broken.open = Err(BridgeOpenError::Failed {
+        error: BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure"),
+    });
+    let mut locked = FakeLibrary::new("library-3");
+    locked.open = Err(BridgeOpenError::KeychainLocked {
+        error: BridgeError::diagnostic(BridgeErrorCategory::Config, "Fixture failure"),
+    });
+    let mut host = FakeBridgeHost::device_with_a_library();
+    host.libraries.push(Arc::new(broken));
+    host.libraries.push(Arc::new(locked));
+    let mut app = FakeApp::open(host).await;
+    app.settle().unwrap();
+
+    switch(&mut app, "library-2");
+    app.cx.update(|cx| {
+        app.root
+            .update(cx, |root, _, _| {
+                let failure = root.load_error().expect("the switch failed");
+                assert_eq!(failure.step, LoadStep::Open { library_id: "library-2".into() });
+                assert_eq!(failure.action, Some(LoadAction::Retry));
+                assert!(root.pending_locked_library_id().is_none());
+            })
+            .unwrap();
+    });
+    switch(&mut app, "library-3");
+    app.cx.update(|cx| {
+        app.root
+            .update(cx, |root, _, _| {
+                assert!(root.load_error().is_none());
+                assert_eq!(root.pending_locked_library_id(), Some("library-3"));
+            })
+            .unwrap();
+    });
+    // Asking for the library that is still open shows it again, opening nothing.
+    switch(&mut app, "library-1");
+    app.cx.update(|cx| {
+        app.root
+            .update(cx, |root, _, _| assert!(root.pending_locked_library_id().is_none()))
+            .unwrap();
+    });
+    assert_eq!(
+        session_calls(&app),
+        [
+            RecordedCall::new("open_library", "library-1, false"),
+            RecordedCall::new("open_library", "library-2, false"),
+            RecordedCall::new("open_library", "library-3, false"),
+        ]
+    );
+    app.finish();
+}
+
+#[gpui::test]
+async fn library_session_opens_a_created_library_before_closing_the_open_one(
+    _cx: &mut TestAppContext,
+) {
+    let host = FakeBridgeHost::device_with_a_library();
+    host.queue_creation(Ok(Arc::new(FakeLibrary::new("created"))));
+    let app = FakeApp::open(host).await;
+    app.settle().unwrap();
+
+    let unanswered = UnansweredCount::default();
+    let form = app.cx.update(|cx| cx.new(|_| CreateLibraryForm::default()));
+    app.cx.update(|cx| {
+        form.update(cx, |form, cx| {
+            form.set_name("Robin".into(), cx);
+            form.create(
+                app.host.clone(),
+                "Test computer".into(),
+                &unanswered,
+                |error| panic!("{error}"),
+                cx,
+            );
+        });
+    });
+    app.settle().unwrap();
+    app.cx.update(|cx| {
+        let prepared = form.update(cx, |form, _| {
+            let prepared = form.take_prepared().expect("the library was created");
+            assert!(form.take_prepared().is_none());
+            prepared
+        });
+        app.root
+            .update(cx, |root, _, cx| root.open_prepared_library(prepared, None, cx))
+            .unwrap()
+            .unwrap();
+    });
+    app.settle().unwrap();
+    assert_eq!(
+        session_calls(&app),
+        [
+            RecordedCall::new("open_library", "library-1, false"),
+            RecordedCall::new("open", "false"),
+            RecordedCall::new("close_library", "false"),
+        ]
+    );
     app.finish();
 }

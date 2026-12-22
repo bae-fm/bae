@@ -52,6 +52,9 @@ mod library_stores;
 mod import_stores;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod library_setup;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod text_fields;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

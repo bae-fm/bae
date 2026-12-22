@@ -1,0 +1,260 @@
+use std::{future::Future, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    BridgeBootstrapResult, BridgeBootstrapState, BridgeCancellation, BridgeCodeInfo, BridgeError,
+    BridgeHost, BridgeInviteInfo, BridgeJoinControl, BridgeLibrarySetup, BridgeReplacedBy,
+    BridgeS3Credentials, BridgeUnfinishedJoin, BridgeUnfinishedRestore, OpenedLibrary,
+};
+use bae_gpui_bae_kit_store::PulledValues;
+
+use crate::{LibrarySetup, LibrarySetupSteps};
+
+pub enum JoinLibrary<J> {
+    Invite { code: String, name: String, device_name: String },
+    Pairing { code: String, credentials: Option<BridgeS3Credentials>, device_name: String },
+    Resume(J),
+}
+
+pub enum RestoreLibrary<R, O> {
+    Code {
+        code: String,
+        credentials: Option<BridgeS3Credentials>,
+        device_name: String,
+    },
+    Replace {
+        library_id: String,
+        code: String,
+        credentials: Option<BridgeS3Credentials>,
+        device_name: String,
+        opening: Arc<O>,
+    },
+    Resume(R),
+    ResumeReplacement {
+        library_id: String,
+    },
+}
+
+pub enum ResetLibrary {
+    Confirm { library_id: String, device_name: String },
+    Resume { library_id: String },
+    ResumeSignedIn { library_id: String },
+}
+
+pub enum BootstrapOutcome<P> {
+    Prepared { library: Arc<P>, warning: Option<BridgeError> },
+    Declined,
+    JoinRequestSent,
+    CallUnderWay,
+}
+
+type SetupAnswer<H> = Result<BootstrapOutcome<<H as LibrarySetup>::Prepared>, BridgeError>;
+type Restore<H> =
+    RestoreLibrary<<H as LibraryBootstrapHost>::Restore, <H as crate::LibraryHost>::Opening>;
+
+pub trait JoinControl: Send + Sync + 'static {
+    fn cancel(&self);
+    fn set_screen_shown(&self, shown: bool);
+}
+
+impl JoinControl for BridgeJoinControl {
+    fn cancel(&self) {
+        BridgeJoinControl::cancel(self);
+    }
+
+    fn set_screen_shown(&self, shown: bool) {
+        BridgeJoinControl::set_screen_shown(self, shown);
+    }
+}
+
+pub trait BootstrapFollowing: LibrarySetupSteps {
+    fn subscribe_states(&self) -> Arc<PulledValues<BridgeBootstrapState>>;
+}
+
+impl BootstrapFollowing for BridgeLibrarySetup {
+    fn subscribe_states(&self) -> Arc<PulledValues<BridgeBootstrapState>> {
+        let source = BridgeLibrarySetup::subscribe_states(self);
+        let cancel = source.clone();
+        PulledValues::new(move || source.clone().next(), move || cancel.clone().cancel())
+    }
+}
+
+pub trait LibraryBootstrapHost: LibrarySetup<Setup: BootstrapFollowing> {
+    type Join: Send + 'static;
+    type Restore: Send + 'static;
+    type JoinControl: JoinControl;
+
+    fn decode(&self, code: String) -> Result<BridgeCodeInfo, BridgeError>;
+    fn join_info(join: &Self::Join) -> BridgeInviteInfo;
+    fn join_control(&self) -> Arc<Self::JoinControl>;
+
+    fn unfinished_joins(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<Vec<Self::Join>, BridgeError>> + Send;
+    fn unfinished_join_for(
+        self: Arc<Self>,
+        library_id: String,
+    ) -> impl Future<Output = Result<Option<Self::Join>, BridgeError>> + Send;
+    fn unfinished_restores(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<Vec<Self::Restore>, BridgeError>> + Send;
+    fn discard_unfinished_installation(
+        self: Arc<Self>,
+        library_id: String,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
+
+    fn join(
+        self: Arc<Self>,
+        request: JoinLibrary<Self::Join>,
+        setup: Arc<Self::Setup>,
+        control: Arc<Self::JoinControl>,
+    ) -> impl Future<Output = SetupAnswer<Self>> + Send;
+    fn restore(
+        self: Arc<Self>,
+        request: Restore<Self>,
+        setup: Arc<Self::Setup>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> impl Future<Output = SetupAnswer<Self>> + Send;
+    fn reset(
+        self: Arc<Self>,
+        request: ResetLibrary,
+        setup: Arc<Self::Setup>,
+    ) -> impl Future<Output = SetupAnswer<Self>> + Send;
+}
+
+pub enum BootstrapRun<H: LibraryBootstrapHost> {
+    Join(JoinLibrary<H::Join>),
+    Restore(Restore<H>),
+    Reset(ResetLibrary),
+}
+
+impl LibraryBootstrapHost for BridgeHost {
+    type Join = Arc<BridgeUnfinishedJoin>;
+    type Restore = Arc<BridgeUnfinishedRestore>;
+    type JoinControl = BridgeJoinControl;
+
+    fn decode(&self, code: String) -> Result<BridgeCodeInfo, BridgeError> {
+        bae_gpui_bae_kit::decode_code_info(code)
+    }
+
+    fn join_info(join: &Self::Join) -> BridgeInviteInfo {
+        join.info()
+    }
+
+    fn join_control(&self) -> Arc<Self::JoinControl> {
+        BridgeJoinControl::new()
+    }
+
+    async fn unfinished_joins(self: Arc<Self>) -> Result<Vec<Self::Join>, BridgeError> {
+        BridgeHost::unfinished_joins(self).await
+    }
+
+    async fn unfinished_join_for(
+        self: Arc<Self>,
+        library_id: String,
+    ) -> Result<Option<Self::Join>, BridgeError> {
+        BridgeHost::unfinished_join_for(self, library_id).await
+    }
+
+    async fn unfinished_restores(self: Arc<Self>) -> Result<Vec<Self::Restore>, BridgeError> {
+        BridgeHost::unfinished_restores(self).await
+    }
+
+    async fn discard_unfinished_installation(
+        self: Arc<Self>,
+        library_id: String,
+    ) -> Result<(), BridgeError> {
+        BridgeHost::discard_unfinished_installation(self, library_id).await
+    }
+
+    async fn join(
+        self: Arc<Self>,
+        request: JoinLibrary<Self::Join>,
+        setup: Arc<Self::Setup>,
+        control: Arc<Self::JoinControl>,
+    ) -> SetupAnswer<Self> {
+        live_outcome(match request {
+            JoinLibrary::Invite { code, name, device_name } => {
+                self.join_with_invite(code, name, device_name, setup, control).await?
+            }
+            JoinLibrary::Pairing { code, credentials, device_name } => {
+                self.join_with_pairing(code, credentials, device_name, setup, control).await?
+            }
+            JoinLibrary::Resume(join) => self.resume_join(join, setup, control).await?,
+        })
+    }
+
+    async fn restore(
+        self: Arc<Self>,
+        request: Restore<Self>,
+        setup: Arc<Self::Setup>,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> SetupAnswer<Self> {
+        live_outcome(match request {
+            RestoreLibrary::Code { code, credentials, device_name } => {
+                self.restore_from_code(code, credentials, device_name, setup, cancellation).await?
+            }
+            RestoreLibrary::Replace { library_id, code, credentials, device_name, opening } => {
+                self.restore_replacing_device(
+                    library_id,
+                    code,
+                    credentials,
+                    device_name,
+                    setup,
+                    opening,
+                    cancellation,
+                )
+                .await?
+            }
+            RestoreLibrary::Resume(restore) => {
+                self.resume_restore(restore, setup, cancellation).await?
+            }
+            RestoreLibrary::ResumeReplacement { library_id } => {
+                self.resume_replacement(library_id, BridgeReplacedBy::Restore, setup, cancellation)
+                    .await?
+            }
+        })
+    }
+
+    async fn reset(
+        self: Arc<Self>,
+        request: ResetLibrary,
+        setup: Arc<Self::Setup>,
+    ) -> SetupAnswer<Self> {
+        live_outcome(match request {
+            ResetLibrary::Confirm { library_id, device_name } => {
+                self.prepare_device_reset(library_id, device_name)?.confirm(setup).await?
+            }
+            ResetLibrary::Resume { library_id } => {
+                self.resume_replacement(
+                    library_id,
+                    BridgeReplacedBy::Reset,
+                    setup,
+                    BridgeCancellation::new(),
+                )
+                .await?
+            }
+            ResetLibrary::ResumeSignedIn { library_id } => {
+                self.finish_reset_signed_in(library_id, setup, BridgeCancellation::new()).await?
+            }
+        })
+    }
+}
+
+fn live_outcome(
+    result: BridgeBootstrapResult,
+) -> Result<BootstrapOutcome<OpenedLibrary>, BridgeError> {
+    Ok(match result {
+        BridgeBootstrapResult::Opened { library } => {
+            BootstrapOutcome::Prepared { library, warning: None }
+        }
+        BridgeBootstrapResult::Published { library, error } => {
+            BootstrapOutcome::Prepared { library, warning: Some(error) }
+        }
+        BridgeBootstrapResult::Declined => BootstrapOutcome::Declined,
+        BridgeBootstrapResult::JoinRequestSent => BootstrapOutcome::JoinRequestSent,
+        BridgeBootstrapResult::CallUnderWay => BootstrapOutcome::CallUnderWay,
+        BridgeBootstrapResult::SavedCodeRemoved => {
+            return Err(BridgeError::internal("Library setup returned a saved-code result"));
+        }
+    })
+}

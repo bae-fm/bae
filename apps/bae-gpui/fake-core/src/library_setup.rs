@@ -1,0 +1,212 @@
+use std::{
+    collections::{BTreeSet, VecDeque},
+    sync::{Arc, Mutex, Weak},
+};
+
+use bae_gpui_bae_kit::{
+    BridgeBootstrapState, BridgeError, BridgeFastValue, BridgeLibraryRemoval,
+    BridgeLibraryStanding, BridgeSetupProgress, BridgeSetupStep, BridgeStandingState,
+    BridgeSyncShown, BridgeSyncStatusWord, BridgeSyncTone,
+};
+use bae_gpui_bae_kit_services::{
+    BootstrapFollowing, LibraryRemovalHost, LibrarySetup, LibrarySetupSteps,
+};
+use bae_gpui_bae_kit_store::PulledValues;
+
+use crate::{
+    host::Progress, FakeAppHandle, FakeBridgeHost, FakeClosing, FakeLibrary, FakeOpening,
+    FakePreparedLibrary, FakeSteps, OwedAnswers, PullQueue,
+};
+
+pub(super) fn local_standing() -> BridgeLibraryStanding {
+    let status = BridgeSyncStatusWord::NotSynced;
+    BridgeLibraryStanding {
+        state: BridgeStandingState::Sync {
+            shown: BridgeSyncShown {
+                status,
+                status_key: status.key().into(),
+                short_status_key: status.short_key().into(),
+                tone: BridgeSyncTone::Neutral,
+                cause: None,
+                fix: None,
+                last_synced: None,
+            },
+        },
+        last_synced: None,
+    }
+}
+
+#[derive(Default)]
+struct RemovalAnswers {
+    counts: VecDeque<Result<bool, BridgeError>>,
+    removals: VecDeque<Result<BridgeLibraryRemoval, BridgeError>>,
+    finishes: VecDeque<Result<(), BridgeError>>,
+    removed: BTreeSet<String>,
+}
+
+#[derive(Default)]
+pub struct FakeLibraryRemovals(Mutex<RemovalAnswers>);
+
+impl FakeLibraryRemovals {
+    pub fn answer_count(&self, answer: Result<bool, BridgeError>) {
+        self.0.lock().unwrap().counts.push_back(answer);
+    }
+
+    pub fn answer_removal(&self, answer: Result<BridgeLibraryRemoval, BridgeError>) {
+        self.0.lock().unwrap().removals.push_back(answer);
+    }
+
+    pub fn answer_finishing(&self, answer: Result<(), BridgeError>) {
+        self.0.lock().unwrap().finishes.push_back(answer);
+    }
+
+    pub(super) fn next_finishing(&self) -> Option<Result<(), BridgeError>> {
+        self.0.lock().unwrap().finishes.pop_front()
+    }
+
+    pub(super) fn is_removed(&self, id: &str) -> bool {
+        self.0.lock().unwrap().removed.contains(id)
+    }
+
+    pub(super) fn remove(&self, id: &str) -> Result<BridgeLibraryRemoval, BridgeError> {
+        let mut answers = self.0.lock().unwrap();
+        let result = answers.removals.pop_front().unwrap_or(Ok(BridgeLibraryRemoval::Removed));
+        if result.is_ok() {
+            answers.removed.insert(id.to_owned());
+        }
+        result
+    }
+}
+
+pub struct FakeLibrarySetup {
+    steps: Progress,
+    line: OwedAnswers,
+    states: Mutex<Weak<PullQueue<BridgeBootstrapState>>>,
+}
+
+type Creation = Result<Arc<FakeLibrary>, BridgeError>;
+
+#[derive(Default)]
+pub(super) struct FakeLibraryCreations {
+    answers: Mutex<VecDeque<Creation>>,
+    created: Mutex<Vec<Arc<FakeLibrary>>>,
+}
+
+impl FakeLibraryCreations {
+    pub(super) fn created(&self) -> Vec<Arc<FakeLibrary>> {
+        self.created.lock().unwrap().clone()
+    }
+}
+
+impl FakeBridgeHost {
+    pub fn queue_creation(&self, answer: Creation) {
+        self.creations.answers.lock().unwrap().push_back(answer);
+    }
+}
+
+impl LibrarySetupSteps for FakeLibrarySetup {
+    type Steps = FakeSteps;
+
+    fn feed_setup_steps(&self) -> Arc<Self::Steps> {
+        self.steps.feed("feed_setup_steps")
+    }
+}
+
+impl BootstrapFollowing for FakeLibrarySetup {
+    fn subscribe_states(&self) -> Arc<PulledValues<BridgeBootstrapState>> {
+        let read = PullQueue::new(&self.line, "subscribe_states");
+        *self.states.lock().unwrap() = Arc::downgrade(&read);
+        PulledValues::map(read, std::convert::identity)
+    }
+}
+
+impl FakeLibrarySetup {
+    pub(super) fn new(line: &OwedAnswers) -> Arc<Self> {
+        Arc::new(Self {
+            steps: Progress::new(line, "setup"),
+            line: line.clone(),
+            states: Mutex::default(),
+        })
+    }
+
+    pub(super) fn clear_steps(&self) {
+        self.steps.clear();
+    }
+
+    pub(super) fn deliver_state(&self, state: BridgeBootstrapState) {
+        self.states
+            .lock()
+            .unwrap()
+            .upgrade()
+            .expect("The screen follows bootstrap states")
+            .owe(Ok(state));
+    }
+
+    pub(super) fn deliver_step(&self, value: BridgeFastValue) {
+        self.steps.publish(std::iter::once(value));
+    }
+}
+
+impl LibraryRemovalHost for FakeBridgeHost {
+    async fn unsent_before_removal(
+        self: Arc<Self>,
+        id: String,
+        _opening: Arc<FakeOpening>,
+    ) -> Result<bool, BridgeError> {
+        self.line
+            .call("unsent_before_removal", &id, || {
+                self.removals.0.lock().unwrap().counts.pop_front().unwrap_or(Ok(false))
+            })
+            .await
+    }
+
+    async fn remove_library(
+        &self,
+        handle: Arc<FakeAppHandle>,
+        closing: Arc<FakeClosing>,
+    ) -> Result<BridgeLibraryRemoval, BridgeError> {
+        handle.answer_removal(&self.removals, &closing).await
+    }
+
+    async fn remove_unopenable_library(
+        self: Arc<Self>,
+        id: String,
+        _closing: Arc<FakeClosing>,
+    ) -> Result<BridgeLibraryRemoval, BridgeError> {
+        self.line.call("remove_unopenable_library", &id, || self.removals.remove(&id)).await
+    }
+
+    async fn finish_deletion(
+        self: Arc<Self>,
+        id: String,
+        _closing: Arc<FakeClosing>,
+    ) -> Result<BridgeLibraryRemoval, BridgeError> {
+        self.line.call("finish_deletion", &id, || self.removals.remove(&id)).await
+    }
+}
+
+impl LibrarySetup for FakeBridgeHost {
+    type Prepared = FakePreparedLibrary;
+
+    async fn create_library(
+        self: Arc<Self>,
+        creator: String,
+        device_name: String,
+        setup: Arc<Self::Setup>,
+    ) -> Result<Arc<Self::Prepared>, BridgeError> {
+        setup.deliver_step(BridgeFastValue::SetupProgress {
+            progress: BridgeSetupProgress::new(BridgeSetupStep::CreatingLibrary, 0, 0),
+        });
+        let result = self
+            .line
+            .call("create_library", &format!("{creator}, {device_name}"), || {
+                let created = self.creations.answers.lock().unwrap().pop_front();
+                let library = created.expect("The fixture supplies a creation answer")?;
+                self.creations.created.lock().unwrap().push(library.clone());
+                Ok(Arc::new(self.prepared(library)))
+            })
+            .await;
+        setup.steps.clear();
+        result
+    }
+}

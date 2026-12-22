@@ -29,13 +29,18 @@ pub use image_turn::ImageTurn;
 pub use site_mark_kind::SiteMarkKind;
 
 pub use bae_bridge::{
+    available_cloud_providers, bridge_code_editor_text, code_as_entered, code_in_groups,
+    decode_code_info, BridgeBootstrapResult, BridgeCodeInfo, BridgeCodeMetadata, BridgeInviteInfo,
+    BridgeJoinControl, BridgeS3Credentials, BridgeUnfinishedJoin, BridgeUnfinishedRestore,
+};
+pub use bae_bridge::{
     configure_local_logging, configure_rust_diagnostics, format_report_stack, AppHandle,
     ArtworkAnalyzerCallback, BridgeAppDir, BridgeArtworkAnalysis, BridgeArtworkUnreadable,
     BridgeClosingProgress, BridgeClosingStep, BridgeDiagnostics, BridgeDiagnosticsConfig,
     BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary, BridgeLibraryClosing,
-    BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibrarySetup,
-    BridgeLibraryState, BridgeUnfinishedRemoval, BugReporter, CauseChain, FastValueStream,
-    OpenedLibrary, PanicDetails,
+    BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibraryRemoval,
+    BridgeLibrarySetup, BridgeLibraryState, BridgeUnfinishedRemoval, BugReporter, CauseChain,
+    FastValueStream, OpenedLibrary, PanicDetails,
 };
 pub use bae_bridge::{BridgeActivityLine, BridgeTrackChoice};
 pub use bae_bridge::{BridgeDay, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra};
@@ -74,6 +79,11 @@ pub use bae_bridge_settings::{
 pub use bae_bridge_shared::bridge_clock;
 pub use bae_bridge_shared::from_app::path_bytes;
 pub use bae_bridge_shared::{bridge_catalog_apply_step_line, BridgeCatalogApplyStep};
+pub use bae_bridge_shared::{
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeLibraryStanding,
+    BridgeLoadProgress, BridgeLoadStep, BridgeReplacedBy, BridgeSetupProgress, BridgeSetupStep,
+    BridgeStandingState,
+};
 pub use bae_bridge_shared::{
     BridgeCastTranscodeFormat, BridgeCoverImageSource, BridgeError, BridgeErrorCategory,
     BridgeFileVersion, BridgeGallerySource, BridgeImageRef, BridgeImportDestination,

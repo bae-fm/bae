@@ -1,0 +1,365 @@
+use std::sync::Arc;
+
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeLibrary, BridgeLibraryRemoval, BridgeLibraryState, BridgeReplacedBy,
+    BridgeStorageLocation, BridgeUnfinishedRemoval,
+};
+use bae_gpui_bae_kit_services::{LibraryRemovalProgress, LibraryRemovals, RemovalLoss};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, RecordedCall};
+use bae_gpui_services::library_removal_confirmation::{LibraryRemovalConfirmation, RemovalEnding};
+use bae_gpui_test_support::Settling;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{AppContext, Entity, TestAppContext};
+
+use super::strings;
+
+struct RemovalTest {
+    host: Arc<FakeBridgeHost>,
+    model: Entity<LibraryRemovals<FakeBridgeHost>>,
+    settling: Settling,
+    unanswered: UnansweredCount,
+    work: ViewWorkCounter,
+}
+
+impl RemovalTest {
+    fn new(cx: &mut TestAppContext, state: BridgeLibraryState) -> Self {
+        let mut library = FakeLibrary::new("library-1");
+        library.library.state = state;
+        let host = Arc::new(FakeBridgeHost::with_library(library));
+        let unanswered = UnansweredCount::default();
+        let (settling, work) = cx
+            .update(|cx| (Settling::install(cx, host.line.clone()), ViewWorkCounter::install(cx)));
+        let model = cx.new(|_| LibraryRemovals::new(host.clone(), unanswered.clone(), |_| {}));
+        Self { host, model, settling, unanswered, work }
+    }
+
+    fn ask(&self, cx: &mut TestAppContext) {
+        self.model.update(cx, |model, cx| model.ask(self.host.libraries[0].library.clone(), cx));
+    }
+
+    fn settle(&self, cx: &TestAppContext) {
+        self.settling.wait(cx, |_| 0).unwrap();
+        assert_eq!(self.unanswered.value(), 0);
+        WorkBudget::discrete("Remove a library")
+            .allow_draws(0, "The model opens no window")
+            .check(&self.work.take())
+            .unwrap();
+    }
+
+    fn calls(&self) -> Vec<RecordedCall> {
+        self.host
+            .line
+            .calls()
+            .into_iter()
+            .filter(|call| {
+                matches!(
+                    call.name.as_str(),
+                    "unsent_before_removal"
+                        | "open_library"
+                        | "remove_library"
+                        | "remove_unopenable_library"
+                        | "finish_deletion"
+                        | "finish_removals"
+                        | "close_library"
+                )
+            })
+            .collect()
+    }
+}
+
+#[gpui::test]
+fn failed_count_asks_again(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
+    test.host.removals.answer_count(Err(BridgeError::config("Count failed")));
+    test.host.removals.answer_count(Ok(true));
+
+    test.ask(cx);
+    test.settle(cx);
+    test.model.read_with(cx, |model, _| {
+        assert!(model.confirmation().is_none());
+        assert!(model.failure().is_some());
+    });
+    test.model.update(cx, |model, cx| model.retry(cx));
+    test.settle(cx);
+    test.model.read_with(cx, |model, _| {
+        assert_eq!(model.confirmation().unwrap().loss, RemovalLoss::Counted { holds_unsent: true });
+        assert!(model.failure().is_none());
+    });
+    test.model.update(cx, |model, cx| model.confirm(cx));
+    test.settle(cx);
+
+    assert_eq!(
+        test.calls(),
+        [
+            RecordedCall::new("unsent_before_removal", "library-1"),
+            RecordedCall::new("unsent_before_removal", "library-1"),
+            RecordedCall::new("open_library", "library-1, false"),
+            RecordedCall::new("remove_library", "library-1"),
+        ]
+    );
+}
+
+#[gpui::test]
+fn failed_removal_keeps_what_was_confirmed(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::NameUnreadable);
+    test.host.removals.answer_removal(Err(BridgeError::config("Removal failed")));
+    test.ask(cx);
+    test.model.update(cx, |model, cx| model.confirm(cx));
+    test.settle(cx);
+    test.model.read_with(cx, |model, _| {
+        let failed = model.failure().unwrap();
+        assert_eq!(failed.library.id, "library-1");
+        assert_eq!(failed.confirmed_loss(), Some(RemovalLoss::Uncounted));
+        assert!(model.confirmation().is_none());
+        assert!(model.leftover().is_none());
+        assert!(model.progress().is_none());
+    });
+
+    test.model.update(cx, |model, cx| model.retry(cx));
+    test.settle(cx);
+
+    assert_eq!(
+        test.calls(),
+        [
+            RecordedCall::new("remove_unopenable_library", "library-1"),
+            RecordedCall::new("remove_unopenable_library", "library-1"),
+        ]
+    );
+    test.model.read_with(cx, |model, _| assert!(model.failure().is_none()));
+}
+
+fn deletion_unfinished() -> BridgeLibraryState {
+    BridgeLibraryState::DeletionUnfinished { line_key: "core.error.deletion_unfinished".into() }
+}
+
+fn unopenable_states() -> [BridgeLibraryState; 3] {
+    [
+        BridgeLibraryState::Unreadable { error: BridgeError::config("settings") },
+        BridgeLibraryState::ReplacementUnfinished {
+            by: BridgeReplacedBy::Restore,
+            line_key: "core.error.replacement_unfinished.restore".into(),
+        },
+        deletion_unfinished(),
+    ]
+}
+
+fn library(state: BridgeLibraryState) -> BridgeLibrary {
+    let mut library = FakeLibrary::new("library-1").library.clone();
+    library.state = state;
+    library
+}
+
+fn files_remaining(files_remain: bool) -> BridgeUnfinishedRemoval {
+    BridgeUnfinishedRemoval { error: BridgeError::config("Files remain"), files_remain }
+}
+
+#[gpui::test]
+fn reading_loses_nothing(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
+    test.host.removals.answer_count(Ok(true));
+    test.ask(cx);
+    test.settle(cx);
+    test.model.read_with(cx, |model, _| {
+        assert_eq!(model.confirmation().unwrap().loss, RemovalLoss::Counted { holds_unsent: true });
+        assert!(model.failure().is_none());
+    });
+    assert_eq!(test.calls(), [RecordedCall::new("unsent_before_removal", "library-1")]);
+}
+
+#[gpui::test]
+fn unopenable_is_uncounted(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
+    for state in unopenable_states() {
+        test.model.update(cx, |model, cx| model.ask(library(state), cx));
+        test.model.read_with(cx, |model, _| {
+            assert_eq!(model.confirmation().unwrap().loss, RemovalLoss::Uncounted);
+        });
+    }
+    test.settle(cx);
+    assert_eq!(test.calls(), []);
+}
+
+#[gpui::test]
+fn confirmed_removal_removes(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
+    test.ask(cx);
+    test.settle(cx);
+    test.model.update(cx, |model, cx| model.confirm(cx));
+    test.settle(cx);
+    assert_eq!(
+        test.calls(),
+        [
+            RecordedCall::new("unsent_before_removal", "library-1"),
+            RecordedCall::new("open_library", "library-1, false"),
+            RecordedCall::new("remove_library", "library-1"),
+        ]
+    );
+    test.model.read_with(cx, |model, _| {
+        assert!(model.failure().is_none());
+        assert!(model.leftover().is_none());
+        assert!(model.progress().is_none());
+    });
+}
+
+#[gpui::test]
+fn finishing_removes_without_opening(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, deletion_unfinished());
+    test.model.update(cx, |model, cx| model.finish_deletion(library(deletion_unfinished()), cx));
+    test.settle(cx);
+    assert_eq!(test.calls(), [RecordedCall::new("finish_deletion", "library-1")]);
+    test.model.read_with(cx, |model, _| {
+        assert!(model.failure().is_none());
+        assert!(model.leftover().is_none());
+        assert!(model.progress().is_none());
+    });
+}
+
+#[gpui::test]
+fn confirmed_uncounted_removes_without_opening(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::NameUnreadable);
+    test.ask(cx);
+    test.model.update(cx, |model, cx| model.confirm(cx));
+    test.settle(cx);
+    assert_eq!(test.calls(), [RecordedCall::new("remove_unopenable_library", "library-1")]);
+    test.model.read_with(cx, |model, _| {
+        assert!(model.failure().is_none());
+        assert!(model.leftover().is_none());
+        assert!(model.progress().is_none());
+    });
+}
+
+#[gpui::test]
+fn leftover_files_are_not_a_failure(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
+    test.host
+        .removals
+        .answer_removal(Ok(BridgeLibraryRemoval::Unfinished { removal: files_remaining(true) }));
+    test.ask(cx);
+    test.settle(cx);
+    test.model.update(cx, |model, cx| model.confirm(cx));
+    test.settle(cx);
+    test.model.read_with(cx, |model, _| {
+        assert!(model.failure().is_none());
+        assert!(model.leftover().unwrap().files_remain);
+    });
+}
+
+#[gpui::test]
+fn uncounted_removal_writes_its_steps(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::NameUnreadable);
+    test.host.line.hold("remove_unopenable_library");
+    test.ask(cx);
+    test.model.update(cx, |model, cx| model.confirm(cx));
+    test.settling.wait(cx, |_| 0).unwrap();
+    test.model.read_with(cx, |model, _| {
+        let Some(LibraryRemovalProgress::Removing { library_id, opening, .. }) = model.progress()
+        else {
+            panic!("The removal is running");
+        };
+        assert_eq!(library_id, "library-1");
+        assert!(opening.is_none());
+    });
+    assert!(test.host.line.calls().iter().any(|call| call.name == "feed_closing_steps"));
+    test.host.line.release("remove_unopenable_library");
+    test.settle(cx);
+    test.model.read_with(cx, |model, _| assert!(model.progress().is_none()));
+}
+
+#[gpui::test]
+fn ending() {
+    let synced = library(BridgeLibraryState::Openable {
+        storage: Some(BridgeStorageLocation::S3 {
+            bucket: "music-library".into(),
+            region: "us-east-1".into(),
+            endpoint: None,
+            profile: None,
+        }),
+    });
+    assert_eq!(RemovalEnding::of(&synced), RemovalEnding::Remove);
+    let local = library(BridgeLibraryState::Openable { storage: None });
+    assert_eq!(RemovalEnding::of(&local), RemovalEnding::Delete);
+}
+
+#[gpui::test]
+fn unopenable_ending() {
+    for state in unopenable_states() {
+        assert_eq!(RemovalEnding::of(&library(state)), RemovalEnding::Remove);
+    }
+}
+
+#[gpui::test]
+fn warns_of_unsent() {
+    let warns = LibraryRemovalConfirmation::warns_of_unsent;
+    assert!(warns(RemovalLoss::Counted { holds_unsent: true }));
+    assert!(!warns(RemovalLoss::Counted { holds_unsent: false }));
+    assert!(!warns(RemovalLoss::Uncounted));
+}
+
+#[gpui::test]
+fn counted_loss() {
+    let local = library(BridgeLibraryState::Openable { storage: None });
+    assert_eq!(
+        LibraryRemovalConfirmation::message(
+            &local,
+            RemovalLoss::Counted { holds_unsent: true },
+            &strings()
+        ),
+        "You have not synced this library. bae will delete it for good. Your audio files stay in \
+         their folders."
+    );
+}
+
+#[gpui::test]
+fn uncounted_loss() {
+    for state in unopenable_states() {
+        assert_eq!(
+            LibraryRemovalConfirmation::message(
+                &library(state),
+                RemovalLoss::Uncounted,
+                &strings()
+            ),
+            "bae cannot open this library, so you will lose any changes on this computer that it \
+             has not sent. bae deletes the copy on this computer. A library kept in the cloud \
+             stays there."
+        );
+    }
+}
+
+#[gpui::test]
+fn retry_finishes_an_earlier_removal(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
+    test.host.removals.answer_finishing(Err(BridgeError::config("Denied")));
+    test.model.update(cx, |model, _| model.record_unfinished(Some(files_remaining(true))));
+    test.model.update(cx, |model, cx| model.finish_files(cx));
+    test.settle(cx);
+    test.model.read_with(cx, |model, _| assert!(model.leftover().unwrap().files_remain));
+    test.model.update(cx, |model, cx| model.finish_files(cx));
+    test.settle(cx);
+    test.model.read_with(cx, |model, _| assert!(model.leftover().is_none()));
+    assert_eq!(
+        test.calls(),
+        [RecordedCall::new("finish_removals", ""), RecordedCall::new("finish_removals", "")]
+    );
+}
+
+#[gpui::test]
+fn stopped_before_the_delete(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
+    test.model.update(cx, |model, _| model.record_unfinished(Some(files_remaining(false))));
+    test.model.update(cx, |model, cx| model.finish_files(cx));
+    test.settle(cx);
+    test.model.read_with(cx, |model, _| assert!(!model.leftover().unwrap().files_remain));
+    assert_eq!(test.calls(), []);
+}
+
+#[gpui::test]
+fn nothing_left(cx: &mut TestAppContext) {
+    let test = RemovalTest::new(cx, BridgeLibraryState::Openable { storage: None });
+    test.model.update(cx, |model, _| model.record_unfinished(None));
+    test.model.update(cx, |model, cx| model.finish_files(cx));
+    test.settle(cx);
+    test.model.read_with(cx, |model, _| assert!(model.leftover().is_none()));
+    assert_eq!(test.calls(), []);
+}

@@ -33,6 +33,10 @@ mod import_folders;
 #[cfg(any(test, feature = "test-utils"))]
 mod import_list;
 #[cfg(any(test, feature = "test-utils"))]
+mod library_bootstrap;
+#[cfg(any(test, feature = "test-utils"))]
+mod library_setup;
+#[cfg(any(test, feature = "test-utils"))]
 mod membership;
 #[cfg(any(test, feature = "test-utils"))]
 mod owed_answers;
@@ -73,6 +77,8 @@ pub use {
     import_commands::FakeImportCommands,
     import_folders::FakeImportFolders,
     import_list::{FakeImportList, FakeImportListFixtures, FakeImportListPage},
+    library_bootstrap::{FakeBootstrap, FakeJoinControl},
+    library_setup::{FakeLibraryRemovals, FakeLibrarySetup},
     membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberReplies, FakeMemberSettings},
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
     people::{FakeAnswers, FakePeople, FakePeopleFixtures, FakePersonEditor},
