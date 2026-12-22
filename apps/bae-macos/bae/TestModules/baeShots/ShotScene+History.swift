@@ -14,28 +14,28 @@ extension ShotScene {
     /// it.
     static let historyScenes: [ShotScene] = [
         ShotScene(
-            id: "mac.playback.side-history",
+            id: "mac.history.page",
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             historyWindow(plays: boardPlays)
         },
         ShotScene(
-            id: "mac.playback.side-history.empty",
+            id: "mac.history.page.empty",
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             historyWindow(plays: [])
         },
         ShotScene(
-            id: "mac.playback.side-history.none-from-person",
+            id: "mac.history.page.none-from-person",
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             historyWindow(plays: [], person: benMemberId)
         },
         ShotScene(
-            id: "mac.playback.side-history.track-menu",
+            id: "mac.history.page.track-menu",
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {

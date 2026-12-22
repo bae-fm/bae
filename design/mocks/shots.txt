@@ -26,7 +26,7 @@ android.errors.snackbar.retry
 android.history.page
 android.history.page.empty
 android.history.page.none-from-person
-android.history.track-menu
+android.history.page.track-menu
 android.library.albums
 android.library.albums.empty
 android.library.albums.failed
@@ -182,7 +182,7 @@ ios.album.page.upload-missing-original
 ios.album.page.upload-queued
 ios.album.track-menu
 ios.history.page
-ios.history.track-menu
+ios.history.page.track-menu
 ios.library.work.track-menu
 ios.playback.queue.track-menu
 ios.playlists.track-menu
@@ -282,10 +282,10 @@ mac.playback.queue.now-playing-menu
 mac.playback.queue.tail-failed
 mac.playback.queue.track-menu
 mac.playback.queue.track-removed
-mac.playback.side-history
-mac.playback.side-history.empty
-mac.playback.side-history.none-from-person
-mac.playback.side-history.track-menu
+mac.history.page
+mac.history.page.empty
+mac.history.page.none-from-person
+mac.history.page.track-menu
 mac.playlists.list
 mac.playlists.add-to-playlist
 mac.playlists.delete

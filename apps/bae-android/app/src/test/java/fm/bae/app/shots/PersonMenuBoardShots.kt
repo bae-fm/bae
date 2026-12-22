@@ -190,8 +190,8 @@ class PersonMenuBoardShots : BaeBoardShot() {
 
     /** The second play's menu open over History: Play, Play next, Add to queue, Add to playlist…, Credits and Go to album. */
     @Test
-    fun androidHistoryTrackMenu() =
-        shot("android.history.track-menu", interact = { holdTrack("Copper Sky") }) { ScreenScene { HistoryWithPlays() } }
+    fun androidHistoryPageTrackMenu() =
+        shot("android.history.page.track-menu", interact = { holdTrack("Copper Sky") }) { ScreenScene { HistoryWithPlays() } }
 
     /** History with no plays: the line that says so, and the choice of whose plays in the bar. */
     @Test

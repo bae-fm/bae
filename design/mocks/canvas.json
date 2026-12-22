@@ -4330,7 +4330,7 @@
    "x": 10210,
    "y": 7064
   },
-  "mac.playback.side-history.dc.html": {
+  "mac.history.page.dc.html": {
    "h": 760,
    "page": "loading",
    "title": "MacOS: the side pane's history",
@@ -4370,7 +4370,7 @@
    "x": 11332,
    "y": 3056
   },
-  "mac.playback.side-history.empty.dc.html": {
+  "mac.history.page.empty.dc.html": {
    "h": 760,
    "page": "loading",
    "title": "MacOS: the side pane's history, no plays",
@@ -4378,7 +4378,7 @@
    "x": 12770,
    "y": 7064
   },
-  "mac.playback.side-history.none-from-person.dc.html": {
+  "mac.history.page.none-from-person.dc.html": {
    "h": 760,
    "page": "loading",
    "title": "MacOS: the side pane's history, none from the person picked",
@@ -6834,7 +6834,7 @@
    "x": 3444,
    "y": 4272
   },
-  "android.history.track-menu.dc.html": {
+  "android.history.page.track-menu.dc.html": {
    "h": 916,
    "page": "loading",
    "title": "History: a track\u2019s menu",
@@ -6874,7 +6874,7 @@
    "x": 16640,
    "y": 7064
   },
-  "mac.playback.side-history.track-menu.dc.html": {
+  "mac.history.page.track-menu.dc.html": {
    "h": 760,
    "page": "loading",
    "title": "MacOS: History, a track\u2019s menu",
@@ -6922,7 +6922,7 @@
    "x": 2460,
    "y": 18300
   },
-  "ios.history.track-menu.dc.html": {
+  "ios.history.page.track-menu.dc.html": {
    "h": 874,
    "page": "loading",
    "title": "History: a track\u2019s menu",
@@ -13830,7 +13830,7 @@
   "ios.settings.your-name.save-failed.dc.html",
   "ios.settings.your-name.saved.dc.html",
   "ios.history.page.dc.html",
-  "ios.history.track-menu.dc.html",
+  "ios.history.page.track-menu.dc.html",
   "ios.history.page.empty.dc.html",
   "ios.history.page.none-from-person.dc.html",
   "ios.playback.bar.nothing-played.dc.html",
@@ -14024,7 +14024,7 @@
   "android.library.person.merge.dc.html",
   "android.library.person.merge-confirm.dc.html",
   "android.library.person.merged.dc.html",
-  "mac.playback.side-history.track-menu.dc.html",
+  "mac.history.page.track-menu.dc.html",
   "gpui.library.albums.dc.html",
   "gpui.library.albums.scrolled.dc.html",
   "gpui.library.albums.empty.dc.html",
