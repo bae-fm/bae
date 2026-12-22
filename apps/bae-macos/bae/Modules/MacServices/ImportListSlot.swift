@@ -122,12 +122,6 @@ public final class ImportListSlot {
     @ObservationIgnored
     private var surroundings: [any Sendable] = []
     private let reloadTask = CancellableTaskSlot()
-    /// The reveals asked for while the slot reads its first list, which the
-    /// slot resumes once that read ends.
-    private(set) var revealsWaitingForFirstList:
-        [CheckedContinuation<
-            Void, Never
-        >] = []
     /// The changes asked for, which reach core in the order they were made.
     @ObservationIgnored
     private let changes = SerialTasks()
@@ -269,23 +263,17 @@ extension ImportListSlot {
     /// The list on screen. A reveal asked for while the slot reads its first
     /// list waits for that read, so the reveal lands once the list does.
     /// Throws `ImportListSlotError.noList` when the slot never started a
-    /// read, or its read failed before it showed a list.
+    /// read, or its read ended without showing a list.
     private func firstShown() async throws -> ShownImportList {
-        if current == nil, reloadTask != nil, !sourceFailed {
-            await withCheckedContinuation { reveal in
-                revealsWaitingForFirstList.append(reveal)
-            }
+        var ended: Task<Void, Never>?
+        // A newer read cancels the one waited for and takes its place, so
+        // wait until the read that ended is still the last one started.
+        while current == nil, let read = reloadTask.latest, read != ended {
+            await read.value
+            ended = read
         }
         guard let current else { throw ImportListSlotError.noList }
         return current
-    }
-
-    /// Resume the reveals waiting for the first list: the read that was to
-    /// bring it has ended, with a list or without one.
-    private func resumeRevealsWaitingForFirstList() {
-        let waiting = revealsWaitingForFirstList
-        revealsWaitingForFirstList = []
-        for reveal in waiting { reveal.resume() }
     }
 
     /// Navigate to the candidate's current authoritative placement, even when
@@ -472,7 +460,6 @@ extension ImportListSlot {
         }
         catch {
             fail(error)
-            resumeRevealsWaitingForFirstList()
             return
         }
         guard !Task.isCancelled else { return }
@@ -502,7 +489,6 @@ extension ImportListSlot {
             request: requested
         )
         selection.show(requested)
-        resumeRevealsWaitingForFirstList()
         // A list built anew opens at its top.
         open(at: 0)
         // Apply changes requested while the list was loading.

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import FakeCore
@@ -158,7 +159,12 @@ struct ImportListSlotTests {
             makeHandle: { throw CancellationError() }
         )
         slot.startLoad()
-        // The reveal waits for the read, and resumes once the read has ended.
+        // The reveal waits for the read, and fails once the read has ended
+        // without a list.
+        await #expect(throws: ImportListSlotError.noList) {
+            try await slot.revealFirstIdentifying()
+        }
+        // A reveal asked for after that has no read to wait for.
         await #expect(throws: ImportListSlotError.noList) {
             try await slot.revealFirstIdentifying()
         }
@@ -679,21 +685,56 @@ extension CandidatePlacementNavigationTests {
     }
 
     /// A navigation can ask for a candidate before the slot has read its
-    /// first list: the reveal waits for that list, then lands.
+    /// first list: the reveal waits for that list, then lands. The test asks
+    /// before it first suspends, so the read has not run yet.
     @MainActor
     func testARevealAskedBeforeTheFirstListLandsOnceTheListDoes() async throws {
         let uiStore = UiStore()
         uiStore.setImportCandidateTab(.pending)
         let selection = ImportSelection()
-        let opened = AsyncStream<Void>.makeStream()
+        let target = candidateKey(61)
         let slot = ImportListSlot(
             importStore: ImportStore(),
             uiStore: uiStore,
             selection: selection,
             defaults: ScratchDefaults(),
             makeHandle: {
-                var waiting = opened.stream.makeAsyncIterator()
-                await waiting.next()
+                .stub(
+                    items: (0..<80).map(candidateItem),
+                    revealCandidate: { request, _ in
+                        BridgeImportListReveal.fixed(
+                            from: request,
+                            on: .done,
+                            at: 61
+                        )
+                    },
+                    firstIdentifyingCandidate: { _ in target }
+                )
+            }
+        )
+        slot.startLoad()
+        let revealed = try await slot.revealFirstIdentifying()
+
+        XCTAssertEqual(revealed?.position, 61)
+        XCTAssertEqual(slot.current?.request.view.tab, .done)
+        XCTAssertEqual(selection.keys, [target])
+    }
+
+    /// A newer read takes the place of the one a reveal waits for, so the
+    /// reveal waits for the newer one too.
+    @MainActor
+    func testARevealWaitsForTheReadThatReplacedItsOwn() async throws {
+        let target = candidateKey(61)
+        var reads = 0
+        let slot = ImportListSlot(
+            importStore: ImportStore(),
+            uiStore: UiStore(),
+            selection: ImportSelection(),
+            defaults: ScratchDefaults(),
+            makeHandle: {
+                reads += 1
+                // The first read ends only once a newer one replaces it.
+                if reads == 1 { try await Task.neverAnswers() }
                 return .stub(
                     items: (0..<80).map(candidateItem),
                     revealCandidate: { request, _ in
@@ -702,21 +743,18 @@ extension CandidatePlacementNavigationTests {
                             on: .done,
                             at: 61
                         )
-                    }
+                    },
+                    firstIdentifyingCandidate: { _ in target }
                 )
             }
         )
         slot.startLoad()
-        let reveal = Task { try await slot.revealCandidate(candidateKey(61)) }
-        try await Wait.until { slot.revealsWaitingForFirstList.count == 1 }
-        XCTAssertNil(slot.list)
+        // Runs once this test suspends, which it first does to wait for the
+        // read.
+        Task { slot.startLoad() }
+        let revealed = try await slot.revealFirstIdentifying()
 
-        opened.continuation.yield(())
-        let position = try await reveal.value
-
-        XCTAssertEqual(position, 61)
-        XCTAssertEqual(slot.current?.request.view.tab, .done)
-        XCTAssertEqual(selection.keys, [candidateKey(61)])
+        XCTAssertEqual(revealed?.position, 61)
     }
 
     /// A reveal with no list to show it in, because the slot never started
