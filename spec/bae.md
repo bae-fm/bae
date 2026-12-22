@@ -9156,7 +9156,10 @@ test on. A hosted test performs an interaction
 and waits for the first settled reading, then checks what the interaction did
 once. An optimized build counts nothing.
 
-A Mac hosted test reads a window through the accessibility API. To press or
+A Mac hosted test reads a window through the accessibility API. The API lists
+a window once macOS's window server has put it in place, which on a busy Mac
+comes after AppKit shows it, so the harness opens a window and waits until the
+API lists it before the test's first step. To press or
 find one enabled control of the window by its role and name, the test asks the
 API for each element's role and children until it reaches the control. It asks
 for the names of the elements of that role, and for the position of an element

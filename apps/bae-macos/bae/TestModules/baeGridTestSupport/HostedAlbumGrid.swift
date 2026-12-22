@@ -128,16 +128,17 @@ struct HostedAlbumGrid {
             uiStore: uiStore,
             library: library
         )
-        let hosted = Self.show(view, uiStore: uiStore)
+        let hosted = try await Self.show(view, uiStore: uiStore)
         try await hosted.settle()
         return hosted
     }
 
-    /// `view` in a 1180 by 720 window, on screen.
+    /// `view` in a 1180 by 720 window, on screen, once the accessibility API
+    /// lists the window.
     static func show(
         _ view: AnyView,
         uiStore: UiStore
-    ) -> HostedAlbumGrid {
+    ) async throws -> HostedAlbumGrid {
         let frame = NSRect(x: 0, y: 0, width: 1180, height: 720)
         let pendingWork = WindowPendingWork()
         let root = view.layerEnvironment {
@@ -156,6 +157,12 @@ struct HostedAlbumGrid {
         window.contentView = host
         window.pendingViewWork = pendingWork
         window.orderFront(nil)
+        do { try await Wait.untilListed(window) }
+        catch {
+            window.close()
+            window.contentView = nil
+            throw error
+        }
         return HostedAlbumGrid(
             window: window,
             host: host,

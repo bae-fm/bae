@@ -34,6 +34,7 @@ bae_swift_test_library(
         "SystemPanel.swift",
         "ViewWorkCounter+Bodies.swift",
         "Wait+Grid.swift",
+        "Wait+Listed.swift",
         "WithAppQueue.swift",
         "WorkCount.swift",
     ],

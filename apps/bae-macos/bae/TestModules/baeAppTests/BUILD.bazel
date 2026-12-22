@@ -25,6 +25,7 @@ bae_swift_test_library(
         "SortCriteriaRowTests.swift",
         "TrafficLightOffsetTests.swift",
         "WaitUntilSettledTests.swift",
+        "WindowListingTests.swift",
         "WorkBudgetBaselineTests.swift",
     ],
     module_name = "baeAppTests",

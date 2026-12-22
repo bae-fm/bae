@@ -110,6 +110,7 @@ extension SnapshotTestSupport {
                         }
                     }
                 }
+                try await Wait.untilListed(window, file: file, line: line)
                 result = try await body(window, host)
             }
             // Closed is not gone: a window something still holds lives on in

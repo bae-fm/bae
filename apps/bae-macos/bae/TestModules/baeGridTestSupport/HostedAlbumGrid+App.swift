@@ -19,7 +19,7 @@ extension HostedAlbumGrid {
     ) async throws -> HostedAlbumGrid {
         let target = app.service.mainAppMenuTarget
         let session = target.libraryBrowseSession
-        let placeholder = Self.show(
+        let placeholder = try await Self.show(
             AnyView(Color.clear),
             uiStore: target.uiStore
         )
@@ -38,7 +38,7 @@ extension HostedAlbumGrid {
             grid(source, session.albumGrid)
                 .layerEnvironment { app.service.installEnvironment($0) }
         )
-        var hosted = show(view, uiStore: target.uiStore)
+        var hosted = try await show(view, uiStore: target.uiStore)
         hosted.line = app.line
         do {
             try await hosted.settle()

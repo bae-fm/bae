@@ -355,12 +355,14 @@ extension HarnessWindow {
     /// holds for its whole length (`AppHost.foreground`), the window becomes
     /// the key window of the active app. Otherwise it shows in the inactive
     /// app, takes none of the Mac's key focus, and becomes key only in a key
-    /// focus scope (`withKeyFocus`).
+    /// focus scope (`withKeyFocus`). Returns once the accessibility API lists
+    /// the window (`Wait.untilListed`).
     static func show(_ window: NSWindow) async throws {
         window.animationBehavior = .none
         try AppHostedWindow.putOnDisplay(window)
         guard KeyFocusCheck.turnHeld else {
             window.orderFront(nil)
+            try await Wait.untilListed(window)
             return
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -374,5 +376,6 @@ extension HarnessWindow {
                 ),
             ]
         ) { window.isKeyWindow && NSApp.isActive }
+        try await Wait.untilListed(window)
     }
 }
