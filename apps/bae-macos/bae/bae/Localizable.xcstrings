@@ -139131,169 +139131,348 @@
         }
       }
     },
-    "Could not save the name." : {
-      "comment" : "Title of the notice in the sheet that renames the person's profile, when saving failed. Its Details button shows the cause; Save is the retry.",
+    "Save failed" : {
+      "comment" : "Title of the notice in the sheet that renames the person's profile, when saving failed. Its Details button shows the cause.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعذّر حفظ الاسم."
+            "value" : "فشل الحفظ"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Името не можа да се запази."
+            "value" : "Запазването не бе успешно"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jméno se nepodařilo uložit."
+            "value" : "Uložení selhalo"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Navnet kunne ikke gemmes."
+            "value" : "Kunne ikke gemme"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Name konnte nicht gespeichert werden."
+            "value" : "Speichern fehlgeschlagen"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Δεν ήταν δυνατή η αποθήκευση του ονόματος."
+            "value" : "Η αποθήκευση απέτυχε"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save failed"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo guardar el nombre."
+            "value" : "Error al guardar"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nimeä ei voitu tallentaa."
+            "value" : "Tallennus epäonnistui"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible d’enregistrer le nom."
+            "value" : "Échec de l’enregistrement"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לא ניתן לשמור את השם."
+            "value" : "השמירה נכשלה"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nije moguće spremiti ime."
+            "value" : "Spremanje nije uspjelo"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nem sikerült menteni a nevet."
+            "value" : "A mentés nem sikerült"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile salvare il nome."
+            "value" : "Salvataggio non riuscito"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "名前を保存できませんでした。"
+            "value" : "保存に失敗しました"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이름을 저장할 수 없습니다."
+            "value" : "저장 실패"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kunne ikke lagre navnet."
+            "value" : "Lagringen mislyktes"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kan de naam niet opslaan."
+            "value" : "Bewaren mislukt"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie udało się zapisać imienia."
+            "value" : "Zapisywanie nie powiodło się"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível salvar o nome."
+            "value" : "Falha ao salvar"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível guardar o nome."
+            "value" : "Não foi possível guardar"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Numele nu a putut fi salvat."
+            "value" : "Salvarea a eșuat"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meno sa nepodarilo uložiť."
+            "value" : "Uloženie zlyhalo"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det gick inte att spara namnet."
+            "value" : "Sparandet misslyckades"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ad kaydedilemedi."
+            "value" : "Kaydetme başarısız"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не вдалося зберегти ім’я."
+            "value" : "Не вдалося зберегти"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法保存姓名。"
+            "value" : "保存失败"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法儲存姓名。"
+            "value" : "儲存失敗"
+          }
+        }
+      }
+    },
+    "Try saving again." : {
+      "comment" : "The line under \"Save failed\" in the sheet that renames the person's profile. The sheet's Save button is the retry.",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حاول الحفظ مرة أخرى."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Опитайте да запазите отново."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkuste uložit znovu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prøv at gemme igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versuche erneut zu speichern."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δοκιμάστε να αποθηκεύσετε ξανά."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try saving again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intenta guardar de nuevo."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yritä tallentaa uudelleen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayez d’enregistrer."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נסה לשמור שוב."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokušajte ponovno spremiti."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próbáld meg újra a mentést."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prova a salvare di nuovo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度保存してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 저장해 보세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prøv å lagre på nytt."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probeer opnieuw te bewaren."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spróbuj zapisać ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tente salvar novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tente guardar novamente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Încearcă să salvezi din nou."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skúste uložiť znova."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Försök spara igen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden kaydetmeyi deneyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спробуйте зберегти ще раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请尝试重新保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請嘗試重新儲存。"
           }
         }
       }
@@ -150355,175 +150534,175 @@
         }
       }
     },
-    "Discogs has not confirmed that it works yet." : {
+    "Your key is saved." : {
       "comment" : "Import settings: the notice's line under \"Key not checked\"",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لم يؤكد Discogs بعد أنه يعمل."
+            "value" : "تم حفظ مفتاحك."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs още не е потвърдил, че той работи."
+            "value" : "Вашият ключ е запазен."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs zatím nepotvrdil, že funguje."
+            "value" : "Váš klíč je uložen."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs har endnu ikke bekræftet, at den virker."
+            "value" : "Din nøgle er gemt."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs hat noch nicht bestätigt, dass er funktioniert."
+            "value" : "Dein Schlüssel ist gespeichert."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το Discogs δεν έχει επιβεβαιώσει ακόμα ότι λειτουργεί."
+            "value" : "Το κλειδί σας αποθηκεύτηκε."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs has not confirmed that it works yet."
+            "value" : "Your key is saved."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs aún no ha confirmado que funcione."
+            "value" : "Tu clave está guardada."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs ei ole vielä vahvistanut, että se toimii."
+            "value" : "Avaimesi on tallennettu."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs n’a pas encore confirmé qu’elle fonctionne."
+            "value" : "Votre clé est enregistrée."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs עדיין לא אישר שהוא עובד."
+            "value" : "המפתח שלך נשמר."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs još nije potvrdio da radi."
+            "value" : "Vaš je ključ spremljen."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Discogs még nem erősítette meg, hogy működik."
+            "value" : "A kulcsod mentve van."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs non ha ancora confermato che funziona."
+            "value" : "La tua chiave è salvata."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このキーが使えることを Discogs はまだ確認していません。"
+            "value" : "キーは保存されています。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs가 아직 이 키가 작동하는지 확인하지 않았습니다."
+            "value" : "키가 저장되었습니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs har ikke bekreftet ennå at den virker."
+            "value" : "Nøkkelen din er lagret."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs heeft nog niet bevestigd dat hij werkt."
+            "value" : "Je sleutel is bewaard."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs nie potwierdził jeszcze, że działa."
+            "value" : "Twój klucz jest zapisany."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Discogs ainda não confirmou que ela funciona."
+            "value" : "Sua chave está salva."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Discogs ainda não confirmou que funciona."
+            "value" : "A sua chave está guardada."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs nu a confirmat încă faptul că funcționează."
+            "value" : "Cheia ta este salvată."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs zatiaľ nepotvrdil, že funguje."
+            "value" : "Váš kľúč je uložený."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs har inte bekräftat än att den fungerar."
+            "value" : "Din nyckel är sparad."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs anahtarın çalıştığını henüz onaylamadı."
+            "value" : "Anahtarınız kaydedildi."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs ще не підтвердив, що він працює."
+            "value" : "Ваш ключ збережено."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs 尚未确认它可以使用。"
+            "value" : "你的密钥已保存。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Discogs 尚未確認它可以使用。"
+            "value" : "你的金鑰已儲存。"
           }
         }
       }

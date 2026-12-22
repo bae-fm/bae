@@ -777,6 +777,6 @@ private final class NameSheetTyping {
         }
         // The window's accessibility tree holds its sheet's elements.
         return ShotScene.elementLabels(in: host, size: host.bounds.size)
-            .contains("Could not save the name.")
+            .contains("Try saving again.")
     }
 }

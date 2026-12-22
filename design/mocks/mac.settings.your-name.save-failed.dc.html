@@ -49,8 +49,6 @@ body{margin:0}
   </x-import>
   <x-import component-from-global-scope="Bae.MacSheet" title="Ana" overlay="{{yes}}" width="420">
     <x-import component-from-global-scope="Bae.MacTextField" label="Name" value="Annie" label-width="auto" note="Everyone in the library sees this name."></x-import>
-    <!-- Use the shorter title and retry advice in apps/bae-macos/bae/Modules/SettingsWindow/PeopleAndDevicesPage.swift:812,
-         where the notice names the failed save and supplies no advice. -->
     <x-import component-from-global-scope="Bae.MacNotice" quiet="{{yes}}" tone="danger" title="Save failed" subtitle="Try saving again." secondary="Details"></x-import>
     <x-import component-from-global-scope="Bae.MacSheetFooter">
       <x-import component-from-global-scope="Bae.MacButton">Cancel</x-import>

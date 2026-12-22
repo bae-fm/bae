@@ -809,8 +809,8 @@ struct RenameProfileSheet: View {
             }
             if let error {
                 MacNotice(
-                    title: String(localized: "Could not save the name."),
-                    advice: nil,
+                    title: String(localized: "Save failed"),
+                    advice: String(localized: "Try saving again."),
                     error: error,
                     look: .quiet
                 )
