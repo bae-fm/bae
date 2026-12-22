@@ -10,6 +10,12 @@ use bae_gpui_bae_kit_services::{
 use crate::pull_queue::detail_values;
 use crate::{OwedAnswers, PullQueue, RecordedCall};
 
+#[derive(Clone)]
+enum WorkFixtures {
+    Driven,
+    Pages(Option<Arc<[WorkPageValue]>>),
+}
+
 type WorkQueue<V> = PullQueue<KeyedDetailDelivery<String, V>>;
 
 struct WorkFeed<V> {
@@ -26,7 +32,7 @@ impl<V: Clone + Send + 'static> WorkFeed<V> {
         line: &OwedAnswers,
         name: &'static str,
         id: String,
-        fixture: impl Fn(&str) -> Result<Option<V>, BridgeError> + 'static,
+        fixture: impl Fn(&str) -> Result<Option<KeyedDetailDelivery<String, V>>, BridgeError> + 'static,
     ) -> Result<KeyedDetailQuery<String, V>, BridgeError> {
         let read = PullQueue::new(line, name);
         let control = read.clone();
@@ -36,10 +42,10 @@ impl<V: Clone + Send + 'static> WorkFeed<V> {
         let set_id = Box::new(move |id: String| {
             line.record(&RecordedCall::new(&format!("{name}.set_id"), &id))?;
             let value = fixture(&id)?;
-            target.lock().unwrap().replace(id.clone());
+            target.lock().unwrap().replace(id);
             control.expect_answer();
-            if let Some(value) = value {
-                control.owe(Ok(KeyedDetailDelivery { id: Some(id), value: Some(value) }));
+            if let Some(answer) = value {
+                control.owe(Ok(answer));
             }
             Ok(())
         });
@@ -65,7 +71,7 @@ impl<V: Clone + Send + 'static> WorkFeed<V> {
 /// deliver a response for the previous request after the reader retargets.
 pub struct FakeWorkReads {
     line: OwedAnswers,
-    pages: Option<Arc<[WorkPageValue]>>,
+    fixtures: WorkFixtures,
     head: WorkFeed<BridgeWorkSummary>,
     parts: WorkFeed<Vec<BridgeWorkSummary>>,
     releases: WorkFeed<Vec<BridgeWorkReleaseSummary>>,
@@ -77,7 +83,7 @@ impl FakeWorkReads {
     pub fn new(line: OwedAnswers) -> Self {
         Self {
             line,
-            pages: None,
+            fixtures: WorkFixtures::Driven,
             head: WorkFeed::new(),
             parts: WorkFeed::new(),
             releases: WorkFeed::new(),
@@ -86,8 +92,8 @@ impl FakeWorkReads {
         }
     }
 
-    pub(crate) fn with_pages(line: OwedAnswers, pages: Arc<[WorkPageValue]>) -> Self {
-        Self { pages: Some(pages), ..Self::new(line) }
+    pub(crate) fn with_pages(line: OwedAnswers, pages: Option<Arc<[WorkPageValue]>>) -> Self {
+        Self { fixtures: WorkFixtures::Pages(pages), ..Self::new(line) }
     }
 
     pub fn answer(&self, id: &str) {
@@ -125,17 +131,18 @@ impl FakeWorkReads {
         &self,
         name: &'static str,
         select: impl Fn(&WorkPageValue) -> V + 'static,
-    ) -> impl Fn(&str) -> Result<Option<V>, BridgeError> + 'static {
-        let pages = self.pages.clone();
-        move |id| match &pages {
-            None => Ok(None),
-            Some(pages) => pages
-                .iter()
-                .find(|page| page.work.work_id == id)
-                .map(|page| Some(select(page)))
-                .ok_or_else(|| {
-                    BridgeError::internal(format!("The test supplied no answer for {name}({id})"))
-                }),
+    ) -> impl Fn(&str) -> Result<Option<KeyedDetailDelivery<String, V>>, BridgeError> + 'static
+    {
+        let fixtures = self.fixtures.clone();
+        move |id| match &fixtures {
+            WorkFixtures::Driven => Ok(None),
+            WorkFixtures::Pages(Some(pages)) => Ok(Some(KeyedDetailDelivery {
+                id: Some(id.into()),
+                value: pages.iter().find(|page| page.work.work_id == id).map(&select),
+            })),
+            WorkFixtures::Pages(None) => {
+                Err(BridgeError::internal(format!("The test supplied no answer for {name}({id})")))
+            }
         }
     }
 }

@@ -219,3 +219,51 @@ fn replacing_a_merge_preview_uses_the_selected_pair(cx: &mut TestAppContext) {
     });
     assert_eq!(line.snapshot().open_reads.len(), 1);
 }
+
+#[gpui::test]
+async fn a_merge_updates_the_open_person_header(cx: &mut TestAppContext) {
+    use std::{cell::RefCell, rc::Rc};
+
+    use bae_gpui_bae_kit::BridgeKeptName;
+    use bae_gpui_bae_kit_services::{DetailReader, PersonWrites};
+
+    let line = OwedAnswers::default();
+    let settling = cx.update(|cx| Settling::install(cx, line.clone()));
+    let count = UnansweredCount::default();
+    let first = merge_person("person-1").head;
+    let second = merge_person("person-2").head;
+    let mut fixtures = FakePeopleFixtures::default();
+    fixtures.head.set(first.person_id.clone(), vec![Ok(Some(first.clone()))]);
+    fixtures.editor.merge.set(
+        (first.person_id.clone(), second.person_id.clone(), format!("{:?}", BridgeKeptName::Other)),
+        vec![Ok(second.clone())],
+    );
+    let people = Arc::new(FakePeople::new(line, Arc::new(fixtures)));
+    let read = cx.new(|_| DetailReader::<BridgePersonHead>::default());
+    let head = Rc::new(RefCell::new(None));
+    let shown = head.clone();
+    read.update(cx, |read, cx| {
+        read.show(
+            first.person_id.clone(),
+            |id| people.person_head(id.clone()),
+            &count,
+            cx,
+            move |_, _, answer| {
+                shown.replace(answer.unwrap());
+            },
+            |error| panic!("{error}"),
+        )
+        .unwrap();
+    });
+    settling.wait(cx, |_| count.value()).unwrap();
+    assert_eq!(*head.borrow(), Some(first.clone()));
+
+    let merge = cx.executor().spawn(people.merge_people(
+        first.person_id,
+        second.person_id.clone(),
+        BridgeKeptName::Other,
+    ));
+    settling.wait(cx, |_| count.value()).unwrap();
+    merge.await.unwrap();
+    assert_eq!(*head.borrow(), Some(second));
+}

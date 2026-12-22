@@ -1,4 +1,7 @@
-use std::sync::{Arc, Mutex};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex, Weak},
+};
 
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
@@ -51,13 +54,13 @@ pub struct FakePersonEditor {
     pub picture_bytes: FakeAnswers<String, Vec<u8>>,
     pub catalog_search: FakeAnswers<(BridgeLookupCatalog, String), BridgeCatalogSearchState>,
     pub catalog_people: FakeAnswers<String, BridgeCatalogPeopleState>,
-    pub edit: FakeAnswers<String, ()>,
+    pub edit: FakeAnswers<String, BridgePersonHead>,
     pub keep_picture: FakeAnswers<(String, Vec<u8>), String>,
     pub set_main_picture: FakeAnswers<(String, String), ()>,
     pub remove_picture: FakeAnswers<(String, String), ()>,
-    pub link_record: FakeAnswers<(String, BridgeLookupCatalog, String), ()>,
+    pub link_record: FakeAnswers<(String, BridgeLookupCatalog, String), BridgePersonHead>,
     pub keep_source_picture: FakeAnswers<(String, String), String>,
-    pub merge: FakeAnswers<(String, String, String), ()>,
+    pub merge: FakeAnswers<(String, String, String), BridgePersonHead>,
 }
 
 #[derive(Default)]
@@ -67,21 +70,64 @@ pub struct FakePeopleFixtures {
     pub shown_text: FakeAnswers<(String, String), BridgePersonShownText>,
     pub windows: FakeAnswers<(String, u64, u64), BridgePeopleListView>,
     pub counts: FakeAnswers<String, BridgePeopleListCount>,
-    pub works: Arc<[WorkPageValue]>,
+    pub works: Option<Arc<[WorkPageValue]>>,
     pub editor: FakePersonEditor,
+}
+
+type DetailQueue<K, V> = PullQueue<KeyedDetailDelivery<K, V>>;
+type HeadQueue = DetailQueue<String, BridgePersonHead>;
+
+#[derive(Default)]
+struct PersonHeads {
+    changed: HashMap<String, BridgePersonHead>,
+    reads: Vec<(String, Weak<HeadQueue>)>,
+}
+
+impl PersonHeads {
+    fn point(
+        &mut self,
+        person_id: &String,
+        read: &Arc<HeadQueue>,
+        fixture: &FakeAnswers<String, Option<BridgePersonHead>>,
+    ) -> Result<(), BridgeError> {
+        let answers = match self.changed.get(person_id) {
+            Some(head) => vec![Ok(Some(head.clone()))],
+            None => fixture.get("subscribe_person_head", person_id)?,
+        };
+        owe_details(read, person_id, answers);
+        let weak = Arc::downgrade(read);
+        self.reads.retain(|(_, prior)| prior.strong_count() > 0 && !prior.ptr_eq(&weak));
+        self.reads.push((person_id.clone(), weak));
+        Ok(())
+    }
+
+    fn publish(&mut self, person_id: String, head: BridgePersonHead) {
+        self.reads.retain(|(request, weak)| {
+            let Some(read) = weak.upgrade() else { return false };
+            if *request == person_id {
+                read.owe(Ok(KeyedDetailDelivery {
+                    id: Some(person_id.clone()),
+                    value: Some(head.clone()),
+                }));
+            }
+            true
+        });
+        self.changed.insert(person_id, head);
+    }
 }
 
 pub struct FakePeople {
     line: OwedAnswers,
     fixtures: Arc<FakePeopleFixtures>,
     works: FakeWorkReads,
+    heads: Arc<Mutex<PersonHeads>>,
     edits: Mutex<Vec<BridgePersonEdit>>,
 }
 
 impl FakePeople {
     pub fn new(line: OwedAnswers, fixtures: Arc<FakePeopleFixtures>) -> Self {
         let works = FakeWorkReads::with_pages(line.clone(), fixtures.works.clone());
-        Self { line, fixtures, works, edits: Mutex::default() }
+        Self { line, fixtures, works, heads: Arc::default(), edits: Mutex::default() }
     }
 
     pub fn edits(&self) -> Vec<BridgePersonEdit> {
@@ -116,27 +162,31 @@ impl FakePeople {
         &self,
         name: &'static str,
         key: K,
-        fixture: impl Fn(&FakePeopleFixtures) -> &FakeAnswers<K, Option<V>> + 'static,
+        answer: impl Fn(&K, &Arc<DetailQueue<K, V>>) -> Result<(), BridgeError> + 'static,
     ) -> Result<KeyedDetailQuery<K, V>, BridgeError> {
         let read = PullQueue::new(&self.line, name);
         let controlled = read.clone();
         let line = self.line.clone();
-        let fixtures = self.fixtures.clone();
         let awaiting = Arc::new(Mutex::new(None));
         let target = awaiting.clone();
         let set_id = Box::new(move |key: K| {
             line.record(&RecordedCall::new(&format!("{name}.set_id"), &format!("{key:?}")))?;
-            let answers = fixture(&fixtures).get(name, &key)?;
             target.lock().unwrap().replace(key.clone());
             controlled.expect_answer();
-            for answer in answers {
-                controlled
-                    .owe(answer.map(|value| KeyedDetailDelivery { id: Some(key.clone()), value }));
-            }
-            Ok(())
+            answer(&key, &controlled)
         });
         set_id(key)?;
         Ok(KeyedDetailQuery { set_id, values: detail_values(read, awaiting) })
+    }
+}
+
+fn owe_details<K: Clone, V>(
+    read: &DetailQueue<K, V>,
+    id: &K,
+    answers: Vec<Result<Option<V>, BridgeError>>,
+) {
+    for answer in answers {
+        read.owe(answer.map(|value| KeyedDetailDelivery { id: Some(id.clone()), value }));
     }
 }
 
@@ -195,7 +245,11 @@ impl PersonReads for FakePeople {
         &self,
         id: String,
     ) -> Result<KeyedDetailQuery<String, BridgePersonHead>, BridgeError> {
-        self.detail("subscribe_person_head", id, |fixtures| &fixtures.head)
+        let heads = self.heads.clone();
+        let fixtures = self.fixtures.clone();
+        self.detail("subscribe_person_head", id, move |id, read| {
+            heads.lock().unwrap().point(id, read, &fixtures.head)
+        })
     }
 
     fn person_sections(
@@ -221,7 +275,13 @@ impl PersonEditorReads for FakePeople {
         request: BridgePersonEditTextRequest,
     ) -> Result<KeyedDetailQuery<BridgePersonEditTextRequest, BridgePersonEditText>, BridgeError>
     {
-        self.detail("subscribe_person_edit_text", request, |fixtures| &fixtures.editor.text)
+        let fixtures = self.fixtures.clone();
+        let name = "subscribe_person_edit_text";
+        self.detail(name, request, move |request, read| {
+            let answers = fixtures.editor.text.get(name, request)?;
+            owe_details(read, request, answers);
+            Ok(())
+        })
     }
 
     fn person_pictures(
@@ -333,7 +393,9 @@ impl PersonWrites for FakePeople {
         self.line
             .call(call, &format!("{key:?}"), || {
                 self.edits.lock().unwrap().push(edit);
-                single_answer(&self.fixtures.editor.edit, call, &key)
+                let head = single_answer(&self.fixtures.editor.edit, call, &key)?;
+                self.heads.lock().unwrap().publish(key, head);
+                Ok(())
             })
             .await
     }
@@ -390,7 +452,9 @@ impl PersonWrites for FakePeople {
         let call = "link_person_catalog_record";
         self.line
             .call(call, &format!("{key:?}"), || {
-                single_answer(&self.fixtures.editor.link_record, call, &key)
+                let head = single_answer(&self.fixtures.editor.link_record, call, &key)?;
+                self.heads.lock().unwrap().publish(key.0, head);
+                Ok(())
             })
             .await
     }
@@ -419,7 +483,9 @@ impl PersonWrites for FakePeople {
         let call = "merge_people";
         self.line
             .call(call, &format!("{key:?}"), || {
-                single_answer(&self.fixtures.editor.merge, call, &key)
+                let head = single_answer(&self.fixtures.editor.merge, call, &key)?;
+                self.heads.lock().unwrap().publish(key.0, head);
+                Ok(())
             })
             .await
     }
