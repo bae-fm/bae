@@ -7,8 +7,10 @@ use bae_bridge_people::{
     BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonSourceMenus,
     BridgePersonSourcePictures, BridgePersonWork, BridgeWorkReleaseSummary, BridgeWorkSections,
 };
-use bae_bridge_shared::{BridgeAlbumAppearance, BridgeTrackRow, BridgeWorkSummary};
-use bae_gpui_bae_kit::{AppHandle, ArtworkAnalyzerCallback, BridgeError, BridgeLookupCatalog};
+use bae_bridge_shared::{
+    BridgeAlbumAppearance, BridgeLookupCatalog, BridgeTrackRow, BridgeWorkSummary,
+};
+use bae_gpui_bae_kit::{AppHandle, ArtworkAnalyzerCallback, BridgeError};
 use bae_gpui_bae_kit_store::PulledValues;
 use gpui::BackgroundExecutor;
 
