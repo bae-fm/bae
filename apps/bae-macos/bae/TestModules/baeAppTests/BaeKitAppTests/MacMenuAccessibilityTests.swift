@@ -153,14 +153,14 @@ struct MacMenuAccessibilityTests {
                 subject: "the menu button"
             )
             let node = try #require(
-                tree.nodes.first { Self.popUpRoles.contains($0.role) },
+                tree.nodes.first { HostedMenus.roles.contains($0.role) },
                 "the tree holds no pop-up"
             )
             #expect(node.description == "Choose")
             let control = try #require(
                 try AccessibilityTree.elements(
                     of: window,
-                    roles: Self.popUpRoles,
+                    roles: HostedMenus.roles,
                     subject: "the menu button"
                 )
                 .first
@@ -200,7 +200,7 @@ struct MacMenuAccessibilityTests {
                 subject: "the menu button with a hidden background"
             )
             let node = try #require(
-                tree.nodes.first { Self.popUpRoles.contains($0.role) },
+                tree.nodes.first { HostedMenus.roles.contains($0.role) },
                 "the tree holds no pop-up"
             )
             #expect(node.description == "Choose")
@@ -242,9 +242,4 @@ struct MacMenuAccessibilityTests {
             kind: .menu
         )
     }
-
-    /// The roles the accessibility API gives a pop-up and a pull-down.
-    private static let popUpRoles: Set<String> = [
-        kAXPopUpButtonRole, kAXMenuButtonRole,
-    ]
 }
