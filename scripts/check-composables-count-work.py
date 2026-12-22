@@ -171,7 +171,7 @@ COMPOSITION_ONLY = {
     "ui/settings/AdminChanges.kt:AdminChangeRows": SEVERAL,
     "ui/settings/AndroidSettingsInvite.kt:InviteChoices": SEVERAL,
     "ui/settings/AndroidSettingsInvite.kt:S3InviteFields": SEVERAL,
-    "ui/settings/AndroidSettingsInviteCode.kt:InviteGranting": SEVERAL,
+    "ui/settings/AndroidInvite.kt:InviteGranting": SEVERAL,
     "ui/settings/AndroidSettingsLibrary.kt:LibraryReadFailures": SEVERAL,
     "ui/settings/PictureRows.kt:PictureRows": SEVERAL,
     "ui/settings/RatingSystemsCard.kt:RatingSystemsCard": SEVERAL,

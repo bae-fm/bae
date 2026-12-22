@@ -4,6 +4,7 @@ kt_jvm_library(
     name = "settings",
     srcs = [
         "AdminChanges.kt",
+        "AndroidInvite.kt",
         "AndroidRestoreCode.kt",
         "AndroidSettingsAddDevice.kt",
         "AndroidSettingsInvite.kt",
