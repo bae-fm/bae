@@ -83,21 +83,21 @@ public struct LibraryOpenScreen: View {
     private func destination(_ route: LibraryRoute, over pushed: [LibraryRoute]) -> some View {
         let back = backLabel(to: route, over: pushed)
         switch route {
-        case .album(let id): AlbumPageContainer(albumId: id, back: back)
+        case .album(let id): IosAlbumPage(albumId: id, back: back)
         case .albumTrack(let albumId, let releaseId, let trackId):
-            AlbumPageContainer(
+            IosAlbumPage(
                 albumId: albumId,
                 back: back,
                 focus: AlbumTrackFocus(releaseId: releaseId, trackId: trackId)
             )
-        case .artist(let id), .composer(let id): PersonPageContainer(personId: id, back: back)
+        case .artist(let id), .composer(let id): IosLibraryPerson(personId: id, back: back)
         case .personSection(let personId, let kind):
             PersonSectionScreen(personId: personId, kind: kind, back: back)
-        case .work(let id): WorkPageContainer(workId: id, back: back).equatable()
-        case .libraries: LibrariesScreenContainer(back: back)
-        case .history: IosHistory(back: back)
-        case .playlists: PlaylistsScreenContainer(back: back)
-        case .playlist(let id): PlaylistPageContainer(playlistId: id, back: back)
+        case .work(let id): IosLibraryWork(workId: id, back: back).equatable()
+        case .libraries: IosLibraryLibraries(back: back)
+        case .history: IosHistoryPage(back: back)
+        case .playlists: IosPlaylistsList(back: back)
+        case .playlist(let id): IosPlaylistsPlaylist(playlistId: id, back: back)
         case .sync: IosSettingsSync(back: back)
         case .settings: IosSettingsList(back: back)
         case .settingsPage(let page): SettingsPageScreen(page: page, back: back)

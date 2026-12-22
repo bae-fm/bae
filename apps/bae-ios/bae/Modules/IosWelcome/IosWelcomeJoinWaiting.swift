@@ -10,8 +10,8 @@ import SwiftUI
 /// state, the library's name over what the join is doing, with Cancel while
 /// it can be cancelled. Back leaves the screen, and the join goes on at
 /// bae's next start.
-struct JoinWaitingStep: View {
-    @CountsBody(JoinWaitingStep.self)
+struct IosWelcomeJoinWaiting: View {
+    @CountsBody(IosWelcomeJoinWaiting.self)
     private var countsBody
 
     let invite: BridgeInviteInfo
@@ -53,8 +53,8 @@ struct JoinWaitingStep: View {
 /// declined, cancelled or expired, or the device that made it is gone: one
 /// step that says so and whom to ask for a new one. OK returns to the
 /// welcome, as Back does.
-struct JoinEndedStep: View {
-    @CountsBody(JoinEndedStep.self)
+struct IosWelcomeJoinEnded: View {
+    @CountsBody(IosWelcomeJoinEnded.self)
     private var countsBody
 
     let inviter: String

@@ -5,7 +5,7 @@ import IosComponents
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("WelcomeHome")
+private let logger = Logger.bae("IosWelcomeLibraries")
 
 /// The welcome's first screen: the libraries on this iPhone, each opening on
 /// a tap, with its More menu of Details… and Remove…, ending in Add library,
@@ -15,8 +15,8 @@ private let logger = Logger.bae("WelcomeHome")
 /// in its More menu. An iPhone with none of these shows the larger logo over
 /// Scan code and Enter code. While a removal runs, its row shows each step,
 /// and nothing else can be opened or added until it ends.
-struct WelcomeHome: View {
-    @CountsBody(WelcomeHome.self)
+struct IosWelcomeLibraries: View {
+    @CountsBody(IosWelcomeLibraries.self)
     private var countsBody
 
     /// Takes the library to ask about removing once the list shows it,
@@ -73,7 +73,7 @@ struct WelcomeHome: View {
         )
         .failureAlert($shownError)
         .environmentSheet(item: $details) { library in
-            LibraryDetailsSheet(library: library, readStanding: setup.libraryStanding)
+            IosWelcomeLibraryDetails(library: library, readStanding: setup.libraryStanding)
         }
         .environmentSheet(isPresented: $addingLibrary, onDismiss: addLibraryDismissal.didDismiss) {
             IosSheet(
@@ -230,7 +230,7 @@ struct WelcomeHome: View {
             let detail =
                 "the library \(requested) closed for removal, and the welcome doesn't list it"
             logger.error("\(detail)")
-            bugReports.report(operation: "WelcomeHome.askRequested", detail: detail)
+            bugReports.report(operation: "IosWelcomeLibraries.askRequested", detail: detail)
             shownError = DisplayError(
                 line: localizedCoreString("core.error.category.internal"),
                 detail: detail

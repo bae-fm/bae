@@ -11,8 +11,8 @@ import SwiftUI
 /// doesn't read, and a restore or join that failed, say so under the field.
 /// A join this iPhone had under way, whose code bae kept, offers Join while
 /// the field is empty, which resumes it.
-struct EnterCodeSheet: View {
-    @CountsBody(EnterCodeSheet.self)
+struct IosWelcomeAddCodeEntering: View {
+    @CountsBody(IosWelcomeAddCodeEntering.self)
     private var countsBody
 
     @Bindable

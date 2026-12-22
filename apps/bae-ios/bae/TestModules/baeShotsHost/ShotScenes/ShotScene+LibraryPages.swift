@@ -50,7 +50,7 @@ extension ShotScene {
             shot.library = Library(personReads: PersonReads(head: { head }))
             shot.playing()
             return shot.stage(
-                PersonPageContainer(personId: "board-juno-vale", back: Text("Artists"))
+                IosLibraryPerson(personId: "board-juno-vale", back: Text("Artists"))
             )
         },
         ShotScene(id: "ios.library.work") {
@@ -78,7 +78,7 @@ extension ShotScene {
         ShotScene(id: "ios.library.libraries") {
             let shot = ShotLibrary()
             shot.listing(BoardLibrary.libraries)
-            return shot.stage(LibrariesScreenContainer(back: Text("Albums")))
+            return shot.stage(IosLibraryLibraries(back: Text("Albums")))
         },
     ]
 
@@ -132,7 +132,7 @@ extension ShotScene {
         )
         shot.playing()
         return shot.stage(
-            WorkPageContainer(workId: page.work.workId, back: Text("Back")),
+            IosLibraryWork(workId: page.work.workId, back: Text("Back")),
             isDrawn: { scrolled == 0 || $0.hasScrolled(to: scrolled) }
         )
     }
@@ -190,7 +190,7 @@ extension ShotScene {
             )
         )
         shot.playing()
-        let container = PersonPageContainer(
+        let container = IosLibraryPerson(
             personId: page.head.personId,
             back: Text(verbatim: back)
         )

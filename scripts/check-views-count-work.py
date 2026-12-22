@@ -92,9 +92,9 @@ BODY_ONLY = {
     f"{IOS}IosComponents/IosFullPlayer.swift:IosFullPlayer": HOSTED_ROOT,
     f"{IOS}IosComponents/IosNavBar.swift:IosBarSubjectTitleContent": HOSTED_ROOT,
     f"{IOS}IosComponents/IosTrackMore.swift:IosTrackMenuItems": MENU_ITEMS,
-    f"{IOS}IosLibrary/IosLibraryScreenContainer.swift:LibraryMoreMenu": MENU_ITEMS,
+    f"{IOS}IosLibrary/IosLibraryScreenContainer.swift:IosLibraryMoreMenu": MENU_ITEMS,
     f"{IOS}IosLibrary/IosAlbumPageContent.swift:AlbumPageHead": ONE_FACE,
-    f"{IOS}IosLibrary/AlbumOptionsMenu.swift:AlbumOptionsMenu": ONE_FACE,
+    f"{IOS}IosLibrary/IosAlbumMenu.swift:IosAlbumMenu": ONE_FACE,
     f"{IOS}IosLibrary/IosAlbumPageContent.swift:AlbumPlayButton": ONE_COUNTED_VIEW,
     f"{IOS}IosComponents/IosInviteFields.swift:InviteChoice": ONE_COUNTED_VIEW,
     f"{IOS}IosLibrary/TrackRow.swift:TrackRow": MOVING_ROW,
@@ -102,7 +102,7 @@ BODY_ONLY = {
     f"{IOS}IosPlayback/IosPlaybackQueue.swift:QueuedTrack": MOVING_ROW,
     f"{IOS}IosPlayback/IosPlaybackQueue.swift:UpNextHeading": ONE_COUNTED_VIEW,
     f"{IOS}IosPlayback/IosPlaybackQueue.swift:PlayingFromHeading": ONE_COUNTED_VIEW,
-    f"{IOS}IosLibrary/AlbumGridContainer.swift:GroupedSection": (
+    f"{IOS}IosLibrary/IosLibraryAlbums.swift:GroupedSection": (
         "its body is a section whose heading the scroll view pins"
     ),
     f"{APP}ImportWindow/ImportListSplit.swift:SplitRoot": HOSTED_ROOT,

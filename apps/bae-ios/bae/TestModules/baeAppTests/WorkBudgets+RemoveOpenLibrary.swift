@@ -11,7 +11,7 @@ extension WorkBudgets {
                     "ContentView": [.body: 2],
                     "IosScreen": [.body: 4],
                     "SavedCodesSection": [.body: 2],
-                    "WelcomeHome": [.body: 2],
+                    "IosWelcomeLibraries": [.body: 2],
                 ]
             ),
             (
@@ -20,7 +20,7 @@ extension WorkBudgets {
             ),
             (
                 "the welcome's removal question draws empty and then shows the question when the count answers",
-                ["LibraryRemovalAlerts": [.body: 3]]
+                ["IosWelcomeRemove": [.body: 3]]
             ),
         ]
     )

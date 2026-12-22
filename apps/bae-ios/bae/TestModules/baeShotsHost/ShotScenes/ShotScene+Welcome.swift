@@ -138,7 +138,7 @@ extension ShotScene {
         ShotScene(id: "ios.welcome.opening.damaged") {
             ShotWelcome()
                 .stage(
-                    ResetOfferedScreen(
+                    IosWelcomeReset(
                         libraryId: BoardWelcome.homeMusic.id,
                         failure: ScreenFailure(
                             step: .libraryOpen(libraryId: BoardWelcome.homeMusic.id),
@@ -158,7 +158,7 @@ extension ShotScene {
         ShotScene(id: "ios.welcome.opening.failed") {
             ShotWelcome()
                 .stage(
-                    FailedScreen(
+                    IosWelcomeOpeningFailed(
                         failure: ScreenFailure(
                             step: .libraryOpen(libraryId: BoardWelcome.homeMusic.id),
                             error: shown(
@@ -176,7 +176,7 @@ extension ShotScene {
         ShotScene(id: "ios.welcome.opening.start-failed") {
             ShotWelcome()
                 .stage(
-                    FailedScreen(
+                    IosWelcomeOpeningFailed(
                         failure: ScreenFailure(
                             step: .startup,
                             error: shown(
@@ -194,7 +194,7 @@ extension ShotScene {
         ShotScene(id: "ios.welcome.reset.offered") {
             ShotWelcome()
                 .stage(
-                    ResetOfferedScreen(
+                    IosWelcomeReset(
                         libraryId: BoardWelcome.homeMusic.id,
                         failure: nil,
                         prepare: { throw UnpreparedReset() },
@@ -206,7 +206,7 @@ extension ShotScene {
         ShotScene(id: "ios.welcome.reset.confirm", touches: "Reset from cloud…") {
             ShotWelcome()
                 .stage(
-                    ResetOfferedScreen(
+                    IosWelcomeReset(
                         libraryId: BoardWelcome.resetLibraryId,
                         failure: nil,
                         prepare: {
@@ -222,12 +222,12 @@ extension ShotScene {
                 )
         },
         ShotScene(id: "ios.welcome.reset.unfinished") {
-            ShotWelcome().stage(ResetUnfinishedScreen(failure: nil, onFinish: {}), reads: 0)
+            ShotWelcome().stage(IosWelcomeResetUnfinished(failure: nil, onFinish: {}), reads: 0)
         },
         ShotScene(id: "ios.welcome.join.name") {
             ShotWelcome()
                 .stage(
-                    JoinNameStep(
+                    IosWelcomeJoinName(
                         libraryName: BoardWelcome.invite.libraryName,
                         name: .constant(""),
                         error: nil,
@@ -242,7 +242,7 @@ extension ShotScene {
         ShotScene(id: "ios.welcome.join.waiting") {
             ShotWelcome()
                 .stage(
-                    JoinWaitingStep(
+                    IosWelcomeJoinWaiting(
                         invite: BoardWelcome.invite,
                         status: .waitingForApproval(confirmation: BoardWelcome.confirmation),
                         steps: nil,
@@ -257,14 +257,14 @@ extension ShotScene {
         ShotScene(id: "ios.welcome.join.ended") {
             ShotWelcome()
                 .stage(
-                    JoinEndedStep(inviter: BoardWelcome.invite.inviter, onOK: {}),
+                    IosWelcomeJoinEnded(inviter: BoardWelcome.invite.inviter, onOK: {}),
                     reads: 0
                 )
         },
         ShotScene(id: "ios.welcome.add-this-device.waiting") {
             ShotWelcome()
                 .stage(
-                    PairingWaitingStep(
+                    IosWelcomeAddThisDeviceWaiting(
                         status: .waitingForApproval(confirmation: BoardWelcome.confirmation),
                         steps: nil,
                         cancellable: false,
@@ -275,12 +275,12 @@ extension ShotScene {
                 )
         },
         ShotScene(id: "ios.welcome.add-this-device.ended") {
-            ShotWelcome().stage(PairingEndedStep(onOK: {}), reads: 0)
+            ShotWelcome().stage(IosWelcomeAddThisDeviceEnded(onOK: {}), reads: 0)
         },
         ShotScene(id: "ios.welcome.add-code.adding") {
             ShotWelcome()
                 .stage(
-                    CodeRunningStep(
+                    IosWelcomeAddCodeAdding(
                         status: .loading,
                         openSteps: nil,
                         steps: BoardWelcome.loadingSteps(done: 3),

@@ -8,8 +8,8 @@ import SwiftUI
 /// none, over the access key's two fields, the keyboard up for the first one
 /// left to fill: Cancel goes back (`onCancel`), and Add, off until both
 /// fields hold something, starts the restore.
-struct S3KeySheet: View {
-    @CountsBody(S3KeySheet.self)
+struct IosWelcomeAddCodeS3Key: View {
+    @CountsBody(IosWelcomeAddCodeS3Key.self)
     private var countsBody
 
     @Bindable

@@ -6,15 +6,15 @@ import IosServices
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("PersonEditSheet")
+private let logger = Logger.bae("IosLibraryPersonEdit")
 
 /// The editor of a person, which Edit… opens over the page: their pictures,
 /// name, the bio and links of one library language, other names and linked
 /// records. Each field's menu takes a value from a source. Cancel leaves with
 /// no change; Save writes the person's changes in one edit and leaves.
 /// Pictures write as the person adds them.
-struct PersonEditSheet: View {
-    @CountsBody(PersonEditSheet.self)
+struct IosLibraryPersonEdit: View {
+    @CountsBody(IosLibraryPersonEdit.self)
     private var countsBody
 
     let head: BridgePersonHead
@@ -97,7 +97,7 @@ struct PersonEditSheet: View {
         .environmentSheet(item: $presented) { sheet in
             switch sheet {
             case .pictures:
-                PersonPicturesSheet(personId: head.personId)
+                IosLibraryPersonPictures(personId: head.personId)
             case .link(let catalog):
                 PersonLinkSheet(personId: head.personId, personName: head.name, catalog: catalog)
             }
@@ -264,7 +264,7 @@ struct PersonEditSheet: View {
 
 // MARK: - Leaving and linking
 
-extension PersonEditSheet {
+extension IosLibraryPersonEdit {
 
     private func save() {
         // A name typed and not added yet is saved too.

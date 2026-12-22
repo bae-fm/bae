@@ -13,8 +13,8 @@ import SwiftUI
 /// list's count carries. Each play is the track row with the track menu: its
 /// time, cover, title, credit line and album, the picture of who played it
 /// and its length. A tap opens the track's album at the track.
-public struct IosHistory: View {
-    @CountsBody(IosHistory.self)
+public struct IosHistoryPage: View {
+    @CountsBody(IosHistoryPage.self)
     private var countsBody
 
     let back: Text

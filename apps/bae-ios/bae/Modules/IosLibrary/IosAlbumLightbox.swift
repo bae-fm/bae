@@ -5,15 +5,15 @@ import IosComponents
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("GalleryContainer")
+private let logger = Logger.bae("IosAlbumLightbox")
 
 /// A release's gallery, full screen over the album page: the pictures core
 /// gives the release, grouped by source, open on the release's cover. The
 /// person swipes between them or taps a thumbnail in the strip, pinches or
 /// double-taps one to zoom, and closes it with Close, a tap off the pictures
 /// or a drag down.
-struct GalleryContainer: View {
-    @CountsBody(GalleryContainer.self)
+struct IosAlbumLightbox: View {
+    @CountsBody(IosAlbumLightbox.self)
     private var countsBody
 
     let releaseId: String

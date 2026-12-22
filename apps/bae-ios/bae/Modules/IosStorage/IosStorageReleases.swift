@@ -11,8 +11,8 @@ import SwiftUI
 /// on this iPhone, which the person only reads. A segmented control keeps all of
 /// them, the ones this iPhone keeps whole, or the rest, and a line under it
 /// counts the shown list.
-public struct StorageReleasesScreen: View {
-    @CountsBody(StorageReleasesScreen.self)
+public struct IosStorageReleases: View {
+    @CountsBody(IosStorageReleases.self)
     private var countsBody
 
     let back: Text

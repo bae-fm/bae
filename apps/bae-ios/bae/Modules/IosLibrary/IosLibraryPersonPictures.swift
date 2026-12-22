@@ -11,8 +11,8 @@ import SwiftUI
 /// at the start of the bar and Done at the end. A tap opens a picture over
 /// the whole screen, where a kept picture offers Remove and Use as main and
 /// a source's picture offers Keep.
-struct PersonPicturesSheet: View {
-    @CountsBody(PersonPicturesSheet.self)
+struct IosLibraryPersonPictures: View {
+    @CountsBody(IosLibraryPersonPictures.self)
     private var countsBody
 
     let personId: String

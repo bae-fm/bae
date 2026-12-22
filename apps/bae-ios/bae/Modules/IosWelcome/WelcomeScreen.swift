@@ -95,7 +95,7 @@ public struct WelcomeScreen: View {
     }
 
     private func home(takeRemovalRequest: @escaping () -> String?) -> some View {
-        WelcomeHome(
+        IosWelcomeLibraries(
             takeRemovalRequest: takeRemovalRequest,
             unreadableInstallation: unreadableInstallation,
             resumeError: resumeError,
@@ -113,7 +113,7 @@ public struct WelcomeScreen: View {
         _ entry: BootstrapCodeForm.Entry,
         scanner: ScannerCamera? = nil
     ) -> some View {
-        CodeEntryScreen(
+        IosWelcomeAddCode(
             form: setup.bootstrapForm(entry: entry, onLibraryReady: onLibraryReady),
             scanner: scanner,
             onClose: { mode = .home },

@@ -11,8 +11,8 @@ import SwiftUI
 /// person's own playlists, a tap on which adds the track at its end and
 /// closes the sheet. While the playlists are read the sheet shows a
 /// spinner, and a failed read shows why with Retry.
-struct AddToPlaylistSheet: View {
-    @CountsBody(AddToPlaylistSheet.self)
+struct IosPlaylistsAddToPlaylist: View {
+    @CountsBody(IosPlaylistsAddToPlaylist.self)
     private var countsBody
 
     let trackId: String
@@ -55,7 +55,7 @@ struct AddToPlaylistSheet: View {
         .environmentSheet(isPresented: $creating) {
             let writes = library.playlistWrites
             let trackId = trackId
-            PlaylistSheet(title: Text("New playlist")) { name, sharing in
+            IosPlaylistsNewPlaylist(title: Text("New playlist")) { name, sharing in
                 _ = try await writes.createOfPicked(
                     .release,
                     name,

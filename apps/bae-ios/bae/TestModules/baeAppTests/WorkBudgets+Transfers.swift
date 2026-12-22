@@ -11,7 +11,7 @@ extension WorkBudgets {
                 (
                     "dismissing the last problem replaces the list with the empty message",
                     [
-                        "ActivitySheetContent": [.body: 2],
+                        "IosActivitySheet": [.body: 2],
                         "IosActivity": [.body: 2],
                     ]
                 )
@@ -25,7 +25,7 @@ extension WorkBudgets {
                     (
                         "the pinning query's next answer changes the sheet's transfer line",
                         [
-                            "ActivitySheetContent": [.body: 2],
+                            "IosActivitySheet": [.body: 2],
                             "IosActivity": [.body: 2],
                             "IosList": [.body: 2],
                             "IosSection": [.body: 2],
@@ -125,8 +125,8 @@ extension WorkBudgets {
             (
                 "the confirmation closes and the album changes its menu while the unpin call runs",
                 [
-                    "AlbumOptionsMenu": [.body: 2],
-                    "AlbumOptionsMenuFace": [.body: 2],
+                    "IosAlbumMenu": [.body: 2],
+                    "IosAlbumMenuFace": [.body: 2],
                     "IosAlbumPageContent": [.body: 2],
                     "AlbumScreen": [.body: 2],
                     "IosDetailScreen": [.body: 2],

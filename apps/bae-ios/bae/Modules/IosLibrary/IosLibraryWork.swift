@@ -8,8 +8,8 @@ import SwiftUI
 
 /// A work's page: the work's row, its parts, the releases that perform it
 /// and the recordings of it, each opening its page.
-public struct WorkPageContainer: View, Equatable {
-    @CountsBody(WorkPageContainer.self)
+public struct IosLibraryWork: View, Equatable {
+    @CountsBody(IosLibraryWork.self)
     private var countsBody
 
     let workId: String

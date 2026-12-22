@@ -7,7 +7,7 @@ import IosServices
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("SearchResultsContainer")
+private let logger = Logger.bae("IosSearchResults")
 
 /// Search's results for `text`, read live through one library search whose
 /// query follows the text: nothing until the first results arrive, then the
@@ -16,8 +16,8 @@ private let logger = Logger.bae("SearchResultsContainer")
 /// Composers, Works, one row per result: an album, artist, composer or work
 /// opens its page, and a track opens its album. When nothing matches it says
 /// "No results for" the text; a failed search shows why with Retry.
-struct SearchResultsContainer: View {
-    @CountsBody(SearchResultsContainer.self)
+struct IosSearchResults: View {
+    @CountsBody(IosSearchResults.self)
     private var countsBody
 
     let text: String

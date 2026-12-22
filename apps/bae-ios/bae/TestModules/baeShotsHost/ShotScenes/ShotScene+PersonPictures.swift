@@ -54,7 +54,7 @@ extension ShotScene {
     /// Discogs picture at `copied` when there is one.
     static func pictures(
         _ shot: PicturesShot,
-        viewed: PersonPicturesSheet.Viewed? = nil,
+        viewed: IosLibraryPersonPictures.Viewed? = nil,
         keptCount: Int = 2,
         copied: String? = address(.discogs, 3)
     ) -> ShotStage {
@@ -62,7 +62,7 @@ extension ShotScene {
         let fetched = Recorded(Set<String>())
         return personPage(
             page,
-            sheet: AnyView(PersonPicturesSheet(personId: page.head.personId, viewed: viewed)),
+            sheet: AnyView(IosLibraryPersonPictures(personId: page.head.personId, viewed: viewed)),
             prepare: { library in
                 answerPictures(
                     shot,

@@ -12,8 +12,8 @@ import SwiftUI
 /// one. With none it says "No playlists yet" over New playlist, or with no
 /// profile "Playlists appear once you have a profile." New playlist opens
 /// the playlist's sheet, and the playlist it makes opens its page.
-public struct PlaylistsScreenContainer: View {
-    @CountsBody(PlaylistsScreenContainer.self)
+public struct IosPlaylistsList: View {
+    @CountsBody(IosPlaylistsList.self)
     private var countsBody
 
     let back: Text
@@ -49,7 +49,7 @@ public struct PlaylistsScreenContainer: View {
         }
         .environmentSheet(isPresented: $isCreating, onDismiss: creationDismissal.didDismiss) {
             let writes = library.playlistWrites
-            PlaylistSheet(title: Text("New playlist")) { name, sharing in
+            IosPlaylistsNewPlaylist(title: Text("New playlist")) { name, sharing in
                 let id = try await writes.createOfPicked(.release, name, sharing, [])
                 try Task.checkCancellation()
                 creationDismissal.afterDismissal { open(.playlist(id: id)) }

@@ -9,8 +9,8 @@ import SwiftUI
 /// not open. A listing or an
 /// open offers Retry when making the same call again can get past the
 /// failure, and Details shows the causes.
-public struct FailedScreen: View {
-    @CountsBody(FailedScreen.self)
+public struct IosWelcomeOpeningFailed: View {
+    @CountsBody(IosWelcomeOpeningFailed.self)
     private var countsBody
 
     let failure: ScreenFailure

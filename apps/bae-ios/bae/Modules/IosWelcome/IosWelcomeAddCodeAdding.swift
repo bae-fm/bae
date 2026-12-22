@@ -7,8 +7,8 @@ import SwiftUI
 /// A restore running: the step it is on over a bar of how much of it is
 /// done, or what it waits on, with Cancel while Cancel can stop it. It
 /// takes the whole screen.
-struct CodeRunningStep: View {
-    @CountsBody(CodeRunningStep.self)
+struct IosWelcomeAddCodeAdding: View {
+    @CountsBody(IosWelcomeAddCodeAdding.self)
     private var countsBody
 
     let status: BridgeBootstrapStatus?

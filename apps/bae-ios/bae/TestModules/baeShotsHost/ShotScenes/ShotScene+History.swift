@@ -58,7 +58,7 @@ extension ShotScene {
                 canCreatePlaylist: { canCreate }
             )
         )
-        return shot.stage(IosHistory(back: Text("Albums")))
+        return shot.stage(IosHistoryPage(back: Text("Albums")))
     }
 
     /// The plays the board lists, Ana's and Ben's, newest first: three

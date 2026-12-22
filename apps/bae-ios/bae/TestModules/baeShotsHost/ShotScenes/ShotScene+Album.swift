@@ -55,7 +55,7 @@ extension ShotScene {
         ShotScene(id: "ios.album.track-credits") {
             albumPage(
                 BoardAlbum.lowTideHours,
-                sheet: AnyView(TrackCreditsContainer(trackId: BoardAlbum.playingTrackId))
+                sheet: AnyView(IosAlbumTrackCredits(trackId: BoardAlbum.playingTrackId))
             )
         },
         ShotScene(id: "ios.album.page.pin-queued") {
@@ -215,7 +215,7 @@ extension ShotScene {
         shot.albumDetailsReads = albumDetailsReads(shot, of: detail, details: details)
         shot.storageReads = storageReads(shot, detail: detail)
         shot.playing()
-        let page = AlbumPageContainer(albumId: detail.album.id, back: Text("Albums"))
+        let page = IosAlbumPage(albumId: detail.album.id, back: Text("Albums"))
         if let scrolledBy {
             return shot.stage(page, isDrawn: { $0.pageScrolled(by: scrolledBy) })
         }

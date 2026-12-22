@@ -28,7 +28,7 @@ public struct IosFullPlayerContainer: ViewModifier {
             .overlay {
                 if screens.isFullPlayerOpen {
                     TrackMenuHost { opener in
-                        IosFullPlayerScreen(opener: opener, animates: animates)
+                        IosPlaybackFullPlayer(opener: opener, animates: animates)
                     }
                     .environment(
                         \.openLibraryRoute,
@@ -45,8 +45,8 @@ public struct IosFullPlayerContainer: ViewModifier {
 }
 
 /// The full player's card and the sheets it opens.
-private struct IosFullPlayerScreen: View {
-    @CountsBody(IosFullPlayerScreen.self)
+private struct IosPlaybackFullPlayer: View {
+    @CountsBody(IosPlaybackFullPlayer.self)
     private var countsBody
 
     let opener: TrackMenuOpener

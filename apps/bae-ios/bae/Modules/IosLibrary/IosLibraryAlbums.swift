@@ -9,8 +9,8 @@ import SwiftUI
 /// by artist, each album's tile opening its page and, grouped, each artist's
 /// heading opening the artist; or that the library holds no albums, or why
 /// it couldn't be read.
-struct AlbumGridContainer: View {
-    @CountsBody(AlbumGridContainer.self)
+struct IosLibraryAlbums: View {
+    @CountsBody(IosLibraryAlbums.self)
     private var countsBody
 
     let criteria: [BridgeSortCriterion]

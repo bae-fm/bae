@@ -24,7 +24,7 @@ final class RecoveryInteractionTests: HostedTestCase {
         let host = FakeBridgeHost()
         var resets = 0
         let screen = try await HostedScreen.viewOnFakeHost(
-            ResetOfferedScreen(
+            IosWelcomeReset(
                 libraryId: "library-1",
                 failure: nil,
                 prepare: {
@@ -57,7 +57,7 @@ final class RecoveryInteractionTests: HostedTestCase {
     func testTappingFinishResetFromCloudRunsTheFinish() async throws {
         var finishes = 0
         let screen = try await HostedScreen.viewOnFakeHost(
-            ResetUnfinishedScreen(failure: nil, onFinish: { finishes += 1 }),
+            IosWelcomeResetUnfinished(failure: nil, onFinish: { finishes += 1 }),
             for: self
         )
         let finish = try await screen.element(.button("Finish reset from cloud"))
@@ -122,7 +122,7 @@ final class RecoveryInteractionTests: HostedTestCase {
     func testTappingRetryOnTheFailedListRunsTheRetry() async throws {
         var retries = 0
         let screen = try await HostedScreen.viewOnFakeHost(
-            FailedScreen(
+            IosWelcomeOpeningFailed(
                 failure: ScreenFailure(step: .libraryList, error: failure),
                 onRetry: { retries += 1 }
             ),
@@ -141,7 +141,7 @@ final class RecoveryInteractionTests: HostedTestCase {
 
     func testTappingDetailsOnTheFailedListShowsTheCause() async throws {
         let screen = try await HostedScreen.viewOnFakeHost(
-            FailedScreen(
+            IosWelcomeOpeningFailed(
                 failure: ScreenFailure(step: .libraryList, error: failure),
                 onRetry: {}
             ),

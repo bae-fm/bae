@@ -46,15 +46,15 @@ private struct LibraryRemovalAlertsInstall: ViewModifier {
         followUp.relist = relist
         followUp.onFilesRemain = onFilesRemain
         return content.overlay {
-            LibraryRemovalAlerts(removal: removal, removals: removals, followUp: followUp)
+            IosWelcomeRemove(removal: removal, removals: removals, followUp: followUp)
         }
     }
 }
 
 /// The question or failure that the person can answer, and the actions
 /// available for that decision.
-private struct LibraryRemovalAlerts: View {
-    @CountsBody(LibraryRemovalAlerts.self)
+private struct IosWelcomeRemove: View {
+    @CountsBody(IosWelcomeRemove.self)
     private var countsBody
 
     let removal: ClosedLibraryRemoval

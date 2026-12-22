@@ -105,8 +105,8 @@ final class ShotWelcome {
         isDrawn: @escaping @MainActor (UIView) -> Bool = { _ in true }
     ) -> ShotStage {
         stage(
-            CodeEntryScreen(form: form, scanner: scanner, onClose: {}) {
-                WelcomeHome(
+            IosWelcomeAddCode(form: form, scanner: scanner, onClose: {}) {
+                IosWelcomeLibraries(
                     takeRemovalRequest: { nil },
                     unreadableInstallation: nil,
                     resumeError: nil,

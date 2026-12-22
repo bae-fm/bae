@@ -8,7 +8,7 @@ extension WorkBudgets {
             (
                 "The sheet updates as bae reads the invite and checks for a pending join. The answer opens the name step.",
                 [
-                    "CodeEntryScreen": [.body: 2],
+                    "IosWelcomeAddCode": [.body: 2],
                     "IosSheet": [.body: 2],
                 ]
             )
@@ -21,10 +21,10 @@ extension WorkBudgets {
             (
                 "the flow runs its step as the join starts and again as its states arrive",
                 [
-                    "CodeEntryScreen": [.body: 3],
+                    "IosWelcomeAddCode": [.body: 3],
                     "IosScreen": [.body: 3],
                     "IosStep": [.body: 3],
-                    "JoinWaitingStep": [.body: 3],
+                    "IosWelcomeJoinWaiting": [.body: 3],
                     "BootstrapStatusLine": [.body: 2],
                     "IosProgressContainer": [.body: 4],
                     "RunningLines": [.body: 2],
@@ -41,7 +41,7 @@ extension WorkBudgets {
                 [
                     "IosScreen": [.body: 2],
                     "SavedCodesSection": [.body: 2],
-                    "WelcomeHome": [.body: 2],
+                    "IosWelcomeLibraries": [.body: 2],
                 ]
             )
         ]
@@ -53,11 +53,11 @@ extension WorkBudgets {
             (
                 "the flow takes the screen as the pairing starts, then draws the code to check as its state arrives",
                 [
-                    "CodeEntryScreen": [.body: 3],
+                    "IosWelcomeAddCode": [.body: 3],
                     "IosScreen": [.body: 3],
-                    "PairingWaitingStep": [.body: 3],
+                    "IosWelcomeAddThisDeviceWaiting": [.body: 3],
                     "BootstrapStatusLine": [.body: 2],
-                    "CodeRunningStep": [.body: 2],
+                    "IosWelcomeAddCodeAdding": [.body: 2],
                     "InProgressScreen": [.body: 2],
                     "IosProgressContainer": [.body: 4],
                     "RunningLines": [.body: 2],
@@ -84,10 +84,10 @@ extension WorkBudgets {
             (
                 "the running step takes the sheet's place, and draws its line as it is made and again as the line takes its steps",
                 [
-                    "CodeEntryScreen": [.body: 2],
+                    "IosWelcomeAddCode": [.body: 2],
                     "IosScreen": [.body: 2],
                     "BootstrapStatusLine": [.body: 2],
-                    "CodeRunningStep": [.body: 2],
+                    "IosWelcomeAddCodeAdding": [.body: 2],
                     "InProgressScreen": [.body: 2],
                     "IosProgressContainer": [.body: 4],
                     "RunningLines": [.body: 2],
@@ -102,10 +102,10 @@ extension WorkBudgets {
             (
                 "the running step takes the sheet's place as the restore starts, and draws its line again as the connecting state arrives",
                 [
-                    "CodeEntryScreen": [.body: 3],
+                    "IosWelcomeAddCode": [.body: 3],
                     "IosScreen": [.body: 3],
                     "BootstrapStatusLine": [.body: 2],
-                    "CodeRunningStep": [.body: 3],
+                    "IosWelcomeAddCodeAdding": [.body: 3],
                     "InProgressScreen": [.body: 3],
                     "IosProgressContainer": [.body: 4],
                     "RunningLines": [.body: 2],
@@ -120,10 +120,10 @@ extension WorkBudgets {
             (
                 "the running step takes the screen over the welcome as the restore starts",
                 [
-                    "CodeEntryScreen": [.body: 3],
+                    "IosWelcomeAddCode": [.body: 3],
                     "IosScreen": [.body: 3],
                     "BootstrapStatusLine": [.body: 2],
-                    "CodeRunningStep": [.body: 2],
+                    "IosWelcomeAddCodeAdding": [.body: 2],
                     "InProgressScreen": [.body: 2],
                     "IosProgressContainer": [.body: 4],
                     "RunningLines": [.body: 2],

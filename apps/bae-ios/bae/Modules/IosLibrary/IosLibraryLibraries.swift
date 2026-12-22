@@ -13,8 +13,8 @@ import SwiftUI
 /// library's details in a sheet, and Remove…, which asks first, as the
 /// welcome's rows do; removing the open library closes it first and returns
 /// to the welcome, which asks there.
-public struct LibrariesScreenContainer: View {
-    @CountsBody(LibrariesScreenContainer.self)
+public struct IosLibraryLibraries: View {
+    @CountsBody(IosLibraryLibraries.self)
     private var countsBody
 
     let back: Text
@@ -68,7 +68,7 @@ public struct LibrariesScreenContainer: View {
         )
         .failureAlert($filesRemain)
         .environmentSheet(item: $details) { library in
-            LibraryDetailsSheet(library: library, readStanding: setup.libraryStanding)
+            IosWelcomeLibraryDetails(library: library, readStanding: setup.libraryStanding)
         }
         .task { await listing.load(using: actions.listLibraries) }
         .onDisappear {

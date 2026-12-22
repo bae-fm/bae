@@ -6,11 +6,11 @@ import IosServices
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("PlaylistPageContainer")
+private let logger = Logger.bae("IosPlaylistsPlaylist")
 
 /// A playlist's page and its two live reads.
-public struct PlaylistPageContainer: View {
-    @CountsBody(PlaylistPageContainer.self)
+public struct IosPlaylistsPlaylist: View {
+    @CountsBody(IosPlaylistsPlaylist.self)
     private var countsBody
 
     let playlistId: String
@@ -102,7 +102,7 @@ private struct PlaylistScreen: View {
         ) {
             if let summary = head.answer.value?.summary {
                 let writes = library.playlistWrites
-                EditPlaylistSheet(
+                IosPlaylistsEdit(
                     name: summary.card.name,
                     sharing: summary.card.sharing
                 ) { name, sharing in

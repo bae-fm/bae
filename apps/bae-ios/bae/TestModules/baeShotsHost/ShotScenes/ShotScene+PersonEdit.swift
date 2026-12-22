@@ -59,7 +59,9 @@ extension ShotScene {
         let links = page.shownText.links ?? []
         return personPage(
             Self.page(page, head: head),
-            sheet: AnyView(PersonEditSheet(head: head, language: language, openField: opening)),
+            sheet: AnyView(
+                IosLibraryPersonEdit(head: head, language: language, openField: opening)
+            ),
             prepare: { shot in
                 shot.personEditorReads = .fixed(
                     editText: {

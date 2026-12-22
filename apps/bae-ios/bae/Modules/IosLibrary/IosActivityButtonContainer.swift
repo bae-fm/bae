@@ -39,7 +39,7 @@ struct IosActivityButtonContainer: View {
                 end: .done,
                 height: IosSheetHeight(points: Self.sheetHeight, orLarge: true)
             ) {
-                ActivitySheetContent(
+                IosActivitySheet(
                     dismissed: $dismissed,
                     close: closeSheet
                 )
@@ -78,8 +78,8 @@ struct IosActivityButtonContainer: View {
 /// the sheet and opens an alert with its causes. Sync's own failure offers
 /// Open sync settings, which closes the sheet and opens Settings at Library and then Sync, and a
 /// tap on the pinning line closes it and opens the Pinning screen.
-private struct ActivitySheetContent: View {
-    @CountsBody(ActivitySheetContent.self)
+private struct IosActivitySheet: View {
+    @CountsBody(IosActivitySheet.self)
     private var countsBody
 
     @Binding

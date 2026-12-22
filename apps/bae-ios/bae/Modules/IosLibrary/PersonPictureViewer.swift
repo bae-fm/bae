@@ -15,7 +15,7 @@ struct PersonPictureViewer: View {
     private var countsBody
 
     let personId: String
-    let viewed: PersonPicturesSheet.Viewed
+    let viewed: IosLibraryPersonPictures.Viewed
 
     @Environment(PersonEditorReads.self)
     private var reads

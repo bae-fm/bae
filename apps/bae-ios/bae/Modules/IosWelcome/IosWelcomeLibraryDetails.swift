@@ -9,8 +9,8 @@ import SwiftUI
 /// answers from the open library's live sync status, or for one that isn't
 /// open reads it as this iPhone last knew it, without opening it. A library
 /// with no storage says it isn't synced.
-public struct LibraryDetailsSheet: View {
-    @CountsBody(LibraryDetailsSheet.self)
+public struct IosWelcomeLibraryDetails: View {
+    @CountsBody(IosWelcomeLibraryDetails.self)
     private var countsBody
 
     let library: BridgeLibrary

@@ -46,7 +46,7 @@ extension ShotScene {
         let images = BoardGallery.store(stalling: Set(stalled), fullSize: fullSize)
         let unanswered = stalled.count + (fullSize == .stalls ? 1 : 0)
         return shot.stage(
-            GalleryContainer(releaseId: release.id)
+            IosAlbumLightbox(releaseId: release.id)
                 .environment(images),
             isReady: { images.unansweredImages == unanswered }
         )

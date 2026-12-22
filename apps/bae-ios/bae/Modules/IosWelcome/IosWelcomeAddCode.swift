@@ -16,8 +16,8 @@ import SwiftUI
 /// that doesn't read, says so on the sheet; a saved code's restore that
 /// stops says so in an alert. Cancel on the sheet, or leaving the scanner,
 /// closes the flow (`onClose`).
-struct CodeEntryScreen<Background: View>: View {
-    @CountsBody(CodeEntryScreen.self)
+struct IosWelcomeAddCode<Background: View>: View {
+    @CountsBody(IosWelcomeAddCode.self)
     private var countsBody
 
     @State
@@ -54,13 +54,13 @@ struct CodeEntryScreen<Background: View>: View {
                 running
             }
             else if form.pairingEnded {
-                PairingEndedStep(onOK: onClose)
+                IosWelcomeAddThisDeviceEnded(onOK: onClose)
             }
             else if let invite = form.ended {
-                JoinEndedStep(inviter: invite.inviter, onOK: onClose)
+                IosWelcomeJoinEnded(inviter: invite.inviter, onOK: onClose)
             }
             else if let invite = form.asksName {
-                JoinNameStep(
+                IosWelcomeJoinName(
                     libraryName: invite.libraryName,
                     name: $form.joinName,
                     error: form.error,
@@ -147,7 +147,7 @@ struct CodeEntryScreen<Background: View>: View {
         if let invite = form.attempt?.invite {
             // While the join's step shows, the join checks for approval every
             // few seconds.
-            JoinWaitingStep(
+            IosWelcomeJoinWaiting(
                 invite: invite,
                 status: form.status,
                 steps: form.steps,
@@ -160,7 +160,7 @@ struct CodeEntryScreen<Background: View>: View {
             .onDisappear { form.setWaitingScreenShown(false) }
         }
         else if case .pair = form.attempt {
-            PairingWaitingStep(
+            IosWelcomeAddThisDeviceWaiting(
                 status: form.status,
                 steps: form.steps,
                 cancellable: form.cancellable,
@@ -171,7 +171,7 @@ struct CodeEntryScreen<Background: View>: View {
             .onDisappear { form.setWaitingScreenShown(false) }
         }
         else {
-            CodeRunningStep(
+            IosWelcomeAddCodeAdding(
                 status: form.status,
                 openSteps: form.openSteps,
                 steps: form.steps,
@@ -184,7 +184,7 @@ struct CodeEntryScreen<Background: View>: View {
     @ViewBuilder
     private var sheet: some View {
         if form.attempt?.needsS3Key == true {
-            S3KeySheet(form: form) {
+            IosWelcomeAddCodeS3Key(form: form) {
                 // A saved code has no code to go back to.
                 if case .restoreSaved = form.entry {
                     onClose()
@@ -195,7 +195,7 @@ struct CodeEntryScreen<Background: View>: View {
             }
         }
         else {
-            EnterCodeSheet(form: form)
+            IosWelcomeAddCodeEntering(form: form)
         }
     }
 }
@@ -230,7 +230,7 @@ public struct RestoreOverScreen: View {
     public var body: some View {
         Group {
             if form.isRunning {
-                CodeRunningStep(
+                IosWelcomeAddCodeAdding(
                     status: form.status,
                     openSteps: form.openSteps,
                     steps: form.steps,
@@ -268,7 +268,7 @@ public struct RestoreOverScreen: View {
                         set: { if !$0 { form.clearReading() } }
                     )
                 ) {
-                    S3KeySheet(form: form) { form.clearReading() }
+                    IosWelcomeAddCodeS3Key(form: form) { form.clearReading() }
                 }
             }
         }

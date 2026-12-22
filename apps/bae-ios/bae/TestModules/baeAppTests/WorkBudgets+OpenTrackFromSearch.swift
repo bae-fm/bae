@@ -3,8 +3,8 @@ extension WorkBudgets {
         of: .openTrackFromSearch,
         [
             (
-                "The storage read updates the release actions once AlbumOptionsMenu is visible",
-                ["AlbumOptionsMenu": [.body: 2], "AlbumOptionsMenuFace": [.body: 2]]
+                "The storage read updates the release actions once IosAlbumMenu is visible",
+                ["IosAlbumMenu": [.body: 2], "IosAlbumMenuFace": [.body: 2]]
             ),
             (
                 "The storage read updates IosAlbumPageContent after the release and tracks arrive",

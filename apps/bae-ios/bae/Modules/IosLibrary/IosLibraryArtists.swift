@@ -7,8 +7,8 @@ import SwiftUI
 
 /// The Artists view: the library's artists under its sort, each row opening
 /// the artist's page.
-struct ArtistListContainer: View {
-    @CountsBody(ArtistListContainer.self)
+struct IosLibraryArtists: View {
+    @CountsBody(IosLibraryArtists.self)
     private var countsBody
 
     let criteria: [BridgeArtistSortCriterion]

@@ -8,8 +8,8 @@ import SwiftUI
 /// A track's Credits sheet: the track `trackId` names, read live, titled with
 /// its title and its number. A name or work the sheet opens closes
 /// the sheet first, so its page shows over the album's.
-struct TrackCreditsContainer: View {
-    @CountsBody(TrackCreditsContainer.self)
+struct IosAlbumTrackCredits: View {
+    @CountsBody(IosAlbumTrackCredits.self)
     private var countsBody
 
     let trackId: String

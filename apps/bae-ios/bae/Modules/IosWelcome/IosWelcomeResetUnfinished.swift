@@ -8,8 +8,8 @@ import SwiftUI
 /// finishing tries again from what core kept, without the warning the
 /// person already accepted. With no failure, the screen says the reset
 /// didn't finish.
-public struct ResetUnfinishedScreen: View {
-    @CountsBody(ResetUnfinishedScreen.self)
+public struct IosWelcomeResetUnfinished: View {
+    @CountsBody(IosWelcomeResetUnfinished.self)
     private var countsBody
 
     let failure: ScreenFailure?

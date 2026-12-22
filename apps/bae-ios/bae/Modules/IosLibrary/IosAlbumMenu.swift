@@ -21,8 +21,8 @@ struct AlbumMenuActions {
 /// view. It reads the heart the person chose itself and hands its face what
 /// the menu shows, so a read's answer that leaves the menu as it was, such as
 /// the storage read's, redraws nothing.
-struct AlbumOptionsMenu: View {
-    @CountsBody(AlbumOptionsMenu.self)
+struct IosAlbumMenu: View {
+    @CountsBody(IosAlbumMenu.self)
     private var countsBody
 
     let detail: AlbumPageValue
@@ -39,7 +39,7 @@ struct AlbumOptionsMenu: View {
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        AlbumOptionsMenuFace(
+        IosAlbumMenuFace(
             releaseId: detail.release.id,
             offersPlayback: detail.release.offersPlayback,
             trackIds: detail.tracks.map(\.id),
@@ -58,8 +58,8 @@ struct AlbumOptionsMenu: View {
 /// and nothing under None; Pin or Unpin while core lists that storage action
 /// and no unpin runs (`unpinning`); Set as primary release while the release
 /// can become the primary; then Delete album….
-private struct AlbumOptionsMenuFace: View, Equatable {
-    @CountsBody(AlbumOptionsMenuFace.self)
+private struct IosAlbumMenuFace: View, Equatable {
+    @CountsBody(IosAlbumMenuFace.self)
     private var countsBody
 
     let releaseId: String

@@ -641,10 +641,10 @@ enum WorkBudgets: WorkBudgetTable {
                 (
                     "The code sheet takes focus and the background lists the libraries again.",
                     [
-                        "CodeEntryScreen": [.body: 2], "EnterCodeSheet": [.body: 2],
+                        "IosWelcomeAddCode": [.body: 2], "IosWelcomeAddCodeEntering": [.body: 2],
                         "IosList": [.body: 5], "IosScreen": [.body: 2], "IosSection": [.body: 4],
                         "IosSheet": [.body: 3], "IosTextField": [.body: 8],
-                        "SavedCodesSection": [.body: 2], "WelcomeHome": [.body: 2],
+                        "SavedCodesSection": [.body: 2], "IosWelcomeLibraries": [.body: 2],
                     ]
                 )
             ]
@@ -655,12 +655,12 @@ enum WorkBudgets: WorkBudgetTable {
                 (
                     "The code sheet takes focus and the background lists the empty library again.",
                     [
-                        "CodeEntryScreen": [.body: 2], "EnterCodeSheet": [.body: 2],
+                        "IosWelcomeAddCode": [.body: 2], "IosWelcomeAddCodeEntering": [.body: 2],
                         "IosButton": [.body: 4], "IosList": [.body: 4], "IosScreen": [.body: 3],
                         "IosSection": [.body: 3], "IosSheet": [.body: 3],
                         "IosTextField": [.body: 8],
                         "IosWelcomeActions": [.body: 2], "IosWelcomeHome": [.body: 2],
-                        "WelcomeHome": [.body: 3],
+                        "IosWelcomeLibraries": [.body: 3],
                     ]
                 )
             ]
@@ -686,7 +686,7 @@ enum WorkBudgets: WorkBudgetTable {
                     "The welcome reads the library list and the saved codes in separate turns.",
                     [
                         "IosScreen": [.body: 2], "SavedCodesSection": [.body: 2],
-                        "WelcomeHome": [.body: 2],
+                        "IosWelcomeLibraries": [.body: 2],
                     ]
                 )
             ]

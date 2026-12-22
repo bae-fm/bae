@@ -28,7 +28,7 @@ public struct IosLibraryScreenContainer: View {
         ) {
             IosActivityButtonContainer()
             IosMoreMenu {
-                LibraryMoreMenu(browse: browse)
+                IosLibraryMoreMenu(browse: browse)
             }
             PersonPictureContainer()
         } viewMenu: {
@@ -42,19 +42,19 @@ public struct IosLibraryScreenContainer: View {
             .pickerStyle(.inline)
         } content: { [browse] in
             if browse.search.isOpen, !browse.search.text.isEmpty {
-                SearchResultsContainer(text: browse.search.text)
+                IosSearchResults(text: browse.search.text)
             }
             else {
                 switch browse.view {
                 case .albums:
-                    AlbumGridContainer(
+                    IosLibraryAlbums(
                         criteria: [browse.albumSort],
                         groupByArtist: browse.groupByArtist
                     )
                 case .artists:
-                    ArtistListContainer(criteria: [browse.artistSort])
+                    IosLibraryArtists(criteria: [browse.artistSort])
                 case .composers:
-                    ComposerListContainer(criteria: [browse.composerSort])
+                    IosLibraryComposers(criteria: [browse.composerSort])
                 }
             }
         } nowPlaying: {
@@ -68,8 +68,8 @@ public struct IosLibraryScreenContainer: View {
 /// The library screen's More menu: the view's sort fields, Descending and
 /// Group by artist on Albums in one group, then Shuffle library, Libraries
 /// and Settings.
-private struct LibraryMoreMenu: View {
-    @CountsBody(LibraryMoreMenu.self)
+private struct IosLibraryMoreMenu: View {
+    @CountsBody(IosLibraryMoreMenu.self)
     private var countsBody
 
     @Bindable

@@ -9,7 +9,7 @@ extension WorkBudgets {
                 "the sheet closes as the core skips, and the player runs again",
                 [
                     "IosFullPlayer": [.body: 2],
-                    "IosFullPlayerScreen": [.body: 2],
+                    "IosPlaybackFullPlayer": [.body: 2],
                     "IosTrackMore": [.body: 2],
                     "IosSeekBarContainer": [.body: 2],
                 ]

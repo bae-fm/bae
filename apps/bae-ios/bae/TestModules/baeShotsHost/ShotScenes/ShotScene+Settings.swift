@@ -111,7 +111,7 @@ extension ShotScene {
                 )
             )
             shot.settings = BoardSettings.calls(phoneReleaseList: { _ in list })
-            return shot.stage(StorageReleasesScreen(back: Text("Storage")))
+            return shot.stage(IosStorageReleases(back: Text("Storage")))
         },
         ShotScene(id: "ios.storage.pinning") {
             pinningScreen(

@@ -4,15 +4,15 @@ import IosComponents
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("PlaylistSheet")
+private let logger = Logger.bae("IosPlaylistsNewPlaylist")
 
 /// A playlist's name and who sees it, in a sheet titled `title` with Cancel
 /// and Done: Name, then Who sees it, Only me or Everyone, with the choice's
 /// note under it. Done stays off while core says the name is blank and
 /// while `save` runs. New playlist stays open while it saves. The sheet
 /// closes on success and shows why a save failed.
-struct PlaylistSheet: View {
-    @CountsBody(PlaylistSheet.self)
+struct IosPlaylistsNewPlaylist: View {
+    @CountsBody(IosPlaylistsNewPlaylist.self)
     private var countsBody
 
     private let title: Text
@@ -143,8 +143,8 @@ struct PlaylistSheet: View {
     }
 }
 
-struct EditPlaylistSheet: View {
-    @CountsBody(EditPlaylistSheet.self)
+struct IosPlaylistsEdit: View {
+    @CountsBody(IosPlaylistsEdit.self)
     private var countsBody
 
     let name: String
@@ -152,7 +152,7 @@ struct EditPlaylistSheet: View {
     let save: (_ name: String, _ sharing: BridgeSharing) async throws -> Void
 
     var body: some View {
-        PlaylistSheet(
+        IosPlaylistsNewPlaylist(
             title: Text("Edit playlist"),
             name: name,
             sharing: sharing,

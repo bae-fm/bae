@@ -15,7 +15,7 @@ struct PendingRemoval: Identifiable {
 /// libraries are listed: the count of what removing it would lose, which
 /// the screen that asked stops when it goes (`stopCounting`), then the
 /// question itself.
-/// `LibraryRemovalAlerts` asks it and runs what the person answers.
+/// `IosWelcomeRemove` asks it and runs what the person answers.
 @MainActor
 @Observable
 public final class ClosedLibraryRemoval {

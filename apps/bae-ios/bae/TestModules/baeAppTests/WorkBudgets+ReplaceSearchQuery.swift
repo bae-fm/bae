@@ -3,8 +3,8 @@ extension WorkBudgets {
         of: .replaceSearchQuery,
         [
             (
-                "SearchResultsContainer updates when the text changes and again when the read gives the replacement results.",
-                ["SearchResultsContainer": [.body: 2]]
+                "IosSearchResults updates when the text changes and again when the read gives the replacement results.",
+                ["IosSearchResults": [.body: 2]]
             )
         ]
     )

@@ -20,7 +20,7 @@ final class NewPlaylistOpensItsSheetTests: HostedTestCase {
         let over = try await screen.counting("opening the New playlist sheet") {
             try await screen.activate(button)
             try await screen.untilSettled("the sheet to show Name") {
-                screen.work.work(of: "PlaylistSheet") != nil
+                screen.work.work(of: "IosPlaylistsNewPlaylist") != nil
             }
             return WorkBudgets.overBudget(.openNewPlaylistSheet, counter: screen.work)
         }

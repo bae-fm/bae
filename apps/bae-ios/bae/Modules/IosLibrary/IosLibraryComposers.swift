@@ -7,8 +7,8 @@ import SwiftUI
 
 /// The Composers view: the library's composers under its sort, each row
 /// opening the composer's page.
-struct ComposerListContainer: View {
-    @CountsBody(ComposerListContainer.self)
+struct IosLibraryComposers: View {
+    @CountsBody(IosLibraryComposers.self)
     private var countsBody
 
     let criteria: [BridgeComposerSortCriterion]

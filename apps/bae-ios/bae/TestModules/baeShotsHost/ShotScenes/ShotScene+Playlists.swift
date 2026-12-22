@@ -20,7 +20,10 @@ extension ShotScene {
         ShotScene(id: "ios.playlists.new-playlist") {
             playlistsScreen(
                 sheet: AnyView(
-                    PlaylistSheet(title: Text("New playlist"), name: "Late night") { _, _ in }
+                    IosPlaylistsNewPlaylist(title: Text("New playlist"), name: "Late night") {
+                        _,
+                        _ in
+                    }
                 )
             )
         },
@@ -68,7 +71,7 @@ extension ShotScene {
             albumPage(
                 BoardAlbum.lowTideHours,
                 sheet: AnyView(
-                    AddToPlaylistSheet(trackId: BoardAlbum.playingTrackId)
+                    IosPlaylistsAddToPlaylist(trackId: BoardAlbum.playingTrackId)
                 ),
                 readsAddTargets: true
             )
@@ -90,7 +93,7 @@ extension ShotScene {
             )
         )
         shot.playing()
-        let screen = PlaylistsScreenContainer(back: Text("Albums"))
+        let screen = IosPlaylistsList(back: Text("Albums"))
         guard let sheet else { return shot.stage(screen) }
         return shot.stage(
             screen.sheet(isPresented: .constant(true)) { sheet },
@@ -128,7 +131,7 @@ extension ShotScene {
         )
         shot.playing(cover: playing.trackId == BoardAlbum.Playing.lowTideHours.trackId)
         return shot.stage(
-            PlaylistPageContainer(playlistId: head.summary.card.id, back: Text("Playlists")),
+            IosPlaylistsPlaylist(playlistId: head.summary.card.id, back: Text("Playlists")),
             isDrawn: { scrolled == 0 || $0.hasScrolled(to: scrolled) }
         )
     }

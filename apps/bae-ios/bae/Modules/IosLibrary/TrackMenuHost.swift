@@ -111,8 +111,8 @@ private struct TrackMenuSheetPresentation: ViewModifier {
     func body(content: Content) -> some View {
         content.environmentSheet(item: $sheets.sheet) { sheet in
             switch sheet {
-            case .credits(let id): TrackCreditsContainer(trackId: id)
-            case .playlists(let id): AddToPlaylistSheet(trackId: id)
+            case .credits(let id): IosAlbumTrackCredits(trackId: id)
+            case .playlists(let id): IosPlaylistsAddToPlaylist(trackId: id)
             }
         }
     }

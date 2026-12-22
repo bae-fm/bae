@@ -142,7 +142,7 @@ final class StorageReleasesTests: HostedTestCase {
     private func openReleases() async throws -> (FakeLibrary, HostedScreen) {
         let library = releasesLibrary()
         let screen = try await HostedScreen.fakeView(
-            StorageReleasesScreen(back: Text("Storage")),
+            IosStorageReleases(back: Text("Storage")),
             in: library,
             for: self
         )

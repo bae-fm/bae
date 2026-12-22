@@ -118,7 +118,7 @@ private struct StorageLists: View {
                 }
             }
             .navigationDestination(isPresented: $isOpeningReleases) {
-                StorageReleasesScreen(back: Text("Storage"))
+                IosStorageReleases(back: Text("Storage"))
             }
             if let beforeReset = storage.beforeReset {
                 IosSection(Text("From before the reset")) {

@@ -5,7 +5,7 @@ import IosServices
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("ResetOfferedScreen")
+private let logger = Logger.bae("IosWelcomeReset")
 
 /// bae can't open this iPhone's copy of the library, and only a device reset
 /// fixes it: Reset from cloud… asks first, with the reset's warning. After a
@@ -14,8 +14,8 @@ private let logger = Logger.bae("ResetOfferedScreen")
 /// and Retry resets again without the warning the person already accepted.
 /// Preparing the reset reads this iPhone's state and can fail, which shows
 /// as a failed reset does.
-public struct ResetOfferedScreen: View {
-    @CountsBody(ResetOfferedScreen.self)
+public struct IosWelcomeReset: View {
+    @CountsBody(IosWelcomeReset.self)
     private var countsBody
 
     let libraryId: String

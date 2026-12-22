@@ -125,7 +125,9 @@ struct IosAlbumPageContent<Notice: View>: View {
         }
         .environmentSheet(
             item: Binding(
-                get: { showsWhere ? release.unplayableLine.map(UnplayableSheet.init) : nil },
+                get: {
+                    showsWhere ? release.unplayableLine.map(IosAlbumOnAnotherDeviceSheet.init) : nil
+                },
                 set: { showsWhere = $0 != nil }
             )
         ) { $0 }
@@ -135,7 +137,7 @@ struct IosAlbumPageContent<Notice: View>: View {
                 set: { showsGallery = $0 }
             )
         ) {
-            GalleryContainer(releaseId: shown.id)
+            IosAlbumLightbox(releaseId: shown.id)
         }
         .countsLayout(countsBody)
     }
@@ -245,8 +247,8 @@ private struct AlbumPlayButton: View {
 /// Where a release only another device holds is: a sheet titled "Not on
 /// this device" with Done, and core's words for the device ("On Ana's
 /// Mac").
-private struct UnplayableSheet: View, Identifiable {
-    @CountsBody(UnplayableSheet.self)
+private struct IosAlbumOnAnotherDeviceSheet: View, Identifiable {
+    @CountsBody(IosAlbumOnAnotherDeviceSheet.self)
     private var countsBody
 
     let line: String

@@ -9,8 +9,8 @@ import SwiftUI
 /// waits on, with no Cancel, since the request may be sent. Until then, the
 /// pairing's progress, as a restore's. Back leaves the screen, which ends
 /// the pairing.
-struct PairingWaitingStep: View {
-    @CountsBody(PairingWaitingStep.self)
+struct IosWelcomeAddThisDeviceWaiting: View {
+    @CountsBody(IosWelcomeAddThisDeviceWaiting.self)
     private var countsBody
 
     let status: BridgeBootstrapStatus?
@@ -36,7 +36,7 @@ struct PairingWaitingStep: View {
                 .iosBack(onBack)
             }
             else {
-                CodeRunningStep(
+                IosWelcomeAddCodeAdding(
                     status: status,
                     openSteps: nil,
                     steps: steps,
@@ -52,8 +52,8 @@ struct PairingWaitingStep: View {
 /// A pairing that ended without letting this iPhone in, whether it was
 /// declined, expired or closed on the other device: one step that says so
 /// and what to do. OK returns to the welcome, as Back does.
-struct PairingEndedStep: View {
-    @CountsBody(PairingEndedStep.self)
+struct IosWelcomeAddThisDeviceEnded: View {
+    @CountsBody(IosWelcomeAddThisDeviceEnded.self)
     private var countsBody
 
     let onOK: () -> Void

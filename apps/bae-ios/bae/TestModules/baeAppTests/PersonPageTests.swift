@@ -553,7 +553,7 @@ extension PersonPageTests {
         case .overEmptyScreen:
             let library = fakeLibrary()
             let screen = try await HostedScreen.fakeSheet(
-                PersonEditSheet(head: Fixture.artistPage.head),
+                IosLibraryPersonEdit(head: Fixture.artistPage.head),
                 in: library,
                 debounceClock: debounceClock,
                 for: self

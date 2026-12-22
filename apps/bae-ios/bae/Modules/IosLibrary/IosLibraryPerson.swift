@@ -6,15 +6,15 @@ import IosServices
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("PersonPageContainer")
+private let logger = Logger.bae("IosLibraryPerson")
 
 /// A person's page, for an artist, a composer or any credited person: the
 /// person's header, bio, the sections their page has and their links. Each
 /// concern is a live read of its own: the header, the sections with their
 /// counts, the rows of each section, and the bio and links in the library's
 /// language.
-public struct PersonPageContainer: View {
-    @CountsBody(PersonPageContainer.self)
+public struct IosLibraryPerson: View {
+    @CountsBody(IosLibraryPerson.self)
     private var countsBody
 
     let personId: String
@@ -103,7 +103,7 @@ private struct PersonPage: View {
         }
         .environmentSheet(isPresented: isShown(.editing)) {
             if case .read(let head) = state {
-                PersonEditSheet(head: head)
+                IosLibraryPersonEdit(head: head)
             }
         }
         .environmentSheet(isPresented: isShown(.merging)) {

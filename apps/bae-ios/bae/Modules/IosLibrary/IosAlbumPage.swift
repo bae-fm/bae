@@ -8,7 +8,7 @@ import IosServices
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("AlbumPageContainer")
+private let logger = Logger.bae("IosAlbumPage")
 
 /// The track an album's page opens at, and the release it is on.
 public struct AlbumTrackFocus: Hashable {
@@ -27,8 +27,8 @@ public struct AlbumTrackFocus: Hashable {
 /// An album's page: the release the person picked, else the release of the
 /// track it opens at, else the primary release, read live, with the album's
 /// More menu in the bar, and the sheets a track's menu opens over it.
-public struct AlbumPageContainer: View {
-    @CountsBody(AlbumPageContainer.self)
+public struct IosAlbumPage: View {
+    @CountsBody(IosAlbumPage.self)
     private var countsBody
 
     let albumId: String
@@ -158,7 +158,7 @@ private struct AlbumScreen: View {
     var body: some View {
         IosDetailScreen(back: back, subject: barSubject) {
             if case .read(let detail) = state {
-                AlbumOptionsMenu(
+                IosAlbumMenu(
                     detail: detail,
                     rating: detail.head.rating,
                     pendingHeart: pendingHeart,

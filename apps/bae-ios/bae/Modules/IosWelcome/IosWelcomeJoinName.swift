@@ -7,8 +7,8 @@ import SwiftUI
 /// which their join request carries, then joins; Join is off while the name
 /// is blank. Back returns to the welcome. A name core refuses shows as the
 /// step's error.
-struct JoinNameStep: View {
-    @CountsBody(JoinNameStep.self)
+struct IosWelcomeJoinName: View {
+    @CountsBody(IosWelcomeJoinName.self)
     private var countsBody
 
     let libraryName: String

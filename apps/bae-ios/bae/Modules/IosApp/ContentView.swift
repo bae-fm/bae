@@ -107,7 +107,7 @@ public struct ContentView: View {
                 Task { await holder.retryRemoval() }
             }
         case .failed(let failure):
-            FailedScreen(failure: failure) { holder.retry(failure) }
+            IosWelcomeOpeningFailed(failure: failure) { holder.retry(failure) }
         }
     }
 }
@@ -128,7 +128,7 @@ private struct RecoveryScreen: View {
         Group {
             switch recovery {
             case .resetOffered(let libraryId, let failure):
-                ResetOfferedScreen(
+                IosWelcomeReset(
                     libraryId: libraryId,
                     failure: failure,
                     prepare: { try holder.prepareDeviceReset(libraryId) },
@@ -150,7 +150,7 @@ private struct RecoveryScreen: View {
                     onBack: { holder.openLibrary(libraryId) }
                 )
             case .resetUnfinished(let libraryId, let failure):
-                ResetUnfinishedScreen(failure: failure) {
+                IosWelcomeResetUnfinished(failure: failure) {
                     Task { await holder.finishReset(libraryId) }
                 }
                 .iosBack(holder.leaveRecovery)

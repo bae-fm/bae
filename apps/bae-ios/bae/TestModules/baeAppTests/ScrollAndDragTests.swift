@@ -85,11 +85,11 @@ final class ScrollAndDragTests: HostedTestCase {
     @MainActor
     func testPullingTheFullPlayerRunsNoBody() async throws {
         let screen = try await PlayerFixture.open(for: self, fullPlayer: true).screen
-        let before = try await screen.settledBodies(of: "IosFullPlayerScreen")
+        let before = try await screen.settledBodies(of: "IosPlaybackFullPlayer")
 
         try await screen.pullFullPlayer(screen.window.bounds.height * 0.04)
 
-        let after = try await screen.settledBodies(of: "IosFullPlayerScreen")
+        let after = try await screen.settledBodies(of: "IosPlaybackFullPlayer")
         XCTAssertEqual(after, before)
         XCTAssertNotNil(
             screen.find(HostedScreen.fullPlayerQueue),

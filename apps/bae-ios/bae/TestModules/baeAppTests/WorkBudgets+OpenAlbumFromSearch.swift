@@ -3,8 +3,8 @@ extension WorkBudgets {
         of: .openAlbumFromSearch,
         [
             (
-                "The release storage read changes the actions AlbumOptionsMenu offers",
-                ["AlbumOptionsMenu": [.body: 2], "AlbumOptionsMenuFace": [.body: 2]]
+                "The release storage read changes the actions IosAlbumMenu offers",
+                ["IosAlbumMenu": [.body: 2], "IosAlbumMenuFace": [.body: 2]]
             ),
             (
                 "The release storage read updates IosAlbumPageContent after it draws the tracks",

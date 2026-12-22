@@ -3,8 +3,8 @@ extension WorkBudgets {
         of: .searchForAlbum,
         [
             (
-                "SearchResultsContainer starts its read and builds results when the read answers",
-                ["SearchResultsContainer": [.body: 2]]
+                "IosSearchResults starts its read and builds results when the read answers",
+                ["IosSearchResults": [.body: 2]]
             )
         ]
     )

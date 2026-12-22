@@ -9,7 +9,7 @@ extension WorkBudgets {
                 "the player makes its views as it opens or closes, and the playback reads that answer meanwhile run them again",
                 [
                     "CastRefusalAlertContainer": [.body: 2],
-                    "IosFullPlayerScreen": [.body: 2],
+                    "IosPlaybackFullPlayer": [.body: 2],
                 ]
             )
         ]
