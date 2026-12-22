@@ -164,8 +164,10 @@ screens with the same layout, colours and controls, with these differences:
 - The desktop logo shows the sheep and word above and below one another.
   The logo exposes one image named bae. The word's width rounds to a whole
   point. In the floating variant the sheep and word rise and fall over six
-  seconds, with the word two seconds behind the sheep. The glow stays in
-  place. The logo rests with reduced motion or a fixed clock.
+  seconds, with the word two seconds behind the sheep. The word tilts two
+  degrees each way about its centre over 7.3 seconds. The sheep keeps its
+  angle because GPUI draws the full-colour picture without rotation.
+  The glow stays in place. The logo rests with reduced motion or a fixed clock.
 - The app keeps the section tabs centred and narrows the search field to fit
   the caption buttons when it draws them at the top right.
 - Shortcuts use Ctrl where the macOS app's use ⌘. The Windows and Linux

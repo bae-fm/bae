@@ -8,14 +8,15 @@ pub struct LogoPose {
 
 impl LogoPose {
     pub fn at(elapsed: Option<f64>, height: Pixels, lift: f32, delay: f64) -> Self {
-        let Some(elapsed) = elapsed else {
-            return Self { rise: px(0.), radians: 0. };
-        };
-        let time = elapsed - delay;
         Self {
-            rise: height * (-lift * swing(time, 6.)),
-            radians: (-2. + 4. * swing(time, 7.3)).to_radians(),
+            rise: Self::rise_at(elapsed, height, lift, delay),
+            radians: elapsed
+                .map_or(0., |elapsed| (-2. + 4. * swing(elapsed - delay, 7.3)).to_radians()),
         }
+    }
+
+    pub(crate) fn rise_at(elapsed: Option<f64>, height: Pixels, lift: f32, delay: f64) -> Pixels {
+        elapsed.map_or(px(0.), |elapsed| height * (-lift * swing(elapsed - delay, 6.)))
     }
 }
 

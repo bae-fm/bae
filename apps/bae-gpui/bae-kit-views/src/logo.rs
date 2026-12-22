@@ -6,9 +6,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor},
 };
 use gpui::{
-    canvas, div, img, point, prelude::FluentBuilder, px, radians, size, svg, AnyElement, App,
-    Bounds, Corners, DevicePixels, ElementId, Global, ParentElement, Pixels, RenderImage, Rgba,
-    Styled, SvgSize, Transformation, Window,
+    canvas, div, img, point, px, radians, size, AnyElement, App, Bounds, Corners, DevicePixels,
+    ElementId, Global, ParentElement, Pixels, RenderImage, Rgba, Styled, SvgSize,
+    TransformationMatrix, Window,
 };
 
 use crate::{logo_motion::LogoPose, shot_elements::labelled_image};
@@ -84,73 +84,87 @@ impl Logo {
                 .top(sheep_height * GLOW_CENTRE - glow_side / 2.)
                 .size(glow_side)
         });
-        let now = cx.background_executor().now();
         let animate = bob && !cx.reduce_motion();
-        let elapsed = if animate {
+        let epoch = animate.then(|| {
             if !cx.has_global::<LogoEpoch>() {
-                cx.set_global(LogoEpoch(now));
+                cx.set_global(LogoEpoch(cx.background_executor().now()));
             }
-            Some((now - cx.global::<LogoEpoch>().0).as_secs_f64())
+            cx.global::<LogoEpoch>().0
+        });
+        let word_color = if glow {
+            theme.color(GpuiThemeColor::LOGO_WORD)
         } else {
-            None
+            theme.color(GpuiThemeColor::TEXT_PRIMARY)
         };
-        let sheep = LogoPose::at(elapsed, sheep_height, 0.04, 0.);
-        let word = LogoPose::at(elapsed, word_height, 0.15, 2.);
-        let sheep_drawing = canvas(
+        let pieces = canvas(
             |_, _, _| (),
-            move |bounds, (), window, _| {
-                let visible = bounds.intersect(&window.content_mask().bounds);
-                if !visible.is_empty() {
-                    if animate {
-                        window.request_animation_frame();
-                    }
-                    let bounds =
-                        Bounds::new(bounds.origin + point(px(0.), sheep.rise), bounds.size);
+            move |bounds, (), window, cx| {
+                let sheep = Bounds::new(bounds.origin, size(side, sheep_height));
+                let word = Bounds::new(
+                    bounds.origin + point((side - word_width) / 2., sheep_height + gap),
+                    size(word_width, word_height),
+                );
+                let clip = window.content_mask().bounds;
+                let sheep_visible = !sheep.intersect(&clip).is_empty();
+                let word_visible = !word.intersect(&clip).is_empty();
+                if animate && (sheep_visible || word_visible) {
+                    window.request_animation_frame();
+                }
+                let elapsed =
+                    epoch.map(|epoch| (cx.background_executor().now() - epoch).as_secs_f64());
+                let scale = window.scale_factor();
+                if sheep_visible {
+                    let rise = LogoPose::rise_at(elapsed, sheep_height, 0.04, 0.);
+                    let bounds = Bounds::new(sheep.origin + point(px(0.), rise), sheep.size);
                     window
                         .paint_image(bounds, bounds, Corners::default(), image, 0, false)
                         .expect("the bundled logo paints");
                 }
+                if word_visible {
+                    let pose = LogoPose::at(elapsed, word_height, 0.15, 2.);
+                    let transformation = centre_transform(word, pose, scale);
+                    if glow {
+                        let edge = TransformationMatrix::unit()
+                            .translate(point(px(1.), px(1.)).scale(scale))
+                            .compose(transformation);
+                        window
+                            .paint_svg(
+                                word,
+                                "logo-word".into(),
+                                Some(LOGO_WORD),
+                                edge,
+                                theme.color(GpuiThemeColor::LOGO_WORD_EDGE).into(),
+                                cx,
+                            )
+                            .expect("the bundled word edge paints");
+                    }
+                    window
+                        .paint_svg(
+                            word,
+                            "logo-word".into(),
+                            Some(LOGO_WORD),
+                            transformation,
+                            word_color.into(),
+                            cx,
+                        )
+                        .expect("the bundled word paints");
+                }
             },
         )
         .w(side)
-        .h(sheep_height);
-        let word_drawing = |edge: bool| {
-            let color = if edge {
-                GpuiThemeColor::LOGO_WORD_EDGE
-            } else if glow {
-                GpuiThemeColor::LOGO_WORD
-            } else {
-                GpuiThemeColor::TEXT_PRIMARY
-            };
-            let offset = if edge { px(1.) } else { px(0.) };
-            svg()
-                .data(LOGO_WORD)
-                .w(word_width)
-                .h(word_height)
-                .text_color(theme.color(color))
-                .with_transformation(
-                    Transformation::translate(point(offset, word.rise + offset))
-                        .with_rotation(radians(word.radians)),
-                )
-        };
-        let mark = div()
-            .flex()
-            .flex_col()
-            .items_center()
-            .gap(gap)
-            .child(div().relative().children(glow_drawing).child(sheep_drawing))
-            .child(
-                div()
-                    .relative()
-                    .w(word_width)
-                    .h(word_height)
-                    .when(glow, |word| {
-                        word.child(div().absolute().inset_0().child(word_drawing(true)))
-                    })
-                    .child(word_drawing(false)),
-            );
+        .h(sheep_height + gap + word_height)
+        .flex_none();
+        let mark = div().relative().children(glow_drawing).child(pieces);
         labelled_image("logo", "bae".into(), mark, cx)
     }
+}
+
+fn centre_transform(bounds: Bounds<Pixels>, pose: LogoPose, scale: f32) -> TransformationMatrix {
+    let centre = bounds.center();
+    TransformationMatrix::unit()
+        .translate((centre + point(px(0.), pose.rise)).scale(scale))
+        .rotate(radians(pose.radians))
+        .translate((point(px(0.), px(0.)) - centre).scale(scale))
 }
 
 fn rasterize_glow(pixels: DevicePixels, theme: GpuiTheme, cx: &App) -> Arc<RenderImage> {

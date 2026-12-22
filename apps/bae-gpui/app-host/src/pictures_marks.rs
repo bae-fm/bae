@@ -16,8 +16,8 @@ use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, AppContext, Context, FocusHandle, IntoElement, ParentElement, Render, Role,
-    TestAppContext, Window, WindowAppearance, WindowHandle,
+    div, px, AppContext, Context, FocusHandle, IntoElement, ParentElement, Pixels, Render, Role,
+    Styled, TestAppContext, Window, WindowAppearance, WindowHandle,
 };
 
 use crate::{
@@ -325,17 +325,16 @@ fn rise_moves_up() {
 
 #[test]
 fn tilt_turns_about_the_middle() {
-    for (height, lift, delay) in PIECES {
-        let left = LogoPose::at(Some(delay), px(height), lift, delay);
-        let right = LogoPose::at(Some(delay + 3.65), px(height), lift, delay);
-        assert!((left.radians.to_degrees() + 2.).abs() < 0.001);
-        assert!((right.radians.to_degrees() - 2.).abs() < 0.001);
-    }
+    let left = LogoPose::at(Some(2.), px(29.), 0.15, 2.);
+    let right = LogoPose::at(Some(5.65), px(29.), 0.15, 2.);
+    assert!((left.radians.to_degrees() + 2.).abs() < 0.001);
+    assert!((right.radians.to_degrees() - 2.).abs() < 0.001);
 }
 
 struct LogoFixture {
     show: bool,
     bob: bool,
+    top: Pixels,
 }
 
 impl Render for LogoFixture {
@@ -351,20 +350,33 @@ impl Render for LogoFixture {
             }
             .element("logo-fixture".into(), window, cx)
         });
-        ViewWorkCounter::root(div().children(logo), cx)
+        ViewWorkCounter::root(
+            div()
+                .size_full()
+                .relative()
+                .overflow_hidden()
+                .child(div().absolute().top(self.top).children(logo)),
+            cx,
+        )
     }
 }
 
 async fn logo_window(cx: &mut TestAppContext, bob: bool) -> WindowHandle<LogoFixture> {
     let opening = cx.update(|cx| {
-        cx.open_window(Default::default(), move |_, cx| cx.new(|_| LogoFixture { show: true, bob }))
+        cx.open_window(Default::default(), move |_, cx| {
+            cx.new(|_| LogoFixture { show: true, bob, top: px(0.) })
+        })
     });
     cx.run_until_parked();
     opening.await.unwrap()
 }
 
 fn frame(cx: &TestAppContext, window: WindowHandle<LogoFixture>) -> usize {
-    cx.executor().advance_clock(Duration::from_nanos(16_666_667));
+    tick(cx, window, Duration::from_nanos(16_666_667))
+}
+
+fn tick<V: Render>(cx: &TestAppContext, window: WindowHandle<V>, interval: Duration) -> usize {
+    cx.executor().advance_clock(interval);
     cx.update(|cx| window.update(cx, |_, window, cx| window.simulate_next_frame(cx))).unwrap()
 }
 
@@ -410,4 +422,69 @@ async fn explicit_animation_runs(cx: &mut TestAppContext) {
     let window = logo_window(cx, false).await;
     set_logo(cx, window, true, true);
     assert!(frame(cx, window) > 0);
+}
+
+async fn check_picture_motion(cx: &mut TestAppContext, hz: u32) {
+    let interval = Duration::from_secs_f64(1. / f64::from(hz));
+    let logo_ticks = (7.3 * f64::from(hz)).round() as usize;
+    let pulse_ticks = (1.3 * f64::from(hz)).round() as usize;
+    let counter = cx.update(|cx| {
+        cx.set_reduce_motion(false);
+        ViewWorkCounter::install(cx)
+    });
+    let window = logo_window(cx, true).await;
+    HarnessWindow::new(window.into(), cx).set_viewport();
+    cx.run_until_parked();
+    tick(cx, window, interval);
+    counter.take();
+    for _ in 0..logo_ticks {
+        assert_eq!(tick(cx, window, interval), 1);
+        let work = counter.take();
+        WorkBudget::discrete("Advance the floating logo")
+            .allow_draws(1, "Both visible pieces share a frame")
+            .check(&work)
+            .unwrap();
+        assert_eq!(work.values().map(|window| window.draws).sum::<usize>(), 1);
+    }
+
+    for (top, requests) in [(px(-114.), 1), (px(-160.), 0)] {
+        cx.update(|cx| {
+            window.update(cx, |view, _, cx| {
+                view.top = top;
+                cx.notify();
+            })
+        })
+        .unwrap();
+        tick(cx, window, interval);
+        assert_eq!(tick(cx, window, interval), requests);
+    }
+
+    let source = cover("pulsing", "1");
+    let fixture = CoverTest::open(Some(source.clone())).await;
+    fixture.app.cx.update(|cx| cx.set_reduce_motion(false));
+    fixture.app.cx.run_until_parked();
+    fixture.counter.take();
+    for _ in 0..pulse_ticks {
+        assert_eq!(tick(&fixture.app.cx, fixture.window, interval), 0);
+    }
+    WorkBudget::discrete("Pulse a downloading cover")
+        .allow_draws(0, "GPUI advances the pulse in the painted scene")
+        .check(&fixture.counter.take())
+        .unwrap();
+    assert!(fixture.line.is_held(CALL));
+    fixture.fake.answer_image(&source, 120, Ok(None));
+    fixture.line.release(CALL);
+    fixture.settle();
+    assert_eq!(tick(&fixture.app.cx, fixture.window, interval), 0);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn pictures_move_at_60_hz(cx: &mut TestAppContext) {
+    check_picture_motion(cx, 60).await;
+}
+
+#[gpui::test]
+async fn pictures_move_at_120_hz(cx: &mut TestAppContext) {
+    check_picture_motion(cx, 120).await;
 }
