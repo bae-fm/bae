@@ -1,0 +1,222 @@
+use std::borrow::Cow;
+
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text,
+    theme::{
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius,
+        ThemeSize, ThemeSpace,
+    },
+};
+use gpui::{
+    div, prelude::FluentBuilder, px, App, ClipboardItem, Context, Div, Entity, FocusHandle,
+    InteractiveElement, IntoElement, ParentElement, Render, Role, Stateful,
+    StatefulInteractiveElement, Styled, Window,
+};
+
+pub(super) struct StartupFailure {
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+    bundled_fonts: bool,
+    causes: String,
+    details_open: bool,
+    details_button: FocusHandle,
+    copy_button: FocusHandle,
+    dismiss_button: FocusHandle,
+}
+
+impl StartupFailure {
+    pub(super) fn new(
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        bundled_fonts: bool,
+        causes: String,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+        cx.observe(&theme, |_, _, cx| cx.notify()).detach();
+        Self {
+            strings,
+            theme,
+            bundled_fonts,
+            causes,
+            details_open: false,
+            details_button: cx.focus_handle().tab_stop(true),
+            copy_button: cx.focus_handle().tab_stop(true),
+            dismiss_button: cx.focus_handle().tab_stop(true),
+        }
+    }
+
+    pub(super) fn title(&self, cx: &App) -> Cow<'static, str> {
+        text!(self.strings.read(cx), Core, "ui.load_error.startup.title")
+    }
+
+    fn set_details(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.details_open = open;
+        let focus = if open { &self.dismiss_button } else { &self.details_button };
+        window.focus(focus, cx);
+        cx.notify();
+    }
+
+    fn notice(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> Div {
+        let strings = self.strings.read(cx);
+        let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
+        let glyph = div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .flex_none()
+            .size(GpuiThemeIcon::SMALL.circle_symbol_size())
+            .rounded_full()
+            .border_1()
+            .border_color(secondary)
+            .text_size(GpuiThemeTextStyle::DETAIL.size)
+            .text_color(secondary)
+            .child("!");
+        let label = text!(strings, Localizable, "Details");
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(ThemeSpace::GROUP)
+            .text_center()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(ThemeSpace::COMPACT)
+                    .child(glyph)
+                    .child(self.text_style(GpuiThemeTextStyle::HEADING).child(self.title(cx))),
+            )
+            .child(div().text_color(secondary).child(text!(
+                strings,
+                Core,
+                "ui.load_error.startup.line"
+            )))
+            .child(if self.details_open {
+                div()
+                    .h(ThemeSize::HIT_TARGET)
+                    .text_color(theme.accent())
+                    .child(label)
+                    .into_any_element()
+            } else {
+                button("startup-details", label, &self.details_button, theme)
+                    .text_color(theme.accent())
+                    .on_click(cx.listener(|view, _, window, cx| view.set_details(true, window, cx)))
+                    .into_any_element()
+            })
+    }
+
+    fn details(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> Div {
+        let strings = self.strings.read(cx);
+        let copy = button(
+            "copy-startup-causes",
+            text!(strings, Localizable, "Copy"),
+            &self.copy_button,
+            theme,
+        )
+        .on_click(cx.listener(|view, _, _, cx| {
+            cx.write_to_clipboard(ClipboardItem::new_string(view.causes.clone()));
+        }));
+        let dismiss = button(
+            "dismiss-startup-details",
+            text!(strings, Localizable, "OK"),
+            &self.dismiss_button,
+            theme,
+        )
+        .on_click(cx.listener(|view, _, window, cx| view.set_details(false, window, cx)));
+        div()
+            .absolute()
+            .inset_0()
+            .occlude()
+            .bg(theme.color(GpuiThemeColor::SCRIM))
+            .flex()
+            .items_center()
+            .justify_center()
+            .p(ThemeSpace::EDGE)
+            .child(
+                div()
+                    .id("startup-details-alert")
+                    .role(Role::AlertDialog)
+                    .aria_label(self.title(cx))
+                    .w_full()
+                    .max_w(px(420.))
+                    .rounded(ThemeRadius::PANEL)
+                    .bg(theme.surfaces().elevated)
+                    .p(ThemeSpace::SECTION)
+                    .flex()
+                    .flex_col()
+                    .gap(ThemeSpace::GROUP)
+                    .on_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
+                        if event.keystroke.key == "escape" {
+                            view.set_details(false, window, cx);
+                        }
+                    }))
+                    .child(self.text_style(GpuiThemeTextStyle::HEADING).child(self.title(cx)))
+                    .child(text!(strings, Core, "core.error.category.internal"))
+                    .child(
+                        div()
+                            .flex()
+                            .items_start()
+                            .gap(ThemeSpace::RELATED)
+                            .rounded(ThemeRadius::CONTROL)
+                            .bg(theme.color(GpuiThemeColor::INSET_PANEL))
+                            .p(ThemeSpace::RELATED)
+                            .child(
+                                self.text_style(GpuiThemeTextStyle::DETAIL)
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(self.causes.clone()),
+                            )
+                            .child(copy),
+                    )
+                    .child(div().flex().justify_end().child(dismiss)),
+            )
+    }
+
+    fn text_style(&self, style: GpuiThemeTextStyle) -> Div {
+        div()
+            .text_size(style.size)
+            .when_some(style.line_height, |element, height| element.line_height(height))
+            .when(self.bundled_fonts, |element| element.font(style.font()))
+    }
+}
+
+impl Render for StartupFailure {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = self.theme.read(cx).theme();
+        self.text_style(GpuiThemeTextStyle::BODY)
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .p(ThemeSpace::EDGE)
+            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+            .child(self.notice(theme, cx))
+            .when(self.details_open, |element| element.child(self.details(theme, cx)))
+    }
+}
+
+fn button(
+    id: &'static str,
+    label: Cow<'static, str>,
+    focus: &FocusHandle,
+    theme: GpuiTheme,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .role(Role::Button)
+        .track_focus(focus)
+        .cursor_pointer()
+        .flex_none()
+        .h(ThemeSize::HIT_TARGET)
+        .px(ThemeSpace::RELATED)
+        .flex()
+        .items_center()
+        .rounded(ThemeRadius::CONTROL)
+        .border_1()
+        .border_color(gpui::transparent_black())
+        .hover(|style| style.bg(theme.color(GpuiThemeColor::HOVER)))
+        .focus_visible(|style| style.border_color(theme.accent()))
+        .child(label)
+}

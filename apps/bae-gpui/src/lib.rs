@@ -1,6 +1,7 @@
 //! bae's Windows and Linux app, drawn with GPUI.
 
 pub mod diagnostics;
+mod startup_failure;
 
 use std::{borrow::Cow, cell::Cell, io, rc::Rc};
 
@@ -10,7 +11,8 @@ use bae_gpui_bae_kit::{
         system_locale_preferences, LocalePreferences, LocaleReadError, MessageBugs, Strings,
     },
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
+    CauseChain,
 };
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
@@ -20,6 +22,7 @@ use gpui::{
     div, App, AppContext, Application, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
 };
+use startup_failure::StartupFailure;
 
 const WINDOW_TITLE: &str = "bae";
 
@@ -34,40 +37,29 @@ pub struct RootView {
 
 enum Opening {
     FindingLibraries,
-    Failed { bundled_fonts: bool },
+    Failed(Entity<StartupFailure>),
 }
 
 impl RootView {
-    fn opening_line(&self, cx: &App) -> Cow<'static, str> {
-        let strings = self.strings.read(cx);
-        match self.opening {
-            Opening::FindingLibraries => text!(strings, Localizable, "Finding your libraries…"),
-            Opening::Failed { .. } => text!(strings, Core, "core.error.category.internal"),
-        }
+    fn finding_libraries_line(&self, cx: &App) -> Cow<'static, str> {
+        text!(self.strings.read(cx), Localizable, "Finding your libraries…")
     }
 }
 
 impl Render for RootView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = self.theme.read(cx).theme();
-        let line = self.opening_line(cx);
-        let content = match self.opening {
-            Opening::FindingLibraries => GpuiSpinner::new(line, theme).into_any_element(),
-            Opening::Failed { bundled_fonts } => {
-                let body = GpuiThemeTextStyle::BODY;
-                let message = div()
-                    .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .text_size(body.size)
-                    .child(line);
-                let message = if bundled_fonts { message.font(body.font()) } else { message };
-                message.into_any_element()
-            }
+        let content = match &self.opening {
+            Opening::FindingLibraries => div()
+                .p(ThemeSpace::EDGE)
+                .child(GpuiSpinner::new(self.finding_libraries_line(cx), theme))
+                .into_any_element(),
+            Opening::Failed(failure) => failure.clone().into_any_element(),
         };
         focus::window_root(
             div()
                 .size_full()
                 .bg(theme.surfaces().background)
-                .p(ThemeSpace::EDGE)
                 .flex()
                 .items_center()
                 .justify_center()
@@ -117,9 +109,7 @@ pub fn open_window(
     fonts: io::Result<()>,
     bugs: MessageBugs,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
-    let bundled_fonts =
-        fonts.inspect_err(|error| report_error("Load bundled fonts", error)).is_ok();
-    open_themed_window(cx, system_locale_preferences, bugs, bundled_fonts, GpuiWindowTheme::observe)
+    open_themed_window(cx, system_locale_preferences, bugs, fonts, GpuiWindowTheme::observe)
 }
 
 /// Opens the window after taking its first locale snapshot. Tests and shots
@@ -129,7 +119,7 @@ pub fn open_window_with_locales(
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
-    open_themed_window(cx, preferences, bugs, true, GpuiWindowTheme::observe)
+    open_themed_window(cx, preferences, bugs, Ok(()), GpuiWindowTheme::observe)
 }
 
 /// Opens a window in the theme supplied by a shot or test.
@@ -139,23 +129,31 @@ pub fn open_fixed_window(
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
-    open_themed_window(cx, preferences, bugs, true, move |_, cx| GpuiWindowTheme::fixed(theme, cx))
+    open_themed_window(cx, preferences, bugs, Ok(()), move |_, cx| {
+        GpuiWindowTheme::fixed(theme, cx)
+    })
 }
 
 fn open_themed_window(
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
-    bundled_fonts: bool,
+    fonts: io::Result<()>,
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
-    let (initial, opening) = match preferences() {
-        Ok(preferences) if bundled_fonts => (preferences, Opening::FindingLibraries),
-        Ok(preferences) => (preferences, Opening::Failed { bundled_fonts }),
+    let font_failure = match fonts {
+        Ok(()) => None,
+        Err(error) => {
+            report_error("Load bundled fonts", &error);
+            Some(CauseChain(&error).to_string())
+        }
+    };
+    let (initial, mut last_locale_failure) = match preferences() {
+        Ok(preferences) => (preferences, None),
         Err(error) => {
             report_locale(&error);
             let english = LocalePreferences { languages: vec!["en-US".into()], numbers: None };
-            (english, Opening::Failed { bundled_fonts })
+            (english, Some(CauseChain(&error).to_string()))
         }
     };
     let strings = cx.new(|_| Strings::new(initial.resolve(), bugs));
@@ -163,21 +161,37 @@ fn open_themed_window(
     cx.open_window(Default::default(), move |window, cx| {
         window.set_window_title(WINDOW_TITLE);
         let theme = window_theme(window, cx);
+        let opening = match (&font_failure, &last_locale_failure) {
+            (None, None) => Opening::FindingLibraries,
+            (fonts, locale) => {
+                let causes = fonts.iter().chain(locale).cloned().collect::<Vec<_>>().join("\n");
+                Opening::Failed(cx.new(|cx| {
+                    StartupFailure::new(strings.clone(), theme.clone(), fonts.is_none(), causes, cx)
+                }))
+            }
+        };
         cx.new(|cx: &mut Context<RootView>| {
-            if matches!(opening, Opening::FindingLibraries) {
-                cx.observe(&strings, |_, _, cx| cx.notify()).detach();
-                cx.observe_window_activation(window, move |view, window, cx| {
-                    if window.is_window_active() {
-                        match preferences() {
-                            Ok(preferences) => view.strings.update(cx, |strings, cx| {
+            cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+            cx.observe_window_activation(window, move |view, window, cx| {
+                if window.is_window_active() {
+                    match preferences() {
+                        Ok(preferences) => {
+                            last_locale_failure = None;
+                            view.strings.update(cx, |strings, cx| {
                                 strings.refresh(preferences.resolve(), cx)
-                            }),
-                            Err(error) => report_locale(&error),
+                            });
+                        }
+                        Err(error) => {
+                            let detail = CauseChain(&error).to_string();
+                            if last_locale_failure.as_ref() != Some(&detail) {
+                                report_locale(&error);
+                                last_locale_failure = Some(detail);
+                            }
                         }
                     }
-                })
-                .detach();
-            }
+                }
+            })
+            .detach();
             let focus = cx.focus_handle();
             window.focus(&focus, cx);
             let observer = cx.observe_in(&theme, window, |_, _, window, _| window.refresh());

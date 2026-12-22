@@ -34,6 +34,10 @@ impl GpuiTheme {
         role.resolve(self.appearance)
     }
 
+    pub fn accent(self) -> Rgba {
+        self.accent.colors().foreground(self.appearance)
+    }
+
     pub fn surfaces(self) -> GpuiThemeSurface {
         self.tone.surfaces(self.appearance)
     }

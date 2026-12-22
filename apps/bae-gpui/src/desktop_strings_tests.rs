@@ -1,21 +1,33 @@
 use std::{cell::Cell, rc::Rc};
 
-use gpui::{TestAppContext, VisualTestContext};
+use gpui::{KeyUpEvent, Keystroke, TestAppContext, VisualTestContext};
 
 use super::*;
 
 #[gpui::test]
 async fn startup_locale_failure_keeps_the_window_open(cx: &mut TestAppContext) {
     tests::install_test_appearance(cx);
+    let preference = Rc::new(Cell::new(None));
+    let source = preference.clone();
     let window = cx
         .update(|cx| {
             open_window_with_locales(
                 cx,
-                || {
-                    Err(LocaleReadError::new(
-                        "GetUserPreferredUILanguages",
-                        std::io::Error::other("locale query failed"),
-                    ))
+                move || {
+                    source.get().map_or_else(
+                        || {
+                            Err(LocaleReadError::new(
+                                "GetUserPreferredUILanguages",
+                                std::io::Error::other("locale query failed"),
+                            ))
+                        },
+                        |language: &str| {
+                            Ok(LocalePreferences {
+                                languages: vec![language.into()],
+                                ..Default::default()
+                            })
+                        },
+                    )
                 },
                 MessageBugs::new(|detail| panic!("{detail}")),
             )
@@ -23,11 +35,35 @@ async fn startup_locale_failure_keeps_the_window_open(cx: &mut TestAppContext) {
         .await
         .expect("the window opens to show the launch failure");
 
-    cx.update(|cx| {
-        let root = window.root(cx).unwrap();
-        assert_eq!(root.read(cx).opening_line(cx), "Something went wrong.");
+    let mut visual = VisualTestContext::from_window(window.into(), cx);
+    let root = window.root(&mut visual).unwrap();
+    let failure = visual.update(|_, cx| {
+        let Opening::Failed(failure) = &root.read(cx).opening else {
+            panic!("the window should show the startup notice");
+        };
+        assert_eq!(failure.read(cx).title(cx), "bae could not start");
+        failure.clone()
     });
-    cx.simulate_keystrokes(window.into(), "ctrl-w");
+
+    visual.deactivate_window();
+    preference.set(Some("pl"));
+    visual.update(|window, _| window.activate_window());
+    visual.run_until_parked();
+    visual.update(|_, cx| {
+        assert_eq!(failure.read(cx).title(cx), "Nie udało się uruchomić bae");
+    });
+
+    let enter = KeyUpEvent { keystroke: Keystroke::parse("enter").unwrap() };
+    visual.simulate_keystrokes("tab enter");
+    visual.simulate_event(enter.clone());
+    visual.update(|window, cx| window.draw(cx).clear(cx));
+    visual.simulate_keystrokes("tab enter");
+    visual.simulate_event(enter);
+    assert_eq!(
+        visual.read_from_clipboard().and_then(|item| item.text()).as_deref(),
+        Some("GetUserPreferredUILanguages failed: locale query failed")
+    );
+    visual.simulate_keystrokes("escape ctrl-w");
     assert!(cx.windows().is_empty());
 }
 
@@ -60,13 +96,17 @@ async fn desktop_strings_refreshes_the_opening_view_once_on_activation(cx: &mut 
     let _subscription = root.update(&mut cx, |view, cx| {
         cx.observe(&view.strings, move |_, _, _| seen.set(seen.get() + 1))
     });
-    cx.update(|_, cx| assert_eq!(root.read(cx).opening_line(cx), "Finding your libraries…"));
+    cx.update(|_, cx| {
+        assert_eq!(root.read(cx).finding_libraries_line(cx), "Finding your libraries…")
+    });
 
     cx.deactivate_window();
     preference.set("pl");
     cx.update(|window, _| window.activate_window());
     cx.run_until_parked();
-    cx.update(|_, cx| assert_eq!(root.read(cx).opening_line(cx), "Wyszukiwanie bibliotek…"));
+    cx.update(|_, cx| {
+        assert_eq!(root.read(cx).finding_libraries_line(cx), "Wyszukiwanie bibliotek…")
+    });
     assert_eq!(changes.get(), 1);
 
     cx.deactivate_window();

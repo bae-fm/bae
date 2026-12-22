@@ -152,7 +152,10 @@ fn bundled_fonts_shape_hebrew_right_to_left() {
 fn assert_right_to_left_layout(text: &str, fallback: &str) {
     use std::sync::{Arc, OnceLock};
 
-    use bae_gpui_bae_kit::fonts::{load_bundled_fonts, TEXT_FAMILY};
+    use bae_gpui_bae_kit::{
+        fonts::{load_bundled_fonts, TEXT_FAMILY},
+        theme::GpuiThemeTextStyle,
+    };
     use gpui::{font, px, PlatformTextSystem, TestDispatcher, TextRun, WindowTextSystem};
     use gpui_renderer_wgpu::CosmicTextSystem;
 
