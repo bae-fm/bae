@@ -1,5 +1,4 @@
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::ffi::OsStringExt;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
 
@@ -60,18 +59,32 @@ impl Drop for PlayerProcess {
 
 #[expect(clippy::disallowed_methods, reason = "the isolated process scope is outside the library")]
 fn temporary_home() -> tempfile::TempDir {
-    tempfile::Builder::new().prefix("bae-instance-").tempdir_in("/tmp").unwrap()
+    let mut builder = tempfile::Builder::new();
+    builder.prefix("bae-instance-");
+    #[cfg(unix)]
+    let home = builder.tempdir_in("/tmp");
+    #[cfg(windows)]
+    let home = builder.tempdir();
+    home.unwrap()
 }
 
 fn request(directory: &Path, first: &str) -> OpenRequest {
     OpenRequest {
         directory: directory.to_owned(),
-        arguments: vec![
-            first.into(),
-            "".into(),
-            OsString::from_vec(b"relative/\xff\nfile".to_vec()),
-        ],
+        arguments: vec![first.into(), "".into(), native_relative_path()],
     }
+}
+
+#[cfg(unix)]
+fn native_relative_path() -> OsString {
+    use std::os::unix::ffi::OsStringExt;
+    OsString::from_vec(b"relative/\xff\nfile".to_vec())
+}
+
+#[cfg(windows)]
+fn native_relative_path() -> OsString {
+    use std::os::windows::ffi::OsStringExt;
+    OsString::from_wide(&[b'r' as u16, b'\\' as u16, 0xd800, b'\n' as u16])
 }
 
 fn start(home: &Path, edition: Edition, request: OpenRequest) -> Result<Launch, LaunchError> {
@@ -166,6 +179,7 @@ fn handoff_failure_respects_the_lifetime_lock() {
     malformed.write_all(&9_u32.to_le_bytes()).unwrap();
     malformed.write_all(&[1, 255, 255, 255, 255, 0, 0, 0, 0]).unwrap();
     assert!(matches!(Reply::read(&mut malformed).unwrap(), Reply::Invalid));
+    drop(malformed);
     assert!(matches!(start(path, Edition::Bae, request(path, "resumed")), Ok(Launch::Forwarded)));
     assert_eq!(primary.requests.try_recv().unwrap(), request(path, "first"));
     assert_eq!(primary.requests.try_recv().unwrap(), request(path, "resumed"));
@@ -193,6 +207,7 @@ fn handoff_failure_respects_the_lifetime_lock() {
 }
 
 #[test]
+#[cfg(unix)]
 fn a_closed_peer_leaves_its_acknowledgement_readable() {
     let home = temporary_home();
     let scope = Scope::open(home.path()).unwrap();
@@ -271,6 +286,7 @@ fn a_full_launch_queue_rejects_requests_without_changing_order() {
 }
 
 #[test]
+#[cfg(unix)]
 #[expect(clippy::disallowed_methods, reason = "the test changes its private process directory")]
 fn launch_rejects_a_directory_other_users_can_enter() {
     use std::os::unix::fs::PermissionsExt;
@@ -284,4 +300,18 @@ fn launch_rejects_a_directory_other_users_can_enter() {
         start(path, Edition::Bae, request(path, "shared")),
         Err(LaunchError::Setup(error)) if error.kind() == io::ErrorKind::PermissionDenied
     ));
+}
+
+#[test]
+#[cfg(windows)]
+fn windows_pipe_names_separate_homes_and_refuse_a_second_server() {
+    let first_home = temporary_home();
+    let second_home = temporary_home();
+    let first = Scope::open(first_home.path()).unwrap();
+    let second = Scope::open(second_home.path()).unwrap();
+    let (_first_listener, _first_stop) = first.listen().unwrap();
+    let (_second_listener, _second_stop) = second.listen().unwrap();
+    assert!(
+        matches!(first.listen(), Err(error) if error.kind() == io::ErrorKind::PermissionDenied)
+    );
 }

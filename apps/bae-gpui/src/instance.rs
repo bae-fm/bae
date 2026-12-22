@@ -3,7 +3,10 @@
 mod protocol;
 #[cfg(test)]
 mod tests;
+#[cfg(unix)]
 mod unix;
+#[cfg(windows)]
+mod windows;
 
 use std::ffi::OsString;
 use std::fs::{File, TryLockError};
@@ -15,7 +18,10 @@ use std::time::{Duration, Instant};
 
 use coven::{FileLock, LockMode};
 use protocol::{Frame, Reply};
-use unix::{Listener, Scope, Stop};
+#[cfg(unix)]
+use unix::{account_home, Listener, Scope, Stop};
+#[cfg(windows)]
+use windows::{account_home, Listener, Scope, Stop};
 
 const EXCHANGE_LIMIT: Duration = Duration::from_secs(2);
 const QUEUE_CAPACITY: usize = 16;
@@ -27,12 +33,43 @@ pub enum Edition {
     Baeium,
 }
 
+impl Edition {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Bae => "bae",
+            Self::Baeium => "baeium",
+        }
+    }
+
+    pub fn app_id(self) -> &'static str {
+        match self {
+            Self::Bae => "fm.bae.desktop",
+            Self::Baeium => "fm.bae.desktop.baeium",
+        }
+    }
+}
+
 /// A launch's external-open arguments and the directory relative paths use.
 /// An empty argument list requests window activation.
 #[derive(Debug, Eq, PartialEq)]
 pub struct OpenRequest {
     pub directory: PathBuf,
     pub arguments: Vec<OsString>,
+}
+
+impl OpenRequest {
+    pub fn from_launch(directory: PathBuf, arguments: impl IntoIterator<Item = OsString>) -> Self {
+        let mut options = true;
+        let mut external = Vec::new();
+        for argument in arguments {
+            if options && argument == "--" {
+                options = false;
+            } else if !options || !argument.as_encoded_bytes().starts_with(b"--") {
+                external.push(argument);
+            }
+        }
+        Self { directory, arguments: external }
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -96,7 +133,7 @@ impl Drop for Primary {
 
 /// Elect the player for the current account's home directory.
 pub fn launch(edition: Edition, request: OpenRequest) -> Result<Launch, LaunchError> {
-    let home = unix::account_home().map_err(LaunchError::Setup)?;
+    let home = account_home().map_err(LaunchError::Setup)?;
     launch_in(&home, edition, request, Instant::now() + EXCHANGE_LIMIT)
 }
 
@@ -235,6 +272,8 @@ fn serve(
             }
             Err(error) => Err(error),
         };
+        #[cfg(windows)]
+        let result = result.and_then(|()| stream.finish_reply());
         if let Err(error) = result {
             tracing::warn!(%error, "local launch exchange failed");
         }
@@ -252,8 +291,14 @@ fn queue_request(
     }
     match sender.try_send(request) {
         Ok(()) => Reply::Accepted,
-        Err(async_channel::TrySendError::Full(_)) => Reply::Full,
-        Err(async_channel::TrySendError::Closed(_)) => Reply::Closed,
+        Err(async_channel::TrySendError::Full(_)) => {
+            tracing::warn!("the local launch request queue is full");
+            Reply::Full
+        }
+        Err(async_channel::TrySendError::Closed(_)) => {
+            tracing::error!("the local launch request queue is closed");
+            Reply::Closed
+        }
     }
 }
 

@@ -159,6 +159,40 @@ fn decode_native(value: &[u8]) -> io::Result<OsString> {
     Ok(OsStr::from_bytes(value).into())
 }
 
+#[cfg(windows)]
+fn append_native(bytes: &mut Vec<u8>, value: &OsStr) -> io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+
+    let length = value
+        .encode_wide()
+        .count()
+        .checked_mul(2)
+        .ok_or_else(|| invalid("open request exceeds the frame limit"))?;
+    append_length(bytes, length)?;
+    for unit in value.encode_wide() {
+        if unit == 0 {
+            return Err(invalid("open request contains a NUL code unit"));
+        }
+        bytes.extend_from_slice(&unit.to_le_bytes());
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn decode_native(value: &[u8]) -> io::Result<OsString> {
+    use std::os::windows::ffi::OsStringExt;
+
+    let (pairs, remainder) = value.as_chunks::<2>();
+    if !remainder.is_empty() {
+        return Err(invalid("open request contains a truncated UTF-16 code unit"));
+    }
+    let units: Vec<_> = pairs.iter().map(|pair| u16::from_le_bytes(*pair)).collect();
+    if units.contains(&0) {
+        return Err(invalid("open request contains a NUL code unit"));
+    }
+    Ok(OsString::from_wide(&units))
+}
+
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }

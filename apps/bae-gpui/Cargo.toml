@@ -47,17 +47,28 @@ gpui = { workspace = true }
 # `runtime_shaders`: the Mac compiles GPUI's Metal shaders when the program
 # starts, so a Mac builds the program with no Metal toolchain installed.
 gpui_platform = { workspace = true, features = ["wayland", "x11", "font-kit", "runtime_shaders"] }
-tracing = { workspace = true }
-
-[target.'cfg(windows)'.dependencies]
-windows-sys = { workspace = true, features = ["Win32_System_Console"] }
-
-[target.'cfg(unix)'.dependencies]
 async-channel = { workspace = true }
 coven = { workspace = true }
-libc = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+sha2 = { workspace = true }
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [dev-dependencies]
 # The headless app and windows the tests open (`gpui::TestAppContext`).
@@ -66,7 +77,6 @@ tempfile = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 gpui_renderer_wgpu = { workspace = true }
-libc = { workspace = true }
 
 [lints]
 workspace = true
