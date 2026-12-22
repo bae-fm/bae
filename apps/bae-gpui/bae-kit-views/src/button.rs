@@ -144,9 +144,11 @@ impl GpuiButton {
                 .rounded(ThemeRadius::FIELD)
                 .child(shot_text(control.label.clone(), cx)),
             ButtonKind::Plain => view.child(shot_text(control.label.clone(), cx)),
-            _ => {
-                view.h(height).px(padding - px(1.)).whitespace_nowrap().child(shot_text(control.label.clone(), cx))
-            }
+            _ => view
+                .h(height)
+                .px(padding - px(1.))
+                .whitespace_nowrap()
+                .child(shot_text(control.label.clone(), cx)),
         };
         view = view
             .when(self.fills_width || matches!(self.size, ButtonSize::Alert), |view| view.flex_1());

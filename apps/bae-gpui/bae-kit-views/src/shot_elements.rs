@@ -102,11 +102,7 @@ pub fn shot_button(
     cx: &App,
 ) -> AnyElement {
     if cx.has_global::<ShotPaint>() {
-        return observe(
-            element,
-            Observation::Button { semantics, focus: focus.clone() },
-            cx,
-        );
+        return observe(element, Observation::Button { semantics, focus: focus.clone() }, cx);
     }
     element.into_any_element()
 }
