@@ -1,6 +1,6 @@
 #![cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 
-use std::{env, fs, path::PathBuf, process::Command};
+use std::{env, fs, path::PathBuf, process::Command, rc::Rc};
 
 use bae_gpui::RootView;
 use bae_gpui::{
@@ -40,6 +40,7 @@ fn native_app_child() {
     let Launch::Primary(primary) = launch_in_test_home(&private_home, edition).unwrap() else {
         panic!("The private home already has a player");
     };
+    let primary = Rc::new(primary);
     let fixture = gpui::block_on(RealLibraryFixture::empty()).unwrap();
     let host = fixture.host.clone();
     let platform = gpui_platform::current_platform(false);
