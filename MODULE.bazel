@@ -777,11 +777,14 @@ crate.annotation(
     version = "1.74.3",
 )
 
-# GPUI shots use the alpha that the offscreen scene paints at window corners.
+# GPUI preserves variable font weights and the alpha at offscreen window corners.
 crate.annotation(
     crate = "gpui_renderer_wgpu",
     patch_args = ["-p1"],
-    patches = ["//bazel/patches:gpui-headless-transparent.patch"],
+    patches = [
+        "//bazel/patches:gpui-headless-transparent.patch",
+        "//bazel/patches:gpui-variable-font-weight.patch",
+    ],
     repositories = ["crates"],
 )
 
@@ -801,6 +804,7 @@ crate.annotation(
         ("gpui_renderer_wgpu", [
             "//bazel/patches:gpui-headless-transparent.patch",
             "//bazel/patches:gpui-motion-wgpu.patch",
+            "//bazel/patches:gpui-variable-font-weight.patch",
         ]),
     ]
 ]

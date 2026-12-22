@@ -1,5 +1,5 @@
 {
-  "checksum": "3d722af396350d66898b1d5d28cbcff4cb931462d4235d94d82a573cba34ad84",
+  "checksum": "90d0e88695d7edb7ffa84396c5bfe6b6a4e61c2cc3d945bba5db18a1ebd42908",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -25215,7 +25215,8 @@
           ],
           "patches": [
             "@@//bazel/patches:gpui-headless-transparent.patch",
-            "@@//bazel/patches:gpui-motion-wgpu.patch"
+            "@@//bazel/patches:gpui-motion-wgpu.patch",
+            "@@//bazel/patches:gpui-variable-font-weight.patch"
           ],
           "sha256": "4e18c61ed6fc8c58788a14d847138a601f80e35298c7a51c03e5063624ab1a60",
           "url": "https://static.crates.io/crates/gpui_renderer_wgpu/0.3.0/download"
