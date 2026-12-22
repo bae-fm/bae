@@ -113,7 +113,7 @@ bae_swift_test_library(
         "MacPersonTag.swift",
         "MacPickList.swift",
         "MacPictureChoice.swift",
-        "MacPictureGallery.swift",
+        "MacPictureSections.swift",
         "MacPinField.swift",
         "MacPlaceholderLine.swift",
         "MacPlayPause.swift",
