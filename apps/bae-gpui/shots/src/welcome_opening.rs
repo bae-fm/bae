@@ -1,4 +1,4 @@
-use std::io;
+use std::{error::Error, fmt, io};
 
 use bae_gpui::{
     instance::{Edition, LaunchError},
@@ -13,12 +13,11 @@ use bae_gpui_test_support::Settling;
 
 pub(super) type Draw = fn(&ShotRenderer, &str, BoardSize) -> gpui::Result<CapturedShot>;
 
-pub(super) const SCENES: [Scene<Draw>; 13] = [
+pub(super) const SCENES: [Scene<Draw>; 12] = [
     shot("gpui.welcome.opening.finding-libraries", finding),
     shot("gpui.welcome.opening.steps", counted),
     shot("gpui.welcome.opening.uncounted", uncounted),
     shot("gpui.welcome.opening.library-locked", locked),
-    shot("gpui.welcome.opening.failed", failed),
     shot("gpui.welcome.opening.start-failed", start_failed),
     shot("gpui.welcome.opening.start-failed-details", start_failed_details),
     shot("gpui.welcome.opening.edition-conflict", edition_conflict),
@@ -69,10 +68,6 @@ fn uncounted(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Res
 
 fn locked(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
     player(renderer, name, board, fixture::locked_library(), None)
-}
-
-fn failed(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    player(renderer, name, board, fixture::failed_library_open(), None)
 }
 
 fn start_failed(
@@ -189,15 +184,24 @@ fn launch_details(
     name: &str,
     board: BoardSize,
 ) -> gpui::Result<CapturedShot> {
-    launch(
-        renderer,
-        name,
-        board,
-        ShotLaunchFailure::Launch(&LaunchError::Handoff(io::Error::other(
-            "Local launch exchange timed out",
-        ))),
-        true,
-    )
+    let timeout = io::Error::new(io::ErrorKind::TimedOut, "Local launch exchange timed out");
+    let failure = LaunchError::Handoff(io::Error::new(timeout.kind(), PlayerDidNotReply(timeout)));
+    launch(renderer, name, board, ShotLaunchFailure::Launch(&failure), true)
+}
+
+#[derive(Debug)]
+struct PlayerDidNotReply(io::Error);
+
+impl fmt::Display for PlayerDidNotReply {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("The player did not reply")
+    }
+}
+
+impl Error for PlayerDidNotReply {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        Some(&self.0)
+    }
 }
 
 fn launch(

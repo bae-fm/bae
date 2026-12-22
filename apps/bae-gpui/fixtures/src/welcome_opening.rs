@@ -16,14 +16,3 @@ pub fn locked_library() -> FakeBridgeHost {
     });
     FakeBridgeHost::with_library(library)
 }
-
-pub fn failed_library_open() -> FakeBridgeHost {
-    let mut library = FakeLibrary::new("library");
-    library.open = Err(BridgeOpenError::Failed {
-        error: BridgeError::diagnostic(
-            BridgeErrorCategory::DatabaseBusy,
-            "The device could not read the library",
-        ),
-    });
-    FakeBridgeHost::with_library(library)
-}
