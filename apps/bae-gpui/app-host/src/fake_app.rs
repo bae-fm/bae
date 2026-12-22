@@ -14,8 +14,8 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer}
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    QuitMode, TestAppContext, TestDispatcher, VisualTestContext, WindowAppearance, WindowHandle,
-    WindowId,
+    Decorations, QuitMode, TestAppContext, TestDispatcher, Tiling, VisualTestContext,
+    WindowAppearance, WindowHandle, WindowId,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
 
@@ -84,6 +84,10 @@ impl FakeApp {
             )
         });
         let window = cx.open_window(board.viewport(), root)?;
+        cx.simulate_window_decorations_change(
+            window.into(),
+            Decorations::Client { tiling: Tiling::default() },
+        );
         cx.simulate_window_scale_factor_change(window.into(), look.scale);
         let unanswered = |cx: &gpui::App| window.read(cx).map_or(0, RootView::unanswered_reads);
         let result = (|| {

@@ -1,5 +1,5 @@
 {
-  "checksum": "b817f4b981774c044297832865456fc4b9decd7ddeed803c79a23f8da8d47e56",
+  "checksum": "4fda2ad7f2df47376af1f5aa1f63f11c6fc4dcbbfe3a2e3a21bf0677ff65c3b9",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -29131,6 +29131,12 @@
       "package_url": "https://github.com/zed-industries/gpui",
       "repository": {
         "Http": {
+          "patch_args": [
+            "-p1"
+          ],
+          "patches": [
+            "@@//bazel/patches:gpui-headless-decorations.patch"
+          ],
           "sha256": "92c8921628e3982138048a3f759d156040a440ca299c99977a8472e4c311035c",
           "url": "https://static.crates.io/crates/gpui/0.3.0/download"
         }

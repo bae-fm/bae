@@ -1,0 +1,20 @@
+Expose the test window's decoration simulation to headless captures.
+
+--- a/src/app/headless_app_context.rs
++++ b/src/app/headless_app_context.rs
+@@ -139,6 +139,15 @@ impl HeadlessAppContext {
+         test_window(&self.app, window).simulate_scale_factor_change(scale_factor);
+     }
+ 
++    /// Simulates the platform changing how the window is decorated.
++    pub fn simulate_window_decorations_change(
++        &mut self,
++        window: AnyWindowHandle,
++        decorations: crate::Decorations,
++    ) {
++        test_window(&self.app, window).simulate_decorations_change(decorations);
++    }
++
+     /// Advances the simulated clock.
+     pub fn advance_clock(&self, duration: Duration) {
+         self.dispatcher.advance_clock(duration);

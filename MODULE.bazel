@@ -828,6 +828,8 @@ exports_files(["Cargo.toml"])
 filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//visibility:public"])
 """,
     crate = "gpui",
+    patch_args = ["-p1"],
+    patches = ["//bazel/patches:gpui-headless-decorations.patch"],
     repositories = ["crates"],
 )
 
