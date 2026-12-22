@@ -304,13 +304,24 @@ fn launch_rejects_a_directory_other_users_can_enter() {
 #[test]
 #[cfg(windows)]
 fn windows_pipe_names_separate_homes_and_refuse_a_second_server() {
+    use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_PIPE_BUSY};
+
     let first_home = temporary_home();
     let second_home = temporary_home();
     let first = Scope::open(first_home.path()).unwrap();
     let second = Scope::open(second_home.path()).unwrap();
     let (_first_listener, _first_stop) = first.listen().unwrap();
     let (_second_listener, _second_stop) = second.listen().unwrap();
+    let Err(error) = first.listen() else {
+        panic!("a second server opened the first home's pipe");
+    };
+    // Both FILE_FLAG_FIRST_PIPE_INSTANCE and the one-instance limit
+    // prevent another listener from opening this pipe.
     assert!(
-        matches!(first.listen(), Err(error) if error.kind() == io::ErrorKind::PermissionDenied)
+        matches!(
+            error.raw_os_error().map(|code| code as u32),
+            Some(ERROR_ACCESS_DENIED | ERROR_PIPE_BUSY)
+        ),
+        "unexpected error opening the same pipe twice: {error}"
     );
 }
