@@ -6937,6 +6937,9 @@ was.
 and restarts the track after that. Playing an Up next entry, previous goes back
 to the track of what's playing from that it interrupted.
 
+When the system's media controls offer Next or Previous during a file preview,
+the command ends the preview. The next available skip goes to the library player.
+
 ### 7.3 Gapless, sides and discs
 
 Tracks join without a gap: the next track is decoded ahead and the audio
@@ -8073,6 +8076,26 @@ now-playing surfaces show, so a change to one concern reruns only its query:
 The macOS app reads the file preview to show the import's preview controls.
 On Windows and Linux, the library session keeps the playback, preview and
 media reads open as its windows change. Closing the library stops the reads.
+
+On Windows and Linux, bae connects one system media session to the open
+library. A playing or paused preview takes precedence. The session reports the
+track's title, artists, album, known duration and cover, or the preview's name
+and duration. The preview's local path stays private. The system advances the
+position from each matching timeline update. The position holds during a pause,
+load or stall.
+
+The system's Play and Pause commands set the state of the player it shows.
+Next and Previous follow the library queue's availability, including while the
+preview plays (§7.2). Seeking requires a known positive duration and stays within
+the track or preview. Linux rejects a seek that names a different playback
+occurrence. The system receives media keys while bae handles Space in its
+focused controls.
+
+Stopping playback clears the session's metadata and playback controls. When
+its Windows window closes and another remains, bae attaches the session to
+the surviving window. Closing the library releases the system session, its
+command handlers and its cover. If the system reports a media session error,
+bae reports the error and keeps playing.
 
 bae's seek bars, the side pane's strip and their clocks, the operating
 system's media controls and Media3 all move the position on themselves, from a

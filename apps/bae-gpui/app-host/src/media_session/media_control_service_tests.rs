@@ -1,0 +1,468 @@
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    sync::Arc,
+};
+
+use bae_gpui_bae_kit::{
+    BridgeCoverImageSource, BridgeImageRef, BridgeLibraryImageType, BridgeMediaControlPlayback,
+    BridgeNowPlayingDisplay, BridgePlayOutcome, BridgePlaybackPauseReason, BridgePlaybackTimeline,
+    BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState, BridgePreviewTarget,
+    BridgePreviewTimelinePoint, BridgeQueueStatus, BridgeRemotePlayback, BridgeRepeatMode,
+    BridgeTimelinePoint,
+};
+use bae_gpui_bae_kit_services::{
+    fixed_value,
+    media_session::{
+        MediaCommand, MediaControlService, MediaEvent, MediaOccurrences, MediaPublication,
+        MediaSession,
+    },
+    ImageStore, PlaybackMirrors, PlaybackSources,
+};
+use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_fake_core::{
+    fake_current_track, FakeImages, FakePlayback, OwedAnswers, PullQueue, RecordedCall,
+};
+use bae_gpui_test_support::Settling;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{Entity, TestAppContext};
+
+const START: i64 = 1_000_000_000;
+
+fn track(id: &str, paused: bool) -> BridgeMediaControlPlayback {
+    let mut track = fake_current_track(id);
+    track.track.duration_ms = Some(200_000);
+    let state = if paused {
+        BridgePlaybackValueState::Paused { track, reason: BridgePlaybackPauseReason::Manual }
+    } else {
+        BridgePlaybackValueState::Playing { track }
+    };
+    BridgeMediaControlPlayback::Library { state }
+}
+
+fn preview(is_playing: bool) -> BridgeMediaControlPlayback {
+    BridgeMediaControlPlayback::Preview {
+        target: BridgePreviewTarget {
+            path: b"/tmp/Preview Track.flac".to_vec(),
+            name: "Preview Track.flac".into(),
+            start_sample: 0,
+            end_sample: None,
+        },
+        duration_ms: 120_000,
+        is_playing,
+    }
+}
+
+fn line(id: &str, position_ms: i64, at_ms: i64, moving: bool) -> BridgePlaybackTimeline {
+    BridgePlaybackTimeline {
+        library: Some(BridgeTimelinePoint {
+            track_id: id.into(),
+            position_ms,
+            duration_ms: Some(200_000),
+            moving,
+            at_ms: START + at_ms,
+            seeks: 0,
+        }),
+        preview: None,
+    }
+}
+
+#[test]
+fn position_before_its_track_shows_with_the_track() {
+    let mut service = MediaControlService::default();
+    service.apply_media(track("track-1", false), START);
+    assert!(!service.apply_timeline(line("track-2", 30_000, 0, true), START));
+    assert_eq!(service.current().unwrap().position, None);
+
+    service.apply_media(track("track-2", false), START);
+    assert_eq!(service.current().unwrap().position.unwrap().position_ms, 30_000);
+}
+
+#[test]
+fn preview_owns_now_playing_only_while_active() {
+    let mut service = MediaControlService::default();
+    service.apply_media(preview(true), START);
+    assert_eq!(service.current().unwrap().metadata.title.as_deref(), Some("Preview Track.flac"));
+
+    service.apply_media(track("track-1", false), START);
+    assert_eq!(service.current().unwrap().metadata.title.as_deref(), Some("Title track-1"));
+}
+
+#[test]
+fn unknown_duration_disables_scrubber() {
+    let mut service = MediaControlService::default();
+    service.apply_media(track("track-1", false), START);
+    service.apply_timeline(line("track-1", 5_000, 0, true), START);
+    assert_eq!(service.current().unwrap().duration_ms, Some(200_000));
+
+    let mut timeline = line("track-1", 6_000, 0, true);
+    timeline.library.as_mut().unwrap().duration_ms = None;
+    service.apply_timeline(timeline, START);
+    let shown = service.current().unwrap();
+    assert_eq!(shown.position.unwrap().position_ms, 6_000);
+    assert_eq!(shown.duration_ms, None);
+}
+
+#[test]
+fn preview_after_clear_reenables_scrubber() {
+    let mut service = MediaControlService::default();
+    service.apply_media(track("track-1", false), START);
+    service.apply_media(
+        BridgeMediaControlPlayback::Library { state: BridgePlaybackValueState::Stopped },
+        START,
+    );
+    assert!(service.current().is_none());
+    service.apply_media(preview(true), START);
+    assert_eq!(service.current().unwrap().duration_ms, Some(120_000));
+}
+
+#[test]
+fn a_pregap_stands_until_the_track_starts() {
+    let mut service = MediaControlService::default();
+    service.apply_media(track("track-1", false), START);
+    service.apply_timeline(line("track-1", -3_000, 0, true), START);
+    let position = service.current().unwrap().position.unwrap();
+    assert_eq!(position.position_ms, 0);
+    assert!(!position.moving);
+    assert!(!service.apply_media(track("track-1", false), START + 1_500));
+
+    assert!(service.apply_timeline(line("track-1", 0, 3_000, true), START + 3_000));
+    let position = service.current().unwrap().position.unwrap();
+    assert_eq!(position.position_ms, 0);
+    assert!(position.moving);
+}
+
+#[test]
+fn each_line_is_written() {
+    let mut service = MediaControlService::default();
+    service.apply_media(track("track-1", false), START);
+    assert!(service.apply_timeline(line("track-1", 10_000, 0, true), START));
+    let first = service.current().unwrap().position.unwrap();
+    assert_eq!(first.position_ms, 10_000);
+    assert!(!service.apply_media(track("track-1", false), START + 200));
+    assert_eq!(service.current().unwrap().position, Some(first));
+
+    assert!(service.apply_timeline(line("track-1", 4_000, 400, true), START + 400));
+    assert_eq!(service.current().unwrap().position.unwrap().position_ms, 4_000);
+    assert!(service.apply_timeline(line("track-1", 8_000, 400, true), START + 900));
+    assert_eq!(service.current().unwrap().position.unwrap().position_ms, 8_500);
+}
+
+#[test]
+fn pausing_writes_the_elapsed_time_where_playback_paused() {
+    let mut service = MediaControlService::default();
+    service.apply_media(track("track-1", false), START);
+    service.apply_timeline(line("track-1", 10_000, 0, true), START);
+    assert!(service.apply_media(track("track-1", true), START + 2_000));
+    let position = service.current().unwrap().position.unwrap();
+    assert_eq!(position.position_ms, 12_000);
+    assert!(!position.moving);
+}
+
+#[test]
+fn preview_skip_stops_the_preview_before_a_later_library_skip() {
+    let mut service = MediaControlService::default();
+    let calls = OwedAnswers::default();
+    let player = FakePlayback::new(calls.clone(), Ok(()), Ok(BridgePlayOutcome::Playing), Ok(()));
+    service.apply_queue(&BridgeQueueStatus {
+        context: None,
+        shuffled: false,
+        repeat_mode: BridgeRepeatMode::Off,
+        has_next: true,
+        has_previous: false,
+        up_next_count: 1,
+        is_empty: false,
+    });
+    service.apply_media(preview(false), START);
+    let preview = service.current().unwrap().occurrence;
+    service.command(preview, MediaCommand::Next, &player, START).unwrap();
+    service.command(preview, MediaCommand::Next, &player, START).unwrap();
+    assert_eq!(calls.calls(), [RecordedCall::new("preview", "Stop")]);
+
+    service.apply_media(track("track-1", false), START);
+    let library = service.current().unwrap().occurrence;
+    service.command(preview, MediaCommand::Next, &player, START).unwrap();
+    service.command(library, MediaCommand::Next, &player, START).unwrap();
+    assert_eq!(
+        calls.calls(),
+        [RecordedCall::new("preview", "Stop"), RecordedCall::new("transport", "NextTrack")]
+    );
+}
+
+fn preview_line(other: bool) -> BridgePlaybackTimeline {
+    let BridgeMediaControlPlayback::Preview { mut target, .. } = preview(true) else {
+        unreachable!("the fixture describes a preview");
+    };
+    if other {
+        target.path = b"/tmp/Other Track.flac".to_vec();
+        target.name = "Other Track.flac".into();
+    }
+    BridgePlaybackTimeline {
+        library: None,
+        preview: Some(BridgePreviewTimelinePoint {
+            target,
+            position_ms: 45_000,
+            duration_ms: 120_000,
+            moving: true,
+            at_ms: START,
+            seeks: 0,
+        }),
+    }
+}
+
+#[test]
+fn pausing_a_preview_keeps_its_elapsed_time() {
+    let mut service = MediaControlService::default();
+    service.apply_media(preview(true), START);
+    service.apply_timeline(preview_line(false), START);
+    assert_eq!(service.current().unwrap().position.unwrap().position_ms, 45_000);
+
+    assert!(service.apply_media(preview(false), START));
+    let position = service.current().unwrap().position.unwrap();
+    assert_eq!(position.position_ms, 45_000);
+    assert!(!position.moving);
+}
+
+#[test]
+fn another_clips_position_is_not_shown() {
+    let mut service = MediaControlService::default();
+    service.apply_media(preview(true), START);
+    assert!(!service.apply_timeline(preview_line(true), START));
+    assert_eq!(service.current().unwrap().position, None);
+}
+
+#[test]
+fn remote_pause_and_play_set_the_state_asked() {
+    let mut service = MediaControlService::default();
+    let calls = OwedAnswers::default();
+    let player = FakePlayback::new(calls.clone(), Ok(()), Ok(BridgePlayOutcome::Playing), Ok(()));
+    service.apply_media(preview(false), START);
+    let occurrence = service.current().unwrap().occurrence;
+    service.command(occurrence, MediaCommand::Pause, &player, START).unwrap();
+    service.command(occurrence, MediaCommand::Pause, &player, START).unwrap();
+    service.command(occurrence, MediaCommand::Play, &player, START).unwrap();
+    service.apply_media(track("track-1", false), START);
+    let occurrence = service.current().unwrap().occurrence;
+    service.command(occurrence, MediaCommand::Pause, &player, START).unwrap();
+    service.command(occurrence, MediaCommand::Play, &player, START).unwrap();
+
+    assert_eq!(
+        calls.calls(),
+        [
+            RecordedCall::new("preview", "SetPaused(true)"),
+            RecordedCall::new("preview", "SetPaused(true)"),
+            RecordedCall::new("preview", "SetPaused(false)"),
+            RecordedCall::new("transport", "Pause"),
+            RecordedCall::new("transport", "Resume"),
+        ],
+    );
+}
+
+struct LiveCase {
+    line: OwedAnswers,
+    images: Arc<FakeImages>,
+    store: ImageStore<FakeImages>,
+    read: Arc<PullQueue<BridgeMediaControlPlayback>>,
+    timeline: Arc<PullQueue<BridgePlaybackTimeline>>,
+    unanswered: UnansweredCount,
+    _reads: [ScreenSubscription; 8],
+    mirrors: PlaybackMirrors,
+    settling: Settling,
+    work: ViewWorkCounter,
+    clock: Rc<Cell<i64>>,
+    occurrences: MediaOccurrences,
+}
+
+impl LiveCase {
+    fn new(cx: &TestAppContext) -> Self {
+        let line = OwedAnswers::default();
+        let images = Arc::new(FakeImages::new(line.clone()));
+        let store = ImageStore::new(images.clone(), cx.executor());
+        let read = PullQueue::new(&line, "subscribe_media_control");
+        let timeline = PullQueue::new(&line, "subscribe_playback_timeline");
+        read.owe(Ok(BridgeMediaControlPlayback::Library {
+            state: BridgePlaybackValueState::Stopped,
+        }));
+        timeline.owe(Ok(BridgePlaybackTimeline { library: None, preview: None }));
+        let unanswered = UnansweredCount::default();
+        let (settling, work, mirrors, _reads) = cx.update(|cx| {
+            let settling = Settling::install(cx, line.clone());
+            let work = ViewWorkCounter::install(cx);
+            let (mirrors, reads) = PlaybackSources {
+                values: fixed_value(BridgePlaybackValues {
+                    state: BridgePlaybackValueState::Stopped,
+                    volume: 1.,
+                    is_muted: false,
+                    remote: BridgeRemotePlayback::Local,
+                    failure: None,
+                }),
+                queue_status: fixed_value(BridgeQueueStatus {
+                    context: None,
+                    shuffled: false,
+                    repeat_mode: BridgeRepeatMode::Off,
+                    has_next: true,
+                    has_previous: false,
+                    up_next_count: 1,
+                    is_empty: false,
+                }),
+                up_next: fixed_value(Vec::new()),
+                preview: fixed_value(BridgePreviewState::Idle),
+                media_control: PulledValues::map(read.clone(), std::convert::identity),
+                timeline: PulledValues::map(timeline.clone(), std::convert::identity),
+                receivers: fixed_value(Vec::new()),
+                picker_empty: fixed_value(true),
+            }
+            .follow(
+                &unanswered,
+                |operation, error| panic!("{operation} failed ({error})"),
+                cx,
+            );
+            (settling, work, mirrors, reads)
+        });
+        Self {
+            line,
+            images,
+            store,
+            read,
+            timeline,
+            unanswered,
+            _reads,
+            mirrors,
+            settling,
+            work,
+            clock: Rc::new(Cell::new(START)),
+            occurrences: MediaOccurrences::default(),
+        }
+    }
+
+    fn connect(
+        &self,
+        cx: &TestAppContext,
+        published: Rc<RefCell<Vec<MediaPublication>>>,
+        events: async_channel::Receiver<MediaEvent>,
+    ) -> Entity<MediaSession> {
+        let clock = self.clock.clone();
+        let player =
+            FakePlayback::new(self.line.clone(), Ok(()), Ok(BridgePlayOutcome::Playing), Ok(()));
+        cx.update(|cx| {
+            MediaSession::follow_with_clock(
+                &self.mirrors,
+                self.store.clone(),
+                player,
+                self.occurrences.clone(),
+                events,
+                move |publication, _| published.borrow_mut().push(publication),
+                |_| panic!("the desktop did not request window activation"),
+                |error, _| panic!("media session failed: {error}"),
+                move || clock.get(),
+                cx,
+            )
+        })
+    }
+
+    fn settle(&self, cx: &TestAppContext) {
+        self.settling
+            .wait(cx, |_| self.unanswered.value() + self.store.unanswered_images())
+            .unwrap();
+        WorkBudget::discrete("Publish system media controls")
+            .allow_draws(0, "The media session opens no window")
+            .check(&self.work.take())
+            .unwrap();
+    }
+}
+
+fn covered_track(art: BridgeImageRef) -> BridgeMediaControlPlayback {
+    let mut track = fake_current_track("track-1");
+    if let BridgeNowPlayingDisplay::Library { track } = &mut track.display {
+        track.display.cover_image = Some(art);
+    }
+    BridgeMediaControlPlayback::Library { state: BridgePlaybackValueState::Playing { track } }
+}
+
+#[gpui::test]
+fn artwork_comes_from_the_image_store(cx: &mut TestAppContext) {
+    let fixture = LiveCase::new(cx);
+    let art = BridgeImageRef {
+        id: "release-1".into(),
+        version: "1".into(),
+        image_type: BridgeLibraryImageType::Cover,
+    };
+    fixture.images.answer_picture(
+        BridgeCoverImageSource::Library { image: art.clone() },
+        512,
+        Ok(crate::image_loading::png()),
+    );
+    let published = Rc::new(RefCell::new(Vec::new()));
+    let (_events, receive) = async_channel::unbounded();
+    let first = fixture.connect(cx, published.clone(), receive.clone());
+    fixture.read.owe(Ok(covered_track(art)));
+    fixture.settle(cx);
+    let picture = published.borrow().last().unwrap().artwork.clone().unwrap();
+    cx.update(|cx| first.update(cx, |first, cx| first.close(cx)));
+    let _second = fixture.connect(cx, published.clone(), receive);
+    fixture.settle(cx);
+    let reused = published.borrow().last().unwrap().artwork.clone().unwrap();
+    assert!(Arc::ptr_eq(&reused, &picture));
+    assert_eq!(
+        fixture.line.calls().iter().filter(|call| call.name == "fetch_library_image_bytes").count(),
+        1,
+    );
+}
+
+#[gpui::test]
+fn a_replaced_cover_and_an_old_seek_cannot_reach_a_new_preview(cx: &mut TestAppContext) {
+    let fixture = LiveCase::new(cx);
+    let art = BridgeImageRef {
+        id: "release-1".into(),
+        version: "1".into(),
+        image_type: BridgeLibraryImageType::Cover,
+    };
+    fixture.images.answer_picture(
+        BridgeCoverImageSource::Library { image: art.clone() },
+        512,
+        Ok(crate::image_loading::png()),
+    );
+    let published = Rc::new(RefCell::new(Vec::new()));
+    let (events, receive) = async_channel::unbounded();
+    let session = fixture.connect(cx, published.clone(), receive);
+    fixture.settle(cx);
+    fixture.line.hold("fetch_library_image_bytes");
+    fixture.read.owe(Ok(covered_track(art)));
+    fixture.settling.wait(cx, |_| fixture.unanswered.value()).unwrap();
+    assert_eq!(fixture.store.unanswered_images(), 1);
+    let old = published.borrow().last().unwrap().playback.as_ref().unwrap().occurrence;
+
+    fixture.timeline.owe(Ok(preview_line(false)));
+    fixture.read.owe(Ok(preview(true)));
+    fixture.settling.wait(cx, |_| fixture.unanswered.value()).unwrap();
+    assert_eq!(fixture.store.unanswered_images(), 0);
+    let before = published.borrow().len();
+    fixture.clock.set(START + 200);
+    events
+        .try_send(MediaEvent::Transport {
+            occurrence: old,
+            command: MediaCommand::SeekToMicros(40_000_000),
+            valid: Box::new(|| true),
+        })
+        .ok()
+        .unwrap();
+    fixture.line.release("fetch_library_image_bytes");
+    fixture.settle(cx);
+    let written = published.borrow();
+    assert_eq!(written.len(), before);
+    assert!(written.last().unwrap().artwork.is_none());
+    assert_eq!(
+        written.last().unwrap().playback.as_ref().unwrap().position.unwrap().position_ms,
+        45_000
+    );
+    assert!(!fixture
+        .line
+        .calls()
+        .iter()
+        .any(|call| call.name == "preview" || call.name == "transport"));
+    drop(written);
+
+    cx.update(|cx| session.update(cx, |session, cx| session.close(cx)));
+    assert!(published.borrow().last().unwrap().playback.is_none());
+}

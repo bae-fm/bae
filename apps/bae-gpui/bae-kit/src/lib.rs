@@ -48,7 +48,7 @@ pub use bae_bridge_playback::{
 };
 pub use bae_bridge_playback::{
     BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlaybackPauseReason,
-    BridgePlayingTrack,
+    BridgePlayingTrack, BridgePreviewTimelinePoint, BridgeTimelinePoint,
 };
 pub use bae_bridge_playback::{BridgeQueueLane, BridgeSidePausePrompt};
 pub use bae_bridge_playlists::{

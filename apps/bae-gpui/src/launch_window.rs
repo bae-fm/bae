@@ -27,6 +27,8 @@ pub fn run(
     let lifetime = Rc::clone(&primary);
     let launch_status = Rc::clone(&status);
     application.run(move |cx| {
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        crate::media_session::DesktopMedia::install(edition, cx);
         cx.on_app_quit({
             let primary = Rc::clone(&primary);
             move |_cx| {

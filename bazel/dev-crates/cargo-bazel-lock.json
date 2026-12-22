@@ -1,5 +1,5 @@
 {
-  "checksum": "50eb6cad3c920c26e0fd002f7723c4f8f8066829f59542765fbfe5e4b64c852c",
+  "checksum": "b817f4b981774c044297832865456fc4b9decd7ddeed803c79a23f8da8d47e56",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -20150,6 +20150,11 @@
                 "target": "moxcms"
               },
               {
+                "alias": "mpris_server_0_11_0",
+                "id": "mpris-server 0.11.0",
+                "target": "mpris_server"
+              },
+              {
                 "alias": "multiversion_0_8_1",
                 "id": "multiversion 0.8.1",
                 "target": "multiversion"
@@ -22253,6 +22258,11 @@
                 "target": "tracing_attributes"
               },
               {
+                "alias": "trait_variant_0_1_3",
+                "id": "trait-variant 0.1.3",
+                "target": "trait_variant"
+              },
+              {
                 "alias": "uniffi_internal_macros_0_32_2",
                 "id": "uniffi_internal_macros 0.32.2",
                 "target": "uniffi_internal_macros"
@@ -22593,6 +22603,11 @@
                 "alias": "tracing_attributes_0_1_31",
                 "id": "tracing-attributes 0.1.31",
                 "target": "tracing_attributes"
+              },
+              {
+                "alias": "trait_variant_0_1_3",
+                "id": "trait-variant 0.1.3",
+                "target": "trait_variant"
               },
               {
                 "alias": "uniffi_internal_macros_0_32_2",
@@ -37986,6 +38001,58 @@
         }
       ],
       "version": "0.8.1"
+    },
+    "mpris-server 0.11.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "async-channel 2.5.0",
+            "target": "async_channel"
+          },
+          {
+            "id": "futures-channel 0.3.34",
+            "target": "futures_channel"
+          },
+          {
+            "id": "serde 1.0.230",
+            "target": "serde"
+          },
+          {
+            "id": "zbus 6.3.0",
+            "target": "zbus"
+          }
+        ],
+        "edition": "2024",
+        "proc_macro_deps": [
+          {
+            "id": "trait-variant 0.1.3",
+            "target": "trait_variant"
+          }
+        ]
+      },
+      "library_target_name": "mpris_server",
+      "license": "MPL-2.0",
+      "license_file": "LICENSE",
+      "license_ids": [
+        "MPL-2.0"
+      ],
+      "name": "mpris-server",
+      "package_url": "https://github.com/SeaDve/mpris-server",
+      "repository": {
+        "Http": {
+          "sha256": "0b8bd72df87f89d5c791fa8a8155fce408596ae20c34fefce84c17168c5d304a",
+          "url": "https://static.crates.io/crates/mpris-server/0.11.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "mpris_server",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.11.0"
     },
     "multiversion 0.8.1": {
       "common_attrs": {
@@ -55610,6 +55677,49 @@
       ],
       "version": "0.3.22"
     },
+    "trait-variant 0.1.3": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "proc-macro2 1.0.107",
+            "target": "proc_macro2"
+          },
+          {
+            "id": "quote 1.0.47",
+            "target": "quote"
+          },
+          {
+            "id": "syn 2.0.117",
+            "target": "syn"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "trait_variant",
+      "license": "MIT OR Apache-2.0",
+      "license_file": "LICENSE-APACHE",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "trait-variant",
+      "package_url": "https://github.com/rust-lang/impl-trait-utils",
+      "repository": {
+        "Http": {
+          "sha256": "b19a4867a870f6edc4c283f2b455804b1879c0baf0e642f26b03ed8ee262d9d3",
+          "url": "https://static.crates.io/crates/trait-variant/0.1.3/download"
+        }
+      },
+      "targets": [
+        {
+          "ProcMacro": {
+            "crate_name": "trait_variant",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.1.3"
+    },
     "try-lock 0.2.5": {
       "common_attrs": {
         "edition": "2015"
@@ -60143,8 +60253,11 @@
           "Data_Xml",
           "Data_Xml_Dom",
           "Foundation",
+          "Media",
           "Networking",
           "Networking_Connectivity",
+          "Storage",
+          "Storage_Streams",
           "UI",
           "UI_Notifications",
           "UI_ViewManagement",
@@ -60202,6 +60315,7 @@
           "Win32_System_SystemServices",
           "Win32_System_Threading",
           "Win32_System_Variant",
+          "Win32_System_WinRT",
           "Win32_System_WindowsProgramming",
           "Win32_UI",
           "Win32_UI_Accessibility",
@@ -63991,6 +64105,7 @@
       "common_attrs": {
         "crate_features": [
           "comms",
+          "default",
           "default-rt",
           "object-manager",
           "proxy",
@@ -66639,6 +66754,7 @@
     "miniz_oxide 0.9.1",
     "mio 1.2.2",
     "moxcms 0.8.1",
+    "mpris-server 0.11.0",
     "multiversion 0.8.1",
     "multiversion-macros 0.8.1",
     "naga 31.0.1",
@@ -66949,6 +67065,7 @@
     "tracing-log 0.2.0",
     "tracing-oslog 0.3.0",
     "tracing-subscriber 0.3.22",
+    "trait-variant 0.1.3",
     "try-lock 0.2.5",
     "ttf-parser 0.25.1",
     "typed-path 0.12.4",

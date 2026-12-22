@@ -143,10 +143,10 @@ impl PlaybackMirrors {
         mut receive: impl FnMut(&mut T, Option<&PlaybackLine>, &mut Context<T>) + 'static,
         cx: &mut Context<T>,
     ) -> (Option<PlaybackLine>, Subscription) {
-        let initial = line_for(self.timeline.read(cx), &subject);
+        let initial = mirrored_line(self.timeline.read(cx), &subject);
         let mut last = initial.clone();
         let subscription = cx.observe(&self.timeline, move |leaf, timeline, cx| {
-            let next = line_for(timeline.read(cx), &subject);
+            let next = mirrored_line(timeline.read(cx), &subject);
             if last != next {
                 last = next;
                 receive(leaf, last.as_ref(), cx);
@@ -156,11 +156,17 @@ impl PlaybackMirrors {
     }
 }
 
-fn line_for(
+fn mirrored_line(
     timeline: &Option<Result<BridgePlaybackTimeline, BridgeError>>,
     subject: &PlaybackSubject,
 ) -> Option<PlaybackLine> {
-    let timeline = timeline.as_ref()?.as_ref().ok()?;
+    line_for(timeline.as_ref()?.as_ref().ok()?, subject)
+}
+
+pub(crate) fn line_for(
+    timeline: &BridgePlaybackTimeline,
+    subject: &PlaybackSubject,
+) -> Option<PlaybackLine> {
     match subject {
         PlaybackSubject::Track(id) => timeline
             .library

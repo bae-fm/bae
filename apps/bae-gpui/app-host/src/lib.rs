@@ -32,3 +32,6 @@ mod window_frame;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod playback_queue;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod media_session;

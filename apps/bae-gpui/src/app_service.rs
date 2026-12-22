@@ -27,6 +27,8 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
     _playback: PlaybackMirrors,
     playback_reads: [ScreenSubscription; 8],
     casting: Entity<CastStore>,
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    media: Option<super::media_session::PlayerMediaSession>,
     _track_buffered: LatestStream<BridgeTrackBuffered>,
     buffered_read: LatestFeed<BridgeTrackBuffered>,
     zone_refresh: Option<Task<()>>,
@@ -38,7 +40,7 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
 impl<H: LibrarySessionHandle> AppService<H> {
     pub(super) fn new(
         mut library: Library<H>,
-        root: &super::RootView<impl LibraryHost>,
+        root: &super::RootView<impl LibraryHost<Handle = H>>,
         cx: &mut App,
     ) -> Self {
         library.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
@@ -81,8 +83,14 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 members: None,
             }
         });
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        let media = root
+            .media
+            .and_then(|open| open(&library, &playback, root.strings.clone(), root.window, cx));
         Self {
             library,
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            media,
             profile,
             _playback: playback,
             playback_reads,
@@ -150,6 +158,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
         progress: Option<Arc<H::Closing>>,
         cx: &mut App,
     ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        let media = self.media.map(|media| media.close(cx));
         drop(self.file_panel_session);
         drop(self.zone_refresh);
         drop(self.buffered_read);
@@ -157,6 +167,10 @@ impl<H: LibrarySessionHandle> AppService<H> {
         let end = self.profile.update(cx, |profile, _| profile.read.stop());
         let playback_ends = self.playback_reads.map(|mut read| read.stop());
         async move {
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            if let Some(media) = media {
+                media.await;
+            }
             end.wait().await;
             for read in playback_ends {
                 read.wait().await;

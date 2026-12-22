@@ -1,10 +1,10 @@
-use std::future::Future;
+use std::{future::Future, sync::Arc};
 
-use bae_bridge_playback::{BridgePlaybackValueState, BridgeRepeatMode};
+use bae_bridge_playback::{BridgePlayback, BridgePlaybackValueState, BridgeRepeatMode};
 use bae_bridge_shared::{BridgePlayOutcome, BridgePreviewTarget, BridgeTrackList};
 use bae_gpui_bae_kit::{AppHandle, BridgeError, BridgeLoudness, BridgeSidePauseCountdown};
 
-use crate::{Library, PlayPause};
+use crate::{media_session::MediaTransport, Library, PlayPause};
 
 #[derive(Debug)]
 pub enum TransportCommand {
@@ -91,28 +91,11 @@ pub trait PlaybackCommands: Sync {
 
 impl PlaybackCommands for Library<AppHandle> {
     fn transport(&self, command: TransportCommand) {
-        let playback = self.handle.playback();
-        match command {
-            TransportCommand::Pause => playback.pause(),
-            TransportCommand::Resume => playback.resume(),
-            TransportCommand::NextTrack => playback.next_track(),
-            TransportCommand::PreviousTrack => playback.previous_track(),
-            TransportCommand::SeekByRatio(ratio) => playback.seek_by_ratio(ratio),
-            TransportCommand::SetVolumeLive(volume) => playback.set_volume_live(volume),
-            TransportCommand::SetMuted(muted) => playback.set_muted(muted),
-            TransportCommand::CancelSidePauseCountdown => playback.cancel_side_pause_countdown(),
-        }
+        send_transport(&self.handle.playback(), command);
     }
 
     fn preview(&self, command: PreviewCommand) -> Result<(), BridgeError> {
-        let playback = self.handle.playback();
-        match command {
-            PreviewCommand::Play(target) => return playback.preview_play(target),
-            PreviewCommand::SetPaused(paused) => playback.preview_set_paused(paused),
-            PreviewCommand::SeekByRatio(ratio) => playback.preview_seek_by_ratio(ratio),
-            PreviewCommand::Stop => playback.preview_stop(),
-        }
-        Ok(())
+        send_preview(&self.handle.playback(), command)
     }
 
     async fn write_playback(&self, command: PlaybackWrite) -> Result<(), BridgeError> {
@@ -155,4 +138,37 @@ impl PlaybackCommands for Library<AppHandle> {
             }
         }
     }
+}
+
+impl MediaTransport for Arc<BridgePlayback> {
+    fn media_transport(&self, command: TransportCommand) {
+        send_transport(self, command);
+    }
+
+    fn media_preview(&self, command: PreviewCommand) -> Result<(), BridgeError> {
+        send_preview(self, command)
+    }
+}
+
+fn send_transport(playback: &BridgePlayback, command: TransportCommand) {
+    match command {
+        TransportCommand::Pause => playback.pause(),
+        TransportCommand::Resume => playback.resume(),
+        TransportCommand::NextTrack => playback.next_track(),
+        TransportCommand::PreviousTrack => playback.previous_track(),
+        TransportCommand::SeekByRatio(ratio) => playback.seek_by_ratio(ratio),
+        TransportCommand::SetVolumeLive(volume) => playback.set_volume_live(volume),
+        TransportCommand::SetMuted(muted) => playback.set_muted(muted),
+        TransportCommand::CancelSidePauseCountdown => playback.cancel_side_pause_countdown(),
+    }
+}
+
+fn send_preview(playback: &BridgePlayback, command: PreviewCommand) -> Result<(), BridgeError> {
+    match command {
+        PreviewCommand::Play(target) => return playback.preview_play(target),
+        PreviewCommand::SetPaused(paused) => playback.preview_set_paused(paused),
+        PreviewCommand::SeekByRatio(ratio) => playback.preview_seek_by_ratio(ratio),
+        PreviewCommand::Stop => playback.preview_stop(),
+    }
+    Ok(())
 }

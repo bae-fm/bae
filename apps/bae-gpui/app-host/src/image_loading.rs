@@ -23,7 +23,7 @@ fn cover(id: &str, version: &str) -> ImageContent {
     .into()
 }
 
-fn png() -> Vec<u8> {
+pub(super) fn png() -> Vec<u8> {
     // A 1 × 1 opaque red RGBA image.
     vec![
         137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6,

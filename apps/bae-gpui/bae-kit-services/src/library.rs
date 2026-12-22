@@ -23,11 +23,14 @@ use gpui::Task;
 use gpui::{App, Entity};
 
 use crate::{
+    media_session::{MediaError, MediaEvent, MediaOccurrences, MediaPublication, MediaSession},
+    ImageContent, ImageCore, ImageRequest, ImageStore, PictureTileSource, PlaybackMirrors,
+};
+use crate::{
     BridgeListQueries, HistoryQueries, KeyedDetailQuery, LibrarySessionHandle, LibrarySessionSeed,
     LibrarySettings, PersonEditDraft, PersonEditorReads, PersonReads, PersonSources, PersonWrites,
     UpcomingQueries, WorkPageReads,
 };
-use crate::{ImageContent, ImageCore, ImageRequest, ImageStore, PictureTileSource};
 
 #[path = "cast_commands.rs"]
 mod cast_commands;
@@ -162,6 +165,29 @@ pub fn read_device_zone(
 }
 
 impl Library<AppHandle> {
+    pub fn follow_media_controls(
+        &self,
+        mirrors: &PlaybackMirrors,
+        occurrences: MediaOccurrences,
+        events: async_channel::Receiver<MediaEvent>,
+        publish: impl FnMut(MediaPublication, &mut App) + 'static,
+        raise: impl Fn(&mut App) + 'static,
+        report: impl Fn(MediaError, &mut App) + 'static,
+        cx: &mut App,
+    ) -> Entity<MediaSession> {
+        MediaSession::follow(
+            mirrors,
+            self.images.clone(),
+            self.handle.playback(),
+            occurrences,
+            events,
+            publish,
+            raise,
+            report,
+            cx,
+        )
+    }
+
     pub fn storage_manager_reads(&self) -> crate::StorageManagerReads {
         crate::StorageManagerReads::bridge(self.handle.transfers())
     }

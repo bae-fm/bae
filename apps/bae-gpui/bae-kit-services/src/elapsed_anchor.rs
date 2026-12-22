@@ -1,42 +1,40 @@
-use std::time::Instant;
-
 use bae_gpui_bae_kit::playback_line::PlaybackLine;
 
 /// A system transport position sampled from the playback timeline.
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ElapsedAnchor {
-    position_ms: f64,
-    duration_ms: Option<u64>,
-    at: Instant,
-    advancing: bool,
+    pub position_ms: i64,
+    at_ms: i64,
+    pub moving: bool,
 }
 
 impl ElapsedAnchor {
-    pub fn from_line(line: &PlaybackLine, wall_ms: i64, at: Instant) -> Self {
-        let position = line.position_at(wall_ms);
-        Self {
-            position_ms: position.max(0) as f64,
-            duration_ms: line.duration_ms,
-            at,
-            advancing: line.moving && position >= 0,
-        }
+    pub(crate) fn from_line(
+        line: &PlaybackLine,
+        now_ms: i64,
+        duration_ms: Option<u64>,
+        playing: bool,
+    ) -> Self {
+        let moving = playing && Self::line_moves(line);
+        let reached = if moving { line.position_at(now_ms) } else { line.position_ms };
+        Self { position_ms: clamp_position(reached, duration_ms), at_ms: now_ms, moving }
     }
 
-    pub fn position_ms(self, now: Instant) -> f64 {
-        let elapsed = now.saturating_duration_since(self.at).as_secs_f64() * 1000.;
-        let reached = self.position_ms + self.rate() * elapsed;
-        self.duration_ms.map_or(reached, |duration| reached.min(duration as f64))
+    pub(crate) fn line_moves(line: &PlaybackLine) -> bool {
+        line.moving && line.position_ms >= 0
     }
 
-    pub fn rate(self) -> f64 {
-        if self.advancing {
-            1.
-        } else {
-            0.
-        }
+    pub(crate) fn position_at(self, now_ms: i64, duration_ms: Option<u64>) -> i64 {
+        let elapsed = if self.moving { now_ms.saturating_sub(self.at_ms).max(0) } else { 0 };
+        clamp_position(self.position_ms.saturating_add(elapsed), duration_ms)
     }
 
-    pub fn rebased(self, advancing: bool, now: Instant) -> Self {
-        Self { position_ms: self.position_ms(now), at: now, advancing, ..self }
+    pub(crate) fn rebased(self, now_ms: i64, duration_ms: Option<u64>, moving: bool) -> Self {
+        Self { position_ms: self.position_at(now_ms, duration_ms), at_ms: now_ms, moving }
     }
+}
+
+fn clamp_position(position_ms: i64, duration_ms: Option<u64>) -> i64 {
+    let limit = duration_ms.and_then(|ms| i64::try_from(ms).ok()).unwrap_or(i64::MAX);
+    position_ms.clamp(0, limit)
 }

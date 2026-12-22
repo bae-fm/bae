@@ -1,0 +1,210 @@
+use std::{error::Error, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    line_clock::line_now_ms, BridgeCoverImageSource, BridgeImageRef, ImageTurn,
+};
+use gpui::{App, AppContext, Context, Entity, RenderImage, Subscription, Task};
+
+use super::{MediaCommand, MediaControlService, MediaOccurrences, MediaPlayback, MediaTransport};
+use crate::{ImageCore, ImageFailure, ImageStore, PlaybackMirrors};
+
+pub type MediaError = Box<dyn Error + Send + Sync>;
+
+pub enum MediaEvent {
+    Transport { occurrence: u64, command: MediaCommand, valid: Box<dyn FnOnce() -> bool + Send> },
+    Raise,
+    Failed(MediaError),
+}
+
+#[derive(Clone)]
+pub struct MediaPublication {
+    pub playback: Option<MediaPlayback>,
+    pub artwork: Option<Arc<RenderImage>>,
+    pub timeline_changed: bool,
+}
+
+type Publish = dyn FnMut(MediaPublication, &mut App);
+type Report = dyn Fn(MediaError, &mut App);
+
+/// Projects the library session's existing reads onto the system session.
+pub struct MediaSession {
+    playback: MediaControlService,
+    publish: Box<Publish>,
+    report: Box<Report>,
+    artwork: Option<Arc<RenderImage>>,
+    cover: Option<(u64, BridgeImageRef)>,
+    artwork_task: Option<Task<()>>,
+    commands: Option<Task<()>>,
+    reads: Vec<Subscription>,
+    now: Box<dyn Fn() -> i64>,
+}
+
+impl MediaSession {
+    pub fn follow(
+        mirrors: &PlaybackMirrors,
+        images: ImageStore<impl ImageCore>,
+        player: impl MediaTransport + 'static,
+        occurrences: MediaOccurrences,
+        events: async_channel::Receiver<MediaEvent>,
+        publish: impl FnMut(MediaPublication, &mut App) + 'static,
+        raise: impl Fn(&mut App) + 'static,
+        report: impl Fn(MediaError, &mut App) + 'static,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        Self::follow_with_clock(
+            mirrors,
+            images,
+            player,
+            occurrences,
+            events,
+            publish,
+            raise,
+            report,
+            line_now_ms,
+            cx,
+        )
+    }
+
+    pub fn follow_with_clock(
+        mirrors: &PlaybackMirrors,
+        images: ImageStore<impl ImageCore>,
+        player: impl MediaTransport + 'static,
+        occurrences: MediaOccurrences,
+        events: async_channel::Receiver<MediaEvent>,
+        publish: impl FnMut(MediaPublication, &mut App) + 'static,
+        raise: impl Fn(&mut App) + 'static,
+        report: impl Fn(MediaError, &mut App) + 'static,
+        now: impl Fn() -> i64 + 'static,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        cx.new(|cx: &mut Context<Self>| {
+            let commands = cx.spawn(async move |session, cx| {
+                while let Ok(event) = events.recv().await {
+                    if session
+                        .update(cx, |session, cx| match event {
+                            MediaEvent::Transport { occurrence, command, valid } => {
+                                if valid() {
+                                    if let Err(error) = session.playback.command(
+                                        occurrence,
+                                        command,
+                                        &player,
+                                        (session.now)(),
+                                    ) {
+                                        (session.report)(Box::new(error), cx);
+                                    }
+                                }
+                            }
+                            MediaEvent::Raise => raise(cx),
+                            MediaEvent::Failed(error) => (session.report)(error, cx),
+                        })
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+            });
+            let mut session = Self {
+                playback: MediaControlService::new(occurrences),
+                publish: Box::new(publish),
+                report: Box::new(report),
+                artwork: None,
+                cover: None,
+                artwork_task: None,
+                commands: Some(commands),
+                reads: Vec::new(),
+                now: Box::new(now),
+            };
+            if let Some(Ok(queue)) = mirrors.queue_status.read(cx) {
+                session.playback.apply_queue(queue);
+            }
+            if let Some(Ok(timeline)) = mirrors.timeline.read(cx) {
+                session.playback.apply_timeline(timeline.clone(), (session.now)());
+            }
+            if let Some(Ok(media)) = mirrors.media_control.read(cx) {
+                if session.playback.apply_media(media.clone(), (session.now)()) {
+                    session.load_cover(&images, cx);
+                    session.publish(false, cx);
+                }
+            }
+            session.reads = vec![
+                cx.observe(&mirrors.queue_status, |session, row, cx| {
+                    if let Some(Ok(queue)) = row.read(cx) {
+                        if session.playback.apply_queue(queue) {
+                            session.publish(false, cx);
+                        }
+                    }
+                }),
+                cx.observe(&mirrors.timeline, |session, row, cx| {
+                    if let Some(Ok(timeline)) = row.read(cx) {
+                        if session.playback.apply_timeline(timeline.clone(), (session.now)()) {
+                            session.publish(true, cx);
+                        }
+                    }
+                }),
+                cx.observe(&mirrors.media_control, move |session, row, cx| {
+                    if let Some(Ok(media)) = row.read(cx) {
+                        if session.playback.apply_media(media.clone(), (session.now)()) {
+                            session.load_cover(&images, cx);
+                            session.publish(false, cx);
+                        }
+                    }
+                }),
+            ];
+            session
+        })
+    }
+
+    fn load_cover(&mut self, images: &ImageStore<impl ImageCore>, cx: &mut Context<Self>) {
+        let next = self
+            .playback
+            .current()
+            .and_then(|playback| Some((playback.occurrence, playback.metadata.cover.clone()?)));
+        if self.cover == next {
+            return;
+        }
+        self.artwork_task = None;
+        self.artwork = None;
+        self.cover = next.clone();
+        if let Some(cover) = next {
+            let source = BridgeCoverImageSource::Library { image: cover.1.clone() };
+            let request = images.request(source.into(), 512, ImageTurn::Visible);
+            self.artwork_task = Some(request.present(cx, move |session, result, cx| {
+                if session.cover.as_ref() != Some(&cover) {
+                    return;
+                }
+                match result {
+                    Ok(Some(image)) => {
+                        session.artwork = Some(image);
+                        session.publish(false, cx);
+                    }
+                    Ok(None) => {}
+                    Err(ImageFailure::Read(error)) => (session.report)(Box::new(error), cx),
+                    Err(ImageFailure::Decode(detail)) => {
+                        (session.report)(std::io::Error::other(detail).into(), cx);
+                    }
+                }
+            }));
+        }
+    }
+
+    fn publish(&mut self, timeline_changed: bool, cx: &mut App) {
+        (self.publish)(
+            MediaPublication {
+                playback: self.playback.current().cloned(),
+                artwork: self.artwork.clone(),
+                timeline_changed,
+            },
+            cx,
+        );
+    }
+
+    pub fn close(&mut self, cx: &mut App) {
+        self.commands = None;
+        self.reads.clear();
+        self.cover = None;
+        self.artwork_task = None;
+        self.artwork = None;
+        self.playback = MediaControlService::default();
+        self.publish(false, cx);
+    }
+}

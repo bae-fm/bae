@@ -8,6 +8,8 @@ pub mod instance;
 mod launch_notice;
 mod launch_window;
 mod library_open_progress;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+mod media_session;
 #[cfg(unix)]
 pub mod private_directory;
 mod startup_failure;
@@ -73,6 +75,10 @@ pub struct RootView<H: LibraryHost = BridgeHost> {
     _wake_observer: Subscription,
     file_panels: FilePanels,
     artwork_analyzer: GpuiArtworkAnalyzer,
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    media: Option<media_session::OpenMediaSession<H::Handle>>,
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    window: gpui::AnyWindowHandle,
 }
 
 impl<H: LibraryHost> RootView<H> {
@@ -163,7 +169,13 @@ pub fn open_window(
         reporter,
         fonts,
         GpuiWindowTheme::observe,
-        move |root, cx| root.start(runtime, cx),
+        move |root, cx| {
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            {
+                root.media = Some(media_session::PlayerMediaSession::open);
+            }
+            root.start(runtime, cx);
+        },
     )
 }
 
@@ -337,6 +349,10 @@ fn window_root<H: LibraryHost>(
                 _wake_observer: wake_observer,
                 file_panels,
                 artwork_analyzer: GpuiArtworkAnalyzer::new(),
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
+                media: None,
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
+                window: window.window_handle(),
             };
             if matches!(root.screen, AppScreen::FindingLibraries) {
                 start(&mut root, cx);

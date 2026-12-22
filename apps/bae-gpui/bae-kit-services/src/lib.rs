@@ -20,6 +20,7 @@ mod keyed_read;
 mod library;
 mod library_session_opener;
 mod lightbox_failure;
+pub mod media_session;
 mod outputs;
 mod paginated_list;
 mod people_reads;
