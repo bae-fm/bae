@@ -9148,8 +9148,9 @@ the fake and the previous answer has reached its reader. A read stays in
 flight until the reader pulls again or ends. Loading screens can receive
 answers. The harness advances the manual clock for a finite timer or
 frame request, then drains the tasks and draws again. The test checks the
-first quiet state. A failed wait reports the pending app work and the fake's
-reads and calls.
+first quiet state. When work can finish outside GPUI's scheduler, the harness
+waits for the scheduler to wake it and keeps the test clock fixed. A failed
+wait reports the pending app work and the fake's reads and calls.
 
 ### 11.8 The iOS app's hosted tests
 

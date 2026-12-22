@@ -17,6 +17,7 @@ pub struct Settling {
 
 impl Settling {
     pub fn install(cx: &mut App, line: OwedAnswers) -> Self {
+        cx.background_executor().allow_parking();
         Self { pending: TestWork::install(cx), line }
     }
 
@@ -103,10 +104,21 @@ impl Settling {
                 }
                 continue;
             }
-            return Err(format!(
-                "The app did not settle. {unanswered} first reads, pending {pending:?}, fake {:?}",
-                self.line.snapshot(),
-            ));
+            let fake = self.line.snapshot();
+            let outside_fake = unanswered + pictures
+                > fake.first_answers_awaited + fake.images_owed
+                || (pending.iter().any(|(_, work)| *work == Work::Command)
+                    && fake.pending_calls.is_empty()
+                    && fake.in_flight == 0
+                    && fake.first_answers_awaited == 0);
+            if !outside_fake {
+                return Err(format!(
+                    "The app did not settle. {unanswered} first reads, pending {pending:?}, fake {fake:?}",
+                ));
+            }
+            // GPUI's test scheduler unparks this thread when an external wake queues work.
+            // Waiting here keeps the manual clock under the harness's control.
+            std::thread::park_timeout(deadline.saturating_duration_since(Instant::now()));
         }
     }
 }

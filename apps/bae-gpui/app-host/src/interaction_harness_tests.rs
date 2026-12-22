@@ -117,6 +117,37 @@ async fn interaction_harness_waits_for_a_command_and_its_picture(_cx: &mut TestA
     app.finish();
 }
 
+#[gpui::test]
+async fn interaction_harness_waits_for_an_external_wake(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    app.settle().unwrap();
+    let clock = app.cx.executor().now();
+    let completed = Rc::new(Cell::new(false));
+    let observed = completed.clone();
+    let (started, start) = std::sync::mpsc::channel();
+    let (respond, response) = async_channel::bounded(1);
+    std::thread::scope(|scope| {
+        scope.spawn(move || {
+            start.recv_timeout(Duration::from_secs(5)).unwrap();
+            respond.send_blocking(()).unwrap();
+        });
+        app.cx.update(|cx| {
+            let command = TestWork::begin(cx, "Wait for the fixture worker", Work::Command);
+            cx.spawn(async move |_| {
+                started.send(()).unwrap();
+                response.recv().await.unwrap();
+                observed.set(true);
+                drop(command);
+            })
+            .detach();
+        });
+        app.settle().unwrap();
+    });
+    assert!(completed.get());
+    assert_eq!(app.cx.executor().now(), clock);
+    app.finish();
+}
+
 struct WorkBudgetBaseline {
     focus: FocusHandle,
     other_focus: FocusHandle,
