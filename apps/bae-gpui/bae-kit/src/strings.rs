@@ -3,6 +3,7 @@
 mod locales;
 mod system;
 
+pub use dates::{DesktopTimeZone, HistoryWords};
 pub use locales::{DesktopLocales, LocalePreferences};
 pub use system::{system_locale_preferences, LocaleReadError};
 
@@ -14,7 +15,17 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use bae_bridge_shared::{BridgeCountLabel, BridgeMessage};
-use icu_decimal::{input::Decimal, DecimalFormatter};
+use icu_collator::CollatorBorrowed;
+use icu_decimal::{input::Decimal, options::GroupingStrategy, DecimalFormatter};
+use icu_experimental::{
+    dimension::percent::formatter::PercentFormatter,
+    displaynames::multi::RegionDisplayNames,
+    duration::{
+        options::{BaseStyle, DurationFormatterOptions, FieldDisplay},
+        Duration, DurationFormatter, ValidatedDurationFormatterOptions,
+    },
+};
+use icu_list::ListFormatter;
 use icu_plurals::{PluralCategory, PluralRules};
 
 #[macro_use]
@@ -22,11 +33,14 @@ mod catalog {
     include!(concat!(env!("OUT_DIR"), "/strings.rs"));
 }
 
+mod dates;
+
 #[cfg(test)]
 mod desktop_strings_tests;
 
 /// One argument supplied by the generated catalog macro.
 #[doc(hidden)]
+#[derive(Clone, Copy)]
 pub enum Argument<'a> {
     Text(&'a str),
     Number(i128),
@@ -105,6 +119,7 @@ impl MessageBugs {
                 DynamicMessageBug::Argument(name) => {
                     format!("The argument {name:?} for {key:?} is absent or invalid")
                 }
+                DynamicMessageBug::InvalidDate => format!("{key} is outside the supported dates"),
             };
             (self.0.report)(&detail);
         }
@@ -116,12 +131,22 @@ enum DynamicMessageBug {
     UnknownKey,
     Signature,
     Argument(&'static str),
+    InvalidDate,
 }
 
 pub struct Strings {
     locales: DesktopLocales,
     numbers: DecimalFormatter,
+    ungrouped: DecimalFormatter,
+    percent: PercentFormatter<DecimalFormatter>,
     plurals: PluralRules,
+    list: ListFormatter,
+    list_or: ListFormatter,
+    names: CollatorBorrowed<'static>,
+    regions: RegionDisplayNames,
+    long_duration: DurationFormatter,
+    zero_wait: String,
+    dates: dates::DateFormats,
     bugs: MessageBugs,
 }
 
@@ -131,11 +156,168 @@ impl Strings {
             .translation()
             .parse::<icu_locale::Locale>()
             .expect("catalog translation tags are valid locales");
-        let plurals = PluralRules::try_new_cardinal(translation.into())
+        let plurals = PluralRules::try_new_cardinal(translation.clone().into())
             .expect("ICU compiled data covers catalog plural rules");
+        let list = ListFormatter::try_new_and(translation.clone().into(), Default::default())
+            .expect("ICU compiled data covers list formatting");
+        let list_or = ListFormatter::try_new_or(translation.clone().into(), Default::default())
+            .expect("ICU compiled data covers disjunction formatting");
+        let regions = RegionDisplayNames::try_new(translation.into(), Default::default())
+            .expect("ICU compiled data covers region names");
+        let names =
+            CollatorBorrowed::try_new(locales.name_order.clone().into(), Default::default())
+                .expect("ICU compiled data covers collation");
         let numbers = DecimalFormatter::try_new(locales.numbers.clone().into(), Default::default())
             .expect("ICU compiled data covers decimal formatting");
-        Self { locales, numbers, plurals, bugs }
+        let ungrouped = DecimalFormatter::try_new(
+            locales.numbers.clone().into(),
+            GroupingStrategy::Never.into(),
+        )
+        .expect("ICU compiled data covers ungrouped decimals");
+        let percent = PercentFormatter::try_new(locales.numbers.clone().into(), Default::default())
+            .expect("ICU compiled data covers percent formatting");
+        let mut duration_options = DurationFormatterOptions::default();
+        duration_options.base = BaseStyle::Long;
+        let duration_formatter = |options| {
+            let options = ValidatedDurationFormatterOptions::validate(options)
+                .expect("the wait uses valid duration options");
+            DurationFormatter::try_new(locales.time.clone().into(), options)
+                .expect("ICU compiled data covers duration formatting")
+        };
+        let long_duration = duration_formatter(duration_options);
+        duration_options.second_visibility = Some(FieldDisplay::Always);
+        let zero_wait =
+            duration_formatter(duration_options).format(&Duration::default()).to_string();
+        let dates = dates::DateFormats::new(locales.time.clone());
+        Self {
+            locales,
+            numbers,
+            ungrouped,
+            percent,
+            plurals,
+            list,
+            list_or,
+            names,
+            regions,
+            long_duration,
+            zero_wait,
+            dates,
+            bugs,
+        }
+    }
+
+    pub fn locales(&self) -> &DesktopLocales {
+        &self.locales
+    }
+
+    /// Compares names in the system's collation order.
+    pub fn compare_names(&self, left: &str, right: &str) -> std::cmp::Ordering {
+        self.names.compare(left, right)
+    }
+
+    pub(crate) fn list(&self) -> &ListFormatter {
+        &self.list
+    }
+
+    pub(crate) fn list_or(&self) -> &ListFormatter {
+        &self.list_or
+    }
+
+    pub(crate) fn tenths(&self, value: i128) -> String {
+        let mut value = Decimal::from(value);
+        value.multiply_pow10(-1);
+        value.trim_end();
+        self.numbers.format(&value).to_string()
+    }
+
+    pub(crate) fn ungrouped_integer(&self, value: i128) -> String {
+        self.ungrouped.format(&Decimal::from(value)).to_string()
+    }
+
+    pub(crate) fn percent(&self, points: &Decimal) -> String {
+        self.percent.format(points).to_string()
+    }
+
+    pub(crate) fn region<'a>(&'a self, code: &'a str) -> &'a str {
+        code.parse().ok().and_then(|region| self.regions.of(region)).unwrap_or(code)
+    }
+
+    pub(crate) fn wait_duration(&self, seconds: u64) -> String {
+        if seconds == 0 {
+            return self.zero_wait.clone();
+        }
+        self.long_duration
+            .format(&Duration {
+                hours: seconds / 3_600,
+                minutes: seconds / 60 % 60,
+                seconds: seconds % 60,
+                ..Duration::default()
+            })
+            .to_string()
+    }
+
+    pub(crate) fn core(&self, key: &str, args: &[(&str, Argument<'_>)]) -> Cow<'static, str> {
+        self.dynamic(key, |signature| {
+            if signature.len() != args.len() {
+                return Err(DynamicMessageBug::Signature);
+            }
+            signature
+                .iter()
+                .map(|&(name, kind)| {
+                    let (_, value) = args
+                        .iter()
+                        .find(|(argument, _)| *argument == name)
+                        .ok_or(DynamicMessageBug::Argument(name))?;
+                    match (kind, value) {
+                        (ArgumentKind::Text, Argument::Text(_))
+                        | (ArgumentKind::Integer, Argument::Number(_)) => Ok(*value),
+                        _ => Err(DynamicMessageBug::Argument(name)),
+                    }
+                })
+                .collect::<Result<Vec<_>, _>>()
+        })
+    }
+
+    fn core_message(key: &str) -> Option<CoreMessage> {
+        let index = catalog::CORE_IDS.binary_search_by_key(&key, |entry| entry.0).ok()?;
+        Some(catalog::CORE_IDS[index])
+    }
+
+    pub(crate) fn credit_join(&self, key: &str) -> Option<Vec<CreditJoinPart>> {
+        let Some((_, message, signature)) = Self::core_message(key) else {
+            self.bugs.report(key, DynamicMessageBug::UnknownKey);
+            return None;
+        };
+        let ops = &catalog::OPS[catalog::MESSAGES[message][self.locales.translation].clone()];
+        let parts = ops
+            .iter()
+            .map(|op| match op {
+                Op::Text(span) => Some(CreditJoinPart::Literal(&catalog::TEXT[span.clone()])),
+                Op::Slot(slot) => match signature[*slot] {
+                    ("before", ArgumentKind::Text) => Some(CreditJoinPart::Before),
+                    ("after", ArgumentKind::Text) => Some(CreditJoinPart::After),
+                    _ => None,
+                },
+                Op::Plural { .. } => None,
+            })
+            .collect::<Option<Vec<_>>>();
+        match parts {
+            Some(parts)
+                if parts.iter().filter(|part| matches!(part, CreditJoinPart::Before)).count()
+                    == 1
+                    && parts
+                        .iter()
+                        .filter(|part| matches!(part, CreditJoinPart::After))
+                        .count()
+                        == 1 =>
+            {
+                Some(parts)
+            }
+            _ => {
+                self.bugs.report(key, DynamicMessageBug::Signature);
+                None
+            }
+        }
     }
 
     pub fn refresh(&mut self, locales: DesktopLocales, cx: &mut gpui::Context<Self>) {
@@ -179,12 +361,11 @@ impl Strings {
         key: &str,
         bind: impl FnOnce(Signature) -> Result<Args, DynamicMessageBug>,
     ) -> Cow<'static, str> {
-        let resolved = match catalog::CORE_IDS.binary_search_by_key(&key, |entry| entry.0) {
-            Ok(index) => {
-                let (_, message, signature) = catalog::CORE_IDS[index];
+        let resolved = match Self::core_message(key) {
+            Some((_, message, signature)) => {
                 bind(signature).map(|args| self.render(message, args.as_ref()))
             }
-            Err(_insertion_index) => Err(DynamicMessageBug::UnknownKey),
+            None => Err(DynamicMessageBug::UnknownKey),
         };
         match resolved {
             Ok(text) => text,
@@ -235,4 +416,15 @@ impl Strings {
             }
         }
     }
+}
+
+pub(crate) enum CreditJoinPart {
+    Before,
+    After,
+    Literal(&'static str),
+}
+
+#[cfg(test)]
+pub(crate) fn shipped_locales() -> &'static [&'static str] {
+    &catalog::LOCALES
 }

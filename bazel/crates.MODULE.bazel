@@ -240,6 +240,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "icu_calendar_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
     crate = "icu_casemap_data",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
@@ -251,6 +258,13 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
     version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_datetime_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.1",
 )
 
 crate.annotation(
@@ -311,6 +325,13 @@ crate.annotation(
 
 crate.annotation(
     crate = "icu_segmenter_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_time_data",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
     version = "2.4.0",

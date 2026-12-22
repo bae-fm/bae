@@ -282,12 +282,18 @@ local-ip-address = "0.6"
 # Pinned exactly: a sort key it writes is valid only for the collation data it
 # wrote it with (`bae_util::name_key::DATA_VERSION`).
 icu_casemap = "=2.4.0"
+icu_calendar = "=2.4.0"
 icu_collator = "=2.4.0"
+icu_datetime = "=2.4.0"
 icu_decimal = "=2.4.0"
 icu_experimental = "=0.7.0"
+icu_list = { version = "=2.4.0", features = ["alloc"] }
 icu_locale = "=2.4.0"
 icu_locale_core = "=2.4.0"
 icu_plurals = "=2.4.0"
+jiff = "=0.2.46"
+unicode-segmentation = "=1.14.0"
+writeable = "=0.6.4"
 lofty = "0.25"
 lru = "0.18.2"
 md5 = { package = "md-5", version = "0.10" }

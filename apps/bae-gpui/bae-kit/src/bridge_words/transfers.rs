@@ -1,0 +1,181 @@
+use std::borrow::Cow;
+
+use bae_bridge::BridgeActivityLine;
+use bae_bridge_shared::{
+    bridge_queue_wait_key, bridge_transfer_action_key, bridge_upload_activity_key,
+    bridge_upload_queue_wait_key, BridgeCountLabel, BridgeQueueWait, BridgeReleaseStorageAction,
+    BridgeUploadActivity, BridgeUploadQueueWait,
+};
+use bae_bridge_sync::BridgeTransferBatch;
+use bae_bridge_transfers::{
+    BridgeDownloadOp, BridgeDownloadTransferProgress, BridgeMoveToThisDeviceProgress,
+    BridgeQueuedRelease, BridgeUploadBar,
+};
+
+use super::{BridgeText, FactList, ShownBytesProgress, ShownFileSize};
+use crate::strings::{Argument, DesktopTimeZone, Strings};
+
+pub struct StorageWords;
+
+impl StorageWords {
+    pub fn destination(strings: &Strings) -> Cow<'static, str> {
+        text!(strings, Core, "ui.gpui.storage.destination")
+    }
+
+    pub fn queued(strings: &Strings) -> Cow<'static, str> {
+        text!(strings, Core, "ui.gpui.storage.queued")
+    }
+
+    pub fn failed(strings: &Strings) -> Cow<'static, str> {
+        text!(strings, Core, "ui.gpui.storage.failed")
+    }
+
+    pub fn count(label: &BridgeCountLabel, strings: &Strings) -> Cow<'static, str> {
+        match label.key.as_str() {
+            "core.queue.moving_to_this_device" => {
+                text!(strings, Core, "ui.gpui.queue.moving_to_this_device", label.count)
+            }
+            "core.queue.queued_to_move_to_this_device" => {
+                text!(strings, Core, "ui.gpui.queue.queued_to_move_to_this_device", label.count)
+            }
+            _ => strings.count_label(label),
+        }
+    }
+}
+
+pub trait StorageActionWords {
+    fn label(&self, strings: &Strings) -> Cow<'static, str>;
+    fn transfer_label(&self, strings: &Strings) -> Cow<'static, str>;
+}
+
+impl StorageActionWords for BridgeReleaseStorageAction {
+    fn label(&self, strings: &Strings) -> Cow<'static, str> {
+        match self {
+            Self::Upload => text!(strings, Localizable, "Move to cloud"),
+            Self::Pin => text!(strings, Localizable, "Pin"),
+            Self::Unpin => text!(strings, Localizable, "Unpin"),
+            Self::MoveToThisDevice => text!(strings, Core, "ui.gpui.storage.move"),
+        }
+    }
+
+    fn transfer_label(&self, strings: &Strings) -> Cow<'static, str> {
+        match bridge_transfer_action_key(*self).as_str() {
+            "core.transfer.action.move_to_this_device" => {
+                text!(strings, Core, "ui.gpui.transfer.action.move_to_this_device")
+            }
+            key => strings.core(key, &[]),
+        }
+    }
+}
+
+impl BridgeText for BridgeActivityLine {
+    fn text(&self, strings: &Strings) -> String {
+        let key = match self {
+            Self::Uploads => "core.activity.uploading",
+            Self::Pins => "core.activity.pinning",
+            Self::MovingToThisDevice => "core.activity.moving_to_this_device",
+        };
+        match key {
+            "core.activity.moving_to_this_device" => {
+                text!(strings, Core, "ui.gpui.activity.moving_to_this_device")
+            }
+            key => strings.core(key, &[]),
+        }
+        .into_owned()
+    }
+}
+
+impl BridgeText for BridgeQueueWait {
+    fn text(&self, strings: &Strings) -> String {
+        strings.core(&bridge_queue_wait_key(*self), &[]).into_owned()
+    }
+}
+
+pub trait UploadQueueWaitText {
+    fn text(&self, strings: &Strings, zone: &DesktopTimeZone) -> String;
+}
+
+impl UploadQueueWaitText for BridgeUploadQueueWait {
+    fn text(&self, strings: &Strings, zone: &DesktopTimeZone) -> String {
+        let key = bridge_upload_queue_wait_key(self.clone());
+        if let Self::Retrying { at_ms } = self {
+            return match strings.clock_time(*at_ms, zone) {
+                Some(clock) => strings.core(&key, &[("time", Argument::Text(&clock))]),
+                None => text!(strings, Core, "core.error.category.internal"),
+            }
+            .into_owned();
+        }
+        strings.core(&key, &[]).into_owned()
+    }
+}
+
+impl BridgeText for BridgeUploadActivity {
+    fn text(&self, strings: &Strings) -> String {
+        strings.core(&bridge_upload_activity_key(*self), &[]).into_owned()
+    }
+}
+
+impl BridgeText for BridgeTransferBatch {
+    fn text(&self, strings: &Strings) -> String {
+        text!(strings, Core, "core.activity.releases_done", self.done, self.total).into_owned()
+    }
+}
+
+pub trait TransferBytes {
+    fn shown_bytes(&self) -> ShownBytesProgress;
+}
+
+impl TransferBytes for BridgeUploadBar {
+    fn shown_bytes(&self) -> ShownBytesProgress {
+        ShownBytesProgress::new(self.bytes_done, self.bytes_total)
+    }
+}
+
+impl TransferBytes for BridgeDownloadTransferProgress {
+    fn shown_bytes(&self) -> ShownBytesProgress {
+        ShownBytesProgress::new(self.bytes_done, self.bytes_total)
+    }
+}
+
+impl TransferBytes for BridgeMoveToThisDeviceProgress {
+    fn shown_bytes(&self) -> ShownBytesProgress {
+        ShownBytesProgress::new(self.bytes_done, self.bytes_total)
+    }
+}
+
+pub trait MoveFileBytes {
+    fn shown_file_bytes(&self) -> Option<ShownBytesProgress>;
+}
+
+impl MoveFileBytes for BridgeMoveToThisDeviceProgress {
+    fn shown_file_bytes(&self) -> Option<ShownBytesProgress> {
+        self.file.map(|file| ShownBytesProgress::new(file.bytes_done, file.bytes_total))
+    }
+}
+
+pub trait DownloadWords {
+    fn title_text(&self, strings: &Strings) -> Cow<'_, str>;
+    fn detail_text(&self, strings: &Strings) -> String;
+}
+
+impl DownloadWords for BridgeDownloadOp {
+    fn title_text(&self, strings: &Strings) -> Cow<'_, str> {
+        queued_release_title(self.release.as_ref(), strings)
+    }
+
+    fn detail_text(&self, strings: &Strings) -> String {
+        let files = text!(strings, Localizable, "%llu files", self.file_count);
+        let size = ShownFileSize::new(self.total_size).text(strings);
+        FactList::joined([Some(files.as_ref()), Some(size.as_str())], strings)
+    }
+}
+
+fn queued_release_title<'a>(
+    release: Option<&'a BridgeQueuedRelease>,
+    strings: &Strings,
+) -> Cow<'a, str> {
+    match release {
+        Some(release) => Cow::Borrowed(&release.title),
+        None => text!(strings, Core, "core.queue.release_missing"),
+    }
+}

@@ -152,12 +152,13 @@ screens with the same layout, colours and controls, with these differences:
 The GPUI app uses the first device language preference that matches a shipped
 translation. It tries each preference's language and script or region before
 moving to the next preference. It uses English when none match. The translation
-sets the grammar. The system's number locale sets regional number formats and
-defaults to the first valid device language, then US English.
-On Linux, `LC_ALL` takes precedence over `LC_MESSAGES` and `LC_NUMERIC` for
-their respective categories, and each category defaults to `LANG`.
+sets the grammar. The system's number and time locales set regional formats.
+Each defaults to the first valid device language, then US English.
+On Linux, `LC_ALL` takes precedence over `LC_MESSAGES`, `LC_NUMERIC` and
+`LC_TIME` for their respective categories, and each defaults to `LANG`.
 `LANGUAGE` adds earlier translation preferences unless the effective message
-setting is C or POSIX. C and POSIX use US English in their categories. The app
+setting is C or POSIX. C and POSIX use US English in their categories and the
+Unicode root collation order when either is the message setting. The app
 rereads preferences when its window becomes active and refreshes text when they
 change. When a Windows locale query fails on activation, the app logs the
 failed operation and keeps the last successful preferences. Section 11.2
@@ -3689,7 +3690,10 @@ read* for one that holds no audio bae can play, and in a library release's
 editor, an image the scan found damaged. Every size bae shows, here and
 elsewhere, is in decimal units with at most one decimal and none when whole
 ("3.9 GB", "420 MB", "1 GB", an empty file's "0 B"), the number and the unit in
-the person's language. A library release's editor shows each file as the role
+the person's language. bae rounds half up to tenths of the unit. When the
+rounded value reaches 1,000, bae rounds the original byte count in the next
+unit, up to TB. For example, 999,949 bytes shows as 999.9 KB and 999,950
+bytes shows as 1 MB. A library release's editor shows each file as the role
 its import's scan gave it (§2.2) says, and a track sheet reads as the text it
 is. A document or a track sheet opens in the viewer when clicked, over whatever
 else is open, read from wherever this device can get the file and decoded as a
@@ -4417,8 +4421,9 @@ as a bug.
 
 Making an uploaded release local again brings its files into a folder the
 person picks, and leaves them on this device only. Only the desktop apps offer it.
-In the apps' words the move names the device as the import's destination
-does (This Mac or Cloud): on the Mac it is Move to This Mac.
+The move names the local destination as the import picker does. The action
+reads *Move to This Mac…* on macOS and *Move to This computer…* on Windows
+and Linux.
 
 Carol wants her box set out of storage. She picks a folder on her drive. Each
 release she selects goes in a folder of its own below it, named for the
@@ -4434,19 +4439,22 @@ queue makes them local one release at a time, in the order asked, and its
 pause, cancel, retry and restarts are the pins': pausing stops the download
 that is running at once and its entry stays queued; resuming starts it again
 from its start; the queue is kept across restarts, its entries and pause, and
-the entry that was running starts again. A queued move-to-this-device reads Queued to
-move to This Mac, and Queued in the Storage manager's row; one that fails
-stays with its error, reading Could not move to This Mac, and Error in the
-row, until retried or cancelled. A cancel takes the entry out
+the entry that was running starts again. On macOS the inspector says
+*Queued to move to This Mac* or *Could not move to This Mac*. On Windows and
+Linux the inspector says *Queued to move to This computer* or *Could not move
+to This computer*. The Storage column says *Queued* or *Error*. The queue keeps
+a failed move until the person retries or cancels it. A cancel takes the entry out
 and stops the download. coven downloads every file to its path below the
 folder
 ([coven §17.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#173-staging-a-file)),
 checking its content hash as every download does,
 writes it under a temporary name in its final folder, and renames it once it
-is whole and synced. While it downloads, the Storage Manager row and the
-album page say *Moving to This Mac…* and show download progress. The inspector
-shows progress for the release and the file downloading, and updates a few
-times a second as bytes arrive. Then one
+is whole and synced. While it downloads, the action says *Moving to This Mac…*
+on macOS or *Moving to This computer…* on Windows and Linux. The Storage
+column says *Moving* and shows download progress. The inspector uses
+*This computer* in Windows and Linux file counts for files moving or queued
+to move. The inspector shows progress for the release and the file
+downloading and updates a few times a second as bytes arrive. Then one
 write switches every file to Carol's device only, coven recording each copy as
 the file's original there, and takes the release out of the download queue
 (§4.3); no synced row of the release changes. Other devices see the files on Carol's device,
@@ -4847,6 +4855,9 @@ when it opened the library. A play that begins before the app told core a zone,
 or after it gave one that is no offset, is a bug that bae reports, and it
 records no row. History groups plays by that stored day,
 so a play stays under the day it was played on wherever it is read.
+GPUI shows each play's time in the viewer's time zone. It labels the recorded
+day *Today* or *Yesterday* when the date matches the viewer's calendar day
+or the preceding day. Older headings show the weekday and date.
 
 bae records plays and syncs them by their audience. Plays show in *History* and
 nowhere else: no page in Settings lists them. *History*, from the person's
@@ -6074,8 +6085,8 @@ stored. Android shows a counted transfer bar in Activity, in Pinning or on
 the album page while it has a byte measurement. A release removed from the
 library contributes no bytes. Each line's bar comes from its own live query
 and its own progress source (Uploading from the upload queue's byte progress,
-Pinning and Moving to This Mac from the download queue's progress of their own
-kind), so a change to one line's batch or progress recomputes only that line's
+and pins and moves to this device from the download queue's progress for
+each kind), so a change to one line's batch or progress recomputes only that line's
 bar. Progress updates while files transfer, before
 the count changes. A batch is everything the queue has held
 since it was last empty, so a count only grows, and it starts over once the
@@ -8026,6 +8037,9 @@ The details start with the category's line if the notice omitted it.
 The person can copy all the causes at once, with a Copy button at the
 corner of the causes, and the causes wrap before that button so that no
 line runs under it.
+GPUI uses the first line of a diagnostic for a compact summary and shows an
+excerpt in Details. GPUI adds an ellipsis when the summary exceeds 180
+characters or the excerpt exceeds 400 characters. Copy uses the full diagnostic.
 Desktop and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
 "Something went wrong.", asks the person to copy the details and send them
 with a bug report, and an alert that offers *Retry* offers *Cancel* beside it. On a Mac every alert and

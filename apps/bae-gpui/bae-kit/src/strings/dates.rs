@@ -1,0 +1,177 @@
+use std::time::SystemTime;
+
+use bae_bridge::{BridgeDay, BridgeHistoryShown};
+use icu_calendar::Iso;
+use icu_datetime::{
+    fieldsets::{T, YMD, YMDE, YMDT},
+    input::{Date, DateTime, Time},
+    DateTimeFormatter, NoCalendarFormatter,
+};
+use icu_decimal::input::Decimal;
+use icu_experimental::relativetime::RelativeTimeFormatter;
+use icu_locale::Locale;
+use jiff::{civil, Timestamp};
+
+pub use jiff::tz::TimeZone as DesktopTimeZone;
+
+use super::{DynamicMessageBug, Strings};
+
+pub(super) struct DateFormats {
+    clock: NoCalendarFormatter<T>,
+    date: DateTimeFormatter<YMD>,
+    heading: DateTimeFormatter<YMDE>,
+    retry: DateTimeFormatter<YMDT>,
+    relative_seconds: RelativeTimeFormatter,
+    relative_minutes: RelativeTimeFormatter,
+    relative_hours: RelativeTimeFormatter,
+    relative_days: RelativeTimeFormatter,
+}
+
+impl DateFormats {
+    pub(super) fn new(locale: Locale) -> Self {
+        Self {
+            clock: NoCalendarFormatter::try_new(locale.clone().into(), T::hm())
+                .expect("ICU compiled data covers clock times"),
+            date: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium())
+                .expect("ICU compiled data covers dates"),
+            heading: DateTimeFormatter::try_new(locale.clone().into(), YMDE::long())
+                .expect("ICU compiled data covers weekday headings"),
+            retry: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium().with_time_hm())
+                .expect("ICU compiled data covers retry times"),
+            relative_seconds: RelativeTimeFormatter::try_new_long_second(
+                locale.clone().into(),
+                Default::default(),
+            )
+            .expect("ICU compiled data covers relative seconds"),
+            relative_minutes: RelativeTimeFormatter::try_new_long_minute(
+                locale.clone().into(),
+                Default::default(),
+            )
+            .expect("ICU compiled data covers relative minutes"),
+            relative_hours: RelativeTimeFormatter::try_new_long_hour(
+                locale.clone().into(),
+                Default::default(),
+            )
+            .expect("ICU compiled data covers relative hours"),
+            relative_days: RelativeTimeFormatter::try_new_long_day(
+                locale.into(),
+                Default::default(),
+            )
+            .expect("ICU compiled data covers relative days"),
+        }
+    }
+}
+
+impl Strings {
+    pub(crate) fn relative_time(&self, instant: SystemTime, now: SystemTime) -> String {
+        let seconds = match instant.duration_since(now) {
+            Ok(span) => i128::from(span.as_secs()),
+            Err(error) => -i128::from(error.duration().as_secs()),
+        };
+        let (divisor, formatter) = match seconds.abs() {
+            0..=59 => (1, &self.dates.relative_seconds),
+            60..=3599 => (60, &self.dates.relative_minutes),
+            3600..=86399 => (3600, &self.dates.relative_hours),
+            _ => (86400, &self.dates.relative_days),
+        };
+        formatter.format(Decimal::from(seconds / divisor)).to_string()
+    }
+
+    pub fn clock_time(&self, millis: i64, zone: &DesktopTimeZone) -> Option<String> {
+        self.show_date("The clock time", || {
+            let instant = Timestamp::from_millisecond(millis).ok()?;
+            let local = instant.to_zoned(zone.clone());
+            let time = civil_time(local.time())?;
+            Some(self.dates.clock.format(&time).to_string())
+        })
+    }
+
+    pub fn calendar_date(&self, instant: SystemTime, zone: &DesktopTimeZone) -> Option<String> {
+        self.show_date("The calendar date", || {
+            let local = Timestamp::try_from(instant).ok()?.to_zoned(zone.clone());
+            let date = local_date(local.date())?;
+            Some(self.dates.date.format(&date).to_string())
+        })
+    }
+
+    pub fn retry_time(&self, instant: SystemTime, zone: &DesktopTimeZone) -> Option<String> {
+        self.show_date("The retry time", || {
+            let local = Timestamp::try_from(instant).ok()?.to_zoned(zone.clone());
+            let datetime =
+                DateTime { date: local_date(local.date())?, time: civil_time(local.time())? };
+            Some(self.dates.retry.format(&datetime).to_string())
+        })
+    }
+
+    fn show_date(
+        &self,
+        label: &'static str,
+        format: impl FnOnce() -> Option<String>,
+    ) -> Option<String> {
+        let result = format();
+        if result.is_none() {
+            self.bugs.report(label, DynamicMessageBug::InvalidDate);
+        }
+        result
+    }
+}
+
+pub struct HistoryWords;
+
+impl HistoryWords {
+    pub fn time(millis: i64, zone: &DesktopTimeZone, strings: &Strings) -> Option<String> {
+        strings.clock_time(millis, zone)
+    }
+
+    /// Formats the recorded calendar date and uses the current zone for relative headings.
+    pub fn day(
+        day: &BridgeDay,
+        now: SystemTime,
+        zone: &DesktopTimeZone,
+        strings: &Strings,
+    ) -> Option<String> {
+        strings.show_date("The History day", || {
+            let date = Date::try_new_iso(day.year, day.month, day.day).ok()?;
+            let today = Timestamp::try_from(now).ok()?.to_zoned(zone.clone()).date();
+            if local_date(today) == Some(date) {
+                return Some(text!(strings, History, "Today").into_owned());
+            }
+            if today.yesterday().ok().and_then(local_date) == Some(date) {
+                return Some(text!(strings, History, "Yesterday").into_owned());
+            }
+            Some(strings.dates.heading.format(&date).to_string())
+        })
+    }
+
+    pub fn everyone(strings: &Strings) -> String {
+        text!(strings, History, "Everyone").into_owned()
+    }
+
+    pub fn no_plays(strings: &Strings) -> String {
+        text!(strings, History, "No plays yet").into_owned()
+    }
+
+    pub fn shown_name(shown: &BridgeHistoryShown, strings: &Strings) -> String {
+        match shown {
+            BridgeHistoryShown::Everyone => Self::everyone(strings),
+            BridgeHistoryShown::Member { name } => name.clone(),
+        }
+    }
+
+    pub fn empty_title(shown: &BridgeHistoryShown, strings: &Strings) -> String {
+        match shown {
+            BridgeHistoryShown::Everyone => Self::no_plays(strings),
+            BridgeHistoryShown::Member { name } => {
+                text!(strings, History, "No plays from %@", name).into_owned()
+            }
+        }
+    }
+}
+
+fn local_date(date: civil::Date) -> Option<Date<Iso>> {
+    Date::try_new_iso(i32::from(date.year()), date.month() as u8, date.day() as u8).ok()
+}
+
+fn civil_time(time: civil::Time) -> Option<Time> {
+    Time::try_new(time.hour() as u8, time.minute() as u8, 0, 0).ok()
+}

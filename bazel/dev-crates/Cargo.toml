@@ -94,6 +94,7 @@ byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features 
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
 bytes-utils-0_1_4 = { package = "bytes-utils", version = "=0.1.4", default-features = true, features = ["std"] }
+calendrical_calculations-0_2_4 = { package = "calendrical_calculations", version = "=0.2.4", default-features = false }
 camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = false, features = ["serde1"] }
 cargo-platform-0_3_3 = { package = "cargo-platform", version = "=0.3.3", default-features = false }
 cargo_metadata-0_23_1 = { package = "cargo_metadata", version = "=0.23.1", default-features = true }
@@ -133,6 +134,7 @@ core-graphics-0_24_0 = { package = "core-graphics", version = "=0.24.0", default
 core-graphics-types-0_2_0 = { package = "core-graphics-types", version = "=0.2.0", default-features = false, features = ["link"] }
 core-text-21_0_0 = { package = "core-text", version = "=21.0.0", default-features = true, features = ["link", "mountainlion"] }
 core_detect-1_0_0 = { package = "core_detect", version = "=1.0.0", default-features = true }
+core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
 coreaudio-rs-0_14_2 = { package = "coreaudio-rs", version = "=0.14.2", default-features = false, features = ["audio_toolbox", "core_audio"] }
 coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
 coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
@@ -302,16 +304,20 @@ hyper-1_8_1 = { package = "hyper", version = "=1.8.1", default-features = true, 
 hyper-rustls-0_27_7 = { package = "hyper-rustls", version = "=0.27.7", default-features = false, features = ["aws-lc-rs", "http1", "tls12"] }
 hyper-util-0_1_20 = { package = "hyper-util", version = "=0.1.20", default-features = true, features = ["client", "client-legacy", "client-proxy", "http1", "server", "service", "tokio"] }
 iana-time-zone-0_1_65 = { package = "iana-time-zone", version = "=0.1.65", default-features = false, features = ["fallback"] }
+icu_calendar-2_4_0 = { package = "icu_calendar", version = "=2.4.0", default-features = true, features = ["compiled_data", "ixdtf"] }
+icu_calendar_data-2_4_0 = { package = "icu_calendar_data", version = "=2.4.0", default-features = false }
 icu_casemap-2_4_0 = { package = "icu_casemap", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_casemap_data-2_4_0 = { package = "icu_casemap_data", version = "=2.4.0", default-features = false }
 icu_collator-2_4_0 = { package = "icu_collator", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_collator_data-2_4_0 = { package = "icu_collator_data", version = "=2.4.0", default-features = false }
 icu_collections-2_4_0 = { package = "icu_collections", version = "=2.4.0", default-features = false, features = ["alloc"] }
+icu_datetime-2_4_0 = { package = "icu_datetime", version = "=2.4.0", default-features = true, features = ["compiled_data", "ixdtf"] }
+icu_datetime_data-2_4_1 = { package = "icu_datetime_data", version = "=2.4.1", default-features = false }
 icu_decimal-2_4_0 = { package = "icu_decimal", version = "=2.4.0", default-features = true, features = ["compiled_data", "unstable"] }
 icu_decimal_data-2_4_0 = { package = "icu_decimal_data", version = "=2.4.0", default-features = false }
 icu_experimental-0_7_0 = { package = "icu_experimental", version = "=0.7.0", default-features = true, features = ["compiled_data"] }
 icu_experimental_data-0_7_0 = { package = "icu_experimental_data", version = "=0.7.0", default-features = false }
-icu_list-2_4_0 = { package = "icu_list", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+icu_list-2_4_0 = { package = "icu_list", version = "=2.4.0", default-features = true, features = ["alloc", "compiled_data"] }
 icu_list_data-2_4_0 = { package = "icu_list_data", version = "=2.4.0", default-features = false }
 icu_locale-2_4_0 = { package = "icu_locale", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_locale_core-2_4_0 = { package = "icu_locale_core", version = "=2.4.0", default-features = false, features = ["alloc", "zerovec"] }
@@ -328,6 +334,8 @@ icu_properties_data-2_4_0 = { package = "icu_properties_data", version = "=2.4.0
 icu_provider-2_4_0 = { package = "icu_provider", version = "=2.4.0", default-features = false, features = ["alloc", "baked"] }
 icu_segmenter-2_4_0 = { package = "icu_segmenter", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
 icu_segmenter_data-2_4_0 = { package = "icu_segmenter_data", version = "=2.4.0", default-features = false }
+icu_time-2_4_0 = { package = "icu_time", version = "=2.4.0", default-features = false, features = ["alloc", "compiled_data", "ixdtf"] }
+icu_time_data-2_4_0 = { package = "icu_time_data", version = "=2.4.0", default-features = false }
 ident_case-1_0_1 = { package = "ident_case", version = "=1.0.1", default-features = false }
 idna-1_1_0 = { package = "idna", version = "=1.1.0", default-features = false, features = ["alloc", "compiled_data", "std"] }
 idna_adapter-1_2_1 = { package = "idna_adapter", version = "=1.2.1", default-features = false, features = ["compiled_data"] }
@@ -345,6 +353,7 @@ iri-string-0_7_10 = { package = "iri-string", version = "=0.7.10", default-featu
 itertools-0_13_0 = { package = "itertools", version = "=0.13.0", default-features = true, features = ["use_alloc", "use_std"] }
 itertools-0_14_0 = { package = "itertools", version = "=0.14.0", default-features = true, features = ["use_alloc", "use_std"] }
 itoa-1_0_17 = { package = "itoa", version = "=1.0.17", default-features = false }
+ixdtf-0_6_7 = { package = "ixdtf", version = "=0.6.7", default-features = false }
 jiff-0_2_46 = { package = "jiff", version = "=0.2.46", default-features = true, features = ["alloc", "perf-inline", "std", "tz-fat", "tz-system", "tzdb-bundle-platform", "tzdb-concatenated", "tzdb-zoneinfo"] }
 jiff-core-0_1_8 = { package = "jiff-core", version = "=0.1.8", default-features = false, features = ["alloc", "std", "tz-fat"] }
 jni-macros-0_22_4 = { package = "jni-macros", version = "=0.22.4", default-features = false }
@@ -681,7 +690,7 @@ windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "http
 winnow-0_7_15 = { package = "winnow", version = "=0.7.15", default-features = true, features = ["alloc", "std"] }
 winnow-1_0_3 = { package = "winnow", version = "=1.0.3", default-features = true, features = ["alloc", "ascii", "binary", "parser", "simd", "std"] }
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }
-writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = false, features = ["alloc", "either"] }
+writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = true, features = ["alloc", "either"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
 xmlparser-0_13_6 = { package = "xmlparser", version = "=0.13.6", default-features = true, features = ["std"] }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
@@ -815,6 +824,7 @@ byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features 
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
 bytes-utils-0_1_4 = { package = "bytes-utils", version = "=0.1.4", default-features = true, features = ["std"] }
+calendrical_calculations-0_2_4 = { package = "calendrical_calculations", version = "=0.2.4", default-features = false }
 calloop-0_14_5 = { package = "calloop", version = "=0.14.5", default-features = false }
 calloop-wayland-source-0_4_2 = { package = "calloop-wayland-source", version = "=0.4.2", default-features = false }
 camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = false, features = ["serde1"] }
@@ -1031,16 +1041,20 @@ hyper-1_8_1 = { package = "hyper", version = "=1.8.1", default-features = true, 
 hyper-rustls-0_27_7 = { package = "hyper-rustls", version = "=0.27.7", default-features = false, features = ["aws-lc-rs", "http1", "tls12"] }
 hyper-util-0_1_20 = { package = "hyper-util", version = "=0.1.20", default-features = true, features = ["client", "client-legacy", "client-proxy", "http1", "server", "service", "tokio"] }
 iana-time-zone-0_1_65 = { package = "iana-time-zone", version = "=0.1.65", default-features = false, features = ["fallback"] }
+icu_calendar-2_4_0 = { package = "icu_calendar", version = "=2.4.0", default-features = true, features = ["compiled_data", "ixdtf"] }
+icu_calendar_data-2_4_0 = { package = "icu_calendar_data", version = "=2.4.0", default-features = false }
 icu_casemap-2_4_0 = { package = "icu_casemap", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_casemap_data-2_4_0 = { package = "icu_casemap_data", version = "=2.4.0", default-features = false }
 icu_collator-2_4_0 = { package = "icu_collator", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_collator_data-2_4_0 = { package = "icu_collator_data", version = "=2.4.0", default-features = false }
 icu_collections-2_4_0 = { package = "icu_collections", version = "=2.4.0", default-features = false, features = ["alloc"] }
+icu_datetime-2_4_0 = { package = "icu_datetime", version = "=2.4.0", default-features = true, features = ["compiled_data", "ixdtf"] }
+icu_datetime_data-2_4_1 = { package = "icu_datetime_data", version = "=2.4.1", default-features = false }
 icu_decimal-2_4_0 = { package = "icu_decimal", version = "=2.4.0", default-features = true, features = ["compiled_data", "unstable"] }
 icu_decimal_data-2_4_0 = { package = "icu_decimal_data", version = "=2.4.0", default-features = false }
 icu_experimental-0_7_0 = { package = "icu_experimental", version = "=0.7.0", default-features = true, features = ["compiled_data"] }
 icu_experimental_data-0_7_0 = { package = "icu_experimental_data", version = "=0.7.0", default-features = false }
-icu_list-2_4_0 = { package = "icu_list", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+icu_list-2_4_0 = { package = "icu_list", version = "=2.4.0", default-features = true, features = ["alloc", "compiled_data"] }
 icu_list_data-2_4_0 = { package = "icu_list_data", version = "=2.4.0", default-features = false }
 icu_locale-2_4_0 = { package = "icu_locale", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_locale_core-2_4_0 = { package = "icu_locale_core", version = "=2.4.0", default-features = false, features = ["alloc", "zerovec"] }
@@ -1057,6 +1071,8 @@ icu_properties_data-2_4_0 = { package = "icu_properties_data", version = "=2.4.0
 icu_provider-2_4_0 = { package = "icu_provider", version = "=2.4.0", default-features = false, features = ["alloc", "baked"] }
 icu_segmenter-2_4_0 = { package = "icu_segmenter", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
 icu_segmenter_data-2_4_0 = { package = "icu_segmenter_data", version = "=2.4.0", default-features = false }
+icu_time-2_4_0 = { package = "icu_time", version = "=2.4.0", default-features = false, features = ["alloc", "compiled_data", "ixdtf"] }
+icu_time_data-2_4_0 = { package = "icu_time_data", version = "=2.4.0", default-features = false }
 ident_case-1_0_1 = { package = "ident_case", version = "=1.0.1", default-features = false }
 idna-1_1_0 = { package = "idna", version = "=1.1.0", default-features = false, features = ["alloc", "compiled_data", "std"] }
 idna_adapter-1_2_1 = { package = "idna_adapter", version = "=1.2.1", default-features = false, features = ["compiled_data"] }
@@ -1078,6 +1094,7 @@ is-wsl-0_4_0 = { package = "is-wsl", version = "=0.4.0", default-features = fals
 itertools-0_13_0 = { package = "itertools", version = "=0.13.0", default-features = true, features = ["use_alloc", "use_std"] }
 itertools-0_14_0 = { package = "itertools", version = "=0.14.0", default-features = true, features = ["use_alloc", "use_std"] }
 itoa-1_0_17 = { package = "itoa", version = "=1.0.17", default-features = false }
+ixdtf-0_6_7 = { package = "ixdtf", version = "=0.6.7", default-features = false }
 jiff-0_2_46 = { package = "jiff", version = "=0.2.46", default-features = true, features = ["alloc", "perf-inline", "std", "tz-fat", "tz-system", "tzdb-bundle-platform", "tzdb-concatenated", "tzdb-zoneinfo"] }
 jiff-core-0_1_8 = { package = "jiff-core", version = "=0.1.8", default-features = false, features = ["alloc", "std", "tz-fat"] }
 jni-macros-0_22_4 = { package = "jni-macros", version = "=0.22.4", default-features = false }
@@ -1444,7 +1461,7 @@ windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "http
 winnow-0_7_15 = { package = "winnow", version = "=0.7.15", default-features = true, features = ["alloc", "std"] }
 winnow-1_0_3 = { package = "winnow", version = "=1.0.3", default-features = true, features = ["alloc", "ascii", "binary", "parser", "simd", "std"] }
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }
-writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = false, features = ["alloc", "either"] }
+writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = true, features = ["alloc", "either"] }
 x11rb-0_13_2 = { package = "x11rb", version = "=0.13.2", default-features = false, features = ["allow-unsafe-code", "as-raw-xcb-connection", "cursor", "dri3", "libc", "randr", "render", "resource_manager", "shape", "sync", "xcursor", "xfixes", "xinput", "xkb"] }
 x11rb-protocol-0_13_2 = { package = "x11rb-protocol", version = "=0.13.2", default-features = false, features = ["dri3", "randr", "render", "resource_manager", "shape", "std", "sync", "xfixes", "xinput", "xkb"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }

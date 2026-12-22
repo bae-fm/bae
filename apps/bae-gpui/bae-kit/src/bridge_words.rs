@@ -1,0 +1,72 @@
+//! Localized presentation of bridge values.
+
+mod catalog_labels;
+mod credits;
+mod errors;
+mod measurements;
+mod metadata;
+mod status;
+mod transfers;
+
+pub use catalog_labels::{
+    CatalogSaysLine, DisplayName, SourceNamed, SourceNames, StarsNumber, Title,
+};
+pub use credits::{CreditLineText, NameRun, NameSentence};
+pub use errors::{
+    BridgeErrorDetails, DisplayError, LocalizedFailure, OpenFailure, PaneFailureLine,
+    PlayOutcomeLine, SyncRetryFailure,
+};
+pub use measurements::{
+    percent_points, transfer_throughput, LocalizedLine, ShownBytesProgress, ShownFileSize,
+    ShownText,
+};
+pub use metadata::{sample_rate_text, FactList, HeadingText, PressingText, SpokenAudioText};
+pub use status::{
+    cloud_provider_name, AdminChangeWords, AirPlayCodeWords, InviteProgress, Label,
+    LibraryStateWords, MemberRoleWords, ProductName, SharingWords, StatusTone, StatusWords,
+    StorageAccountWords, SyncWords,
+};
+pub use transfers::{
+    DownloadWords, MoveFileBytes, StorageActionWords, StorageWords, TransferBytes,
+    UploadQueueWaitText,
+};
+
+use crate::strings::Strings;
+
+/// Text that describes a bridge value in the active locale.
+pub trait BridgeText {
+    fn text(&self, strings: &Strings) -> String;
+}
+
+#[cfg(test)]
+mod album_rating_text_tests;
+#[cfg(test)]
+mod catalog_plural_forms_tests;
+#[cfg(test)]
+mod credit_line_text_tests;
+#[cfg(test)]
+mod credit_role_text_tests;
+#[cfg(test)]
+mod desktop_dates_tests;
+#[cfg(test)]
+mod display_error_tests;
+#[cfg(test)]
+mod fact_list_tests;
+#[cfg(test)]
+mod file_size_text_tests;
+#[cfg(test)]
+mod locale_number_format_tests;
+#[cfg(test)]
+mod move_to_this_mac_words_tests;
+#[cfg(test)]
+mod pane_failure_tests;
+#[cfg(test)]
+mod play_outcome_line_tests;
+
+#[cfg(test)]
+fn strings(language: &str) -> Strings {
+    use crate::strings::{LocalePreferences, MessageBugs};
+
+    let locales = LocalePreferences { languages: vec![language.into()], ..Default::default() };
+    Strings::new(locales.resolve(), MessageBugs::new(|detail| panic!("{detail}")))
+}

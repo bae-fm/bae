@@ -152,7 +152,8 @@ fn open_themed_window(
         Ok(preferences) => (preferences, None),
         Err(error) => {
             report_locale(&error);
-            let english = LocalePreferences { languages: vec!["en-US".into()], numbers: None };
+            let english =
+                LocalePreferences { languages: vec!["en-US".into()], ..Default::default() };
             (english, Some(CauseChain(&error).to_string()))
         }
     };
@@ -199,6 +200,9 @@ fn open_themed_window(
         })
     })
 }
+
+#[cfg(test)]
+mod desktop_move_words;
 
 #[cfg(test)]
 mod desktop_strings_tests;

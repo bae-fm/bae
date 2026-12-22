@@ -20,12 +20,21 @@ bae-bridge-shared = { workspace = true }
 bae-bridge-sync = { workspace = true }
 bae-bridge-transfers = { workspace = true }
 gpui = { workspace = true }
+icu_calendar = { workspace = true }
+icu_collator = { workspace = true }
+icu_datetime = { workspace = true }
 icu_decimal = { workspace = true }
+icu_experimental = { workspace = true }
+icu_list = { workspace = true }
 icu_locale = { workspace = true }
 icu_plurals = { workspace = true }
+jiff = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+tokio = { workspace = true, features = ["rt"] }
 tracing = { workspace = true }
+unicode-segmentation = { workspace = true }
+writeable = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-foundation = { workspace = true, features = ["std", "NSLocale", "NSString"] }
@@ -39,14 +48,4 @@ workspace = true
 
 # The crate layout declares the Mac module imports before the Rust port uses them.
 [package.metadata.cargo-machete]
-ignored = [
-    "bae-bridge-albums",
-    "bae-bridge-editing",
-    "bae-bridge-import",
-    "bae-bridge-people",
-    "bae-bridge-playback",
-    "bae-bridge-playlists",
-    "bae-bridge-search",
-    "bae-bridge-sync",
-    "bae-bridge-transfers",
-]
+ignored = ["bae-bridge-editing", "bae-bridge-search"]

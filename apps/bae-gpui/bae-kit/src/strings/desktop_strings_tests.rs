@@ -8,6 +8,7 @@ fn preferences(languages: &[&str], numbers: Option<&str>) -> LocalePreferences {
     LocalePreferences {
         languages: languages.iter().map(ToString::to_string).collect(),
         numbers: numbers.map(str::to_owned),
+        ..Default::default()
     }
 }
 
@@ -232,4 +233,25 @@ fn desktop_strings_binds_named_arguments_and_reports_bad_signatures_once() {
     assert_eq!(reports.borrow().len(), 2);
     assert!(reports.borrow()[0].contains("total"));
     assert!(reports.borrow()[1].contains("core.unknown"));
+}
+
+#[test]
+fn desktop_strings_reorders_japanese_bridge_progress() {
+    let progress = BridgeMessage {
+        key: "core.download.bytes_progress".into(),
+        args: vec![
+            BridgeMessageArg::new("done", "1 MB".into()),
+            BridgeMessageArg::new("total", "4 MB".into()),
+        ],
+    };
+    assert_eq!(strings("ja").message(&progress), "4 MB中1 MB");
+}
+
+#[test]
+fn desktop_strings_omits_hebrew_bridge_count() {
+    let hours = BridgeMessage {
+        key: "core.duration.hours".into(),
+        args: vec![BridgeMessageArg::new("hours", "2".into())],
+    };
+    assert_eq!(strings("he").message(&hours), "שעתיים");
 }

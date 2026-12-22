@@ -3,9 +3,13 @@
 pub mod appearance_preferences;
 pub mod diagnostics;
 pub mod fonts;
+#[macro_use]
 pub mod strings;
 pub mod theme;
 
+pub mod bridge_words;
+
+pub use bae_bridge::BridgeActivityLine;
 pub use bae_bridge::{
     configure_diagnostics, AppHandle, BridgeAppDir, BridgeBugReporter, BridgeClosingProgress,
     BridgeClosingStep, BridgeDiagnostics, BridgeDiagnosticsConfig, BridgeFastValue,
@@ -28,3 +32,4 @@ pub use bae_bridge_shared::{
     BridgeLookupCatalog, BridgeMemberRef, BridgeOpenError, BridgeOpenProgress, BridgeOpenStep,
     BridgeSidePauseCountdown, BridgeStorageLocation,
 };
+pub use bae_bridge_shared::{BridgeCountLabel, BridgeReleaseStorageAction};

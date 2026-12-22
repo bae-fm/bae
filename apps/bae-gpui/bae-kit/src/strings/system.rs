@@ -58,6 +58,8 @@ fn linux_preferences(env: impl Fn(&str) -> Option<String>) -> LocalePreferences 
     LocalePreferences {
         languages,
         numbers: category("LC_NUMERIC").map(|locale| posix_tag(&locale).0),
+        time: category("LC_TIME").map(|locale| posix_tag(&locale).0),
+        root_name_order: uses_posix_default,
     }
 }
 
@@ -89,7 +91,9 @@ pub fn system_locale_preferences() -> Result<LocalePreferences, LocaleReadError>
     }
     Ok(LocalePreferences {
         languages: sys_locale::get_locales().collect(),
-        numbers: Some(regional),
+        numbers: Some(regional.clone()),
+        time: Some(regional),
+        ..Default::default()
     })
 }
 
@@ -99,7 +103,12 @@ pub fn system_locale_preferences() -> Result<LocalePreferences, LocaleReadError>
         .map_err(|source| LocaleReadError::new("GetUserPreferredUILanguages", source))?;
     let regional = regional_locale()
         .map_err(|source| LocaleReadError::new("GetUserDefaultLocaleName", source))?;
-    Ok(LocalePreferences { languages, numbers: Some(regional) })
+    Ok(LocalePreferences {
+        languages,
+        numbers: Some(regional.clone()),
+        time: Some(regional),
+        ..Default::default()
+    })
 }
 
 #[cfg(target_os = "windows")]
@@ -159,12 +168,14 @@ mod tests {
             "LC_MESSAGES" => Some("sr_RS.UTF-8@latin".into()),
             "LANGUAGE" => Some("is:pl".into()),
             "LC_NUMERIC" => Some("fr_FR.UTF-8".into()),
+            "LC_TIME" => Some("de_DE.UTF-8".into()),
             _ => None,
         })
         .resolve();
         assert_eq!(locales.device_language.to_string(), "is");
         assert_eq!(locales.translation(), "pl");
         assert_eq!(locales.numbers.to_string(), "fr-FR");
+        assert_eq!(locales.time.to_string(), "de-DE");
         assert_eq!(posix_tag("sr_RS.UTF-8@latin").0, "sr-Latn-RS");
         assert_eq!(posix_tag("sr_RS@cyrillic").0, "sr-Cyrl-RS");
     }
@@ -181,6 +192,8 @@ mod tests {
         assert_eq!(locales.device_language.to_string(), "en-US");
         assert_eq!(locales.translation(), "en");
         assert_eq!(locales.numbers.to_string(), "en-US");
+        assert_eq!(locales.time.to_string(), "en-US");
+        assert_eq!(locales.name_order.to_string(), "und");
         assert_eq!(posix_tag("POSIX").0, "en-US");
     }
 }
