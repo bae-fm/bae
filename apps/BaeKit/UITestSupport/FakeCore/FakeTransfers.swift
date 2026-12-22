@@ -344,6 +344,14 @@
                 NoopTransfersFastValueStream(line: line)
             }
 
+            public override func saveTrack(
+                trackId: String,
+                outputPath: Data,
+                presetId: String
+            ) async throws {
+                try await line.cancellableCall("saveTrack", trackId) {}
+            }
+
             public override func saveTrackSuggestedName(trackId: String)
                 async throws -> String
             {

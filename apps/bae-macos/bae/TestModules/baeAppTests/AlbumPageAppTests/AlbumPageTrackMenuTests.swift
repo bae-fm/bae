@@ -74,6 +74,29 @@ struct AlbumPageTrackMenuTests {
         }
     }
 
+    @Test("A track's Save as goes on after the page closes")
+    func closingThePageLeavesTheTrackSaving() async throws {
+        let shown = AlbumPageScreen.Shown()
+        try await PageAlbum.open(shown: shown) { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: "saveTrack")
+                run.panels.answer = .OK
+                let row = try run.textFrame(PageAlbum.track)
+                try run.rightClick(at: row.center)
+                try await run.chooseInMenu("Save as…")
+                try await run.settled("the track to save") {
+                    !run.calls("saveTrack").isEmpty
+                }
+                shown.isShown = false
+                try await run.settled("the page to close") { shown.hasClosed }
+                #expect(
+                    run.app.line.handOnHeld(call: "saveTrack"),
+                    "Closing the page ended the save"
+                )
+            }
+        }
+    }
+
     @Test("New playlist… in Add to playlist opens the sheet for a new one")
     func newPlaylistOpensTheSheet() async throws {
         try await PageAlbum.open { run in

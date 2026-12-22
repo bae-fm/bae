@@ -32,8 +32,9 @@ public struct TrackSaveAs {
         self.openFormats = openFormats
     }
 
-    /// Save `trackId` in a new task, which a cancel stops. Core renders the
-    /// suggested stem from the library's one filename pattern; `failed` takes
+    /// Save `trackId` in a new task, which nothing cancels: the person asked
+    /// for the file, so closing the screen or another save leaves this one
+    /// running. Core renders the suggested stem from the library's one filename pattern; `failed` takes
     /// a failure rather than a raw title standing in. Saves nothing when the
     /// person cancels the panel. The ask for the name counts in
     /// `commandCount` from now, and the save from the person's answer in the
@@ -42,7 +43,7 @@ public struct TrackSaveAs {
         trackId: String,
         counting commandCount: UnansweredCount?,
         failed: @escaping @MainActor (any Error) -> Void
-    ) -> Task<Void, Never> {
+    ) {
         UnansweredCommand.task(counting: commandCount) {
             try await export.suggestedName(trackId)
         } then: { stem in
@@ -50,7 +51,7 @@ public struct TrackSaveAs {
                 try await save(trackId, as: stem.get(), counting: commandCount)
             }
             catch is CancellationError {
-                // The save's screen closed; the guard cleaned up.
+                // Core ended the save, as closing the library does.
             }
             catch {
                 failed(error)

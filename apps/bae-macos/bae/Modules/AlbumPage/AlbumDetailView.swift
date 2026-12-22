@@ -61,8 +61,6 @@ public struct AlbumDetailView: View, Equatable {
     private var albumIdPendingDelete: String?
     @State
     private var exportError: DisplayError?
-    @State
-    private var exportTask: Task<Void, Never>?
     /// Edit's read of the release, which another Edit and closing the page
     /// cancel.
     @State
@@ -204,7 +202,6 @@ public struct AlbumDetailView: View, Equatable {
         .onDisappear {
             uiStore.pickedTracks.clear()
             uiStore.dismissAllSheets()
-            exportTask?.cancel()
             editTask.cancel()
         }
         .errorAlert("Transfer failed", error: $transferError)
@@ -580,8 +577,7 @@ extension AlbumDetailView {
             outputs: outputs,
             openFormats: openSaveAsSettings
         )
-        exportTask?.cancel()
-        exportTask = saveAs.start(
+        saveAs.start(
             trackId: trackId,
             counting: commandCount
         ) { error in

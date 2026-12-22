@@ -110,14 +110,9 @@ private struct InstallsListedTrackActions: ViewModifier {
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections: LibraryProjectionStore?
 
-    /// The save a menu of the window started.
-    @State
-    private var saves = TrackSaveTask()
-
     func body(content: Content) -> some View {
         content
             .environment(\.listedTrackActions, actions)
-            .onDisappear { saves.cancel() }
     }
 
     private var actions: ListedTrackActions {
@@ -126,7 +121,6 @@ private struct InstallsListedTrackActions: ViewModifier {
         let library = library
         let uiStore = uiStore
         let libraryProjections = libraryProjections
-        let saves = saves
         let commandCount = commandCount
         let saveAs = TrackSaveAs(
             panels: filePanels,
@@ -181,12 +175,10 @@ private struct InstallsListedTrackActions: ViewModifier {
                 )
             },
             saveAs: { trackId in
-                saves.replace(
-                    with: saveAs.start(
-                        trackId: trackId,
-                        counting: commandCount,
-                        failed: { uiStore.showError($0) }
-                    )
+                saveAs.start(
+                    trackId: trackId,
+                    counting: commandCount,
+                    failed: { uiStore.showError($0) }
                 )
             },
             playlists: { list in
@@ -201,21 +193,5 @@ private struct InstallsListedTrackActions: ViewModifier {
             openLink: { uiStore.navigate(to: $0) },
             openWork: { uiStore.openWork($0) }
         )
-    }
-}
-
-/// The save that one of a window's track menus started: it stops when the
-/// window closes, and a new save replaces one still running.
-@MainActor
-final class TrackSaveTask {
-    private var task: Task<Void, Never>?
-
-    func replace(with save: Task<Void, Never>) {
-        task?.cancel()
-        task = save
-    }
-
-    func cancel() {
-        task?.cancel()
     }
 }

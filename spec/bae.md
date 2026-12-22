@@ -4666,6 +4666,8 @@ Two ways put a release back on disk, from desktop:
   another has. The edit sheet associates that refusal with the name field. Save as… offers every format, for a track
   and for a release, starting with the one last used; its Format menu ends in
   Edit formats…, which opens Settings at Save as and keeps the panel open.
+  On the Mac, a track's Save as runs to its end when the screen or window that
+  offered it closes and when another Save as starts.
   On Windows and Linux, bae shows the format menu in a *Save as* sheet.
   *Continue…* opens the system dialog to choose where to save. For a track,
   bae suggests a file name with the extension of the format you chose.
