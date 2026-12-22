@@ -8095,7 +8095,8 @@ Stopping playback clears the session's metadata and playback controls. When
 its Windows window closes and another remains, bae attaches the session to
 the surviving window. Closing the library releases the system session, its
 command handlers and its cover. If the system reports a media session error,
-bae reports the error and keeps playing.
+bae keeps playing and shows an alert that directs the person to bae's playback
+controls.
 
 bae's seek bars, the side pane's strip and their clocks, the operating
 system's media controls and Media3 all move the position on themselves, from a

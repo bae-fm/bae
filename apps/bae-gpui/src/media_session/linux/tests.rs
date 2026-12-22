@@ -133,7 +133,7 @@ async fn media_session_switches_to_preview(_: &mut gpui::TestAppContext) {
     );
     publish(&service);
     let metadata = player.metadata().await.unwrap();
-    assert_eq!(metadata.title().as_deref(), Some("take.wav"));
+    assert_eq!(metadata.title(), Some("take.wav"));
     assert_eq!(metadata.url(), None);
     assert_eq!(metadata.length(), Some(Time::from_micros(80_000_000)));
     assert_eq!(player.position().await.unwrap(), Time::from_micros(12_000_000));

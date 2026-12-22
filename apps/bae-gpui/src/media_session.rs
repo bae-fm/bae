@@ -7,7 +7,7 @@ use bae_gpui_bae_kit_services::{
     },
     Library, PlaybackMirrors,
 };
-use gpui::{AnyWindowHandle, App, Entity, Global, PromptButton, PromptLevel, RenderImage, Task};
+use gpui::{AnyWindowHandle, App, Entity, Global, RenderImage, Task};
 
 use crate::{diagnostics::log_failure, instance::Edition};
 
@@ -81,14 +81,12 @@ impl PlayerMediaSession {
             move |error, cx| {
                 log_failure("Use the system media controls", error.as_ref());
                 if !reported.replace(true) {
-                    let strings = report_strings.read(cx);
-                    let message =
-                        text!(strings, Core, "ui.gpui.media_controls.failed").into_owned();
-                    let dismiss =
-                        PromptButton::Ok(text!(strings, Localizable, "OK").into_owned().into());
-                    drop(window.update(cx, |_, window, cx| {
-                        drop(window.prompt(PromptLevel::Warning, &message, None, &[dismiss], cx));
-                    }));
+                    crate::launch_notice::show_media_failure(
+                        cx,
+                        edition,
+                        &report_strings,
+                        error.as_ref(),
+                    );
                 }
             },
             cx,

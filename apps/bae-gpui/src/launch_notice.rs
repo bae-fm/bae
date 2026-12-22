@@ -91,6 +91,30 @@ pub(super) fn show_update_failure(
     .detach();
 }
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub(super) fn show_media_failure(
+    cx: &mut App,
+    edition: Edition,
+    strings: &gpui::Entity<Strings>,
+    error: &dyn Error,
+) {
+    let strings = strings.read(cx);
+    let copy = NoticeCopy::new(
+        strings,
+        text!(strings, Core, "ui.gpui.media_controls.failed"),
+        text!(strings, Core, "ui.gpui.media_controls.recovery"),
+        Some(error_causes(error)),
+    );
+    let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
+    let opening = open_notice(cx, edition, copy, appearance, true, None);
+    cx.spawn(async move |_| {
+        if let Err(error) = opening.await {
+            diagnostics::window_open_failed(error.as_ref());
+        }
+    })
+    .detach();
+}
+
 fn notice_strings(reporter: &diagnostics::Reporter) -> Strings {
     let preferences = match system_locale_preferences() {
         Ok(preferences) => preferences,
