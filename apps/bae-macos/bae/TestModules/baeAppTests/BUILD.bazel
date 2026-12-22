@@ -23,6 +23,7 @@ bae_swift_test_library(
         "PlaybackSettingsTabTests.swift",
         "SortCriteriaRowTests.swift",
         "TrafficLightOffsetTests.swift",
+        "WaitUntilSettledTests.swift",
         "WorkBudgetBaselineTests.swift",
     ],
     module_name = "baeAppTests",

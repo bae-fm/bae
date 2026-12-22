@@ -93,8 +93,8 @@ extension Wait {
     /// that wakes the main run loop, so a frame wakes it. Each hand-off and
     /// each read a view schedules is counted until it is done, so the app has
     /// settled once a reading finds nothing running, and `condition` is read
-    /// then. A hosted window beyond the displays receives no frames. Read
-    /// its work at each idle instead.
+    /// then. A window that is beyond the displays, or that is empty, receives
+    /// no frames. Read its work at each idle instead.
     /// `core` is the open library's service, nil where the window reads
     /// fixtures.
     @MainActor
@@ -202,10 +202,14 @@ extension Wait {
         source: (file: StaticString, line: UInt),
         reading: @MainActor () async throws -> String?
     ) async throws {
-        var busy = "the wait had yet to read the app"
+        var busy: String?
+        var step = "an idle of the main run loop"
         do {
             while true {
-                if window.screen != nil, let view = window.contentView {
+                if window.screen != nil, !window.frame.isEmpty,
+                    let view = window.contentView
+                {
+                    step = "a frame of the window's display"
                     try await frames(
                         1,
                         of: view,
@@ -214,17 +218,23 @@ extension Wait {
                         line: source.line
                     )
                 }
+                step = "an idle of the main run loop"
                 try await nextIdle(
                     before: end,
                     file: source.file,
                     line: source.line
                 )
+                step = "the window's sheet to take the keys"
                 guard let running = try await reading() else { return }
                 busy = running
             }
         }
         catch is TimedOut {
-            throw Unsettled(what: what(), busy: busy)
+            throw Unsettled(
+                what: what(),
+                busy:
+                    "\(busy ?? "the wait had yet to read the app"), and it waited for \(step)"
+            )
         }
     }
 }
