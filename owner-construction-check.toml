@@ -812,6 +812,11 @@ non_owner_types = [
     "bae_store::live_results::counting::Holder",
     # A recorded UI value and the tasks waiting for it, behind its lock.
     "bae_gpui_bae_kit_store::recorded::Record",
+    # The image decode queue shares its state and wakeup with its workers.
+    "bae_gpui_bae_kit::image_decode_queue::Workers",
+    "bae_gpui_bae_kit::image_decode_queue::Jobs",
+    # The image store's lock guards its cache and requests.
+    "bae_gpui_bae_kit_services::image_store::State",
     # What a Cast client holds for the requests it waits on and for the
     # receiver's last word, behind the client's own lock, and what each
     # request waits with.
@@ -882,6 +887,18 @@ task_types = [
     "bae_gpui_bae_kit_store::screen_subscription::ScreenSubscription",
     "bae_gpui_bae_kit_store::screen_subscription::ActiveRead",
     "bae_gpui_bae_kit_store::screen_subscription::Request",
+    # A shared image load ends when it delivers or its consumers leave.
+    "bae_bridge_shared::types::picture::BridgePictureTurnSignal",
+    "bae_gpui_bae_kit::image_decode_queue::DecodeAdmission",
+    "bae_gpui_bae_kit::image_decode_queue::DecodeTicket",
+    "bae_gpui_bae_kit::image_decode_queue::Job",
+    "bae_gpui_bae_kit_services::image_store::Load",
+    "bae_gpui_bae_kit_services::image_store::Demand",
+    "bae_gpui_bae_kit_services::image_store::ImageRequest",
+    "bae_gpui_bae_kit_services::image_store::Answer",
+    # A viewer closes the source and its reads when it leaves the picture.
+    "bae_gpui_bae_kit_services::picture_tile_source::PictureTileSource",
+    "bae_gpui_bae_kit_services::picture_tile_source::Read",
     "bae_gpui_bae_kit_services::async_subscription_reader::AsyncSubscriptionReader",
     "bae_gpui_bae_kit_services::detail_reader::KeyedDetailReader",
     "bae_gpui_bae_kit_services::work_page_reader::WorkPageReader",
@@ -1421,6 +1438,9 @@ task_types = [
 "apps/bae-gpui/bae-kit-store/src/download_store.rs" = ["DownloadStore::new"]
 "apps/bae-gpui/bae-kit-store/src/outbox_store.rs" = ["OutboxStore::new"]
 "apps/bae-gpui/bae-kit-services/src/outputs.rs" = ["OutputStore::new", "Outputs::bridge"]
+# The library's image store starts its workers and tracks the requests they serve.
+"apps/bae-gpui/bae-kit-services/src/image_store.rs" = ["ImageStore::new"]
+"apps/bae-gpui/bae-kit/src/image_decode_queue.rs" = ["ImageDecodeQueue::default"]
 # Each open session creates the group that starts and stops its shared reads.
 "apps/bae-gpui/bae-kit-services/src/common_subscriptions.rs" = ["CommonSubscriptions::new"]
 # The GPUI launcher configures the process diagnostics before opening its window.
@@ -1466,6 +1486,7 @@ task_types = [
     "BridgeDiagnostics::over",
     "configure_diagnostics",
     "configure_rust_diagnostics",
+    "spawn_rust_worker",
 ]
 # A library just set up opens.
 "bae-bridge/src/setup.rs" = ["OpenedLibrary::open", "OpenedLibrary::new"]

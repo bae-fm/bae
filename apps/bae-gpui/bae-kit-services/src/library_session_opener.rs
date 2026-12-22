@@ -58,7 +58,7 @@ impl LibrarySessionOpener {
                 Library::close_handle(handle, &self.background, None).await.err().map(Box::new);
             return Err(LibraryOpenFailure::Superseded { close_error });
         }
-        let seeded = Library::read(&handle).await;
+        let seeded = Library::read(&handle, &self.background).await;
         match seeded {
             Ok(library) if is_current() => Ok(library),
             result => {

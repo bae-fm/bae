@@ -163,6 +163,16 @@ impl BridgeDiagnostics {
     }
 }
 
+/// Start a native Rust app worker. The process panic hook reports a panic,
+/// and the worker's caller ends pending work through `on_panic`.
+pub fn spawn_rust_worker(
+    name: &'static str,
+    run: impl FnOnce() + Send + 'static,
+    on_panic: impl FnOnce(String) + Send + 'static,
+) -> std::io::Result<()> {
+    Diagnostics::noop().spawn_thread_reported(name, run, |bug| on_panic(bug.to_string())).map(drop)
+}
+
 /// Build the telemetry sink and install the tracing subscriber. Called once at
 /// process start, before `BridgeHost` (which requires the returned handle),
 /// so the sink exists for every launch step that could fail. The

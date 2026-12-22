@@ -1,5 +1,8 @@
 //! The started app and its service over the fake core.
 
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod image_loading;
+
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
 mod fake_app;
 

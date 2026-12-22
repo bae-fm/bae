@@ -11,30 +11,43 @@ use bae_bridge_shared::{
     BridgeAlbumAppearance, BridgeLookupCatalog, BridgeTrackRow, BridgeWorkSummary,
 };
 use bae_gpui_bae_kit::{AppHandle, ArtworkAnalyzerCallback, BridgeError};
+use bae_gpui_bae_kit::{BridgeCoverImageSource, ImageTurn};
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use gpui::BackgroundExecutor;
+use gpui::RenderImage;
 use gpui::{App, Entity};
 
 use crate::{
     BridgeListQueries, KeyedDetailQuery, LibrarySessionHandle, LibrarySessionSeed, LibrarySettings,
     PersonEditDraft, PersonEditorReads, PersonReads, PersonSources, PersonWrites, WorkPageReads,
 };
+use crate::{ImageContent, ImageCore, ImageRequest, ImageStore, PictureTileSource};
 
 pub struct Library<H: LibrarySessionHandle> {
     handle: Arc<H>,
     people: Arc<H::People>,
     settings: Arc<H::Settings>,
     seed: LibrarySessionSeed,
+    images: ImageStore<H>,
 }
 
 impl<H: LibrarySessionHandle> Library<H> {
-    pub(crate) async fn read(handle: &Arc<H>) -> Result<Self, BridgeError> {
+    pub(crate) async fn read(
+        handle: &Arc<H>,
+        background: &BackgroundExecutor,
+    ) -> Result<Self, BridgeError> {
         let uploads_paused = handle.get_uploads_paused().await?;
         let settings = handle.settings();
         let seed = LibrarySessionSeed::read(uploads_paused, settings.clone()).await?;
         settings.clone().get_config().await?;
-        Ok(Self { handle: handle.clone(), people: handle.people(), settings, seed })
+        Ok(Self {
+            handle: handle.clone(),
+            people: handle.people(),
+            settings,
+            seed,
+            images: ImageStore::new(handle.clone(), background.clone()),
+        })
     }
 
     pub fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>) {
@@ -64,6 +77,29 @@ impl<H: LibrarySessionHandle> Library<H> {
         closing: Option<Arc<H::Closing>>,
     ) -> Result<(), BridgeError> {
         background.spawn(async move { handle.close_library(closing) }).await
+    }
+}
+
+impl<H: LibrarySessionHandle + ImageCore> Library<H> {
+    pub fn cached_image(&self, content: &ImageContent, pixels: u32) -> Option<Arc<RenderImage>> {
+        self.images.cached_image(content, pixels)
+    }
+
+    pub fn request_image(
+        &self,
+        content: ImageContent,
+        pixels: u32,
+        turn: ImageTurn,
+    ) -> ImageRequest<H> {
+        self.images.request(content, pixels, turn)
+    }
+
+    pub fn picture_tile_source(&self, picture: BridgeCoverImageSource) -> PictureTileSource<H> {
+        PictureTileSource::new(picture, self.images.clone())
+    }
+
+    pub fn unanswered_images(&self) -> usize {
+        self.images.unanswered_images()
     }
 }
 

@@ -2,10 +2,11 @@ use std::sync::{Arc, Mutex, Weak};
 
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
-    LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle, LibrarySessionSeed,
-    LibrarySettings, PreparedLibrary,
+    ImageCore, LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle,
+    LibrarySessionSeed, LibrarySettings, PreparedLibrary,
 };
 
+use crate::FakeImages;
 use crate::{
     fake_alone, fake_config, fake_library, fake_seed, FakePeople, FakePeopleFixtures, OwedAnswers,
     PullQueue, RecordedCall,
@@ -138,6 +139,7 @@ pub struct FakeLibrary {
     members: Mutex<Members>,
     artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
     pub people: Arc<FakePeopleFixtures>,
+    pub images: FakeImages,
 }
 
 struct Members {
@@ -163,6 +165,7 @@ impl FakeLibrary {
             closing_steps: Vec::new(),
             artwork_analyzers: Mutex::default(),
             people: Arc::default(),
+            images: FakeImages::default(),
             members: Mutex::new(Members {
                 current: Some(Ok(fake_alone(person))),
                 reads: Vec::new(),
@@ -202,6 +205,7 @@ impl FakeLibrary {
         }
         Ok(Arc::new(FakeAppHandle {
             people: Arc::new(FakePeople::new(session.clone(), self.people.clone())),
+            images: self.images.for_session(session.clone()),
             settings: Arc::new(FakeSettings { line: session, library: self.clone() }),
         }))
     }
@@ -210,6 +214,7 @@ impl FakeLibrary {
 pub struct FakeAppHandle {
     people: Arc<FakePeople>,
     settings: Arc<FakeSettings>,
+    images: Arc<FakeImages>,
 }
 
 impl LibrarySessionHandle for FakeAppHandle {
@@ -260,6 +265,63 @@ impl LibrarySessionHandle for FakeAppHandle {
         }
         self.settings.line.close();
         self.settings.library.close.clone()
+    }
+}
+
+impl ImageCore for FakeAppHandle {
+    async fn fetch_library_image_bytes(
+        self: &Arc<Self>,
+        image: BridgeImageRef,
+        pixels: u32,
+    ) -> Result<Option<Vec<u8>>, BridgeError> {
+        self.images.fetch_library_image_bytes(image, pixels).await
+    }
+
+    async fn fetch_release_image_bytes(
+        self: &Arc<Self>,
+        release_id: String,
+        source: BridgeGallerySource,
+        pixels: u32,
+    ) -> Result<Vec<u8>, BridgeError> {
+        self.images.fetch_release_image_bytes(release_id, source, pixels).await
+    }
+
+    async fn fetch_remote_image_bytes(
+        self: &Arc<Self>,
+        image: BridgeRemoteImageSet,
+        pixels: u32,
+    ) -> Result<Option<Vec<u8>>, BridgeError> {
+        self.images.fetch_remote_image_bytes(image, pixels).await
+    }
+
+    async fn picture(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+        pixels: u32,
+        turn: Arc<BridgePictureTurnSignal>,
+    ) -> Result<Vec<u8>, BridgeError> {
+        self.images.picture(source, pixels, turn).await
+    }
+
+    async fn avatar(self: &Arc<Self>, member: String) -> Result<Option<Vec<u8>>, BridgeError> {
+        self.images.avatar(member).await
+    }
+
+    async fn picture_tiles(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+    ) -> Result<BridgePictureTiles, BridgeError> {
+        self.images.picture_tiles(source).await
+    }
+
+    async fn picture_tile(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+        level: u32,
+        x: u32,
+        y: u32,
+    ) -> Result<Vec<u8>, BridgeError> {
+        self.images.picture_tile(source, level, x, y).await
     }
 }
 

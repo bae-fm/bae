@@ -73,6 +73,8 @@ rust_library(
             "//bae-bridge/transfers:bae-bridge-transfers",
             "//bae-bridge:bae-bridge",
             "@crates//:gpui-0.3.0",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
@@ -84,6 +86,8 @@ rust_library(
             "//bae-bridge/transfers:bae-bridge-transfers",
             "//bae-bridge:bae-bridge",
             "@crates//:gpui-0.3.0",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
@@ -95,6 +99,8 @@ rust_library(
             "//bae-bridge/transfers:bae-bridge-transfers",
             "//bae-bridge:bae-bridge",
             "@crates//:gpui-0.3.0",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_windows": [
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
@@ -106,6 +112,8 @@ rust_library(
             "//bae-bridge/transfers:bae-bridge-transfers",
             "//bae-bridge:bae-bridge",
             "@crates//:gpui-0.3.0",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_motion_linux": [
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
@@ -117,6 +125,8 @@ rust_library(
             "//bae-bridge/transfers:bae-bridge-transfers",
             "//bae-bridge:bae-bridge",
             "@crates_motion//:gpui-0.3.0",
+            "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_motion_windows": [
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
@@ -128,6 +138,8 @@ rust_library(
             "//bae-bridge/transfers:bae-bridge-transfers",
             "//bae-bridge:bae-bridge",
             "@crates_motion//:gpui-0.3.0",
+            "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
@@ -139,6 +151,8 @@ rust_library(
             "//bae-bridge/transfers:bae-bridge-transfers",
             "//bae-bridge:bae-bridge",
             "@crates//:gpui-0.3.0",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),

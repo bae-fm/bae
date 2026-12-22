@@ -19,6 +19,8 @@ bae-bridge-transfers = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
 gpui = { workspace = true }
+tokio = { workspace = true, features = ["sync"] }
+tracing = { workspace = true }
 
 [dev-dependencies]
 bae-bridge = { workspace = true, features = ["test-keyring"] }

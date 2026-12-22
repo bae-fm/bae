@@ -1,0 +1,34 @@
+use std::{io::Cursor, sync::Arc};
+
+use gpui::RenderImage;
+use image::{DynamicImage, Frame, ImageDecoder, ImageError, ImageReader};
+
+pub struct ImageLoader;
+
+impl ImageLoader {
+    /// Decode the upright first frame on an image decode worker.
+    pub fn decode(bytes: &[u8], max_edge: u32) -> Result<Arc<RenderImage>, ImageError> {
+        let mut decoder =
+            ImageReader::new(Cursor::new(bytes)).with_guessed_format()?.into_decoder()?;
+        let orientation = decoder.orientation()?;
+        let mut image = DynamicImage::from_decoder(decoder)?;
+        image.apply_orientation(orientation);
+        if image.width().max(image.height()) > max_edge {
+            image = image.thumbnail(max_edge, max_edge);
+        }
+        let mut pixels = image.into_rgba8();
+        for pixel in pixels.as_chunks_mut::<4>().0 {
+            pixel.swap(0, 2);
+        }
+        Ok(Arc::new(RenderImage::new([Frame::new(pixels)])))
+    }
+
+    pub fn decoded_byte_cost(image: &RenderImage) -> Option<usize> {
+        let size = image.size(0);
+        Self::byte_cost(size.width.0 as u32, size.height.0 as u32)
+    }
+
+    pub fn byte_cost(width: u32, height: u32) -> Option<usize> {
+        (width as usize).checked_mul(height as usize)?.checked_mul(4)
+    }
+}

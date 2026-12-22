@@ -10,9 +10,13 @@ mod downloads;
 #[cfg(debug_assertions)]
 mod fixed_queries;
 mod host_wiring;
+mod image_content;
+mod image_core;
+mod image_store;
 mod keyed_read;
 mod library;
 mod library_session_opener;
+mod lightbox_failure;
 mod outputs;
 mod paginated_list;
 mod people_reads;
@@ -20,6 +24,8 @@ mod person_edit_draft;
 mod person_editor_reads;
 mod person_sources;
 mod person_writes;
+mod picture_tile_grid;
+mod picture_tile_source;
 mod source_menu_model;
 mod storage_folder_browser;
 mod storage_manager;
@@ -46,9 +52,13 @@ pub use downloads::{DownloadCommands, Downloads};
 #[cfg(debug_assertions)]
 pub use fixed_queries::fixed_value;
 pub use host_wiring::{BaeHost, HostStartError, HostWiring, LibraryDiscovery};
+pub use image_content::ImageContent;
+pub use image_core::ImageCore;
+pub use image_store::{ImageFailure, ImageRequest, ImageResult, ImageStore};
 pub use keyed_read::{KeyedRead, Shown};
 pub use library::Library;
 pub use library_session_opener::{LibraryOpenFailure, LibrarySessionOpener};
+pub use lightbox_failure::LightboxFailure;
 pub use outputs::{AddedSavePreset, OutputStore, Outputs, SaveChoiceRead};
 pub use paginated_list::{ListAnchor, PaginatedList};
 pub use people_reads::{PeopleLists, PeopleWindow, PersonReads};
@@ -56,6 +66,8 @@ pub use person_edit_draft::PersonEditDraft;
 pub use person_editor_reads::PersonEditorReads;
 pub use person_sources::PersonSources;
 pub use person_writes::PersonWrites;
+pub use picture_tile_grid::{PictureTileGrid, PictureTileKey};
+pub use picture_tile_source::PictureTileSource;
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
 pub use storage_folder_browser::{
     StorageFolderBrowser, StorageFolderListing, StorageFolderOperations, StorageFolderProvider,

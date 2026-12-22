@@ -6,6 +6,9 @@ pub mod assets;
 pub mod diagnostics;
 pub mod fonts;
 mod held_while_writing;
+mod image_decode_queue;
+mod image_loader;
+mod image_turn;
 #[macro_use]
 pub mod strings;
 pub mod text_direction;
@@ -14,6 +17,9 @@ pub mod theme;
 pub mod bridge_words;
 
 pub use held_while_writing::HeldWhileWriting;
+pub use image_decode_queue::{DecodeAdmission, ImageDecodeQueue};
+pub use image_loader::ImageLoader;
+pub use image_turn::ImageTurn;
 
 pub use bae_bridge::BridgeActivityLine;
 pub use bae_bridge::{
@@ -26,7 +32,7 @@ pub use bae_bridge::{
     OpenedLibrary, PanicDetails,
 };
 
-pub use bae_bridge::{picture_extensions, picture_mime_types};
+pub use bae_bridge::{picture_extensions, picture_mime_types, BridgePictureTiles, BridgeTileLevel};
 
 pub use bae_bridge_settings::{
     BridgeAlbumHeadDetail, BridgeConfig, BridgeDiscogsTokenStatus, BridgeHistorySharing,
@@ -39,9 +45,11 @@ pub use bae_bridge_settings::{
 };
 pub use bae_bridge_shared::from_app::path_bytes;
 pub use bae_bridge_shared::{
-    BridgeCastTranscodeFormat, BridgeError, BridgeErrorCategory, BridgeImportDestination,
-    BridgeLookupCatalog, BridgeMemberRef, BridgeMessage, BridgeOpenError, BridgeOpenProgress,
-    BridgeOpenStep, BridgeSidePauseCountdown, BridgeStorageLocation,
+    BridgeCastTranscodeFormat, BridgeCoverImageSource, BridgeError, BridgeErrorCategory,
+    BridgeFileVersion, BridgeGallerySource, BridgeImageRef, BridgeImportDestination,
+    BridgeLibraryImageType, BridgeLookupCatalog, BridgeMemberRef, BridgeMessage, BridgeOpenError,
+    BridgeOpenProgress, BridgeOpenStep, BridgePictureTurn, BridgePictureTurnSignal,
+    BridgeRemoteImageSet, BridgeSidePauseCountdown, BridgeStorageLocation,
 };
 pub use bae_bridge_shared::{BridgeCountLabel, BridgeReleaseStorageAction};
 

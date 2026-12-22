@@ -1,5 +1,9 @@
 //! Work limits for GPUI interactions.
 
+/// The visible answer in `image_loading::image_store_tests::concurrent_requests_share_load`.
+#[cfg(debug_assertions)]
+pub const RETARGETED_COVER_DELIVERY_DRAWS: usize = 1;
+
 #[cfg(debug_assertions)]
 mod budgets {
     use std::collections::{BTreeMap, HashMap};

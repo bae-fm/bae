@@ -1887,6 +1887,7 @@ dependencies = [
  "icu_list",
  "icu_locale",
  "icu_plurals",
+ "image",
  "jiff",
  "objc2-foundation 0.3.2",
  "serde",
@@ -1912,6 +1913,8 @@ dependencies = [
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-store",
  "gpui",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

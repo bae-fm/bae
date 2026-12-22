@@ -1,0 +1,109 @@
+use std::{future::Future, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    AppHandle, BridgeCoverImageSource, BridgeError, BridgeGallerySource, BridgeImageRef,
+    BridgePictureTiles, BridgePictureTurnSignal, BridgeRemoteImageSet,
+};
+
+pub trait ImageCore: Send + Sync + 'static {
+    fn fetch_library_image_bytes(
+        self: &Arc<Self>,
+        image: BridgeImageRef,
+        pixels: u32,
+    ) -> impl Future<Output = Result<Option<Vec<u8>>, BridgeError>> + Send;
+
+    fn fetch_release_image_bytes(
+        self: &Arc<Self>,
+        release_id: String,
+        source: BridgeGallerySource,
+        pixels: u32,
+    ) -> impl Future<Output = Result<Vec<u8>, BridgeError>> + Send;
+
+    fn fetch_remote_image_bytes(
+        self: &Arc<Self>,
+        image: BridgeRemoteImageSet,
+        pixels: u32,
+    ) -> impl Future<Output = Result<Option<Vec<u8>>, BridgeError>> + Send;
+
+    fn picture(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+        pixels: u32,
+        turn: Arc<BridgePictureTurnSignal>,
+    ) -> impl Future<Output = Result<Vec<u8>, BridgeError>> + Send;
+
+    fn avatar(
+        self: &Arc<Self>,
+        member: String,
+    ) -> impl Future<Output = Result<Option<Vec<u8>>, BridgeError>> + Send;
+
+    fn picture_tiles(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+    ) -> impl Future<Output = Result<BridgePictureTiles, BridgeError>> + Send;
+
+    fn picture_tile(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+        level: u32,
+        x: u32,
+        y: u32,
+    ) -> impl Future<Output = Result<Vec<u8>, BridgeError>> + Send;
+}
+
+impl ImageCore for AppHandle {
+    async fn fetch_library_image_bytes(
+        self: &Arc<Self>,
+        image: BridgeImageRef,
+        pixels: u32,
+    ) -> Result<Option<Vec<u8>>, BridgeError> {
+        AppHandle::fetch_library_image_bytes(self.clone(), image, Some(pixels)).await
+    }
+
+    async fn fetch_release_image_bytes(
+        self: &Arc<Self>,
+        release_id: String,
+        source: BridgeGallerySource,
+        pixels: u32,
+    ) -> Result<Vec<u8>, BridgeError> {
+        AppHandle::fetch_release_image_bytes(self.clone(), release_id, source, pixels).await
+    }
+
+    async fn fetch_remote_image_bytes(
+        self: &Arc<Self>,
+        image: BridgeRemoteImageSet,
+        pixels: u32,
+    ) -> Result<Option<Vec<u8>>, BridgeError> {
+        self.import().fetch_remote_image_bytes(image, pixels).await
+    }
+
+    async fn picture(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+        pixels: u32,
+        turn: Arc<BridgePictureTurnSignal>,
+    ) -> Result<Vec<u8>, BridgeError> {
+        self.import().picture(source, pixels, turn).await
+    }
+
+    async fn avatar(self: &Arc<Self>, member: String) -> Result<Option<Vec<u8>>, BridgeError> {
+        self.settings().avatar(member).await
+    }
+
+    async fn picture_tiles(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+    ) -> Result<BridgePictureTiles, BridgeError> {
+        AppHandle::picture_tiles(self.clone(), source).await
+    }
+
+    async fn picture_tile(
+        self: &Arc<Self>,
+        source: BridgeCoverImageSource,
+        level: u32,
+        x: u32,
+        y: u32,
+    ) -> Result<Vec<u8>, BridgeError> {
+        AppHandle::picture_tile(self.clone(), source, level, x, y).await
+    }
+}

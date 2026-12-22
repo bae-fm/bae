@@ -4351,14 +4351,13 @@ pinned file goes.
 A file downloads when it is first read: a cover when it is first shown, a
 track as it plays. Over budget, the least recently used go first. Covers are
 never pinned; an evicted one is fetched again the next time it is shown.
-The Mac lightbox and the Android and iOS galleries name the image while it
-loads.
+The desktop lightboxes and the Android and iOS galleries name the image while
+it loads.
 
-**Zooming a picture.** The Mac lightbox and the Android and iOS galleries zoom
-any picture of a library release they show, however large, from tiles that core
-cuts: its cover, an image file or an embedded picture. The Mac also zooms a
-catalog's image and a picture of the import list, because only a desktop
-downloads catalog images. The viewer first shows the picture fitted to the screen,
+**Zooming a picture.** The desktop lightboxes and the Android and iOS
+galleries zoom a release’s cover, image files and embedded pictures using
+tiles that core cuts. The desktop lightboxes also zoom catalog and import
+pictures. The viewer first shows the picture fitted to the screen,
 as a copy, and asks core for its tiles once the person zooms past it, so
 opening a picture cuts nothing. Core cuts the picture once into tiles
 of 512 pixels at each zoom level, from the picture's own size halving down to
@@ -8407,9 +8406,9 @@ composition root work.
 | bae-fragments-build | build tool | the build step that each crate holding a `fragment!`, a `read!` or a `write!` runs: it checks the crate's `fragment!`, `read!` and `write!` calls against the library's schema on coven's readable objects (a desktop build checks a desktop's schema, and a phone's too for a crate a phone holds, but for a call that only a desktop build compiles, by its own `#[cfg]` or a module's around it; a phone build checks the phone's schema alone), writes the Rust they include, with each `read!` statement's footprint, which coven's sqlive-compose builds against the schema of the device the build targets (the phone's for iOS, Android and the phones' build on a desktop, the desktop's for every other build) and compresses, and which the app decompresses when the statement first runs, hands the crate's fragments to the crates that spread them, and fails the build when a call reads a table of a domain whose homes don't hold the call's file. It also writes the record that a `fragment!` or a `read!` declares, with the function that builds it from the call's columns, and the crate's records macro, which passes each `pub` record to the crate that declares it for the apps. It also writes the crate's view part, the views of its fragments with no inputs, for a crate that bae-app-base's `schema.toml` lists a part of; a crate the list leaves out, such as an interface's, has an empty view part, and each of its fragments with no inputs is a WITH entry of each statement that spreads it, and the fingerprint of that view part and of each of the crate's parts and test parts, and bae-store's build the base of coven's setup and SQLite's builtins. It prepares every statement with SQLite built as the app's, with an expression depth limit of 4,000, so a statement that SQLite would refuse, because it reads a WITH table after 4,000 tables or nests an expression deeper, fails the build and never the app. The build fails on each column of a read, or of a fragment its domain doesn't mark complete, that no Rust code reads: the call removes the column or declares it for SQL alone. A domain marks complete each fragment that other crates spread, since such a fragment states every public fact of what it reads whether or not a caller reads it. Its `sql-only-columns` check, which the commit hook runs apart from every crate's build, reads the fragments that each crate's build step hands on and fails on each column that a fragment not marked complete declares for SQL alone and no statement of any crate names |
 | bae-uniffi-bindgen | build tool | the bindings generator, and the list of the fields screen reads answer, which each bridge build writes beside its bindings. After an app's build compiles it, a check fails the build on a listed field that no app reads, unless `screen-fields.toml` names it |
 | bae-desktop-cfg | build tool | the `desktop` cfg, which each crate with desktop-only code sets from its build script, and the test that says whether a build is a desktop's: a build for a desktop OS is, unless the `bae_phone` cfg makes it the phones' build on that desktop, which the Android app's unit tests load; that build lists the cast receivers a test wrote in the app folder, where the phone's build browses the network |
-| bae-gpui-bae-kit | app | Bridge types, the theme, display text, logging, crash reports and image loading. |
+| bae-gpui-bae-kit | app | Bridge types, the theme, display text, logging, crash reports and dedicated workers that decode images. |
 | bae-gpui-bae-kit-store | app | Separate traits for screen reads and fast streams, the tasks that follow reads, the count of first answers due and the records the stores read. |
-| bae-gpui-bae-kit-services | app | The traits for the host, opening and closing progress, library handles and settings, the session’s initial values and the services and stores that run app actions and read screens. |
+| bae-gpui-bae-kit-services | app | The traits for the host, opening and closing progress, library handles and settings, the session’s initial values and the services and stores that run app actions and read screens. A library’s image store shares requests by source version and pixel size, and keeps up to 256 MiB of decoded images. Focused requests go ahead of visible requests and prefetch. |
 | bae-gpui-bae-kit-views | app | Shared components and views. |
 | bae-gpui-services | app | Navigation, screen stores, actions and values for the lightbox and sort pills. |
 | bae-gpui-form-fields | app | The shared borders, backgrounds and labels for form fields. |
