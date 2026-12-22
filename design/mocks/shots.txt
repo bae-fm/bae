@@ -286,11 +286,11 @@ mac.playback.side-history
 mac.playback.side-history.empty
 mac.playback.side-history.none-from-person
 mac.playback.side-history.track-menu
-mac.playback.side-playlists
+mac.playlists.list
 mac.playlists.add-to-playlist
 mac.playlists.delete
 mac.playlists.edit
-mac.playlists.list
+mac.playlists.playlist
 mac.playlists.new-playlist
 mac.playlists.new-playlist.everyone
 mac.playlists.options

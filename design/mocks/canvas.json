@@ -538,7 +538,7 @@
    "x": 0,
    "y": 16316
   },
-  "mac.playlists.list.dc.html": {
+  "mac.playlists.playlist.dc.html": {
    "h": 760,
    "page": "playlists",
    "title": "A playlist's page in the side pane",
@@ -4314,7 +4314,7 @@
    "x": 5110,
    "y": 7220
   },
-  "mac.playback.side-playlists.dc.html": {
+  "mac.playlists.list.dc.html": {
    "h": 760,
    "page": "loading",
    "title": "MacOS: the side pane's playlists",
@@ -4322,7 +4322,7 @@
    "x": 8930,
    "y": 7064
   },
-  "mac.playback.side-playlists-dropping.dc.html": {
+  "mac.playlists.list.dropping.dc.html": {
    "h": 760,
    "page": "loading",
    "title": "MacOS: dropping tracks on a playlist",
@@ -7426,7 +7426,7 @@
    "x": 0,
    "y": 3960
   },
-  "gpui.playback.side-playlists-dropping.dc.html": {
+  "gpui.playlists.list.dropping.dc.html": {
    "h": 760,
    "page": "gpui-playback",
    "title": "Windows and Linux: Drop tracks on a playlist in the list",
@@ -13564,7 +13564,7 @@
   "mac.album.track-menu-none.dc.html",
   "android.album.rating.heart.dc.html",
   "android.album.rating.none.dc.html",
-  "mac.playlists.list.dc.html",
+  "mac.playlists.playlist.dc.html",
   "mac.playlists.add-to-playlist.dc.html",
   "mac.playlists.new-playlist.dc.html",
   "android.playlists.list.dc.html",
@@ -14056,7 +14056,7 @@
   "gpui.history.page.empty.dc.html",
   "gpui.history.page.none-from-person.dc.html",
   "gpui.playlists.list.dc.html",
-  "gpui.playback.side-playlists-dropping.dc.html",
+  "gpui.playlists.list.dropping.dc.html",
   "gpui.playlists.playlist.dc.html",
   "gpui.playlists.add-to-playlist.dc.html",
   "gpui.playlists.new-playlist.dc.html",

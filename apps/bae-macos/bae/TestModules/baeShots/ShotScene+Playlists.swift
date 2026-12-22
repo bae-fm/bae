@@ -14,14 +14,14 @@ extension ShotScene {
     /// alert its page opens.
     static let playlistScenes: [ShotScene] = [
         ShotScene(
-            id: "mac.playback.side-playlists",
+            id: "mac.playlists.list",
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             playlistsWindow(open: false)
         },
         ShotScene(
-            id: "mac.playlists.list",
+            id: "mac.playlists.playlist",
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
