@@ -278,6 +278,7 @@ private struct KeyField: View {
         )
         .modifier(FieldChrome(focused: focused, style: .boxed))
         .opacity(isEnabled ? 1 : ThemeOpacity.off)
+        .onTurnedOff { focused = false }
         .countsLayout(countsBody)
     }
 }
@@ -329,9 +330,6 @@ private struct KeyTextField: NSViewRepresentable {
     ) {
         let enabled = context.environment.isEnabled
         field.setTakesInput(enabled)
-        if !enabled, field.currentEditor() != nil {
-            field.window?.makeFirstResponder(nil)
-        }
         context.coordinator.focus.takeWhenTurnedOn(enabled)
     }
 

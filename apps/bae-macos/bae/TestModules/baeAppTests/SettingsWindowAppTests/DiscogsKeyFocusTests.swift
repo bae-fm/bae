@@ -6,6 +6,7 @@ import Testing
 @testable import MacServices
 @testable import SettingsWindow
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 @MainActor
@@ -69,30 +70,50 @@ struct DiscogsKeyFocusTests {
                     && field.currentEditor() === window.firstResponder
             }
 
+            // The box shows its focus ring from the first typed character.
+            try HostedInput.type("typed-key", in: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(search.draft == "typed-key")
+
             search.isOn = false
             try await Wait.untilLaidOut(host) {
                 !field.isAccessibilityEnabled() && field.currentEditor() == nil
             }
-            #expect(field.stringValue == "fixture-key")
+            #expect(field.stringValue == "typed-key")
+            // The box loses its focus ring: it draws as one that was never
+            // focused.
+            try await SnapshotTestSupport.settle(host)
+            let untouched = SearchSwitch()
+            untouched.draft = search.draft
+            let neverOn = try await SnapshotTestSupport.picture(
+                of: SwitchedKeyRows(search: untouched)
+                    .frame(width: size.width, height: size.height),
+                size: size
+            )
+            #expect(try SnapshotTestSupport.picture(of: host) == neverOn)
             // SwiftUI dims the entire box. AppKit must draw the draft at full opacity.
             #expect(field.isEnabled)
         }
     }
 }
 
-/// The Search Discogs switch's state, which the key's rows follow.
+/// The Search Discogs switch's state and the typed key, which the key's rows
+/// follow.
 @MainActor
 @Observable
 private final class SearchSwitch {
     var isOn = false
+    var draft = "fixture-key"
 }
 
 private struct SwitchedKeyRows: View {
     let search: SearchSwitch
 
     var body: some View {
+        @Bindable
+        var search = search
         DiscogsSettingsContent(
-            draft: .constant("fixture-key"),
+            draft: $search.draft,
             status: .notConfigured,
             isEnabled: search.isOn,
             isValidating: false,

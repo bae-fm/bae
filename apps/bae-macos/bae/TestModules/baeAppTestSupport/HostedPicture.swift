@@ -23,12 +23,18 @@ extension SnapshotTestSupport {
     ) async throws -> HostedPicture {
         try await withHostedWindow(view, size: size, sizing: []) { _, host in
             try await settle(host)
-            let bitmap = try bitmap(of: host)
-            return HostedPicture(
-                pixelsWide: bitmap.pixelsWide,
-                pixelsHigh: bitmap.pixelsHigh,
-                tiff: try #require(bitmap.tiffRepresentation)
-            )
+            return try picture(of: host)
         }
+    }
+
+    /// What `host` draws now.
+    @MainActor
+    public static func picture(of host: NSView) throws -> HostedPicture {
+        let bitmap = try bitmap(of: host)
+        return HostedPicture(
+            pixelsWide: bitmap.pixelsWide,
+            pixelsHigh: bitmap.pixelsHigh,
+            tiff: try #require(bitmap.tiffRepresentation)
+        )
     }
 }
