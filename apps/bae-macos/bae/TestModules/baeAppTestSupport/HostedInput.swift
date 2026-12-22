@@ -24,11 +24,26 @@ enum HostedInput {
         pressedWindows.remove(ObjectIdentifier(window)) != nil
     }
 
-    /// The last click that `click(at:in:)` sent, nil once `forgetLastClick`
-    /// has run and until the next.
+    /// The last click or press that `click`, `press` or `track` made in a
+    /// window, nil once `forgetLastClick` has run and until the next.
     private(set) static var lastClick: LastClick?
 
     static func forgetLastClick() { lastClick = nil }
+
+    /// Runs `send`, which clicks or presses at `point` in `window`'s
+    /// coordinates, and records it as the last click. `views` are the views
+    /// it reaches, the first one first.
+    private static func recordingClick(
+        at point: NSPoint,
+        in window: NSWindow,
+        reaching views: [NSView],
+        _ send: () throws -> Void
+    ) rethrows {
+        // The click can take its views out of the window.
+        let names = views.map { String(describing: Swift.type(of: $0)) }
+        try send()
+        lastClick = LastClick(at: point, in: window, views: names)
+    }
 
     /// Windows left open for the rest of the run with the host they hold.
     private static var kept: [NSWindow] = []
@@ -57,19 +72,23 @@ enum HostedInput {
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
         try autoreleasepool {
-            let views = views(under: point, in: window)
-            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                window.sendEvent(
-                    try mouseEvent(
-                        type,
-                        at: point,
-                        in: window,
-                        count: count,
-                        modifiers: modifiers
+            try recordingClick(
+                at: point,
+                in: window,
+                reaching: views(under: point, in: window)
+            ) {
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    window.sendEvent(
+                        try mouseEvent(
+                            type,
+                            at: point,
+                            in: window,
+                            count: count,
+                            modifiers: modifiers
+                        )
                     )
-                )
+                }
             }
-            lastClick = LastClick(at: point, in: window, views: views)
         }
     }
 
@@ -108,8 +127,24 @@ enum HostedInput {
 
     /// `control` pressed through its own action.
     static func press(_ control: NSControl) {
-        if let window = control.window { pressed(window) }
-        autoreleasepool { control.performClick(nil) }
+        autoreleasepool {
+            guard let window = control.window else {
+                control.performClick(nil)
+                return
+            }
+            pressed(window)
+            let bounds = control.bounds
+            recordingClick(
+                at: control.convert(
+                    NSPoint(x: bounds.midX, y: bounds.midY),
+                    to: nil
+                ),
+                in: window,
+                reaching: views(from: control)
+            ) {
+                control.performClick(nil)
+            }
+        }
     }
 
     /// The keys the tests press: what each types and which key it is.
@@ -375,42 +410,54 @@ extension HostedInput {
                     atStart: true
                 )
             }
-            begin(
-                try mouseEvent(
-                    .leftMouseDown,
-                    at: point,
-                    in: window,
-                    count: count,
-                    modifiers: modifiers
-                )
+            let press = try mouseEvent(
+                .leftMouseDown,
+                at: point,
+                in: window,
+                count: count,
+                modifiers: modifiers
             )
+            recordingClick(
+                at: point,
+                in: window,
+                reaching: views(under: point, in: window)
+            ) {
+                begin(press)
+            }
             while NSApp.nextEvent(
                 matching: [.leftMouseDragged, .leftMouseUp],
                 until: nil,
                 inMode: .eventTracking,
                 dequeue: true
             ) != nil {}
-            let windowless = try #require(
-                NSEvent.otherEvent(
-                    with: .applicationDefined,
-                    location: .zero,
-                    modifierFlags: [],
-                    timestamp: 0,
-                    windowNumber: 0,
-                    context: nil,
-                    subtype: 0,
-                    data1: 0,
-                    data2: 0
-                )
-            )
-            NSApp.postEvent(windowless, atStart: true)
-            _ = NSApp.nextEvent(
-                matching: .applicationDefined,
-                until: nil,
-                inMode: .default,
-                dequeue: true
-            )
+            try takeWindowlessEvent()
         }
+    }
+
+    /// Makes an event with no window the app's current event. The app keeps
+    /// the last event it took, and an event keeps the window it is addressed
+    /// to.
+    private static func takeWindowlessEvent() throws {
+        let windowless = try #require(
+            NSEvent.otherEvent(
+                with: .applicationDefined,
+                location: .zero,
+                modifierFlags: [],
+                timestamp: 0,
+                windowNumber: 0,
+                context: nil,
+                subtype: 0,
+                data1: 0,
+                data2: 0
+            )
+        )
+        NSApp.postEvent(windowless, atStart: true)
+        _ = NSApp.nextEvent(
+            matching: .applicationDefined,
+            until: nil,
+            inMode: .default,
+            dequeue: true
+        )
     }
 
     static func sendPointer(

@@ -555,7 +555,7 @@ extension HarnessWindow {
         WorkBudgets.expectWithin(interaction, counter: viewWork)
         #expect(
             Array(app.line.calls.all.dropFirst(before)) == expected,
-            "\(HostedInput.lastClick?.report ?? "the input sent the window no click")"
+            "\(HostedInput.lastClick?.report ?? "the harness recorded no click or press in a window")"
         )
         try check()
     }

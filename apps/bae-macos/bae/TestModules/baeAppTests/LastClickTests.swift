@@ -31,6 +31,45 @@ struct LastClickTests {
         }
     }
 
+    @Test("a press of an AppKit control is recorded as a click on it")
+    func recordsPressesOfAControl() async throws {
+        try await AppHostedWindow.with(
+            AppKitButton(),
+            in: .stores,
+            size: NSSize(width: 200, height: 100)
+        ) { window, _ in
+            let content = try #require(window.contentView)
+            let button = try #require(
+                SnapshotTestSupport.descendants(of: content)
+                    .compactMap { $0 as? NSButton }.first
+            )
+            HostedInput.forgetLastClick()
+            HostedInput.press(button)
+            #expect(HostedInput.lastClick?.views.first == "NSButton")
+            #expect(
+                HostedInput.lastClick?.report.contains("AXButton Press") == true
+            )
+
+            HostedInput.forgetLastClick()
+            try HostedInput.track(
+                button,
+                at: button.convert(
+                    NSPoint(x: button.bounds.midX, y: button.bounds.midY),
+                    to: nil
+                )
+            )
+            #expect(HostedInput.lastClick?.views.first == "NSButton")
+        }
+    }
+
+    private struct AppKitButton: NSViewRepresentable {
+        func makeNSView(context _: Context) -> NSButton {
+            NSButton(title: "Press", target: nil, action: nil)
+        }
+
+        func updateNSView(_: NSButton, context _: Context) {}
+    }
+
     /// A button in the left half that counts its presses.
     private struct Presses: View {
         @State

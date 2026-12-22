@@ -4,12 +4,13 @@ import AppKit
 @testable import baeTestSupport
 
 extension HostedInput {
-    /// Where the harness last sent a click through a window, and what the
+    /// Where the harness last clicked or pressed in a window, and what the
     /// window did at once: what a failure says when the click's work never
     /// came.
     struct LastClick {
         let point: NSPoint
-        /// The views under `point`, the one AppKit gives the click first.
+        /// The types of the views under `point`, the one the click reached
+        /// first.
         let views: [String]
         /// What the window had to lay out, animate or hand off once it had
         /// handled the click; nil when the click left it no work.
@@ -70,13 +71,14 @@ extension HostedInput {
         }
     }
 
-    /// The types of the views under `point`, from the one a click there hits
-    /// up to the window's own.
-    static func views(under point: NSPoint, in window: NSWindow) -> [String] {
-        guard let hit = window.contentView?.superview?.hitTest(point) else {
-            return []
-        }
-        return sequence(first: hit, next: \.superview)
-            .map { String(describing: Swift.type(of: $0)) }
+    /// The views under `point`, in the window's coordinates, from the one a
+    /// click there hits up to the window's own.
+    static func views(under point: NSPoint, in window: NSWindow) -> [NSView] {
+        window.contentView?.superview?.hitTest(point).map(views(from:)) ?? []
+    }
+
+    /// `view` and the views that contain it, up to the window's own.
+    static func views(from view: NSView) -> [NSView] {
+        Array(sequence(first: view, next: \.superview))
     }
 }
