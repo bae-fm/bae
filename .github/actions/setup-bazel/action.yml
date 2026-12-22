@@ -64,3 +64,23 @@ runs:
         $gitRoot = Split-Path (Split-Path (Get-Command git.exe).Source)
         $bash = Resolve-Path "$gitRoot\bin\bash.exe"
         "BAZEL_SH=$bash" >> $env:GITHUB_ENV
+
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $vs = & $vswhere -latest -products * -property installationPath
+        if (!$vs) { throw 'The Windows runner lacks Visual Studio.' }
+        "BAZEL_VC=$(Resolve-Path "$vs\VC")" >> $env:GITHUB_ENV
+
+        $llvm = "$env:ProgramFiles\LLVM\bin"
+        $resourceDir = & "$llvm\clang.exe" -print-resource-dir
+        if ($LASTEXITCODE -ne 0) { throw 'Clang could not locate its headers.' }
+        "BAE_CLANG_RESOURCE_DIR=$(Resolve-Path $resourceDir)" >> $env:GITHUB_ENV
+        "BAE_LIBCLANG=$(Resolve-Path "$llvm\libclang.dll")" >> $env:GITHUB_ENV
+
+        # The SDK supplies an x64 shader compiler that can run on Windows
+        # ARM64 too. The Direct3D shader bytecode does not depend on the CPU.
+        $kits = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+        $fxc = Get-ChildItem "$kits\*\x64\fxc.exe" |
+          Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
+          Select-Object -First 1
+        if (!$fxc) { throw 'The Windows SDK lacks fxc.exe.' }
+        "BAE_FXC=$($fxc.FullName)" >> $env:GITHUB_ENV

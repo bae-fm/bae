@@ -28,8 +28,7 @@ exports_files([
     "bae-libvips-release",
 ])
 
-# What scripts/build-libvips.sh reads, for Android's build in Bazel
-# (bazel/deps/android_dists.bzl).
+# The Android and Windows Bazel actions run scripts/build-libvips.sh.
 filegroup(
     name = "libvips_build",
     srcs = [
@@ -40,7 +39,7 @@ filegroup(
     visibility = ["//bazel/deps:__pkg__"],
 )
 
-# The pins of Android's downloads that bazel/deps/dists.bzl reads.
+# The pins for the libvips sources that bazel/deps/dists.bzl reads.
 exports_files([
     "libvips/deps/meson.build",
     "libvips/sources",

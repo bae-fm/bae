@@ -193,27 +193,39 @@ use_repo(llvm, "llvm_linux_x86_64")
 
 register_toolchains("@llvm_linux_x86_64//:cc-toolchain-x86_64-linux")
 
-register_toolchains("//bazel/platforms:windows_check_cc")
+register_toolchains("//bazel/platforms:windows_gnu_check_cc")
 
 # rust-toolchain.toml's channel, pinned by checksum.
 RUST_SHA256S = {
     "cargo-1.100.1-aarch64-apple-darwin.tar.xz": "cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f",
+    "cargo-1.100.1-aarch64-pc-windows-msvc.tar.xz": "d8de68189b2a627ab3f16e2db50ded062b32f31d55cb3ece71e8414836d5b715",
     "cargo-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638",
+    "cargo-1.100.1-x86_64-pc-windows-msvc.tar.xz": "2b11b1e1838b7a4725d3a1c9a8ada9224725a288a7aefaa2f63a172f2428fc1c",
     "clippy-1.100.1-aarch64-apple-darwin.tar.xz": "0eb73a6b5b7c6cbf44da39f0da017b23442a500b4ba565ea880af48df10bde82",
+    "clippy-1.100.1-aarch64-pc-windows-msvc.tar.xz": "6c74c313828af93bee2076b8944628f3ba32570e715692eef37730c89aa19340",
     "clippy-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "b52b5e99cefde12a46f861c39f335a4fc441e5c56bddf1f4884536ebf29a6fd7",
+    "clippy-1.100.1-x86_64-pc-windows-msvc.tar.xz": "78502889fbea917ea9facd92a7a6dda57126740da06b3ebab67fb1ad6e4bfb57",
     "llvm-tools-1.100.1-aarch64-apple-darwin.tar.xz": "82033b7ab7a1dfbf4a34e7520cc8d1c743561db5ddd26b0c555bf624dc30790f",
+    "llvm-tools-1.100.1-aarch64-pc-windows-msvc.tar.xz": "cb0c58bd6a13d4a5033e44cfaa98e769d34309f42c48e815b61564bd3776233f",
     "llvm-tools-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "0b5daa0ac9606041741552495a5bd8824623afe723a05d7f5deb657264c696bd",
+    "llvm-tools-1.100.1-x86_64-pc-windows-msvc.tar.xz": "04288c9e0a7193a46adde2bdecaa8130fd51d60beb7c5aadb5b21b476ca7ce67",
     "rust-std-1.100.1-aarch64-apple-darwin.tar.xz": "8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84",
+    "rust-std-1.100.1-aarch64-pc-windows-msvc.tar.xz": "4990d34020bda10de25057b13af118df48139af599d10e62621e0b865af4793b",
     "rust-std-1.100.1-aarch64-apple-ios-sim.tar.xz": "4e9d34e7b0beac7b0eec7299b9eac24b9ca8f75a72a164096f19c31f675823a7",
     "rust-std-1.100.1-aarch64-apple-ios.tar.xz": "48dc655243512242e75aa4d7c4006ae7d137acc25e0d03c340a029ff33f6dddc",
     "rust-std-1.100.1-aarch64-linux-android.tar.xz": "d9daf1a486f35c2fa586ec6404c523bdbb45fc5de4bb491a7e5f8c0f6b798e64",
     "rust-std-1.100.1-x86_64-pc-windows-gnu.tar.xz": "3a0f58898d137dd68c8cfc3533989914420d7f4135cde62fbefec2d9a83058d6",
+    "rust-std-1.100.1-x86_64-pc-windows-msvc.tar.xz": "d0c5ef973943cc926f5d57716ffbaec82f94f30557da4607a668ba9b09b922a6",
     "rust-std-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1",
     "rust-std-1.100.1-x86_64-linux-android.tar.xz": "2d102317b894f02d8624bec3905b17d7b6025e689b1cd8f697fa1eaedd7e84b5",
     "rustc-1.100.1-aarch64-apple-darwin.tar.xz": "48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201",
+    "rustc-1.100.1-aarch64-pc-windows-msvc.tar.xz": "39538d2fc9a3fbd4c33a4f209a666f2b357366872e4641b5c7b2566e9ca18c0a",
     "rustc-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e",
+    "rustc-1.100.1-x86_64-pc-windows-msvc.tar.xz": "89d7f3846c892f5c025dfbb8b9a0291895cf51c80441b9e9e4a1139b7218ea6c",
     "rustfmt-1.100.1-aarch64-apple-darwin.tar.xz": "714c9d5f41eaaaf4b436b0880eec137a19daf98966514eeba435fdb040ea18e1",
+    "rustfmt-1.100.1-aarch64-pc-windows-msvc.tar.xz": "402cc6d577e7a1cb64a80dd96d52fedeceed8369cdb410180ba897f612a1edc2",
     "rustfmt-1.100.1-x86_64-unknown-linux-gnu.tar.xz": "26c96dbf9253c9be9c340233d91ca9e385095335fd8a97a2698373e188620461",
+    "rustfmt-1.100.1-x86_64-pc-windows-msvc.tar.xz": "da68c5a10f0dab0bdedde5f7772b146b3baf5fdfa2418a61624157a3995eba5f",
 }
 
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
@@ -263,10 +275,38 @@ rust.repository_set(
     versions = ["1.100.1"],
 )
 
+# The Windows runners compile the program, proc macros and build scripts
+# on the target CPU. Replace rules_rust's defaults for these two hosts.
+[
+    rust.repository_set(
+        name = "rust_windows_" + cpu,
+        edition = "2021",
+        exec_compatible_with = [
+            "@platforms//os:windows",
+            "@platforms//cpu:" + cpu,
+            "@rules_cc//cc/private/toolchain:msvc",
+        ],
+        exec_triple = cpu + "-pc-windows-msvc",
+        extra_exec_rustc_flags = ["-Ctarget-feature=+crt-static"],
+        extra_rustc_flags = ["-Ctarget-feature=+crt-static"],
+        rustfmt_version = "1.100.1",
+        sha256s = RUST_SHA256S,
+        target_compatible_with = [
+            "@platforms//os:windows",
+            "@platforms//cpu:" + cpu,
+            "@rules_cc//cc/private/toolchain:msvc",
+        ],
+        target_settings = ["@@//bazel/rust:rust_exec_windows"],
+        target_triple = cpu + "-pc-windows-msvc",
+        versions = ["1.100.1"],
+    )
+    for cpu in ["aarch64", "x86_64"]
+]
+
 # Linux rustc checks the Windows branches of the GPUI program, bridge
 # and core with the Windows GNU standard library and no Microsoft SDK.
 rust.repository_set(
-    name = "rust_linux_x86_64_windows",
+    name = "rust_linux_x86_64_windows_gnu",
     edition = "2021",
     exec_compatible_with = [
         "@platforms//os:linux",
@@ -278,6 +318,7 @@ rust.repository_set(
     target_compatible_with = [
         "@platforms//cpu:x86_64",
         "@platforms//os:windows",
+        "@rules_cc//cc/private/toolchain:mingw",
     ],
     target_settings = ["@@//bazel/rust:rust_exec_linux"],
     target_triple = "x86_64-pc-windows-gnu",
@@ -441,13 +482,18 @@ use_repo(
     "ffmpeg_ios_sim",
     "ffmpeg_linux_aarch64",
     "ffmpeg_linux_x86_64",
+    "ffmpeg_windows_aarch64",
     "ffmpeg_windows_x86_64",
     "libvips_linux_aarch64",
     "libvips_linux_x86_64",
+    "windows_libvips_sources",
     # The macOS dists, which the Mac app also links and carries.
     bae_ffmpeg = "ffmpeg_macos",
     bae_libvips = "libvips_macos",
 )
+
+windows_tools = use_repo_rule("//bazel/deps:windows_dists.bzl", "windows_tools")
+windows_tools(name = "windows_tools")
 
 android_sources = use_extension("//bazel/deps:dists.bzl", "android_sources")
 use_repo(android_sources, "android_dist_sources")
@@ -503,6 +549,7 @@ RELEASED_FFMPEG = {
         "ffmpeg_ios",
         "ffmpeg_ios_sim",
         "ffmpeg_linux_x86_64",
+        "ffmpeg_windows_aarch64",
         "ffmpeg_windows_x86_64",
         "ffmpeg_macos",
     ]
@@ -621,6 +668,17 @@ BINDGEN_TRIPLES = {
     "x86_64-linux-android": dict(
         clang_args = "--target=x86_64-linux-android26 --sysroot=" + NDK_SYSROOT + " -resource-dir=" + NDK_CLANG + "/lib/clang/21",
     ) | ANDROID_BINDGEN | BUILT_FFMPEG["x86_64"],
+} | {
+    cpu + "-pc-windows-msvc": dict(
+        clang_args = "--target=" + cpu + "-pc-windows-msvc -resource-dir=$${pwd}/external/+windows_tools+windows_tools/resource",
+        data = [
+            "@@+windows_tools+windows_tools//:libclang.dll",
+            "@@+windows_tools+windows_tools//:headers",
+        ],
+        libclang = "$(execpath @@+windows_tools+windows_tools//:libclang.dll)",
+        host_c = {},
+    ) | RELEASED_FFMPEG["ffmpeg_windows_" + cpu]
+    for cpu in ["aarch64", "x86_64"]
 }
 
 # The C that build scripts compile, as cargo's dev profile compiles a
@@ -632,22 +690,26 @@ BINDGEN_TRIPLES = {
 # instead of the action's sandbox, so the objects are the same in every
 # sandbox, folder and Mac.
 THIRD_PARTY_C = {
-    "CFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-    "CXXFLAGS": "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG",
-    "DEBUG": "false",
-    "OPT_LEVEL": "3",
+    triple: {
+        "CFLAGS": flags,
+        "CXXFLAGS": flags,
+        "DEBUG": "false",
+        "OPT_LEVEL": "3",
+    }
+    for triple in BINDGEN_TRIPLES
+    for flags in ["/O2 /MT /UDEBUG" if triple.endswith("-msvc") else "-ffile-prefix-map=$${pwd}=. -O3 -g0 -UDEBUG"]
 }
 
 [
-    crate.annotation(
-        build_script_env = THIRD_PARTY_C,
+    crate.annotation_select(
+        build_script_data = [WINDOWS_HEADERS] if mingw else [],
+        build_script_env = THIRD_PARTY_C[triple] | (WINDOWS_C if mingw else {}),
         crate = name,
+        triples = [triple],
     )
-    for name in [
-        "aws-lc-sys",
-        "ring",
-        "zstd-sys",
-    ]
+    for name in ["aws-lc-sys", "ring", "zstd-sys"]
+    for triple in BINDGEN_TRIPLES
+    for mingw in [triple.endswith("-windows-gnu") and name in ["aws-lc-sys", "zstd-sys"]]
 ]
 
 crate.annotation(
@@ -659,34 +721,29 @@ crate.annotation(
 [
     crate.annotation_select(
         build_script_data = BINDGEN_TRIPLES[triple].get("host_data", []),
-        build_script_env = BINDGEN_TRIPLES[triple]["host_c"],
+        build_script_env = THIRD_PARTY_C[triple] | BINDGEN_TRIPLES[triple]["host_c"],
         crate = "sqlite3-parser",
         triples = [triple],
     )
     for triple in BINDGEN_TRIPLES
 ]
 
-crate.annotation(
-    build_script_env = THIRD_PARTY_C,
-    crate = "sqlite3-parser",
-)
-
-[
-    crate.annotation_select(
-        build_script_data = [WINDOWS_HEADERS],
-        build_script_env = WINDOWS_C,
-        crate = name,
-        triples = ["x86_64-pc-windows-gnu"],
-    )
-    for name in ["aws-lc-sys", "zstd-sys"]
-]
-
 # GPUI supplies placeholder shaders for debug checks on non-Windows hosts.
 # The build script runner sends target cfgs but omits debug_assertions.
-crate.annotation(
+crate.annotation_select(
     build_script_env = {"CARGO_CFG_DEBUG_ASSERTIONS": "1"},
     crate = "gpui_renderer_d3d11",
     repositories = ["crates"],
+    triples = ["x86_64-pc-windows-gnu"],
+)
+
+# Native Windows builds run the SDK shader compiler.
+crate.annotation_select(
+    build_script_data = ["@@+windows_tools+windows_tools//:fxc.exe"],
+    build_script_env = {"GPUI_FXC_PATH": "$(execpath @@+windows_tools+windows_tools//:fxc.exe)"},
+    crate = "gpui_renderer_d3d11",
+    repositories = ["crates", "crates_bridge"],
+    triples = ["aarch64-pc-windows-msvc", "x86_64-pc-windows-msvc"],
 )
 
 crate.annotation(
@@ -845,7 +902,7 @@ crate.annotation(
 # .cargo/config.toml's [env]: SQLite as coven builds it.
 crate.annotation(
     build_script_toolchains = ["@@//bazel/android:ndk_variables"],
-    build_script_env = THIRD_PARTY_C | {
+    build_script_env = {
         "LIBSQLITE3_FLAGS": "SQLITE_DEFAULT_MEMSTATUS=0 -USQLITE_TEMP_STORE -DSQLITE_TEMP_STORE=1 -DSQLITE_STMTJRNL_SPILL=126976 -DSQLITE_ENABLE_MEMORY_MANAGEMENT -DSQLITE_MAX_EXPR_DEPTH=4000",
     },
     # The build script finds its bundled sqlite3.h through
@@ -859,7 +916,6 @@ crate.annotation(
 # from its sources for Android, found through FFMPEG_DIR, whose files are
 # inputs.
 crate.annotation(
-    build_script_env = THIRD_PARTY_C,
     build_script_toolchains = ["@@//bazel/android:ndk_variables"],
     crate = "ffmpeg-sys-next",
 )
@@ -867,7 +923,7 @@ crate.annotation(
 [
     crate.annotation_select(
         build_script_data = BINDGEN_TRIPLES[triple]["data"],
-        build_script_env = BINDGEN_TRIPLES[triple].get("target_c", {}) | {
+        build_script_env = THIRD_PARTY_C[triple] | BINDGEN_TRIPLES[triple].get("target_c", {}) | {
             "BINDGEN_EXTRA_CLANG_ARGS": BINDGEN_TRIPLES[triple]["clang_args"],
             "LIBCLANG_PATH": BINDGEN_TRIPLES[triple]["libclang"],
         },
@@ -880,7 +936,7 @@ crate.annotation(
 [
     crate.annotation_select(
         build_script_data = BINDGEN_TRIPLES[triple]["data"] + BINDGEN_TRIPLES[triple].get("host_data", []) + [BINDGEN_TRIPLES[triple]["ffmpeg_data"]],
-        build_script_env = BINDGEN_TRIPLES[triple]["host_c"] | {
+        build_script_env = THIRD_PARTY_C[triple] | BINDGEN_TRIPLES[triple]["host_c"] | {
             "BINDGEN_EXTRA_CLANG_ARGS": BINDGEN_TRIPLES[triple]["clang_args"] + " -I" + BINDGEN_TRIPLES[triple]["ffmpeg"] + "/include",
             "FFMPEG_DIR": BINDGEN_TRIPLES[triple]["ffmpeg"],
             "LIBCLANG_PATH": BINDGEN_TRIPLES[triple]["libclang"],

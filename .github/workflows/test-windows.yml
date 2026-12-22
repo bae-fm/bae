@@ -27,6 +27,10 @@ jobs:
           - cpu: aarch64
             runner: windows-11-arm
     steps:
+      # Git Bash reads the build scripts with their original LF endings.
+      - name: Preserve line endings
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref || github.sha }}
@@ -47,7 +51,9 @@ jobs:
       - name: Build the Windows app
         shell: pwsh
         run: |
-          bae-bazel build --//bazel/config:bridge=gpui_windows `
+          $platform = '//bazel/platforms:windows_${{ matrix.cpu }}'
+          bae-bazel build --//bazel/config:bridge=windows `
+            "--host_platform=$platform" "--platforms=$platform" `
             "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos" `
             "--disk_cache=$env:RUNNER_TEMP/bazel-cache/disk" `
             //apps/bae-gpui:bae

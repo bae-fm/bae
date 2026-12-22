@@ -20,6 +20,23 @@ SHARDS = {
     "core/bae-import:unit_tests": 2,
 }
 
+# macOS drops DYLD_* in the test runner. Find each dist from a binary
+# beside its runfiles or from a copy inside the runfiles on a worker.
+# MSVC has no rpath option.
+def _test_rpaths(binary):
+    return select({
+        "@platforms//os:macos": _rpaths(binary, "@loader_path", "macos"),
+        "@platforms//os:linux": _rpaths(binary, "$$ORIGIN", "linux_x86_64"),
+        "//conditions:default": [],
+    })
+
+def _rpaths(binary, origin, platform):
+    return [
+        "-Clink-arg=-Wl,-rpath,%s/%s/+native_dists+%s_%s/lib" % (origin, root, dist, platform)
+        for root in (binary + ".runfiles", "../..", "../../..", "../../../..")
+        for dist in ("ffmpeg", "libvips")
+    ]
+
 def rust_test(name, **kwargs):
     if native.package_name() == "apps/bae-gpui/shots-harness" and name == "unit_tests":
         binary = name + "_binary"
@@ -58,11 +75,12 @@ def rust_test(name, **kwargs):
         return
 
     shards = SHARDS.get("%s:%s" % (native.package_name(), name))
+    binary = name + "_binary" if shards else name
+    kwargs["rustc_flags"] = _test_rpaths(binary) + kwargs.get("rustc_flags", [])
     if not shards:
         _rust_test(name = name, **kwargs)
         return
 
-    binary = name + "_binary"
     _rust_test(name = binary, tags = kwargs.get("tags", []) + ["manual"], **{
         key: value
         for key, value in kwargs.items()

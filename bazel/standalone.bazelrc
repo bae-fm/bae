@@ -17,3 +17,11 @@ build --//bazel/android:debug_keystore=@rules_android//tools/android:debug_keyst
 common --enable_platform_specific_config
 build:linux --//bazel/rust:rust_exec=linux
 build:linux --//bazel/android:android_exec=linux
+
+# The Windows jobs set the host and target to the same MSVC platform.
+build:windows --//bazel/rust:rust_exec=windows
+build:windows --features=static_link_msvcrt
+build:windows --host_features=static_link_msvcrt
+build:windows --action_env=BAZEL_VC
+build:windows --action_env=BAZEL_SH
+build:windows --action_env=pythonLocation

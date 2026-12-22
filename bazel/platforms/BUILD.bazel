@@ -62,19 +62,26 @@ config_setting(
     ],
 )
 
-platform(
-    name = "windows_x86_64",
-    constraint_values = [
-        "@platforms//os:windows",
-        "@platforms//cpu:x86_64",
-    ],
-)
+# The hosted Windows builds run with MSVC on the target CPU. The Linux
+# metadata check uses MinGW headers and Rust's GNU standard library.
+[
+    platform(
+        name = "windows_" + cpu,
+        constraint_values = [
+            "@platforms//os:windows",
+            "@platforms//cpu:" + cpu,
+            "@rules_cc//cc/private/toolchain:msvc",
+        ],
+    )
+    for cpu in ["aarch64", "x86_64"]
+]
 
-config_setting(
-    name = "is_windows_x86_64",
+platform(
+    name = "windows_gnu_x86_64",
     constraint_values = [
         "@platforms//os:windows",
         "@platforms//cpu:x86_64",
+        "@rules_cc//cc/private/toolchain:mingw",
     ],
 )
 
@@ -82,7 +89,7 @@ config_setting(
 # the Windows target and MinGW headers for their target compiles, while
 # the scripts' host tools still compile and run on Linux.
 toolchain(
-    name = "windows_check_cc",
+    name = "windows_gnu_check_cc",
     exec_compatible_with = [
         "@platforms//os:linux",
         "@platforms//cpu:x86_64",
@@ -90,6 +97,7 @@ toolchain(
     target_compatible_with = [
         "@platforms//os:windows",
         "@platforms//cpu:x86_64",
+        "@rules_cc//cc/private/toolchain:mingw",
     ],
     toolchain = "@llvm_linux_x86_64//:cc-clang-x86_64-linux",
     toolchain_type = "@bazel_tools//tools/cpp:toolchain_type",

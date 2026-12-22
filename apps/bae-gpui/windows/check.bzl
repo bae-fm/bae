@@ -6,7 +6,7 @@ _METADATA = "@rules_rust//rust/settings:always_enable_metadata_output_groups"
 
 def _windows_impl(settings, attr):
     return {
-        _PLATFORM: ["//bazel/platforms:windows_x86_64"],
+        _PLATFORM: ["//bazel/platforms:windows_gnu_x86_64"],
         _CONFIG: attr.config,
         _METADATA: True,
     }

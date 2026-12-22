@@ -52,10 +52,20 @@ cargo_build_script(
             "default",
             "oauth-providers",
         ],
-        "//bazel/config:gpui_motion_linux": [
+        "//bazel/config:dev_windows": [
             "default",
+            "oauth-providers",
+            "test-utils",
         ],
-        "//bazel/config:gpui_motion_windows": [
+        "//bazel/config:dev_windows_baeium": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:windows": [
+            "default",
+            "oauth-providers",
+        ],
+        "//bazel/config:windows_baeium": [
             "default",
         ],
         "//bazel/config:macos": [
@@ -129,10 +139,20 @@ cargo_build_script(
         "//bazel/config:gpui_windows": [
             "//core/bae-store:bae-store",
         ],
-        "//bazel/config:gpui_motion_linux": [
+        "//bazel/config:dev_windows": [
+            "//core/bae-members:bae-members",
+            "//core/bae-records:bae-records",
             "//core/bae-store:bae-store",
         ],
-        "//bazel/config:gpui_motion_windows": [
+        "//bazel/config:dev_windows_baeium": [
+            "//core/bae-members:bae-members",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+        ],
+        "//bazel/config:windows": [
+            "//core/bae-store:bae-store",
+        ],
+        "//bazel/config:windows_baeium": [
             "//core/bae-store:bae-store",
         ],
         "//bazel/config:macos": [
@@ -179,8 +199,10 @@ cargo_build_script(
         "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:gpui_windows": {},
-        "//bazel/config:gpui_motion_linux": {},
-        "//bazel/config:gpui_motion_windows": {},
+        "//bazel/config:dev_windows": {},
+        "//bazel/config:dev_windows_baeium": {},
+        "//bazel/config:windows": {},
+        "//bazel/config:windows_baeium": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
         "//bazel/config:macos_release": {},
@@ -201,8 +223,10 @@ cargo_build_script(
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:gpui_windows": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:windows": [],
+        "//bazel/config:windows_baeium": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -240,8 +264,10 @@ rust_library(
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:gpui_windows": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
+        "//bazel/config:windows": [],
+        "//bazel/config:windows_baeium": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -280,10 +306,20 @@ rust_library(
             "default",
             "oauth-providers",
         ],
-        "//bazel/config:gpui_motion_linux": [
+        "//bazel/config:dev_windows": [
             "default",
+            "oauth-providers",
+            "test-utils",
         ],
-        "//bazel/config:gpui_motion_windows": [
+        "//bazel/config:dev_windows_baeium": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:windows": [
+            "default",
+            "oauth-providers",
+        ],
+        "//bazel/config:windows_baeium": [
             "default",
         ],
         "//bazel/config:macos": [
@@ -387,29 +423,57 @@ rust_library(
             "@crates//:tracing-0.1.44",
             "@crates//:url-2.5.9",
         ],
-        "//bazel/config:gpui_motion_linux": [
+        "//bazel/config:dev_windows": [
             "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-members:bae-members",
+            "//core/bae-records:bae-records",
             "//core/bae-store:bae-store",
             "//core/bae-types:bae-types",
             "//core/bae-util:bae-util",
-            "@crates_motion//:coven-0.1.0",
-            "@crates_motion//:rusqlite-0.42.0",
-            "@crates_motion//:thiserror-2.0.21",
-            "@crates_motion//:tokio-1.53.3",
-            "@crates_motion//:tracing-0.1.44",
-            "@crates_motion//:url-2.5.9",
+            "@crates//:coven-0.1.0",
+            "@crates//:rusqlite-0.42.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+            "@crates//:url-2.5.9",
         ],
-        "//bazel/config:gpui_motion_windows": [
+        "//bazel/config:dev_windows_baeium": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-members:bae-members",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:rusqlite-0.42.0",
+            "@crates//:thiserror-2.0.21",
+            "@crates//:tokio-1.53.3",
+            "@crates//:tracing-0.1.44",
+            "@crates//:url-2.5.9",
+        ],
+        "//bazel/config:windows": [
             "//core/bae-diagnostics:bae-diagnostics",
             "//core/bae-store:bae-store",
             "//core/bae-types:bae-types",
             "//core/bae-util:bae-util",
-            "@crates_motion//:coven-0.1.0",
-            "@crates_motion//:rusqlite-0.42.0",
-            "@crates_motion//:thiserror-2.0.21",
-            "@crates_motion//:tokio-1.53.3",
-            "@crates_motion//:tracing-0.1.44",
-            "@crates_motion//:url-2.5.9",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:url-2.5.9",
+        ],
+        "//bazel/config:windows_baeium": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_bridge//:coven-0.1.0",
+            "@crates_bridge//:rusqlite-0.42.0",
+            "@crates_bridge//:thiserror-2.0.21",
+            "@crates_bridge//:tokio-1.53.3",
+            "@crates_bridge//:tracing-0.1.44",
+            "@crates_bridge//:url-2.5.9",
         ],
         "//bazel/config:macos": [
             "//core/bae-diagnostics:bae-diagnostics",
@@ -572,6 +636,15 @@ rust_test(
             "oauth-providers",
             "test-utils",
         ],
+        "//bazel/config:dev_windows": [
+            "default",
+            "oauth-providers",
+            "test-utils",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "default",
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = select({
@@ -605,6 +678,26 @@ rust_test(
             "@crates//:tokio-1.53.3",
             "@crates//:uuid-1.28.0",
         ],
+        "//bazel/config:dev_windows": [
+            "//core/bae-members:bae-members",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:reqwest-0.13.5",
+            "@crates//:tokio-1.53.3",
+            "@crates//:uuid-1.28.0",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "//core/bae-members:bae-members",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-util:bae-util",
+            "@crates//:coven-0.1.0",
+            "@crates//:reqwest-0.13.5",
+            "@crates//:tokio-1.53.3",
+            "@crates//:uuid-1.28.0",
+        ],
         "//conditions:default": [],
     }),
     proc_macro_deps = select({
@@ -617,12 +710,20 @@ rust_test(
         "//bazel/config:dev_linux": [
             "@crates//:async-trait-0.1.92",
         ],
+        "//bazel/config:dev_windows": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "@crates//:async-trait-0.1.92",
+        ],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
         "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
+        "//bazel/config:dev_windows": {},
+        "//bazel/config:dev_windows_baeium": {},
         "//conditions:default": {},
     }),
     data = [
@@ -637,13 +738,15 @@ rust_test(
         "//core/bae-util:files",
         ":files",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+libvips_linux_x86_64/lib"] + MEMBER_RUSTC_FLAGS,
+    rustc_flags = MEMBER_RUSTC_FLAGS,
     lint_config = ":lints",
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )

@@ -8,7 +8,7 @@ package(default_visibility = ["//visibility:public"])
 # the build scripts and every app's code. `macos`, the default, compiles them on
 # the Mac. Universal, so the crates built for the execution platform (proc
 # macros, build scripts) compile there too. No compiler on the Mac builds for
-# Linux, so a build for Linux takes `linux`.
+# Linux, so a build for Linux takes `linux`. Native Windows uses `windows`.
 string_flag(
     name = "rust_exec",
     build_setting_default = "macos",
@@ -16,6 +16,7 @@ string_flag(
     values = [
         "linux",
         "macos",
+        "windows",
     ],
 )
 
@@ -27,6 +28,7 @@ string_flag(
     for value in [
         "linux",
         "macos",
+        "windows",
     ]
 ]
 
@@ -44,6 +46,9 @@ string_flag(
 alias(
     name = "run_rust_toolchain",
     actual = select({
+        # On Windows the script uses the same compiler as its crate. The
+        # empty target tells the runner to use the resolved Rust toolchain.
+        "@platforms//os:windows": "@rules_rust//cargo/settings:no_run_rust_toolchain",
         "@platforms//os:linux": "@rust_linux_x86_64__x86_64-unknown-linux-gnu__stable_tools//:rust_toolchain",
         "@platforms//os:macos": "@rust_macos_aarch64__aarch64-apple-darwin__stable_tools//:rust_toolchain",
     }),

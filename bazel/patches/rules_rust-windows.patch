@@ -1,20 +1,31 @@
-The GPUI check targets Windows GNU. The crate universe needs that triple's
-config_setting. The binary's build_metadata action needs its dependencies'
+The GPUI check targets Windows GNU. The crate universe needs separate
+settings for GNU and MSVC on x86_64 because their OS and CPU match.
+The binary's build_metadata action needs its dependencies'
 metadata instead of their object code, as the library actions do. Give the
 binary metadata action its own inputs and omit the link request.
 
 diff --git a/rust/platform/platform.bzl b/rust/platform/platform.bzl
 --- a/rust/platform/platform.bzl
 +++ b/rust/platform/platform.bzl
-@@ -60,7 +60,7 @@
+@@ -60,11 +60,16 @@
          deprecation = "Use `@rules_rust//rust/platform:macos` instead.",
      )
 
 -    all_supported_triples = ALL_PLATFORM_TRIPLES
 +    all_supported_triples = ALL_PLATFORM_TRIPLES + ["x86_64-pc-windows-gnu"]
      for triple in all_supported_triples:
++        constraints = triple_to_constraint_set(triple)
++        if triple.endswith("-pc-windows-msvc"):
++            constraints.append("@rules_cc//cc/private/toolchain:msvc")
++        elif triple.endswith("-pc-windows-gnu"):
++            constraints.append("@rules_cc//cc/private/toolchain:mingw")
          native.config_setting(
              name = triple,
+-            constraint_values = triple_to_constraint_set(triple),
++            constraint_values = constraints,
+         )
+
+     native.alias(
 diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
 --- a/rust/private/rustc.bzl
 +++ b/rust/private/rustc.bzl

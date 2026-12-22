@@ -4,7 +4,9 @@ Config, Variant, HOST and ROOT.
 
 Each configuration is one cargo selection: `dev` is every target of the
 workspace on the Mac, `dev_baeium` the same with baeium's bridge features,
-`gpui_windows` the GPUI program with the desktop bridge features,
+`gpui_windows` the Windows GNU compile check, `dev_windows` and
+`dev_windows_baeium` the native tests, `windows` and `windows_baeium`
+the two editions of the native program,
 `app_lint` its libraries and binaries as the apps' releases build them, and each bridge configuration is the
 `cargo rustc -p bae-bridge` command of one bridge script (bazel/bridge sets
 //bazel/config:bridge to it).
@@ -12,7 +14,7 @@ workspace on the Mac, `dev_baeium` the same with baeium's bridge features,
 Third-party crates come from two crate_universe repositories, each reading a
 manifest the generator writes, which names every third-party crate of its
 configurations with the features cargo turned on, per target triple. `crates`
-(bazel/dev-crates/Cargo.toml) serves `dev`, `dev_linux`, `gpui_windows`,
+(bazel/dev-crates/Cargo.toml) serves the development and check configurations,
 `app_lint` and the phone host's configurations. `crates_bridge`
 (bazel/bridge-crates/Cargo.toml) serves the other bridge configurations, so a release's own crates take no
 feature that only the workspace's tests turn on. `crates`
@@ -88,6 +90,12 @@ def _bridge(name, triples, features, script, profile="debug", **more):
     )
 
 
+# Cargo must give workspace members the same dependencies on both CPUs
+# for them to share a configuration. The generator checks this and resolves
+# third-party dependencies separately for each triple.
+_WINDOWS = ["aarch64-pc-windows-msvc", "x86_64-pc-windows-msvc"]
+
+
 CONFIGS = [
     # Every member's targets with the features the commit hook and CI lint and
     # test them with: each member's test features and every feature of
@@ -126,7 +134,37 @@ CONFIGS = [
         "gpui_windows",
         ["x86_64-pc-windows-gnu"],
         ["-p", "bae-gpui", "-p", "bae-bridge", "--features", "bae-gpui-bae-kit-services/oauth-providers,bae-bridge/cast"],
-        what="the GPUI program and its desktop bridge for Windows",
+        what="the Windows GNU compile check on Linux",
+    ),
+    Config(  # noqa: F821
+        "dev_windows",
+        _WINDOWS,
+        _workspace(_dev_feature),
+        edges="normal,build,dev",
+        tests=True,
+        what="the Windows workspace tests for bae",
+    ),
+    Config(  # noqa: F821
+        "dev_windows_baeium",
+        _WINDOWS,
+        _workspace(_baeium_dev_feature),
+        edges="normal,build,dev",
+        tests=True,
+        what="the Windows workspace tests for baeium",
+    ),
+    Config(  # noqa: F821
+        "windows",
+        _WINDOWS,
+        ["-p", "bae-gpui", "-p", "bae-bridge", "--features", "bae-gpui-bae-kit-services/oauth-providers,bae-bridge/cast"],
+        what="bae for Windows",
+        **_SHIPPING,
+    ),
+    Config(  # noqa: F821
+        "windows_baeium",
+        _WINDOWS,
+        ["-p", "bae-gpui", "-p", "bae-bridge", "--features", "bae-gpui/baeium,bae-bridge/cast"],
+        what="baeium for Windows",
+        **_SHIPPING,
     ),
     # Frame capture has its own GPUI and renderer crates. The ordinary app
     # and frozen shots share the development graph without the profiler.
@@ -203,7 +241,8 @@ CONFIGS = [
 # The x86-64 box compiles Android's bridge crates under
 # //bazel/android:android_exec=linux, so the bridge's proc macros and build
 # dependencies build for it too.
-EXEC_TRIPLES = ["x86_64-unknown-linux-gnu"]
+# The Windows runners compile their own build scripts and proc macros.
+EXEC_TRIPLES = ["x86_64-unknown-linux-gnu", *_WINDOWS]
 
 # rust_test as the BUILD files call it, which shards the test targets that take
 # longer than their time limit on one core.
@@ -241,9 +280,9 @@ BUILD_DEPENDENCY_COMPILE_DATA = {
 # Build script environment that a member crate's script needs beyond cargo's,
 # as Starlark expressions.
 _LIBVIPS = "$${pwd}/external/+native_dists+libvips_"
-# Android's libvips is built from source (bazel/deps/BUILD.bazel), and
+# Bazel builds libvips from source on Windows and for Android, and
 # rules_rust makes the $(execpath) absolute.
-_ANDROID_LIBVIPS = "$(execpath //bazel/deps:libvips)"
+_BUILT_LIBVIPS = "$(execpath //bazel/deps:libvips)"
 BUILD_SCRIPT_ENV = {
     "bae-gpui-bae-kit": json.dumps({
         "BAE_GPUI_STRINGS": "$(execpath :desktop_strings)",
@@ -253,10 +292,11 @@ BUILD_SCRIPT_ENV = {
         "BAE_GPUI_TEXT_RECOGNITION": "$(execpath @gpui_artwork_text_recognition//file)",
     }),
     "bae-pictures": "select({"
-    + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
-    + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
+    + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%s"}, ' % _BUILT_LIBVIPS
+    + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%s"}, ' % _BUILT_LIBVIPS
+    + '"@rules_cc//cc/private/toolchain:msvc": {"LIBVIPS_DIR": "%s"}, ' % _BUILT_LIBVIPS
     + '"//bazel/platforms:is_linux_x86_64": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
-    + '"//bazel/platforms:is_windows_x86_64": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
+    + '"@rules_rust//rust/platform:x86_64-pc-windows-gnu": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
     + '"//conditions:default": {"LIBVIPS_DIR": "%smacos"}})' % _LIBVIPS,
 }
 # gpui_platform_apple's build script compiles GPUI's Metal shaders with xcrun,
@@ -287,26 +327,14 @@ MEMBER_RUSTC_FLAGS = {
     "bae-bridge": ("//bazel:member_rustc.bzl", "BRIDGE_RUSTC_FLAGS"),
 }
 
-# FFmpeg's and libvips' dylibs, loaded through @rpath from a test's runfiles
-# (macOS drops DYLD_* in the test runner's script): beside the binary, or, where
-# the binary is a copy inside them (a NativeLink worker), two folders up.
+# The test runner loads FFmpeg and libvips from the test's runfiles
+# (bazel/rust_test.bzl).
 TEST_DATA_ALL = [
     "//bazel/deps:ffmpeg",
     "//bazel/deps:libvips",
     # The workspace's root manifest, which bae-util's test_files reads to find
     # the repo's root.
     "//:Cargo.toml",
-]
-
-# A binary ignores the rpath entry that names the other system's loader: macOS
-# the $ORIGIN ones, and Linux the @loader_path ones.
-# Each "../" root climbs from a test binary in its crate's folder to the runfiles
-# root, for a crate one, two and three folders below the repo's root.
-TEST_RUSTC_FLAGS = [
-    f"-Clink-arg=-Wl,-rpath,{origin}/{root}/+native_dists+{dist}/lib"
-    for origin in ("@loader_path", "$$ORIGIN")
-    for root in ("{test}.runfiles", "../..", "../../..", "../../../..")
-    for dist in ("ffmpeg_macos", "libvips_macos", "ffmpeg_linux_x86_64", "libvips_linux_x86_64")
 ]
 
 # A test reads the files of its own crate and of the member crates it uses,
