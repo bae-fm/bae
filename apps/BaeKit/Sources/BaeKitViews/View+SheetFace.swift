@@ -11,9 +11,7 @@ enum SheetFaceMetrics {
 extension View {
     /// The face of what bae draws over a window: the raised colour, the
     /// panel's corners and a shadow below, with no edge. `MacSidePause` and
-    /// the app's `MacModal` draw it. The face and its shadow
-    /// are rasterized together, because a macOS window reverses the vertical
-    /// offset of a layer shadow (`ShadowedFace`).
+    /// the app's `MacModal` draw it.
     public func sheetFace() -> some View {
         clipShape(RoundedRectangle(cornerRadius: ThemeRadius.panel))
             .background {

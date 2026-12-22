@@ -162,9 +162,8 @@ public struct Artwork: View {
         return
             shapedContent
             .background {
-                // The cover's shadow below it, rasterized with a face the
-                // cover hides (`ShadowedFace`), as a macOS window reverses a
-                // layer shadow's vertical offset.
+                // The cover's shadow below it, thrown by a face that the
+                // cover hides.
                 if let shadow {
                     ShadowedFace(
                         cornerRadius: radius,

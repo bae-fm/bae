@@ -104,9 +104,7 @@ public struct Logo: View {
                     ) {
                         ZStack {
                             // The word's edge, a copy 1 point right and
-                            // below it. A layer shadow of no blur is drawn
-                            // above the word in a macOS window
-                            // (`ShadowedFace`).
+                            // below it.
                             if glow {
                                 wordImage(Theme.logoWordEdge)
                                     .offset(x: 1, y: 1)

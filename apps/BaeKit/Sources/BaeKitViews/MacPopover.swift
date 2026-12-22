@@ -15,8 +15,7 @@ import BaeKit
         /// The board's shadow, 0 10px 30px: a blur of 30 and 10 points down.
         static let shadowBlur: CGFloat = 30
         static let shadowOffset: CGFloat = 10
-        /// Room around the face, for its shadow: what `ShadowedFace` needs to
-        /// draw it.
+        /// Room around the face, for its shadow.
         public static let shadowRoom = ShadowedFace.shadowRoom(
             blur: shadowBlur,
             offset: shadowOffset
@@ -148,10 +147,9 @@ import BaeKit
                 arrowSide: model.arrowSide,
                 arrowShift: model.arrowShift
             )
-            // The body's shadow below it, rasterized with its face
-            // (`ShadowedFace`), the hairline outside the face as the board's
-            // `0 0 0 1px` ring is, then the face with its arrow over the
-            // hairline's inner half.
+            // The body's face with its shadow below it, the hairline outside
+            // the face as the board's `0 0 0 1px` ring is, then the face with
+            // its arrow over the hairline's inner half.
             ZStack {
                 ShadowedFace(
                     cornerRadius: MacPopoverMetrics.cornerRadius,

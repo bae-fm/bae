@@ -2,9 +2,7 @@ import BaeKit
 import SwiftUI
 
 /// A rounded face (in the elevated surface unless `fill` says otherwise) with
-/// its shadow below it, rasterized together. A macOS window reverses the
-/// vertical offset of a layer shadow, so a face drawn with SwiftUI's own
-/// shadow throws it above.
+/// its shadow below it.
 public struct ShadowedFace: View {
     @CountsBody(ShadowedFace.self)
     private var countsBody
@@ -38,7 +36,6 @@ public struct ShadowedFace: View {
     /// A CSS blur of B is a Gaussian of deviation B / 2. SwiftUI's shadow
     /// radius is the Gaussian's deviation itself, so the radius is B / 2.
     public var body: some View {
-        let shadowRoom = Self.shadowRoom(blur: blur, offset: offset)
         RoundedRectangle(cornerRadius: cornerRadius)
             .fill(fill)
             .shadow(
@@ -46,9 +43,6 @@ public struct ShadowedFace: View {
                 radius: blur / 2,
                 y: offset
             )
-            .padding(shadowRoom)
-            .drawingGroup()
-            .padding(-shadowRoom)
             .countsLayout(countsBody)
     }
 }
