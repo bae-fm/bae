@@ -161,9 +161,15 @@ rust_test(
         "//conditions:default": [],
     }),
     deps = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev": [
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:dev_baeium": [
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:dev_linux": [
+            "@crates//:gpui-0.3.0",
+        ],
         "//conditions:default": [],
     }),
     proc_macro_deps = select({

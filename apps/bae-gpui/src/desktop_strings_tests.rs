@@ -30,7 +30,7 @@ async fn startup_locale_failure_refreshes_the_notice_on_activation(cx: &mut Test
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     let root = window.root(&mut visual).unwrap();
     let failure = visual.update(|_, cx| {
-        let Opening::Failed(failure) = &root.read(cx).opening else {
+        let AppScreen::StartupFailure(failure) = &root.read(cx).screen else {
             panic!("the window should show the startup notice");
         };
         assert_eq!(failure.read(cx).title(cx), "bae could not start");
@@ -129,7 +129,7 @@ fn assert_render_budget(
     let counts = || {
         cx.read(|cx| {
             let root = root.read(cx);
-            let Opening::Failed(failure) = &root.opening else {
+            let AppScreen::StartupFailure(failure) = &root.screen else {
                 panic!("the window should show the startup notice");
             };
             (root.render_count, failure.read(cx).render_count)
@@ -153,7 +153,7 @@ fn click(visual: &mut VisualTestContext, selector: &'static str) {
 }
 
 #[gpui::test]
-async fn desktop_strings_refreshes_the_opening_view_once_on_activation(cx: &mut TestAppContext) {
+async fn the_window_opens_with_the_root_view_and_the_title_bae(cx: &mut TestAppContext) {
     tests::install_test_appearance(cx);
     let preference = Rc::new(Cell::new("en-US"));
     let source = preference.clone();

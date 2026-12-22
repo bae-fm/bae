@@ -1,5 +1,13 @@
 //! Services and stores for opening libraries, running app actions and reading screens.
 
+mod host_wiring;
+mod library;
+mod library_session_opener;
+
+pub use host_wiring::{BaeHost, HostStartError, HostWiring, LibraryDiscovery};
+pub use library::Library;
+pub use library_session_opener::{LibraryOpenFailure, LibrarySessionOpener};
+
 use std::future::Future;
 use std::sync::Arc;
 
@@ -25,6 +33,7 @@ pub trait LibraryHost: Send + Sync + 'static {
     fn unfinished_removal(
         self: Arc<Self>,
     ) -> impl Future<Output = Result<Option<BridgeUnfinishedRemoval>, BridgeError>> + Send;
+    fn finish_removals(self: Arc<Self>) -> impl Future<Output = Result<(), BridgeError>> + Send;
     fn opening(self: Arc<Self>) -> Arc<Self::Opening>;
     fn closing(self: Arc<Self>) -> Arc<<Self::Handle as LibrarySessionHandle>::Closing>;
 
@@ -112,6 +121,11 @@ impl LibraryHost for BridgeHost {
         self: Arc<Self>,
     ) -> impl Future<Output = Result<Option<BridgeUnfinishedRemoval>, BridgeError>> + Send {
         BridgeHost::unfinished_removal(self)
+    }
+
+    fn finish_removals(self: Arc<Self>) -> impl Future<Output = Result<(), BridgeError>> + Send {
+        let setup = bae_bridge::BridgeLibrarySetup::new(self.clone());
+        BridgeHost::finish_removals(self, setup)
     }
 
     fn opening(self: Arc<Self>) -> Arc<Self::Opening> {

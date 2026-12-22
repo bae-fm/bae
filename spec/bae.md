@@ -85,8 +85,8 @@ bae solves this in four steps:
 
 - **It plays the household's own music.** bae is a music library and player for
   a household. The macOS, iOS and Android apps play the files the household
-  already has, and the Windows and Linux app so far opens an empty window
-  (§1.1). bae offers no music store or streaming catalog.
+  already has. The Windows and Linux app opens the library and shows the
+  current profile name (§1.1). bae offers no music store or streaming catalog.
 - **It looks folders up.** bae can look up a folder of audio files on
   MusicBrainz and Discogs. A match links the album, its edition and its artists
   to their entries there. Those entries link on to other linked data, such as
@@ -121,6 +121,9 @@ Wayland and X11: it opens its window on Wayland when `WAYLAND_DISPLAY` names a
 display, and otherwise on X11 when `DISPLAY` names one. At launch it opens a
 window titled "bae" with the chosen tone's background in light or dark mode.
 The window centres a spinner with the translated message “Finding your libraries…”.
+The app opens the first listed library when it can open as it stands. The
+window shows the current profile's name after the library opens. The welcome
+view says “No libraries” when the device has none (§9.1).
 
 On Windows and Linux, one player runs for the person's home directory. A
 later launch of the same edition asks the desktop to bring the main window
@@ -7708,7 +7711,17 @@ When the system keychain refuses a library's key for now, the Mac shows the
 keychain screen and opens the library again once the person unlocks the
 keychain, and Android shows the failed open with *Retry*. iOS shows the
 failed open with *Retry* and opens the library again once the person
-unlocks the iPhone.
+unlocks the iPhone. The Windows and Linux app shows “Library locked” and asks
+the person to unlock the computer and choose *Try again*. The lock screen
+shows that action alongside the unlock instruction.
+
+On Windows and Linux, bae checks for unfinished removals and uses the
+device's library order, which puts the active library first. When a removal
+stopped with files left to delete, the welcome view says why and offers
+*Retry* to finish the removal. When the first library cannot open as it stands,
+the view shows the reason for that library. A failure to discover or open a
+library shows its own notice and offers *Retry* when the reported cause
+allows another attempt.
 
 **How far an open has come.** Opening a library can take a while on a large
 one: after an app update it runs the migrations the library hasn't run, and
@@ -7785,12 +7798,29 @@ screen, and the next Quit quits. A failed close of the library that a newly
 opened one replaced shows the alert over the new library, titled *Could not
 close the previous library*.
 
+On Windows and Linux, the app closes the current library before opening the
+requested one and clears the previous profile. If the close fails, the app
+shows *Could not close the library* and stops the switch or window close.
+When reading the initial settings fails, the app closes the opened library
+and shows the settings failure. Details also shows a failure during that
+cleanup, and Retry keeps the original open request when the cause allows it.
+
+On Windows and Linux, bae stops the old library's reads when it leaves that
+library. The window shows closing progress before it opens a replacement or
+closes. A failure to close leaves the window open with the cause. bae closes
+the previous handle before it can open a new session.
+
 ### 9.2 Reading and watching
 
 Every screen shows the library as it stands, and changes as soon as a write
 changes what it shows. A read that fails shows its failure, and the screen
 goes on following the library, unless the library closed or can no longer be
 read or written.
+
+The Windows and Linux app reads the current profile from the members query.
+The window says “No name” while the profile is absent, shows a translated
+cause if the read fails, and updates the name when a later answer arrives.
+Switching libraries clears the previous name as the old reads stop.
 
 A screen draws the facts its own reads give each row. No screen works out a
 fact by comparing the rows of one read with those of another: a track list
@@ -8349,7 +8379,7 @@ composition root work.
 | bae-gpui-settings-window | app | The settings window. |
 | bae-gpui-welcome-screen | app | The welcome screen and its steps and sheets. |
 | bae-gpui-library-screen | app | The library screen that shows the album grid and library pages. |
-| bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens the translated launch view in a window titled "bae". |
+| bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens the active library in a window titled "bae" and shows the current profile name. |
 | bae-gpui-fake-core | app (test support) | The fake host, library and subscriptions let tests supply bridge answers and control when the app receives them. |
 | bae-gpui-shots-harness | app (test support) | The screenshot harness. |
 | bae-gpui-work-budget-table | app (test support) | Work counters and their baseline table. |
@@ -9312,8 +9342,11 @@ test can supply its own answers. The host makes the progress objects for
 opening and closing. Opening and closing block the calling thread, so
 the opener can run them off the UI thread. The opener accepts a library id
 or a prepared store.
-The session reads whether uploads have paused, how the device saves, the
-storage the library records and the device’s settings.
+The app starts the host and runs the blocking parts of opening and closing on
+a background executor. The opener reads whether uploads have paused, how the
+device saves, the storage the library records and the device settings before it
+publishes a session. If reading the settings fails or a newer request replaces
+an open, the opener closes the handle it acquired.
 
 The session starts a read on demand and keeps its foreground task. The task
 awaits one answer at a time. For the current request it updates the entity

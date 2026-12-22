@@ -217,6 +217,7 @@ impl Render for LaunchNotice {
         let details = self.copy.cause.clone().filter(|_| self.details_visible).map(|causes| {
             GpuiErrorDetails {
                 causes,
+                excerpt: None,
                 copy_label: self.copy.copy.clone(),
                 copy_focus: self.copy_focus.clone(),
             }

@@ -30,6 +30,7 @@ pub struct GpuiAlert {
 
 pub struct GpuiErrorDetails {
     pub causes: SharedString,
+    pub excerpt: Option<SharedString>,
     pub copy_label: SharedString,
     pub copy_focus: FocusHandle,
 }
@@ -65,7 +66,7 @@ impl RenderOnce for GpuiAlert {
                         .min_w_0()
                         .max_h(px(108.))
                         .overflow_y_scroll()
-                        .child(details.causes),
+                        .child(details.excerpt.unwrap_or(details.causes)),
                 )
                 .child(
                     GpuiButton::CopyIcon

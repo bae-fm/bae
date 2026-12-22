@@ -1,15 +1,24 @@
 //! bae's Windows and Linux app, drawn with GPUI.
 
+mod app_runtime;
+mod app_screen;
+mod app_service;
 pub mod diagnostics;
 pub mod instance;
 mod launch_notice;
 mod launch_window;
+mod library_open_progress;
 mod startup_failure;
+
+pub use app_runtime::AppRuntime;
 pub use launch_notice::show_launch_error;
 pub use launch_window::run;
 
+use std::sync::Arc;
 use std::{borrow::Cow, io};
 
+use app_runtime::LibraryLifecycle;
+use app_screen::AppScreen;
 use bae_gpui_bae_kit::{
     diagnostics::{report_error, report_locale},
     strings::{
@@ -17,8 +26,9 @@ use bae_gpui_bae_kit::{
     },
     text,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
-    CauseChain,
+    BridgeHost, CauseChain,
 };
+use bae_gpui_bae_kit_services::{HostWiring, LibraryHost};
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
     GpuiSpinner,
@@ -33,41 +43,55 @@ use startup_failure::StartupFailure;
 const WINDOW_TITLE: &str = "bae";
 
 /// The opening window observes the app's strings and the window's theme.
-pub struct RootView {
+pub struct RootView<H: LibraryHost = BridgeHost> {
     focus: FocusHandle,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    opening: Opening,
+    screen: AppScreen,
+    lifecycle: LibraryLifecycle<H>,
+    retry_focus: FocusHandle,
+    details_focus: FocusHandle,
+    copy_focus: FocusHandle,
+    dismiss_focus: FocusHandle,
     _theme_observer: Subscription,
     file_panels: FilePanels,
     #[cfg(test)]
     render_count: usize,
 }
 
-enum Opening {
-    FindingLibraries,
-    Failed(Entity<StartupFailure>),
-}
-
-impl RootView {
+impl<H: LibraryHost> RootView<H> {
     fn finding_libraries_line(&self, cx: &App) -> Cow<'static, str> {
         text!(self.strings.read(cx), Localizable, "Finding your libraries…")
     }
 }
 
-impl Render for RootView {
+impl<H: LibraryHost> Render for RootView<H> {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(test)]
         {
             self.render_count += 1;
         }
         let theme = self.theme.read(cx).theme();
-        let content = match &self.opening {
-            Opening::FindingLibraries => div()
+        let content = match &self.screen {
+            AppScreen::FindingLibraries => div()
                 .p(ThemeSpace::EDGE)
                 .child(GpuiSpinner::new(self.finding_libraries_line(cx), theme))
                 .into_any_element(),
-            Opening::Failed(failure) => failure.clone().into_any_element(),
+            AppScreen::StartupFailure(failure) => failure.clone().into_any_element(),
+            AppScreen::Progress { view, .. } => view.clone().into_any_element(),
+            AppScreen::Idle => div().into_any_element(),
+            AppScreen::Home => self.profile_view().expect("the library screen has an open session"),
+            AppScreen::EmptyLibraryList => {
+                let style = bae_gpui_bae_kit::theme::GpuiThemeTextStyle::BODY;
+                div()
+                    .p(ThemeSpace::EDGE)
+                    .font(style.font())
+                    .text_size(style.size)
+                    .text_color(theme.color(bae_gpui_bae_kit::theme::GpuiThemeColor::TEXT_PRIMARY))
+                    .child(text!(self.strings.read(cx), Core, "ui.gpui.no_libraries"))
+                    .into_any_element()
+            }
+            AppScreen::Notice(notice) => notice.render(self, theme, cx).into_any_element(),
         };
         focus::window_root(
             div()
@@ -79,20 +103,29 @@ impl Render for RootView {
                 .child(content),
             &self.focus,
         )
-        .on_action(cx.listener(|view, _: &CloseWindow, window, _| {
-            if view.file_panels.can_close() {
+        .on_action(cx.listener(|view, _: &CloseWindow, window, cx| {
+            if view.should_close(window.window_handle(), cx) {
                 window.remove_window();
             }
         }))
     }
 }
 
+/// Opens the player window and starts its library host.
 pub fn open_window(
     cx: &mut App,
     fonts: io::Result<()>,
     bugs: MessageBugs,
+    runtime: AppRuntime,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
-    open_themed_window(cx, system_locale_preferences, bugs, fonts, GpuiWindowTheme::observe)
+    open_themed_window(
+        cx,
+        system_locale_preferences,
+        bugs,
+        fonts,
+        GpuiWindowTheme::observe,
+        move |root, cx| root.start(runtime, cx),
+    )
 }
 
 /// Opens the window after taking its first locale snapshot. Tests and shots
@@ -102,7 +135,7 @@ pub fn open_window_with_locales(
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
-    open_themed_window(cx, preferences, bugs, Ok(()), GpuiWindowTheme::observe)
+    open_themed_window(cx, preferences, bugs, Ok(()), GpuiWindowTheme::observe, |_, _| {})
 }
 
 /// Opens a window in the theme supplied by a shot or test.
@@ -112,18 +145,42 @@ pub fn open_fixed_window(
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
-    open_themed_window(cx, preferences, bugs, Ok(()), move |_, cx| {
-        GpuiWindowTheme::fixed(theme, cx)
-    })
+    open_themed_window(
+        cx,
+        preferences,
+        bugs,
+        Ok(()),
+        move |_, cx| GpuiWindowTheme::fixed(theme, cx),
+        |_, _| {},
+    )
 }
 
-fn open_themed_window(
+/// Opens the player over a supplied host and appearance.
+pub fn open_window_with_host<H: LibraryHost>(
+    cx: &mut App,
+    theme: GpuiTheme,
+    preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
+    bugs: MessageBugs,
+    host: Arc<H>,
+) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
+    open_themed_window(
+        cx,
+        preferences,
+        bugs,
+        Ok(()),
+        move |_, cx| GpuiWindowTheme::fixed(theme, cx),
+        move |root, cx| root.load_host(HostWiring::new(host), cx),
+    )
+}
+
+fn open_themed_window<H: LibraryHost>(
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
     fonts: io::Result<()>,
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
-) -> Task<gpui::Result<WindowHandle<RootView>>> {
+    start: impl FnOnce(&mut RootView<H>, &mut Context<RootView<H>>) + 'static,
+) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let font_failure = match fonts {
         Ok(()) => None,
         Err(error) => {
@@ -146,15 +203,15 @@ fn open_themed_window(
         window.set_window_title(WINDOW_TITLE);
         let theme = window_theme(window, cx);
         let opening = match (&font_failure, &locale_failure) {
-            (None, None) => Opening::FindingLibraries,
+            (None, None) => AppScreen::FindingLibraries,
             (fonts, locale) => {
                 let causes = fonts.iter().chain(locale).cloned().collect::<Vec<_>>().join("\n");
-                Opening::Failed(cx.new(|cx| {
+                AppScreen::StartupFailure(cx.new(|cx| {
                     StartupFailure::new(strings.clone(), theme.clone(), fonts.is_none(), causes, cx)
                 }))
             }
         };
-        cx.new(|cx: &mut Context<RootView>| {
+        cx.new(|cx: &mut Context<RootView<H>>| {
             cx.observe(&strings, |_, _, cx| cx.notify()).detach();
             cx.observe_window_activation(window, move |view, window, cx| {
                 if window.is_window_active() {
@@ -172,16 +229,33 @@ fn open_themed_window(
             let focus = cx.focus_handle();
             window.focus(&focus, cx);
             let observer = cx.observe_in(&theme, window, |_, _, window, _| window.refresh());
-            RootView {
+            let file_panels = FilePanels::new(window, cx);
+            let weak = cx.weak_entity();
+            window.on_window_should_close(cx, move |window, cx| {
+                weak.update(cx, |view, cx| view.should_close(window.window_handle(), cx))
+                    .unwrap_or(true)
+            });
+            cx.on_app_quit(|view, cx| view.shutdown(cx)).detach();
+            cx.on_release(|view, cx| view.shutdown(cx).detach()).detach();
+            let mut root = RootView {
                 focus,
                 strings,
                 theme,
-                opening,
+                screen: opening,
+                lifecycle: LibraryLifecycle::new(),
+                retry_focus: cx.focus_handle().tab_stop(true),
+                details_focus: cx.focus_handle().tab_stop(true),
+                copy_focus: cx.focus_handle().tab_stop(true),
+                dismiss_focus: cx.focus_handle().tab_stop(true),
                 _theme_observer: observer,
-                file_panels: FilePanels::new(window, cx),
+                file_panels,
                 #[cfg(test)]
                 render_count: 0,
+            };
+            if matches!(root.screen, AppScreen::FindingLibraries) {
+                start(&mut root, cx);
             }
+            root
         })
     })
 }
@@ -198,6 +272,9 @@ mod focus_tests;
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod library_session_tests;
 
 #[cfg(all(test, target_os = "linux"))]
 mod desktop_picker_result_tests;

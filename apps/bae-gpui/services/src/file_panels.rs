@@ -92,14 +92,16 @@ pub struct FilePanels {
 
 impl FilePanels {
     pub fn new(window: &Window, cx: &App) -> Self {
-        let open = Rc::new(Cell::new(false));
-        let native_close = open.clone();
-        window.on_window_should_close(cx, move |_, _| can_close(&native_close));
-        Self { window: window.to_async(cx), open, task: None }
+        Self { window: window.to_async(cx), open: Rc::new(Cell::new(false)), task: None }
     }
 
+    /// The window checks this before closing from either its title bar or a shortcut.
     pub fn can_close(&self) -> bool {
-        can_close(&self.open)
+        if self.open.get() {
+            debug_file_picker("Keep the picker’s owner open until the picker finishes");
+            return false;
+        }
+        true
     }
 
     pub fn open<T: Send + 'static>(
@@ -169,14 +171,6 @@ impl FilePanels {
         }));
         Ok(())
     }
-}
-
-fn can_close(open: &Cell<bool>) -> bool {
-    if open.get() {
-        debug_file_picker("Keep the picker’s owner open until the picker finishes");
-        return false;
-    }
-    true
 }
 
 impl<T> FilePanel<T> {

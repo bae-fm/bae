@@ -1,0 +1,221 @@
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+
+use bae_gpui_bae_kit::{
+    configure_diagnostics, BridgeAppDir, BridgeBugReporter, BridgeDiagnosticsConfig, BridgeHost,
+    BridgeLibrarySetup,
+};
+use bae_gpui_bae_kit_services::{
+    HostWiring, LibraryOpenFailure, LibrarySessionOpener, PreparedLibrary,
+};
+use gpui::{TestAppContext, VisualTestContext};
+
+use super::{app_service::CurrentProfile, *};
+
+#[derive(Clone, Default)]
+struct BugReports(Arc<Mutex<Vec<String>>>);
+
+impl BridgeBugReporter for BugReports {
+    fn report(&self, operation: String, detail: String) {
+        self.0.lock().unwrap().push(format!("{operation}: {detail}"));
+    }
+}
+
+async fn fixture(host: &Arc<BridgeHost>, name: &str, cx: &TestAppContext) -> String {
+    let prepared = host
+        .clone()
+        .create_library(
+            Some(name.into()),
+            name.into(),
+            "Desktop fixture".into(),
+            BridgeLibrarySetup::new(host.clone()),
+        )
+        .await
+        .unwrap();
+    let id = prepared.library_id();
+    let background = cx.executor();
+    let opener = LibrarySessionOpener::new(background.clone());
+    let library = opener
+        .open_with(move || PreparedLibrary::open(prepared.as_ref(), false), || true)
+        .await
+        .unwrap();
+    library.close(&background, None).await.unwrap();
+    id
+}
+
+async fn profile(root: &Entity<RootView>, cx: &mut TestAppContext) -> Entity<CurrentProfile> {
+    loop {
+        let next = root.next_notification(Duration::ZERO, cx);
+        let profile = root.read_with(cx, |view, _| {
+            assert!(!matches!(view.screen, AppScreen::Notice(_) | AppScreen::StartupFailure(_)));
+            view.active_service().map(|service| service.profile().clone())
+        });
+        if let Some(profile) = profile {
+            return profile;
+        }
+        next.await;
+    }
+}
+
+async fn expect_profile(
+    profile: &Entity<CurrentProfile>,
+    expected: &str,
+    window: &mut VisualTestContext,
+    cx: &mut TestAppContext,
+) {
+    loop {
+        let next = profile.next_notification(Duration::ZERO, cx);
+        let line = window.update(|window, cx| {
+            window.draw(cx).clear(cx);
+            profile.read(cx).line(cx)
+        });
+        if line == expected {
+            return;
+        }
+        assert_eq!(line, "No name");
+        next.await;
+    }
+}
+
+#[gpui::test]
+async fn library_session_follows_a_profile_and_switches_in_the_same_window(
+    cx: &mut TestAppContext,
+) {
+    cx.executor().allow_parking();
+    tests::install_test_appearance(cx);
+    let bugs = BugReports::default();
+    let diagnostics =
+        configure_diagnostics(BridgeDiagnosticsConfig::Disabled, Box::new(bugs.clone()));
+    let host = cx
+        .executor()
+        .spawn(async move {
+            BridgeHost::with_test_keyring(diagnostics, BridgeAppDir::temporary().unwrap()).unwrap()
+        })
+        .await;
+    let second = fixture(&host, "Second fixture", cx).await;
+    fixture(&host, "First fixture", cx).await;
+
+    let window = cx
+        .update(|cx| {
+            open_window_with_locales(
+                cx,
+                || Ok(LocalePreferences::default()),
+                MessageBugs::new(|detail| panic!("{detail}")),
+            )
+        })
+        .await
+        .unwrap();
+    let mut visual = VisualTestContext::from_window(window.into(), cx);
+    let root = window.root(&mut visual).unwrap();
+    root.update(cx, |root, cx| root.load_host(HostWiring::new(host.clone()), cx));
+    let first_profile = profile(&root, cx).await;
+    expect_profile(&first_profile, "First fixture", &mut visual, cx).await;
+
+    let rename = |cx: &TestAppContext, name: &str| {
+        root.read_with(cx, |root, _| {
+            let service = root.active_service().expect("the fixture is open");
+            service.library().rename_profile(name.into())
+        })
+    };
+    let rename_after_close = rename(cx, "Closed");
+    let changes = Rc::new(RefCell::new(Vec::new()));
+    let recorded = changes.clone();
+    let subscription = cx.update(|cx| {
+        cx.observe(&first_profile, move |profile, cx| {
+            recorded.borrow_mut().push(profile.read(cx).line(cx))
+        })
+    });
+    assert!(rename(cx, "").await.is_err());
+    let changed = first_profile.next_notification(Duration::ZERO, cx);
+    rename(cx, "First fixture renamed").await.unwrap();
+    changed.await;
+    expect_profile(&first_profile, "First fixture renamed", &mut visual, cx).await;
+
+    root.update(cx, |root, cx| root.switch_library(second, cx));
+    let second_profile = profile(&root, cx).await;
+    expect_profile(&second_profile, "Second fixture", &mut visual, cx).await;
+    assert_eq!(*changes.borrow(), ["First fixture renamed"]);
+    drop(subscription);
+    root.update(cx, |root, cx| root.shutdown(cx)).await;
+    assert!(matches!(rename_after_close.await, Err(bae_gpui_bae_kit::BridgeError::ShuttingDown)));
+    assert!(bugs.0.lock().unwrap().is_empty());
+}
+
+mod interrupted_open {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    use bae_gpui_bae_kit::{
+        BridgeError, BridgeErrorCategory, BridgeLibraryClosing, BridgeSettings,
+    };
+    use bae_gpui_bae_kit_services::LibrarySessionHandle;
+
+    use super::*;
+
+    #[derive(Default)]
+    struct TrackedHandle {
+        seeds: AtomicUsize,
+        closes: AtomicUsize,
+    }
+
+    impl LibrarySessionHandle for TrackedHandle {
+        type Settings = BridgeSettings;
+        type Closing = BridgeLibraryClosing;
+
+        fn settings(&self) -> Arc<Self::Settings> {
+            panic!("the seed stops at uploads paused");
+        }
+
+        async fn get_uploads_paused(&self) -> Result<bool, BridgeError> {
+            self.seeds.fetch_add(1, Ordering::SeqCst);
+            Err(BridgeError::diagnostic(BridgeErrorCategory::Config, "cannot read uploads state"))
+        }
+
+        fn close_library(&self, progress: Option<Arc<Self::Closing>>) -> Result<(), BridgeError> {
+            assert!(progress.is_none());
+            self.closes.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+    }
+
+    #[gpui::test]
+    async fn library_session_closes_a_superseded_open(cx: &mut TestAppContext) {
+        let opener = LibrarySessionOpener::new(cx.executor());
+        let current = Arc::new(AtomicBool::new(true));
+        let request = current.clone();
+        let handle = Arc::new(TrackedHandle::default());
+        let returned = handle.clone();
+        let result = opener
+            .open_with(
+                move || {
+                    request.store(false, Ordering::SeqCst);
+                    Ok(returned)
+                },
+                || current.load(Ordering::SeqCst),
+            )
+            .await;
+        assert!(matches!(result, Err(LibraryOpenFailure::Superseded { close_error: None })));
+        assert_eq!(handle.seeds.load(Ordering::SeqCst), 0);
+        assert_eq!(handle.closes.load(Ordering::SeqCst), 1);
+    }
+
+    #[gpui::test]
+    async fn library_session_closes_a_handle_when_reading_the_seed_fails(cx: &mut TestAppContext) {
+        let opener = LibrarySessionOpener::new(cx.executor());
+        let handle = Arc::new(TrackedHandle::default());
+        let returned = handle.clone();
+        let result = opener.open_with(move || Ok(returned), || true).await;
+        assert!(matches!(
+            result,
+            Err(LibraryOpenFailure::SeedFailed {
+                error: BridgeError::Diagnostic { category: BridgeErrorCategory::Config, .. },
+                close_error: None,
+            })
+        ));
+        assert_eq!(handle.seeds.load(Ordering::SeqCst), 1);
+        assert_eq!(handle.closes.load(Ordering::SeqCst), 1);
+    }
+}

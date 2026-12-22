@@ -16,8 +16,8 @@ pub use bae_bridge::{
     configure_diagnostics, AppHandle, BridgeAppDir, BridgeBugReporter, BridgeClosingProgress,
     BridgeClosingStep, BridgeDiagnostics, BridgeDiagnosticsConfig, BridgeFastValue,
     BridgeFastValueChange, BridgeHost, BridgeLibrary, BridgeLibraryClosing, BridgeLibraryListing,
-    BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibraryState, BridgeUnfinishedRemoval,
-    CauseChain, FastValueStream, OpenedLibrary,
+    BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibrarySetup, BridgeLibraryState,
+    BridgeUnfinishedRemoval, CauseChain, FastValueStream, OpenedLibrary,
 };
 
 pub use bae_bridge::{picture_extensions, picture_mime_types};
@@ -34,7 +34,7 @@ pub use bae_bridge_settings::{
 pub use bae_bridge_shared::from_app::path_bytes;
 pub use bae_bridge_shared::{
     BridgeCastTranscodeFormat, BridgeError, BridgeErrorCategory, BridgeImportDestination,
-    BridgeLookupCatalog, BridgeMemberRef, BridgeOpenError, BridgeOpenProgress, BridgeOpenStep,
-    BridgeSidePauseCountdown, BridgeStorageLocation,
+    BridgeLookupCatalog, BridgeMemberRef, BridgeMessage, BridgeOpenError, BridgeOpenProgress,
+    BridgeOpenStep, BridgeSidePauseCountdown, BridgeStorageLocation,
 };
 pub use bae_bridge_shared::{BridgeCountLabel, BridgeReleaseStorageAction};

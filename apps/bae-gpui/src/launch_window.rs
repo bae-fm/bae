@@ -7,7 +7,7 @@ use crate::{
     diagnostics,
     instance::{Edition, Primary},
     launch_notice::{show_reopen_error, ReopenFailure},
-    open_window, RootView,
+    open_window, AppRuntime, RootView,
 };
 
 /// Run the elected player and retain its launch lock through shutdown.
@@ -15,7 +15,8 @@ pub fn run(
     application: Application,
     primary: Primary,
     edition: Edition,
-    open: impl FnOnce(&mut App) -> Task<gpui::Result<WindowHandle<RootView>>> + 'static,
+    runtime: AppRuntime,
+    open: impl FnOnce(&mut App, AppRuntime) -> Task<gpui::Result<WindowHandle<RootView>>> + 'static,
 ) -> u8 {
     let primary = Rc::new(primary);
     let status = Rc::new(Cell::new(0));
@@ -32,13 +33,13 @@ pub fn run(
             }
         })
         .detach();
-        let opening = open(cx);
+        let opening = open(cx, runtime.clone());
         let opened = finish_opening(cx, opening, launch_status);
         cx.spawn(async move |cx| {
             if !opened.await {
                 return;
             }
-            if let Err(error) = receive_launches(cx, &primary, edition).await {
+            if let Err(error) = receive_launches(cx, &primary, edition, runtime).await {
                 diagnostics::log_failure("Handle the desktop launch request", error.as_ref());
                 cx.update(|cx| {
                     show_reopen_error(cx, edition, ReopenFailure::ListenerStopped(error.as_ref()))
@@ -72,11 +73,12 @@ async fn receive_launches(
     cx: &mut AsyncApp,
     primary: &Primary,
     edition: Edition,
+    runtime: AppRuntime,
 ) -> gpui::Result<()> {
     loop {
         primary.next_request().await?;
         if let Err(error) = activate_main_window(cx, edition, |cx| {
-            open_window(cx, Ok(()), MessageBugs::new(report_message))
+            open_window(cx, Ok(()), MessageBugs::new(report_message), runtime.clone())
         })
         .await
         {

@@ -16,6 +16,7 @@ pub struct FakeBridgeHost {
     pub libraries: Vec<Arc<FakeLibrary>>,
     pub discovery: Result<(), BridgeError>,
     pub unfinished: Result<Option<BridgeUnfinishedRemoval>, BridgeError>,
+    pub finish_removal: Result<(), BridgeError>,
 }
 
 impl FakeBridgeHost {
@@ -25,6 +26,7 @@ impl FakeBridgeHost {
             libraries: Vec::new(),
             discovery: Ok(()),
             unfinished: Ok(None),
+            finish_removal: Ok(()),
         }
     }
 
@@ -66,6 +68,10 @@ impl LibraryHost for FakeBridgeHost {
         self: Arc<Self>,
     ) -> Result<Option<BridgeUnfinishedRemoval>, BridgeError> {
         self.line.call("unfinished_removal", "", || self.unfinished.clone()).await
+    }
+
+    async fn finish_removals(self: Arc<Self>) -> Result<(), BridgeError> {
+        self.line.call("finish_removals", "", || self.finish_removal.clone()).await
     }
 
     fn opening(self: Arc<Self>) -> Arc<FakeOpening> {

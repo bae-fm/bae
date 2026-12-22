@@ -1,12 +1,14 @@
 use std::borrow::Cow;
 
 use bae_gpui_bae_kit::{
+    bridge_words::BridgeText,
     strings::Strings,
     text,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius,
         ThemeSize, ThemeSpace,
     },
+    BridgeErrorCategory,
 };
 use gpui::{
     div, prelude::FluentBuilder, px, App, ClipboardItem, Context, Div, Entity, FocusHandle,
@@ -18,6 +20,7 @@ pub(super) struct StartupFailure {
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     bundled_fonts: bool,
+    category: Option<BridgeErrorCategory>,
     causes: String,
     details_open: bool,
     details_button: FocusHandle,
@@ -41,6 +44,7 @@ impl StartupFailure {
             strings,
             theme,
             bundled_fonts,
+            category: None,
             causes,
             details_open: false,
             details_button: cx.focus_handle().tab_stop(true),
@@ -51,8 +55,30 @@ impl StartupFailure {
         }
     }
 
+    pub(super) fn host_failure(
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        category: Option<BridgeErrorCategory>,
+        causes: String,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self { category, ..Self::new(strings, theme, true, causes, cx) }
+    }
+
+    fn secure_storage(&self) -> bool {
+        matches!(
+            self.category,
+            Some(BridgeErrorCategory::Keyring | BridgeErrorCategory::KeyringLocked)
+        )
+    }
+
     pub(super) fn title(&self, cx: &App) -> Cow<'static, str> {
-        text!(self.strings.read(cx), Core, "ui.load_error.startup.title")
+        let strings = self.strings.read(cx);
+        if self.secure_storage() {
+            text!(strings, Core, "ui.load_error.secure_storage.title")
+        } else {
+            text!(strings, Core, "ui.load_error.startup.title")
+        }
     }
 
     fn set_details(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -65,18 +91,6 @@ impl StartupFailure {
     fn notice(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> Div {
         let strings = self.strings.read(cx);
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
-        let glyph = div()
-            .flex()
-            .items_center()
-            .justify_center()
-            .flex_none()
-            .size(GpuiThemeIcon::SMALL.circle_symbol_size())
-            .rounded_full()
-            .border_1()
-            .border_color(secondary)
-            .text_size(GpuiThemeTextStyle::DETAIL.size)
-            .text_color(secondary)
-            .child("!");
         let label = text!(strings, Localizable, "Details");
         div()
             .flex()
@@ -89,14 +103,14 @@ impl StartupFailure {
                     .flex()
                     .items_center()
                     .gap(ThemeSpace::COMPACT)
-                    .child(glyph)
+                    .child(failure_glyph(theme))
                     .child(self.text_style(GpuiThemeTextStyle::HEADING).child(self.title(cx))),
             )
-            .child(div().text_color(secondary).child(text!(
-                strings,
-                Core,
-                "ui.load_error.startup.line"
-            )))
+            .child(div().text_color(secondary).child(if self.secure_storage() {
+                text!(strings, Core, "ui.load_error.secure_storage.line")
+            } else {
+                text!(strings, Core, "ui.load_error.startup.line")
+            }))
             .child(if self.details_open {
                 div()
                     .h(ThemeSize::HIT_TARGET)
@@ -160,7 +174,10 @@ impl StartupFailure {
                         }
                     }))
                     .child(self.text_style(GpuiThemeTextStyle::HEADING).child(self.title(cx)))
-                    .child(text!(strings, Core, "core.error.category.internal"))
+                    .child(match &self.category {
+                        Some(category) => category.text(strings),
+                        None => text!(strings, Core, "core.error.category.internal").into_owned(),
+                    })
                     .child(
                         div()
                             .flex()
@@ -205,7 +222,23 @@ impl Render for StartupFailure {
     }
 }
 
-fn button(
+pub(super) fn failure_glyph(theme: GpuiTheme) -> Div {
+    let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
+    div()
+        .flex()
+        .items_center()
+        .justify_center()
+        .flex_none()
+        .size(GpuiThemeIcon::SMALL.circle_symbol_size())
+        .rounded_full()
+        .border_1()
+        .border_color(secondary)
+        .text_size(GpuiThemeTextStyle::DETAIL.size)
+        .text_color(secondary)
+        .child("!")
+}
+
+pub(super) fn button(
     id: &'static str,
     label: Cow<'static, str>,
     focus: &FocusHandle,

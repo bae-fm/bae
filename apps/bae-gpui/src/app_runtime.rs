@@ -1,0 +1,420 @@
+use std::{io, path::PathBuf, rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    bridge_words::{LibraryStateWords, LocalizedFailure, OpenFailure},
+    BridgeDiagnostics, BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeUnfinishedRemoval,
+    CauseChain,
+};
+use bae_gpui_bae_kit_services::{
+    BaeHost, HostStartError, HostWiring, LibraryClosing, LibraryDiscovery, LibraryHost,
+    LibraryOpenFailure, LibraryOpening, LibrarySessionOpener,
+};
+use bae_gpui_services::file_panels::{FilePanel, FilePanelError, FilePanelResult};
+use gpui::{AnyElement, AnyWindowHandle, App, AppContext, Context, Task, Window};
+
+use crate::{
+    app_screen::{AppScreen, LibraryFailure, LibraryNotice},
+    app_service::AppService,
+    diagnostics::log_failure,
+    library_open_progress::{LibraryOpenProgress, LibraryWork},
+    startup_failure::StartupFailure,
+    RootView,
+};
+
+#[derive(Clone)]
+pub struct AppRuntime(Arc<BaeHost>);
+
+impl AppRuntime {
+    pub fn application(home: io::Result<PathBuf>, diagnostics: Arc<BridgeDiagnostics>) -> Self {
+        Self(Arc::new(BaeHost::new(diagnostics, home)))
+    }
+}
+
+#[derive(Clone)]
+pub(super) enum LibraryRequest {
+    Discover,
+    Open(String),
+    FinishRemoval,
+    CloseWindow(AnyWindowHandle),
+}
+
+struct LibraryOperation {
+    key: Rc<()>,
+    work: Task<()>,
+}
+
+impl LibraryOperation {
+    fn supersede(self) -> Task<()> {
+        drop(self.key);
+        self.work
+    }
+}
+
+pub(super) struct LibraryLifecycle<H: LibraryHost> {
+    host: Option<HostWiring<H>>,
+    service: Option<AppService<H::Handle>>,
+    operation: Option<LibraryOperation>,
+    closing_window: bool,
+}
+
+impl<H: LibraryHost> LibraryLifecycle<H> {
+    pub(super) fn new() -> Self {
+        Self { host: None, service: None, operation: None, closing_window: false }
+    }
+}
+
+impl RootView {
+    pub(super) fn start(&mut self, runtime: AppRuntime, cx: &mut Context<Self>) {
+        let AppRuntime(host) = runtime;
+        let background = cx.background_executor().clone();
+        let key = Rc::new(());
+        let wanted = Rc::downgrade(&key);
+        let work =
+            cx.spawn(async move |weak, cx| {
+                let host = host.start(&background).await;
+                match host {
+                    Ok(host) if wanted.strong_count() != 0 => {
+                        drop(weak.update(cx, |root, cx| root.load_host(host, cx)));
+                    }
+                    Ok(_) => {}
+                    Err(failure) => {
+                        let (error, category): (&(dyn std::error::Error + 'static), _) =
+                            match &failure {
+                                HostStartError::Home(error) => (error.as_ref(), None),
+                                HostStartError::Directory(error) => (error, None),
+                                HostStartError::Host(error) => match error {
+                                    BridgeError::Diagnostic { category, .. } => {
+                                        (error, Some(category.clone()))
+                                    }
+                                    _ => (error, None),
+                                },
+                            };
+                        log_failure("Start the library host", error);
+                        if wanted.strong_count() != 0 {
+                            let causes = format!("{:#}", CauseChain(error));
+                            drop(weak.update(cx, |root, cx| {
+                                root.show_host_failure(category, causes, cx)
+                            }));
+                        }
+                    }
+                }
+            });
+        self.lifecycle.operation = Some(LibraryOperation { key, work });
+    }
+
+    fn show_host_failure(
+        &mut self,
+        category: Option<BridgeErrorCategory>,
+        causes: String,
+        cx: &mut Context<Self>,
+    ) {
+        let strings = self.strings.clone();
+        let theme = self.theme.clone();
+        self.set_screen(
+            AppScreen::StartupFailure(
+                cx.new(|cx| StartupFailure::host_failure(strings, theme, category, causes, cx)),
+            ),
+            cx,
+        );
+    }
+}
+
+impl<H: LibraryHost> RootView<H> {
+    /// Closes the current session and opens the requested library.
+    pub fn switch_library(&mut self, id: String, cx: &mut Context<Self>) {
+        if self.lifecycle.host.is_some() {
+            self.request(LibraryRequest::Open(id), cx);
+        }
+    }
+
+    /// Start a picker for the open library. An action delivered after the library closes has no session.
+    pub fn open_library_file_panel<T: Send + 'static>(
+        &mut self,
+        panel: FilePanel<T>,
+        complete: impl FnOnce(FilePanelResult<T>, &mut Window, &mut App) + 'static,
+        cx: &App,
+    ) -> Option<Result<(), FilePanelError>> {
+        let service = self.lifecycle.service.as_ref()?;
+        Some(service.open_file_panel(&mut self.file_panels, panel, self.strings.read(cx), complete))
+    }
+
+    pub(super) fn profile_view(&self) -> Option<AnyElement> {
+        self.lifecycle.service.as_ref().map(AppService::profile_view)
+    }
+
+    #[cfg(test)]
+    pub(super) fn active_service(&self) -> Option<&AppService<H::Handle>> {
+        self.lifecycle.service.as_ref()
+    }
+
+    pub(super) fn load_host(&mut self, host: HostWiring<H>, cx: &mut Context<Self>) {
+        self.lifecycle.host = Some(host);
+        self.request(LibraryRequest::Discover, cx);
+    }
+
+    fn set_screen(&mut self, screen: AppScreen, cx: &mut Context<Self>) {
+        self.screen = screen;
+        cx.notify();
+    }
+
+    fn show_notice(
+        &mut self,
+        failure: LibraryFailure,
+        retry: Option<LibraryRequest>,
+        cx: &mut Context<Self>,
+    ) {
+        self.show_notice_with_cleanup(failure, retry, None, cx);
+    }
+
+    fn show_notice_with_cleanup(
+        &mut self,
+        failure: LibraryFailure,
+        retry: Option<LibraryRequest>,
+        cleanup: Option<BridgeError>,
+        cx: &mut Context<Self>,
+    ) {
+        self.lifecycle.closing_window = false;
+        let screen = if failure.is_silent() {
+            AppScreen::Idle
+        } else {
+            AppScreen::Notice(LibraryNotice::new(failure, retry, cleanup))
+        };
+        self.set_screen(screen, cx);
+    }
+
+    pub(super) fn request(&mut self, request: LibraryRequest, cx: &mut Context<Self>) {
+        let host = self.lifecycle.host.clone().expect("library requests use the running host");
+        let key = Rc::new(());
+        let wanted = Rc::downgrade(&key);
+        let prior = self.lifecycle.operation.take().map(LibraryOperation::supersede);
+        self.screen = AppScreen::FindingLibraries;
+        let previous = self.lifecycle.service.take();
+        let background = cx.background_executor().clone();
+        let closing = previous.map(|service| {
+            let closing = host.closing();
+            let (view, progress) = LibraryOpenProgress::follow(
+                LibraryWork::Closing,
+                closing.feed_closing_steps(),
+                self,
+                cx,
+            );
+            self.screen = AppScreen::Progress { view, _read: progress };
+            service.close(background.clone(), Some(closing), cx)
+        });
+        cx.notify();
+        let work = cx.spawn(async move |weak, cx| {
+            if let Some(prior) = prior {
+                prior.await;
+            }
+            if let Some(closing) = closing {
+                if let Err(error) = closing.await {
+                    log_failure("Close the library", &error);
+                    if wanted.strong_count() != 0 {
+                        drop(weak.update(cx, |root, cx| {
+                            root.show_notice(LibraryFailure::Close(error), None, cx)
+                        }));
+                        return;
+                    }
+                }
+            }
+            if wanted.strong_count() == 0 {
+                return;
+            }
+            let id = match request {
+                LibraryRequest::Open(id) => Some(id),
+                LibraryRequest::Discover | LibraryRequest::FinishRemoval => {
+                    let discovery =
+                        match request {
+                            LibraryRequest::FinishRemoval => match host.finish_removals().await {
+                                Ok(()) => host.discover().await,
+                                Err(error) => Ok(LibraryDiscovery::UnfinishedRemoval(
+                                    BridgeUnfinishedRemoval { error, files_remain: true },
+                                )),
+                            },
+                            _ => host.discover().await,
+                        };
+                    match &discovery {
+                        Ok(LibraryDiscovery::UnfinishedRemoval(removal)) => {
+                            log_failure("Finish removing the library", &removal.error);
+                        }
+                        Ok(LibraryDiscovery::First(library)) => {
+                            if let bae_gpui_bae_kit::BridgeLibraryState::Unreadable { error } =
+                                &library.state
+                            {
+                                log_failure("Read the first library", error);
+                            }
+                        }
+                        Err(error) => log_failure("Find the device's libraries", error),
+                        Ok(LibraryDiscovery::Empty) => {}
+                    }
+                    if wanted.strong_count() == 0 {
+                        return;
+                    }
+                    match weak.update(cx, |root, cx| root.apply_discovery(discovery, cx)) {
+                        Ok(id) => id,
+                        Err(_) => return,
+                    }
+                }
+                LibraryRequest::CloseWindow(window) => {
+                    drop(window.update(cx, |_, window, _| window.remove_window()));
+                    return;
+                }
+            };
+            let Some(id) = id else { return };
+            let opening = host.opening();
+            if weak
+                .update(cx, |root, cx| {
+                    let (view, progress) = LibraryOpenProgress::follow(
+                        LibraryWork::Opening,
+                        opening.feed_open_steps(),
+                        root,
+                        cx,
+                    );
+                    root.set_screen(AppScreen::Progress { view, _read: progress }, cx);
+                })
+                .is_err()
+            {
+                return;
+            }
+            let opener = LibrarySessionOpener::new(background.clone());
+            let outcome = opener
+                .open_by_id(host.host(), id.clone(), opening, || wanted.strong_count() != 0)
+                .await;
+            match outcome {
+                Ok(library) => {
+                    let mut open = Some(library);
+                    drop(weak.update(cx, |root, cx| {
+                        let service =
+                            AppService::new(open.take().expect("one open result"), root, cx);
+                        root.lifecycle.service = Some(service);
+                        root.set_screen(AppScreen::Home, cx);
+                    }));
+                    if let Some(library) = open {
+                        if let Err(error) = library.close(&background, None).await {
+                            log_failure("Close the library whose window ended", &error);
+                        }
+                    }
+                }
+                Err(failure) => {
+                    let notice = Self::notice_for_open_failure(failure, id);
+                    if let Some((failure, retry, cleanup)) =
+                        notice.filter(|_| wanted.strong_count() != 0)
+                    {
+                        drop(weak.update(cx, |root, cx| {
+                            root.show_notice_with_cleanup(failure, retry, cleanup, cx);
+                        }));
+                    }
+                }
+            }
+        });
+        self.lifecycle.operation = Some(LibraryOperation { key, work });
+    }
+
+    fn apply_discovery(
+        &mut self,
+        result: Result<LibraryDiscovery, BridgeError>,
+        cx: &mut Context<Self>,
+    ) -> Option<String> {
+        match result {
+            Ok(LibraryDiscovery::First(library)) if library.is_openable() => {
+                return Some(library.id)
+            }
+            Ok(LibraryDiscovery::First(library)) => {
+                let retry = match &library.state {
+                    bae_gpui_bae_kit::BridgeLibraryState::Unreadable { error }
+                        if error.offers_retry() =>
+                    {
+                        Some(LibraryRequest::Discover)
+                    }
+                    _ => None,
+                };
+                self.show_notice(LibraryFailure::Unreadable(library), retry, cx);
+            }
+            Ok(LibraryDiscovery::Empty) => self.set_screen(AppScreen::EmptyLibraryList, cx),
+            Ok(LibraryDiscovery::UnfinishedRemoval(removal)) => {
+                let retry = removal.files_remain.then_some(LibraryRequest::FinishRemoval);
+                self.show_notice(LibraryFailure::Removal(removal), retry, cx);
+            }
+            Err(error) => {
+                log_failure("Find the device's libraries", &error);
+                let retry = error.offers_retry().then_some(LibraryRequest::Discover);
+                self.show_notice(LibraryFailure::Discovery(error), retry, cx);
+            }
+        }
+        None
+    }
+
+    fn notice_for_open_failure(
+        failure: LibraryOpenFailure,
+        id: String,
+    ) -> Option<(LibraryFailure, Option<LibraryRequest>, Option<BridgeError>)> {
+        let (failure, retry, close_error) = match failure {
+            LibraryOpenFailure::Superseded { close_error } => {
+                if let Some(error) = close_error {
+                    log_failure("Close the superseded library", &error);
+                }
+                return None;
+            }
+            LibraryOpenFailure::SeedFailed { error, close_error } => {
+                log_failure("Read the library's initial settings", &error);
+                let retry = error.offers_retry().then_some(LibraryRequest::Open(id));
+                (LibraryFailure::Open(error), retry, close_error)
+            }
+            LibraryOpenFailure::Failed(error) => {
+                log_failure("Open the library", &error);
+                let (failure, retry) = match error {
+                    BridgeOpenError::KeychainLocked { error } => {
+                        (LibraryFailure::Locked(error), Some(LibraryRequest::Open(id)))
+                    }
+                    BridgeOpenError::Failed { error } => {
+                        let retry = error.offers_retry().then_some(LibraryRequest::Open(id));
+                        (LibraryFailure::Open(error), retry)
+                    }
+                    BridgeOpenError::DeletionUnfinished { error } => (
+                        LibraryFailure::Removal(BridgeUnfinishedRemoval {
+                            error,
+                            files_remain: false,
+                        }),
+                        None,
+                    ),
+                    other => (LibraryFailure::Open(other.error().clone()), None),
+                };
+                (failure, retry, None)
+            }
+        };
+        if let Some(error) = &close_error {
+            log_failure("Close the library after reading its settings failed", error.as_ref());
+        }
+        Some((failure, retry, close_error.map(|error| *error)))
+    }
+
+    pub(super) fn should_close(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) -> bool {
+        if !self.file_panels.can_close() || self.lifecycle.closing_window {
+            return false;
+        }
+        if self.lifecycle.service.is_some() || matches!(self.screen, AppScreen::Progress { .. }) {
+            self.lifecycle.closing_window = true;
+            self.request(LibraryRequest::CloseWindow(window), cx);
+            return false;
+        }
+        true
+    }
+
+    pub(super) fn shutdown(&mut self, cx: &mut App) -> Task<()> {
+        let prior = self.lifecycle.operation.take().map(LibraryOperation::supersede);
+        self.screen = AppScreen::Idle;
+        let service = self.lifecycle.service.take();
+        let background = cx.background_executor().clone();
+        let closing = service.map(|service| service.close(background, None, cx));
+        cx.foreground_executor().spawn(async move {
+            if let Some(prior) = prior {
+                prior.await;
+            }
+            if let Some(closing) = closing {
+                if let Err(error) = closing.await {
+                    log_failure("Close the library on shutdown", &error);
+                }
+            }
+        })
+    }
+}
