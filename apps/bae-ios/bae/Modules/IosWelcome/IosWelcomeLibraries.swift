@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import SwiftUI
@@ -100,7 +101,9 @@ struct IosWelcomeLibraries: View {
     /// read an earlier tap started.
     private func retryListing() {
         listingRetry?.cancel()
-        listingRetry = Task { await listings.loadLocalLibraries(from: setup) }
+        listingRetry = UnansweredCommand.task(counting: setup.unanswered) {
+            await listings.loadLocalLibraries(from: setup)
+        }
     }
 
     /// The Add library sheet's height, as the board draws it.
@@ -200,7 +203,9 @@ struct IosWelcomeLibraries: View {
                                 ),
                                 confirm: Text("Discard")
                             ) { libraryId in
-                                Task { await onDiscardInstallation(libraryId) }
+                                UnansweredCommand.task(counting: setup.unanswered) {
+                                    await onDiscardInstallation(libraryId)
+                                }
                             }
                         )
                     }
@@ -385,7 +390,9 @@ private struct SavedCodeOptions: View {
             ) {
                 // The person confirmed; the delete finishes even if the
                 // welcome closes meanwhile.
-                Task { await codes.delete(entry, from: setup) }
+                UnansweredCommand.task(counting: setup.unanswered) {
+                    await codes.delete(entry, from: setup)
+                }
             }
         )
         .countsLayout(countsBody)

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import Foundation
 import IosServices
 import UIKit
@@ -286,7 +287,7 @@ public final class AppSessionHolder {
         case .libraryOpen(let libraryId):
             openLibrary(libraryId)
         case .libraryList:
-            Task { await openDiscoveredOrOnboard() }
+            runCommand { await self.openDiscoveredOrOnboard() }
         case .startup, .secureStorage, .deviceReset, .removal:
             preconditionFailure("only an open or a listing offers Retry here")
         }
@@ -299,7 +300,7 @@ public final class AppSessionHolder {
             preconditionFailure("only an open library is left")
         }
         current = nil
-        Task {
+        runCommand { [self] in
             closeFailure = await closeShowing(open)
             removalRequest = open.libraryId
             screen = .onboarding
@@ -347,7 +348,10 @@ extension AppSessionHolder {
                 return try prepareDeviceReset(libraryId)
             },
             resetDevice: { [weak self] reset in
-                Task { await self?.resetDevice(libraryId, reset: reset, notice: nil) }
+                self?
+                    .runCommand {
+                        await self?.resetDevice(libraryId, reset: reset, notice: nil)
+                    }
             },
             restoreFromCode: { [weak self] in self?.restoreOver(libraryId) },
             leaveLibrary: { [weak self] in self?.leaveLibrary() },
@@ -453,14 +457,18 @@ extension AppSessionHolder {
         current = nil
         // The system's Now Playing controls drive one library at a time.
         previous?.deactivateMediaControls()
-        Task {
+        runCommand { [self] in
             var shown = notices
             if let previous, let failure = await closeShowing(previous) {
                 shown.insert(failure, at: 0)
             }
             current = service
-            service.wireUp(actions: sessionActions(for: service))
-            waitForCopyReset(service)
+            // What the open library starts to read and wait for goes on after
+            // this command.
+            UnansweredCommand.apart {
+                service.wireUp(actions: sessionActions(for: service))
+                waitForCopyReset(service)
+            }
             screen = .libraryOpen(service)
             for notice in shown {
                 service.showError(notice)
@@ -658,7 +666,7 @@ extension AppSessionHolder {
     func finish(libraryId: String, by: BridgeReplacedBy) {
         switch by {
         case .reset:
-            Task { await finishReset(libraryId) }
+            runCommand { await self.finishReset(libraryId) }
         case .restore:
             screen = .recovery(.restoreUnfinished(libraryId: libraryId))
         }
@@ -672,10 +680,16 @@ extension AppSessionHolder {
             preconditionFailure("the Sync page asks for a restore only while its library is open")
         }
         current = nil
-        Task {
+        runCommand { [self] in
             closeFailure = await closeShowing(open)
             screen = .recovery(.restoreOffered(libraryId: libraryId))
         }
+    }
+
+    /// Run `command`, a command a press sends core, in the count that the
+    /// library's host gives the screens.
+    func runCommand(_ command: @escaping @MainActor () async -> Void) {
+        UnansweredCommand.task(counting: wiring.unanswered, command)
     }
 
     /// Leave a recovery screen without running its call: back to the open

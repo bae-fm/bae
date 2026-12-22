@@ -150,7 +150,7 @@
 
         /// The fake's people have no picture bytes.
         public override func avatar(member: String) async throws -> Data? {
-            try await line.call(
+            try await line.read(
                 OwedAnswers.ImageFetch.avatar.rawValue,
                 member
             ) { nil }

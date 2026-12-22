@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -26,6 +27,8 @@ struct PlaylistEntries: View, Equatable {
     private var playback
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(\.commandCount)
+    private var commandCount
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.playlistId == rhs.playlistId && lhs.entries === rhs.entries
@@ -93,7 +96,8 @@ struct PlaylistEntries: View, Equatable {
             move,
             playlistId: playlistId,
             writes: library.playlistWrites,
-            messages: messages
+            messages: messages,
+            counting: commandCount
         )
     }
 
@@ -103,7 +107,8 @@ struct PlaylistEntries: View, Equatable {
             move,
             playlistId: playlistId,
             writes: library.playlistWrites,
-            messages: messages
+            messages: messages,
+            counting: commandCount
         )
     }
 
@@ -175,6 +180,8 @@ struct PlaylistDeleteFailureNotice: View {
     private var library
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(\.commandCount)
+    private var commandCount
 
     var body: some View {
         Group {
@@ -186,7 +193,8 @@ struct PlaylistDeleteFailureNotice: View {
                         options.delete(
                             playlistId,
                             writes: library.playlistWrites,
-                            dismiss: failure.dismiss
+                            dismiss: failure.dismiss,
+                            counting: commandCount
                         )
                     },
                     secondary: IosNoticeButton(label: Text("Details")) {
@@ -317,9 +325,14 @@ final class PlaylistEntryList {
         return move
     }
 
-    func write(_ move: Move, playlistId: String, writes: PlaylistWrites, messages: SessionMessages)
-    {
-        Task {
+    func write(
+        _ move: Move,
+        playlistId: String,
+        writes: PlaylistWrites,
+        messages: SessionMessages,
+        counting commandCount: UnansweredCount?
+    ) {
+        UnansweredCommand.task(counting: commandCount) { [self] in
             do {
                 try await writes.moveEntry(playlistId, move.entry, .beside(place: move.beside))
                 move.awaitingRead = true

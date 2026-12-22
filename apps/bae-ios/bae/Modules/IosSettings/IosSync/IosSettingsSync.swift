@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -177,6 +178,8 @@ private struct UndoneSetupNotice: View {
     /// The Dismiss running, which turns the button off; nil while none runs.
     @State
     private var dismissing: Task<Void, Never>?
+    @Environment(\.commandCount)
+    private var commandCount
 
     var body: some View {
         Group {
@@ -194,7 +197,7 @@ private struct UndoneSetupNotice: View {
     }
 
     private func dismiss(_ operation: Int64) {
-        dismissing = Task {
+        dismissing = UnansweredCommand.task(counting: commandCount) {
             defer { dismissing = nil }
             do { try await sync.dismissUndoneStorageSetup(operation) }
             catch {

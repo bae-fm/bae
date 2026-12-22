@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitConcurrency
+import BaeKitStore
 import Foundation
 import OSLog
 
@@ -99,37 +100,43 @@ public final class LibrarySessionOpener<
         makeHandle: @escaping @Sendable () throws -> Handle,
         onOutcome: @escaping @MainActor (Outcome) -> Void
     ) {
-        slot.replace {
-            do {
-                let handle = try await DetachedWork.run(makeHandle)
+        // The open is no part of a command that asks for it: the loading
+        // screen shows it, and what it starts goes on after that command.
+        UnansweredCommand.apart {
+            slot.replace {
                 do {
-                    try Task.checkCancellation()
-                    let seed = try await LibrarySessionSeed.read(from: handle)
-                    let config = try await handle.settings().getConfig()
-                    try Task.checkCancellation()
-                    onOutcome(
-                        .opened(self.makeService(handle, config, seed))
-                    )
+                    let handle = try await DetachedWork.run(makeHandle)
+                    do {
+                        try Task.checkCancellation()
+                        let seed = try await LibrarySessionSeed.read(
+                            from: handle
+                        )
+                        let config = try await handle.settings().getConfig()
+                        try Task.checkCancellation()
+                        onOutcome(
+                            .opened(self.makeService(handle, config, seed))
+                        )
+                    }
+                    catch {
+                        logger.error("Failed to seed library: \(error)")
+                        try await DetachedWork.run {
+                            try handle.closeLibrary(closing: nil)
+                        }
+                        throw error
+                    }
+                }
+                catch is CancellationError {
+                    onOutcome(.superseded)
+                }
+                catch BridgeOpenError.KeychainLocked {
+                    // Core fails every open, by id or of what a create, restore
+                    // or reset returned, this way while the keychain is locked;
+                    // the opener tries again once the person unlocks it.
+                    onOutcome(.keychainLocked)
                 }
                 catch {
-                    logger.error("Failed to seed library: \(error)")
-                    try await DetachedWork.run {
-                        try handle.closeLibrary(closing: nil)
-                    }
-                    throw error
+                    onOutcome(.failed(error))
                 }
-            }
-            catch is CancellationError {
-                onOutcome(.superseded)
-            }
-            catch BridgeOpenError.KeychainLocked {
-                // Core fails every open, by id or of what a create, restore
-                // or reset returned, this way while the keychain is locked;
-                // the opener tries again once the person unlocks it.
-                onOutcome(.keychainLocked)
-            }
-            catch {
-                onOutcome(.failed(error))
             }
         }
     }

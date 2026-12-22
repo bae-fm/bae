@@ -191,7 +191,7 @@
         func sourcePictureBytes(url: String) async throws
             -> Data
         {
-            try await line.call("sourcePictureBytes", url) {
+            try await line.read("sourcePictureBytes", url) {
                 [line, state, editor] in
                 _ = try FakePeopleState.require(
                     state,
@@ -208,7 +208,7 @@
         func subscribePersonSourcePictures(personId: String)
             async throws -> PersonSourcePicturesSubscription
         {
-            return try await line.callOnMainActor(
+            return try await line.readOnMainActor(
                 "subscribePersonSourcePictures",
                 personId
             ) {

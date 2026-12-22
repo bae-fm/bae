@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -48,6 +49,8 @@ private struct PictureAdding: ViewModifier {
     private var writes
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(\.commandCount)
+    private var commandCount
 
     /// The read of the photo the person picked last.
     @State
@@ -68,7 +71,9 @@ private struct PictureAdding: ViewModifier {
             set: { item in
                 guard let item else { return }
                 loading?.cancel()
-                loading = Task { await keep(item) }
+                loading = UnansweredCommand.task(counting: commandCount) {
+                    await keep(item)
+                }
             }
         )
     }

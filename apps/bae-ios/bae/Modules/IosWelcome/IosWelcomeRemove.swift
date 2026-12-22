@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import SwiftUI
@@ -74,7 +75,7 @@ private struct IosWelcomeRemove: View {
     }
 
     private func remove(_ confirmed: PendingRemoval) {
-        Task {
+        UnansweredCommand.task(counting: removals.unanswered) {
             await removals.remove(closedLibrary: confirmed.library, losing: confirmed.loss)
                 .value
             await followUp.relist()
@@ -94,7 +95,7 @@ private struct IosWelcomeRemove: View {
         case .remove(let loss):
             remove(PendingRemoval(library: failed.library, loss: loss))
         case .finish:
-            Task {
+            UnansweredCommand.task(counting: removals.unanswered) {
                 await removals.finishRemoving(library: failed.library).value
                 await followUp.relist()
             }

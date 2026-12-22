@@ -14,6 +14,7 @@ bae_ios_swift_library(
     deps = [
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitStore",
         "//apps/BaeKit/Sources/BaeKitViews",
         "//apps/bae-ios/bae/Modules/IosLibrary",
         "//apps/bae-ios/bae/Modules/IosServices",

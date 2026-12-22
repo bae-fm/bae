@@ -460,7 +460,7 @@
             image: BridgeImageRef,
             pixels: UInt32?
         ) async throws -> Data? {
-            try await line.call(
+            try await line.read(
                 OwedAnswers.ImageFetch.fetchLibraryImageBytes.rawValue,
                 "\(image.id), \(image.version), \(image.imageType), \(String(describing: pixels))"
             ) {
@@ -479,7 +479,7 @@
         )
             async throws -> Data
         {
-            try await line.call(
+            try await line.read(
                 OwedAnswers.ImageFetch.fetchReleaseImageBytes.rawValue,
                 "\(releaseId), \(source), \(pixels)"
             ) {
@@ -495,7 +495,7 @@
         func levels(source: BridgeCoverImageSource)
             async throws -> BridgePictureTiles
         {
-            try await line.call("pictureTiles", "\(source)") {
+            try await line.read("pictureTiles", "\(source)") {
                 guard let tiles else {
                     throw line.fail(
                         "The test supplied no tile levels for \(source)."
@@ -513,7 +513,7 @@
         )
             async throws -> Data
         {
-            try await line.call(
+            try await line.read(
                 "pictureTile",
                 "\(source), \(level), \(x), \(y)"
             ) {

@@ -37,7 +37,7 @@
         /// A freshly opened library's configuration, which the session's
         /// open reads once.
         public override func getConfig() async throws -> BridgeConfig {
-            try await line.call("getConfig") {
+            try await line.read("getConfig") {
                 configState.value ?? .fake(libraryId: libraryId)
             }
         }
@@ -100,7 +100,7 @@
             public override func getMcpServerStatus() async throws
                 -> BridgeServerStatus
             {
-                try await line.call("getMcpServerStatus") {
+                try await line.read("getMcpServerStatus") {
                     guard let mcp = configState.value?.mcp else {
                         throw BridgeError.Diagnostic(
                             category: .internal,
@@ -124,7 +124,7 @@
             }
 
             public override func getDiscogsToken() async throws -> String? {
-                try await line.call("getDiscogsToken") { discogsToken.value }
+                try await line.read("getDiscogsToken") { discogsToken.value }
             }
 
             public override func saveDiscogsToken(token: String) async throws

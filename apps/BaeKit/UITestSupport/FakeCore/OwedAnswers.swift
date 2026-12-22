@@ -89,10 +89,10 @@
     public final class OwedAnswers: @unchecked Sendable {
         /// Every call the screen made, in the order they reached the fake.
         public let calls = CallLog<RecordedCall>()
-        /// The suspending calls that no command counting in `unanswered`
-        /// made (`UnansweredCommand`), in the order they reached the fake. A
-        /// wait can find the app settled while such a call is on its way
-        /// here.
+        /// The suspending calls, reads apart (`read`), that no command
+        /// counting in `unanswered` made (`UnansweredCommand`), in the order
+        /// they reached the fake. A wait can find the app settled while such
+        /// a call is on its way here.
         public let uncountedCalls = CallLog<RecordedCall>()
         /// Screen reads and images waiting for this fake's answers.
         public let unanswered = UnansweredCount(includesInProcessTotal: false)
@@ -326,11 +326,12 @@
         private func waitForCall(
             _ name: String,
             _ arguments: String,
+            isCommand: Bool = true,
             whenParked: () -> Void = {},
             cancel: CallCancel? = nil
         ) async throws {
             let command = UnansweredCommand.current
-            if command?.counts(in: unanswered) != true {
+            if isCommand, command?.counts(in: unanswered) != true {
                 uncountedCalls.record(RecordedCall(name, arguments))
             }
             try await withCheckedThrowingContinuation {
@@ -488,6 +489,36 @@
         /// A reader took the answer last handed on to it.
         func answerTaken() {
             onTheirWayNow -= 1
+        }
+    }
+
+    extension OwedAnswers {
+        // MARK: Screen reads
+
+        /// A suspending call by which a screen reads what it shows, such as
+        /// its listing or a picture, as it shows. It is no command, so
+        /// `uncountedCalls` leaves it out; otherwise it is as `call`.
+        public func read<Value: Sendable>(
+            _ name: String,
+            _ arguments: String = "",
+            answer: @Sendable () throws -> Value
+        ) async throws -> Value {
+            try await waitForCall(name, arguments, isCommand: false)
+            defer { locking { onTheirWayNow -= 1 } }
+            return try answer()
+        }
+
+        /// `read`, which can make and register a read on the main actor
+        /// before returning, as `callOnMainActor` can.
+        @MainActor
+        func readOnMainActor<Value: Sendable>(
+            _ name: String,
+            _ arguments: String,
+            answer: @MainActor () throws -> Value
+        ) async throws -> Value {
+            try await waitForCall(name, arguments, isCommand: false)
+            defer { locking { onTheirWayNow -= 1 } }
+            return try answer()
         }
     }
 

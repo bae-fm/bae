@@ -100,7 +100,7 @@
                 image: BridgeRemoteImageSet,
                 pixels: UInt32
             ) async throws -> Data? {
-                try await line.call(
+                try await line.read(
                     OwedAnswers.ImageFetch.fetchRemoteImageBytes.rawValue,
                     Self.remoteImageArguments(image: image, pixels: pixels)
                 ) {
@@ -113,7 +113,7 @@
                 pixels: UInt32,
                 turn: BridgePictureTurnSignal
             ) async throws -> Data {
-                try await line.call(
+                try await line.read(
                     OwedAnswers.ImageFetch.picture.rawValue,
                     "\(source), \(pixels), \(turn.turn())"
                 ) {

@@ -27,6 +27,9 @@ final class HostedScreen {
     let pendingWork = WindowPendingWork()
     /// What the screens under the top one read and showed.
     var covered = CoveredScreens()
+    /// How many calls no counted command made (`OwedAnswers.uncountedCalls`)
+    /// before the screen first settled, which the screen made as it showed.
+    var uncountedAsShown: Int?
     /// The windows the app had before this one, which show its own screens.
     private let appWindows: [UIWindow]
     /// What AppKit shows of the screen, when the iPhone app runs on a Mac.
@@ -146,7 +149,7 @@ final class HostedScreen {
         screen.libraryChange = { [holder = session.holder] in
             switch holder.screen {
             case .loading(.findingLibraries): "the session is finding libraries"
-            case .opening: "the session is opening a library"
+            case .loading(.opening), .opening: "the session is opening a library"
             case .closing: "the session is closing a library"
             default: nil
             }
@@ -237,6 +240,20 @@ final class HostedScreen {
         }
         try await appKit?.closeMenus()
         try fake?.checkForFailure()
+        expectCounted()
+    }
+
+    /// Fails the test when a call that the fake core took after the screen
+    /// first settled, a screen's read apart (`OwedAnswers.read`), came from no
+    /// counted command (`UnansweredCommand`): a wait can find the app settled
+    /// while such a call is on its way.
+    private func expectCounted() {
+        guard let fake, let uncountedAsShown else { return }
+        XCTAssertEqual(
+            Array(fake.uncountedCalls.all.dropFirst(uncountedAsShown)),
+            [],
+            "no counted command made these calls"
+        )
     }
 
     private var visibleTestWindows: [UIWindow] {

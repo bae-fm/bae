@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -72,6 +73,8 @@ private struct PlaylistScreen: View {
     private var library
     @Environment(Playback.self)
     private var playback
+    @Environment(\.commandCount)
+    private var commandCount
     @State
     private var scroll = IosPageScroll()
     @State
@@ -197,7 +200,12 @@ private struct PlaylistScreen: View {
                     confirm: Text("Delete"),
                     isPresented: $options.asksToDelete
                 ) {
-                    options.delete(playlistId, writes: library.playlistWrites, dismiss: dismiss)
+                    options.delete(
+                        playlistId,
+                        writes: library.playlistWrites,
+                        dismiss: dismiss,
+                        counting: commandCount
+                    )
                 }
             )
         }
@@ -296,9 +304,14 @@ final class PlaylistOptions {
     }
 
     /// Delete the playlist and return to Playlists, or offer to retry.
-    func delete(_ playlistId: String, writes: PlaylistWrites, dismiss: DismissAction) {
+    func delete(
+        _ playlistId: String,
+        writes: PlaylistWrites,
+        dismiss: DismissAction,
+        counting commandCount: UnansweredCount?
+    ) {
         if deleteFailure != nil { deleteFailure = nil }
-        Task {
+        UnansweredCommand.task(counting: commandCount) { [self] in
             do {
                 try await writes.delete(playlistId)
                 dismiss()

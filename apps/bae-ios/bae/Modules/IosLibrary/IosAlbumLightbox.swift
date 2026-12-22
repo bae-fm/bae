@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import SwiftUI
@@ -148,6 +149,8 @@ private struct GalleryPage: View {
     private var bugReports
     @Environment(\.displayScale)
     private var displayScale
+    @Environment(\.commandCount)
+    private var commandCount
     /// The longer side of the page, which the picture is decoded to fit; 0
     /// until it is laid out.
     @State
@@ -219,7 +222,9 @@ private struct GalleryPage: View {
     /// Load the picture again, which builds the picture and its tiles anew.
     private func retry() {
         retrying?.cancel()
-        retrying = Task { await load() }
+        retrying = UnansweredCommand.task(counting: commandCount) {
+            await load()
+        }
     }
 
     private func load() async {

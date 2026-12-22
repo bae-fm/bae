@@ -31,7 +31,7 @@ public final class ClosedLibraryRemoval {
     /// what it hasn't sent, uncounted. A failed count shows as the
     /// removals' failure.
     public func ask(_ library: BridgeLibrary, in removals: LibraryRemovals) {
-        counting.replace { [weak self] in
+        counting.replace(counting: removals.unanswered) { [weak self] in
             guard let loss = await removals.loss(closedLibrary: library),
                 !Task.isCancelled
             else {

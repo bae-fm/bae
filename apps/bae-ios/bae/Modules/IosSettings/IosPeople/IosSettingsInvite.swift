@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -31,6 +32,8 @@ struct IosSettingsInvite: View {
     @Environment(\.dismiss)
     private var dismiss
 
+    @Environment(\.commandCount)
+    private var commandCount
     @State
     private var email = ""
     @State
@@ -150,7 +153,7 @@ struct IosSettingsInvite: View {
     private func create() {
         guard let access else { return }
         failure = nil
-        creating = Task {
+        creating = UnansweredCommand.task(counting: commandCount) {
             defer { creating = nil }
             do {
                 onCreated(try await sync.inviteMember(role, access, lifetime))

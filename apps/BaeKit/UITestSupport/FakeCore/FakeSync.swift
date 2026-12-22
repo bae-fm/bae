@@ -38,7 +38,7 @@
 
         /// Whether uploads are paused, which the session's open reads once.
         public override func getUploadsPaused() async throws -> Bool {
-            try await line.call("getUploadsPaused") { false }
+            try await line.read("getUploadsPaused") { false }
         }
 
         /// Core decides a copy is behind at most once, and the fake never

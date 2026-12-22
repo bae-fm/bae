@@ -489,6 +489,19 @@ extension OwedAnswersTests {
         try await Wait.until { received.all == ["play()"] }
     }
 
+    @Test("a screen's read is never an uncounted call")
+    func aReadIsNoCommand() async throws {
+        let task = Task { [line] in
+            try await line.read("listing") { "listed" }
+        }
+        try await Wait.until { line.calls.all.count == 1 }
+
+        #expect(line.uncountedCalls.all.isEmpty)
+
+        #expect(line.handOnNext())
+        #expect(try await task.value == "listed")
+    }
+
     @Test("a command that its task goes on after counts until it ends")
     func aCommandItsTaskGoesOnAfterCountsUntilItEnds() async throws {
         let unanswered = line.unanswered

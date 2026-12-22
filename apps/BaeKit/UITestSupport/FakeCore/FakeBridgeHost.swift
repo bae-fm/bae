@@ -52,7 +52,7 @@
 
         open override func listLibraries() async throws -> BridgeLibraryListing
         {
-            try await line.call("listLibraries") {
+            try await line.read("listLibraries") {
                 BridgeLibraryListing(
                     libraries: libraries,
                     hasLibraries: !libraries.isEmpty,
@@ -84,7 +84,7 @@
         open override func libraryStanding(libraryId: String) async throws
             -> BridgeLibraryStanding
         {
-            try await line.call("libraryStanding", libraryId) {
+            try await line.read("libraryStanding", libraryId) {
                 BridgeLibraryStanding(state: .unsentChanges, lastSynced: nil)
             }
         }
@@ -105,7 +105,7 @@
         open override func savedRestoreCodes() async throws
             -> BridgeSavedRestoreListing
         {
-            try await line.call("savedRestoreCodes") {
+            try await line.read("savedRestoreCodes") {
                 let entries = savedCodes.value
                 return BridgeSavedRestoreListing(
                     entries: entries,
@@ -138,7 +138,7 @@
         open override func unfinishedJoinFor(libraryId: String) async throws
             -> BridgeUnfinishedJoin?
         {
-            try await line.call("unfinishedJoinFor", libraryId) { nil }
+            try await line.read("unfinishedJoinFor", libraryId) { nil }
         }
 
         open override func restoreFromCode(
@@ -216,14 +216,14 @@
         open override func unfinishedJoins() async throws
             -> [BridgeUnfinishedJoin]
         {
-            try await line.call("unfinishedJoins") { [] }
+            try await line.read("unfinishedJoins") { [] }
         }
 
         /// The restores that stopped partway, of which the fake has none.
         open override func unfinishedRestores() async throws
             -> [BridgeUnfinishedRestore]
         {
-            try await line.call("unfinishedRestores") { [] }
+            try await line.read("unfinishedRestores") { [] }
         }
 
         // MARK: Removals
@@ -233,7 +233,7 @@
         open override func unfinishedRemoval() async throws
             -> BridgeUnfinishedRemoval?
         {
-            try await line.call("unfinishedRemoval") { nil }
+            try await line.read("unfinishedRemoval") { nil }
         }
 
         /// Whether removing the closed library holds unsent changes, which

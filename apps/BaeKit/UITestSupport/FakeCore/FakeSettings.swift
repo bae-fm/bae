@@ -54,7 +54,7 @@
         public override func getRecordedStorage() async throws
             -> BridgeRecordedStorage
         {
-            try await line.call("getRecordedStorage") {
+            try await line.read("getRecordedStorage") {
                 LibrarySessionSeed.fake.recordedStorage
             }
         }

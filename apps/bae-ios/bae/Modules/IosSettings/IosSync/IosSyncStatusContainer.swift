@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -145,7 +146,7 @@ struct IosSyncStatusContainer: View {
 
     private func reconnect() {
         reconnecting?.cancel()
-        reconnecting = Task {
+        reconnecting = UnansweredCommand.task(counting: commandCount) {
             defer { reconnecting = nil }
             do { try await sync.reconnectSync() }
             catch {

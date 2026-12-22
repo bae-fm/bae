@@ -124,6 +124,8 @@ private struct AlbumScreen: View {
     private var messages
     @Environment(StorageReads.self)
     private var storageReads
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(\.dismiss)
     private var dismiss
     /// A heart the person chose, shown until its write returns. The menu
@@ -331,7 +333,7 @@ private struct AlbumScreen: View {
     private func run(_ steps: [UnpinAsk.Step], unpinning releaseId: String) {
         let downloads = downloads
         unpinning = true
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             defer { unpinning = false }
             do {
                 try await UnpinAsk.run(
@@ -355,7 +357,7 @@ private struct AlbumScreen: View {
         if deleteFailure != nil {
             deleteFailure = nil
         }
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await library.albumWrites.deleteAlbum(albumId)
                 dismiss()

@@ -39,7 +39,7 @@
         }
 
         public override func getSaving() async throws -> BridgeSaving {
-            try await line.call("getSaving") {
+            try await line.read("getSaving") {
                 saving.value.state ?? LibrarySessionSeed.fake.saving
             }
         }

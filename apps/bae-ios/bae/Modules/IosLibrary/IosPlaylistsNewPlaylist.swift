@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import SwiftUI
@@ -21,6 +23,8 @@ struct IosPlaylistsNewPlaylist: View {
 
     @Environment(\.dismiss)
     private var dismiss
+    @Environment(\.commandCount)
+    private var commandCount
     @State
     private var name: String
     @State
@@ -122,7 +126,7 @@ struct IosPlaylistsNewPlaylist: View {
         let hadFocus = focus.wrappedValue
         focus.wrappedValue = false
         failure = nil
-        saving = Task {
+        saving = UnansweredCommand.task(counting: commandCount) {
             do {
                 try await save(draftName, draftSharing)
                 guard !Task.isCancelled else { return }

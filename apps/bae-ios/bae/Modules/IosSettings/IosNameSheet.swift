@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -31,10 +33,8 @@ public struct IosNameSheet<Failure: View>: View {
     private var messages
     @Environment(\.dismiss)
     private var dismiss
-    #if DEBUG
-    @Environment(\.windowPendingWork)
-    private var pendingWork
-    #endif
+    @Environment(\.commandCount)
+    private var commandCount
     @FocusState
     private var isFocused: Bool
 
@@ -90,14 +90,8 @@ public struct IosNameSheet<Failure: View>: View {
         guard !isSaving else { return }
         let name = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         isSaving = true
-        #if DEBUG
-        let completion = pendingWork?.begin(.unfinishedAction)
-        #endif
         // Keep the result of the submitted write even if the sheet closes.
-        Task {
-            #if DEBUG
-            defer { withExtendedLifetime(completion) {} }
-            #endif
+        UnansweredCommand.task(counting: commandCount) {
             defer { isSaving = false }
             do {
                 try await onSave(name)

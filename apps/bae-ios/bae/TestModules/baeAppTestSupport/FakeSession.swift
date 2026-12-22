@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import FakeCore
 import SwiftUI
 import XCTest
@@ -43,7 +44,9 @@ struct FakeSession {
     /// ends its reads and the wait for a copy reset.
     func close() async {
         guard let open = holder.current else { return }
-        let failure = await holder.closeShowing(open)
+        let failure = await UnansweredCommand.run(counting: line.unanswered) {
+            await holder.closeShowing(open)
+        }
         XCTAssertNil(failure)
     }
 }

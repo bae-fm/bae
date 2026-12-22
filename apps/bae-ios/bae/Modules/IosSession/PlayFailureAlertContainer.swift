@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -29,6 +30,8 @@ struct PlayFailureAlertContainer: View {
     @Environment(SessionMessages.self)
     private var messages
     /// The person pressed OK and core has not cleared the failure yet.
+    @Environment(\.commandCount)
+    private var commandCount
     @State
     private var isClearing = false
     /// The clear that OK started.
@@ -83,7 +86,7 @@ struct PlayFailureAlertContainer: View {
     private func dismiss() {
         isClearing = true
         clearing?.cancel()
-        clearing = Task {
+        clearing = UnansweredCommand.task(counting: commandCount) {
             do {
                 try await playback.dismissFailure()
             }

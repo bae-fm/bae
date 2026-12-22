@@ -54,6 +54,9 @@ extension HostedScreen {
                     continue
                 }
                 checkCoveredReads(file: file, line: line)
+                if uncountedAsShown == nil {
+                    uncountedAsShown = fake.uncountedCalls.all.count
+                }
                 return
             }
         }

@@ -104,7 +104,7 @@ public struct ContentView: View {
                 .id(recovery.libraryId)
         case .removalIncomplete(let error):
             RemovalIncompleteScreen(error: error) {
-                Task { await holder.retryRemoval() }
+                holder.runCommand { await holder.retryRemoval() }
             }
         case .failed(let failure):
             IosWelcomeOpeningFailed(failure: failure) { holder.retry(failure) }
@@ -133,7 +133,9 @@ private struct RecoveryScreen: View {
                     failure: failure,
                     prepare: { try holder.prepareDeviceReset(libraryId) },
                     onReset: { reset in
-                        Task { await holder.resetDevice(libraryId, reset: reset, notice: nil) }
+                        holder.runCommand {
+                            await holder.resetDevice(libraryId, reset: reset, notice: nil)
+                        }
                     }
                 )
                 // The board draws no back button; the edge swipe leaves without
@@ -151,7 +153,7 @@ private struct RecoveryScreen: View {
                 )
             case .resetUnfinished(let libraryId, let failure):
                 IosWelcomeResetUnfinished(failure: failure) {
-                    Task { await holder.finishReset(libraryId) }
+                    holder.runCommand { await holder.finishReset(libraryId) }
                 }
                 .iosBack(holder.leaveRecovery)
             case .restoreUnfinished(let libraryId):
@@ -168,7 +170,9 @@ private struct RecoveryScreen: View {
             case .deletionUnfinished(let libraryId, let failure):
                 DeletionUnfinishedScreen(
                     failure: failure,
-                    onFinish: { Task { await holder.finishDeletion(libraryId) } },
+                    onFinish: {
+                        holder.runCommand { await holder.finishDeletion(libraryId) }
+                    },
                     onLeave: holder.leaveRecovery
                 )
             }

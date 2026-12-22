@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -57,6 +58,8 @@ private struct StorageLists: View {
     private var downloads
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var isChoosingLimit = false
@@ -78,7 +81,11 @@ private struct StorageLists: View {
                         Text("Clear cache"),
                         value: Text(verbatim: storage.cache.fileSizeText),
                         look: .action,
-                        press: .runs { Task { await store.clearCache() } },
+                        press: .runs {
+                            UnansweredCommand.task(counting: commandCount) {
+                                await store.clearCache()
+                            }
+                        },
                         off: !storage.canClearCache
                     )
                     IosRow(
@@ -96,7 +103,11 @@ private struct StorageLists: View {
                     chosen: storage.cacheLimit,
                     note: cacheNote,
                     words: { Text(verbatim: $0.bytes.fileSizeText) },
-                    choose: { limit in Task { await store.setCacheLimit(limit.choice) } }
+                    choose: { limit in
+                        UnansweredCommand.task(counting: commandCount) {
+                            await store.setCacheLimit(limit.choice)
+                        }
+                    }
                 )
             }
             IosSection(
@@ -138,7 +149,9 @@ private struct StorageLists: View {
                                 confirm: Text("Delete"),
                                 isPresented: $isAskingDelete
                             ) {
-                                Task { await store.deleteDataFromBeforeReset() }
+                                UnansweredCommand.task(counting: commandCount) {
+                                    await store.deleteDataFromBeforeReset()
+                                }
                             }
                         )
                     }

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -42,6 +43,8 @@ private struct SidePausePrompt: View {
     private var playbackStore
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var keepPausing = true
@@ -62,7 +65,7 @@ private struct SidePausePrompt: View {
         let keepPausing = keepPausing
         // The answer plays or closes whether or not the setting's write
         // fails, so a failure shows with no Retry.
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await playback.answerSidePausePrompt(keepPausing: keepPausing, play: play)
             }

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -25,6 +26,8 @@ struct PictureRows: View {
     private var messages
 
     /// The write under way, which the rows leaving the screen cancel.
+    @Environment(\.commandCount)
+    private var commandCount
     @State
     private var saving: Task<Void, Never>?
 
@@ -67,7 +70,7 @@ struct PictureRows: View {
     /// Write the picture `read` returns, or clear it with none. `read` is
     /// sendable, so it runs off the main actor.
     private func save(_ read: @escaping @Sendable () async throws -> Data?) {
-        saving = Task {
+        saving = UnansweredCommand.task(counting: commandCount) {
             defer { saving = nil }
             let bytes: Data?
             do {
