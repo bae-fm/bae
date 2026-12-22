@@ -4488,8 +4488,9 @@ rather than after its file, and its release stays queued in its place; resuming
 continues from the bytes the stopped download kept, which coven holds apart
 from the cache, and nothing of it was pinned until every file is whole.
 On the Mac, a storage action the person chooses runs to its end when the album
-page closes and when they choose another action. One that fails shows why in an
-alert, after the page has closed too.
+page closes and when they choose another action. A pin, a move or an unpin that
+bae can't queue or carry out shows why in an alert, after the page has closed
+too; a pin or a move that fails once queued stays in its queue with its error.
 Cancelling a pin removes what it downloaded, in the write that takes its entry
 out of the queue: the release's files leave this device, partial downloads
 included. The queue takes no entry while the device has no
@@ -4678,8 +4679,10 @@ Two ways put a release back on disk, from desktop:
   and for a release, starting with the one last used; its Format menu ends in
   Edit formats…, which opens Settings at Save as and keeps the panel open.
   On the Mac, a track's Save as runs to its end when the screen or window that
-  offered it closes and when another Save as starts. A Save as or an export
-  that fails shows why in an alert, after that screen has closed too.
+  offered it closes and when another Save as starts. A release's Save as or an
+  export that bae can't queue, and a track's Save as that fails, show why in an
+  alert, after that screen has closed too; a queued one that fails stays in its
+  queue with its error.
   On Windows and Linux, bae shows the format menu in a *Save as* sheet.
   *Continue…* opens the system dialog to choose where to save. For a track,
   bae suggests a file name with the extension of the format you chose.
