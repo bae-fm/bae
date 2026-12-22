@@ -70,4 +70,4 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/bazel-cache
-          key: ${{ steps.cache.outputs.cache-primary-key }}${{ failure() && format('-partial-{0}', github.run_id) || '' }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}${{ job.status == 'failure' && format('-partial-{0}', github.run_id) || '' }}
