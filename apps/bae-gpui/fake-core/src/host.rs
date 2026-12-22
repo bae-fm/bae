@@ -366,6 +366,10 @@ impl LibrarySettings for FakeSettings {
         self.line.call("get_config", "", || self.library.config.clone()).await
     }
 
+    async fn set_sort_language(self: Arc<Self>, tag: String) -> Result<(), BridgeError> {
+        self.line.call("set_sort_language", &tag, || Ok(())).await
+    }
+
     fn subscribe_members_view(&self) -> Arc<Self::Members> {
         let mut members = self.library.members.lock().unwrap();
         let read = PullQueue::new(&self.line, "subscribe_members_view");

@@ -185,3 +185,45 @@ pub fn fake_alone(person: BridgeMemberRef) -> BridgeMembersView {
         devices: 1,
     }
 }
+
+pub fn fake_album_page(album_id: &str, release: &str) -> bae_gpui_bae_kit_store::AlbumDetail {
+    let name = BridgeReleaseName::Named { name: format!("Edition {release}") };
+    bae_gpui_bae_kit_store::AlbumDetail {
+        head: BridgeAlbumHead {
+            album: BridgeAlbum {
+                id: album_id.into(),
+                title: "Album Title".into(),
+                year: None,
+                is_compilation: false,
+                artist_line: BridgeCreditLine { names: Vec::new() },
+                primary_release_id: release.into(),
+                cover: None,
+            },
+            rating: BridgeAlbumRating::Heart { hearted: false, hearters: None },
+        },
+        choices: BridgeAlbumReleaseChoices {
+            releases: vec![BridgeReleaseChoice {
+                id: release.into(),
+                name: name.clone(),
+                holds_current_track: false,
+            }],
+            shown_release_index: 0,
+            shown_release_can_become_primary: false,
+            shows_release_choices: false,
+        },
+        release: BridgeRelease {
+            id: release.into(),
+            album_id: album_id.into(),
+            name,
+            edition_terms: Vec::new(),
+            media_terms: Vec::new(),
+            pressing_details: Vec::new(),
+            gallery_item_count: 0,
+            playability: BridgeReleasePlayability::Playable,
+            offers_playback: true,
+            total_duration: None,
+            cover: None,
+        },
+        track_list: BridgeAlbumTrackList { track_groups: Vec::new(), revealed_place: None },
+    }
+}

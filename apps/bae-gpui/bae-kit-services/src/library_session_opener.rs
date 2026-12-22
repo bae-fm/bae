@@ -14,11 +14,12 @@ pub enum LibraryOpenFailure {
 
 pub struct LibrarySessionOpener {
     background: BackgroundExecutor,
+    sort_language: String,
 }
 
 impl LibrarySessionOpener {
-    pub fn new(background: BackgroundExecutor) -> Self {
-        Self { background }
+    pub fn new(background: BackgroundExecutor, sort_language: String) -> Self {
+        Self { background, sort_language }
     }
 
     pub async fn open_by_id<H: LibraryHost>(
@@ -58,7 +59,7 @@ impl LibrarySessionOpener {
                 Library::close_handle(handle, &self.background, None).await.err().map(Box::new);
             return Err(LibraryOpenFailure::Superseded { close_error });
         }
-        let seeded = Library::read(&handle, &self.background).await;
+        let seeded = Library::read(&handle, &self.background, self.sort_language.clone()).await;
         match seeded {
             Ok(library) if is_current() => Ok(library),
             result => {

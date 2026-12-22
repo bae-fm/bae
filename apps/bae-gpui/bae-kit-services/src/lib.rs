@@ -1,7 +1,10 @@
 //! Services and stores for opening libraries, running app actions and reading screens.
 
+mod album_details_reads;
+mod album_page_reader;
 mod async_subscription_reader;
 mod bridge_list_queries;
+mod browse_list_slot;
 mod cast_store;
 mod command_answer;
 mod common_subscriptions;
@@ -18,8 +21,10 @@ mod image_core;
 mod image_store;
 mod keyed_read;
 mod library;
+mod library_projection_store;
 mod library_session_opener;
 mod lightbox_failure;
+mod live_search_results;
 pub mod media_session;
 mod outputs;
 mod paginated_list;
@@ -32,6 +37,7 @@ mod picture_tile_grid;
 mod picture_tile_source;
 mod playback_session;
 mod playback_values;
+mod selection;
 mod source_menu_model;
 mod storage_folder_browser;
 mod storage_manager;
@@ -43,10 +49,13 @@ mod upcoming_queue;
 mod waiting;
 mod work_page_reader;
 
+pub use album_details_reads::AlbumDetailsReads;
+pub use album_page_reader::{AlbumPageReader, AlbumPageReads};
 pub use async_subscription_reader::AsyncSubscriptionReader;
 pub use bridge_list_queries::{
     BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
 };
+pub use browse_list_slot::BrowseListSlot;
 pub use cast_store::{CastAttempt, CastCodeSheet, CastConnection, CastFailure, CastStore};
 pub use command_answer::{answer_command, CancellableTaskSlot, CommandAnswer, SectionLoad};
 pub use common_subscriptions::{CommonSubscriptions, SettingsApplies, SyncApplies};
@@ -64,14 +73,19 @@ pub use image_content::ImageContent;
 pub use image_core::ImageCore;
 pub use image_store::{ImageFailure, ImageRequest, ImageResult, ImageStore};
 pub use keyed_read::{KeyedRead, Shown};
+pub use library::TrackListReads;
 pub use library::{
     read_device_zone, Library, LibraryImages, PlayRequest, PlaybackCommands, PlaybackWrite,
     PlaylistCommands, PlaylistCreate, PlaylistEdit, PlaylistReads, PreviewCommand, QueueAdd,
     QueueCommands, QueueEdit, TransportCommand,
 };
+pub use library::{AlbumBrowseReads, AlbumGrouping, AlbumSelectionQuery, BrowseQueries};
+pub use library::{AlbumDisplayWrites, AlbumWrites, PendingHeart};
+pub use library_projection_store::{LibraryProjectionStore, LibrarySearch, LibrarySearchReads};
 pub use library_session_opener::{LibraryOpenFailure, LibrarySessionOpener};
 pub use lightbox_failure::LightboxFailure;
-pub use outputs::{AddedSavePreset, OutputStore, Outputs, SaveChoiceRead};
+pub use live_search_results::{ArtistSearchResults, LiveSearchResults};
+pub use outputs::{AddedSavePreset, OutputStore, Outputs, SaveChoiceRead, TrackSave};
 pub use paginated_list::{ListAnchor, PaginatedList};
 pub use people_reads::{PeopleLists, PeopleWindow, PersonReads};
 pub use person_edit_draft::PersonEditDraft;
@@ -84,6 +98,7 @@ pub use playback_session::{PlaybackMirrors, PlaybackSources};
 pub use playback_values::{
     CurrentTrack, NowPlaying, PlayPause, PlaybackSettings, PlaybackValueHandler,
 };
+pub use selection::{AlbumCard, AlbumGridSelection, HeaderCollapse, KeptScroll, PickedTracks};
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
 pub use storage_folder_browser::{
     StorageFolderBrowser, StorageFolderListing, StorageFolderOperations, StorageFolderProvider,
@@ -188,6 +203,10 @@ pub trait LibrarySettings: Send + Sync + 'static {
     fn get_config(
         self: Arc<Self>,
     ) -> impl Future<Output = Result<BridgeConfig, BridgeError>> + Send;
+    fn set_sort_language(
+        self: Arc<Self>,
+        tag: String,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
     fn subscribe_members_view(&self) -> Arc<Self::Members>;
 }
 
@@ -337,6 +356,13 @@ impl LibrarySettings for BridgeSettings {
         self: Arc<Self>,
     ) -> impl Future<Output = Result<BridgeConfig, BridgeError>> + Send {
         BridgeSettings::get_config(self)
+    }
+
+    fn set_sort_language(
+        self: Arc<Self>,
+        tag: String,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send {
+        BridgeSettings::set_sort_language(self, tag)
     }
 
     fn subscribe_members_view(&self) -> Arc<Self::Members> {

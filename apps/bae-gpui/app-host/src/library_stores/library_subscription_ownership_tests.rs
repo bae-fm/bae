@@ -1,0 +1,226 @@
+use std::{collections::HashMap, rc::Rc, sync::Arc, time::Duration};
+
+use bae_gpui_bae_kit::{
+    strings::{LocalePreferences, MessageBugs, Strings},
+    BridgeCanCreatePlaylist, BridgeSearchResults,
+};
+use bae_gpui_bae_kit_services::LibraryProjectionStore;
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_fake_core::{FakePlaylists, FakeSearch, OwedAnswers, RecordedCall};
+use bae_gpui_test_support::Settling;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{AppContext, Entity, TestAppContext};
+
+struct Projection {
+    line: OwedAnswers,
+    search: FakeSearch,
+    store: Entity<LibraryProjectionStore>,
+    settling: Settling,
+    work: ViewWorkCounter,
+    count: UnansweredCount,
+}
+
+impl Projection {
+    fn new(cx: &mut TestAppContext) -> Self {
+        let line = OwedAnswers::default();
+        let search = FakeSearch::new(line.clone());
+        let count = UnansweredCount::default();
+        let (settling, work) =
+            cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
+        let store = cx.new(|cx| {
+            let strings = Rc::new(Strings::new(
+                LocalePreferences { languages: vec!["en".into()], ..Default::default() }.resolve(),
+                MessageBugs::new(|message| panic!("{message}")),
+            ));
+            LibraryProjectionStore::new(count.clone(), strings, |error| panic!("{error}"), cx)
+        });
+        Self { line, search, store, settling, work, count }
+    }
+
+    fn type_query(&self, text: &str, cx: &mut TestAppContext) {
+        self.store.update(cx, |store, cx| store.activate_search(text, &self.search, cx));
+        cx.run_until_parked();
+    }
+
+    fn advance(cx: &TestAppContext, milliseconds: u64) {
+        cx.executor().advance_clock(Duration::from_millis(milliseconds));
+        cx.run_until_parked();
+    }
+
+    fn wait(&self, cx: &TestAppContext) {
+        self.settling.wait(cx, |_| self.count.value()).unwrap();
+        WorkBudget::discrete("Read the library without a window")
+            .allow_draws(0, "The library projection has no window")
+            .check(&self.work.take())
+            .unwrap();
+    }
+
+    fn shown(&self, cx: &TestAppContext) -> Option<(String, bool)> {
+        self.store.read_with(cx, |store, _| {
+            let answer = store.search()?.answer().flatten()?;
+            Some((answer.query.clone(), answer.results.found))
+        })
+    }
+
+    fn queries(&self) -> Vec<String> {
+        self.line
+            .calls()
+            .into_iter()
+            .filter(|call| call.name == "subscribe_library_search.set_query")
+            .map(|call| call.arguments)
+            .collect()
+    }
+
+    fn answer(&self, query: &str, revision: u64, found: bool) {
+        self.search.answer(query, revision, BridgeSearchResults { found, ..Default::default() });
+    }
+}
+
+#[gpui::test]
+fn query_change_clears_previous_state(cx: &mut TestAppContext) {
+    let page = Projection::new(cx);
+    page.type_query(" first ", cx);
+    Projection::advance(cx, 299);
+    assert!(page.queries().is_empty());
+    Projection::advance(cx, 1);
+    assert_eq!(page.queries(), ["first"]);
+    page.answer("first", 1, true);
+    page.wait(cx);
+    assert_eq!(page.shown(cx), Some(("first".into(), true)));
+
+    page.type_query("second", cx);
+    assert_eq!(page.shown(cx), None);
+    page.answer("first", 1, false);
+    page.wait(cx);
+    assert_eq!(page.shown(cx), None);
+    Projection::advance(cx, 300);
+    page.answer("second", 2, true);
+    page.wait(cx);
+    assert_eq!(page.shown(cx), Some(("second".into(), true)));
+}
+
+#[gpui::test]
+fn typing_again_moves_the_search_once(cx: &mut TestAppContext) {
+    let page = Projection::new(cx);
+    page.type_query("first", cx);
+    Projection::advance(cx, 300);
+    page.answer("first", 1, true);
+    page.wait(cx);
+
+    page.type_query("seco", cx);
+    Projection::advance(cx, 299);
+    page.type_query("second", cx);
+    Projection::advance(cx, 299);
+    assert_eq!(page.queries(), ["first"]);
+    Projection::advance(cx, 1);
+    assert_eq!(page.queries(), ["first", "second"]);
+    page.answer("second", 2, true);
+    page.wait(cx);
+
+    page.type_query("first", cx);
+    Projection::advance(cx, 300);
+    page.answer("first", 1, false);
+    page.answer("first", 3, true);
+    page.wait(cx);
+    assert_eq!(page.shown(cx), Some(("first".into(), true)));
+    assert_eq!(
+        page.line.calls().iter().filter(|call| call.name == "subscribe_library_search").count(),
+        1
+    );
+}
+
+#[gpui::test]
+fn clearing_the_field_is_no_query(cx: &mut TestAppContext) {
+    let page = Projection::new(cx);
+    page.type_query("first", cx);
+    Projection::advance(cx, 300);
+    page.answer("first", 1, true);
+    page.wait(cx);
+    page.type_query("second", cx);
+    page.type_query(" \n ", cx);
+    assert_eq!(page.queries(), ["first", ""]);
+    assert_eq!(page.shown(cx), None);
+    Projection::advance(cx, 300);
+    page.wait(cx);
+    assert_eq!(page.queries(), ["first", ""]);
+}
+
+#[gpui::test]
+fn playlists_are_read_once_and_the_page_moves_one_read(cx: &mut TestAppContext) {
+    let page = Projection::new(cx);
+    let reads = FakePlaylists {
+        line: page.line.clone(),
+        rows: Vec::new(),
+        add_targets: Vec::new(),
+        can_create: BridgeCanCreatePlaylist { can_create: true },
+        pages: Arc::new(HashMap::new()),
+        create: Ok("created".into()),
+        edit: Ok(()),
+    };
+    page.store.update(cx, |store, cx| {
+        store.activate_playlists(&reads, cx);
+        store.activate_playlists(&reads, cx);
+        store.show_playlist("first".into(), &reads, cx);
+    });
+    page.wait(cx);
+    page.store.update(cx, |store, cx| {
+        store.show_playlist("second".into(), &reads, cx);
+        store.show_playlist("second".into(), &reads, cx);
+    });
+    page.wait(cx);
+    page.store.update(cx, |store, cx| drop(store.dismiss_playlist(cx)));
+    page.wait(cx);
+
+    let calls = page.line.calls();
+    for name in [
+        "subscribe_playlists",
+        "subscribe_playlist_add_targets",
+        "subscribe_playlist_count",
+        "subscribe_own_playlist_count",
+        "subscribe_can_create_playlist",
+        "subscribe_playlist_head",
+        "subscribe_playlist_entries",
+    ] {
+        assert_eq!(calls.iter().filter(|call| call.name == name).count(), 1, "{name}");
+    }
+    for name in ["subscribe_playlist_head", "subscribe_playlist_entries"] {
+        let retarget = RecordedCall::new(&format!("{name}.set_id"), "second");
+        assert_eq!(calls.iter().filter(|call| **call == retarget).count(), 1);
+    }
+    assert_eq!(page.line.snapshot().open_reads.len(), 5);
+    page.store.update(cx, |store, cx| drop(store.close(cx)));
+    page.wait(cx);
+    assert!(page.line.snapshot().open_reads.is_empty());
+}
+
+#[gpui::test]
+fn restoring_the_standing_query_keeps_its_answer(cx: &mut TestAppContext) {
+    let page = Projection::new(cx);
+    page.type_query("first", cx);
+    Projection::advance(cx, 300);
+    page.answer("first", 1, true);
+    page.wait(cx);
+    page.type_query("second", cx);
+    Projection::advance(cx, 299);
+    page.type_query("first", cx);
+    assert_eq!(page.shown(cx), None);
+    Projection::advance(cx, 300);
+    page.wait(cx);
+    assert_eq!(page.shown(cx), Some(("first".into(), true)));
+}
+
+#[gpui::test]
+async fn desktop_session_locale_precedes_library_reads(_cx: &mut TestAppContext) {
+    use bae_gpui_fake_core::FakeBridgeHost;
+
+    let app = crate::FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().unwrap();
+    let calls = app.host.line.calls();
+    let language = RecordedCall::new("set_sort_language", "en-US");
+    let configured = calls.iter().position(|call| *call == language).unwrap();
+    let opened = calls.iter().position(|call| call.name == "subscribe_members_view").unwrap();
+    assert!(configured < opened);
+    assert_eq!(calls.iter().filter(|call| call.name == "set_sort_language").count(), 1);
+    app.finish();
+}

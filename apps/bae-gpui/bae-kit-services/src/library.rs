@@ -32,6 +32,10 @@ use crate::{
     UpcomingQueries, WorkPageReads,
 };
 
+#[path = "album_browse.rs"]
+mod album_browse;
+#[path = "album_writes.rs"]
+mod album_writes;
 #[path = "cast_commands.rs"]
 mod cast_commands;
 #[path = "playback_commands.rs"]
@@ -42,13 +46,18 @@ mod playlist_commands;
 mod playlist_reads;
 #[path = "queue_commands.rs"]
 mod queue_commands;
+#[path = "track_list_reads.rs"]
+mod track_list_reads;
 
+pub use album_browse::{AlbumBrowseReads, AlbumGrouping, AlbumSelectionQuery, BrowseQueries};
+pub use album_writes::{AlbumDisplayWrites, AlbumWrites, PendingHeart};
 pub use playback_commands::{
     PlayRequest, PlaybackCommands, PlaybackWrite, PreviewCommand, TransportCommand,
 };
 pub use playlist_commands::{PlaylistCommands, PlaylistCreate, PlaylistEdit};
 pub use playlist_reads::PlaylistReads;
 pub use queue_commands::{QueueAdd, QueueCommands, QueueEdit};
+pub use track_list_reads::TrackListReads;
 
 pub struct Library<H: LibrarySessionHandle> {
     handle: Arc<H>,
@@ -58,17 +67,21 @@ pub struct Library<H: LibrarySessionHandle> {
     images: ImageStore<H>,
     playback_zone: PlaybackTimeZone,
     zone_error: Option<BridgeError>,
+    initial_sort_language: String,
+    album_head_writes: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl<H: LibrarySessionHandle> Library<H> {
     pub(crate) async fn read(
         handle: &Arc<H>,
         background: &BackgroundExecutor,
+        sort_language: String,
     ) -> Result<Self, BridgeError> {
         let uploads_paused = handle.get_uploads_paused().await?;
         let settings = handle.settings();
         let seed = LibrarySessionSeed::read(uploads_paused, settings.clone()).await?;
         settings.clone().get_config().await?;
+        settings.clone().set_sort_language(sort_language.clone()).await?;
         let playback_zone = PlaybackTimeZone::default();
         let zone_error = match read_device_zone(background).await {
             Ok(zone) => {
@@ -86,7 +99,20 @@ impl<H: LibrarySessionHandle> Library<H> {
             images: ImageStore::new(handle.clone(), background.clone()),
             playback_zone,
             zone_error,
+            initial_sort_language: sort_language,
+            album_head_writes: Arc::default(),
         })
+    }
+
+    pub fn initial_sort_language(&self) -> &str {
+        &self.initial_sort_language
+    }
+
+    pub fn set_sort_language(
+        &self,
+        tag: String,
+    ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
+        self.settings.clone().set_sort_language(tag)
     }
 
     pub fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>) {
@@ -188,6 +214,17 @@ pub fn read_device_zone(
     background.spawn(async { DesktopTimeZone::try_system().map_err(BridgeError::config) })
 }
 
+impl crate::LibrarySearchReads for Library<AppHandle> {
+    fn library_search(&self) -> crate::LibrarySearch {
+        let source = self.handle.search().subscribe_library_search();
+        let control = source.clone();
+        crate::LibrarySearch {
+            set_query: Box::new(move |query| control.set_query(query)),
+            values: crate::bridge_list_queries::values!(source, std::convert::identity),
+        }
+    }
+}
+
 impl Library<AppHandle> {
     pub fn follow_media_controls(
         &self,
@@ -210,6 +247,10 @@ impl Library<AppHandle> {
             report,
             cx,
         )
+    }
+
+    pub fn album_page_reads(&self) -> Arc<impl crate::AlbumPageReads + crate::AlbumDetailsReads> {
+        self.handle.albums()
     }
 
     pub fn storage_manager_reads(&self) -> crate::StorageManagerReads {

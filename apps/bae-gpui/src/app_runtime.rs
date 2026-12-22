@@ -214,6 +214,12 @@ impl<H: LibraryHost> RootView<H> {
         }
     }
 
+    pub(super) fn refresh_sort_language(&mut self, cx: &App) {
+        if let Some(service) = &mut self.lifecycle.service {
+            service.refresh_sort_language(self.strings.clone(), self.window.window_id(), cx);
+        }
+    }
+
     #[cfg(test)]
     pub(super) fn active_service(&self) -> Option<&AppService<H::Handle>> {
         self.lifecycle.service.as_ref()
@@ -337,21 +343,19 @@ impl<H: LibraryHost> RootView<H> {
             };
             let Some(id) = id else { return };
             let opening = host.opening();
-            if weak
-                .update(cx, |root, cx| {
-                    let (view, progress) = LibraryOpenProgress::follow(
-                        LibraryWork::Opening,
-                        opening.feed_open_steps(),
-                        root,
-                        cx,
-                    );
-                    root.set_screen(AppScreen::Progress { view, _read: progress }, cx);
-                })
-                .is_err()
-            {
+            let Ok(language) = weak.update(cx, |root, cx| {
+                let (view, progress) = LibraryOpenProgress::follow(
+                    LibraryWork::Opening,
+                    opening.feed_open_steps(),
+                    root,
+                    cx,
+                );
+                root.set_screen(AppScreen::Progress { view, _read: progress }, cx);
+                root.strings.read(cx).locales().device_language.id.to_string()
+            }) else {
                 return;
-            }
-            let opener = LibrarySessionOpener::new(background.clone());
+            };
+            let opener = LibrarySessionOpener::new(background.clone(), language);
             let outcome = opener
                 .open_by_id(host.host(), id.clone(), opening, || wanted.strong_count() != 0)
                 .await;

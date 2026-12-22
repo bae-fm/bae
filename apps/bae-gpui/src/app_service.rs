@@ -1,4 +1,4 @@
-use std::{future::Future, sync::Arc};
+use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure,
@@ -8,17 +8,20 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeMembersView, BridgeTrackBuffered,
 };
 use bae_gpui_bae_kit_services::{
-    read_device_zone, CastStore, Library, LibraryHost, LibrarySessionHandle, PlaybackMirrors,
+    read_device_zone, CastStore, Library, LibraryHost, LibraryProjectionStore,
+    LibrarySessionHandle, PlaybackMirrors,
 };
 use bae_gpui_bae_kit_store::{
     follow_track_buffered, LatestFeed, LatestStream, ScreenSubscription, UnansweredCount,
 };
-use bae_gpui_services::file_panels::{
-    FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels,
+use bae_gpui_services::{
+    drag_payload::DragSession,
+    file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
+    ui_store::UiStore,
 };
 use gpui::{
     div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, IntoElement,
-    ParentElement, Render, Styled, Task, Window,
+    ParentElement, Render, Styled, Task, Window, WindowId,
 };
 
 pub(super) struct AppService<H: LibrarySessionHandle> {
@@ -32,7 +35,12 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
     _track_buffered: LatestStream<BridgeTrackBuffered>,
     buffered_read: LatestFeed<BridgeTrackBuffered>,
     zone_refresh: Option<Task<()>>,
+    sort_language: Rc<RefCell<Option<String>>>,
+    sort_refresh: Option<Task<()>>,
     file_panel_session: FilePanelSession,
+    ui: Entity<UiStore>,
+    projection: Entity<LibraryProjectionStore>,
+    drag_session: DragSession,
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
     unanswered: UnansweredCount,
 }
@@ -87,7 +95,27 @@ impl<H: LibrarySessionHandle> AppService<H> {
         let media = root
             .media
             .and_then(|open| open(&library, &playback, root.strings.clone(), root.window, cx));
-        Self {
+        let projection = cx.new(|cx| {
+            let bugs = root.reporter.message_bugs();
+            let initial =
+                Rc::new(Strings::new(root.strings.read(cx).locales().clone(), bugs.clone()));
+            cx.observe(
+                &root.strings,
+                move |projection: &mut LibraryProjectionStore, strings, cx| {
+                    let locale = strings.read(cx).locales().clone();
+                    projection.install_strings(Rc::new(Strings::new(locale, bugs.clone())), cx);
+                },
+            )
+            .detach();
+            LibraryProjectionStore::new(
+                unanswered.clone(),
+                initial,
+                |error| super::diagnostics::log_failure("Cancel a library read", &error),
+                cx,
+            )
+        });
+        let sort_language = Rc::new(RefCell::new(Some(library.initial_sort_language().into())));
+        let mut service = Self {
             library,
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             media,
@@ -98,10 +126,17 @@ impl<H: LibrarySessionHandle> AppService<H> {
             _track_buffered: track_buffered,
             buffered_read,
             zone_refresh: None,
+            sort_language,
+            sort_refresh: None,
             file_panel_session: FilePanelSession::default(),
+            ui: cx.new(UiStore::new),
+            projection,
+            drag_session: DragSession::default(),
             #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
             unanswered,
-        }
+        };
+        service.refresh_sort_language(root.strings.clone(), root.window.window_id(), cx);
+        service
     }
 
     #[cfg(any(test, all(debug_assertions, feature = "test-utils", target_os = "linux")))]
@@ -137,6 +172,42 @@ impl<H: LibrarySessionHandle> AppService<H> {
         }));
     }
 
+    pub(super) fn refresh_sort_language(
+        &mut self,
+        strings: Entity<Strings>,
+        window: WindowId,
+        cx: &App,
+    ) {
+        let tag = strings.read(cx).locales().device_language.id.to_string();
+        if self.sort_language.borrow().as_ref() == Some(&tag) {
+            return;
+        }
+        self.sort_language.replace(Some(tag.clone()));
+        let current = Rc::downgrade(&self.sort_language);
+        let previous = self.sort_refresh.take();
+        let ui = self.ui.downgrade();
+        let write = self.library.set_sort_language(tag.clone());
+        self.sort_refresh = Some(cx.spawn(async move |cx| {
+            if let Some(previous) = previous {
+                previous.await;
+            }
+            if current.strong_count() == 0 {
+                return;
+            }
+            let Err(error) = write.await else { return };
+            let Some(current) = current.upgrade() else { return };
+            super::diagnostics::log_failure("Apply the library sort language", &error);
+            if current.borrow().as_ref() == Some(&tag) {
+                current.take();
+                drop(ui.update(cx, |ui, cx| {
+                    if let Some(error) = error.display_error(strings.read(cx)) {
+                        ui.show_error(window, error, None, cx);
+                    }
+                }));
+            }
+        }));
+    }
+
     pub(super) fn open_file_panel<T: Send + 'static>(
         &self,
         panels: &mut FilePanels,
@@ -161,6 +232,10 @@ impl<H: LibrarySessionHandle> AppService<H> {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         let media = self.media.map(|media| media.close(cx));
         drop(self.file_panel_session);
+        drop(self.drag_session);
+        drop(self.sort_language);
+        drop(self.ui);
+        let projection_ends = self.projection.update(cx, LibraryProjectionStore::close);
         drop(self.zone_refresh);
         drop(self.buffered_read);
         self.casting.update(cx, CastStore::close);
@@ -172,7 +247,10 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 media.await;
             }
             end.wait().await;
-            for read in playback_ends {
+            if let Some(write) = self.sort_refresh {
+                write.await;
+            }
+            for read in projection_ends.into_iter().chain(playback_ends) {
                 read.wait().await;
             }
             self.library.close(&background, progress).await

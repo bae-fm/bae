@@ -1,0 +1,14 @@
+mod album_drag_payload_tests;
+mod album_grid_selection_tests;
+mod album_page_reader_tests;
+mod artist_search_results_tests;
+mod browse_list_slot_sort_tests;
+mod fake_app_handle_tests;
+mod header_collapse_tests;
+mod library_subscription_ownership_tests;
+mod library_value_tests;
+mod pending_heart_tests;
+mod picked_tracks_tests;
+mod track_drag_payload_tests;
+mod track_tests;
+mod ui_store_tests;

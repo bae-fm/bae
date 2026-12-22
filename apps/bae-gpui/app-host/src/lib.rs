@@ -41,3 +41,6 @@ mod media_session;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod waits_placeholders;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod library_stores;

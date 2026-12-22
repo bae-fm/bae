@@ -1,0 +1,383 @@
+use std::{rc::Rc, sync::Arc, time::Duration};
+
+use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure, strings::Strings, BridgeCanCreatePlaylist, BridgeError,
+    BridgeLibrarySearchSnapshot, BridgePlaylistCard, BridgePlaylistEntryRow, BridgePlaylistHead,
+    BridgePlaylistListRow,
+};
+use bae_gpui_bae_kit_store::{
+    Delivery, PulledValues, ScreenSubscription, SearchResults, SubscriptionEnd, UnansweredCount,
+};
+use gpui::{App, AppContext, Context, Entity, Task};
+
+use crate::{
+    DetailReader, KeyedDetailQuery, LibraryProjectionState, PlaylistReads, WorkPageReader,
+    WorkPageReads, WorkPageValue,
+};
+
+pub struct LibrarySearch {
+    pub set_query: Box<dyn Fn(Option<String>) -> Result<u64, BridgeError>>,
+    pub values: Arc<PulledValues<BridgeLibrarySearchSnapshot>>,
+}
+
+pub trait LibrarySearchReads {
+    fn library_search(&self) -> LibrarySearch;
+}
+
+struct Search {
+    state: LibraryProjectionState<SearchResults>,
+    query: Option<String>,
+    live: Option<LibrarySearch>,
+    target: Option<(Option<String>, u64)>,
+    visible: bool,
+    debounce: Option<Task<()>>,
+    read: ScreenSubscription,
+}
+
+impl Search {
+    fn idle() -> Self {
+        Self {
+            state: LibraryProjectionState::default(),
+            query: None,
+            live: None,
+            target: None,
+            visible: false,
+            debounce: None,
+            read: ScreenSubscription::default(),
+        }
+    }
+}
+
+struct Playlists {
+    active: bool,
+    reads: [ScreenSubscription; 5],
+    list: LibraryProjectionState<Vec<BridgePlaylistListRow>>,
+    targets: LibraryProjectionState<Vec<BridgePlaylistCard>>,
+    count: LibraryProjectionState<u64>,
+    target_count: LibraryProjectionState<u64>,
+    permission: LibraryProjectionState<BridgeCanCreatePlaylist>,
+    shown: Option<String>,
+    head_read: DetailReader<BridgePlaylistHead>,
+    entries_read: DetailReader<Vec<BridgePlaylistEntryRow>>,
+    head: LibraryProjectionState<BridgePlaylistHead>,
+    entries: LibraryProjectionState<Vec<BridgePlaylistEntryRow>>,
+}
+
+impl Playlists {
+    fn unopened() -> Self {
+        Self {
+            active: false,
+            reads: std::array::from_fn(|_| ScreenSubscription::default()),
+            list: LibraryProjectionState::default(),
+            targets: LibraryProjectionState::default(),
+            count: LibraryProjectionState::default(),
+            target_count: LibraryProjectionState::default(),
+            permission: LibraryProjectionState::default(),
+            shown: None,
+            head_read: DetailReader::default(),
+            entries_read: DetailReader::default(),
+            head: LibraryProjectionState::default(),
+            entries: LibraryProjectionState::default(),
+        }
+    }
+}
+
+/// The work, search and playlist reads for one open library.
+pub struct LibraryProjectionStore {
+    count: UnansweredCount,
+    strings: Rc<Strings>,
+    on_cancel_error: Rc<dyn Fn(BridgeError)>,
+    work: Entity<WorkPageReader>,
+    search: Search,
+    playlists: Playlists,
+}
+
+impl LibraryProjectionStore {
+    pub fn new(
+        count: UnansweredCount,
+        strings: Rc<Strings>,
+        on_cancel_error: impl Fn(BridgeError) + 'static,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let on_cancel_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_cancel_error);
+        let on_work_error = on_cancel_error.clone();
+        let work = cx.new(|_| {
+            WorkPageReader::new(count.clone(), strings.clone(), move |error| on_work_error(error))
+        });
+        cx.observe(&work, |_, _, cx| cx.notify()).detach();
+        Self {
+            count,
+            strings,
+            on_cancel_error,
+            work,
+            search: Search::idle(),
+            playlists: Playlists::unopened(),
+        }
+    }
+
+    pub fn install_strings(&mut self, strings: Rc<Strings>, cx: &mut Context<Self>) {
+        self.work.update(cx, |work, _| work.install_strings(strings.clone()));
+        self.strings = strings;
+    }
+
+    pub fn work<'a>(&self, cx: &'a App) -> &'a LibraryProjectionState<WorkPageValue> {
+        self.work.read(cx).state()
+    }
+
+    pub fn retry_work(&mut self, reads: &impl WorkPageReads, cx: &mut Context<Self>) {
+        self.work.update(cx, |work, cx| work.retry(reads, cx));
+    }
+
+    pub fn deactivate_work(&mut self, cx: &mut Context<Self>) -> [SubscriptionEnd; 5] {
+        self.work.update(cx, |work, _| work.close())
+    }
+
+    pub fn show_work(&mut self, reads: &impl WorkPageReads, id: String, cx: &mut Context<Self>) {
+        self.work.update(cx, |work, cx| work.show(reads, id, cx));
+    }
+
+    pub fn search(&self) -> Option<&LibraryProjectionState<SearchResults>> {
+        self.search.visible.then_some(&self.search.state)
+    }
+
+    pub fn activate_search(
+        &mut self,
+        raw_query: &str,
+        reads: &impl LibrarySearchReads,
+        cx: &mut Context<Self>,
+    ) {
+        let query = raw_query.trim();
+        let query = (!query.is_empty()).then(|| query.to_owned());
+        if query == self.search.query {
+            return;
+        }
+        self.search.debounce.take();
+        self.search.query = query.clone();
+        if std::mem::take(&mut self.search.visible) {
+            cx.notify();
+        }
+
+        if query.is_none() {
+            if self.search.live.is_some() {
+                self.retarget_search(None, cx);
+            }
+            return;
+        }
+
+        if self.search.live.is_none() || !self.search.read.is_running() {
+            let live = reads.library_search();
+            let on_error = self.on_cancel_error.clone();
+            self.search.read.start_filtered(
+                live.values.clone(),
+                &self.count,
+                cx,
+                Self::receive_search,
+                move |error| on_error(error),
+            );
+            self.search.live = Some(live);
+            self.search.target = None;
+            self.search.state = LibraryProjectionState::default();
+        }
+        let timer = cx.background_executor().timer(Duration::from_millis(300));
+        self.search.debounce = Some(cx.spawn(async move |owner, cx| {
+            timer.await;
+            drop(owner.update(cx, |store, cx| store.retarget_search(query, cx)));
+        }));
+    }
+
+    fn retarget_search(&mut self, query: Option<String>, cx: &mut Context<Self>) {
+        let Some(live) = self.search.live.as_ref() else { return };
+        match (live.set_query)(query.clone()) {
+            Ok(revision) => {
+                self.search.visible = query.is_some();
+                let target = Some((query, revision));
+                // Text can return to the standing request before the debounce ends.
+                // Core keeps its revision in that case and the same answer still applies.
+                if self.search.target != target {
+                    self.search.target = target;
+                    self.search.state = LibraryProjectionState::default();
+                    self.search.read.expect_answer(&self.count);
+                } else if self.search.visible
+                    && self.search.state != LibraryProjectionState::default()
+                {
+                    cx.notify();
+                }
+            }
+            Err(error) => {
+                self.search.visible = true;
+                self.search.target = None;
+                self.search.state = LibraryProjectionState::default();
+                if apply(&mut self.search.state, Err(error), &self.strings) == Delivery::Changed {
+                    cx.notify();
+                }
+            }
+        }
+    }
+
+    fn receive_search(
+        &mut self,
+        answer: Result<BridgeLibrarySearchSnapshot, BridgeError>,
+    ) -> Delivery {
+        let Some(target) = self.search.target.as_ref() else { return Delivery::Unchanged };
+        let result = match answer {
+            Ok(snapshot) => {
+                if target.0 != snapshot.query || target.1 != snapshot.request_revision {
+                    return Delivery::Stale;
+                }
+                let Some(query) = snapshot.query else { return Delivery::Unchanged };
+                Ok(Some(SearchResults { query, results: snapshot.results }))
+            }
+            Err(error) if target.0.is_some() => Err(error),
+            Err(_) => return Delivery::Unchanged,
+        };
+        let changed = apply(&mut self.search.state, result, &self.strings);
+        if self.search.visible {
+            changed
+        } else {
+            Delivery::Unchanged
+        }
+    }
+
+    pub fn deactivate_search(&mut self, cx: &mut Context<Self>) -> SubscriptionEnd {
+        self.search.debounce.take();
+        self.search.live.take();
+        self.search.query = None;
+        self.search.target = None;
+        self.search.state = LibraryProjectionState::default();
+        if std::mem::take(&mut self.search.visible) {
+            cx.notify();
+        }
+        self.search.read.stop()
+    }
+
+    pub fn close(&mut self, cx: &mut Context<Self>) -> Vec<SubscriptionEnd> {
+        let mut ends = Vec::from(self.deactivate_work(cx));
+        ends.push(self.deactivate_search(cx));
+        ends.extend(self.dismiss_playlist(cx));
+        ends.extend(self.playlists.reads.each_mut().map(ScreenSubscription::stop));
+        ends
+    }
+}
+
+macro_rules! playlist_states {
+    ($( $get:ident, $field:ident, $slot:literal, $read:expr => $value:ty );+ $(;)?) => {
+        impl LibraryProjectionStore {
+            $(pub fn $get(&self) -> &LibraryProjectionState<$value> {
+                &self.playlists.$field
+            })+
+
+            /// The playlist list and add menu share these reads until the library closes.
+            pub fn activate_playlists(&mut self, reads: &impl PlaylistReads, cx: &mut Context<Self>) {
+                if std::mem::replace(&mut self.playlists.active, true) {
+                    return;
+                }
+                $(
+                    let cancel_error = self.on_cancel_error.clone();
+                    self.playlists.reads[$slot].start_filtered(
+                        ($read)(reads),
+                        &self.count,
+                        cx,
+                        |store, value| apply(&mut store.playlists.$field, value.map(Some), &store.strings),
+                        move |error| cancel_error(error),
+                    );
+                )+
+            }
+        }
+    };
+}
+
+playlist_states! {
+    playlists, list, 0, PlaylistReads::playlist_rows => Vec<BridgePlaylistListRow>;
+    playlist_add_targets, targets, 1, PlaylistReads::playlist_add_targets => Vec<BridgePlaylistCard>;
+    playlist_count, count, 2, |reads| PlaylistReads::playlist_count(reads, false) => u64;
+    playlist_add_target_count, target_count, 3, |reads| PlaylistReads::playlist_count(reads, true) => u64;
+    can_create_playlist, permission, 4, PlaylistReads::can_create_playlist => BridgeCanCreatePlaylist;
+}
+
+impl LibraryProjectionStore {
+    pub fn playlist_head(&self) -> &LibraryProjectionState<BridgePlaylistHead> {
+        &self.playlists.head
+    }
+
+    pub fn playlist_entries(&self) -> &LibraryProjectionState<Vec<BridgePlaylistEntryRow>> {
+        &self.playlists.entries
+    }
+
+    pub fn show_playlist(
+        &mut self,
+        id: String,
+        reads: &impl PlaylistReads,
+        cx: &mut Context<Self>,
+    ) {
+        if self.playlists.shown.as_ref() == Some(&id) {
+            return;
+        }
+        self.playlists.shown = Some(id.clone());
+        self.playlists.head = LibraryProjectionState::default();
+        self.playlists.entries = LibraryProjectionState::default();
+        self.show_playlist_head(id.clone(), |id| reads.playlist_head(id), cx);
+        self.show_playlist_entries(id, |id| reads.playlist_entries(id), cx);
+        cx.notify();
+    }
+
+    pub fn dismiss_playlist(&mut self, cx: &mut Context<Self>) -> [SubscriptionEnd; 2] {
+        if self.playlists.shown.take().is_some() {
+            self.playlists.head = LibraryProjectionState::default();
+            self.playlists.entries = LibraryProjectionState::default();
+            cx.notify();
+        }
+        [self.playlists.head_read.close(), self.playlists.entries_read.close()]
+    }
+}
+
+macro_rules! playlist_page_read {
+    ($show:ident, $read:ident, $state:ident, $value:ty) => {
+        impl LibraryProjectionStore {
+            fn $show(
+                &mut self,
+                id: String,
+                open: impl FnOnce(String) -> Result<KeyedDetailQuery<String, $value>, BridgeError>,
+                cx: &mut Context<Self>,
+            ) {
+                let cancel_error = self.on_cancel_error.clone();
+                let opened = self.playlists.$read.show_filtered(
+                    id,
+                    |id| open(id.clone()),
+                    &self.count,
+                    cx,
+                    |store, _, value| apply(&mut store.playlists.$state, value, &store.strings),
+                    move |error| cancel_error(error),
+                );
+                if let Err(error) = opened {
+                    apply(&mut self.playlists.$state, Err(error), &self.strings);
+                }
+            }
+        }
+    };
+}
+
+playlist_page_read!(show_playlist_head, head_read, head, BridgePlaylistHead);
+playlist_page_read!(show_playlist_entries, entries_read, entries, Vec<BridgePlaylistEntryRow>);
+
+fn apply<V: PartialEq>(
+    state: &mut LibraryProjectionState<V>,
+    answer: Result<Option<V>, BridgeError>,
+    strings: &Strings,
+) -> Delivery {
+    match answer {
+        Ok(value) => {
+            if state.answer() == Some(value.as_ref()) && state.error().is_none() {
+                return Delivery::Unchanged;
+            }
+            state.apply(Ok(value));
+        }
+        Err(error) => {
+            let Some(error) = error.display_error(strings) else { return Delivery::Unchanged };
+            if state.error() == Some(&error) {
+                return Delivery::Unchanged;
+            }
+            state.apply(Err(error));
+        }
+    }
+    Delivery::Changed
+}

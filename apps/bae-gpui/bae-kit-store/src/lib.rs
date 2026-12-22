@@ -1,5 +1,6 @@
 //! Live query subscriptions, fast values and the records the stores read.
 
+mod album_detail;
 mod download_store;
 mod latest_values;
 mod outbox_store;
@@ -8,6 +9,7 @@ mod screen_subscription;
 mod track_buffered;
 mod transfer_stream;
 
+pub use album_detail::{AlbumDetail, ReleaseDetail, ReleaseSummary, Track, TrackGroup};
 pub use download_store::{DownloadFeeds, DownloadStore};
 pub use latest_values::{LatestFeed, LatestStream, ValueFollowing};
 pub use outbox_store::{OutboxFeeds, OutboxStore};
@@ -17,6 +19,12 @@ pub use track_buffered::follow_track_buffered;
 pub use transfer_stream::follow_transfer;
 
 pub use bae_gpui_bae_kit::BridgePlaybackContext as QueuePlaybackContext;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SearchResults {
+    pub query: String,
+    pub results: bae_gpui_bae_kit::BridgeSearchResults,
+}
 
 use std::future::Future;
 use std::pin::Pin;

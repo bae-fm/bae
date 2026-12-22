@@ -77,7 +77,6 @@ pub struct RootView<H: LibraryHost = BridgeHost> {
     artwork_analyzer: GpuiArtworkAnalyzer,
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     media: Option<media_session::OpenMediaSession<H::Handle>>,
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
     window: gpui::AnyWindowHandle,
 }
 
@@ -310,6 +309,7 @@ fn window_root<H: LibraryHost>(
                             view.strings.update(cx, |strings, cx| {
                                 strings.refresh(preferences.resolve(), cx)
                             });
+                            view.refresh_sort_language(cx);
                         }
                         Err(error) => diagnostics::report_locale(&reporter, &error),
                     }
@@ -351,7 +351,6 @@ fn window_root<H: LibraryHost>(
                 artwork_analyzer: GpuiArtworkAnalyzer::new(),
                 #[cfg(any(target_os = "linux", target_os = "windows"))]
                 media: None,
-                #[cfg(any(target_os = "linux", target_os = "windows"))]
                 window: window.window_handle(),
             };
             if matches!(root.screen, AppScreen::FindingLibraries) {

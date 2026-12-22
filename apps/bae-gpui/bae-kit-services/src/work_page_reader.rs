@@ -166,6 +166,10 @@ impl Answers {
 }
 
 impl WorkPageReader {
+    pub(crate) fn install_strings(&mut self, strings: Rc<Strings>) {
+        self.strings = strings;
+    }
+
     fn read_failed(&mut self, error: BridgeError) {
         if let Some(error) = error.display_error(&self.strings) {
             self.failure = Some(error);

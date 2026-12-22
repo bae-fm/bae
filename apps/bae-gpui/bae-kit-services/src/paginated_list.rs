@@ -351,6 +351,14 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
         self.waiting.release(|key| self.is_settled(key));
     }
 
+    pub fn has_window(&self) -> bool {
+        self.window.is_some()
+    }
+
+    pub(crate) fn has_requested_window(&self) -> bool {
+        self.fresh_window && self.replacement.is_none()
+    }
+
     pub fn row(&self, position: usize) -> Option<&Row> {
         self.window.as_ref()?.row(position)
     }
@@ -369,6 +377,11 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
 
     pub fn initial_error(&self) -> Option<&BridgeError> {
         self.initial_error.as_ref()
+    }
+
+    /// The failure of the requested window before it replaces the displayed one.
+    pub fn replacement_error(&self) -> Option<&BridgeError> {
+        self.initial_error.as_ref().or(self.replacement.as_ref().and(self.read_error.as_ref()))
     }
 
     pub fn read_error(&self) -> Option<&BridgeError> {

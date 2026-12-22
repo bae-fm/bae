@@ -31,7 +31,11 @@ impl<K: PartialEq + std::fmt::Debug, V: Clone> FakeAnswers<K, V> {
         }
     }
 
-    fn get(&self, name: &str, key: &K) -> Result<Vec<Result<V, BridgeError>>, BridgeError> {
+    pub(super) fn get(
+        &self,
+        name: &str,
+        key: &K,
+    ) -> Result<Vec<Result<V, BridgeError>>, BridgeError> {
         self.0
             .iter()
             .find(|(given, _)| given == key)

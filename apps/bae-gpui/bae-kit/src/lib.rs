@@ -3,6 +3,7 @@
 pub mod app_icon;
 pub mod appearance_preferences;
 pub mod assets;
+pub mod browse_sort_preferences;
 pub mod diagnostics;
 pub mod fonts;
 mod held_while_writing;
@@ -27,7 +28,6 @@ pub use image_loader::ImageLoader;
 pub use image_turn::ImageTurn;
 pub use site_mark_kind::SiteMarkKind;
 
-pub use bae_bridge::BridgeActivityLine;
 pub use bae_bridge::{
     configure_local_logging, configure_rust_diagnostics, format_report_stack, AppHandle,
     ArtworkAnalyzerCallback, BridgeAppDir, BridgeArtworkAnalysis, BridgeArtworkUnreadable,
@@ -37,6 +37,7 @@ pub use bae_bridge::{
     BridgeLibraryState, BridgeUnfinishedRemoval, BugReporter, CauseChain, FastValueStream,
     OpenedLibrary, PanicDetails,
 };
+pub use bae_bridge::{BridgeActivityLine, BridgeTrackChoice};
 pub use bae_bridge::{BridgeDay, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra};
 
 pub use bae_bridge::{picture_extensions, picture_mime_types, BridgePictureTiles, BridgeTileLevel};
@@ -60,12 +61,13 @@ pub use bae_bridge_playlists::{
     BridgePlaylistEntriesSnapshot, BridgePlaylistEntryRow, BridgePlaylistHead,
     BridgePlaylistHeadSnapshot, BridgePlaylistListRow, BridgeSharing,
 };
+pub use bae_bridge_search::{BridgeLibrarySearchSnapshot, BridgeSearchResults};
 pub use bae_bridge_settings::{
     BridgeAlbumHeadDetail, BridgeConfig, BridgeDiscogsTokenStatus, BridgeHistorySharing,
     BridgeLibraryMember, BridgeLookupCatalogSetting, BridgeLoudness, BridgeMcpConfig, BridgeMember,
     BridgeMemberAccess, BridgeMemberRole, BridgeMembersView, BridgeNamePatternError, BridgeProfile,
-    BridgeRecordedStorage, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveExtras,
-    BridgeSaveFilenamePattern, BridgeSaveFilenameValue, BridgeSaveFolderPattern,
+    BridgeRatingTarget, BridgeRecordedStorage, BridgeSaveBitDepth, BridgeSaveCodec,
+    BridgeSaveExtras, BridgeSaveFilenamePattern, BridgeSaveFilenameValue, BridgeSaveFolderPattern,
     BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSavePreset, BridgeSaving, BridgeSettings,
     BridgeSourceAvailability, BridgeSubsonicConfig, BridgeSubsonicNetwork, MembersViewSubscription,
 };
@@ -82,15 +84,17 @@ pub use bae_bridge_shared::{
 pub use bae_bridge_shared::{BridgeCountLabel, BridgeReleaseStorageAction};
 pub use bae_bridge_shared::{BridgeCountdown, BridgeSideHeading};
 pub use bae_bridge_shared::{
-    BridgeCreditedName, BridgeDurationClock, BridgeListedTrack, BridgePlayOutcome,
-    BridgePreviewTarget, BridgeTrackDisplay, BridgeTrackRating,
+    BridgeCreditedName, BridgeDurationClock, BridgeExistingPerson, BridgeListedTrack,
+    BridgePlayOutcome, BridgePreviewTarget, BridgeReleaseName, BridgeTrackDisplay,
+    BridgeTrackRating,
 };
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use bae_bridge::{core_work_count, init_app_on_fixture, undelivered_live_query_changes};
 
 pub use bae_bridge_import::{
-    BridgeImportListCount, BridgeImportListItem, BridgeImportListRequest, BridgeImportListWindow,
+    BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListItem,
+    BridgeImportListRequest, BridgeImportListWindow, BridgePendingFilter, BridgeTriageTab,
     ImportList,
 };
 
@@ -99,10 +103,18 @@ pub use bae_bridge_sync::{
     BridgeUploadQueueActivity,
 };
 
-pub use bae_bridge_albums::{BridgeReleaseFilesRequest, BridgeReleaseStorageBand};
+pub use bae_bridge_albums::{
+    BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumPlace, BridgeAlbumRating,
+    BridgeAlbumReleaseChoices, BridgeAlbumSelectionSnapshot, BridgeAlbumTrackList,
+    BridgeAlbumsList, BridgeAlbumsListCountExtra, BridgeAlbumsListRows, BridgeArtistSortCriterion,
+    BridgeComposerSortCriterion, BridgeLibraryBrowseSection, BridgeRater, BridgeRelease,
+    BridgeReleaseChoice, BridgeReleaseDetails, BridgeReleaseFilesRequest, BridgeReleaseGallery,
+    BridgeReleaseGalleryRequest, BridgeReleasePlayability, BridgeReleaseStorageBand, BridgeTrack,
+    BridgeTrackCredits, BridgeTrackGroup,
+};
 pub use bae_bridge_people::{
-    BridgeBioEdit, BridgeCatalogPeopleState, BridgeCatalogSearchState, BridgeKeptName,
-    BridgeLanguageTextEdit, BridgeLinksEdit, BridgeLinksMenu, BridgeLinksRowState,
+    BridgeArtistSearchResult, BridgeBioEdit, BridgeCatalogPeopleState, BridgeCatalogSearchState,
+    BridgeKeptName, BridgeLanguageTextEdit, BridgeLinksEdit, BridgeLinksMenu, BridgeLinksRowState,
     BridgeMergePerson, BridgeMergePreview, BridgeMergedPage, BridgeNameChange, BridgeNameEdit,
     BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
     BridgePersonEdit, BridgePersonEditText, BridgePersonEditTextRequest, BridgePersonHead,
@@ -110,8 +122,13 @@ pub use bae_bridge_people::{
     BridgePersonSource, BridgePersonSourceMenus, BridgePersonSourcePictures, BridgeTextMenu,
     BridgeTextRowState, BridgeWorkReleaseSummary, BridgeWorkSections,
 };
-pub use bae_bridge_shared::{BridgeAlbum, BridgeCreditLine, BridgeFile, BridgeSortDirection};
-pub use bae_bridge_shared::{BridgeTrackRow, BridgeWorkSummary};
+pub use bae_bridge_shared::{
+    BridgeAlbum, BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary,
+    BridgeCreditLine, BridgeFile, BridgeSortDirection,
+};
+pub use bae_bridge_shared::{
+    BridgeSortCriterion, BridgeSortField, BridgeTrackList, BridgeTrackRow, BridgeWorkSummary,
+};
 pub use bae_bridge_transfers::{
     BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeReleaseSummary, BridgeStorageFilter,
     BridgeStorageInspector, BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection,

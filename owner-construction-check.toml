@@ -907,6 +907,8 @@ task_types = [
     "bae_gpui_bae_kit_services::async_subscription_reader::AsyncSubscriptionReader",
     "bae_gpui_bae_kit_services::detail_reader::KeyedDetailReader",
     "bae_gpui_bae_kit_services::work_page_reader::WorkPageReader",
+    "bae_gpui_bae_kit_services::album_page_reader::AlbumPageReader",
+    "bae_gpui_bae_kit_services::live_search_results::LiveSearchResults",
     "bae_gpui_bae_kit_services::keyed_read::KeyedRead",
     "bae_gpui_bae_kit_services::paginated_list::PaginatedList",
     # The Settings Storage pane, Storage Manager and cloud home screens keep
@@ -1449,6 +1451,14 @@ task_types = [
 # The library's image store starts its workers and tracks the requests they serve.
 "apps/bae-gpui/bae-kit-services/src/image_store.rs" = ["ImageStore::new"]
 "apps/bae-gpui/bae-kit/src/image_decode_queue.rs" = ["ImageDecodeQueue::default"]
+# Each library view builds its list and the slot that controls its read.
+"apps/bae-gpui/bae-kit-services/src/browse_list_slot.rs" = ["BrowseListSlot::new"]
+# The app session groups its work, search and playlist reads.
+"apps/bae-gpui/bae-kit-services/src/library_projection_store.rs" = [
+    "LibraryProjectionStore::new",
+    "Search::idle",
+    "Playlists::unopened",
+]
 # Each open session creates the group that starts and stops its shared reads.
 "apps/bae-gpui/bae-kit-services/src/common_subscriptions.rs" = ["CommonSubscriptions::new"]
 # The GPUI launcher configures the process diagnostics before opening its window.
@@ -1458,6 +1468,7 @@ task_types = [
 # The root starts the process host and composes each app session.
 "apps/bae-gpui/src/app_runtime.rs" = ["AppRuntime::application", "LibraryLifecycle::new", "RootView::start", "RootView::request"]
 "apps/bae-gpui/src/app_service.rs" = ["AppService::new"]
+"apps/bae-gpui/services/src/ui_store.rs" = ["UiStore::new"]
 # The window root creates the artwork reader and shares it with library sessions.
 "apps/bae-gpui/services/src/artwork.rs" = ["GpuiArtworkAnalyzer::new"]
 "apps/bae-gpui/src/lib.rs" = [

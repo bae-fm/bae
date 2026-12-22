@@ -1,0 +1,439 @@
+use std::{
+    collections::{BTreeSet, HashMap},
+    future::Future,
+};
+
+use bae_gpui_bae_kit::{
+    bridge_words::DisplayError, BridgeAlbumDetailRequest, BridgeError,
+    BridgeFolderReleaseDecisionKey, BridgePendingFilter, BridgeTrackList, BridgeTriageTab,
+};
+use bae_gpui_bae_kit_services::PickedTracks;
+use bae_gpui_bae_kit_store::UnansweredCount;
+use gpui::{App, AppContext, Context, Entity, EventEmitter, WindowId};
+
+use crate::held_requests::HeldRequests;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MainSection {
+    #[default]
+    Library,
+    Importing,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LibraryBrowserMode {
+    #[default]
+    Albums,
+    Artists,
+    Composers,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SidePaneTab {
+    #[default]
+    Queue,
+    Playlists,
+    History,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LibraryPage {
+    Person(String),
+    Work(String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AlbumReveal {
+    pub album_id: String,
+    pub track_id: Option<String>,
+}
+
+pub struct TrackFlash(pub String);
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SheetRequest {
+    NewPlaylist { source: Option<BridgeTrackList>, tracks: Vec<String> },
+    EditPlaylist { playlist_id: String },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PresentationId(u64);
+
+pub struct PresentedSheet {
+    pub id: PresentationId,
+    pub request: SheetRequest,
+}
+
+pub struct WindowError {
+    pub id: PresentationId,
+    pub error: DisplayError,
+    pub title: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImportFilters {
+    pub tab: BridgeTriageTab,
+    pub text: String,
+    pub pending: BridgePendingFilter,
+}
+
+impl Default for ImportFilters {
+    fn default() -> Self {
+        Self {
+            tab: BridgeTriageTab::Pending,
+            text: String::new(),
+            pending: BridgePendingFilter::All,
+        }
+    }
+}
+
+#[derive(Default)]
+struct SidePane {
+    visible: bool,
+    tab: SidePaneTab,
+    playlist: Option<String>,
+    history_person: Option<String>,
+}
+
+/// The open library's navigation and presentation state, shared by its panes.
+pub struct UiStore {
+    section: MainSection,
+    mode: LibraryBrowserMode,
+    pages: Vec<LibraryPage>,
+    album: Option<String>,
+    releases: HashMap<String, String>,
+    revealed_tracks: HashMap<String, String>,
+    picked_tracks: Entity<PickedTracks>,
+    side_pane: SidePane,
+    album_reveals: HeldRequests<AlbumReveal>,
+    import_reveals: HeldRequests<BridgeFolderReleaseDecisionKey>,
+    import_filters: ImportFilters,
+    refreshing: BTreeSet<Vec<u8>>,
+    import_folder_picker: bool,
+    sheets: Vec<PresentedSheet>,
+    errors: HashMap<WindowId, WindowError>,
+    next_presentation: u64,
+}
+
+impl EventEmitter<TrackFlash> for UiStore {}
+
+impl UiStore {
+    pub fn new(cx: &mut Context<Self>) -> Self {
+        let picked_tracks = cx.new(|_| PickedTracks::default());
+        cx.observe(&picked_tracks, |_, _, cx| cx.notify()).detach();
+        Self {
+            section: MainSection::default(),
+            mode: LibraryBrowserMode::default(),
+            pages: Vec::new(),
+            album: None,
+            releases: HashMap::new(),
+            revealed_tracks: HashMap::new(),
+            picked_tracks,
+            side_pane: SidePane::default(),
+            album_reveals: HeldRequests::default(),
+            import_reveals: HeldRequests::default(),
+            import_filters: ImportFilters::default(),
+            refreshing: BTreeSet::new(),
+            import_folder_picker: false,
+            sheets: Vec::new(),
+            errors: HashMap::new(),
+            next_presentation: 0,
+        }
+    }
+
+    pub fn active_section(&self) -> MainSection {
+        self.section
+    }
+
+    pub fn library_browser_mode(&self) -> LibraryBrowserMode {
+        self.mode
+    }
+
+    pub fn library_pages(&self) -> &[LibraryPage] {
+        &self.pages
+    }
+
+    pub fn picked_tracks<'a>(&self, cx: &'a App) -> &'a BTreeSet<String> {
+        self.picked_tracks.read(cx).ids()
+    }
+
+    pub fn set_track_picked(&self, track: String, selected: bool, cx: &mut Context<Self>) {
+        self.picked_tracks.update(cx, |picked, cx| picked.set(track, selected, cx));
+    }
+
+    pub fn extend_track_picks<F: Future<Output = Result<Vec<String>, BridgeError>> + 'static>(
+        &self,
+        track: String,
+        read: impl FnOnce(String, String) -> F,
+        count: &UnansweredCount,
+        on_error: impl FnOnce(BridgeError, &mut Context<PickedTracks>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        self.picked_tracks.update(cx, |picked, cx| {
+            picked.extend(track, read, count, on_error, cx);
+        });
+    }
+
+    pub fn clear_track_picks(&self, cx: &mut Context<Self>) {
+        self.picked_tracks.update(cx, PickedTracks::clear);
+    }
+
+    pub fn album_request(&self) -> Option<BridgeAlbumDetailRequest> {
+        let album = self.album.as_ref()?;
+        Some(BridgeAlbumDetailRequest {
+            album_id: album.clone(),
+            chosen_release_id: self.releases.get(album).cloned(),
+            track_id: self.revealed_tracks.get(album).cloned(),
+        })
+    }
+
+    pub fn switch_section(&mut self, section: MainSection, cx: &mut Context<Self>) {
+        set(&mut self.section, section, cx);
+    }
+
+    pub fn navigate_to_library_root(&mut self, cx: &mut Context<Self>) {
+        self.switch_section(MainSection::Library, cx);
+    }
+
+    pub fn set_library_browser_mode(&mut self, mode: LibraryBrowserMode, cx: &mut Context<Self>) {
+        if !self.pages.is_empty() {
+            self.pages.clear();
+            cx.notify();
+        }
+        set(&mut self.mode, mode, cx);
+    }
+
+    pub fn open_person(&mut self, id: String, cx: &mut Context<Self>) {
+        self.open_page(LibraryPage::Person(id), cx);
+    }
+
+    pub fn open_work(&mut self, id: String, cx: &mut Context<Self>) {
+        self.open_page(LibraryPage::Work(id), cx);
+    }
+
+    fn open_page(&mut self, page: LibraryPage, cx: &mut Context<Self>) {
+        self.navigate_to_library_root(cx);
+        if self.pages.last() != Some(&page) {
+            self.pages.push(page);
+            cx.notify();
+        }
+    }
+
+    pub fn close_library_page(&mut self, page: &LibraryPage, cx: &mut Context<Self>) {
+        if self.pages.last() == Some(page) {
+            self.pages.pop();
+            cx.notify();
+        }
+    }
+
+    pub fn select_album(&mut self, album: Option<String>, cx: &mut Context<Self>) {
+        if self.album != album {
+            self.clear_track_picks(cx);
+            set(&mut self.album, album, cx);
+        }
+    }
+
+    pub fn select_release(
+        &mut self,
+        album: String,
+        release: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let changed = self.releases.get(&album) != release.as_ref();
+        if changed {
+            if let Some(release) = release {
+                self.releases.insert(album.clone(), release);
+            } else {
+                self.releases.remove(&album);
+            }
+        }
+        let had_track = self.revealed_tracks.remove(&album).is_some();
+        if changed || had_track {
+            self.clear_track_picks(cx);
+            cx.notify();
+        }
+    }
+
+    pub fn navigate_to_album(
+        &mut self,
+        album: String,
+        track: Option<String>,
+        release: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        self.navigate_to_library_root(cx);
+        self.set_library_browser_mode(LibraryBrowserMode::Albums, cx);
+        self.select_album(Some(album.clone()), cx);
+        if release.is_some() {
+            self.select_release(album.clone(), release, cx);
+        }
+        if self.revealed_tracks.get(&album) != track.as_ref() {
+            if let Some(track) = &track {
+                self.revealed_tracks.insert(album.clone(), track.clone());
+            } else {
+                self.revealed_tracks.remove(&album);
+            }
+            self.clear_track_picks(cx);
+            cx.notify();
+        }
+        self.album_reveals.send(AlbumReveal { album_id: album, track_id: track }, cx);
+    }
+
+    pub fn album_reveals(&self) -> &HeldRequests<AlbumReveal> {
+        &self.album_reveals
+    }
+
+    pub fn flash_track(&self, track: String, cx: &mut Context<Self>) {
+        cx.emit(TrackFlash(track));
+    }
+
+    pub fn side_pane(&self) -> (bool, SidePaneTab) {
+        (self.side_pane.visible, self.side_pane.tab)
+    }
+
+    pub fn set_side_pane_presented(&mut self, visible: bool, cx: &mut Context<Self>) {
+        set(&mut self.side_pane.visible, visible, cx);
+    }
+
+    pub fn select_side_pane_tab(&mut self, tab: SidePaneTab, cx: &mut Context<Self>) {
+        set(&mut self.side_pane.tab, tab, cx);
+    }
+
+    pub fn open_side_pane(&mut self, tab: SidePaneTab, cx: &mut Context<Self>) {
+        self.select_side_pane_tab(tab, cx);
+        self.set_side_pane_presented(true, cx);
+    }
+
+    pub fn open_playlist_id(&self) -> Option<&str> {
+        self.side_pane.playlist.as_deref()
+    }
+
+    pub fn open_playlist(&mut self, playlist: String, cx: &mut Context<Self>) {
+        set(&mut self.side_pane.playlist, Some(playlist), cx);
+        self.open_side_pane(SidePaneTab::Playlists, cx);
+    }
+
+    pub fn close_playlist(&mut self, cx: &mut Context<Self>) {
+        set(&mut self.side_pane.playlist, None, cx);
+    }
+
+    pub fn playlist_deleted(&mut self, playlist: &str, cx: &mut Context<Self>) {
+        if self.open_playlist_id() == Some(playlist) {
+            self.close_playlist(cx);
+        }
+    }
+
+    pub fn history_person(&self) -> Option<&str> {
+        self.side_pane.history_person.as_deref()
+    }
+
+    pub fn show_history(&mut self, person: Option<String>, cx: &mut Context<Self>) {
+        set(&mut self.side_pane.history_person, person, cx);
+    }
+
+    pub fn import_filters(&self) -> &ImportFilters {
+        &self.import_filters
+    }
+
+    pub fn set_import_filters(&mut self, filters: ImportFilters, cx: &mut Context<Self>) {
+        set(&mut self.import_filters, filters, cx);
+    }
+
+    pub fn import_reveals(&self) -> &HeldRequests<BridgeFolderReleaseDecisionKey> {
+        &self.import_reveals
+    }
+
+    pub fn navigate_to_import_candidate(
+        &mut self,
+        candidate: BridgeFolderReleaseDecisionKey,
+        cx: &mut Context<Self>,
+    ) {
+        self.switch_section(MainSection::Importing, cx);
+        self.import_reveals.send(candidate, cx);
+    }
+
+    pub fn is_watched_folder_refreshing(&self, path: &[u8]) -> bool {
+        self.refreshing.contains(path)
+    }
+
+    pub fn set_watched_folder_refreshing(
+        &mut self,
+        path: Vec<u8>,
+        refreshing: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let changed =
+            if refreshing { self.refreshing.insert(path) } else { self.refreshing.remove(&path) };
+        if changed {
+            cx.notify();
+        }
+    }
+
+    pub fn is_import_folder_picker_presented(&self) -> bool {
+        self.import_folder_picker
+    }
+
+    pub fn set_import_folder_picker_presented(&mut self, visible: bool, cx: &mut Context<Self>) {
+        set(&mut self.import_folder_picker, visible, cx);
+    }
+
+    fn next_presentation(&mut self) -> PresentationId {
+        self.next_presentation += 1;
+        PresentationId(self.next_presentation)
+    }
+
+    pub fn sheets(&self) -> &[PresentedSheet] {
+        &self.sheets
+    }
+
+    pub fn present_sheet(
+        &mut self,
+        request: SheetRequest,
+        cx: &mut Context<Self>,
+    ) -> PresentationId {
+        if let Some(top) = self.sheets.last().filter(|sheet| sheet.request == request) {
+            return top.id;
+        }
+        let id = self.next_presentation();
+        self.sheets.push(PresentedSheet { id, request });
+        cx.notify();
+        id
+    }
+
+    pub fn dismiss_sheet(&mut self, id: PresentationId, cx: &mut Context<Self>) {
+        if let Some(level) = self.sheets.iter().position(|sheet| sheet.id == id) {
+            self.sheets.truncate(level);
+            cx.notify();
+        }
+    }
+
+    pub fn error(&self, window: WindowId) -> Option<&WindowError> {
+        self.errors.get(&window)
+    }
+
+    pub fn show_error(
+        &mut self,
+        window: WindowId,
+        error: DisplayError,
+        title: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let id = self.next_presentation();
+        self.errors.insert(window, WindowError { id, error, title });
+        cx.notify();
+    }
+
+    pub fn dismiss_error(&mut self, window: WindowId, id: PresentationId, cx: &mut Context<Self>) {
+        if self.errors.get(&window).is_some_and(|error| error.id == id) {
+            self.errors.remove(&window);
+            cx.notify();
+        }
+    }
+}
+
+fn set<T: PartialEq>(value: &mut T, next: T, cx: &mut Context<UiStore>) {
+    if *value != next {
+        *value = next;
+        cx.notify();
+    }
+}

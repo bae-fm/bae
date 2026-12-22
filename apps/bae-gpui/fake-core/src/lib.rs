@@ -1,6 +1,12 @@
 //! The fake core for tests of services and screens.
 
 #[cfg(any(test, feature = "test-utils"))]
+mod album_browse;
+#[cfg(any(test, feature = "test-utils"))]
+mod albums;
+#[cfg(any(test, feature = "test-utils"))]
+mod fake_album_commands;
+#[cfg(any(test, feature = "test-utils"))]
 mod fake_cast_playback;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_playback;
@@ -21,7 +27,11 @@ mod people;
 #[cfg(any(test, feature = "test-utils"))]
 mod pull_queue;
 #[cfg(any(test, feature = "test-utils"))]
+mod search;
+#[cfg(any(test, feature = "test-utils"))]
 mod storage;
+#[cfg(any(test, feature = "test-utils"))]
+mod track_lists;
 #[cfg(any(test, feature = "test-utils"))]
 mod transfers;
 #[cfg(any(test, feature = "test-utils"))]
@@ -29,6 +39,9 @@ mod works;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use {
+    album_browse::FakeAlbumBrowse,
+    albums::FakeAlbums,
+    fake_album_commands::{FakeAlbumCommands, FakeAlbumDetails},
     fake_cast_playback::FakeCastPlayback,
     fake_playback::FakePlayback,
     fake_playlists::{FakePlaylistPage, FakePlaylists},
@@ -39,7 +52,9 @@ pub use {
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
     people::{FakeAnswers, FakePeople, FakePeopleFixtures, FakePersonEditor},
     pull_queue::PullQueue,
+    search::FakeSearch,
     storage::{FakeDeviceStorage, FakeStorage, FakeStorageSetupRun},
+    track_lists::FakeTrackLists,
     transfers::{FakeDownloads, FakeOutbox, FakeTransferCommands},
     works::FakeWorkReads,
 };

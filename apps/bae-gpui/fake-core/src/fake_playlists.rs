@@ -1,4 +1,7 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
 
 use bae_gpui_bae_kit::{
     BridgeCanCreatePlaylist, BridgeError, BridgePlaylistCard, BridgePlaylistEntryRow,
@@ -10,7 +13,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{OwedAnswers, PullQueue, RecordedCall};
+use crate::{pull_queue::detail_values, OwedAnswers, PullQueue, RecordedCall};
 
 pub struct FakePlaylistPage {
     pub head: BridgePlaylistHead,
@@ -98,13 +101,17 @@ impl FakePlaylists {
         let read = PullQueue::new(&self.line, name);
         let change = read.clone();
         let line = self.line.clone();
+        let awaiting = Arc::new(Mutex::new(None));
+        let target = awaiting.clone();
         let set_id = Box::new(move |id: String| {
             line.record(&RecordedCall::new(&format!("{name}.set_id"), &id))?;
             let value = lookup(&id);
+            target.lock().unwrap().replace(id.clone());
+            change.expect_answer();
             change.owe(Ok(KeyedDetailDelivery { id: Some(id), value }));
             Ok(())
         });
         set_id(id)?;
-        Ok(KeyedDetailQuery { set_id, values: PulledValues::map(read, std::convert::identity) })
+        Ok(KeyedDetailQuery { set_id, values: detail_values(read, awaiting) })
     }
 }

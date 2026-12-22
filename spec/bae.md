@@ -451,6 +451,22 @@ each end is the card the person clicked, in its artist's group. A pick or a
 clear that the person makes before a shift-click's albums show as picked
 cancels that shift-click.
 
+On Windows and Linux, Ctrl-click picks or unpicks an album or track.
+Shift-click extends the picks in the source list's order. In a grouped
+album grid, each end of a range uses the artist's section the person
+clicked. Picks survive when rows scroll off screen. Deleting an album
+removes its pick and clears the range anchor when it named that album.
+A later pick or clear cancels a range that is still reading. Menus and
+drags act on the picked items when the pointed item is picked, and on
+the pointed item otherwise. The drop uses the source order. A drag ends
+when its library closes. The person uses Save as to put a track on disk.
+
+On Windows and Linux, opening an album from elsewhere returns to Albums
+and reveals its card. Opening at a track shows the release containing
+that track and calls attention to the row. Choosing a release clears the
+track reveal. The library heading tracks the first 64 logical points of
+scroll and stays compact beyond them.
+
 Every import is its own release, so the library can hold one pressing twice:
 two folders of the same CD are two releases under one album (§2.7).
 
@@ -539,10 +555,12 @@ expects, by Unicode collation with that language's tailoring: in Swedish å, ä
 and ö come after z, in Spanish ñ after n, in Russian "я" and "Я" sit together,
 and in the root order accented letters sort with their base letter. Names
 that differ only in case have different places, lowercase first. The device
-holds its language in one local row, set by the app (macOS: its first
-preferred language, Android: its locale) at launch and when its language
-changes, and a collation key of every listed name written in that
-language beside the name; lists order by the keys. A change of language
+holds its language in one local row. The app uses its first preferred language
+on macOS, Windows and Linux, and its locale on Android. On Windows and Linux,
+bae sets the language before it opens the library's reads and checks it again
+when the window becomes active. The app sets the language at launch and when
+its language changes. The library writes each listed name's collation key in
+that language beside the name, and lists order by those keys. A change of language
 reorders every list, the playlists, the people and the receivers among
 them. A change of language, or of the collation data the keys were written with
 (which bae checks when it opens the library, before any list shows), rewrites
@@ -7955,6 +7973,21 @@ work already shown keeps its last page while its reads restart. Placeholders
 use the dimensions of the line, cell or picture they replace. An empty pane
 centres its title and shows the description and actions that the screen
 supplies.
+
+An album page waits for the head, release choices, chosen release and track
+list for its current request. While another release of the same album loads,
+the page shows its previous answer. Choosing another album clears the page.
+A failed read shows an error and Retry starts fresh reads for the current
+request.
+
+On Windows and Linux, the library search clears the previous results when the
+trimmed text changes. One live read follows the new text after 300 milliseconds
+without typing. The search shows answers for the latest request and clears
+immediately when the field is blank. The library starts the playlist list, the
+add targets, their counts and the create permission together when a screen or
+menu first needs them. Those reads continue until the library closes. The
+playlist page moves its head and entries reads to the selected playlist and
+stops them on dismissal.
 
 On Android, moving progress bars, the logo on the welcome screen and About, a
 downloading picture's pulsing tile in the gallery's strip and the arc that

@@ -1,4 +1,7 @@
-use std::{fs, io, path::Path};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
 
 use gpui::{Global, WindowAppearance};
 use serde::Deserialize;
@@ -56,6 +59,7 @@ fn standard_accent_key() -> String {
 
 /// Device-local appearance choices shared by the app's windows.
 pub struct GpuiAppearancePreferences {
+    edition_config: PathBuf,
     appearance: GpuiAppearance,
 }
 
@@ -85,7 +89,11 @@ impl GpuiAppearancePreferences {
             Err(error) if error.kind() == io::ErrorKind::NotFound => GpuiAppearance::default(),
             Err(error) => return Err(read_error(error.kind(), error.to_string())),
         };
-        Ok(Self { appearance })
+        Ok(Self { edition_config: edition_config.to_owned(), appearance })
+    }
+
+    pub fn edition_config(&self) -> &Path {
+        &self.edition_config
     }
 
     pub fn appearance(&self) -> GpuiAppearance {

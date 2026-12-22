@@ -144,7 +144,7 @@ async fn fixture(host: &Arc<BridgeHost>, name: &str, cx: &TestAppContext) -> Str
         .unwrap();
     let id = prepared.library_id();
     let background = cx.executor();
-    let opener = LibrarySessionOpener::new(background.clone());
+    let opener = LibrarySessionOpener::new(background.clone(), "en".into());
     let library = opener
         .open_with(move || PreparedLibrary::open(prepared.as_ref(), false), || true)
         .await
@@ -320,7 +320,7 @@ mod interrupted_open {
 
     #[gpui::test]
     async fn library_session_closes_a_superseded_open(cx: &mut TestAppContext) {
-        let opener = LibrarySessionOpener::new(cx.executor());
+        let opener = LibrarySessionOpener::new(cx.executor(), "en".into());
         let current = Arc::new(AtomicBool::new(true));
         let request = current.clone();
         let handle = Arc::new(TrackedHandle::default());
@@ -341,7 +341,7 @@ mod interrupted_open {
 
     #[gpui::test]
     async fn library_session_closes_a_handle_when_reading_the_seed_fails(cx: &mut TestAppContext) {
-        let opener = LibrarySessionOpener::new(cx.executor());
+        let opener = LibrarySessionOpener::new(cx.executor(), "en".into());
         let handle = Arc::new(TrackedHandle::default());
         let returned = handle.clone();
         let result = opener.open_with(move || Ok(returned), || true).await;

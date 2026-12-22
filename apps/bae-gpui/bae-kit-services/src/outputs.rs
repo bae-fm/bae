@@ -1,4 +1,4 @@
-use std::{path::Path, sync::Arc};
+use std::{future::Future, path::Path, sync::Arc};
 
 use bae_bridge_transfers::BridgeTransfers;
 use bae_gpui_bae_kit::{
@@ -177,5 +177,38 @@ impl Outputs {
 
     pub async fn set_save_loudness_tags(&self, on: bool) -> Result<(), BridgeError> {
         self.settings.clone().set_save_loudness_tags(on).await
+    }
+}
+
+/// The two operations used by the track's Save as sheet.
+pub trait TrackSave {
+    fn save_track_suggested_name(
+        &self,
+        track: String,
+    ) -> impl Future<Output = Result<String, BridgeError>> + 'static + use<Self>;
+
+    fn save_track(
+        &self,
+        track: String,
+        destination: &Path,
+        preset: String,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<Self>;
+}
+
+impl TrackSave for Outputs {
+    fn save_track_suggested_name(
+        &self,
+        track: String,
+    ) -> impl Future<Output = Result<String, BridgeError>> + 'static + use<> {
+        self.transfers.clone().save_track_suggested_name(track)
+    }
+
+    fn save_track(
+        &self,
+        track: String,
+        destination: &Path,
+        preset: String,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<> {
+        self.transfers.clone().save_track(track, path_bytes(destination), preset)
     }
 }
