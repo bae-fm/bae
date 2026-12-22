@@ -219,6 +219,62 @@ struct PictureTilesTests {
         source.request(shown)
         #expect(reads.started.filter { $0 == shown } == [shown])
     }
+
+    @Test(
+        "The app is unsettled from a zoom's ask until its tile is drawn, except while the fake owes an answer"
+    )
+    @MainActor
+    func readsKeepTheAppUnsettled() async throws {
+        let line = OwedAnswers()
+        let png = try PngFixture.bytes(width: 512, height: 512)
+        let images = ImageStore(
+            fetchPictureTiles: { _ in
+                try await line.call("pictureTiles") { Self.tiles }
+            },
+            fetchPictureTile: { _, _, _, _ in
+                try await line.call("pictureTile") { png }
+            },
+            unanswered: line.unanswered
+        )
+        @MainActor
+        func pendingWork() -> String? {
+            FakeSettling.pendingWork(line: line, windowWork: nil)
+        }
+        let arrived = ArrivedTiles()
+        let source = PictureTileSource(
+            picture: .remote(
+                image: BridgeRemoteImageSet(
+                    url: "https://images.example/front.png",
+                    downscaled: []
+                )
+            ),
+            images: images,
+            bugReporter: RecordingBugReporter(),
+            levelsArrived: { _ in arrived.pendingWork.append(pendingWork()) },
+            tileArrived: {
+                arrived.pendingWork.append(pendingWork())
+                arrived.keys.append($0)
+            },
+            failed: { _ in }
+        )
+
+        source.readLevels()
+        // The read's task has yet to run.
+        #expect(pendingWork() != nil)
+        try await Wait.until { line.owed == 1 && pendingWork() == nil }
+        #expect(line.handOnNext())
+        try await Wait.until { pendingWork() == nil }
+        #expect(arrived.pendingWork.count == 1)
+
+        let key = PictureTileKey(level: 0, x: 0, y: 0)
+        source.request(key)
+        #expect(pendingWork() != nil)
+        try await Wait.until { line.owed == 1 && pendingWork() == nil }
+        #expect(line.handOnNext())
+        try await Wait.until { pendingWork() == nil }
+        #expect(arrived.keys == [key])
+        #expect(arrived.pendingWork.allSatisfy { $0 != nil })
+    }
 }
 
 final class TileReads: Sendable {
@@ -242,4 +298,6 @@ final class TileReads: Sendable {
 @Observable
 private final class ArrivedTiles {
     var keys: [PictureTileKey] = []
+    /// What kept the app unsettled as the levels and each tile arrived.
+    var pendingWork: [String?] = []
 }

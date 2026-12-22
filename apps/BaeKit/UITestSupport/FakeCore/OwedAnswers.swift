@@ -372,11 +372,13 @@
             notify()
         }
 
-        /// Each of these calls supplies the bytes of a pending image load.
-        /// Tile requests come from the zoom view outside that load.
+        /// Each of these calls answers an ask of the image store (`ImageAsk`):
+        /// the load of a picture, or a viewer's read of a picture's tile
+        /// levels or of one tile.
         enum ImageFetch: String {
             case fetchLibraryImageBytes, fetchReleaseImageBytes
             case fetchRemoteImageBytes, picture, avatar
+            case pictureTiles, pictureTile
         }
 
         typealias Resume = CheckedContinuation<Void, any Error>

@@ -109,6 +109,9 @@ public struct PictureTileGrid: Equatable {
 /// cache that memory pressure may empty keeps a few screens' worth of the
 /// tiles that left the screen. Drawing threads read it, so a lock guards its
 /// state.
+///
+/// Each read keeps an ask of the image store (`ImageAsk`) from its request
+/// until the viewer has the answer, so that a test's settle waits for it.
 public final class PictureTileSource: @unchecked Sendable {
     /// What the decoded tiles off screen take in memory at most: about four
     /// screens of a large display.
@@ -174,7 +177,9 @@ public final class PictureTileSource: @unchecked Sendable {
     public func readLevels() {
         lock.withLock {
             guard levels == nil, levelsRead == nil, !hasFailed else { return }
+            let ask = images.ask()
             levelsRead = Task { [self] in
+                defer { withExtendedLifetime(ask) {} }
                 do {
                     let tiles = try await images.pictureTiles(picture)
                     // The bridge call does not throw on a cancel, so a viewer
@@ -213,7 +218,9 @@ public final class PictureTileSource: @unchecked Sendable {
             guard reads[key] == nil, !hasFailed else { return }
             let read = TileRead()
             reads[key] = read
+            let ask = images.ask()
             read.task = Task { [self] in
+                defer { withExtendedLifetime(ask) {} }
                 await self.read(key, as: read)
             }
         }

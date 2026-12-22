@@ -9059,10 +9059,12 @@ while it runs with the track or preview clip that plays, nor the fade of a
 revealed row's flash, whose end does no work. BaeKit counts the unanswered reads in its read path, in debug
 builds only: each screen read until its first value or failure, each item a
 detail read moves to until the value of that item arrives, each image
-until it is decoded or fails, and each answer a fixture owes. A read that
-answers only when its value changes owes no value, so BaeKit counts none: a
-stream of fast values, and a setup's states, which answer once the setup reports
-a step. When several views share a picture load, the fake owes one answer.
+until it is decoded or fails, each read of a zoomed picture's tile levels or of
+one of its tiles until the viewer has it or the read fails, and each answer a
+fixture owes. A read that answers only when its value changes owes no value, so
+BaeKit counts none: a stream of fast values, and a setup's states, which answer
+once the setup reports a step. When several views share a picture load, the fake
+owes one answer.
 The test counts that load once through decoding and delivery. The Mac app
 delivers the result to those views together. A hosted Mac window that is beyond
 the displays, or that has no width or no height, receives no frames, so the

@@ -360,7 +360,6 @@ private enum EditorMedia {
     static let tiles = BridgePictureTiles(
         tileEdge: 512,
         levels: [
-            BridgeTileLevel(width: 4096, height: 4096, columns: 8, rows: 8),
             BridgeTileLevel(width: 2048, height: 2048, columns: 4, rows: 4),
             BridgeTileLevel(width: 1024, height: 1024, columns: 2, rows: 2),
             BridgeTileLevel(width: 512, height: 512, columns: 1, rows: 1),
