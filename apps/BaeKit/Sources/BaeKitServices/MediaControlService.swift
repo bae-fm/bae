@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import Foundation
 import MediaPlayer
 import os.log
@@ -50,8 +51,10 @@ struct TransportActions {
 /// Bridges playback state to the macOS Now Playing surface (the Control Center
 /// widget + media keys) and the remote command center. The shared core owns the
 /// metadata, position, artwork, and scrub math; the preview session lives in
-/// an os-gated extension.
-public final class MediaControlService: @unchecked Sendable {
+/// an os-gated extension. The app's deliveries and the system's remote
+/// commands both arrive on the main actor.
+@MainActor
+public final class MediaControlService {
     var currentDurationMs: UInt64?
     /// Mirrors `changePlaybackPositionCommand.isEnabled` so the scrubber is
     /// toggled (and its disable logged) only on a real change — the duration
@@ -60,7 +63,7 @@ public final class MediaControlService: @unchecked Sendable {
     /// The cover whose artwork Now Playing's info holds, or `nil` while it
     /// holds none. The pictures themselves are the image store's.
     private var shownArtwork: BridgeImageRef?
-    private var artworkTask: Task<Void, Never>?
+    private let artworkTask = CancellableTaskSlot()
     /// What Now Playing shows.
     var shown: NowPlayingSubject = .nothing
     /// The latest timeline core sent. It arrives on its own subscription,
@@ -442,8 +445,7 @@ extension MediaControlService {
         }
         info.removeValue(forKey: MPMediaItemPropertyArtwork)
         shownArtwork = nil
-        artworkTask?.cancel()
-        artworkTask = Task { [weak self] in
+        artworkTask.replace { [weak self] in
             await self?.loadArtwork(image: image, images: images)
         }
     }
@@ -456,24 +458,20 @@ extension MediaControlService {
             return
         }
         let box = SendablePlatformImage(decoded)
-        let artwork = MPMediaItemArtwork(boundsSize: decoded.size) { _ in
-            box.value
+        // MediaPlayer asks for the picture off the main actor.
+        let artwork = MPMediaItemArtwork(boundsSize: decoded.size) {
+            @Sendable _ in box.value
         }
-        await MainActor.run {
-            guard !Task.isCancelled else {
-                return
-            }
-            let infoCenter = MPNowPlayingInfoCenter.default()
-            // Don't resurrect Now Playing: if it was cleared while the artwork
-            // loaded (stop / library switch), drop the result rather than
-            // writing an artwork-only entry.
-            guard var info = infoCenter.nowPlayingInfo else {
-                return
-            }
-            shownArtwork = image
-            info[MPMediaItemPropertyArtwork] = artwork
-            publish(info, on: infoCenter)
+        let infoCenter = MPNowPlayingInfoCenter.default()
+        // Don't resurrect Now Playing: if it was cleared while the artwork
+        // loaded (stop / library switch), drop the result rather than
+        // writing an artwork-only entry.
+        guard var info = infoCenter.nowPlayingInfo else {
+            return
         }
+        shownArtwork = image
+        info[MPMediaItemPropertyArtwork] = artwork
+        publish(info, on: infoCenter)
     }
 
     /// The cover decoded by the image store at Now Playing's size, or `nil`
@@ -482,7 +480,7 @@ extension MediaControlService {
         of image: BridgeImageRef,
         from images: ImageStore
     ) async -> PlatformImage? {
-        let scale = await artworkDisplayScale()
+        let scale = artworkDisplayScale()
         do {
             guard
                 let decoded = try await images.image(
@@ -510,19 +508,16 @@ extension MediaControlService {
     /// The width, in points, of the cover Now Playing is given.
     private static let artworkPointSize: CGFloat = 600
 
-    private func artworkDisplayScale() async -> CGFloat {
-        await MainActor.run {
-            #if os(macOS)
-                NSScreen.main?.backingScaleFactor ?? 2.0
-            #else
-                UIScreen.main.scale
-            #endif
-        }
+    private func artworkDisplayScale() -> CGFloat {
+        #if os(macOS)
+            NSScreen.main?.backingScaleFactor ?? 2.0
+        #else
+            UIScreen.main.scale
+        #endif
     }
 
     private func clearArtworkLoad() {
-        artworkTask?.cancel()
-        artworkTask = nil
+        artworkTask.cancel()
         shownArtwork = nil
     }
 }
