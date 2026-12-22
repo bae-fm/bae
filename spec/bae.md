@@ -9468,7 +9468,14 @@ simulator's accessibility default that SwiftUI reads before it builds the
 elements the tests read. The run on a Mac
 starts the iPhone app hidden, moves its windows onto the virtual display that
 builds leases to the run (§11.7), and only then shows the app without
-activating it, so no window of the run shows on the person's displays. A library that a bundle carries names its audio
+activating it, so no window of the run shows on the person's displays.
+The run launches the app with an argument that turns the same accessibility
+default on for that app alone. macOS's UIKitSystem, the process that serves
+iPhone apps on a Mac, turns the Mac user's own setting off each time it starts,
+and it can start with the app. When SwiftUI gives the app no accessibility
+elements as the test bundle starts, the run fails before its first case with an
+error that names the setting.
+A library that a bundle carries names its audio
 files by paths relative to its own folder, and the app's bundle holds the tests' bundle, so the app
 reads the library inside its sandbox wherever it runs. The app logs the tests'
 run to a file in its own temporary folder, which it can write inside its

@@ -1,3 +1,4 @@
+diff --git a/apple/testing/default_runner/macos_test_runner.template.sh b/apple/testing/default_runner/macos_test_runner.template.sh
 --- a/apple/testing/default_runner/macos_test_runner.template.sh
 +++ b/apple/testing/default_runner/macos_test_runner.template.sh
 @@ -211,13 +211,18 @@
@@ -20,3 +21,26 @@
  
  # Replace the substitution values into the xctestrun file.
  /usr/bin/sed \
+diff --git a/apple/testing/default_runner/ios_xctestrun_runner.template.sh b/apple/testing/default_runner/ios_xctestrun_runner.template.sh
+--- a/apple/testing/default_runner/ios_xctestrun_runner.template.sh
++++ b/apple/testing/default_runner/ios_xctestrun_runner.template.sh
+@@ -130,7 +130,7 @@
+   saved_IFS=$IFS
+   IFS=","
+   for cmd_line_arg in ${command_line_args[@]+${command_line_args[@]}}; do
+-    xctestrun_cmd_line_args_section+="      <string>$cmd_line_arg</string>\n"
++    xctestrun_cmd_line_args_section+="      <string>$(escape "$cmd_line_arg")</string>\n"
+   done
+   IFS=$saved_IFS
+   for launch_arg in ${xctest_launch_args[@]+"${xctest_launch_args[@]}"}; do
+@@ -177,6 +177,10 @@
+ IFS=$saved_IFS
+ 
+ declare -r sed_delim=$'\001'
++
++# sed reads & in a replacement as the text it matched, so the escaped values'
++# entities (&lt;) need it escaped.
++xctestrun_cmd_line_args_section=${xctestrun_cmd_line_args_section//&/\\&}
+ 
+ xcrun_target_app_path=""
+ xcrun_test_host_bundle_identifier=""

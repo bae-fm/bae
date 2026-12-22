@@ -6,7 +6,8 @@ import XCTest
 /// Readies the started bae for the run as the test bundle loads: it turns
 /// UIKit's animations off, on a Mac it moves the app's window onto the run's
 /// virtual display (`MacTestDisplay`), so the run never shows on the person's
-/// displays.
+/// displays, and it ends the run when no test could find a control
+/// (`AppAccessibility`).
 @objc(HostedTestRun)
 @MainActor
 final class HostedTestRun: NSObject, XCTestObservation {
@@ -31,6 +32,7 @@ final class HostedTestRun: NSObject, XCTestObservation {
             ) {
                 if ProcessInfo.processInfo.isiOSAppOnMac {
                     try MacTestDisplay.showTheAppsWindow(within: Self.seconds)
+                    try AppAccessibility.requireElements()
                 }
             }
             foreground.withLock { $0 = session }

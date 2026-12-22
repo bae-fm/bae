@@ -9,7 +9,7 @@ bazel_dep(name = "rules_apple", version = "5.5.0")
 # are, and xcodebuild matches a Swift Testing suite only as Module.Suite; bae's
 # runner adds the bundle's test modules to a name with none. Its Info.plist
 # check refuses the iOS shots host's version, 0.0-dev, which the boards draw in About and Settings. Its macOS
-# runner writes the host's arguments into the xctestrun unescaped, so an
+# and iOS runners write the host's arguments into the xctestrun unescaped, so an
 # argument with a < (a default's plist data) breaks it. Its iOS test runner
 # runs on a simulator or a device, and the hosted tests run the iPhone app on
 # this Mac. Its test macros give a test bundle's actions, such as its signing,
