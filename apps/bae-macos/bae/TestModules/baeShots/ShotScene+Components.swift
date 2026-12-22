@@ -208,7 +208,7 @@ extension ShotScene {
             macVolumeSliderScenes,
             macWelcomeActionsScenes,
             macWelcomeHomeScenes,
-            macWelcomeLibrariesScenes,
+            macWelcomeLibraryListScenes,
             macWelcomeWindowScenes,
             macWorkDetailScenes,
             playlistPictureScenes,

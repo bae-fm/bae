@@ -11,8 +11,8 @@ import SwiftUI
 /// copy or its removal that stopped partway, then Details for one that opens,
 /// then Remove, or Delete for one that never synced. Under the box, Add library… creates one, or opens the
 /// code screen to scan a code or enter one.
-struct MacWelcomeLibraries: View {
-    @CountsBody(MacWelcomeLibraries.self)
+struct MacWelcomeLibraryList: View {
+    @CountsBody(MacWelcomeLibraryList.self)
     private var countsBody
 
     let libraries: [BridgeLibrary]

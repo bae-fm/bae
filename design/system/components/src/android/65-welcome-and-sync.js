@@ -7,7 +7,7 @@
         h(AndroidButton, { kind: 'outlined', large: true }, 'Enter code')));
   }
 
-  // `state` as MacWelcomeLibraries', without 'open-failed'.
+  // `state` as MacWelcomeLibraryList's, without 'open-failed'.
   function AndroidWelcomeLibraryList(props) {
     var s = props.state || '';
     var removing = s === 'removing';

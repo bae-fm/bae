@@ -10,36 +10,36 @@ import SwiftUI
 @testable import WelcomeScreen
 
 extension ShotScene {
-    /// `MacWelcomeLibraries`, the list of this Mac's libraries with Add
+    /// `MacWelcomeLibraryList`, the list of this Mac's libraries with Add
     /// library… under it, across the board's wide column.
-    public static let macWelcomeLibrariesScenes: [ShotScene] = [
-        welcomeLibraries(
-            "mac.component.welcome-libraries.open",
+    public static let macWelcomeLibraryListScenes: [ShotScene] = [
+        welcomeLibraryList(
+            "mac.component.welcome-library-list.open",
             height: 190
         ),
-        welcomeLibraries(
-            "mac.component.welcome-libraries.removing",
+        welcomeLibraryList(
+            "mac.component.welcome-library-list.removing",
             height: 190,
             removing: true
         ),
-        welcomeLibraries(
-            "mac.component.welcome-libraries.open-failed",
+        welcomeLibraryList(
+            "mac.component.welcome-library-list.open-failed",
             height: 340,
             openFailure: homeMusicOpenFailure
         ),
-        welcomeLibraries(
-            "mac.component.welcome-libraries.unreadable",
+        welcomeLibraryList(
+            "mac.component.welcome-library-list.unreadable",
             height: 260,
             extra: [unreadableLibrary]
         ),
-        welcomeLibraries(
-            "mac.component.welcome-libraries.damaged-join",
+        welcomeLibraryList(
+            "mac.component.welcome-library-list.damaged-join",
             height: 260,
             unreadableInstallation: PreviewData.unreadableInstallationId
         ),
     ]
 
-    private static func welcomeLibraries(
+    private static func welcomeLibraryList(
         _ id: String,
         height: CGFloat,
         extra: [BridgeLibrary] = [],
@@ -57,7 +57,7 @@ extension ShotScene {
                 )
                 .steps
                 : nil
-            MacWelcomeLibraries(
+            MacWelcomeLibraryList(
                 libraries: PreviewData.boardLibraries + extra,
                 disabled: removing,
                 canDeleteActiveLibrary: true,

@@ -235,7 +235,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                     else if !discoveredLibraries.isEmpty
                         || unreadableInstallation != nil
                     {
-                        MacWelcomeLibraries(
+                        MacWelcomeLibraryList(
                             libraries: discoveredLibraries,
                             disabled: isBusy,
                             canDeleteActiveLibrary: canDeleteActiveLibrary,

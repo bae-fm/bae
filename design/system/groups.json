@@ -274,7 +274,7 @@
             "name": "Libraries and actions",
             "about": "The welcome window's list of libraries and its actions.",
             "components": [
-              "MacWelcomeLibraries",
+              "MacWelcomeLibraryList",
               "MacWelcomeActions"
             ]
           },

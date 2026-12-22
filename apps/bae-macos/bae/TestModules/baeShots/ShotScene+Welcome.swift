@@ -67,7 +67,7 @@ extension ShotScene {
             overWelcomeStage { _, window in
                 OverWindow.menu(
                     MacMenuInPlace {
-                        MacWelcomeLibraries.addLibraryEntries(
+                        MacWelcomeLibraryList.addLibraryEntries(
                             onCreate: {},
                             onScanCode: {},
                             onEnterCode: {}

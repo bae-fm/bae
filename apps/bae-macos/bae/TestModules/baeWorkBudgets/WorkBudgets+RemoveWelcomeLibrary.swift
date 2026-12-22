@@ -20,7 +20,7 @@ extension WorkBudgets {
                     "MacMoreMenu": [.body: 4],
                     "MacSheetFooter": [.body: 3],
                     "MacWelcomeHome": [.body: 3],
-                    "MacWelcomeLibraries": [.body: 3],
+                    "MacWelcomeLibraryList": [.body: 3],
                 ]
             ),
             (

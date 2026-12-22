@@ -209,5 +209,5 @@
       CloudHome: CloudHome, S3Form: S3Form, FolderPicker: FolderPicker, InviteFields: InviteFields, SyncStatus: SyncStatus };
   }
   desktopParts(MAC, desktopLibrarySetup(MAC));
-  var MacWelcomeActions = MAC.WelcomeActions, MacWelcomeLibraries = MAC.WelcomeLibraryList, MacWelcomeHome = MAC.WelcomeHome;
+  var MacWelcomeActions = MAC.WelcomeActions, MacWelcomeLibraryList = MAC.WelcomeLibraryList, MacWelcomeHome = MAC.WelcomeHome;
   var MacCloudHome = MAC.CloudHome, MacS3Form = MAC.S3Form, MacFolderPicker = MAC.FolderPicker, MacInviteFields = MAC.InviteFields, MacSyncStatus = MAC.SyncStatus;

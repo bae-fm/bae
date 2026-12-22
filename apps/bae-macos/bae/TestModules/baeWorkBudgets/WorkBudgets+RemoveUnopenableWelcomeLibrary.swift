@@ -25,7 +25,7 @@ extension WorkBudgets {
                     "MacMenuOpener": [.body: 3],
                     "MacSheetFooter": [.body: 2],
                     "MacWelcomeHome": [.body: 3],
-                    "MacWelcomeLibraries": [.body: 2],
+                    "MacWelcomeLibraryList": [.body: 2],
                 ]
             ),
         ]
