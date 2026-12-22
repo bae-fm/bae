@@ -30,7 +30,7 @@ struct MacImportBulkTests {
             _,
             host in
             try await SnapshotTestSupport.settle(host)
-            #expect(Self.popUps(in: host).isEmpty)
+            #expect(try Self.popUps(in: host).isEmpty)
         }
 
         try await Self.withHostedPane(
@@ -39,11 +39,11 @@ struct MacImportBulkTests {
             )
         ) { _, host in
             try await SnapshotTestSupport.settle(host)
-            let popUps = Self.popUps(in: host)
+            let popUps = try Self.popUps(in: host)
             #expect(popUps.count == 1)
             let popUp = try #require(popUps.first)
             #expect(
-                try HostedMenus.opens(popUp),
+                try HostedMenus.opens(popUp, in: host),
                 "a click on the pop-up reaches it, not the row around it"
             )
         }
@@ -130,7 +130,7 @@ struct MacImportBulkTests {
     }
 
     /// The destination choice is the pop-up the hosted tree holds.
-    private static func popUps(in host: NSView) -> [NSView] {
-        HostedMenus.controls(in: host)
+    private static func popUps(in host: NSView) throws -> [NSRect] {
+        try HostedMenus.controls(in: host)
     }
 }

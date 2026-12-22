@@ -457,8 +457,7 @@ struct ImportMetadataCardLayoutTests {
     private func releaseEntryFrames(
         in host: NSView
     ) throws -> (identify: NSRect, search: NSRect) {
-        let menus = HostedMenus.controls(in: host)
-            .map { $0.convert($0.bounds, to: host) }
+        let menus = try HostedMenus.controls(in: host)
         let controls = focusFrames(in: host)
             // The bar's buttons are of the regular control height; the icon
             // buttons beside the pressing rows are smaller.
@@ -473,21 +472,13 @@ struct ImportMetadataCardLayoutTests {
         return (try #require(controls.first), try #require(controls.last))
     }
 
-    /// The menu the two draft commands live behind.
+    /// The frame of the card's own menu, the one the two draft commands live
+    /// behind, told apart from the release grid's fact menus by where it
+    /// sits: in the action row, level with the identify buttons.
     private func menuFrame(in host: NSView) throws -> NSRect {
-        let menu = try sourceMenuButton(in: host)
-        return menu.convert(menu.bounds, to: host)
-    }
-
-    /// The card's own menu, told apart from the release grid's fact menus by
-    /// where it sits: in the action row, level with the identify buttons.
-    private func sourceMenuButton(in host: NSView) throws -> NSView {
         let (_, search) = try releaseEntryFrames(in: host)
-        let menus = HostedMenus.controls(in: host)
-            .filter { button in
-                let frame = button.convert(button.bounds, to: host)
-                return frame.minY < search.maxY && frame.maxY > search.minY
-            }
+        let menus = try HostedMenus.controls(in: host)
+            .filter { $0.minY < search.maxY && $0.maxY > search.minY }
         #expect(menus.count == 1)
         return try #require(menus.first)
     }

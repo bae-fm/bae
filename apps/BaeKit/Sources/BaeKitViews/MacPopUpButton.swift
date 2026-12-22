@@ -49,7 +49,7 @@ import BaeKit
         func body(content: Content) -> some View {
             content
                 .environment(\.popUpMenuAnchor, anchor)
-                .background(WindowAnchorView(anchor: anchor, opensMenu: true))
+                .background(WindowAnchorView(anchor: anchor))
         }
     }
 
@@ -103,7 +103,7 @@ import BaeKit
         var body: some View {
             Button(action: open) { label }
                 .macButtonStyle(kind, tinted: tinted)
-                .background(WindowAnchorView(anchor: anchor, opensMenu: true))
+                .background(WindowAnchorView(anchor: anchor))
                 .tracksMenuAppearance($appearance)
                 .accessibilityRepresentation {
                     Menu {
@@ -302,9 +302,7 @@ import BaeKit
                 .contentShape(Rectangle())
             }
             .buttonStyle(.accentPlain)
-            .background(
-                WindowAnchorView(anchor: presentation.anchor, opensMenu: true)
-            )
+            .background(WindowAnchorView(anchor: presentation.anchor))
             .tracksMenuAppearance($appearance)
             .errorDetailsAlert($openFailure)
             .accessibilityRepresentation {

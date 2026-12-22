@@ -35,19 +35,11 @@
         }
     }
 
-    /// The anchor view of a menu control, the one thing in the AppKit tree
-    /// that marks where the control is.
-    final class MacMenuAnchorNSView: WindowAnchorNSView {}
-
     /// An empty view that records in `anchor` where it is.
     struct WindowAnchorView: NSViewRepresentable {
         let anchor: WindowAnchor
-        /// Whether a menu opens from the view.
-        var opensMenu = false
-
         func makeNSView(context: Context) -> NSView {
-            let view =
-                opensMenu ? MacMenuAnchorNSView() : WindowAnchorNSView()
+            let view = WindowAnchorNSView()
             view.anchor = anchor
             anchor.view = view
             return view

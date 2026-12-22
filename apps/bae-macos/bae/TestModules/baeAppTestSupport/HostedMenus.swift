@@ -1,49 +1,75 @@
 import AppKit
+import ApplicationServices
 import Testing
 
 @testable import BaeKit
 @testable import BaeKitViews
+@testable import ShotsHarness
 @testable import baeTestSupport
 
 /// bae's menu controls in a hosted view tree. A menu control is a SwiftUI
-/// button with no AppKit control behind it, so the one thing the AppKit tree
-/// holds for it is its anchor view, which sits where the control is drawn.
-/// A test finds the controls by their anchors, opens one with a click, and
-/// reads or presses the lines of the menu that opens as VoiceOver does.
+/// button with no AppKit control behind it, so a test finds the controls as
+/// an assistive client does, by the role the accessibility tree gives them.
+/// It opens one with a click, and reads or presses the lines of the menu that
+/// opens as VoiceOver does.
 @MainActor
 enum HostedMenus {
-    /// Every menu control `host` holds, top to bottom and left to right.
-    static func controls(in host: NSView) -> [NSView] {
-        SnapshotTestSupport.descendants(of: host)
-            .filter { $0 is MacMenuAnchorNSView }
+    /// The roles the accessibility API gives a pop-up and a pull-down.
+    static let roles: Set<String> = [kAXPopUpButtonRole, kAXMenuButtonRole]
+
+    /// The frame of every menu control of `host`'s window, in `host`'s
+    /// coordinates, top to bottom and left to right.
+    static func controls(in host: NSView) throws -> [NSRect] {
+        let window = try #require(host.window)
+        return try AccessibilityTree.read(of: window, subject: "the menus")
+            .nodes
+            .filter { roles.contains($0.role) }
             .sorted { first, second in
-                let a = first.convert(first.bounds, to: nil)
-                let b = second.convert(second.bounds, to: nil)
-                if abs(a.midY - b.midY) > 4 { return a.midY > b.midY }
-                return a.minX < b.minX
+                if abs(
+                    first.y + first.height / 2 - second.y - second.height / 2
+                )
+                    > 4
+                {
+                    return first.y < second.y
+                }
+                return first.x < second.x
+            }
+            .map { node in
+                let center = node.center(in: window)
+                return host.convert(
+                    NSRect(
+                        x: center.x - node.width / 2,
+                        y: center.y - node.height / 2,
+                        width: node.width,
+                        height: node.height
+                    ),
+                    from: nil
+                )
             }
     }
 
-    /// The lines of the menu a click on `control` opens, or nil when the click
-    /// opens none, as one on a disabled control does. The menu is closed again.
-    static func titles(of control: NSView) throws -> [String]? {
-        guard let lines = try open(control) else { return nil }
+    /// The lines of the menu a click on the control at `frame` of `host`
+    /// opens, or nil when the click opens none, as one on a disabled control
+    /// does. The menu is closed again.
+    static func titles(of frame: NSRect, in host: NSView) throws -> [String]? {
+        guard let lines = try open(frame, in: host) else { return nil }
         let titles = lines.compactMap { $0.accessibilityLabel() }
         try close()
         return titles
     }
 
-    /// Whether a click on `control` opens its menu.
-    static func opens(_ control: NSView) throws -> Bool {
-        try titles(of: control) != nil
+    /// Whether a click on the control at `frame` of `host` opens its menu.
+    static func opens(_ frame: NSRect, in host: NSView) throws -> Bool {
+        try titles(of: frame, in: host) != nil
     }
 
     private static func open(
-        _ control: NSView
+        _ frame: NSRect,
+        in host: NSView
     ) throws -> [NSAccessibilityElement]? {
         try HostedInput.click(
-            at: NSPoint(x: control.bounds.midX, y: control.bounds.midY),
-            in: control
+            at: NSPoint(x: frame.midX, y: frame.midY),
+            in: host
         )
         return OpenMenu.lines()
     }

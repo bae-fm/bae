@@ -238,12 +238,7 @@ import BaeKit
             }
             return
                 content
-                .background(
-                    WindowAnchorView(
-                        anchor: presentation.anchor,
-                        opensMenu: true
-                    )
-                )
+                .background(WindowAnchorView(anchor: presentation.anchor))
                 .onChange(of: isPresented, initial: true) {
                     if let shown {
                         present(shown)

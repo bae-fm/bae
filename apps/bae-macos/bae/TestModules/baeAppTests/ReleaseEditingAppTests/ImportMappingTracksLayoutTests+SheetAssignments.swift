@@ -60,7 +60,7 @@ extension ImportMappingTracksLayoutTests {
         let size = NSSize(width: 900, height: 180)
         try await withHostedSheet(sheet, size: size) { _, host in
             try await SnapshotTestSupport.settle(host)
-            let menus = HostedMenus.controls(in: host)
+            let menus = try HostedMenus.controls(in: host)
             #expect(
                 menus.count == 3,
                 "the place pop-up, the summary, then the missing reference"
@@ -207,16 +207,13 @@ extension ImportMappingTracksLayoutTests {
         let size = NSSize(width: 900, height: 180)
         try await withHostedSheet(group, size: size) { _, host in
             try await SnapshotTestSupport.settle(host)
-            let menus = HostedMenus.controls(in: host)
-                .sorted {
-                    $0.convert($0.bounds, to: host).minX
-                        < $1.convert($1.bounds, to: host).minX
-                }
+            let menus = try HostedMenus.controls(in: host)
+                .sorted { $0.minX < $1.minX }
             try #require(
                 menus.count == 2,
                 "the place pop-up, then the summary"
             )
-            #expect(try HostedMenus.opens(menus[1]))
+            #expect(try HostedMenus.opens(menus[1], in: host))
         }
     }
 }

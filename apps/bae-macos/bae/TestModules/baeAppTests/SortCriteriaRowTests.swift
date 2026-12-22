@@ -71,9 +71,13 @@ struct SortCriteriaRowTests {
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let menu = try #require(HostedMenus.controls(in: host).first)
+            let menu = try #require(
+                try HostedMenus.controls(in: host).first
+            )
             let field = String(localized: BridgeSortField.dateAdded.displayName)
-            let titles = try #require(try HostedMenus.titles(of: menu))
+            let titles = try #require(
+                try HostedMenus.titles(of: menu, in: host)
+            )
             #expect(titles.contains(field), "the menu lists \(titles)")
             let tree = try AccessibilityTree.read(
                 of: window,
