@@ -484,7 +484,7 @@ pub use activity_problems::{ActivityProblemId, ActivityProblems, AppProblem};
 mod sync;
 mod sync_subscriptions;
 
-pub use sync::Sync;
+pub use sync::{Sync, SyncCalls, TransferLimitCalls};
 pub use sync_subscriptions::{SyncActivityStore, SyncStatusStore, SyncSubscriptions};
 
 mod automation;
@@ -493,12 +493,12 @@ mod membership;
 mod rating_systems_store;
 mod subsonic_server;
 
-pub use automation::Automation;
-pub use library_name_store::LibraryNameStore;
+pub use automation::{Automation, AutomationCalls};
+pub use library_name_store::{LibraryNameCalls, LibraryNameStore};
 pub use membership::{InviteScreenSync, InviteStorage, Membership, MembershipReads};
 pub use rating_systems_store::{RatingSystemsCalls, RatingSystemsStore};
-pub use subsonic_server::{SubsonicServer, SubsonicStore};
+pub use subsonic_server::{SubsonicCalls, SubsonicServer, SubsonicStore};
 
 mod cloud_sync_setup;
 
-pub use cloud_sync_setup::CloudSyncSetup;
+pub use cloud_sync_setup::{CloudSyncSetup, CloudSyncSetupCalls};

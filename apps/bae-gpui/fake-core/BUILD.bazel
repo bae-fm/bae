@@ -102,12 +102,24 @@ rust_library(
         "//conditions:default": [],
     }),
     proc_macro_deps = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
-        "//bazel/config:app_lint": [],
+        "//bazel/config:dev": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//bazel/config:dev_baeium": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//bazel/config:dev_linux": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//bazel/config:app_lint": [
+            "@crates//:async-trait-0.1.92",
+        ],
         "//conditions:default": [],
     }),
     aliases = select({

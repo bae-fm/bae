@@ -317,15 +317,15 @@ impl Library<AppHandle> {
     }
 
     pub fn library_name(&self) -> crate::LibraryNameStore {
-        crate::LibraryNameStore::bridge(self.settings.clone())
+        crate::LibraryNameStore::new(self.settings.clone())
     }
 
     pub fn automation(&self) -> crate::Automation {
-        crate::Automation::bridge(self.settings.clone())
+        crate::Automation::new(self.settings.clone())
     }
 
     pub fn subsonic(&self) -> crate::SubsonicServer {
-        crate::SubsonicServer::bridge(self.settings.clone())
+        crate::SubsonicServer::new(self.settings.clone())
     }
 
     pub fn rating_systems_calls(&self) -> Arc<impl crate::RatingSystemsCalls> {
@@ -333,11 +333,11 @@ impl Library<AppHandle> {
     }
 
     pub fn cloud_sync_setup(&self) -> crate::CloudSyncSetup {
-        crate::CloudSyncSetup::bridge(self.handle.sync())
+        crate::CloudSyncSetup::new(self.handle.sync())
     }
 
     pub fn sync(&self) -> crate::Sync {
-        crate::Sync::bridge(self.handle.sync(), self.settings.clone())
+        crate::Sync::new(self.handle.sync(), self.settings.clone())
     }
 
     pub fn import_list(&self) -> crate::ImportListHandle {

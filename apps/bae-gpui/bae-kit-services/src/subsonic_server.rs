@@ -6,11 +6,50 @@ use gpui::{App, Entity};
 
 use crate::{settings_read::FollowedSettings, LibrarySettings, SettingsRead};
 
-pub struct SubsonicServer(Arc<BridgeSettings>);
+/// The calls [`SubsonicServer`] makes on the library's settings.
+#[async_trait::async_trait]
+pub trait SubsonicCalls: Send + Sync + 'static {
+    async fn set_subsonic_enabled(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError>;
+    async fn set_subsonic_port(self: Arc<Self>, port: u32) -> Result<(), BridgeError>;
+    async fn set_subsonic_username(self: Arc<Self>, username: String) -> Result<(), BridgeError>;
+    async fn set_subsonic_network(
+        self: Arc<Self>,
+        network: BridgeSubsonicNetwork,
+    ) -> Result<(), BridgeError>;
+    async fn set_subsonic_password(self: Arc<Self>, password: String) -> Result<(), BridgeError>;
+}
+
+#[async_trait::async_trait]
+impl SubsonicCalls for BridgeSettings {
+    async fn set_subsonic_enabled(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
+        BridgeSettings::set_subsonic_enabled(self, enabled).await
+    }
+
+    async fn set_subsonic_port(self: Arc<Self>, port: u32) -> Result<(), BridgeError> {
+        BridgeSettings::set_subsonic_port(self, port).await
+    }
+
+    async fn set_subsonic_username(self: Arc<Self>, username: String) -> Result<(), BridgeError> {
+        BridgeSettings::set_subsonic_username(self, username).await
+    }
+
+    async fn set_subsonic_network(
+        self: Arc<Self>,
+        network: BridgeSubsonicNetwork,
+    ) -> Result<(), BridgeError> {
+        BridgeSettings::set_subsonic_network(self, network).await
+    }
+
+    async fn set_subsonic_password(self: Arc<Self>, password: String) -> Result<(), BridgeError> {
+        BridgeSettings::set_subsonic_password(self, password).await
+    }
+}
+
+pub struct SubsonicServer(Arc<dyn SubsonicCalls>);
 
 impl SubsonicServer {
-    pub(crate) fn bridge(settings: Arc<BridgeSettings>) -> Self {
-        Self(settings)
+    pub fn new(calls: Arc<dyn SubsonicCalls>) -> Self {
+        Self(calls)
     }
 
     pub async fn set_enabled(&self, enabled: bool) -> Result<(), BridgeError> {

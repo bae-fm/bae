@@ -9,5 +9,6 @@ mod restore_code_reveal_tests;
 mod s3_key_replacement_tests;
 mod s3_setup_fields_tests;
 mod settings_pane_order_tests;
+mod settings_service_calls_tests;
 mod subsonic_not_running_words_tests;
 mod sync_activity_tests;

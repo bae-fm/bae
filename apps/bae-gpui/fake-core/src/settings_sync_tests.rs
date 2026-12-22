@@ -3,7 +3,7 @@ use std::{future::Future, sync::Arc, task::Poll};
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     AddDeviceCalls, ConfigEdit, LibrarySessionHandle, LibrarySettings, MembershipReads,
-    RatingSystemsCalls, RestoreCodeCalls, S3KeyCalls,
+    RatingSystemsCalls, RestoreCodeCalls,
 };
 use bae_gpui_bae_kit_store::PulledSubscription;
 
@@ -393,7 +393,8 @@ fn replacement_key() {
         "use_access_key",
         handle.settings().subscribe_recorded_storage(),
         || {
-            sync.clone().use_access_key(
+            bae_gpui_bae_kit_services::SyncCalls::use_access_key(
+                sync.clone(),
                 "new-id".into(),
                 "fixture-secret".into(),
                 BridgeCancellation::new(),

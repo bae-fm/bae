@@ -2010,6 +2010,7 @@ dependencies = [
 name = "bae-gpui-fake-core"
 version = "0.0.0-dev"
 dependencies = [
+ "async-trait",
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",

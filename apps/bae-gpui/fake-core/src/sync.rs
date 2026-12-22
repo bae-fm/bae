@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex, Weak};
 use crate::session_read::SessionRead;
 use crate::{FakeAnswers, FakeStorageSetupRun};
 use bae_gpui_bae_kit::*;
-use bae_gpui_bae_kit_services::SyncSubscriptions;
+use bae_gpui_bae_kit_services::{CloudSyncSetupCalls, SyncCalls, SyncSubscriptions};
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{FakeStream, OwedAnswers, PullQueue};
@@ -392,7 +392,46 @@ impl FakeSync {
     }
 }
 
-impl bae_gpui_bae_kit_services::S3KeyCalls for FakeSync {
+#[async_trait::async_trait]
+impl SyncCalls for FakeSync {
+    async fn set_sync_paused(self: Arc<Self>, paused: bool) -> Result<(), BridgeError> {
+        FakeSync::set_sync_paused(&self, paused).await
+    }
+
+    fn trigger_sync(&self) {
+        FakeSync::trigger_sync(self)
+    }
+
+    async fn retry_now(self: Arc<Self>) -> Result<BridgeSyncRetryOutcome, BridgeError> {
+        FakeSync::retry_now(&self).await
+    }
+
+    async fn retry_outbox(self: Arc<Self>) -> Result<(), BridgeError> {
+        FakeSync::retry_outbox(&self).await
+    }
+
+    async fn cancel_release_transition(
+        self: Arc<Self>,
+        release: String,
+    ) -> Result<(), BridgeError> {
+        FakeSync::cancel_release_transition(&self, release).await
+    }
+
+    async fn reconnect_sync(self: Arc<Self>) -> Result<(), BridgeError> {
+        FakeSync::reconnect_sync(&self).await
+    }
+
+    fn cancel_storage_setup(&self) -> BridgeSetupCancellation {
+        FakeSync::cancel_storage_setup(self)
+    }
+
+    async fn dismiss_undone_storage_setup(
+        self: Arc<Self>,
+        operation: i64,
+    ) -> Result<(), BridgeError> {
+        FakeSync::dismiss_undone_storage_setup(&self, operation).await
+    }
+
     async fn use_access_key(
         self: Arc<Self>,
         access_key: String,
@@ -417,6 +456,74 @@ impl bae_gpui_bae_kit_services::S3KeyCalls for FakeSync {
                 Ok(outcome)
             })
             .await
+    }
+}
+
+#[async_trait::async_trait]
+impl CloudSyncSetupCalls for FakeSync {
+    type Run = FakeStorageSetupRun;
+
+    fn new_storage_setup_run(&self) -> Arc<FakeStorageSetupRun> {
+        FakeSync::new_storage_setup_run(self)
+    }
+
+    async fn save_sync_config(
+        self: Arc<Self>,
+        config: BridgeSaveSyncConfig,
+        run: Arc<FakeStorageSetupRun>,
+    ) -> Result<BridgeStorageSetup, BridgeError> {
+        FakeSync::save_sync_config(&self, config, run).await
+    }
+
+    async fn sign_in(self: Arc<Self>, provider: BridgeCloudProvider) -> Result<(), BridgeError> {
+        FakeSync::sign_in(&self, provider).await
+    }
+
+    async fn sign_in_again(
+        self: Arc<Self>,
+        run: Arc<FakeStorageSetupRun>,
+    ) -> Result<BridgeStorageSetup, BridgeError> {
+        FakeSync::sign_in_again(&self, run).await
+    }
+
+    async fn setup_oauth_storage(
+        self: Arc<Self>,
+        location: BridgeStorageLocation,
+        run: Arc<FakeStorageSetupRun>,
+    ) -> Result<BridgeStorageSetup, BridgeError> {
+        FakeSync::setup_oauth_storage(&self, location, run).await
+    }
+
+    async fn dropbox_shared_folders(
+        self: Arc<Self>,
+    ) -> Result<Vec<BridgeStorageFolder>, BridgeError> {
+        FakeSync::dropbox_shared_folders(&self).await
+    }
+
+    async fn create_dropbox_shared_folder(
+        self: Arc<Self>,
+        name: String,
+    ) -> Result<BridgeStorageFolder, BridgeError> {
+        FakeSync::create_dropbox_shared_folder(&self, name).await
+    }
+
+    async fn onedrive_root(self: Arc<Self>) -> Result<BridgeStorageFolder, BridgeError> {
+        FakeSync::onedrive_root(&self).await
+    }
+
+    async fn onedrive_folders(
+        self: Arc<Self>,
+        parent: BridgeStorageLocation,
+    ) -> Result<Vec<BridgeStorageFolder>, BridgeError> {
+        FakeSync::onedrive_folders(&self, parent).await
+    }
+
+    async fn create_onedrive_folder(
+        self: Arc<Self>,
+        parent: BridgeStorageLocation,
+        name: String,
+    ) -> Result<BridgeStorageFolder, BridgeError> {
+        FakeSync::create_onedrive_folder(&self, parent, name).await
     }
 }
 

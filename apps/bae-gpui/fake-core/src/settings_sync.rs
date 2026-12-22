@@ -2,10 +2,13 @@ use std::sync::{Arc, Mutex};
 
 use crate::session_read::SessionRead;
 use bae_gpui_bae_kit::*;
-use bae_gpui_bae_kit_services::{AddDeviceCalls, RatingSystemsCalls, RestoreCodeCalls, S3KeyCalls};
+use bae_gpui_bae_kit_services::{
+    AddDeviceCalls, AutomationCalls, LibraryNameCalls, RatingSystemsCalls, RestoreCodeCalls,
+    S3KeyCalls, SubsonicCalls, TransferLimitCalls,
+};
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{OwedAnswers, PullQueue};
+use crate::{FakeSettings, OwedAnswers, PullQueue};
 
 pub struct FakeAddDevice {
     line: OwedAnswers,
@@ -287,5 +290,84 @@ impl FakePersonalSettings {
                 })
             })
             .await
+    }
+}
+
+#[async_trait::async_trait]
+impl LibraryNameCalls for FakeSettings {
+    fn subscribe_library_name(&self) -> Arc<PulledValues<String>> {
+        self.personal.subscribe_library_name()
+    }
+
+    async fn library_name(self: Arc<Self>) -> Result<String, BridgeError> {
+        self.personal.library_name().await
+    }
+
+    async fn rename_library(self: Arc<Self>, name: String) -> Result<(), BridgeError> {
+        self.personal.rename_library(name).await
+    }
+}
+
+#[async_trait::async_trait]
+impl TransferLimitCalls for FakeSettings {
+    async fn set_max_concurrent_uploads(self: Arc<Self>, count: u32) -> Result<(), BridgeError> {
+        self.config.set_max_concurrent_uploads(count).await
+    }
+
+    async fn set_max_concurrent_downloads(self: Arc<Self>, count: u32) -> Result<(), BridgeError> {
+        self.config.set_max_concurrent_downloads(count).await
+    }
+}
+
+#[async_trait::async_trait]
+impl SubsonicCalls for FakeSettings {
+    async fn set_subsonic_enabled(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
+        self.config.set_subsonic_enabled(enabled).await
+    }
+
+    async fn set_subsonic_port(self: Arc<Self>, port: u32) -> Result<(), BridgeError> {
+        self.config.set_subsonic_port(port).await
+    }
+
+    async fn set_subsonic_username(self: Arc<Self>, username: String) -> Result<(), BridgeError> {
+        self.config.set_subsonic_username(username).await
+    }
+
+    async fn set_subsonic_network(
+        self: Arc<Self>,
+        network: BridgeSubsonicNetwork,
+    ) -> Result<(), BridgeError> {
+        self.config.set_subsonic_network(network).await
+    }
+
+    async fn set_subsonic_password(self: Arc<Self>, password: String) -> Result<(), BridgeError> {
+        self.config.set_subsonic_password(password).await
+    }
+}
+
+#[async_trait::async_trait]
+impl AutomationCalls for FakeSettings {
+    async fn set_mcp_server_config(
+        self: Arc<Self>,
+        enabled: bool,
+        port: u16,
+    ) -> Result<(), BridgeError> {
+        self.config.set_mcp_server_config(enabled, port).await
+    }
+
+    async fn get_mcp_server_status(self: Arc<Self>) -> Result<BridgeServerStatus, BridgeError> {
+        self.config.get_mcp_server_status().await
+    }
+
+    async fn get_mcp_token(self: Arc<Self>) -> Result<String, BridgeError> {
+        self.config.get_mcp_token().await
+    }
+
+    fn generate_mcp_token(&self) -> String {
+        self.config.generate_mcp_token()
+    }
+
+    async fn set_mcp_token(self: Arc<Self>, token: String) -> Result<(), BridgeError> {
+        self.config.set_mcp_token(token).await
     }
 }
