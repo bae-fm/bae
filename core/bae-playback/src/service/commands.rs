@@ -314,8 +314,10 @@ impl PlaybackService {
             }
             PlaybackCommand::SaveState(reply) => {
                 let saved = self.write_playback_state().await;
-                if reply.send(saved).is_err() {
-                    debug!("state save asked for by a caller that stopped waiting");
+                match reply.send(saved) {
+                    Ok(()) => {}
+                    Err(Ok(())) => debug!("state save asked for by a caller that stopped waiting"),
+                    Err(Err(error)) => self.report_playback_state_save_failure(&error),
                 }
             }
             PlaybackCommand::PlayOn(connect) => {

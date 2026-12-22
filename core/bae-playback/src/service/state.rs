@@ -483,9 +483,13 @@ impl PlaybackService {
 
     pub(super) async fn persist_playback_state(&mut self) {
         if let Err(error) = self.write_playback_state().await {
-            warn!(%error, "Could not save playback state");
-            self.telemetry_anomaly(AnomalyKind::ResumePersistFailed);
+            self.report_playback_state_save_failure(&error);
         }
+    }
+
+    pub(super) fn report_playback_state_save_failure(&self, error: &bae_store::DbError) {
+        warn!(?error, "bae could not save the playback state");
+        self.telemetry_anomaly(AnomalyKind::ResumePersistFailed);
     }
 
     /// Set the output volume. While playing remotely, the device's volume is set

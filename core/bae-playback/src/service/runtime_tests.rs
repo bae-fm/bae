@@ -830,6 +830,29 @@ async fn saving_state_starts_no_fresh_service() {
     assert_eq!(script.openings(), 1);
 }
 
+#[tokio::test]
+async fn a_failed_playback_save_is_reported_after_the_caller_stops_waiting() {
+    let (diagnostics, transport) = recording_diagnostics();
+    let store = seeded_store(&[]).await;
+    let (mut service, _progress_rx) = playback_service_over(store.store(), diagnostics.clone());
+    service.slot = active_slot(
+        test_prepared_track("current-track", create_sparse_buffer(1_024)),
+        TrackPhase::Playing,
+    );
+    store.store().close().await.unwrap();
+    let (reply, answer) = oneshot::channel();
+    drop(answer);
+
+    assert!(service.handle_command(PlaybackCommand::SaveState(reply)).await.is_continue());
+
+    diagnostics.flush().await.unwrap();
+    let failures = transport
+        .events()
+        .into_iter()
+        .filter(|event| event.name == "anomaly" && event.fields["kind"] == "resume_persist_failed");
+    assert_eq!(failures.count(), 1);
+}
+
 /// An output that stopped sending partway through a track ships the output
 /// stopping as the operation that failed.
 #[tokio::test]
