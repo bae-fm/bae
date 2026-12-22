@@ -1,4 +1,5 @@
 import BaeKit
+import os
 
 /// Reads, calls, fixture answers and unfinished app work in a debug build.
 public final class UnansweredCount: Sendable {
@@ -86,6 +87,17 @@ public final class UnansweredCommand: Sendable {
         private let callsInFake = Recorded(0)
     #endif
 
+    /// A command that counts in `unanswered` from now until it is released,
+    /// or the command that runs now, which the new one is part of.
+    public static func pressed(
+        counting unanswered: UnansweredCount?
+    ) -> UnansweredCommand {
+        #if DEBUG
+            if let current { return current }
+        #endif
+        return UnansweredCommand(counting: unanswered)
+    }
+
     private init(counting unanswered: UnansweredCount?) {
         #if DEBUG
             count = unanswered ?? UnansweredCount()
@@ -106,10 +118,7 @@ public final class UnansweredCommand: Sendable {
         counting unanswered: UnansweredCount?,
         _ command: sending @escaping @MainActor () async -> Void
     ) -> Task<Void, Never> {
-        #if DEBUG
-            if current != nil { return Task { @MainActor in await command() } }
-        #endif
-        let sent = UnansweredCommand(counting: unanswered)
+        let sent = pressed(counting: unanswered)
         return Task { @MainActor in await sent.run(command) }
     }
 
@@ -122,15 +131,14 @@ public final class UnansweredCommand: Sendable {
         isolation: isolated (any Actor)? = #isolation,
         _ command: () async throws -> Value
     ) async rethrows -> Value {
-        #if DEBUG
-            if current != nil { return try await command() }
-        #endif
-        return try await UnansweredCommand(counting: unanswered).run(command)
+        try await pressed(counting: unanswered).run(command)
     }
 
     // periphery:ignore:parameters isolation - it runs `command` on the
     // caller's actor, which the scan does not count as a use.
-    private func run<Value>(
+    /// Runs `command` in the current task as this command, or as a part of
+    /// it.
+    public func run<Value>(
         isolation: isolated (any Actor)? = #isolation,
         _ command: () async throws -> Value
     ) async rethrows -> Value {
@@ -156,4 +164,35 @@ public final class UnansweredCommand: Sendable {
             if before > 0, after == 0 { count.changeCommands(by: 1) }
         }
     #endif
+}
+
+/// A command that a press asks for and that is one part of a longer task, such
+/// as the start of a pairing that the task then follows. It counts as an
+/// `UnansweredCommand` from its making until `run` ends, while the task goes on.
+public final class PressedCommand: Sendable {
+    /// The command until `run` takes it.
+    private let waiting: OSAllocatedUnfairLock<UnansweredCommand?>
+
+    /// A command that counts in `unanswered` from now.
+    public init(counting unanswered: UnansweredCount?) {
+        waiting = OSAllocatedUnfairLock(
+            initialState: .pressed(counting: unanswered)
+        )
+    }
+
+    // periphery:ignore:parameters isolation - it runs `command` on the
+    // caller's actor, which the scan does not count as a use.
+    /// Runs `command` in the current task, and counts it until it ends. A
+    /// command runs once.
+    public func run<Value>(
+        isolation: isolated (any Actor)? = #isolation,
+        _ command: () async throws -> Value
+    ) async rethrows -> Value {
+        let taken = waiting.withLock { waiting in
+            defer { waiting = nil }
+            return waiting
+        }
+        guard let taken else { preconditionFailure("the command already ran") }
+        return try await taken.run(command)
+    }
 }

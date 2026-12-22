@@ -158,12 +158,10 @@ public final class CastStart {
                 take(ask, receiver: receiver, attempt: attempt)
             }
         }
-        task = Task {
+        task = UnansweredCommand.task(counting: commandCount) { [self] in
             let outcome: Result<Void, any Error>
             do {
-                try await UnansweredCommand.run(counting: commandCount) {
-                    try await cast.castTo(receiver.id, prompt)
-                }
+                try await cast.castTo(receiver.id, prompt)
                 outcome = .success(())
             }
             catch {

@@ -66,11 +66,12 @@ final class StorageSetupRun {
         return !following.finishing
     }
 
-    /// Run `operation` on `following`'s setup, counting the call in
-    /// `commandCount`: the setup it ends in goes to `onConnected`, and a
-    /// failure to `onFailed`, unless the person cancelled it or its step left. A setup that connected stays on its last step until its
-    /// step leaves (`leave`): the next screen takes the step's place in the
-    /// same update, so the step draws nothing more as it goes.
+    /// Run `operation` on `following`'s setup, counting it in `commandCount`
+    /// from now: the setup it ends in goes to `onConnected`, and a failure to
+    /// `onFailed`, unless the person cancelled it or its step left. A setup
+    /// that connected stays on its last step until its step leaves (`leave`):
+    /// the next screen takes the step's place in the same update, so the step
+    /// draws nothing more as it goes.
     func start(
         _ following: StorageSetupFollowing,
         counting commandCount: UnansweredCount?,
@@ -80,15 +81,11 @@ final class StorageSetupRun {
         onFailed: @escaping (any Error) -> Void
     ) {
         state = .running(following)
-        task = Task {
+        task = UnansweredCommand.task(counting: commandCount) { [self] in
             defer { task = nil }
             let failure: any Error
             do {
-                onConnected(
-                    try await UnansweredCommand.run(counting: commandCount) {
-                        try await operation(following.setup)
-                    }
-                )
+                onConnected(try await operation(following.setup))
                 return
             }
             catch {

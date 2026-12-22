@@ -290,7 +290,9 @@ struct SubsonicSettingsContent: View {
     // MARK: Saving
 
     private func perform(_ save: @escaping @Sendable () async throws -> Void) {
-        Task { await self.save(save) }
+        UnansweredCommand.task(counting: commandCount) {
+            await self.save(save)
+        }
     }
 
     private func save(_ save: () async throws -> Void) async {

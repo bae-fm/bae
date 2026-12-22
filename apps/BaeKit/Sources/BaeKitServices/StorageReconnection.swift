@@ -45,8 +45,8 @@ public final class StorageReconnection {
     }
 
     /// Run `operation`, once `notification` has been posted when one is
-    /// given, and count it in `commandCount` from then. A reconnect that
-    /// already runs is left to finish.
+    /// given, and count it in `commandCount` from then, or from now without
+    /// one. A reconnect that already runs is left to finish.
     public func run(
         sync: Sync,
         counting commandCount: UnansweredCount?,
@@ -61,32 +61,46 @@ public final class StorageReconnection {
         let following = sync.followStorageSetup()
         // The task starts on the main actor once this call returns, so its
         // end always follows the running state.
-        let task = Task {
-            do {
-                if let notification {
+        let task =
+            if let notification {
+                Task {
                     for await _ in NotificationCenter.default.notifications(
                         named: notification
                     ) {
                         break
                     }
+                    await UnansweredCommand.run(counting: commandCount) {
+                        await reconnect(following.setup, operation)
+                    }
                 }
-                _ = try await UnansweredCommand.run(counting: commandCount) {
-                    try await operation(following.setup)
+            }
+            else {
+                UnansweredCommand.task(counting: commandCount) { [self] in
+                    await reconnect(following.setup, operation)
                 }
-                state = .idle
             }
-            catch is CancellationError {
-                logger.debug("Signing in to storage again cancelled")
-                state = .idle
-            }
-            catch {
-                logger.error(
-                    "Signing in to storage again failed: \(String(reflecting: error))"
-                )
-                state = DisplayError(error).map { .failed($0) } ?? .idle
-            }
-        }
         state = .running(task, steps: following)
+    }
+
+    /// Run `operation` on `setup` and show how it ended.
+    private func reconnect(
+        _ setup: BridgeStorageSetupRun,
+        _ operation: (BridgeStorageSetupRun) async throws -> BridgeStorageSetup
+    ) async {
+        do {
+            _ = try await operation(setup)
+            state = .idle
+        }
+        catch is CancellationError {
+            logger.debug("Signing in to storage again cancelled")
+            state = .idle
+        }
+        catch {
+            logger.error(
+                "Signing in to storage again failed: \(String(reflecting: error))"
+            )
+            state = DisplayError(error).map { .failed($0) } ?? .idle
+        }
     }
 
     public func cancel() {

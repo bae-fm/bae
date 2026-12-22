@@ -2,7 +2,6 @@
 
 import BaeKit
 import BaeKitServices
-import BaeKitStore
 import BaeKitViews
 import Combine
 import MacComponents
@@ -270,11 +269,7 @@ public struct SyncSetupWizard: View {
     /// The code is made as its screen opens, so the screen first draws it
     /// being made.
     private func connected(_ setup: BridgeStorageSetup) {
-        restoreCode.open { [sync, commandCount] in
-            try await UnansweredCommand.run(counting: commandCount) {
-                try await sync.generateRestoreCode()
-            }
-        }
+        restoreCode.open(sync: sync, counting: commandCount)
         show(.restoreCode(choice, stored: setup.location))
     }
 }

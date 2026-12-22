@@ -96,8 +96,9 @@ public final class AddDevicePairing {
         }
     }
 
-    /// Start a pairing, counting the call in `commandCount`, and follow it
-    /// in `store` until the person closes Add device, then end it.
+    /// Start a pairing and follow it in `store` until the person closes Add
+    /// device, then end it. The start counts in `commandCount` from now, and
+    /// the end from the close.
     public func open(
         sync: Sync,
         store: MembershipStore,
@@ -106,12 +107,11 @@ public final class AddDevicePairing {
         pairing?.cancel()
         cancelDecision()
         phase = .starting
+        let start = PressedCommand(counting: commandCount)
         pairing = Task {
             let adding: BridgeAddDevice
             do {
-                adding = try await UnansweredCommand.run(
-                    counting: commandCount
-                ) {
+                adding = try await start.run {
                     try await sync.addDevice.start()
                 }
             }
@@ -136,13 +136,19 @@ public final class AddDevicePairing {
             // started ends here, since nothing follows it.
             guard !Task.isCancelled else {
                 logger.debug("Add device closed as its code was made")
-                await store.end(addDevice: adding.id, with: sync.addDevice.end)
+                await UnansweredCommand.run(counting: commandCount) {
+                    await store.end(
+                        addDevice: adding.id,
+                        with: sync.addDevice.end
+                    )
+                }
                 return
             }
             phase = .started(adding)
             await store.followAddDevice(
                 adding.id,
-                endingWith: sync.addDevice.end
+                endingWith: sync.addDevice.end,
+                counting: commandCount
             )
         }
     }

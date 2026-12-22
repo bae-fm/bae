@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Foundation
 import Testing
 
@@ -126,5 +127,31 @@ struct StorageSetupRunTests {
         try await Wait.until { call.waiting }
         call.fail(CancellationError())
         try await Wait.until { !run.isRunning }
+    }
+
+    @Test("a setup counts from the press until its end shows")
+    func countsFromThePress() async throws {
+        let line = OwedAnswers()
+        let run = StorageSetupRun()
+        run.start(
+            StorageSetupFollowing(
+                staging: BridgeStorageSetupProgress(
+                    step: .connecting,
+                    key: "core.library.storage_setup_step.connecting",
+                    done: 0,
+                    total: 1,
+                    fraction: nil
+                ),
+                finishing: false
+            ),
+            counting: line.unanswered,
+            operation: { _ in throw CancellationError() },
+            onConnected: { _ in Issue.record("a dropped setup connected") },
+            onFailed: { _ in Issue.record("a dropped setup failed") }
+        )
+        #expect(line.unanswered.commandsRunning == 1)
+
+        try await Wait.until { line.unanswered.commandsRunning == 0 }
+        #expect(!run.isRunning)
     }
 }

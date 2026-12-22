@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import Combine
 import FormFields
@@ -122,6 +124,8 @@ public struct CommittedTextField: View {
 
     @Environment(\.debounceClock)
     private var clock
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var draft: String
@@ -236,10 +240,12 @@ public struct CommittedTextField: View {
     }
 
     /// Send `text` unless it is already what is stored — a focus change over
-    /// an untouched field is not an edit.
+    /// an untouched field is not an edit. The send counts from now.
     private func startCommit(_ text: String) {
         pending?.cancel()
-        pending = Task { await commit(text) }
+        pending = UnansweredCommand.task(counting: commandCount) {
+            await commit(text)
+        }
     }
 
     func commit(_ text: String) async {

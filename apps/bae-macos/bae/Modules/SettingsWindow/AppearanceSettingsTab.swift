@@ -63,8 +63,9 @@ private struct AlbumDetailChoice: View {
 }
 
 /// The Detail choice's pending write. A replacement waits for the previous
-/// call to return before it starts its own write. Leaving Appearance takes no
-/// choice back, so only a newer choice cancels a write that has not started.
+/// call to return before it starts its own write, and counts from the choice.
+/// Leaving Appearance takes no choice back, so only a newer choice cancels a
+/// write that has not started.
 @MainActor
 @Observable
 final class AlbumDetailWrite {
@@ -83,14 +84,14 @@ final class AlbumDetailWrite {
         report: @escaping (any Error) -> Void
     ) {
         pending?.task.cancel()
-        let task = library.albumHeadDetailWrites.enqueue { [weak self] in
+        let task = library.albumHeadDetailWrites.enqueue(
+            counting: library.unanswered
+        ) { [weak self] in
             guard !Task.isCancelled else { return }
             // Once submitted, the write has to finish and deliver its
             // result even if the choice disappears or is replaced.
             let submitted = Task {
-                try await UnansweredCommand.run(counting: library.unanswered) {
-                    try await library.setAlbumHeadDetail(detail)
-                }
+                try await library.setAlbumHeadDetail(detail)
             }
             do {
                 try await submitted.value

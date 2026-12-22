@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Foundation
 import Testing
 
@@ -80,5 +81,45 @@ struct StorageReconnectionTests {
 
         #expect(!reconnection.isRunning)
         #expect(reconnection.error == nil)
+    }
+
+    @Test("a sign-in counts from the press until it ends")
+    func countsFromThePress() async throws {
+        let line = OwedAnswers()
+        let reconnection = StorageReconnection()
+        reconnection.run(sync: Self.sync(), counting: line.unanswered) { _ in
+            throw BridgeError.Diagnostic(category: .network, detail: "offline")
+        }
+        #expect(line.unanswered.commandsRunning == 1)
+
+        try await Wait.until { line.unanswered.commandsRunning == 0 }
+        #expect(!reconnection.isRunning)
+    }
+
+    @Test("a sign-in that waits for the person to come back counts from then")
+    func countsOnceThePersonIsBack() async throws {
+        let line = OwedAnswers()
+        let back = Notification.Name("StorageReconnectionTests.\(UUID())")
+        let reconnection = StorageReconnection()
+        let (signedIn, signIn) = AsyncStream.makeStream(of: Void.self)
+        reconnection.run(
+            sync: Self.sync(),
+            counting: line.unanswered,
+            after: back
+        ) { _ in
+            for await _ in signedIn { break }
+            throw CancellationError()
+        }
+        #expect(line.unanswered.commandsRunning == 0)
+
+        // The run listens once its task starts, so the test posts until the
+        // run hears one.
+        while line.unanswered.commandsRunning == 0 {
+            NotificationCenter.default.post(name: back, object: nil)
+            await Task.yield()
+        }
+        signIn.yield()
+        try await Wait.until { line.unanswered.commandsRunning == 0 }
+        #expect(!reconnection.isRunning)
     }
 }

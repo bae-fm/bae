@@ -1,6 +1,5 @@
 import BaeKit
 import BaeKitServices
-import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosServices
@@ -85,11 +84,7 @@ public struct SyncScreen: View {
         // page knows the library's storage, and drops it if the storage goes.
         .onChange(of: configStore.storage != nil, initial: true) { _, hasStorage in
             if hasStorage {
-                reveal.open { [sync, commandCount] in
-                    try await UnansweredCommand.run(counting: commandCount) {
-                        try await sync.generateRestoreCode()
-                    }
-                }
+                reveal.open(sync: sync, counting: commandCount)
             }
             else {
                 reveal.close()

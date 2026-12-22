@@ -90,7 +90,7 @@ public final class Library: Sendable, Observable {
     public let setAlbumHeadDetail:
         @Sendable (_ detail: BridgeAlbumHeadDetail) async throws -> Void
     /// Orders Detail writes across the windows and panes of this open library.
-    public let albumHeadDetailWrites = SerialTasks()
+    public let albumHeadDetailWrites = SerialCommands()
     /// The writes that make a playlist and change one.
     public let playlistWrites: PlaylistWrites
     /// The reads of the playlist screens.

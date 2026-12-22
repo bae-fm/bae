@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Testing
 
 @testable import ShotsHarness
@@ -229,5 +230,20 @@ struct CastStartTests {
         #expect(start.refusal?.receiver == "Kitchen")
         start.dismissRefusal()
         #expect(start.refusal == nil)
+    }
+
+    @Test("a cast counts from the press until its end shows")
+    func countsFromThePress() async throws {
+        let line = OwedAnswers()
+        let start = CastStart(
+            cast: Cast(castTo: { _, _ in }),
+            counting: line.unanswered,
+            report: { Issue.record("the cast reported \($0)") }
+        )
+        let attempt = start.cast(to: receiver("kitchen"))
+        #expect(line.unanswered.commandsRunning == 1)
+
+        try await Wait.until { line.unanswered.commandsRunning == 0 }
+        #expect(start.didStart(attempt))
     }
 }

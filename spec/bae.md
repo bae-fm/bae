@@ -9110,7 +9110,12 @@ command of the import window such as a search, an identification or a change
 of a folder's draft, the cover picker's save, a command of the Settings window
 or an iPhone screen's command, counts from the press until it ends, in the
 count that the library's host gives the screens. A command that first asks the
-person a question counts from their answer. A command keeps the app from
+person a question counts from their answer, and one that waits for the person
+to come back to bae, as signing in to iCloud again does, counts from their
+return. A Detail choice in Settings that waits for an earlier one to save is
+part of that one's command: the two count once, and not while a call of either
+waits in the fake. The end of an Add device pairing counts from the press that
+closes the sheet. A command keeps the app from
 settling while it runs. When it waits for an answer in the fake, the wait can
 hand on that answer. The call that ends a screen's read counts as a command
 does. A Settings interaction test fails when a call it expects reached the fake

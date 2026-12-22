@@ -1,6 +1,5 @@
 import BaeKit
 import BaeKitServices
-import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -121,11 +120,7 @@ struct LibrarySettingsTab: View {
         // syncs, and dropped when it stops.
         .onChange(of: configStore.syncs, initial: true) { _, has in
             if has {
-                restoreCode.open { [sync, commandCount] in
-                    try await UnansweredCommand.run(counting: commandCount) {
-                        try await sync.generateRestoreCode()
-                    }
-                }
+                restoreCode.open(sync: sync, counting: commandCount)
             }
             else {
                 restoreCode.close()

@@ -279,7 +279,8 @@ public final class MembershipStore {
     /// what it showed last.
     public func followAddDevice(
         _ pairing: String,
-        endingWith end: @escaping @Sendable (String) async throws -> Void
+        endingWith end: @escaping @Sendable (String) async throws -> Void,
+        counting commandCount: UnansweredCount?
     ) async {
         addDeviceChanged(nil)
         var stop: (@MainActor () -> Void)?
@@ -293,11 +294,17 @@ public final class MembershipStore {
         catch {
             fail(error)
         }
-        await Task.untilCancelled()
+        let ending = await PressedCommand.atCancellation(counting: commandCount)
         stop?()
         let bugReporter = bugReporter
         Task {
-            await endAddDevice(pairing, with: end, reportingTo: bugReporter)
+            await ending.run {
+                await endAddDevice(
+                    pairing,
+                    with: end,
+                    reportingTo: bugReporter
+                )
+            }
         }
     }
 
@@ -585,5 +592,24 @@ extension BridgeAddDeviceStatus {
         case .ended(.refused): return .refused
         case .forgotten: return .forgotten
         }
+    }
+}
+
+extension PressedCommand {
+    /// Suspends until the current task is cancelled, and returns a command
+    /// that counts from the cancel: for a task that a press cancels and that
+    /// then sends core a call.
+    fileprivate static func atCancellation(
+        counting unanswered: UnansweredCount?
+    ) async -> PressedCommand {
+        let asked = OSAllocatedUnfairLock<PressedCommand?>(initialState: nil)
+        await withTaskCancellationHandler {
+            await Task.untilCancelled()
+        } onCancel: {
+            asked.withLock { $0 = PressedCommand(counting: unanswered) }
+        }
+        // A cancel from another thread can wake this task before it runs the
+        // handler above, and the command then counts from here.
+        return asked.withLock { $0 } ?? PressedCommand(counting: unanswered)
     }
 }

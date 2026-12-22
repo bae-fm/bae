@@ -409,6 +409,17 @@ extension OwedAnswersTests {
         }
     }
 
+    @Test(
+        "a pressed command counts until its run ends, not until its task does"
+    )
+    func aPressedCommandCountsUntilItsRunEnds() async throws {
+        let pressed = PressedCommand(counting: line.unanswered)
+        #expect(line.unanswered.commandsRunning == 1)
+
+        await pressed.run { #expect(line.unanswered.commandsRunning == 1) }
+        #expect(line.unanswered.commandsRunning == 0)
+    }
+
     @Test("a command that runs keeps the app unsettled while a read waits")
     func aCommandCountsBesideAWaitingRead() async throws {
         let read = PullQueue<String>(

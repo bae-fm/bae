@@ -135,6 +135,33 @@ struct AddDevicePairingTests {
         #expect(!pairing.isOpen)
     }
 
+    @Test("the start and the end of a pairing count from the press")
+    func countsFromThePress() async throws {
+        let line = OwedAnswers()
+        let pairing = AddDevicePairing()
+        let store = MembershipStore(
+            handle: PairingHandle(),
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        let ended = CallLog<String>()
+        pairing.open(
+            sync: Self.sync(ended: ended),
+            store: store,
+            counting: line.unanswered
+        )
+        #expect(line.unanswered.commandsRunning == 1)
+
+        // While the sheet follows the pairing, nothing counts.
+        try await Wait.until { pairing.started != nil }
+        #expect(line.unanswered.commandsRunning == 0)
+
+        pairing.close()
+        #expect(line.unanswered.commandsRunning == 1)
+        try await Wait.until { line.unanswered.commandsRunning == 0 }
+        #expect(ended.all == [Self.adding.id])
+    }
+
     @Test("a declined pairing closes Add device; the others say what happened")
     func faceOfAnEndWithoutDevice() {
         #expect(BridgeAddDeviceStatus.ended(end: .declined).face == .declined)
