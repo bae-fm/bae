@@ -4,6 +4,7 @@ import BaeKit
 import BaeKitServices
 import FakeCore
 import MacServices
+import SwiftUI
 import Testing
 
 @testable import SettingsWindow
@@ -282,8 +283,8 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
-    @Test("A name refused as the editor closes shows on an alert")
-    func aNameRefusedAsTheEditorClosesShowsOnAnAlert() async throws {
+    @Test("A name refused after the editor closes shows on an alert")
+    func aNameRefusedAfterDoneShowsOnAnAlert() async throws {
         try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
             settings in
             try await settings.withKeyFocus {
@@ -313,15 +314,13 @@ extension SaveAsSettingsInteractionTests {
                         ),
                         in: sheet
                     )
-                    // Core answers before the editor has left the screen.
-                    #expect(sheet.isVisible)
+                    try await settings.settled("the editor to close") {
+                        settings.window.attachedSheet == nil
+                    }
                     #expect(
                         settings.app.line.handOnHeld(call: "replaceSavePreset"),
                         "Closing the editor ended the rename"
                     )
-                    try await settings.settled("the editor to close") {
-                        !sheet.isVisible
-                    }
                 } check: {
                     let alert = try #require(
                         settings.window.attachedSheet,
@@ -333,6 +332,53 @@ extension SaveAsSettingsInteractionTests {
                     )
                 }
             }
+        }
+    }
+
+    /// The rename here answers in the turn of the main thread that presses
+    /// Done, so the refusal arrives while the editor has started to close
+    /// and its sheet is still on screen.
+    @Test(
+        "A name refused as the editor starts to close shows on an alert",
+        AppHost.foreground
+    )
+    func aNameRefusedAsTheEditorStartsToCloseShowsOnAnAlert() async throws {
+        let uiStore = UiStore()
+        let hosted = HostedEditor()
+        let (answers, answer) = AsyncStream.makeStream(of: Void.self)
+        let editor = FormatEditorOnASheet { _ in
+            let sheet = try #require(hosted.sheet)
+            try HostedInput.keyDown(.return, in: sheet)
+            #expect(sheet.isVisible)
+            answer.yield()
+            return .nameTaken
+        }
+        try await AppHostedWindow.with(
+            editor.environment(uiStore),
+            in: .stores,
+            size: NSSize(width: 690, height: 600)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            let sheet = try #require(window.attachedSheet)
+            hosted.sheet = sheet
+            let content = try #require(sheet.contentView)
+            let fields = SnapshotTestSupport.descendants(of: content)
+                .compactMap { $0 as? NSTextField }
+            let field = try #require(fields.first { $0.isEditable })
+            #expect(sheet.makeFirstResponder(field))
+            let typing = try #require(field.currentEditor() as? NSTextView)
+            typing.insertText(
+                "MP3",
+                replacementRange: NSRange(
+                    location: 0,
+                    length: typing.string.utf16.count
+                )
+            )
+            // Leaving the field stores the name.
+            sheet.makeFirstResponder(nil)
+            var answered = answers.makeAsyncIterator()
+            await answered.next()
+            #expect(uiStore.lastError?.line == "Another format has this name.")
         }
     }
 
@@ -479,5 +525,37 @@ extension SaveAsSettingsInteractionTests {
         try settings.click(formatLabel(name, in: settings))
         try await settings.settled()
         return try #require(settings.window.attachedSheet)
+    }
+}
+
+/// The sheet a test's rename presses Done in.
+@MainActor
+private final class HostedEditor {
+    weak var sheet: NSWindow?
+}
+
+/// The format editor on a sheet, presented as the Save As pane presents it.
+private struct FormatEditorOnASheet: View {
+    let rename:
+        @MainActor (BridgeSavePreset) async throws -> BridgeSavePresetWrite
+
+    @State
+    private var isPresented = true
+
+    var body: some View {
+        Color.clear
+            .sheet(isPresented: $isPresented) {
+                SavePresetEditor(
+                    preset: BridgeSavePreset(
+                        id: "flac",
+                        name: "FLAC",
+                        codec: .flac(bitDepth: .sameAsSource)
+                    ),
+                    isPresented: { isPresented },
+                    changeFormat: { _ in },
+                    update: { _ in },
+                    rename: rename
+                )
+            }
     }
 }

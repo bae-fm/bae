@@ -155,6 +155,7 @@ extension ShotScene {
     ) -> some View {
         SavePresetEditor(
             preset: preset,
+            isPresented: { true },
             changeFormat: { _ in },
             update: { _ in },
             rename: { rename($0) }

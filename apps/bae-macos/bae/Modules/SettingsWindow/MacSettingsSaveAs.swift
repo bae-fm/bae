@@ -48,6 +48,7 @@ struct MacSettingsSaveAs: View {
         .sheet(item: $editingPreset) { editing in
             SavePresetSheet(
                 presetId: editing.id,
+                isPresented: { editingPreset?.id == editing.id },
                 update: replacePreset,
                 onEnded: { editingPreset = nil }
             )
@@ -194,6 +195,8 @@ private struct SavePresetSheet: View {
     private var countsBody
 
     let presetId: String
+    /// Whether the pane still presents this sheet.
+    let isPresented: @MainActor () -> Bool
     let update: (BridgeSavePreset) -> Void
     let onEnded: () -> Void
 
@@ -213,6 +216,7 @@ private struct SavePresetSheet: View {
             if case .showing(let preset) = read.state {
                 SavePresetEditor(
                     preset: preset,
+                    isPresented: isPresented,
                     changeFormat: { changeFormat(of: preset, to: $0) },
                     update: update,
                     rename: { try await outputs.replaceSavePreset($0) }

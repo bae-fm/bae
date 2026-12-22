@@ -365,6 +365,7 @@ struct SettingsWindowShot<Page: View>: View {
 
     var body: some View {
         SettingsWindowLayout(navigation: navigation) { page }
+            .environment(navigation)
             .environment(BugReports.recording())
             .environment(UiStore())
             .environment(DownloadStore())

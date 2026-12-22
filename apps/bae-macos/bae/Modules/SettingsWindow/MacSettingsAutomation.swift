@@ -73,6 +73,8 @@ struct AutomationSettingsContent: View {
     private var isActingOnToken = false
     @State
     private var presence = ScreenPresence()
+    @Environment(SettingsNavigation.self)
+    private var navigation
     @State
     private var message: AutomationSettingsMessage?
 
@@ -117,7 +119,9 @@ struct AutomationSettingsContent: View {
         }
         .readOnAppear { readStatus() }
         .onDisappear { statusRead.cancel() }
-        .tracksPresence(presence)
+        .tracksPresence(presence) {
+            navigation.selectedPage == .automation
+        }
         .countsLayout(countsBody)
     }
 

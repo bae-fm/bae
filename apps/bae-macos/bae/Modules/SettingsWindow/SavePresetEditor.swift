@@ -16,6 +16,8 @@ struct SavePresetEditor: View {
     private var countsBody
 
     let preset: BridgeSavePreset
+    /// Whether what presents the editor still presents it.
+    let isPresented: @MainActor () -> Bool
     let changeFormat: (BridgeSaveFormat) -> Void
     let update: (BridgeSavePreset) -> Void
     /// Write the preset with a new name; core answers whether another format
@@ -50,6 +52,7 @@ struct SavePresetEditor: View {
 
     init(
         preset: BridgeSavePreset,
+        isPresented: @escaping @MainActor () -> Bool,
         changeFormat: @escaping (BridgeSaveFormat) -> Void,
         update: @escaping (BridgeSavePreset) -> Void,
         rename:
@@ -57,6 +60,7 @@ struct SavePresetEditor: View {
             -> BridgeSavePresetWrite
     ) {
         self.preset = preset
+        self.isPresented = isPresented
         self.changeFormat = changeFormat
         self.update = update
         self.rename = rename
@@ -80,7 +84,7 @@ struct SavePresetEditor: View {
         .onChange(of: preset.name) { _, name in
             nameDraft = name
         }
-        .tracksPresence(presence)
+        .tracksPresence(presence, while: isPresented)
         .countsLayout(countsBody)
     }
 
