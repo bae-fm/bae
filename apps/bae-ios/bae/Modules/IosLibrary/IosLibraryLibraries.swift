@@ -25,6 +25,8 @@ public struct IosLibraryLibraries: View {
     private var setup
     @Environment(LibraryRemovals.self)
     private var removals
+    @Environment(\.commandCount)
+    private var commandCount
     @State
     private var listing = LibraryListing()
     @State
@@ -53,7 +55,11 @@ public struct IosLibraryLibraries: View {
                     onDetails: { details = $0 },
                     onRemove: remove
                 ),
-                retry: { retryRead.replace { await listing.load(using: actions.listLibraries) } }
+                retry: {
+                    retryRead.replace(counting: commandCount) {
+                        await listing.load(using: actions.listLibraries)
+                    }
+                }
             )
         }
         .libraryRemovalAlerts(

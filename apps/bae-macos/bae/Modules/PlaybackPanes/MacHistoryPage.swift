@@ -23,6 +23,9 @@ struct MacHistoryPage: View {
     @Environment(HistoryStore.self)
     private var store
 
+    @Environment(\.commandCount)
+    private var commandCount
+
     @State
     private var nextRead = CancellableTaskSlot()
 
@@ -55,7 +58,9 @@ struct MacHistoryPage: View {
                 error: error,
                 look: .centered,
                 action: error.retryAction {
-                    nextRead.replace { await store.retry(shown.epoch) }
+                    nextRead.replace(counting: commandCount) {
+                        await store.retry(shown.epoch)
+                    }
                 }
             )
         }
@@ -83,7 +88,9 @@ struct MacHistoryPage: View {
     private func choose(_ person: String?) {
         guard uiStore.historyPerson != person else { return }
         uiStore.showHistory(of: person)
-        nextRead.replace { await store.show(person: person) }
+        nextRead.replace(counting: commandCount) {
+            await store.show(person: person)
+        }
     }
 }
 

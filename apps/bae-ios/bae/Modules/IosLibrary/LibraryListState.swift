@@ -23,6 +23,8 @@ public struct LibraryListState<Rows: View>: View {
 
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(\.commandCount)
+    private var commandCount
     /// The first load Retry started.
     @State
     private var retryLoad = CancellableTaskSlot()
@@ -75,7 +77,7 @@ public struct LibraryListState<Rows: View>: View {
                 tone: .danger,
                 look: .centered,
                 primary: IosNoticeButton(label: Text("Retry")) {
-                    retryLoad.replace(retry)
+                    retryLoad.replace(counting: commandCount, retry)
                 },
                 secondary: IosNoticeButton(label: Text("Details")) {
                     messages.show(error)

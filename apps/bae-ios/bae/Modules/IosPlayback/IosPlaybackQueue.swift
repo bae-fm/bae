@@ -66,6 +66,8 @@ private struct IosQueueSheet: View {
     private var commands = QueueCommands()
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(\.commandCount)
+    private var commandCount
     @State
     private var retryRead = CancellableTaskSlot()
 
@@ -159,7 +161,7 @@ private struct IosQueueSheet: View {
                 laneRows(.context, count: total) { playbackStore.upcomingItem(at: $0) }
                 if let readFailure = playbackStore.upcomingFailure {
                     UpcomingFailureNotice(error: readFailure) {
-                        retryRead.replace {
+                        retryRead.replace(counting: commandCount) {
                             await playbackStore.retryUpcoming(queue: queue)
                         }
                     }

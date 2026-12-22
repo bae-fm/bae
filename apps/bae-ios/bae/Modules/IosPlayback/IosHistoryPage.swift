@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import IosComponents
 import IosLibrary
@@ -70,6 +71,9 @@ private struct HistoryFilter: View, Equatable {
     let store: HistoryStore
     let reading: HistoryReading
 
+    @Environment(\.commandCount)
+    private var commandCount
+
     // The navigation bar can update while the same history read is opening.
     // The filter observes the store itself when the menu arrives.
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
@@ -83,7 +87,7 @@ private struct HistoryFilter: View, Equatable {
                     Picker(
                         selection: Binding(
                             get: { menu.person },
-                            set: { reading.choose($0, in: store) }
+                            set: { reading.choose($0, in: store, counting: commandCount) }
                         )
                     ) {
                         Text(verbatim: HistoryWords.everyone).tag(String?.none)
@@ -148,10 +152,10 @@ private final class HistoryReading {
         await store.show(person: person)
     }
 
-    func choose(_ person: String?, in store: HistoryStore) {
+    func choose(_ person: String?, in store: HistoryStore, counting unanswered: UnansweredCount?) {
         guard self.person != person else { return }
         self.person = person
-        selection.replace { await store.show(person: person) }
+        selection.replace(counting: unanswered) { await store.show(person: person) }
     }
 
     func stop() {
