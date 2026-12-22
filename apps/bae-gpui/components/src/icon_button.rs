@@ -16,6 +16,7 @@ pub enum IconButtonLook {
     Hover { active: bool, faint: bool },
     DropTarget { active: bool, targeted: bool },
     Boxed { small: bool },
+    Overlay,
     Small,
     Borderless,
     RowRemove,
@@ -47,7 +48,8 @@ impl GpuiIconButton {
                 | IconButtonLook::DropTarget { active: true, .. }
         );
         let targeted = matches!(look, IconButtonLook::DropTarget { targeted: true, .. });
-        let rounded = matches!(look, IconButtonLook::Back | IconButtonLook::Close);
+        let overlay = matches!(look, IconButtonLook::Overlay);
+        let rounded = overlay || matches!(look, IconButtonLook::Back | IconButtonLook::Close);
         let transparent = gpui::transparent_black();
         let hover = theme.color(GpuiThemeColor::HOVER);
         let pressed = theme.color(GpuiThemeColor::PRESSED);
@@ -73,6 +75,11 @@ impl GpuiIconButton {
                 theme.surfaces().control,
                 primary,
             ),
+            IconButtonLook::Overlay => (
+                ThemeSize::HIT_TARGET,
+                theme.color(GpuiThemeColor::SCRIM),
+                theme.color(GpuiThemeColor::ON_FILL),
+            ),
             IconButtonLook::Back => {
                 (ButtonSize::Regular.height(), theme.surfaces().control, primary)
             }
@@ -87,7 +94,7 @@ impl GpuiIconButton {
         } else {
             hover
         };
-        let changes_on_hover = control.enabled && !active && !targeted;
+        let changes_on_hover = control.enabled && !active && !targeted && !overlay;
         let glyph = symbol(icon, icon_size.symbol_size(), color).when(changes_on_hover, |glyph| {
             glyph.group_hover("icon-button", |style| style.text_color(primary))
         });

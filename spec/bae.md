@@ -692,6 +692,13 @@ once, and it also says, for each album of each group, whether the album
 credits others besides the group's artist; the grid's count says that every
 card of the flat grid shows an artist line.
 
+On Windows and Linux, the album grid centers its content in a column up to
+1240 points wide, or uses the available width in full-width mode. The grid
+insets the row 16 points at each side. The row has equal columns separated by
+32 points. The grid adds 32 points to the row width, divides by 232, and
+rounds down to get the column count, with a minimum of one. Each card insets
+its cover and text 6 points.
+
 **How the album grid moves.** On macOS the album grid's rows change when a
 detail opens, grows, closes or switches, when the list regroups or resorts, when
 the columns change with the side pane or the window's width, when albums come or

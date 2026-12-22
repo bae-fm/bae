@@ -3,6 +3,8 @@
 #[cfg(target_os = "linux")]
 mod gpui_accent_picker;
 #[cfg(target_os = "linux")]
+mod gpui_album_tile;
+#[cfg(target_os = "linux")]
 mod gpui_alert;
 #[cfg(target_os = "linux")]
 mod gpui_artwork;
@@ -124,6 +126,7 @@ mod scenes {
     pub fn registry() -> impl Iterator<Item = Scene<ComponentDraw>> {
         super::gpui_window::SCENES
             .into_iter()
+            .chain(super::gpui_album_tile::SCENES)
             .chain(super::gpui_button::SCENES)
             .chain(super::gpui_checkbox::SCENES)
             .chain(super::gpui_switch::SCENES)

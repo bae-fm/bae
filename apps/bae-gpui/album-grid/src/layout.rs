@@ -1,0 +1,322 @@
+use std::{ops::Range, rc::Rc};
+
+use bae_gpui_bae_kit::BridgeLibraryBrowseSection;
+
+const ROW_GAP: f64 = 32.;
+const SIDE_INSET: f64 = 16.;
+
+/// Horizontal destinations at the available width, in logical points.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AlbumGridMetrics {
+    pub row_left: f64,
+    pub row_width: f64,
+    pub columns: usize,
+    pub card_width: f64,
+}
+
+impl AlbumGridMetrics {
+    pub fn new(width: f64, full_width: bool) -> Self {
+        let content_width = if full_width { width } else { width.min(1240.) };
+        let row_width = (content_width - 2. * SIDE_INSET).max(0.);
+        let columns = (((row_width + ROW_GAP) / (200. + ROW_GAP)).floor() as usize).max(1);
+        Self {
+            row_left: (width - content_width) / 2. + SIDE_INSET,
+            row_width,
+            columns,
+            card_width: (row_width - (columns - 1) as f64 * ROW_GAP) / columns as f64,
+        }
+    }
+}
+
+/// The measured height beyond the card width and the height of an artist heading.
+#[derive(Clone, Copy, Debug)]
+pub struct AlbumGridRowHeights {
+    pub card_text: f64,
+    pub card_text_without_artists: f64,
+    pub heading: f64,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum AlbumGridRow {
+    Heading { section: usize },
+    Cards { positions: Range<usize>, section: Option<usize>, shows_artist_line: bool },
+    Detail { position: usize },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlacedAlbumGridRow {
+    pub kind: AlbumGridRow,
+    pub top: f64,
+    pub height: f64,
+}
+
+/// The destination rows of one layout. The flat grid uses arithmetic indexing.
+/// Grouped rows use section starts and the indexes of rows with artist credits.
+#[derive(Clone)]
+pub struct AlbumGridRows {
+    base: Rc<BaseRows>,
+    detail: Option<DetailRow>,
+}
+
+struct BaseRows {
+    metrics: AlbumGridMetrics,
+    heights: AlbumGridRowHeights,
+    count: usize,
+    order: GridOrder,
+}
+
+enum GridOrder {
+    Flat { positions: usize, shows_artist_line: bool },
+    Grouped(Vec<SectionRows>),
+}
+
+struct SectionRows {
+    positions: Range<usize>,
+    first_row: usize,
+    top: f64,
+    rows_with_artist_line: Vec<usize>,
+}
+
+#[derive(Clone)]
+struct DetailRow {
+    row: usize,
+    position: usize,
+    top: f64,
+    height: f64,
+}
+
+impl BaseRows {
+    fn card_height(&self, shows_artist_line: bool) -> f64 {
+        self.metrics.card_width
+            + if shows_artist_line {
+                self.heights.card_text
+            } else {
+                self.heights.card_text_without_artists
+            }
+    }
+
+    fn row(&self, index: usize) -> PlacedAlbumGridRow {
+        match &self.order {
+            GridOrder::Flat { positions, shows_artist_line } => {
+                let height = self.card_height(*shows_artist_line);
+                let first = index * self.metrics.columns;
+                PlacedAlbumGridRow {
+                    kind: AlbumGridRow::Cards {
+                        positions: first..(first + self.metrics.columns).min(*positions),
+                        section: None,
+                        shows_artist_line: *shows_artist_line,
+                    },
+                    top: index as f64 * (height + ROW_GAP),
+                    height,
+                }
+            }
+            GridOrder::Grouped(sections) => {
+                let section_index =
+                    sections.partition_point(|section| section.first_row <= index) - 1;
+                let section = &sections[section_index];
+                if index == section.first_row {
+                    return PlacedAlbumGridRow {
+                        kind: AlbumGridRow::Heading { section: section_index },
+                        top: section.top,
+                        height: self.heights.heading,
+                    };
+                }
+                let card_row = index - section.first_row - 1;
+                let preceding_tall =
+                    section.rows_with_artist_line.partition_point(|row| *row < card_row);
+                let shows_artist_line =
+                    section.rows_with_artist_line.get(preceding_tall) == Some(&card_row);
+                let first = section.positions.start + card_row * self.metrics.columns;
+                let extra = self.heights.card_text - self.heights.card_text_without_artists;
+                PlacedAlbumGridRow {
+                    kind: AlbumGridRow::Cards {
+                        positions: first..(first + self.metrics.columns).min(section.positions.end),
+                        section: Some(section_index),
+                        shows_artist_line,
+                    },
+                    top: section.top
+                        + self.heights.heading
+                        + ROW_GAP
+                        + card_row as f64 * (self.card_height(false) + ROW_GAP)
+                        + preceding_tall as f64 * extra,
+                    height: self.card_height(shows_artist_line),
+                }
+            }
+        }
+    }
+
+    fn row_for_position(&self, position: usize) -> Option<usize> {
+        let columns = self.metrics.columns;
+        match &self.order {
+            GridOrder::Flat { positions, .. } => {
+                (position < *positions).then_some(position / columns)
+            }
+            GridOrder::Grouped(sections) => {
+                let index = sections.partition_point(|section| section.positions.end <= position);
+                let section = sections.get(index)?;
+                section
+                    .positions
+                    .contains(&position)
+                    .then(|| section.first_row + 1 + (position - section.positions.start) / columns)
+            }
+        }
+    }
+}
+
+impl AlbumGridRows {
+    pub fn flat(
+        metrics: AlbumGridMetrics,
+        heights: AlbumGridRowHeights,
+        positions: usize,
+        shows_artist_line: bool,
+    ) -> Self {
+        Self {
+            base: Rc::new(BaseRows {
+                metrics,
+                heights,
+                count: positions.div_ceil(metrics.columns),
+                order: GridOrder::Flat { positions, shows_artist_line },
+            }),
+            detail: None,
+        }
+    }
+
+    pub fn grouped(
+        metrics: AlbumGridMetrics,
+        heights: AlbumGridRowHeights,
+        sections: &[BridgeLibraryBrowseSection],
+    ) -> Self {
+        let mut count = 0;
+        let mut top = 0.;
+        let sections = sections
+            .iter()
+            .map(|section| {
+                let first = section.first_position as usize;
+                let album_count = section.album_count as usize;
+                let card_rows = album_count.div_ceil(metrics.columns);
+                let rows_with_artist_line: Vec<_> = section
+                    .artist_lines
+                    .chunks(metrics.columns)
+                    .enumerate()
+                    .filter_map(|(row, lines)| lines.contains(&true).then_some(row))
+                    .collect();
+                let occupied = SectionRows {
+                    positions: first..first + album_count,
+                    first_row: count,
+                    top,
+                    rows_with_artist_line,
+                };
+                count += 1 + card_rows;
+                top += heights.heading
+                    + ROW_GAP
+                    + card_rows as f64
+                        * (metrics.card_width + heights.card_text_without_artists + ROW_GAP)
+                    + occupied.rows_with_artist_line.len() as f64
+                        * (heights.card_text - heights.card_text_without_artists);
+                occupied
+            })
+            .collect();
+        Self {
+            base: Rc::new(BaseRows {
+                metrics,
+                heights,
+                count,
+                order: GridOrder::Grouped(sections),
+            }),
+            detail: None,
+        }
+    }
+
+    /// Insert the measured panel after its card row. A departing panel has
+    /// no row in the destination; it retains its previous slot while moving.
+    pub fn with_detail(&self, position: usize, height: f64) -> Self {
+        let detail = self.base.row_for_position(position).filter(|_| height > 0.).map(|row| {
+            let card = self.base.row(row);
+            DetailRow { row: row + 1, position, top: card.top + card.height + SIDE_INSET, height }
+        });
+        Self { base: self.base.clone(), detail }
+    }
+
+    pub fn metrics(&self) -> AlbumGridMetrics {
+        self.base.metrics
+    }
+
+    pub fn len(&self) -> usize {
+        self.base.count + usize::from(self.detail.is_some())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.base.count == 0
+    }
+
+    pub fn height(&self) -> f64 {
+        if self.is_empty() {
+            return 0.;
+        }
+        let last = self.placed_row(self.len() - 1);
+        last.top + last.height
+    }
+
+    pub fn row(&self, index: usize) -> Option<PlacedAlbumGridRow> {
+        (index < self.len()).then(|| self.placed_row(index))
+    }
+
+    pub fn row_for_position(&self, position: usize) -> Option<usize> {
+        let index = self.base.row_for_position(position)?;
+        Some(index + usize::from(self.detail.as_ref().is_some_and(|detail| detail.row <= index)))
+    }
+
+    fn placed_row(&self, index: usize) -> PlacedAlbumGridRow {
+        if let Some(detail) = &self.detail {
+            if index == detail.row {
+                return PlacedAlbumGridRow {
+                    kind: AlbumGridRow::Detail { position: detail.position },
+                    top: detail.top,
+                    height: detail.height,
+                };
+            }
+            if index > detail.row {
+                let mut row = self.base.row(index - 1);
+                row.top += SIDE_INSET + detail.height;
+                return row;
+            }
+        }
+        self.base.row(index)
+    }
+
+    /// The half-open span of rows whose destinations overlap the viewport.
+    pub fn visible_rows(&self, viewport: Range<f64>) -> Range<usize> {
+        if viewport.is_empty() {
+            return 0..0;
+        }
+        let first = self.partition_rows(|row| row.top + row.height <= viewport.start);
+        let end = self.partition_rows(|row| row.top < viewport.end);
+        first..end
+    }
+
+    /// The grid passes this half-open span to the list's inclusive window API.
+    pub fn visible_positions(&self, viewport: Range<f64>) -> Option<Range<usize>> {
+        let mut cards =
+            self.visible_rows(viewport).filter_map(|index| match self.placed_row(index).kind {
+                AlbumGridRow::Cards { positions, .. } => Some(positions),
+                AlbumGridRow::Heading { .. } | AlbumGridRow::Detail { .. } => None,
+            });
+        let first = cards.next()?;
+        let end = cards.next_back().map_or(first.end, |last| last.end);
+        Some(first.start..end)
+    }
+
+    fn partition_rows(&self, before: impl Fn(PlacedAlbumGridRow) -> bool) -> usize {
+        let mut low = 0;
+        let mut high = self.len();
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if before(self.placed_row(middle)) {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        low
+    }
+}

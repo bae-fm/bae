@@ -9,12 +9,15 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, LibraryImages};
 use bae_gpui_bae_kit_views::shot_elements::labelled_image;
 use gpui::{
-    div, img, point, prelude::FluentBuilder, px, svg, AnyElement, App, BoxShadow, Easing,
-    ElementId, IntoElement, ObjectFit, ParentElement, Pixels, RenderImage, SharedString, Styled,
-    StyledImage, TimedTransformation, Transformation, Window,
+    div, fill, img, point, prelude::FluentBuilder, px, svg, AnyElement, App, Bounds, BoxShadow,
+    Easing, ElementId, IntoElement, ObjectFit, ParentElement, Pixels, RenderImage, SharedString,
+    Styled, StyledImage, TimedTransformation, Transformation, Window,
 };
 
 use crate::artwork_picture::{ArtworkPicture, PictureSlot};
+
+const RING_GAP: Pixels = px(4.5);
+const RING_WIDTH: Pixels = px(3.);
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum ArtworkMask {
@@ -148,6 +151,59 @@ impl Artwork {
         self.theme.surfaces().missing_art
     }
 
+    /// Draw artwork inside a custom element at its prepaint bounds.
+    pub fn paint(
+        self,
+        bounds: Bounds<Pixels>,
+        image: Option<&Arc<RenderImage>>,
+        window: &mut Window,
+    ) -> gpui::Result<()> {
+        let radius = self.mask.radius(self.side);
+        if let Some(shadow) = self.drop_shadow() {
+            window.paint_drop_shadows(bounds, radius.into(), &[shadow]);
+        }
+        if self.selected {
+            let ring_outset = RING_GAP + RING_WIDTH;
+            window.paint_quad(
+                fill(bounds.dilate(ring_outset), self.theme.accent())
+                    .corner_radii(radius + ring_outset),
+            );
+            window.paint_quad(
+                fill(bounds.dilate(RING_GAP), self.theme.surfaces().background)
+                    .corner_radii(radius + RING_GAP),
+            );
+        }
+        if let Some(image) = image {
+            let fit = if self.fit { ObjectFit::Contain } else { ObjectFit::Cover };
+            let image_bounds = fit.get_bounds(bounds, image.size(0));
+            window.paint_image(bounds, image_bounds, radius.into(), image.clone(), 0, false)?;
+        } else {
+            window.paint_quad(fill(bounds, self.missing_fill()).corner_radii(radius));
+        }
+        if self.dimmed {
+            window.paint_quad(fill(bounds, self.dim_fill()).corner_radii(radius));
+        }
+        Ok(())
+    }
+
+    fn drop_shadow(self) -> Option<BoxShadow> {
+        let (y, blur) = match self.shadow.filter(|_| !self.selected)? {
+            ArtworkShadow::Tile => (9., 14.),
+            ArtworkShadow::Bar => (4., 8.),
+        };
+        Some(BoxShadow {
+            color: self.theme.color(GpuiThemeColor::SHADOW).into(),
+            offset: point(px(0.), px(y)),
+            blur_radius: px(blur),
+            spread_radius: px(0.),
+            inset: false,
+        })
+    }
+
+    fn dim_fill(self) -> gpui::Rgba {
+        self.theme.surfaces().background.opacity(1. - ThemeOpacity::DIMMED)
+    }
+
     pub(crate) fn loading(self, label: SharedString, cx: &App) -> AnyElement {
         let radius = self.mask.radius(self.side);
         if !self.pulses_while_loading || cx.reduce_motion() {
@@ -173,45 +229,25 @@ impl Artwork {
 
     pub(crate) fn frame(self, picture: impl IntoElement) -> AnyElement {
         let radius = self.mask.radius(self.side);
-        let ring_gap = px(4.5);
-        let ring_width = px(3.);
-        let ring_outset = ring_gap + ring_width;
+        let ring_outset = RING_GAP + RING_WIDTH;
         div()
             .relative()
             .size(self.side)
             .flex_none()
             .rounded(radius)
-            .when_some(self.shadow.filter(|_| !self.selected), |frame, shadow| {
-                let (y, blur) = match shadow {
-                    ArtworkShadow::Tile => (9., 14.),
-                    ArtworkShadow::Bar => (4., 8.),
-                };
-                frame.shadow(vec![BoxShadow {
-                    color: self.theme.color(GpuiThemeColor::SHADOW).into(),
-                    offset: point(px(0.), px(y)),
-                    blur_radius: px(blur),
-                    spread_radius: px(0.),
-                    inset: false,
-                }])
-            })
+            .when_some(self.drop_shadow(), |frame, shadow| frame.shadow(vec![shadow]))
             .when(self.selected, |frame| {
                 frame.child(
                     div()
                         .absolute()
-                        .inset(-ring_gap)
-                        .rounded(radius + ring_gap)
+                        .inset(-RING_GAP)
+                        .rounded(radius + RING_GAP)
                         .bg(self.theme.surfaces().background),
                 )
             })
             .child(picture)
             .when(self.dimmed, |frame| {
-                frame.child(
-                    div().absolute().inset_0().rounded(radius).bg(self
-                        .theme
-                        .surfaces()
-                        .background
-                        .opacity(1. - ThemeOpacity::DIMMED)),
-                )
+                frame.child(div().absolute().inset_0().rounded(radius).bg(self.dim_fill()))
             })
             .when(self.selected, |frame| {
                 frame.child(
@@ -219,7 +255,7 @@ impl Artwork {
                         .absolute()
                         .inset(-ring_outset)
                         .rounded(radius + ring_outset)
-                        .border(ring_width)
+                        .border(RING_WIDTH)
                         .border_color(self.theme.accent()),
                 )
             })
