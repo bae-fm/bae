@@ -573,12 +573,6 @@ exports_files([
     "swift-cancellable.toml",
     "uniffi.toml",
 ])
-
-# The macOS bridge, which the Mac app links (bazel/bridge).
-alias(
-    name = "bae_bridge_staticlib",
-    actual = "//bazel/bridge:macos_staticlib",
-)
 """,
 }
 

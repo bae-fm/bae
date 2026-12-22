@@ -104,17 +104,28 @@ _bridge_transition = transition(
 
 def _bridge_library_impl(ctx):
     actual = ctx.attr.library[0] if type(ctx.attr.library) == "list" else ctx.attr.library
-    providers = [DefaultInfo(files = actual[DefaultInfo].files)]
+    files = actual[DefaultInfo].files
+    if ctx.attr.components:
+        files = depset(transitive = [component[DefaultInfo].files for component in ctx.attr.components])
+    providers = [DefaultInfo(files = files)]
     if CcInfo in actual:
         providers.append(actual[CcInfo])
     return providers
 
 bridge_library = rule(
     implementation = _bridge_library_impl,
-    doc = "The bridge library `library`, built for `platform` in the bridge configuration `config`.",
+    doc = """The bridge library `library`, built for `platform` in the bridge configuration `config`.
+
+Its link information is `library`'s. Its files, whose uniffi metadata the
+bindings generators read, are those of `components` when it names them, and
+`library`'s when it names none.""",
     attrs = {
         "apple_arch": attr.string(doc = "The Apple architecture as rules_apple names it, such as sim_arm64."),
         "apple_platform_type": attr.string(values = ["", "ios", "macos"]),
+        "components": attr.label_list(
+            cfg = _bridge_transition,
+            doc = "The crates of the bridge's components, when each is in a .rlib file of its own.",
+        ),
         "config": attr.string(mandatory = True),
         "library": attr.label(mandatory = True, cfg = _bridge_transition),
         "minimum_os": attr.string(doc = "The Apple build's deployment target."),

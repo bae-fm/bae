@@ -12,45 +12,88 @@ package(default_visibility = ["//visibility:public"])
 
 # --- The libraries ---------------------------------------------------------
 
-# The Mac app's static library (build-macos.sh, debug, or --release under
-# `-c opt`, or the release's own for each edition), which
-# //bae-bridge:bae_bridge_staticlib names.
+# The library's components, each with its own bindings.
+COMPONENTS = [
+    "bae_bridge",
+    "bae_bridge_shared",
+    "bae_bridge_editing",
+    "bae_bridge_import",
+    "bae_bridge_people",
+    "bae_bridge_playback",
+    "bae_bridge_playlists",
+    "bae_bridge_albums",
+    "bae_bridge_transfers",
+    "bae_bridge_search",
+    "bae_bridge_settings",
+    "bae_bridge_sync",
+]
+
+# The Apple apps link the .rlib files that the bridge's crates compile to, with
+# those of every crate below them, and no step copies them into one archive. A
+# fat LTO build links the static library instead: rustc optimizes the whole
+# graph in the one compile that makes it, and the .rlib files hold only LLVM
+# bitcode, which neither the link nor the generators read.
+config_setting(
+    name = "fat_lto",
+    flag_values = {"@rules_rust//rust/settings:lto": "fat"},
+)
+
+APPLE_LIBRARY = select({
+    ":fat_lto": "//bae-bridge:bae_bridge_static",
+    "//conditions:default": "//bae-bridge:bae-bridge",
+})
+
+# The crate of each component: bae-bridge, and bae-bridge-<area> in
+# bae-bridge/<area>.
+APPLE_COMPONENTS = select({
+    ":fat_lto": [],
+    "//conditions:default": [
+        "//bae-bridge:bae-bridge" if component == "bae_bridge" else "//bae-bridge/{area}:bae-bridge-{area}".format(area = component[len("bae_bridge_"):])
+        for component in COMPONENTS
+    ],
+})
+
+# The Mac app's bridge (build-macos.sh, debug, or --release under `-c opt`, or
+# the release's own for each edition).
 bridge_library(
-    name = "macos_staticlib",
+    name = "macos_library",
     apple_arch = "arm64",
     apple_platform_type = "macos",
+    components = APPLE_COMPONENTS,
     config = select(MACOS_BRIDGE_CONFIGS),
-    library = "//bae-bridge:bae_bridge_static",
+    library = APPLE_LIBRARY,
     minimum_os = "15.0",
     platform = "@apple_support//platforms:macos_arm64",
 )
 
-# The iOS app's static libraries, device and simulator (build-ios.sh, debug, or
-# --release under `-c opt`).
+# The iOS app's bridge, device and simulator (build-ios.sh, debug, or --release
+# under `-c opt`).
 # The app links FFmpeg's static libraries beside each (@ffmpeg_ios//:all and
 # @ffmpeg_ios_sim//:all), which build-ios.sh merges into one archive.
 bridge_library(
-    name = "ios_staticlib",
+    name = "ios_library",
     apple_arch = "arm64",
     apple_platform_type = "ios",
+    components = APPLE_COMPONENTS,
     config = select({
         "//bazel:optimized": "ios_opt",
         "//conditions:default": "ios",
     }),
-    library = "//bae-bridge:bae_bridge_static",
+    library = APPLE_LIBRARY,
     minimum_os = "16.0",
     platform = "@apple_support//platforms:ios_arm64",
 )
 
 bridge_library(
-    name = "ios_sim_staticlib",
+    name = "ios_sim_library",
     apple_arch = "sim_arm64",
     apple_platform_type = "ios",
+    components = APPLE_COMPONENTS,
     config = select({
         "//bazel:optimized": "ios_opt",
         "//conditions:default": "ios",
     }),
-    library = "//bae-bridge:bae_bridge_static",
+    library = APPLE_LIBRARY,
     minimum_os = "16.0",
     platform = "@apple_support//platforms:ios_sim_arm64",
 )
@@ -84,7 +127,7 @@ bridge_library(
 # (build-android-host.sh, debug): the libbae_bridge that those tests load. It
 # builds for the platform of the test run, the Mac or, under --config=box,
 # Linux, with that platform's crates.
-# On the Mac it builds in the Mac app's configuration (macos_staticlib's Apple
+# On the Mac it builds in the Mac app's configuration (macos_library's Apple
 # options and platform), so that the third-party and coven crates, which the
 # bridge configuration does not change, compile once for the app and for the
 # Android shots.
@@ -155,28 +198,12 @@ genrule(
 
 # --- Bindings and screen fields ----------------------------------------------
 
-# The library's components, each with its own bindings.
-COMPONENTS = [
-    "bae_bridge",
-    "bae_bridge_shared",
-    "bae_bridge_editing",
-    "bae_bridge_import",
-    "bae_bridge_people",
-    "bae_bridge_playback",
-    "bae_bridge_playlists",
-    "bae_bridge_albums",
-    "bae_bridge_transfers",
-    "bae_bridge_search",
-    "bae_bridge_settings",
-    "bae_bridge_sync",
-]
-
 # Puts the committed module map, which lists every component's header, in the
 # place of the generator's map of the bridge's own header.
 MODULE_MAP = " && cp $(execpath //bae-bridge:bae_bridgeFFI.modulemap) {out}/bae_bridgeFFI.modulemap"
 
 # uniffi-bindgen generate, as the bridge scripts run it.
-GENERATE = "CARGO=$(execpath :no-cargo-metadata.sh) $(execpath //tools/bae-uniffi-bindgen:uniffi-bindgen) generate --library $(execpath {library}) --language {language} --config $(execpath {config}) --out-dir {out} --no-format"
+GENERATE = "CARGO=$(execpath :no-cargo-metadata.sh) $(execpath //tools/bae-uniffi-bindgen:uniffi-bindgen) generate --library $(execpaths {library}) --language {language} --config $(execpath {config}) --out-dir {out} --no-format"
 
 GENERATE_TOOLS = [
     ":no-cargo-metadata.sh",
@@ -187,7 +214,7 @@ GENERATE_TOOLS = [
 genrule(
     name = "swift_bindings",
     srcs = [
-        ":macos_staticlib",
+        ":macos_library",
         ":macos_generator_config",
         "//bae-bridge:uniffi.toml",
         "//bae-bridge/shared:uniffi.toml",
@@ -233,7 +260,7 @@ genrule(
     cmd = GENERATE.format(
         config = ":macos_generator_config",
         language = "swift",
-        library = ":macos_staticlib",
+        library = ":macos_library",
         out = "$(RULEDIR)",
     ) + MODULE_MAP.format(out = "$(RULEDIR)"),
     tools = GENERATE_TOOLS,
@@ -246,8 +273,8 @@ genrule(
 alias(
     name = "ios_bindings_library",
     actual = select({
-        "//bazel/ios:simulator": ":ios_sim_staticlib",
-        "//conditions:default": ":ios_staticlib",
+        "//bazel/ios:simulator": ":ios_sim_library",
+        "//conditions:default": ":ios_library",
     }),
 )
 
@@ -415,12 +442,12 @@ test_suite(
         name = name,
         srcs = [library],
         outs = [out],
-        cmd = "$(execpath //tools/bae-uniffi-bindgen:screen-fields) $(execpath %s) > $@" % library,
+        cmd = "$(execpath //tools/bae-uniffi-bindgen:screen-fields) $(execpaths %s) > $@" % library,
         tools = ["//tools/bae-uniffi-bindgen:screen-fields"],
     )
     for name, library, out in [
-        ("screen_fields", ":macos_staticlib", "screen-fields.json"),
-        ("ios_screen_fields", ":ios_sim_staticlib", "ios/screen-fields.json"),
+        ("screen_fields", ":macos_library", "screen-fields.json"),
+        ("ios_screen_fields", ":ios_sim_library", "ios/screen-fields.json"),
         ("kotlin_screen_fields", ":android_arm64_shared", "kotlin/screen-fields.json"),
     ]
 ]

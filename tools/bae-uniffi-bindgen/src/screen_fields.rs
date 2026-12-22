@@ -1,5 +1,6 @@
 //! Lists the fields of what the bridge's screen reads answer, as JSON, from the
-//! uniffi metadata of a built bridge library: `screen-fields <library>`.
+//! uniffi metadata of a built bridge: `screen-fields <library>...`, one library
+//! that holds every component or the library of each.
 //! Each bridge build writes the list beside the bindings it generates, and
 //! scripts/check-screen-fields.py holds each app to it.
 //!
@@ -16,12 +17,13 @@ use uniffi_bindgen::interface::{AsType, ComponentInterface, Field, Type};
 use uniffi_bindgen::{BindgenLoader, BindgenPaths, GlobalConfig};
 
 fn main() {
-    let mut arguments = std::env::args().skip(1);
-    let (Some(library), None) = (arguments.next(), arguments.next()) else {
-        eprintln!("usage: screen-fields <bridge library>");
+    let mut libraries = std::env::args().skip(1);
+    let Some(library) = libraries.next() else {
+        eprintln!("usage: screen-fields <bridge library>...");
         std::process::exit(2);
     };
-    let loader = BindgenLoader::new(BindgenPaths::default(), GlobalConfig::default());
+    let loader = BindgenLoader::new(BindgenPaths::default(), GlobalConfig::default())
+        .with_further_libraries(libraries.map(Into::into).collect());
     let path = library.as_str().into();
     let components = loader
         .load_metadata(path)

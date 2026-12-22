@@ -32,6 +32,13 @@ build --incompatible_exclude_starlark_flags_from_exec_config
 # runs would give it different hashes.
 build --@rules_rust//rust/settings:pipelined_compilation=true
 
+# The Apple apps link Rust's .rlib files with clang (bazel/bridge), and code in
+# them calls allocator symbols that rustc defines only in what it links itself,
+# under names that change with its version. rules_rust takes those definitions
+# from an empty static library that the same rustc makes, and adds it to every
+# C link of a Rust library.
+build --@rules_rust//rust/settings:experimental_use_allocator_libraries_with_mangled_symbols=true
+
 # What development uses of the Rust code: no debugging information in any
 # crate, every crate from the crate universes (both) at opt-level 3, coven's
 # tools and their crates too, which read the whole workspace on each run of a

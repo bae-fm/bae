@@ -1,5 +1,5 @@
-"""The native libraries that a Rust static library links, which its Rust
-dependencies' build scripts name, as a C library that an app links and the
+"""The native libraries that a Rust library links, which the build scripts of
+its crates name, as a C library that an app links and the
 folder of dylibs that the app carries in Contents/Frameworks."""
 
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
@@ -80,7 +80,7 @@ def _native_libraries_impl(ctx):
     ]
 
 native_libraries = rule(
-    doc = """The libraries outside a Rust static library that it links.
+    doc = """The libraries that a Rust library's crates link and do not contain.
 
 As a C library, it links them into a binary: each dylib by its path, with the
 binary's runpath of Contents/Frameworks, and each system library and framework
@@ -89,7 +89,7 @@ load, each under its install name, for an app's Contents/Frameworks.""",
     implementation = _native_libraries_impl,
     attrs = {
         "library": attr.label(
-            doc = "The Rust static library, whose dependencies' build scripts name what it links.",
+            doc = "The Rust library, whose crates' build scripts name what it links.",
             aspects = [_build_scripts_aspect],
             mandatory = True,
         ),

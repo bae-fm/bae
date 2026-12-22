@@ -189,8 +189,8 @@ swift_interop_hint(
 )
 
 # The bridge's C interface (bae_bridgeFFI): the header and module map that
-# uniffi generates from the static library, which it links with what the
-# library links.
+# uniffi generates from the bridge, which it links with what the bridge's
+# crates link.
 cc_library(
     name = "BaeBridgeFFI",
     hdrs = [
@@ -211,7 +211,7 @@ cc_library(
     visibility = ["//apps/BaeKit:__pkg__"],
     deps = [
         ":bridge_native_libraries",
-        "//bazel/bridge:macos_staticlib",
+        "//bazel/bridge:macos_library",
     ],
 )
 
@@ -219,7 +219,7 @@ cc_library(
 # scripts name them; the folder is the app's Contents/Frameworks.
 native_libraries(
     name = "bridge_native_libraries",
-    library = "//bazel/bridge:macos_staticlib",
+    library = "//bazel/bridge:macos_library",
     visibility = ["//apps/bae-macos:__subpackages__"],
 )
 

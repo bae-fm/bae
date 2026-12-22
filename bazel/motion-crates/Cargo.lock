@@ -9796,7 +9796,7 @@ checksum = "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
 [[package]]
 name = "uniffi"
 version = "0.32.2"
-source = "git+https://github.com/bae-fm/uniffi-rs?rev=a73ddff7eb3e1a73776c5ffda6d01e61532d1c46#a73ddff7eb3e1a73776c5ffda6d01e61532d1c46"
+source = "git+https://github.com/bae-fm/uniffi-rs?rev=af18e4eb66b864e5069ba90363ecdc3764bb7c7a#af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
 dependencies = [
  "anyhow",
  "cargo_metadata",
@@ -9809,7 +9809,7 @@ dependencies = [
 [[package]]
 name = "uniffi_bindgen"
 version = "0.32.2"
-source = "git+https://github.com/bae-fm/uniffi-rs?rev=a73ddff7eb3e1a73776c5ffda6d01e61532d1c46#a73ddff7eb3e1a73776c5ffda6d01e61532d1c46"
+source = "git+https://github.com/bae-fm/uniffi-rs?rev=af18e4eb66b864e5069ba90363ecdc3764bb7c7a#af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
 dependencies = [
  "anyhow",
  "askama",
@@ -9835,7 +9835,7 @@ dependencies = [
 [[package]]
 name = "uniffi_core"
 version = "0.32.2"
-source = "git+https://github.com/bae-fm/uniffi-rs?rev=a73ddff7eb3e1a73776c5ffda6d01e61532d1c46#a73ddff7eb3e1a73776c5ffda6d01e61532d1c46"
+source = "git+https://github.com/bae-fm/uniffi-rs?rev=af18e4eb66b864e5069ba90363ecdc3764bb7c7a#af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
 dependencies = [
  "anyhow",
  "async-compat",
@@ -9848,7 +9848,7 @@ dependencies = [
 [[package]]
 name = "uniffi_internal_macros"
 version = "0.32.2"
-source = "git+https://github.com/bae-fm/uniffi-rs?rev=a73ddff7eb3e1a73776c5ffda6d01e61532d1c46#a73ddff7eb3e1a73776c5ffda6d01e61532d1c46"
+source = "git+https://github.com/bae-fm/uniffi-rs?rev=af18e4eb66b864e5069ba90363ecdc3764bb7c7a#af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
 dependencies = [
  "anyhow",
  "indexmap",
@@ -9860,7 +9860,7 @@ dependencies = [
 [[package]]
 name = "uniffi_macros"
 version = "0.32.2"
-source = "git+https://github.com/bae-fm/uniffi-rs?rev=a73ddff7eb3e1a73776c5ffda6d01e61532d1c46#a73ddff7eb3e1a73776c5ffda6d01e61532d1c46"
+source = "git+https://github.com/bae-fm/uniffi-rs?rev=af18e4eb66b864e5069ba90363ecdc3764bb7c7a#af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
 dependencies = [
  "camino",
  "fs-err",
@@ -9876,7 +9876,7 @@ dependencies = [
 [[package]]
 name = "uniffi_meta"
 version = "0.32.2"
-source = "git+https://github.com/bae-fm/uniffi-rs?rev=a73ddff7eb3e1a73776c5ffda6d01e61532d1c46#a73ddff7eb3e1a73776c5ffda6d01e61532d1c46"
+source = "git+https://github.com/bae-fm/uniffi-rs?rev=af18e4eb66b864e5069ba90363ecdc3764bb7c7a#af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
 dependencies = [
  "anyhow",
  "siphasher",
@@ -9887,7 +9887,7 @@ dependencies = [
 [[package]]
 name = "uniffi_parse_rs"
 version = "0.32.2"
-source = "git+https://github.com/bae-fm/uniffi-rs?rev=a73ddff7eb3e1a73776c5ffda6d01e61532d1c46#a73ddff7eb3e1a73776c5ffda6d01e61532d1c46"
+source = "git+https://github.com/bae-fm/uniffi-rs?rev=af18e4eb66b864e5069ba90363ecdc3764bb7c7a#af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
 dependencies = [
  "anyhow",
  "camino",
@@ -9905,7 +9905,7 @@ dependencies = [
 [[package]]
 name = "uniffi_pipeline"
 version = "0.32.2"
-source = "git+https://github.com/bae-fm/uniffi-rs?rev=a73ddff7eb3e1a73776c5ffda6d01e61532d1c46#a73ddff7eb3e1a73776c5ffda6d01e61532d1c46"
+source = "git+https://github.com/bae-fm/uniffi-rs?rev=af18e4eb66b864e5069ba90363ecdc3764bb7c7a#af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
 dependencies = [
  "anyhow",
  "heck 0.5.0",
@@ -9917,7 +9917,7 @@ dependencies = [
 [[package]]
 name = "uniffi_udl"
 version = "0.32.2"
-source = "git+https://github.com/bae-fm/uniffi-rs?rev=a73ddff7eb3e1a73776c5ffda6d01e61532d1c46#a73ddff7eb3e1a73776c5ffda6d01e61532d1c46"
+source = "git+https://github.com/bae-fm/uniffi-rs?rev=af18e4eb66b864e5069ba90363ecdc3764bb7c7a#af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
 dependencies = [
  "anyhow",
  "textwrap",
@@ -10307,7 +10307,7 @@ dependencies = [
 [[package]]
 name = "weedle2"
 version = "5.0.0"
-source = "git+https://github.com/bae-fm/uniffi-rs?rev=a73ddff7eb3e1a73776c5ffda6d01e61532d1c46#a73ddff7eb3e1a73776c5ffda6d01e61532d1c46"
+source = "git+https://github.com/bae-fm/uniffi-rs?rev=af18e4eb66b864e5069ba90363ecdc3764bb7c7a#af18e4eb66b864e5069ba90363ecdc3764bb7c7a"
 dependencies = [
  "nom 7.1.3",
 ]

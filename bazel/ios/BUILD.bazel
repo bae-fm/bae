@@ -72,8 +72,7 @@ swift_interop_hint(
     module_name = "bae_bridgeFFI",
 )
 
-# FFmpeg's static libraries, which build-ios.sh merges into the bridge's
-# archive: the bridge's static library does not carry its C dependencies.
+# FFmpeg's static libraries, which the bridge's Rust libraries do not carry.
 # libswscale is not linked.
 [
     cc_library(
@@ -112,11 +111,11 @@ cc_library(
     deps = select({
         ":simulator": [
             ":ffmpeg_simulator",
-            "//bazel/bridge:ios_sim_staticlib",
+            "//bazel/bridge:ios_sim_library",
         ],
         "//conditions:default": [
             ":ffmpeg_device",
-            "//bazel/bridge:ios_staticlib",
+            "//bazel/bridge:ios_library",
         ],
     }),
 )

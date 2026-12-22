@@ -38,8 +38,8 @@ env:
     -//bazel/bridge:ios_bindings_library
     -//bazel/bridge:ios_generator_config
     -//bazel/bridge:ios_screen_fields
-    -//bazel/bridge:ios_sim_staticlib
-    -//bazel/bridge:ios_staticlib
+    -//bazel/bridge:ios_library
+    -//bazel/bridge:ios_sim_library
     -//bazel/bridge:ios_swift_bindings
     -//bazel/bridge:kotlin_bindings
     -//bazel/bridge:kotlin_generator_config

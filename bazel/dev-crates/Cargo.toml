@@ -685,7 +685,7 @@ uniffi_core-0_32_2 = { package = "uniffi_core", version = "=0.32.2", default-fea
 uniffi_internal_macros-0_32_2 = { package = "uniffi_internal_macros", version = "=0.32.2", default-features = true }
 uniffi_macros-0_32_2 = { package = "uniffi_macros", version = "=0.32.2", default-features = false, features = ["scaffolding"] }
 uniffi_meta-0_32_2 = { package = "uniffi_meta", version = "=0.32.2", default-features = false }
-uniffi_parse_rs-0_32_2 = { package = "uniffi_parse_rs", git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46", default-features = false }
+uniffi_parse_rs-0_32_2 = { package = "uniffi_parse_rs", git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a", default-features = false }
 uniffi_pipeline-0_32_2 = { package = "uniffi_pipeline", version = "=0.32.2", default-features = false }
 uniffi_udl-0_32_2 = { package = "uniffi_udl", version = "=0.32.2", default-features = false }
 universal-hash-0_5_1 = { package = "universal-hash", version = "=0.5.1", default-features = false }
@@ -706,7 +706,7 @@ walkdir-2_5_0 = { package = "walkdir", version = "=2.5.0", default-features = fa
 want-0_3_1 = { package = "want", version = "=0.3.1", default-features = false }
 wayland-scanner-0_31_11 = { package = "wayland-scanner", version = "=0.31.11", default-features = false }
 web-time-1_1_0 = { package = "web-time", version = "=1.1.0", default-features = false }
-weedle2-5_0_0 = { package = "weedle2", git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46", default-features = false }
+weedle2-5_0_0 = { package = "weedle2", git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a", default-features = false }
 weezl-0_1_12 = { package = "weezl", version = "=0.1.12", default-features = true, features = ["alloc", "std"] }
 windows-implement-0_60_2 = { package = "windows-implement", version = "=0.60.2", default-features = false }
 windows-interface-0_59_3 = { package = "windows-interface", version = "=0.59.3", default-features = false }
@@ -2001,7 +2001,7 @@ uniffi_core-0_32_2 = { package = "uniffi_core", version = "=0.32.2", default-fea
 uniffi_internal_macros-0_32_2 = { package = "uniffi_internal_macros", version = "=0.32.2", default-features = true }
 uniffi_macros-0_32_2 = { package = "uniffi_macros", version = "=0.32.2", default-features = false, features = ["scaffolding"] }
 uniffi_meta-0_32_2 = { package = "uniffi_meta", version = "=0.32.2", default-features = false }
-uniffi_parse_rs-0_32_2 = { package = "uniffi_parse_rs", git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46", default-features = false }
+uniffi_parse_rs-0_32_2 = { package = "uniffi_parse_rs", git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a", default-features = false }
 uniffi_pipeline-0_32_2 = { package = "uniffi_pipeline", version = "=0.32.2", default-features = false }
 uniffi_udl-0_32_2 = { package = "uniffi_udl", version = "=0.32.2", default-features = false }
 universal-hash-0_5_1 = { package = "universal-hash", version = "=0.5.1", default-features = false }
@@ -2035,7 +2035,7 @@ wayland-scanner-0_31_11 = { package = "wayland-scanner", version = "=0.31.11", d
 wayland-sys-0_31_11 = { package = "wayland-sys", version = "=0.31.11", default-features = false, features = ["client", "dlopen", "egl", "once_cell"] }
 web-time-1_1_0 = { package = "web-time", version = "=1.1.0", default-features = false }
 webpki-roots-1_0_12 = { package = "webpki-roots", version = "=1.0.12", default-features = false }
-weedle2-5_0_0 = { package = "weedle2", git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46", default-features = false }
+weedle2-5_0_0 = { package = "weedle2", git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a", default-features = false }
 weezl-0_1_12 = { package = "weezl", version = "=0.1.12", default-features = true, features = ["alloc", "std"] }
 wgpu-31_0_1 = { package = "wgpu", version = "=31.0.1", default-features = false, features = ["gles", "metal", "std", "vulkan", "web", "webgpu", "wgsl"] }
 wgpu-core-31_0_1 = { package = "wgpu-core", version = "=31.0.1", default-features = true, features = ["gles", "metal", "portable-atomic", "renderdoc", "std", "vulkan", "wgpu-core-deps-linux-android-bsd", "wgsl"] }
@@ -2112,11 +2112,11 @@ zvariant_utils-4_2_0 = { package = "zvariant_utils", version = "=4.2.0", default
 rustls-platform-verifier = { git = "https://github.com/bae-fm/rustls-platform-verifier", rev = "47a4336458b70db9c92a40ba8e0e30ca5fef0b29" }
 sqlite3-parser = { git = "https://github.com/bae-fm/lemon-rs", rev = "c0fc0b12a08a8bab5cdd93182e99344dca796cd3" }
 notify = { git = "https://github.com/bae-fm/notify", rev = "673d0932ccdcfa3944860171caf9b611403ba2ff" }
-uniffi = { git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46" }
-uniffi_bindgen = { git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46" }
-uniffi_core = { git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46" }
-uniffi_internal_macros = { git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46" }
-uniffi_macros = { git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46" }
-uniffi_meta = { git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46" }
-uniffi_pipeline = { git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46" }
-uniffi_udl = { git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46" }
+uniffi = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
+uniffi_bindgen = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
+uniffi_core = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
+uniffi_internal_macros = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
+uniffi_macros = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
+uniffi_meta = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
+uniffi_pipeline = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
+uniffi_udl = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }
