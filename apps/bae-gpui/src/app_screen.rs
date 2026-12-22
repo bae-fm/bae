@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_views::{
     control::Control, focus::ConfirmControl, shot_elements::shot_text, ButtonAction, ButtonKind,
-    ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails,
+    ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails, GpuiStep, GpuiStepActions,
 };
 use gpui::{
     div, AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
@@ -168,7 +168,7 @@ impl LibraryNotice {
             short.extend(excerpt);
             detail = Some((full.join("\n"), short.join("\n")));
         }
-        let mut actions = div().flex().items_center().justify_center().gap(ThemeSpace::RELATED);
+        let mut actions = Vec::new();
         if locked {
             line = text!(strings, Core, "ui.gpui.library_locked.line").into_owned();
             detail = None;
@@ -176,7 +176,7 @@ impl LibraryNotice {
         if detail.is_some() {
             let open =
                 cx.listener(|root, _: &(), window, cx| Self::set_details(root, true, window, cx));
-            actions = actions.child(
+            actions.push(
                 GpuiButton { kind: ButtonKind::Borderless, ..Default::default() }.element(
                     Control::new("library-details", details_label, &view.details_focus)
                         .enabled(!self.details),
@@ -190,7 +190,7 @@ impl LibraryNotice {
         if let Some(retry) = retry.clone() {
             let kind = if locked { ButtonKind::Primary } else { ButtonKind::Borderless };
             let request = cx.listener(move |root, _: &(), _, cx| root.request(retry.clone(), cx));
-            actions = actions.child(
+            actions.push(
                 GpuiButton { kind, ..Default::default() }.element(
                     Control::new("retry-library", retry_label, &view.retry_focus)
                         .enabled(!self.details),
@@ -202,39 +202,12 @@ impl LibraryNotice {
             );
         }
         if locked {
-            return GpuiThemeTextStyle::BODY
-                .styled_div(true)
-                .size_full()
-                .px(ThemeSpace::PAGE)
-                .pt(ThemeSpace::PAGE + ThemeSpace::SECTION)
-                .pb(ThemeSpace::PAGE)
-                .flex()
-                .flex_col()
-                .items_center()
-                .justify_center()
-                .text_center()
-                .gap(ThemeSpace::SECTION)
-                .child(
-                    div()
-                        .max_w(gpui::px(440.))
-                        .flex()
-                        .flex_col()
-                        .items_center()
-                        .gap(ThemeSpace::COMPACT)
-                        .child(
-                            GpuiThemeTextStyle::TITLE
-                                .styled_div(true)
-                                .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                                .debug_selector(|| "library-locked-title".into())
-                                .child(shot_text(title, cx)),
-                        )
-                        .child(
-                            div()
-                                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                                .child(shot_text(line, cx)),
-                        ),
+            return GpuiStep { title: title.into(), text: Some(line.into()), theme }
+                .element(
+                    "library-locked-title",
+                    [GpuiStepActions::element(actions).into_any_element()],
+                    cx,
                 )
-                .child(actions)
                 .into_any_element();
         }
         let alert = detail.filter(|_| self.details).map(|(causes, excerpt)| {
@@ -305,7 +278,7 @@ impl LibraryNotice {
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                     .child(shot_text(line, cx)),
             )
-            .child(actions)
+            .child(GpuiStepActions::element(actions))
             .children(alert)
             .into_any_element()
     }

@@ -27,6 +27,10 @@ mod gpui_segmented_control;
 #[cfg(target_os = "linux")]
 mod gpui_spinner;
 #[cfg(target_os = "linux")]
+mod gpui_step;
+#[cfg(target_os = "linux")]
+mod gpui_step_actions;
+#[cfg(target_os = "linux")]
 mod gpui_stepper;
 #[cfg(target_os = "linux")]
 mod gpui_switch;
@@ -38,6 +42,8 @@ pub use scenes::{capture_component, registry, ComponentDraw};
 
 #[cfg(target_os = "linux")]
 mod scenes {
+    use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace};
+    use bae_gpui_bae_kit_views::shot_elements::shot_text;
     use bae_gpui_shot_staging::ShotStaging;
     use bae_gpui_shots_harness::{
         component_settle, BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer,
@@ -68,6 +74,8 @@ mod scenes {
             .chain(super::gpui_error_details::SCENES)
             .chain(super::gpui_progress::SCENES)
             .chain(super::gpui_spinner::SCENES)
+            .chain(super::gpui_step::SCENES)
+            .chain(super::gpui_step_actions::SCENES)
     }
 
     pub(super) fn preview(element: impl IntoElement) -> AnyElement {
@@ -77,6 +85,20 @@ mod scenes {
             .flex()
             .items_center()
             .child(element)
+            .into_any_element()
+    }
+
+    pub(super) fn preview_slot(label: &'static str, cx: &App) -> AnyElement {
+        let theme = BaeShotLook::COMPONENT.theme();
+        GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .p(ThemeSpace::GROUP)
+            .border_1()
+            .border_dashed()
+            .rounded(ThemeRadius::CARD)
+            .border_color(theme.color(GpuiThemeColor::HAIRLINE_STRONG))
+            .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+            .child(shot_text(label, cx))
             .into_any_element()
     }
 

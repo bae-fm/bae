@@ -11,6 +11,7 @@ pub mod focus;
 mod progress;
 pub mod shot_elements;
 mod spinner;
+mod step;
 mod switch;
 mod visible_positions;
 
@@ -21,6 +22,7 @@ pub use checkbox::GpuiCheckbox;
 pub use fast_value_glide::{FastValueGlide, GlideFrames};
 pub use progress::{GpuiProgress, ProgressFill};
 pub use spinner::GpuiSpinner;
+pub use step::{GpuiStep, GpuiStepActions};
 pub use switch::GpuiSwitch;
 pub use visible_positions::{VisibleData, VisiblePositions};
 
