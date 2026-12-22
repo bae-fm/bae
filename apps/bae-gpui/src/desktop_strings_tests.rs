@@ -51,7 +51,8 @@ async fn startup_locale_failure_opens_details(cx: &mut TestAppContext) {
     let (mut visual, root) = startup_failure_window(cx).await;
     assert!(visual.debug_bounds("startup-details-alert").is_none());
 
-    assert_render_budget(cx, &root, 1, || click(&mut visual, "startup-details"));
+    // GPUI redraws on mouse down and again on mouse up.
+    assert_render_budget(cx, &root, 2, || click(&mut visual, "startup-details"));
 
     assert!(visual.debug_bounds("startup-details-alert").is_some());
 }
@@ -61,7 +62,7 @@ async fn startup_locale_failure_copies_details(cx: &mut TestAppContext) {
     let (mut visual, root) = startup_failure_window(cx).await;
     click(&mut visual, "startup-details");
 
-    assert_render_budget(cx, &root, 1, || click(&mut visual, "copy-startup-causes"));
+    assert_render_budget(cx, &root, 2, || click(&mut visual, "copy-startup-causes"));
 
     assert!(visual.debug_bounds("startup-details-alert").is_some());
     assert_eq!(
@@ -76,10 +77,8 @@ async fn startup_locale_failure_escape_closes_details(cx: &mut TestAppContext) {
     click(&mut visual, "startup-details");
     assert!(visual.debug_bounds("startup-details-alert").is_some());
 
-    assert_render_budget(cx, &root, 1, || {
-        visual.simulate_keystrokes("escape");
-        draw_window(&mut visual);
-    });
+    // GPUI redraws for keyboard focus styling before Escape dismisses the alert.
+    assert_render_budget(cx, &root, 2, || visual.simulate_keystrokes("escape"));
 
     assert!(visual.debug_bounds("startup-details-alert").is_none());
     assert!(visual.debug_bounds("startup-details").is_some());
@@ -90,7 +89,8 @@ async fn startup_locale_failure_closes_the_window(cx: &mut TestAppContext) {
     let (mut visual, root) = startup_failure_window(cx).await;
     assert!(visual.debug_bounds("startup-details").is_some());
 
-    assert_render_budget(cx, &root, 0, || visual.simulate_keystrokes("ctrl-w"));
+    // GPUI applies keyboard focus styling before dispatching the close action.
+    assert_render_budget(cx, &root, 1, || visual.simulate_keystrokes("ctrl-w"));
 
     assert!(cx.windows().is_empty());
 }
@@ -115,7 +115,7 @@ async fn startup_failure_window(cx: &mut TestAppContext) -> (VisualTestContext, 
         .await
         .expect("the window opens to show the launch failure");
     let mut visual = VisualTestContext::from_window(window.into(), cx);
-    draw_window(&mut visual);
+    visual.run_until_parked();
     let root = window.root(&mut visual).expect("the window has its root view");
     (visual, root)
 }
@@ -150,12 +150,6 @@ fn assert_render_budget(
 fn click(visual: &mut VisualTestContext, selector: &'static str) {
     let bounds = visual.debug_bounds(selector).expect("the window shows the button");
     visual.simulate_click(bounds.center(), Modifiers::none());
-    draw_window(visual);
-}
-
-fn draw_window(visual: &mut VisualTestContext) {
-    visual.run_until_parked();
-    visual.update(|window, cx| window.draw(cx).clear(cx));
 }
 
 #[gpui::test]
