@@ -53,3 +53,6 @@ mod import_stores;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod text_fields;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod menus_sheets_alerts;

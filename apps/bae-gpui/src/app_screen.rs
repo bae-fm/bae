@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::ConfirmControl, shot_elements::shot_text, ButtonAction, ButtonKind,
-    ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails, GpuiErrorDetailsText,
+    control::Control, shot_elements::shot_text, AlertButtonRole, ButtonAction, ButtonKind,
+    GpuiAlert, GpuiAlertButton, GpuiButton, GpuiErrorDetails, GpuiErrorDetailsText,
 };
 use bae_gpui_components::{GpuiStep, GpuiStepActions};
 use gpui::{
@@ -229,28 +229,18 @@ impl LibraryNotice {
         let alert = detail.filter(|_| self.details).map(|details| {
             let close =
                 cx.listener(|root, _: &(), window, cx| Self::set_details(root, false, window, cx));
-            let dismiss = GpuiButton {
-                kind: ButtonKind::Primary,
-                size: ButtonSize::Alert,
-                ..Default::default()
-            }
-            .element(
+            let dismiss = GpuiAlertButton::new(
                 Control::new("dismiss-library-details", dismiss_label, &view.dismiss_focus),
-                theme,
-                ButtonAction::Default,
+                AlertButtonRole::Action,
                 move |window, cx| close(&(), window, cx),
-                cx,
             );
             div()
                 .absolute()
                 .inset_0()
-                .on_action(cx.listener(|root, _: &ConfirmControl, window, cx| {
-                    Self::set_details(root, false, window, cx);
-                    cx.stop_propagation();
-                }))
                 .on_key_down(cx.listener(|root, event: &gpui::KeyDownEvent, window, cx| {
                     if event.keystroke.key == "escape" {
                         Self::set_details(root, false, window, cx);
+                        cx.stop_propagation();
                     }
                 }))
                 .child(GpuiAlert {
@@ -258,6 +248,7 @@ impl LibraryNotice {
                     title: title.clone().into(),
                     message: shown.line.into(),
                     details: Some(details),
+                    suppression: None,
                     actions: vec![dismiss],
                     bundled_fonts: true,
                     dimmed: true,

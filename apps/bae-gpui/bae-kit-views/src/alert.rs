@@ -1,22 +1,72 @@
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::{
     app_icon::app_icon,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use gpui::{
     div, img, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, DevicePixels,
-    InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement, Styled, StyledImage, TextRun, Window,
+    InteractiveElement, IntoElement, KeyDownEvent, ObjectFit, ParentElement, Pixels, RenderOnce,
+    Role, SharedString, StatefulInteractiveElement, Styled, StyledImage, TextRun, Window,
 };
 
 use crate::{
+    control::Control,
     error_details::keep_line_endings_together,
+    focus::ConfirmControl,
+    modal_overlay,
     shot_elements::{observed, shot_overlay, shot_text, Role as ShotRole, Semantics},
-    GpuiErrorDetails,
+    ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton, GpuiErrorDetails,
 };
 
 const PANEL_WIDTH: Pixels = px(260.);
 const ICON_BOX: Pixels = px(66.);
 const ICON_SIZE: Pixels = px(52.);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum AlertButtonRole {
+    Action,
+    Cancel,
+    Destructive,
+}
+
+type AlertPress = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// One response to the alert, with its keyboard role and enabled state.
+pub struct GpuiAlertButton {
+    control: Control,
+    role: AlertButtonRole,
+    press: AlertPress,
+}
+
+impl GpuiAlertButton {
+    pub fn new(
+        control: Control,
+        role: AlertButtonRole,
+        press: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        Self { control, role, press: Rc::new(press) }
+    }
+
+    fn element(self, first: bool, theme: GpuiTheme, cx: &App) -> AnyElement {
+        let destructive = self.role == AlertButtonRole::Destructive;
+        let primary = first && self.role == AlertButtonRole::Action;
+        let kind = if primary { ButtonKind::Primary } else { ButtonKind::Secondary };
+        let tone = if destructive { ButtonTone::Destructive } else { ButtonTone::Inherited };
+        let activation = if first && !destructive && self.control.enabled {
+            ButtonAction::Default
+        } else {
+            ButtonAction::Press
+        };
+        GpuiButton { kind, tone, size: ButtonSize::Alert, ..Default::default() }.element(
+            self.control,
+            theme,
+            activation,
+            move |window, cx| (self.press)(window, cx),
+            cx,
+        )
+    }
+}
 
 /// A centered confirmation panel and its optional diagnostics.
 #[derive(IntoElement)]
@@ -25,7 +75,9 @@ pub struct GpuiAlert {
     pub title: SharedString,
     pub message: SharedString,
     pub details: Option<GpuiErrorDetails>,
-    pub actions: Vec<AnyElement>,
+    pub suppression: Option<AnyElement>,
+    /// List the default first and Cancel last.
+    pub actions: Vec<GpuiAlertButton>,
     pub bundled_fonts: bool,
     pub dimmed: bool,
 }
@@ -42,9 +94,11 @@ impl RenderOnce for GpuiAlert {
         let theme = self.theme;
         let body = GpuiThemeTextStyle::BODY;
         let strong = GpuiThemeTextStyle::STRONG;
-        let width = PANEL_WIDTH.min(window.viewport_size().width - ThemeSpace::EDGE * 2.);
+        let width =
+            PANEL_WIDTH.min(window.viewport_size().width - ThemeSpace::EDGE * 2.).max(px(0.));
         let text_width = width - (ThemeSpace::EDGE + ThemeSpace::COMPACT) * 2.;
         let centered = self.details.is_none()
+            && self.suppression.is_none()
             && fits_on_one_line(window, &self.title, &strong, self.bundled_fonts, text_width)
             && fits_on_one_line(window, &self.message, &body, self.bundled_fonts, text_width);
         let title = keep_line_endings_together(&self.title);
@@ -54,6 +108,20 @@ impl RenderOnce for GpuiAlert {
                 .mt(ThemeSpace::EDGE + ThemeSpace::LINE)
                 .child(details.element(theme, self.bundled_fonts, cx))
         });
+        let suppression = self
+            .suppression
+            .map(|checkbox| div().mx(ThemeSpace::COMPACT).mt(ThemeSpace::EDGE).child(checkbox));
+        let default = self
+            .actions
+            .first()
+            .filter(|button| button.control.enabled && button.role != AlertButtonRole::Destructive)
+            .map(|button| button.press.clone());
+        let cancel = self
+            .actions
+            .iter()
+            .find(|button| button.role == AlertButtonRole::Cancel && button.control.enabled)
+            .map(|button| button.press.clone());
+        let actions = action_group(self.actions, width - ThemeSpace::EDGE * 2., theme, window, cx);
         let mut panel_semantics = Semantics::new(ShotRole::Other, "alertdialog");
         panel_semantics.label = Some("alert".into());
         let mut icon_semantics = Semantics::new(ShotRole::Image, "image");
@@ -73,6 +141,7 @@ impl RenderOnce for GpuiAlert {
             .debug_selector(|| "alert".into())
             .role(Role::AlertDialog)
             .aria_label(self.title.clone())
+            .aria_description(self.message.clone())
             .w(width)
             .rounded(ThemeRadius::PANEL)
             .bg(theme.surfaces().elevated)
@@ -103,18 +172,54 @@ impl RenderOnce for GpuiAlert {
                     .child(shot_text(self.message, cx)),
             )
             .children(details)
-            .child(
-                div().mt(ThemeSpace::EDGE).flex().gap(ThemeSpace::RELATED).children(self.actions),
-            );
-        div()
-            .absolute()
-            .inset_0()
-            .occlude()
-            .when(self.dimmed, |view| view.bg(theme.color(GpuiThemeColor::SCRIM)))
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(shot_overlay(observed(panel, panel_semantics, cx), cx))
+            .children(suppression)
+            .child(actions)
+            .on_action(move |_: &ConfirmControl, window, cx| {
+                if let Some(default) = &default {
+                    default(window, cx);
+                }
+                cx.stop_propagation();
+            })
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape" && !event.keystroke.modifiers.modified() {
+                    if let Some(cancel) = &cancel {
+                        cancel(window, cx);
+                        cx.stop_propagation();
+                    }
+                }
+            });
+        modal_overlay(shot_overlay(observed(panel, panel_semantics, cx), cx), theme, self.dimmed)
+    }
+}
+
+fn action_group(
+    actions: Vec<GpuiAlertButton>,
+    width: Pixels,
+    theme: GpuiTheme,
+    window: &Window,
+    cx: &App,
+) -> impl IntoElement {
+    let side_by_side = actions.len() == 2
+        && actions.iter().all(|button| {
+            fits_on_one_line(
+                window,
+                &button.control.label,
+                &GpuiThemeTextStyle::BODY,
+                true,
+                (width - ThemeSpace::RELATED) / 2. - ThemeSpace::EDGE * 2.,
+            )
+        });
+    let mut buttons = actions
+        .into_iter()
+        .enumerate()
+        .map(|(index, button)| button.element(index == 0, theme, cx))
+        .collect::<Vec<_>>();
+    let group = div().mt(ThemeSpace::EDGE).flex().gap(ThemeSpace::RELATED);
+    if side_by_side {
+        buttons.reverse();
+        group.children(buttons)
+    } else {
+        group.flex_col().children(buttons.into_iter().map(|button| div().flex().child(button)))
     }
 }
 

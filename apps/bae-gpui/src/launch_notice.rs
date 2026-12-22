@@ -9,9 +9,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
-    focus::{self, CloseWindow, ConfirmControl},
+    focus::{self, CloseWindow},
     shot_elements::shot_root,
-    ButtonAction, ButtonKind, ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails,
+    AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiErrorDetails,
 };
 use gpui::{
     div, px, size, App, AppContext, Context, FocusHandle, InteractiveElement, IntoElement,
@@ -344,31 +344,23 @@ impl Render for LaunchNotice {
         let details = self.copy.cause.clone().filter(|_| self.details_visible).map(|causes| {
             GpuiErrorDetails::new(causes, None, self.copy.copy.clone(), self.copy_focus.clone())
         });
-        let mut actions = Vec::new();
+        let close = cx.listener(|view, _: &(), window, _| view.close(window));
+        let mut actions = vec![GpuiAlertButton::new(
+            Control::new("launch-close", self.copy.close.clone(), &self.close_focus),
+            AlertButtonRole::Action,
+            move |window, cx| close(&(), window, cx),
+        )];
         if self.copy.cause.is_some() && !self.details_visible {
             let show = cx.listener(|view, _: &(), window, cx| {
                 window.focus(&view.close_focus, cx);
                 view.show_details(cx);
             });
-            actions.push(GpuiButton { size: ButtonSize::Alert, ..Default::default() }.element(
+            actions.push(GpuiAlertButton::new(
                 Control::new("launch-details", self.copy.details.clone(), &self.details_focus),
-                theme,
-                ButtonAction::Press,
+                AlertButtonRole::Action,
                 move |window, cx| show(&(), window, cx),
-                cx,
             ));
         }
-        let close = cx.listener(|view, _: &(), window, _| view.close(window));
-        actions.push(
-            GpuiButton { kind: ButtonKind::Primary, size: ButtonSize::Alert, ..Default::default() }
-                .element(
-                    Control::new("launch-close", self.copy.close.clone(), &self.close_focus),
-                    theme,
-                    ButtonAction::Default,
-                    move |window, cx| close(&(), window, cx),
-                    cx,
-                ),
-        );
         let root = focus::window_root(
             div().tab_group().relative().size_full().bg(theme.surfaces().background).child(
                 GpuiAlert {
@@ -376,6 +368,7 @@ impl Render for LaunchNotice {
                     title: self.copy.title.clone(),
                     message: self.copy.recovery.clone(),
                     details,
+                    suppression: None,
                     actions,
                     bundled_fonts: self.bundled_fonts,
                     dimmed: false,
@@ -383,8 +376,7 @@ impl Render for LaunchNotice {
             ),
             &self.root_focus,
         )
-        .on_action(cx.listener(|view, _: &CloseWindow, window, _| view.close(window)))
-        .on_action(cx.listener(|view, _: &ConfirmControl, window, _| view.close(window)));
+        .on_action(cx.listener(|view, _: &CloseWindow, window, _| view.close(window)));
         #[cfg(debug_assertions)]
         let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
         shot_root(root, cx)

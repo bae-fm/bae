@@ -1,32 +1,64 @@
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiAlert, GpuiButton,
+    control::Control, modal_overlay, AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiCheckbox,
     GpuiErrorDetails,
 };
-use bae_gpui_components::{GpuiWindow, WindowFrame};
+use bae_gpui_components::{GpuiSheet, SheetLayout};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, AnyElement, App, IntoElement, ParentElement, Tiling};
+use gpui::{div, px, AnyElement, App, IntoElement, ParentElement};
 
-use crate::scenes::{component, ComponentDraw};
+use crate::{
+    gpui_sheet::preview_window,
+    scenes::{component, ComponentDraw},
+};
 
 const TITLE: &str = "Remove Home music from this computer?";
 const MESSAGE: &str = "The library will remain in the cloud and on your other devices.";
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
     component("gpui.component.alert.two-buttons", |_, cx| {
-        alert(TITLE, MESSAGE, ButtonTone::Inherited, true, None, cx)
+        alert(TITLE, MESSAGE, choices(cx), true, None, None, cx)
     }),
     component("gpui.component.alert.destructive", |_, cx| {
-        alert(TITLE, MESSAGE, ButtonTone::Destructive, true, None, cx)
+        let actions =
+            vec![button("remove", "Remove", AlertButtonRole::Destructive, cx), cancel(cx)];
+        alert(TITLE, MESSAGE, actions, true, None, None, cx)
     }),
     component("gpui.component.alert.centred", |_, cx| {
         alert(
             "Remove Home music?",
             "The library stays in the cloud.",
-            ButtonTone::Inherited,
+            choices(cx),
             true,
+            None,
             None,
             cx,
         )
+    }),
+    component("gpui.component.alert.stacked", |_, cx| {
+        let actions = vec![
+            button("remove", "Remove", AlertButtonRole::Action, cx),
+            button("details", "Details…", AlertButtonRole::Action, cx),
+            cancel(cx),
+        ];
+        alert(TITLE, MESSAGE, actions, true, None, None, cx)
+    }),
+    component("gpui.component.alert.label-too-wide", |_, cx| {
+        let actions = vec![
+            button("remove", "Remove from this computer", AlertButtonRole::Action, cx),
+            cancel(cx),
+        ];
+        alert(TITLE, MESSAGE, actions, true, None, None, cx)
+    }),
+    component("gpui.component.alert.suppression", |_, cx| {
+        let suppression = GpuiCheckbox {
+            control: Control::new("suppress", "Do not show this again", &cx.focus_handle()),
+            checked: false,
+            rtl: false,
+            alert: true,
+            theme: BaeShotLook::COMPONENT.theme(),
+        }
+        .on_change(|_, _, _| {}, cx);
+        alert(TITLE, MESSAGE, choices(cx), true, None, Some(suppression), cx)
     }),
     component("gpui.component.alert.details", |_, cx| {
         let details = GpuiErrorDetails::new(
@@ -35,62 +67,71 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
             "Copy details".into(),
             cx.focus_handle(),
         );
-        alert(TITLE, MESSAGE, ButtonTone::Inherited, true, Some(details), cx)
+        alert(TITLE, MESSAGE, choices(cx), true, Some(details), None, cx)
+    }),
+    component("gpui.component.alert.over-a-sheet", |_, cx| {
+        let theme = BaeShotLook::COMPONENT.theme();
+        let sheet = GpuiSheet {
+            width: px(600.),
+            layout: SheetLayout::Fixed { height: px(280.), name: None },
+            content: div().into_any_element(),
+            footer: None,
+            theme,
+            dimmed: true,
+        };
+        preview_window(cx)
+            .child(modal_overlay(sheet, theme, true))
+            .child(GpuiAlert {
+                theme,
+                title: TITLE.into(),
+                message: MESSAGE.into(),
+                actions: choices(cx),
+                details: None,
+                suppression: None,
+                bundled_fonts: true,
+                dimmed: false,
+            })
+            .into_any_element()
     }),
     component("gpui.component.alert.undimmed", |_, cx| {
-        alert(TITLE, MESSAGE, ButtonTone::Inherited, false, None, cx)
+        alert(TITLE, MESSAGE, choices(cx), false, None, None, cx)
     }),
 ];
+
+fn button(
+    id: &'static str,
+    label: &'static str,
+    role: AlertButtonRole,
+    cx: &App,
+) -> GpuiAlertButton {
+    GpuiAlertButton::new(Control::new(id, label, &cx.focus_handle()), role, |_, _| {})
+}
+
+fn cancel(cx: &App) -> GpuiAlertButton {
+    button("cancel", "Cancel", AlertButtonRole::Cancel, cx)
+}
+
+fn choices(cx: &App) -> Vec<GpuiAlertButton> {
+    vec![button("remove", "Remove", AlertButtonRole::Action, cx), cancel(cx)]
+}
 
 fn alert(
     title: &'static str,
     message: &'static str,
-    tone: ButtonTone,
+    actions: Vec<GpuiAlertButton>,
     dimmed: bool,
     details: Option<GpuiErrorDetails>,
+    suppression: Option<AnyElement>,
     cx: &App,
 ) -> AnyElement {
-    let look = BaeShotLook::COMPONENT;
-    let theme = look.theme();
-    let cancel = GpuiButton { size: ButtonSize::Alert, ..Default::default() }.element(
-        Control::new("cancel", "Cancel", &cx.focus_handle()),
-        theme,
-        ButtonAction::Press,
-        |_, _| (),
-        cx,
-    );
-    let kind = if matches!(tone, ButtonTone::Destructive) {
-        ButtonKind::Secondary
-    } else {
-        ButtonKind::Primary
-    };
-    let remove = GpuiButton { kind, tone, size: ButtonSize::Alert, ..Default::default() }.element(
-        Control::new("remove", "Remove", &cx.focus_handle()),
-        theme,
-        ButtonAction::Default,
-        |_, _| (),
-        cx,
-    );
-    GpuiWindow::new(cx)
-        .frame(
-            WindowFrame::Client {
-                maximized: false,
-                tiling: Tiling::default(),
-                resizable: true,
-                minimizable: true,
-            },
-            div(),
-            None,
-            theme,
-            &look.strings(),
-            cx,
-        )
+    preview_window(cx)
         .child(GpuiAlert {
-            theme,
+            theme: BaeShotLook::COMPONENT.theme(),
             title: title.into(),
             message: message.into(),
             details,
-            actions: vec![cancel, remove],
+            suppression,
+            actions,
             bundled_fonts: true,
             dimmed,
         })

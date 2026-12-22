@@ -41,6 +41,8 @@ mod gpui_item;
 #[cfg(target_os = "linux")]
 mod gpui_logo;
 #[cfg(target_os = "linux")]
+mod gpui_modal_header;
+#[cfg(target_os = "linux")]
 mod gpui_note;
 #[cfg(target_os = "linux")]
 mod gpui_picture_choice;
@@ -60,6 +62,10 @@ mod gpui_radio;
 mod gpui_section;
 #[cfg(target_os = "linux")]
 mod gpui_segmented_control;
+#[cfg(target_os = "linux")]
+mod gpui_sheet;
+#[cfg(target_os = "linux")]
+mod gpui_sheet_footer;
 #[cfg(target_os = "linux")]
 mod gpui_site_mark;
 #[cfg(target_os = "linux")]
@@ -139,6 +145,9 @@ mod scenes {
             .chain(super::gpui_content_unavailable::SCENES)
             .chain(super::gpui_divider::SCENES)
             .chain(super::gpui_alert::SCENES)
+            .chain(super::gpui_modal_header::SCENES)
+            .chain(super::gpui_sheet::SCENES)
+            .chain(super::gpui_sheet_footer::SCENES)
             .chain(super::gpui_error_details::SCENES)
             .chain(super::gpui_eyebrow::SCENES)
             .chain(super::gpui_facts_grid::SCENES)

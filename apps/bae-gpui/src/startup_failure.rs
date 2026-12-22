@@ -16,9 +16,9 @@ use gpui::{
 
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
-    focus::ConfirmControl,
     shot_elements::shot_text,
-    ButtonAction, ButtonKind, ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails,
+    AlertButtonRole, ButtonAction, ButtonKind, GpuiAlert, GpuiAlertButton, GpuiButton,
+    GpuiErrorDetails,
 };
 
 pub(super) struct StartupFailure {
@@ -152,26 +152,18 @@ impl StartupFailure {
     fn details(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> Div {
         let strings = self.strings.read(cx);
         let dismiss = cx.listener(|view, _: &(), window, cx| view.set_details(false, window, cx));
-        let ok =
-            GpuiButton { kind: ButtonKind::Primary, size: ButtonSize::Alert, ..Default::default() }
-                .element(
-                    Control::new(
-                        "dismiss-startup-details",
-                        text!(strings, Localizable, "OK"),
-                        &self.dismiss_button,
-                    ),
-                    theme,
-                    ButtonAction::Default,
-                    move |window, cx| dismiss(&(), window, cx),
-                    cx,
-                );
+        let ok = GpuiAlertButton::new(
+            Control::new(
+                "dismiss-startup-details",
+                text!(strings, Localizable, "OK"),
+                &self.dismiss_button,
+            ),
+            AlertButtonRole::Action,
+            move |window, cx| dismiss(&(), window, cx),
+        );
         div()
             .absolute()
             .inset_0()
-            .on_action(cx.listener(|view, _: &ConfirmControl, window, cx| {
-                view.set_details(false, window, cx);
-                cx.stop_propagation();
-            }))
             .on_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
                 if event.keystroke.key == "escape" {
                     view.set_details(false, window, cx);
@@ -188,6 +180,7 @@ impl StartupFailure {
                     text!(strings, Localizable, "Copy details").into(),
                     self.copy_button.clone(),
                 )),
+                suppression: None,
                 actions: vec![ok],
                 bundled_fonts: self.bundled_fonts,
                 dimmed: true,

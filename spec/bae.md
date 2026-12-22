@@ -205,7 +205,9 @@ screens with the same layout, colours and controls, with these differences:
   Linux offers *Copy code* for invites and device pairing. Windows also
   offers *Share…* (§5.6).
 - The app draws menus, popovers, sheets and alerts inside the window. Sheets
-  and alerts use opaque panels in bae's colours.
+  and alerts use opaque panels in bae's colours. A sheet centres in the
+  window. When a sheet opens another sheet or an alert, bae dims the covered
+  sheet and keeps the window's existing dimming.
 - Windows opens Explorer's file dialogs. Linux opens the desktop portal's
   file chooser. The dialog belongs to the window that opened it. bae asks
   for one folder to import or use as a destination, one existing picture,
@@ -8399,6 +8401,11 @@ For a titled notice that leaves out the error category, the details start
 with the translated category. Copy details preserves the original causes
 and their order, including text beyond the excerpt.
 GPUI keeps the notice's buttons in place and disables them while Details is open.
+On Windows and Linux, an alert appears in the window where the action
+started. Its accessible name and description give its title and message.
+Two buttons share a row when their labels fit. A longer label or a third
+button makes the buttons stack. Return activates the first action when it
+is enabled and safe. Escape activates Cancel when the alert offers it.
 Desktop and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
 "Something went wrong.", asks the person to copy the details and send them
 with a bug report, and an alert that offers *Retry* offers *Cancel* beside it. On a Mac every alert and
