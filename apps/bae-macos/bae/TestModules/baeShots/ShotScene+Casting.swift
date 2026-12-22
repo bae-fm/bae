@@ -274,7 +274,7 @@ extension ShotScene {
         let stage = libraryWindowStage { window in
             AnyView(
                 OverWindow.attachedSheet(
-                    CastCodeSheet(
+                    MacPlaybackCastPin(
                         sheet: sheet,
                         typed: typed,
                         onPair: { _ in },

@@ -10,8 +10,8 @@ import SwiftUI
 /// or a password field, and core's line under the field when the last code
 /// was wrong. Once the person presses Pair, the field and Pair turn off and
 /// the sheet shows Pairing… until core asks again or the cast ends.
-public struct CastCodeSheet: View {
-    @CountsBody(CastCodeSheet.self)
+public struct MacPlaybackCastPin: View {
+    @CountsBody(MacPlaybackCastPin.self)
     private var countsBody
 
     let sheet: CastStart.CodeSheet

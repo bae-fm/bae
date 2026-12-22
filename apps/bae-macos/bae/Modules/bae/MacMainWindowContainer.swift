@@ -241,7 +241,7 @@ struct MacMainWindowContainer: View {
                 set: { if $0 == nil { castStart.cancelCode() } }
             )
         ) { sheet in
-            CastCodeSheet(
+            MacPlaybackCastPin(
                 sheet: sheet,
                 onPair: { castStart.pair(code: $0) },
                 onCancel: { castStart.cancelCode() }

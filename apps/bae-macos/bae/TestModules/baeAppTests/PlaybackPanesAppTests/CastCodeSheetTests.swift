@@ -112,7 +112,7 @@ private struct AskingSheet: View {
     let typed: String
 
     var body: some View {
-        CastCodeSheet(
+        MacPlaybackCastPin(
             sheet: asking.sheet,
             typed: typed,
             onPair: { _ in },
