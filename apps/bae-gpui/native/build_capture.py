@@ -1,5 +1,6 @@
 """Build the crash reporter and its matching handler for the Bazel target."""
 
+import os
 import pathlib
 import platform
 import shutil
@@ -15,8 +16,14 @@ def main():
         if target_os == "windows":
             (target_cpu,) = tools
             cmake = "cmake"
-            # CMake selects the Visual Studio version installed on the runner.
-            generator = ["-A", target_cpu]
+            # vcvarsall selects the compiler. Use it directly, without
+            # asking MSBuild to discover a Visual Studio toolset again.
+            if os.environ["VSCMD_ARG_TGT_ARCH"].lower() != target_cpu.lower():
+                sys.exit(f"Visual Studio did not select the {target_cpu} compiler")
+            generator = [
+                "-G", "NMake Makefiles",
+                "-DCMAKE_C_COMPILER=cl.exe", "-DCMAKE_CXX_COMPILER=cl.exe",
+            ]
             names = ("bae_crash_capture.dll", "crashpad_handler.exe")
         else:
             cmake, clang, sysroot, curl_header, ninja = map(

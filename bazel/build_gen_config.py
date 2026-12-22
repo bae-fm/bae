@@ -520,7 +520,7 @@ _WINDOWS_CRASH_CPU = select({
     "//conditions:default": "x64",
 })
 
-# vcvarsall puts Visual Studio's CMake and MSBuild on the action's PATH.
+# vcvarsall selects the target compiler and puts CMake and NMake on PATH.
 genrule(
     name = "crash_runtime_windows",
     srcs = _CAPTURE_INPUTS + ["//apps/bae-gpui/native:build_capture.py"],
