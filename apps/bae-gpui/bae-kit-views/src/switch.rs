@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use crate::{
-    control::Control,
+    control::{over, Control},
     shot_elements::{Role as ShotRole, Semantics},
 };
 
@@ -27,16 +27,28 @@ impl GpuiSwitch {
         cx: &App,
     ) -> AnyElement {
         let Self { control, on, direction, theme } = self;
-        let knob =
-            div().size(px(14.)).rounded_full().bg(theme.color(GpuiThemeColor::ON_FILL)).shadow(
-                vec![BoxShadow {
-                    color: theme.color(GpuiThemeColor::SHADOW).into(),
-                    offset: point(px(0.), px(1.)),
-                    blur_radius: px(2.),
-                    spread_radius: px(0.),
-                    inset: false,
-                }],
-            );
+        let track = if on { theme.accent_colors().fill } else { theme.surfaces().tile };
+        let face = theme.color(GpuiThemeColor::ON_FILL);
+        let shadow = theme.color(GpuiThemeColor::SHADOW);
+        let (track, face, shadow) = if control.enabled {
+            (track, face, shadow)
+        } else {
+            let opacity = 0.45;
+            // GPUI fades each paint separately. The knob replaces the track
+            // underneath it, so blend it with the surface before painting.
+            (
+                track.opacity(opacity),
+                over(theme.surfaces().elevated, face.opacity(opacity)),
+                shadow.opacity(opacity),
+            )
+        };
+        let knob = div().size(px(14.)).rounded_full().bg(face).shadow(vec![BoxShadow {
+            color: shadow.into(),
+            offset: point(px(0.), px(1.)),
+            blur_radius: px(2.),
+            spread_radius: px(0.),
+            inset: false,
+        }]);
         let track = direction
             .row(div())
             .w(px(32.))
@@ -48,8 +60,7 @@ impl GpuiSwitch {
             .p(px(1.))
             .items_center()
             .when(on, |view| view.justify_end())
-            .bg(if on { theme.accent_colors().fill } else { theme.surfaces().tile })
-            .when(!control.enabled, |view| view.opacity(0.45))
+            .bg(track)
             .child(knob);
         let track = control.element(track, Role::Switch, theme).aria_toggled(if on {
             Toggled::True

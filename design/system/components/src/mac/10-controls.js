@@ -136,7 +136,7 @@
         options.map(function (o, index) {
           var icon = props.segmentIcon;
           var marked = icon && icon.index === index;
-          return h('span', { key: o, role: 'radio', 'aria-checked': o === props.selected, className: cx('bae-m-segment', o === props.selected && 'bae-m-segment-on') },
+          return h('span', { key: o, role: 'radio', 'aria-checked': o === props.selected, 'aria-disabled': P === GPUI && props.off ? true : null, className: cx('bae-m-segment', o === props.selected && 'bae-m-segment-on') },
             marked ? h(Glyph, { set: P.glyphs, name: icon.name, size: 'small' }) : null,
             marked ? h('span', null, o) : o);
         }));

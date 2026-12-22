@@ -8,18 +8,17 @@ use crate::scenes::{component, preview, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
     component("gpui.component.segmented-control.two-choices", |window, cx| {
-        draw("Pairing", &["In person", "Send"], "Send", true, window, cx)
+        draw(&["In person", "Send"], "Send", true, window, cx)
     }),
     component("gpui.component.segmented-control.three-choices", |window, cx| {
-        draw("Sharing", &["Off", "Only me", "Everyone"], "Only me", true, window, cx)
+        draw(&["Off", "Only me", "Everyone"], "Only me", true, window, cx)
     }),
     component("gpui.component.segmented-control.off", |window, cx| {
-        draw("Sharing", &["Off", "Only me", "Everyone"], "Only me", false, window, cx)
+        draw(&["Off", "Only me", "Everyone"], "Only me", false, window, cx)
     }),
 ];
 
 fn draw(
-    label: &'static str,
     labels: &[&'static str],
     selected: &'static str,
     enabled: bool,
@@ -30,7 +29,7 @@ fn draw(
         GpuiSegmentedControl {
             group: ChoiceGroup {
                 id: "segments".into(),
-                label: label.into(),
+                label: "".into(),
                 selected: Some(selected.into()),
                 enabled,
                 direction: TextDirection::LeftToRight,

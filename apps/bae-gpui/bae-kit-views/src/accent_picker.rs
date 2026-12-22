@@ -9,10 +9,7 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::{
-    choice_group::{Choice, ChoiceGroup},
-    shot_elements::{self, Role, Semantics},
-};
+use crate::choice_group::{Choice, ChoiceGroup};
 
 pub struct GpuiAccentPicker;
 
@@ -32,18 +29,12 @@ impl GpuiAccentPicker {
             .map(|&accent| Choice::new(accent.key(), accent_name(accent, strings)))
             .collect::<Vec<_>>();
         let name = accent_name(selected, strings);
-        let mut name_semantics = Semantics::new(Role::Text, "Text");
-        name_semantics.label = Some(name.to_string());
-        let name = shot_elements::observed(
-            GpuiThemeTextStyle::BODY
-                .styled_div(true)
-                .font(GpuiThemeTextStyle::BODY.font_for(strings.locales().translation()))
-                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .whitespace_nowrap()
-                .child(direction.line(&name)),
-            name_semantics,
-            cx,
-        );
+        let name = GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .font(GpuiThemeTextStyle::BODY.font_for(strings.locales().translation()))
+            .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+            .whitespace_nowrap()
+            .child(direction.line(&name));
         let swatches = ChoiceGroup {
             id: id.into(),
             label: text!(strings, Appearance, "Accent").into(),

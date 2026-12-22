@@ -1,9 +1,9 @@
 use bae_gpui_bae_kit::theme::{
-    GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSize, ThemeSpace,
+    GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeSize, ThemeSpace,
 };
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
-    control::symbol,
+    control::{over, symbol},
 };
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, ParentElement, SharedString, Styled, Window,
@@ -30,6 +30,13 @@ impl GpuiSegmentedControl {
         let Self { group, segments, fills_width } = self;
         let direction = group.direction;
         let theme = group.theme;
+        let opacity = if group.enabled { 1. } else { ThemeOpacity::OFF };
+        let selection = over(
+            theme.color(GpuiThemeColor::HOVER).opacity(opacity),
+            theme.color(GpuiThemeColor::HAIRLINE_STRONG).opacity(opacity),
+        );
+        // The group applies opacity when it paints the combined selection fill.
+        let selection = selection.alpha(selection.a / opacity);
         let track = direction
             .row(div())
             .h(ThemeSize::HIT_TARGET)
@@ -50,13 +57,7 @@ impl GpuiSegmentedControl {
                     .border_1()
                     .border_color(gpui::transparent_black())
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .when(selected, |view| {
-                        view.bg(theme
-                            .surfaces()
-                            .tile
-                            .blend(theme.color(GpuiThemeColor::HOVER))
-                            .blend(theme.color(GpuiThemeColor::HAIRLINE_STRONG)))
-                    })
+                    .when(selected, |view| view.bg(selection))
                     .when_some(segments[index].icon, |view, icon| {
                         view.child(symbol(
                             icon,

@@ -31,6 +31,7 @@ impl Choice {
 /// The shared selection and keyboard behavior of an exclusive set of choices.
 pub struct ChoiceGroup {
     pub id: ElementId,
+    /// The accessible name. An empty string leaves the group unnamed.
     pub label: SharedString,
     pub selected: Option<SharedString>,
     pub enabled: bool,
@@ -96,10 +97,11 @@ impl ChoiceGroup {
             .collect::<Vec<_>>();
         let rtl = self.direction.is_rtl();
         let enabled = self.enabled;
+        let label = (!self.label.is_empty()).then(|| self.label.clone());
         let group = layout
             .id(self.id)
             .role(Role::RadioGroup)
-            .aria_label(self.label.clone())
+            .when_some(label.clone(), |group, label| group.aria_label(label))
             .when(!enabled, |view| view.opacity(ThemeOpacity::OFF))
             .when(enabled, |view| {
                 view.on_key_down(move |event, window, cx| {
@@ -144,7 +146,7 @@ impl ChoiceGroup {
             })
             .children(children);
         let mut semantics = Semantics::new(ShotRole::Other, "RadioGroup");
-        semantics.label = Some(self.label.to_string());
+        semantics.label = label.map(|label| label.to_string());
         semantics.enabled = enabled;
         shot_elements::observed(
             crate::control::ControlElement::state(group, enabled),

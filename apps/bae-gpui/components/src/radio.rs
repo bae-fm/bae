@@ -2,11 +2,48 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use gpui::{div, prelude::FluentBuilder, px, Div, ParentElement, Styled};
+use bae_gpui_bae_kit_views::{
+    control::Control,
+    shot_elements::{Role as ShotRole, Semantics},
+};
+use gpui::{
+    div, prelude::FluentBuilder, px, AnyElement, App, Div, ParentElement, Role,
+    StatefulInteractiveElement, Styled, Toggled, Window,
+};
 
 pub struct GpuiRadio;
 
 impl GpuiRadio {
+    /// A radio row that announces its title and note as one choice.
+    pub fn element(
+        mut control: Control,
+        note: Option<&str>,
+        checked: bool,
+        direction: TextDirection,
+        theme: GpuiTheme,
+        choose: impl Fn(&mut Window, &mut App) + 'static,
+        cx: &App,
+    ) -> AnyElement {
+        let row = Self::row(&control.label, note, checked, direction, theme)
+            .w_full()
+            .min_h(px(40.))
+            .px(ThemeSpace::GROUP - ThemeSpace::HAIRLINE)
+            .py(ThemeSpace::RELATED + ThemeSpace::LINE - ThemeSpace::HAIRLINE);
+        if let Some(note) = note {
+            control.label = format!("{} {note}", control.label).into();
+        }
+        let view = control.element(row, Role::RadioButton, theme).aria_toggled(if checked {
+            Toggled::True
+        } else {
+            Toggled::False
+        });
+        let mut semantics = Semantics::new(ShotRole::Radio, "RadioButton");
+        semantics.label = Some(control.label.to_string());
+        semantics.selected = Some(checked);
+        semantics.enabled = control.enabled;
+        control.action(view, false, choose).observed(semantics, cx)
+    }
+
     pub fn row(
         label: &str,
         note: Option<&str>,

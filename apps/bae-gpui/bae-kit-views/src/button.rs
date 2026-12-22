@@ -112,6 +112,24 @@ impl GpuiButton {
             ButtonTone::Muted if self.stage => theme.color(GpuiThemeColor::ON_FILL_SECONDARY),
             ButtonTone::Muted => secondary_text,
         };
+        let (fill, color) = if control.enabled {
+            (fill, color)
+        } else {
+            let opacity = Self::disabled_opacity();
+            let color = if matches!(self.kind, ButtonKind::Primary) {
+                // GPUI fades each paint separately. Blend the label with the
+                // surface so the faded fill does not show through its ink.
+                let surface = if self.stage {
+                    theme.color(GpuiThemeColor::BACKDROP)
+                } else {
+                    theme.surfaces().elevated
+                };
+                over(surface, color.opacity(opacity))
+            } else {
+                color.opacity(opacity)
+            };
+            (fill.opacity(opacity), color)
+        };
         let (padding, radius, text) = match self.size {
             ButtonSize::Small => (ThemeSpace::RELATED, ThemeRadius::BAR, GpuiThemeTextStyle::CELL),
             ButtonSize::Regular => (ThemeSpace::GROUP, ThemeRadius::CHIP, GpuiThemeTextStyle::BODY),
@@ -130,8 +148,7 @@ impl GpuiButton {
             .bg(fill)
             .border_1()
             .border_color(gpui::transparent_black())
-            .rounded(radius)
-            .when(!control.enabled, |view| view.opacity(Self::disabled_opacity()));
+            .rounded(radius);
         view = match self.kind {
             ButtonKind::Icon(path) => view.size(height).rounded_full().flex_none().child(symbol(
                 path,

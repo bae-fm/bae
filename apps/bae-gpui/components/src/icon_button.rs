@@ -115,10 +115,6 @@ impl GpuiIconButton {
                 view.group("icon-button").hover(|style| style.bg(over(fill, hover)))
             })
             .when(control.enabled, |view| view.active(|style| style.bg(over(fill, pressed))));
-        if matches!(look, IconButtonLook::Hover { .. } | IconButtonLook::DropTarget { .. }) && !menu
-        {
-            view = view.aria_selected(active);
-        }
         if let ButtonAction::Menu { expanded } = activation {
             view = view.aria_expanded(expanded);
         }
@@ -133,10 +129,6 @@ impl GpuiIconButton {
             Semantics::new(if menu { ShotRole::Popup } else { ShotRole::Button }, "Button");
         semantics.enabled = control.enabled;
         semantics.label = Some(control.label.to_string());
-        if matches!(look, IconButtonLook::Hover { .. } | IconButtonLook::DropTarget { .. }) && !menu
-        {
-            semantics.selected = Some(active);
-        }
         let button = match look {
             IconButtonLook::Caption(area) if cfg!(target_os = "windows") => {
                 control.native_caption_action(view, area, action)
