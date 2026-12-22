@@ -55,8 +55,8 @@ extension WorkBudgets {
                 (
                     "the scanner closes and the restore shows Cancel, then adds its connecting progress",
                     [
-                        "CodeEntryScreen": [.body: 2],
-                        "CodeRunningView": [.body: 2],
+                        "MacWelcomeAddCode": [.body: 2],
+                        "MacWelcomeAddCodeAdding": [.body: 2],
                     ]
                 )
             ]

@@ -6,8 +6,8 @@ import SwiftUI
 /// A pairing that ended without letting this device in, whether it was
 /// declined, expired or closed on the other device: one step that says so
 /// and what to do. OK returns to the first screen.
-struct PairingEndedView: View {
-    @CountsBody(PairingEndedView.self)
+struct MacWelcomeAddThisDeviceEnded: View {
+    @CountsBody(MacWelcomeAddThisDeviceEnded.self)
     private var countsBody
 
     let onOK: () -> Void

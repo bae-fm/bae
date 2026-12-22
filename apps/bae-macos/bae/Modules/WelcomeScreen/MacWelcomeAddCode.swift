@@ -12,8 +12,8 @@ import SwiftUI
 /// running pairing does with the number to check. A join or pairing that ends
 /// without letting this device in takes it with one step that says so. A restore or join that stops, or a code that doesn't read, brings the sheet back with why.
 /// Cancel on the sheet, or leaving the scanner, closes the screen.
-struct CodeEntryScreen<Background: View>: View {
-    @CountsBody(CodeEntryScreen.self)
+struct MacWelcomeAddCode<Background: View>: View {
+    @CountsBody(MacWelcomeAddCode.self)
     private var countsBody
 
     @State
@@ -48,19 +48,19 @@ struct CodeEntryScreen<Background: View>: View {
                 running
             }
             else if form.pairingEnded {
-                PairingEndedView {
+                MacWelcomeAddThisDeviceEnded {
                     form.acknowledgeEnd()
                 }
             }
             else if let invite = form.ended {
-                JoinEndedView(inviter: invite.inviter) {
+                MacWelcomeJoinEnded(inviter: invite.inviter) {
                     form.acknowledgeEnd()
                     // A join resumed at launch has no code screen to return to.
                     if case .resume = form.entry { onClose() }
                 }
             }
             else if let invite = form.asksName {
-                JoinNameView(
+                MacWelcomeJoinName(
                     libraryName: invite.libraryName,
                     name: Binding(
                         get: { form.joinName },
@@ -95,7 +95,7 @@ struct CodeEntryScreen<Background: View>: View {
         if let invite = form.attempt?.invite {
             // While the join's step shows, the join checks for approval every
             // few seconds.
-            JoinWaitingView(
+            MacWelcomeJoinWaiting(
                 invite: invite,
                 status: form.status,
                 steps: form.steps,
@@ -109,7 +109,7 @@ struct CodeEntryScreen<Background: View>: View {
         else if case .pair = form.attempt {
             // While the pairing's step shows, it checks for the other
             // device's approval every few seconds.
-            PairingWaitingView(
+            MacWelcomeAddThisDeviceWaiting(
                 status: form.status,
                 steps: form.steps,
                 onCancel: form.cancel
@@ -118,7 +118,7 @@ struct CodeEntryScreen<Background: View>: View {
             .onDisappear { form.setWaitingScreenShown(false) }
         }
         else {
-            CodeRunningView(
+            MacWelcomeAddCodeAdding(
                 openSteps: form.openSteps,
                 steps: form.steps,
                 status: form.status,
@@ -140,10 +140,10 @@ struct CodeEntryScreen<Background: View>: View {
             )
         }
         else if form.attempt?.needsS3Key == true {
-            RestoreS3KeySheet(form: form)
+            MacWelcomeAddCodeS3Key(form: form)
         }
         else {
-            EnterCodeSheet(form: form, onCancel: onClose)
+            MacWelcomeAddCodeEntering(form: form, onCancel: onClose)
         }
     }
 }

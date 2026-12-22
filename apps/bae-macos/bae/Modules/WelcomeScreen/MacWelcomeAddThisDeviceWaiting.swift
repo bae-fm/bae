@@ -8,8 +8,8 @@ import SwiftUI
 /// number to check against the one that device shows, and the line it waits
 /// on. No Cancel, since the request may be sent. Until the request is sent,
 /// the progress of connecting.
-struct PairingWaitingView: View {
-    @CountsBody(PairingWaitingView.self)
+struct MacWelcomeAddThisDeviceWaiting: View {
+    @CountsBody(MacWelcomeAddThisDeviceWaiting.self)
     private var countsBody
 
     let status: BridgeBootstrapStatus?
@@ -35,7 +35,7 @@ struct PairingWaitingView: View {
                 }
             }
             else {
-                CodeRunningView(
+                MacWelcomeAddCodeAdding(
                     openSteps: nil,
                     steps: steps,
                     status: status,

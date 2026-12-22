@@ -12,8 +12,8 @@ import SwiftUI
 /// that stopped partway, once finishing it failed, and signing in again
 /// first when the provider refused the sign-in the reset kept. Cancel
 /// leaves the first without resetting; Close leaves the second waiting.
-public struct DeviceResetView: View {
-    @CountsBody(DeviceResetView.self)
+public struct MacWelcomeReset: View {
+    @CountsBody(MacWelcomeReset.self)
     private var countsBody
 
     /// Why the screen asks for a reset.

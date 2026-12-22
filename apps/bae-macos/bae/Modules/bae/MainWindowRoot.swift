@@ -144,15 +144,17 @@ struct MainWindowRoot: View {
         case .restoreUnfinished(let libraryId):
             finishRestoreView(libraryId: libraryId)
         case .keychainLocked:
-            KeychainLockedView(onRetry: appDelegate.retryKeychainOpen)
+            MacWelcomeOpeningLibraryLocked(
+                onRetry: appDelegate.retryKeychainOpen
+            )
         }
     }
 
     private func deviceResetView(
-        prompt: DeviceResetView.Prompt,
+        prompt: MacWelcomeReset.Prompt,
         onReset: @escaping () -> Void
     ) -> some View {
-        DeviceResetView(
+        MacWelcomeReset(
             prompt: prompt,
             error: appDelegate.loadError,
             onReset: onReset,
@@ -264,7 +266,9 @@ struct MainWindowRoot: View {
         case .restoreUnfinished(let libraryId):
             finishRestoreView(libraryId: libraryId)
         case .keychainLocked:
-            KeychainLockedView(onRetry: appDelegate.retryKeychainOpen)
+            MacWelcomeOpeningLibraryLocked(
+                onRetry: appDelegate.retryKeychainOpen
+            )
         }
     }
 }

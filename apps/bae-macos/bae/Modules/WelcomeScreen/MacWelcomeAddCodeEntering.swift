@@ -8,8 +8,8 @@ import SwiftUI
 /// to a library. Continue reads the code: an invite joins, and a restore
 /// starts, or asks for the S3 key first. A code that doesn't read, or a
 /// restore or join that failed, says so under the field.
-struct EnterCodeSheet: View {
-    @CountsBody(EnterCodeSheet.self)
+struct MacWelcomeAddCodeEntering: View {
+    @CountsBody(MacWelcomeAddCodeEntering.self)
     private var countsBody
 
     @Bindable

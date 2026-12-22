@@ -14,8 +14,8 @@ extension WorkBudgets {
             (
                 "The code's screen runs again as the code is read, then as the restore starts and takes the window.",
                 [
-                    "CodeEntryScreen": [.body: 2],
-                    "CodeRunningView": [.body: 2],
+                    "MacWelcomeAddCode": [.body: 2],
+                    "MacWelcomeAddCodeAdding": [.body: 2],
                 ]
             )
         ]

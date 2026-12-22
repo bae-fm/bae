@@ -8,8 +8,8 @@ import SwiftUI
 /// The step before a library is made: it asks the creator's name, which
 /// becomes their profile, then creates the library and goes on with the
 /// steps the create runs. Cancel returns to the first screen.
-struct CreateNameView: View {
-    @CountsBody(CreateNameView.self)
+struct MacWelcomeCreate: View {
+    @CountsBody(MacWelcomeCreate.self)
     private var countsBody
 
     @State

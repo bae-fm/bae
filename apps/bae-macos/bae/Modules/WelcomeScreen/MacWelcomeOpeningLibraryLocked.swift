@@ -5,8 +5,8 @@ import SwiftUI
 
 /// Shown while the keychain refuses the library's key because the Mac is
 /// locked; `AppDelegate` retries on unlock, and the button retries by hand.
-public struct KeychainLockedView: View {
-    @CountsBody(KeychainLockedView.self)
+public struct MacWelcomeOpeningLibraryLocked: View {
+    @CountsBody(MacWelcomeOpeningLibraryLocked.self)
     private var countsBody
 
     let onRetry: () -> Void

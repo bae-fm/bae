@@ -14,9 +14,9 @@ extension WorkBudgets {
             (
                 "The pairing's screens run again as the code is read, the pairing starts and each state core reports for it arrives.",
                 [
-                    "CodeEntryScreen": [.body: 3],
-                    "CodeRunningView": [.body: 2],
-                    "PairingWaitingView": [.body: 3],
+                    "MacWelcomeAddCode": [.body: 3],
+                    "MacWelcomeAddCodeAdding": [.body: 2],
+                    "MacWelcomeAddThisDeviceWaiting": [.body: 3],
                 ]
             )
         ]

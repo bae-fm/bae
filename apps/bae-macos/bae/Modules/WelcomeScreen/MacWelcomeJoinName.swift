@@ -7,8 +7,8 @@ import SwiftUI
 /// The step after an invite's code reads: it asks the joining person's name,
 /// which their join request carries, then joins. Cancel returns to the first
 /// screen. A name core refuses shows as the step's error.
-struct JoinNameView: View {
-    @CountsBody(JoinNameView.self)
+struct MacWelcomeJoinName: View {
+    @CountsBody(MacWelcomeJoinName.self)
     private var countsBody
 
     let libraryName: String

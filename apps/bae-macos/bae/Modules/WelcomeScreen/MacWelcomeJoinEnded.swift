@@ -7,8 +7,8 @@ import SwiftUI
 /// declined, cancelled or expired, or the device that made it is gone: one
 /// step that says so and whom to ask for a new one. OK returns to the first
 /// screen.
-struct JoinEndedView: View {
-    @CountsBody(JoinEndedView.self)
+struct MacWelcomeJoinEnded: View {
+    @CountsBody(MacWelcomeJoinEnded.self)
     private var countsBody
 
     let inviter: String

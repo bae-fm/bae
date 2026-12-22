@@ -86,7 +86,7 @@ enum ShotScenes {
     /// window's chrome, saying `error`, or with none, the reset's own line.
     static func deviceReset(error: LoadError?) -> some View {
         MacWelcomeWindow {
-            DeviceResetView(
+            MacWelcomeReset(
                 prompt: .offered,
                 error: error,
                 onReset: {},

@@ -111,7 +111,7 @@ public struct WelcomeView: View {
                 chooser
                     .readTask { await resumeUnfinished() }
             case .create:
-                CreateNameView(
+                MacWelcomeCreate(
                     form: setup.createForm { onLibraryReady($0, nil) },
                     onCancel: { mode = .choose }
                 )
@@ -169,7 +169,7 @@ public struct WelcomeView: View {
         _ entry: BootstrapCodeForm.Entry,
         scanning: Bool = false
     ) -> some View {
-        CodeEntryScreen(
+        MacWelcomeAddCode(
             form: codeForm(entry),
             scanning: scanning,
             scannerCamera: scannerCamera,

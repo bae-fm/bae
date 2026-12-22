@@ -15,8 +15,8 @@ extension WorkBudgets {
                 "The code's screen runs again as the invite is read, then as core answers about a join under way, and the name field takes the keyboard.",
                 [
                     "BoxedField": [.body: 2],
-                    "CodeEntryScreen": [.body: 2],
-                    "JoinNameView": [.body: 2],
+                    "MacWelcomeAddCode": [.body: 2],
+                    "MacWelcomeJoinName": [.body: 2],
                 ]
             )
         ]

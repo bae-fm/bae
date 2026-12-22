@@ -9,8 +9,8 @@ import SwiftUI
 /// date, no countdown, and no Cancel, since its request may be sent. In every
 /// other state the library's name over what the join is doing, with Cancel
 /// until the request may have been sent.
-struct JoinWaitingView: View {
-    @CountsBody(JoinWaitingView.self)
+struct MacWelcomeJoinWaiting: View {
+    @CountsBody(MacWelcomeJoinWaiting.self)
     private var countsBody
 
     let invite: BridgeInviteInfo

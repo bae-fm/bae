@@ -14,7 +14,7 @@ extension WorkBudgets {
             (
                 "the name step changes its field and buttons to their running state while core creates the library",
                 [
-                    "CreateNameView": [.body: 2],
+                    "MacWelcomeCreate": [.body: 2],
                     "FieldColumn": [.body: 2],
                     "MacStep": [.body: 2],
                     "MacStepActions": [.body: 2],

@@ -310,7 +310,9 @@ extension ShotScene {
             size: WelcomeWindow.size,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            ShotStage(MacWelcomeWindow { KeychainLockedView(onRetry: {}) })
+            ShotStage(
+                MacWelcomeWindow { MacWelcomeOpeningLibraryLocked(onRetry: {}) }
+            )
         },
         ShotScene(
             id: "mac.welcome.reset.offered",
@@ -376,7 +378,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 MacWelcomeWindow {
-                    DeviceResetView(
+                    MacWelcomeReset(
                         prompt: .unfinished(signIn: {}),
                         error: nil,
                         onReset: {},
@@ -392,7 +394,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 MacWelcomeWindow {
-                    DeviceResetView(
+                    MacWelcomeReset(
                         prompt: .unfinished(signIn: {}),
                         error: LoadError(
                             .deviceReset(
@@ -420,7 +422,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 MacWelcomeWindow {
-                    DeviceResetView(
+                    MacWelcomeReset(
                         prompt: .unfinished(signIn: {}),
                         error: LoadError(
                             .deviceReset(
@@ -459,7 +461,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 MacWelcomeWindow {
-                    JoinNameView(
+                    MacWelcomeJoinName(
                         libraryName: "Home music",
                         name: .constant(""),
                         error: nil,
@@ -477,7 +479,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 MacWelcomeWindow {
-                    JoinWaitingView(
+                    MacWelcomeJoinWaiting(
                         invite: BridgeInviteInfo(
                             metadata: BridgeCodeMetadata(
                                 libraryId: "home",
@@ -511,7 +513,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 MacWelcomeWindow {
-                    PairingWaitingView(
+                    MacWelcomeAddThisDeviceWaiting(
                         status: .waitingForApproval(confirmation: "412 778"),
                         steps: nil,
                         onCancel: {}
@@ -526,7 +528,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 MacWelcomeWindow {
-                    PairingEndedView(onOK: {})
+                    MacWelcomeAddThisDeviceEnded(onOK: {})
                 }
             )
         },
@@ -537,7 +539,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 MacWelcomeWindow {
-                    JoinEndedView(inviter: "Ana", onOK: {})
+                    MacWelcomeJoinEnded(inviter: "Ana", onOK: {})
                 }
             )
         },
@@ -547,7 +549,7 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             welcomeSheetStage(
-                EnterCodeSheet(form: enterCodeForm(), onCancel: {})
+                MacWelcomeAddCodeEntering(form: enterCodeForm(), onCancel: {})
             )
         },
         ShotScene(
@@ -571,7 +573,7 @@ extension ShotScene {
             let form = enterCodeForm()
             form.edit(code: String(PreviewData.restoreCode.prefix(25)))
             return welcomeSheetStage(
-                EnterCodeSheet(form: form, onCancel: {}),
+                MacWelcomeAddCodeEntering(form: form, onCancel: {}),
                 isDrawn: { host in
                     ShotStage.caretAfterTypedText(
                         in: host.window?.attachedSheet
@@ -586,7 +588,7 @@ extension ShotScene {
         ) {
             let form = enterCodeForm(reading: .restore(metadata: s3Metadata))
             form.acceptCode(PreviewData.restoreCode)
-            return welcomeSheetStage(RestoreS3KeySheet(form: form))
+            return welcomeSheetStage(MacWelcomeAddCodeS3Key(form: form))
         },
         ShotScene(
             id: "mac.welcome.add-code.adding",
@@ -595,7 +597,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 MacWelcomeWindow {
-                    CodeRunningView(
+                    MacWelcomeAddCodeAdding(
                         openSteps: nil,
                         steps:
                             LatestStream.bootstrapSteps(
