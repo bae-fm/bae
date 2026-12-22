@@ -8441,7 +8441,8 @@ controller and its server. Nothing in bae-playback depends on a server crate.
   locale preferences or load a bundled font, it reports the failure as a
   bug. The opening window shows “bae could not start” and asks the person
   to restart the device and reopen bae. Details shows “Something went wrong.”
-  and lists the causes on separate lines. The person can copy the list.
+  in an alert and lists the causes on separate lines. The person can copy the
+  list and dismiss the alert with OK.
   bae uses English until it reads the locale and uses the platform's font
   if a bundled font fails to load.
   The person can close the window.

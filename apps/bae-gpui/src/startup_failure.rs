@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 
 use bae_gpui_bae_kit::{
+    app_icon::app_icon,
     bridge_words::BridgeText,
     strings::Strings,
     text,
@@ -10,11 +11,13 @@ use bae_gpui_bae_kit::{
     },
     BridgeErrorCategory,
 };
-use bae_gpui_bae_kit_views::shot_elements::{shot_button, shot_overlay, shot_text};
+use bae_gpui_bae_kit_views::{
+    shot_elements::{shot_button, shot_text},
+    GpuiAlert, GpuiButton, GpuiErrorDetails,
+};
 use gpui::{
-    div, prelude::FluentBuilder, px, App, ClipboardItem, Context, Div, Entity, FocusHandle,
-    InteractiveElement, IntoElement, ParentElement, Render, Role, Stateful,
-    StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, App, Context, Div, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Render, Role, Stateful, StatefulInteractiveElement, Styled, Window,
 };
 
 pub(super) struct StartupFailure {
@@ -147,84 +150,39 @@ impl StartupFailure {
 
     fn details(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> Div {
         let strings = self.strings.read(cx);
-        let copy_label = text!(strings, Localizable, "Copy");
-        let copy = shot_button(
-            button("copy-startup-causes", copy_label.clone(), Some(&self.copy_button), theme, cx)
-                .on_click(cx.listener(|view, _, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(view.causes.clone()));
-                })),
-            &copy_label,
-            Some(&self.copy_button),
-            cx,
-        );
-        let dismiss_label = text!(strings, Localizable, "OK");
-        let dismiss = shot_button(
-            button(
+        let dismiss_label = text!(strings, Localizable, "OK").into_owned();
+        let dismiss = GpuiButton::Primary
+            .element(
                 "dismiss-startup-details",
-                dismiss_label.clone(),
-                Some(&self.dismiss_button),
+                dismiss_label.clone().into(),
+                &self.dismiss_button,
                 theme,
                 cx,
             )
-            .on_click(cx.listener(|view, _, window, cx| view.set_details(false, window, cx))),
-            &dismiss_label,
-            Some(&self.dismiss_button),
-            cx,
-        );
+            .on_click(cx.listener(|view, _, window, cx| view.set_details(false, window, cx)));
         div()
             .absolute()
             .inset_0()
-            .occlude()
-            .bg(theme.color(GpuiThemeColor::SCRIM))
-            .flex()
-            .items_center()
-            .justify_center()
-            .p(ThemeSpace::EDGE)
-            .child(shot_overlay(
-                div()
-                    .id("startup-details-alert")
-                    .when(cfg!(test), |element| {
-                        element.debug_selector(|| "startup-details-alert".into())
-                    })
-                    .role(Role::AlertDialog)
-                    .aria_label(self.title(cx))
-                    .w_full()
-                    .max_w(px(420.))
-                    .rounded(ThemeRadius::PANEL)
-                    .bg(theme.surfaces().elevated)
-                    .p(ThemeSpace::SECTION)
-                    .flex()
-                    .flex_col()
-                    .gap(ThemeSpace::GROUP)
-                    .on_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
-                        if event.keystroke.key == "escape" {
-                            view.set_details(false, window, cx);
-                        }
-                    }))
-                    .child(
-                        self.text_style(GpuiThemeTextStyle::HEADING)
-                            .child(shot_text(self.title(cx).into_owned(), cx)),
-                    )
-                    .child(shot_text(self.category_line(cx), cx))
-                    .child(
-                        div()
-                            .flex()
-                            .items_start()
-                            .gap(ThemeSpace::RELATED)
-                            .rounded(ThemeRadius::CONTROL)
-                            .bg(theme.color(GpuiThemeColor::INSET_PANEL))
-                            .p(ThemeSpace::RELATED)
-                            .child(
-                                self.text_style(GpuiThemeTextStyle::DETAIL)
-                                    .flex_1()
-                                    .min_w_0()
-                                    .child(shot_text(self.causes.clone(), cx)),
-                            )
-                            .child(copy),
-                    )
-                    .child(div().flex().justify_end().child(dismiss)),
-                cx,
-            ))
+            .on_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape" {
+                    view.set_details(false, window, cx);
+                }
+            }))
+            .child(GpuiAlert {
+                theme,
+                title: self.title(cx).into_owned().into(),
+                message: self.category_line(cx).into(),
+                icon: app_icon(),
+                details: Some(GpuiErrorDetails {
+                    causes: self.causes.clone().into(),
+                    excerpt: None,
+                    copy_label: text!(strings, Localizable, "Copy").into_owned().into(),
+                    copy_focus: self.copy_button.clone(),
+                }),
+                actions: vec![shot_button(dismiss, &dismiss_label, Some(&self.dismiss_button), cx)],
+                bundled_fonts: self.bundled_fonts,
+                dimmed: true,
+            })
     }
 
     fn text_style(&self, style: GpuiThemeTextStyle) -> Div {
