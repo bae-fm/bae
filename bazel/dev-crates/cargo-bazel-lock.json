@@ -1,5 +1,5 @@
 {
-  "checksum": "052fea8202e3e05b3627b4ec20705572ac2331d3da3f470fc1d3e7ff770c33dd",
+  "checksum": "77efc466cc8ca084a254b74550066d2f35a6fb423ba588e870deb4381fd442f8",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -30715,6 +30715,12 @@
       "package_url": "https://github.com/zed-industries/gpui",
       "repository": {
         "Http": {
+          "patch_args": [
+            "-p1"
+          ],
+          "patches": [
+            "@@//bazel/patches:gpui-test-parking.patch"
+          ],
           "sha256": "888a4074ecd3f9269c411edfa8b57a91cc2c3c10ea241c24d82dcf7ca06eb62d",
           "url": "https://static.crates.io/crates/gpui_scheduler/0.3.0/download"
         }

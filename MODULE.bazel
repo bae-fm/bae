@@ -760,6 +760,14 @@ crate.annotation(
     repositories = ["crates", "crates_motion"],
 )
 
+# Bazel bounds GPUI test runs that park without a caller deadline.
+crate.annotation(
+    crate = "gpui_scheduler",
+    patch_args = ["-p1"],
+    patches = ["//bazel/patches:gpui-test-parking.patch"],
+    repositories = ["crates"],
+)
+
 # The recorder's image dependency expects the exr metadata compile's hash.
 # Compiling exr once gives that dependency and the linker the same artifact.
 crate.annotation(

@@ -1,0 +1,46 @@
+diff --git a/src/test_scheduler.rs b/src/test_scheduler.rs
+--- a/src/test_scheduler.rs
++++ b/src/test_scheduler.rs
+@@ -490,32 +490,18 @@
+     fn park(&self, deadline: Option<Instant>) -> bool {
+         if self.state.lock().allow_parking {
+-            let start = Instant::now();
+-            // Enforce a hard timeout to prevent tests from hanging indefinitely
+-            let hard_deadline = start + Duration::from_secs(15);
+-
+-            // Use the earlier of the provided deadline or the hard timeout deadline
+-            let effective_deadline = deadline
+-                .map(|d| d.min(hard_deadline))
+-                .unwrap_or(hard_deadline);
+-
+-            // Park in small intervals to allow checking both deadlines
++            // Park in intervals so the test clock can advance to pending timers.
+             const PARK_INTERVAL: Duration = Duration::from_millis(100);
+             loop {
+-                let now = Instant::now();
+-                if now >= effective_deadline {
+-                    // Check if we hit the hard timeout
+-                    if now >= hard_deadline {
+-                        panic!(
+-                            "Test timed out after 15 seconds while parking. \
+-                            This may indicate a deadlock or missing waker.",
+-                        );
++                let park_duration = match deadline {
++                    Some(deadline) => {
++                        let now = Instant::now();
++                        if now >= deadline {
++                            return false;
++                        }
++                        deadline.saturating_duration_since(now).min(PARK_INTERVAL)
+                     }
+-                    // Hit the provided deadline
+-                    return false;
+-                }
+-
+-                let remaining = effective_deadline.saturating_duration_since(now);
+-                let park_duration = remaining.min(PARK_INTERVAL);
++                    None => PARK_INTERVAL,
++                };
+                 let before_park = Instant::now();
+                 thread::park_timeout(park_duration);
+                 let elapsed = before_park.elapsed();

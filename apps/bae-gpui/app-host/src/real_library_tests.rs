@@ -1,4 +1,7 @@
-use std::time::Duration;
+use std::{
+    io::{self, Write},
+    time::Duration,
+};
 
 use bae_gpui::{open_window_with_host, RootView};
 use bae_gpui_bae_kit::{
@@ -8,10 +11,18 @@ use bae_gpui_bae_kit::{
 use bae_gpui_fixtures::RealLibraryFixture;
 use gpui::{QuitMode, TestAppContext, VisualTestContext, WindowAppearance};
 
+fn report_step(step: &str) {
+    // Write directly to stderr so Bazel sees the step even if it kills the test.
+    writeln!(io::stderr(), "Real library smoke test: {step}")
+        .expect("write the test step to stderr");
+}
+
 #[gpui::test]
 async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
+    report_step("Prepare the fixture");
     let fixture = RealLibraryFixture::empty().await.expect("prepare the real library");
+    report_step("Open the window");
     let window = cx
         .update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
@@ -27,6 +38,7 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
         .await
         .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log_tail()));
 
+    report_step("Watch for the first profile");
     let root = window.entity(cx).unwrap();
     let profile_ready = loop {
         let notified = root.next_notification(Duration::ZERO, cx);
@@ -62,6 +74,7 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
         fixture.log_tail()
     );
     eprintln!("The profile appeared with {core_work} core work and {undelivered} undelivered live query changes.");
+    report_step("Wait for the first reads");
     root.read_with(cx, |root, _| root.smoke_first_reads_settled())
         .unwrap_or_else(|| {
             panic!("The fixture closed before its first reads settled\n{}", fixture.log_tail())
@@ -69,6 +82,7 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
         .await;
     assert_eq!(root.read_with(cx, |root, _| root.unanswered_reads()), 0, "{}", fixture.log_tail());
 
+    report_step("Close the window");
     let (sent, received) = async_channel::bounded(1);
     let _closed = cx.update(|cx| {
         cx.on_window_closed(move |_, id| {
