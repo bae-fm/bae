@@ -133,35 +133,20 @@ public struct WelcomeView: View {
     }
 
     private var chooser: some View {
-        VStack(spacing: 0) {
-            if let resumeError {
-                MacNotice(error: resumeError)
-                    .padding()
-            }
-            MacWelcomeHome(
-                loadError: loadError,
-                launchProblems: launchProblems,
-                canDeleteActiveLibrary: canDeleteActiveLibrary,
-                onOpenLibrary: onOpenLibrary,
-                onFinishReplacement: onFinishReplacement,
-                onResetFromCloud: onResetFromCloud,
-                onRetry: onRetry,
-                unreadableInstallation: unreadableInstallation,
-                onDiscardInstallation: discardInstallation,
-                onCreate: { mode = .create },
-                restoreCodes: { codes, disabled in
-                    KeychainRestoreContainer(
-                        codes: codes,
-                        disabled: disabled,
-                        onRestore: { mode = .restoreSaved($0.code) }
-                    )
-                    .padding(.top, ThemeSpace.group + ThemeSpace.line)
-                },
-                onScanCode: { mode = .code(scanning: true) },
-                onEnterCode: { mode = .code(scanning: false) },
-                listings: listings
-            )
-        }
+        MacWelcomeLibraries(
+            resumeError: resumeError,
+            loadError: loadError,
+            launchProblems: launchProblems,
+            canDeleteActiveLibrary: canDeleteActiveLibrary,
+            onOpenLibrary: onOpenLibrary,
+            onFinishReplacement: onFinishReplacement,
+            onResetFromCloud: onResetFromCloud,
+            onRetry: onRetry,
+            unreadableInstallation: unreadableInstallation,
+            onDiscardInstallation: discardInstallation,
+            onChoose: { mode = $0 },
+            listings: listings
+        )
     }
 
     /// The code sheets over the chooser, for the flow `entry` opens.

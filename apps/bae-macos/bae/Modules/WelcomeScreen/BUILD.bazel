@@ -20,6 +20,7 @@ bae_swift_library(
         "MacWelcomeJoinEnded.swift",
         "MacWelcomeJoinName.swift",
         "MacWelcomeJoinWaiting.swift",
+        "MacWelcomeLibraries.swift",
         "MacWelcomeLibraryDetails.swift",
         "MacWelcomeLibraryList.swift",
         "MacWelcomeOpening.swift",
