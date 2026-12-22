@@ -23,6 +23,10 @@ impl<K, V> Default for FakeAnswers<K, V> {
 }
 
 impl<K: PartialEq + std::fmt::Debug, V: Clone> FakeAnswers<K, V> {
+    pub(super) fn entries_mut(&mut self) -> &mut [(K, Vec<Result<V, BridgeError>>)] {
+        &mut self.0
+    }
+
     pub fn set(&mut self, key: K, answers: Vec<Result<V, BridgeError>>) {
         if let Some((_, previous)) = self.0.iter_mut().find(|(given, _)| given == &key) {
             *previous = answers;

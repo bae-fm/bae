@@ -1,4 +1,7 @@
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
+
+use crate::membership::MemberView;
+use crate::session_read::SessionRead;
 
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
@@ -139,16 +142,11 @@ pub struct FakeLibrary {
     pub close: Result<(), BridgeError>,
     pub open_steps: Vec<BridgeOpenProgress>,
     pub closing_steps: Vec<BridgeClosingProgress>,
-    members: Mutex<Members>,
+    members: Arc<Mutex<MemberView>>,
     artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
     pub people: Arc<FakePeopleFixtures>,
     pub images: FakeImages,
     pub membership: Result<BridgeMembership, BridgeError>,
-}
-
-struct Members {
-    current: Option<Result<BridgeMembersView, BridgeError>>,
-    reads: Vec<Weak<PullQueue<BridgeMembersView>>>,
 }
 
 impl FakeLibrary {
@@ -181,7 +179,10 @@ impl FakeLibrary {
                     .clone()],
                 self_is_admin: true,
             }),
-            members: Mutex::new(Members { current: Some(Ok(people)), reads: Vec::new() }),
+            members: Arc::new(Mutex::new(MemberView::new(
+                Some(Ok(people)),
+                Ok(BridgeMembership { members: Vec::new(), self_is_admin: false }),
+            ))),
         }
     }
 
@@ -190,20 +191,11 @@ impl FakeLibrary {
     }
 
     pub fn delay_members(&mut self) {
-        self.members.get_mut().unwrap().current = None;
+        self.members.lock().unwrap().current = None;
     }
 
     pub fn set_members(&self, answer: Result<BridgeMembersView, BridgeError>) {
-        let mut members = self.members.lock().unwrap();
-        members.reads.retain(|weak| {
-            if let Some(read) = weak.upgrade() {
-                read.owe(answer.clone());
-                true
-            } else {
-                false
-            }
-        });
-        members.current = Some(answer);
+        self.members.lock().unwrap().publish(answer);
     }
 
     fn start(
@@ -218,7 +210,8 @@ impl FakeLibrary {
         Ok(Arc::new(FakeAppHandle {
             people: Arc::new(FakePeople::new(session.clone(), self.people.clone())),
             images: self.images.for_session(session.clone()),
-            settings: Arc::new(FakeSettings { line: session, library: self.clone() }),
+            settings: Arc::new(FakeSettings::new(session, self.clone())),
+            sync: OnceLock::new(),
         }))
     }
 }
@@ -227,6 +220,26 @@ pub struct FakeAppHandle {
     people: Arc<FakePeople>,
     settings: Arc<FakeSettings>,
     images: Arc<FakeImages>,
+    sync: OnceLock<Arc<crate::FakeSync>>,
+}
+
+impl FakeAppHandle {
+    #[cfg(test)]
+    pub(super) fn answers(&self) -> &OwedAnswers {
+        &self.settings.line
+    }
+
+    pub fn sync(&self) -> Arc<crate::FakeSync> {
+        self.sync
+            .get_or_init(|| {
+                Arc::new(crate::FakeSync::for_library(
+                    &self.settings.line,
+                    self.settings.recorded_storage.clone(),
+                    self.settings.seed().map(|seed| seed.uploads_paused),
+                ))
+            })
+            .clone()
+    }
 }
 
 impl LibrarySessionHandle for FakeAppHandle {
@@ -235,7 +248,7 @@ impl LibrarySessionHandle for FakeAppHandle {
     fn sync_subscriptions(
         &self,
     ) -> bae_gpui_bae_kit_services::SyncSubscriptions<Self::ActivityBars> {
-        crate::FakeSync::open(&self.settings.line).subscriptions()
+        self.sync().subscriptions()
     }
 
     type People = FakePeople;
@@ -272,7 +285,13 @@ impl LibrarySessionHandle for FakeAppHandle {
     async fn get_uploads_paused(&self) -> Result<bool, BridgeError> {
         self.settings
             .line
-            .call("get_uploads_paused", "", || Ok(self.settings.seed()?.uploads_paused))
+            .call("get_uploads_paused", "", || {
+                if let Some(sync) = self.sync.get() {
+                    sync.uploads_paused()
+                } else {
+                    Ok(self.settings.seed()?.uploads_paused)
+                }
+            })
             .await
     }
 
@@ -361,9 +380,38 @@ impl ImageCore for FakeAppHandle {
 pub struct FakeSettings {
     line: OwedAnswers,
     library: Arc<FakeLibrary>,
+    recorded_storage: Arc<Mutex<SessionRead<BridgeRecordedStorage>>>,
+    pub config: crate::FakeConfigSettings,
+    pub stored: crate::FakeStoredSettings,
+    pub members: crate::FakeMemberSettings,
+    pub personal: crate::FakePersonalSettings,
 }
 
 impl FakeSettings {
+    fn new(line: OwedAnswers, library: Arc<FakeLibrary>) -> Self {
+        let storage =
+            library.seed.as_ref().map(|seed| seed.recorded_storage.clone()).map_err(Clone::clone);
+        let saving = library.seed.as_ref().map(|seed| seed.saving.clone()).map_err(Clone::clone);
+        library.members.lock().unwrap().seed_membership(library.membership.clone());
+        Self {
+            config: crate::FakeConfigSettings::new(
+                line.clone(),
+                library.config.clone(),
+                library.config_edit.clone(),
+            ),
+            stored: crate::FakeStoredSettings::new(line.clone(), saving),
+            members: crate::FakeMemberSettings::for_library(
+                line.clone(),
+                crate::FakeMemberReads::default(),
+                library.members.clone(),
+            ),
+            personal: crate::FakePersonalSettings::new(line.clone(), library.library.name.clone()),
+            line,
+            library,
+            recorded_storage: Arc::new(Mutex::new(SessionRead::new(storage))),
+        }
+    }
+
     fn seed(&self) -> Result<&LibrarySessionSeed, BridgeError> {
         self.library.seed.as_ref().map_err(Clone::clone)
     }
@@ -373,71 +421,50 @@ impl LibrarySettings for FakeSettings {
     type Members = PullQueue<BridgeMembersView>;
 
     async fn get_saving(self: Arc<Self>) -> Result<BridgeSaving, BridgeError> {
-        self.line.call("get_saving", "", || Ok(self.seed()?.saving.clone())).await
+        self.stored.get_saving().await
     }
 
     async fn get_recorded_storage(self: Arc<Self>) -> Result<BridgeRecordedStorage, BridgeError> {
         self.line
-            .call("get_recorded_storage", "", || Ok(self.seed()?.recorded_storage.clone()))
+            .call("get_recorded_storage", "", || self.recorded_storage.lock().unwrap().get())
             .await
     }
 
     async fn get_config(self: Arc<Self>) -> Result<BridgeConfig, BridgeError> {
-        self.line.call("get_config", "", || self.library.config.clone()).await
+        self.config.get_config().await
     }
 
     async fn set_sort_language(self: Arc<Self>, tag: String) -> Result<(), BridgeError> {
-        self.line.call("set_sort_language", &tag, || Ok(())).await
+        self.config.set_sort_language(tag).await
     }
 
     fn subscribe_members_view(&self) -> Arc<Self::Members> {
-        let mut members = self.library.members.lock().unwrap();
-        let read = PullQueue::new(&self.line, "subscribe_members_view");
-        if let Some(answer) = &members.current {
-            read.owe(answer.clone());
-        }
-        members.reads.push(Arc::downgrade(&read));
-        read
+        self.members.subscribe_members_view()
     }
 
     fn subscribe_members(&self) -> Arc<PulledValues<BridgeMembership>> {
-        let read = PullQueue::new(&self.line, "subscribe_members");
-        read.owe(self.library.membership.clone());
-        PulledValues::map(read, std::convert::identity)
+        self.members.subscribe_members()
     }
+
     fn subscribe_config(&self) -> Arc<PulledValues<BridgeConfig>> {
-        let read = PullQueue::new(&self.line, "subscribe_config");
-        read.owe(self.library.config.clone());
-        PulledValues::map(read, std::convert::identity)
+        self.config.subscribe_config()
     }
 
     fn subscribe_saving(&self) -> Arc<PulledValues<BridgeSaving>> {
-        let read = PullQueue::new(&self.line, "subscribe_saving");
-        read.owe(self.seed().map(|seed| seed.saving.clone()));
-        PulledValues::map(read, std::convert::identity)
+        self.stored.subscribe_saving()
     }
 
     fn subscribe_recorded_storage(&self) -> Arc<PulledValues<BridgeRecordedStorage>> {
-        let read = PullQueue::new(&self.line, "subscribe_recorded_storage");
-        read.owe(self.seed().map(|seed| seed.recorded_storage.clone()));
-        PulledValues::map(read, std::convert::identity)
+        self.recorded_storage.lock().unwrap().subscribe(&self.line, "subscribe_recorded_storage")
     }
     fn subscribe_subsonic(&self) -> Arc<PulledValues<BridgeSubsonicView>> {
-        let read = PullQueue::new(&self.line, "subscribe_subsonic");
-        read.owe(Ok(BridgeSubsonicView {
-            status: BridgeSubsonicStatus::Off,
-            networks: Vec::new(),
-            password_saved: false,
-        }));
-        PulledValues::map(read, std::convert::identity)
+        self.config.subscribe_subsonic()
     }
     async fn edit_config(
         self: Arc<Self>,
         edit: bae_gpui_bae_kit_services::ConfigEdit,
     ) -> Result<(), BridgeError> {
-        self.line
-            .call("edit_config", &format!("{edit:?}"), || self.library.config_edit.clone())
-            .await
+        self.config.edit_config(edit).await
     }
 }
 

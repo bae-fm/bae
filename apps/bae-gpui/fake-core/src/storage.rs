@@ -266,6 +266,7 @@ impl FakeDeviceStorage {
 pub struct FakeStorageSetupRun {
     pub steps: Arc<crate::FakeStream<bae_gpui_bae_kit::BridgeStorageSetupChange>>,
     pub finishing: Arc<PullQueue<bool>>,
+    phase: Mutex<SetupPhase>,
 }
 
 impl FakeStorageSetupRun {
@@ -273,8 +274,51 @@ impl FakeStorageSetupRun {
         line.record_infallible("new_storage_setup_run");
         Arc::new(Self {
             steps: crate::FakeStream::new(line, "feed_setup_steps"),
-            finishing: PullQueue::new(line, "subscribe_storage_finishing"),
+            finishing: PullQueue::stream(line, "subscribe_storage_finishing"),
+            phase: Mutex::new(SetupPhase::Checking),
         })
+    }
+}
+
+#[derive(Clone, Copy)]
+enum SetupPhase {
+    Checking,
+    Undoing,
+    Finishing,
+    Finished,
+}
+
+impl FakeStorageSetupRun {
+    pub fn finish_setup(&self) {
+        let mut phase = self.phase.lock().unwrap();
+        if matches!(*phase, SetupPhase::Checking) {
+            *phase = SetupPhase::Finishing;
+            self.finishing.owe(Ok(true));
+        }
+    }
+
+    pub(super) fn cancel(&self) -> bae_gpui_bae_kit::BridgeSetupCancellation {
+        use bae_gpui_bae_kit::BridgeSetupCancellation as Outcome;
+        let mut phase = self.phase.lock().unwrap();
+        match *phase {
+            SetupPhase::Checking | SetupPhase::Undoing => {
+                *phase = SetupPhase::Undoing;
+                Outcome::Undoing
+            }
+            SetupPhase::Finishing => Outcome::Finishing,
+            SetupPhase::Finished => Outcome::NoSetup,
+        }
+    }
+
+    pub(super) fn complete(&self) -> Result<(), bae_gpui_bae_kit::BridgeError> {
+        let previous = std::mem::replace(&mut *self.phase.lock().unwrap(), SetupPhase::Finished);
+        match previous {
+            SetupPhase::Undoing => Err(bae_gpui_bae_kit::BridgeError::Cancelled),
+            SetupPhase::Finished => {
+                Err(bae_gpui_bae_kit::BridgeError::internal("The fixture used a setup run twice"))
+            }
+            SetupPhase::Checking | SetupPhase::Finishing => Ok(()),
+        }
     }
 }
 

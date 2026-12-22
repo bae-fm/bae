@@ -51,7 +51,7 @@ pub use {
     fixtures::*,
     host::*,
     images::FakeImages,
-    membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberSettings},
+    membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberReplies, FakeMemberSettings},
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
     people::{FakeAnswers, FakePeople, FakePeopleFixtures, FakePersonEditor},
     pull_queue::PullQueue,
@@ -65,15 +65,28 @@ pub use {
 #[cfg(any(test, feature = "test-utils"))]
 pub use pull_queue::FakeStream;
 
+#[cfg(any(test, feature = "test-utils"))]
+mod config_settings;
 #[cfg(test)]
 mod fake_core_contract;
+#[cfg(any(test, feature = "test-utils"))]
+mod session_read;
+#[cfg(any(test, feature = "test-utils"))]
+mod stored_settings;
+#[cfg(any(test, feature = "test-utils"))]
+pub use {config_settings::FakeConfigSettings, stored_settings::FakeStoredSettings};
 
 #[cfg(any(test, feature = "test-utils"))]
 mod settings_sync;
 #[cfg(any(test, feature = "test-utils"))]
-pub use settings_sync::{FakeAccessKey, FakeAddDevice, FakeRatingSystems, FakeRestoreCode};
+pub use settings_sync::{
+    FakeAccessKey, FakeAddDevice, FakePersonalSettings, FakeRatingSystems, FakeRestoreCode,
+};
 
 #[cfg(any(test, feature = "test-utils"))]
 mod sync;
 #[cfg(any(test, feature = "test-utils"))]
-pub use sync::FakeSync;
+pub use sync::{FakeSync, FakeSyncReplies};
+
+#[cfg(test)]
+mod settings_sync_tests;

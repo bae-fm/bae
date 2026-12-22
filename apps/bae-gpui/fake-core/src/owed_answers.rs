@@ -277,6 +277,37 @@ impl OwedAnswers {
         answer()
     }
 
+    /// Give the write its turn, then hand on queued read updates before its reply.
+    pub(super) async fn write<T>(
+        &self,
+        name: &str,
+        arguments: &str,
+        change: impl FnOnce() -> Result<T, BridgeError>,
+    ) -> Result<T, BridgeError> {
+        let ticket = self.wait_for_answer(RecordedCall::new(name, arguments), false).await?;
+        let result = change()?;
+        let mut queued = false;
+        poll_fn(|cx| {
+            let mut state = self.state.lock().unwrap();
+            let reads_waiting = state.reads.values().any(Read::owed);
+            let Some(call) = state.calls.get_mut(&ticket.id) else {
+                return Poll::Ready(Err(BridgeError::Cancelled));
+            };
+            if !queued && reads_waiting {
+                call.waiting = Some(cx.waker().clone());
+                queued = true;
+            }
+            if let Some(waker) = &mut call.waiting {
+                waker.clone_from(cx.waker());
+                Poll::Pending
+            } else {
+                Poll::Ready(Ok(()))
+            }
+        })
+        .await?;
+        Ok(result)
+    }
+
     pub async fn image<T>(
         &self,
         name: &str,

@@ -1,10 +1,7 @@
 use std::sync::{Arc, Mutex};
 
-use bae_gpui_bae_kit::{
-    BridgeAccessKeyOutcome, BridgeAddDevice, BridgeAddDeviceRequest, BridgeAddDeviceStatus,
-    BridgeCancellation, BridgeError, BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems,
-    BridgeRestoreCodeShare,
-};
+use crate::session_read::SessionRead;
+use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{AddDeviceCalls, RatingSystemsCalls, RestoreCodeCalls, S3KeyCalls};
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -31,6 +28,30 @@ impl FakeAddDevice {
     }
 }
 
+impl FakeAddDevice {
+    pub(super) async fn decide(&self, device_name: &str, approve: bool) -> Result<(), BridgeError> {
+        let (command, status) = if approve {
+            (
+                "approve_add_device",
+                BridgeAddDeviceStatus::Approved { device_name: device_name.into() },
+            )
+        } else {
+            (
+                "decline_add_device",
+                BridgeAddDeviceStatus::Ended { end: BridgeAddDeviceEnd::Declined },
+            )
+        };
+        self.line
+            .write(command, device_name, || {
+                if let Some(statuses) = self.statuses.lock().unwrap().as_ref() {
+                    statuses.owe(Ok(status));
+                }
+                Ok(())
+            })
+            .await
+    }
+}
+
 impl AddDeviceCalls for FakeAddDevice {
     async fn add_device(self: Arc<Self>) -> Result<BridgeAddDevice, BridgeError> {
         self.line.call("add_device", "", || Ok(self.adding.clone())).await
@@ -47,7 +68,14 @@ impl AddDeviceCalls for FakeAddDevice {
     }
 
     async fn end_add_device(self: Arc<Self>, id: String) -> Result<(), BridgeError> {
-        self.line.call("end_add_device", &id, || Ok(())).await
+        self.line
+            .write("end_add_device", &id, || {
+                if let Some(statuses) = self.statuses.lock().unwrap().take() {
+                    statuses.owe(Ok(BridgeAddDeviceStatus::Forgotten));
+                }
+                Ok(())
+            })
+            .await
     }
 
     async fn decide_add_device(
@@ -55,8 +83,7 @@ impl AddDeviceCalls for FakeAddDevice {
         request: Arc<BridgeAddDeviceRequest>,
         approve: bool,
     ) -> Result<(), BridgeError> {
-        let call = if approve { "approve_add_device" } else { "decline_add_device" };
-        self.line.call(call, &request.info().device_name, || Ok(())).await
+        self.decide(&request.info().device_name, approve).await
     }
 }
 
@@ -109,7 +136,7 @@ impl RestoreCodeCalls for FakeRestoreCode {
 
 pub struct FakeRatingSystems {
     line: OwedAnswers,
-    systems: BridgeRatingSystems,
+    systems: Mutex<SessionRead<BridgeRatingSystems>>,
     result: Result<(), BridgeError>,
 }
 
@@ -119,15 +146,13 @@ impl FakeRatingSystems {
         systems: BridgeRatingSystems,
         result: Result<(), BridgeError>,
     ) -> Self {
-        Self { line, systems, result }
+        Self { line, systems: Mutex::new(SessionRead::new(Ok(systems))), result }
     }
 }
 
 impl RatingSystemsCalls for FakeRatingSystems {
     fn subscribe_rating_systems(&self) -> Arc<PulledValues<BridgeRatingSystems>> {
-        let read = PullQueue::new(&self.line, "subscribe_rating_systems");
-        read.owe(Ok(self.systems));
-        PulledValues::map(read, std::convert::identity)
+        self.systems.lock().unwrap().subscribe(&self.line, "subscribe_rating_systems")
     }
 
     async fn set_rating_system(
@@ -136,7 +161,131 @@ impl RatingSystemsCalls for FakeRatingSystems {
         system: BridgeRatingSystem,
     ) -> Result<(), BridgeError> {
         self.line
-            .call("set_rating_system", &format!("{items:?} {system:?}"), || self.result.clone())
+            .write("set_rating_system", &format!("{items:?} {system:?}"), || {
+                self.result.clone()?;
+                self.systems.lock().unwrap().change(|systems| {
+                    match items {
+                        BridgeRatedItems::Albums => systems.albums = system,
+                        BridgeRatedItems::Tracks => systems.tracks = system,
+                    }
+                    Ok(())
+                })
+            })
+            .await
+    }
+}
+
+pub struct FakePersonalSettings {
+    line: OwedAnswers,
+    name: Mutex<SessionRead<String>>,
+    device_storage: Mutex<SessionRead<BridgeDeviceStorage>>,
+    pub ratings: Arc<FakeRatingSystems>,
+    pub pairing: Arc<FakeAddDevice>,
+    pub restore: Arc<FakeRestoreCode>,
+}
+
+impl FakePersonalSettings {
+    pub fn new(line: OwedAnswers, name: Option<String>) -> Self {
+        let name = name.ok_or_else(|| BridgeError::internal("The fixture needs a library name"));
+        Self {
+            name: Mutex::new(SessionRead::new(name)),
+            device_storage: Mutex::new(SessionRead::new(Err(BridgeError::internal(
+                "The fixture needs device storage usage",
+            )))),
+            ratings: Arc::new(FakeRatingSystems::new(
+                line.clone(),
+                BridgeRatingSystems {
+                    albums: BridgeRatingSystem::Stars,
+                    tracks: BridgeRatingSystem::Stars,
+                    can_change: false,
+                },
+                Ok(()),
+            )),
+            pairing: Arc::new(FakeAddDevice::new(
+                line.clone(),
+                BridgeAddDevice {
+                    id: "1".into(),
+                    code: "PAIR-CODE".into(),
+                    qr_text: "PAIR-CODE".into(),
+                },
+            )),
+            restore: Arc::new(FakeRestoreCode::new(
+                line.clone(),
+                Ok(BridgeRestoreCodeShare {
+                    code: "SETU-PCOD-E001".into(),
+                    masked_groups: vec!["SETU".into(), "••••".into(), "E001".into()],
+                    qr_text: "SETU-PCOD-E001".into(),
+                }),
+            )),
+            line,
+        }
+    }
+
+    pub fn subscribe_library_name(&self) -> Arc<PulledValues<String>> {
+        self.name.lock().unwrap().subscribe(&self.line, "subscribe_library_name")
+    }
+
+    pub async fn library_name(&self) -> Result<String, BridgeError> {
+        self.line.call("library_name", "", || self.name.lock().unwrap().get()).await
+    }
+
+    pub async fn rename_library(&self, name: String) -> Result<(), BridgeError> {
+        self.line
+            .write("rename_library", &name, || {
+                self.name.lock().unwrap().publish(name.clone());
+                Ok(())
+            })
+            .await
+    }
+
+    pub fn subscribe_device_storage(&self) -> Arc<PulledValues<BridgeDeviceStorage>> {
+        self.device_storage.lock().unwrap().subscribe(&self.line, "subscribe_device_storage")
+    }
+
+    pub fn publish_device_storage(&self, storage: Result<BridgeDeviceStorage, BridgeError>) {
+        self.device_storage.lock().unwrap().deliver(storage);
+    }
+
+    pub async fn clear_cache(&self) -> Result<(), BridgeError> {
+        self.line
+            .write("clear_cache", "", || {
+                self.device_storage.lock().unwrap().change(|storage| {
+                    storage.total -= storage.cache;
+                    storage.cache = 0;
+                    storage.can_clear_cache = false;
+                    storage.parts.retain(|part| part.kind != BridgeStorageKind::Cache);
+                    Ok(())
+                })
+            })
+            .await
+    }
+
+    pub async fn set_cache_limit(&self, choice: BridgeCacheLimitChoice) -> Result<(), BridgeError> {
+        self.line
+            .write("set_cache_limit", &format!("{choice:?}"), || {
+                self.device_storage.lock().unwrap().change(|storage| {
+                    storage.cache_limit = *storage
+                        .cache_limits
+                        .iter()
+                        .find(|limit| limit.choice == choice)
+                        .ok_or_else(|| {
+                            BridgeError::internal("The fixture needs the requested cache limit")
+                        })?;
+                    Ok(())
+                })
+            })
+            .await
+    }
+
+    pub async fn delete_data_from_before_reset(&self) -> Result<(), BridgeError> {
+        self.line
+            .write("delete_data_from_before_reset", "", || {
+                self.device_storage.lock().unwrap().change(|storage| {
+                    storage.total -= storage.before_reset.take().unwrap_or_default();
+                    storage.parts.retain(|part| part.kind != BridgeStorageKind::BeforeReset);
+                    Ok(())
+                })
+            })
             .await
     }
 }

@@ -7,11 +7,11 @@ use std::future::Future;
 use std::sync::Arc;
 use std::task::{Context, Poll, Waker};
 
-fn poll<F: Future + Unpin>(future: &mut F) -> Poll<F::Output> {
+pub(super) fn poll<F: Future + Unpin>(future: &mut F) -> Poll<F::Output> {
     std::pin::Pin::new(future).poll(&mut Context::from_waker(Waker::noop()))
 }
 
-fn answer<F: Future>(line: &OwedAnswers, future: F) -> F::Output {
+pub(super) fn answer<F: Future>(line: &OwedAnswers, future: F) -> F::Output {
     let mut future = Box::pin(future);
     assert!(poll(&mut future).is_pending());
     assert!(line.hand_on_next());
@@ -26,7 +26,7 @@ fn background() -> gpui::BackgroundExecutor {
     gpui::BackgroundExecutor::new(Arc::new(gpui::TestDispatcher::new(0)))
 }
 
-fn open(host: &Arc<FakeBridgeHost>, id: &str) -> Arc<FakeAppHandle> {
+pub(super) fn open(host: &Arc<FakeBridgeHost>, id: &str) -> Arc<FakeAppHandle> {
     answer(
         &host.line,
         host.clone().open_library(id.into(), false, host.clone().opening(), &background()),

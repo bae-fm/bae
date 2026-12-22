@@ -153,11 +153,12 @@ pub use bae_bridge_transfers::{BridgeUploadReceipt, BridgeUploadReleasesOutcome}
 pub use storage_usage::{StorageSegment, StorageUsage};
 
 pub use bae_bridge_shared::{
-    BridgeCloudProvider, BridgeStorageFailure, BridgeStorageSetupProgress, BridgeStorageSetupStep,
+    BridgeCloudProvider, BridgeSharingRefusal, BridgeStorageFailure, BridgeStorageSetupProgress,
+    BridgeStorageSetupStep,
 };
 pub use bae_bridge_sync::{
     BridgeSetupCancellation, BridgeStorageFolder, BridgeStorageSetup, BridgeStorageSetupChange,
-    BridgeStorageSetupRun, BridgeStorageSetupStream, BridgeSync,
+    BridgeStorageSetupRun, BridgeStorageSetupStream, BridgeSync, BridgeUndoneStorageSetup,
 };
 
 pub use bae_bridge_shared::BridgeDropboxLocation;
@@ -172,10 +173,12 @@ pub use bae_bridge_shared::{BridgeSyncShown, BridgeSyncStatusWord, BridgeSyncTon
 pub use bae_bridge_sync::{BridgeAccessKeyOutcome, BridgeSaveSyncConfig, BridgeSyncRetryOutcome};
 
 pub use bae_bridge_settings::{
-    BridgeAdminChangePlace, BridgeAdminChanges, BridgeDeviceCutOff, BridgeDeviceRemoval,
-    BridgeInvite, BridgeInviteAccess, BridgeInviteEntry, BridgeInviteLifetime,
-    BridgeInviteScreenHold, BridgeJoinRequest, BridgeRatedItems, BridgeRatingSystem,
-    BridgeRatingSystems, BridgeServerStatus, BridgeSubsonicView,
+    bridge_save_format_default_codec, BridgeActiveDevice, BridgeAdminChange, BridgeAdminChangeKind,
+    BridgeAdminChangePlace, BridgeAdminChangeState, BridgeAdminChanges, BridgeDeviceCutOff,
+    BridgeDeviceRemoval, BridgeDiscogsSaveOutcome, BridgeInvite, BridgeInviteAccess,
+    BridgeInviteEntry, BridgeInviteLifetime, BridgeInviteScreenHold, BridgeInviteShown,
+    BridgeJoinRequest, BridgeMemberRoleChange, BridgeRatedItems, BridgeRatingSystem,
+    BridgeRatingSystems, BridgeRefusedInvite, BridgeServerStatus, BridgeSubsonicView,
 };
 
 mod oauth_linking;
