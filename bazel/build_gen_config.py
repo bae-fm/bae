@@ -477,8 +477,8 @@ _CAPTURE_INPUTS = [
     "@sentry_native//:sources",
 ]
 
-_BUILD_CAPTURE = (
-    '"$(execpath //apps/bae-gpui/native:build_capture)" "$(execpath //apps/bae-gpui/native:CMakeLists.txt)" ' +
+_CAPTURE_ARGS = (
+    ' "$(execpath //apps/bae-gpui/native:CMakeLists.txt)" ' +
     '"$(execpath @sentry_native//:CMakeLists.txt)" "$(@D)"'
 )
 
@@ -495,7 +495,7 @@ genrule(
         "@linux_x86_64_sysroot//:sysroot",
     ],
     outs = ["libbae_crash_capture.so", "crashpad_handler"],
-    cmd = _BUILD_CAPTURE + ' linux "$(execpath %s)" "$(execpath %s)" "external/+debian_sysroots+linux_x86_64_sysroot" "$(execpath %s)" "$(execpath %s)"' % (
+    cmd = '"$(execpath //apps/bae-gpui/native:build_capture)"' + _CAPTURE_ARGS + ' linux "$(execpath %s)" "$(execpath %s)" "external/+debian_sysroots+linux_x86_64_sysroot" "$(execpath %s)" "$(execpath %s)"' % (
         _CMAKE_LINUX,
         _LLVM_CLANG,
         _CURL_HEADER,
@@ -515,18 +515,21 @@ genrule(
 )
 
 _WINDOWS_CRASH_RUNTIME = ["bae_crash_capture.dll", "crashpad_handler.exe"]
+_WINDOWS_CRASH_CPU = select({
+    "//apps/bae-gpui/native:windows_arm64": "ARM64",
+    "//conditions:default": "x64",
+})
 
+# vcvarsall puts Visual Studio's CMake and MSBuild on the action's PATH.
 genrule(
     name = "crash_runtime_windows",
-    srcs = _CAPTURE_INPUTS,
+    srcs = _CAPTURE_INPUTS + ["//apps/bae-gpui/native:build_capture.py"],
     outs = _WINDOWS_CRASH_RUNTIME,
-    cmd_bat = _BUILD_CAPTURE + select({
-        "//apps/bae-gpui/native:windows_arm64": " windows ARM64",
-        "//conditions:default": " windows x64",
-    }),
+    cmd_bat = r'call "%BAZEL_VC%\\Auxiliary\\Build\\vcvarsall.bat" ' + _WINDOWS_CRASH_CPU +
+              r' && "%pythonLocation%\\python.exe" "$(execpath //apps/bae-gpui/native:build_capture.py)"' +
+              _CAPTURE_ARGS + " windows " + _WINDOWS_CRASH_CPU,
     exec_compatible_with = ["@platforms//os:windows"],
     target_compatible_with = ["@platforms//os:windows"],
-    tools = ["//apps/bae-gpui/native:build_capture"],
 )
 
 filegroup(

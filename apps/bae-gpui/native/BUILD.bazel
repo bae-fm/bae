@@ -6,7 +6,7 @@ package(default_visibility = ["//apps/bae-gpui:__pkg__"])
 check_srcs()
 
 exports_files(["private_dump.patch"], visibility = ["//visibility:public"])
-exports_files(["CMakeLists.txt", "release.env", "sentry.c"])
+exports_files(["CMakeLists.txt", "build_capture.py", "release.env", "sentry.c"])
 
 config_setting(
     name = "is_windows",

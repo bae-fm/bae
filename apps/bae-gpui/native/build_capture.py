@@ -15,7 +15,8 @@ def main():
         if target_os == "windows":
             (target_cpu,) = tools
             cmake = "cmake"
-            generator = ["-G", "Visual Studio 17 2022", "-A", target_cpu]
+            # CMake selects the Visual Studio version installed on the runner.
+            generator = ["-A", target_cpu]
             names = ("bae_crash_capture.dll", "crashpad_handler.exe")
         else:
             cmake, clang, sysroot, curl_header, ninja = map(
