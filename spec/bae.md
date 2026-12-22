@@ -8027,9 +8027,10 @@ use the dimensions of the line, cell or picture they replace. An empty pane
 centres its title and shows the description and actions that the screen
 supplies.
 
-An album page waits for the head, release choices, chosen release and track
-list for its current request. While another release of the same album loads,
-the page shows its previous answer. Choosing another album clears the page.
+On Windows and Linux, an album page waits for the head, release choices,
+chosen release and track list for its current request. While another release
+of the same album loads, the page shows its previous answer. Choosing another
+album clears the page.
 A failed read shows an error and Retry starts fresh reads for the current
 request.
 
