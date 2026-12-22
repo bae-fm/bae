@@ -11,11 +11,11 @@ mod people;
 #[cfg(any(test, feature = "test-utils"))]
 mod pull_queue;
 #[cfg(any(test, feature = "test-utils"))]
-mod works;
-#[cfg(any(test, feature = "test-utils"))]
 mod storage;
 #[cfg(any(test, feature = "test-utils"))]
 mod transfers;
+#[cfg(any(test, feature = "test-utils"))]
+mod works;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use {
@@ -24,9 +24,9 @@ pub use {
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
     people::{FakeAnswers, FakePeople, FakePeopleFixtures, FakePersonEditor},
     pull_queue::PullQueue,
-    works::FakeWorkReads,
     storage::{FakeDeviceStorage, FakeStorage, FakeStorageSetupRun},
     transfers::{FakeDownloads, FakeOutbox, FakeTransferCommands},
+    works::FakeWorkReads,
 };
 
 #[cfg(any(test, feature = "test-utils"))]

@@ -58,6 +58,7 @@ pub use bae_bridge_sync::{
     BridgeUploadQueueActivity,
 };
 
+pub use bae_bridge_albums::{BridgeReleaseFilesRequest, BridgeReleaseStorageBand};
 pub use bae_bridge_people::{
     BridgeBioEdit, BridgeCatalogPeopleState, BridgeCatalogSearchState, BridgeKeptName,
     BridgeLanguageTextEdit, BridgeLinksEdit, BridgeLinksMenu, BridgeLinksRowState,
@@ -68,9 +69,8 @@ pub use bae_bridge_people::{
     BridgePersonSource, BridgePersonSourceMenus, BridgePersonSourcePictures, BridgeTextMenu,
     BridgeTextRowState, BridgeWorkReleaseSummary, BridgeWorkSections,
 };
-pub use bae_bridge_shared::{BridgeTrackRow, BridgeWorkSummary};
-pub use bae_bridge_albums::{BridgeReleaseFilesRequest, BridgeReleaseStorageBand};
 pub use bae_bridge_shared::{BridgeAlbum, BridgeCreditLine, BridgeFile, BridgeSortDirection};
+pub use bae_bridge_shared::{BridgeTrackRow, BridgeWorkSummary};
 pub use bae_bridge_transfers::{
     BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeReleaseSummary, BridgeStorageFilter,
     BridgeStorageInspector, BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection,

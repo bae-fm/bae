@@ -57,7 +57,6 @@ pub use person_editor_reads::PersonEditorReads;
 pub use person_sources::PersonSources;
 pub use person_writes::PersonWrites;
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
-pub use work_page_reader::{WorkPageReader, WorkPageReads, WorkPageValue};
 pub use storage_folder_browser::{
     StorageFolderBrowser, StorageFolderListing, StorageFolderOperations, StorageFolderProvider,
     StorageFolderWork,
@@ -69,6 +68,7 @@ pub use storage_manager::{
 pub use storage_reads::{ReleaseFilesReader, StorageInspector, StorageReads};
 pub use storage_setup::{StorageReconnection, StorageSetupFollowing, StorageSetupRun};
 pub use unpin_ask::{UnpinAnswer, UnpinAsk, UnpinStep};
+pub use work_page_reader::{WorkPageReader, WorkPageReads, WorkPageValue};
 
 use std::future::Future;
 use std::sync::Arc;
