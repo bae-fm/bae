@@ -155,4 +155,4 @@
   var MacQueuePanel = MAC.SidePane, MacSidePaneHeader = MAC.SidePaneHeader;
   var MacQueueSection = MAC.QueueSection, MacQueuePlaceholderRow = MAC.QueuePlaceholderRow, MacQueueInsertLine = MAC.QueueInsertLine;
   var MacCastRow = MAC.CastRow, MacCastPopover = MAC.CastPopover;
-  var MacSectionHeader = MAC.ListHeading, MacWorkDetail = MAC.WorkDetail;
+  var MacListHeading = MAC.ListHeading, MacWorkDetail = MAC.WorkDetail;

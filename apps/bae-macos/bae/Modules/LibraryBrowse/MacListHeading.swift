@@ -8,8 +8,8 @@ import SwiftUI
 /// passes the section's `count`, which shows after the title, and `onSeeAll`
 /// when the section lists more than it shows, which puts See all at the
 /// heading's end.
-struct MacSectionHeader: View {
-    @CountsBody(MacSectionHeader.self)
+struct MacListHeading: View {
+    @CountsBody(MacListHeading.self)
     private var countsBody
 
     let title: String

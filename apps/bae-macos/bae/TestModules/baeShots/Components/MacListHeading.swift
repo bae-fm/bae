@@ -6,27 +6,27 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `MacSectionHeader`, one shot for each row of its preview.
-    public static let macSectionHeaderScenes: [ShotScene] = [
+    /// `MacListHeading`, one shot for each row of its preview.
+    public static let macListHeadingScenes: [ShotScene] = [
         component(
-            "mac.component.section-header.default",
+            "mac.component.list-heading.default",
             height: 70
         ) {
-            MacSectionHeader(title: "Works")
+            MacListHeading(title: "Works")
                 .frame(width: 380, alignment: .leading)
         },
         component(
-            "mac.component.section-header.count",
+            "mac.component.list-heading.count",
             height: 70
         ) {
-            MacSectionHeader(title: "Works", count: 2)
+            MacListHeading(title: "Works", count: 2)
                 .frame(width: 480, alignment: .leading)
         },
         component(
-            "mac.component.section-header.see-all",
+            "mac.component.list-heading.see-all",
             height: 70
         ) {
-            MacSectionHeader(title: "Albums", count: 24, onSeeAll: {})
+            MacListHeading(title: "Albums", count: 24, onSeeAll: {})
                 .frame(width: 480, alignment: .leading)
         },
     ]

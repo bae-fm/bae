@@ -21,7 +21,7 @@ struct MacWorkDetail: View {
                 .themeText(.title)
                 .lineLimit(2)
             if detail.sections.childWorkCount > 0 {
-                MacSectionHeader(title: String(localized: "Works"))
+                MacListHeading(title: String(localized: "Works"))
                 VStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                     ForEach(detail.parts, id: \.workId) { work in
                         MacLibraryRowButton(
@@ -35,7 +35,7 @@ struct MacWorkDetail: View {
                 }
             }
             if detail.sections.releaseCount > 0 {
-                MacSectionHeader(title: String(localized: "Releases"))
+                MacListHeading(title: String(localized: "Releases"))
                 VStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                     ForEach(detail.releases, id: \.releaseId) { release in
                         MacLibraryRowButton(
@@ -51,7 +51,7 @@ struct MacWorkDetail: View {
                 }
             }
             if detail.sections.trackCount > 0 {
-                MacSectionHeader(title: String(localized: "Recordings"))
+                MacListHeading(title: String(localized: "Recordings"))
                 // The board stacks the recordings with no gap between them,
                 // where the releases above keep a hairline.
                 VStack(alignment: .leading, spacing: 0) {

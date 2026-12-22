@@ -162,7 +162,7 @@ extension ShotScene {
             macSearchSectionScenes,
             macSearchSourceLineScenes,
             macSectionScenes,
-            macSectionHeaderScenes,
+            macListHeadingScenes,
             macSectionTabsScenes,
             macSeekBarScenes,
             macSegmentedControlScenes,

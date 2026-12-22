@@ -333,8 +333,8 @@ export declare function AndroidCastRow(props: AndroidCastRowProps): React.ReactE
 export interface AndroidCheckboxProps { label: string; on?: boolean }
 export declare function AndroidCheckbox(props: AndroidCheckboxProps): React.ReactElement;
 /** A row of a composer's page or a work's: cover, title, second line. credit is the text-only row; part indents a work; top is the gap above it. */
-export interface MacSectionHeaderProps { title: string; top?: number; bottom?: number }
-export declare function MacSectionHeader(props: MacSectionHeaderProps): React.ReactElement;
+export interface MacListHeadingProps { title: string; top?: number; bottom?: number }
+export declare function MacListHeading(props: MacListHeadingProps): React.ReactElement;
 export declare function MacWorkDetail(props: { title: string; children?: React.ReactNode }): React.ReactElement;
 export declare function MacDivider(props: {}): React.ReactElement;
 export declare function MacContentUnavailable(props: { title: string; description?: string; children?: React.ReactNode }): React.ReactElement;

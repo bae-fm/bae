@@ -79,7 +79,7 @@ struct MacPersonSection: View {
     }
 
     private var header: some View {
-        MacSectionHeader(
+        MacListHeading(
             title: section.kind.title,
             count: section.count,
             onSeeAll: seeAllAction
