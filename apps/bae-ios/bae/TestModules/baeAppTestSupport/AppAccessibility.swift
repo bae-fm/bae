@@ -19,13 +19,7 @@ enum AppAccessibility {
 
     /// Throws `Off` when SwiftUI gives a text on the screen no element.
     static func requireElements() throws {
-        guard
-            let scene = UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene }).first
-        else {
-            preconditionFailure("the started bae has a window scene")
-        }
-        let window = UIWindow(windowScene: scene)
+        let window = UIWindow(windowScene: HostedScreen.appScene)
         window.rootViewController = UIHostingController(rootView: Text(verbatim: "bae"))
         window.isHidden = false
         defer { window.isHidden = true }

@@ -43,6 +43,17 @@ final class HostedScreen {
     /// that starts empty; nil where the screen reads the app's own.
     let defaults: UserDefaults?
 
+    /// The started bae's window scene, which the tests open their windows in.
+    static var appScene: UIWindowScene {
+        guard
+            let scene = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene }).first
+        else {
+            preconditionFailure("the started bae has a window scene")
+        }
+        return scene
+    }
+
     private init(
         _ root: some View,
         fake: OwedAnswers?,
@@ -52,12 +63,7 @@ final class HostedScreen {
     ) {
         self.fake = fake
         self.defaults = defaults
-        guard
-            let scene = UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene }).first
-        else {
-            preconditionFailure("the started bae has a window scene")
-        }
+        let scene = Self.appScene
         appWindows = scene.windows
         appKit =
             ProcessInfo.processInfo.isiOSAppOnMac ? MacAppKit(foreground: foreground) : nil
