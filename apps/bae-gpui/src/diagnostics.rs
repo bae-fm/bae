@@ -38,8 +38,9 @@ pub fn log_failure(operation: &str, error: &(dyn Error + 'static)) {
 pub(super) fn window_open_failed(error: &(dyn Error + 'static)) {
     log_failure("Open the bae window", error);
     let detail = CauseChain(error).to_string().replace(['\r', '\n'], " ");
-    // A desktop launcher can leave stderr closed.
-    drop(writeln!(io::stderr().lock(), "bae could not open its window. {detail}"));
+    if let Err(error) = writeln!(io::stderr().lock(), "bae could not open its window. {detail}") {
+        log_failure("Write the window failure to standard error", &error);
+    }
 }
 
 #[cfg(all(test, target_os = "linux"))]
