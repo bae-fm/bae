@@ -142,7 +142,6 @@ baekit_swift_library(
         "PickedTracksCommand.swift",
         "PlaybackLine.swift",
         "PressingText.swift",
-        "RestoreCodeReveal.swift",
         "SetupLine.swift",
         "ShownBytesProgress.swift",
         "ShownFileSize.swift",

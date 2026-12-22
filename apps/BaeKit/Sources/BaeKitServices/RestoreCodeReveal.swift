@@ -1,3 +1,5 @@
+import BaeKit
+import BaeKitStore
 import Foundation
 import Observation
 import os.log
@@ -47,24 +49,22 @@ public final class RestoreCodeReveal {
         }
     #endif
 
-    /// Starts the task a generation runs in, such as one that counts it as a
-    /// command of a press.
-    public typealias TaskStart = (
-        sending @escaping @MainActor () async -> Void
-    ) -> Task<Void, Never>
+    /// Make the library's restore code through `sync` and hold it masked,
+    /// counting the call in `commandCount` from now.
+    public func open(sync: Sync, counting commandCount: UnansweredCount?) {
+        open(counting: commandCount) { try await sync.generateRestoreCode() }
+    }
 
-    /// Make the code and hold it masked; a generation already running is
-    /// replaced. `start` starts the task the generation runs in.
+    /// Make the code through `generate` and hold it masked, counting the call
+    /// in `commandCount` from now; a generation already running is replaced.
     public func open(
-        startingWith start: TaskStart = { generation in
-            Task { await generation() }
-        },
+        counting commandCount: UnansweredCount?,
         _ generate:
             @escaping @MainActor () async throws -> BridgeRestoreCodeShare
     ) {
         task?.cancel()
         state = .loading
-        let run = start { [self] in
+        let run = UnansweredCommand.task(counting: commandCount) { [self] in
             do {
                 // Cancelling this task also cancels the Rust call.
                 let share = try await generate()

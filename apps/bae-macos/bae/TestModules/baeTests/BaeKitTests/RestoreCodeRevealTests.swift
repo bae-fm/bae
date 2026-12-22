@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import Foundation
 import Testing
@@ -57,7 +58,7 @@ struct RestoreCodeRevealTests {
         let reveal = RestoreCodeReveal()
         #expect(reveal.state == .closed)
 
-        reveal.open { Self.share("CVR1 SHOWN") }
+        reveal.open(counting: nil) { Self.share("CVR1 SHOWN") }
         #expect(reveal.state == .loading)
 
         try await Wait.until {
@@ -68,7 +69,7 @@ struct RestoreCodeRevealTests {
     @Test("show reveals the held code and hide masks it again")
     func showAndHide() async throws {
         let reveal = RestoreCodeReveal()
-        reveal.open { Self.share("CVR1 HELD") }
+        reveal.open(counting: nil) { Self.share("CVR1 HELD") }
         try await Wait.until {
             reveal.state == .masked(Self.share("CVR1 HELD"))
         }
@@ -87,7 +88,7 @@ struct RestoreCodeRevealTests {
             detail: "storage unreachable"
         )
         let shown = try #require(DisplayError(failure))
-        reveal.open { throw failure }
+        reveal.open(counting: nil) { throw failure }
 
         try await Wait.until { reveal.state == .failed(shown) }
     }
@@ -95,7 +96,7 @@ struct RestoreCodeRevealTests {
     @Test("a cancellation from core leaves the section closed")
     func coreCancellationCloses() async throws {
         let reveal = RestoreCodeReveal()
-        reveal.open { throw BridgeError.Cancelled }
+        reveal.open(counting: nil) { throw BridgeError.Cancelled }
 
         try await Wait.until { reveal.state == .closed }
     }
@@ -104,7 +105,7 @@ struct RestoreCodeRevealTests {
     func closedWhileGeneratingStaysClosed() async throws {
         let reveal = RestoreCodeReveal()
         let gate = Gate()
-        reveal.open {
+        reveal.open(counting: nil) {
             await gate.pass()
             return Self.share("CVR1 LATE")
         }
@@ -122,13 +123,13 @@ struct RestoreCodeRevealTests {
     func newerRequestWins() async throws {
         let reveal = RestoreCodeReveal()
         let gate = Gate()
-        reveal.open {
+        reveal.open(counting: nil) {
             await gate.pass()
             return Self.share("CVR1 OLD")
         }
         try await Wait.until { gate.entered }
 
-        reveal.open { Self.share("CVR1 NEW") }
+        reveal.open(counting: nil) { Self.share("CVR1 NEW") }
         try await Wait.until { reveal.state == .masked(Self.share("CVR1 NEW")) }
 
         gate.open()
