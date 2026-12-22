@@ -186,7 +186,6 @@ async fn a_failed_move_shows_with_its_changed_file_until_cancelled() {
         &[("a.flac", &vec![b'a'; 1000])],
     )
     .await;
-    library.store().set_uploads_paused(false).await.unwrap();
     folder.write("failed/a.flac", b"changed after the move");
     library.transfers().drain_uploads_expecting_work().await.unwrap();
     let mut inspector = subscribe_storage_inspector(library.store(), Some(release.id.clone()));
