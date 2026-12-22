@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 
 @testable import FormFields
-@testable import ShotsHarness
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 @MainActor
@@ -20,14 +20,10 @@ struct BoxedFieldOffTests {
         #expect(off == dimmed)
     }
 
-    private func picture(_ field: some View) async throws -> Data {
-        try await SnapshotTestSupport.withHostedWindow(
-            field.frame(width: 200),
+    private func picture(_ field: some View) async throws -> HostedPicture {
+        try await SnapshotTestSupport.picture(
+            of: field.frame(width: 200),
             size: NSSize(width: 200, height: 40)
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            let bitmap = try SnapshotTestSupport.bitmap(of: host)
-            return try #require(bitmap.tiffRepresentation)
-        }
+        )
     }
 }

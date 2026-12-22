@@ -16,6 +16,7 @@ bae_swift_test_library(
         "HostedInput.swift",
         "HostedInput+LastClick.swift",
         "HostedMenus.swift",
+        "HostedPicture.swift",
         "HostedResize.swift",
         "IgnoresThePersonsInput.swift",
         "ImportFixture.swift",

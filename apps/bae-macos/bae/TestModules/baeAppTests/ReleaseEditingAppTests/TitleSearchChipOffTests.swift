@@ -3,7 +3,7 @@ import SwiftUI
 import Testing
 
 @testable import ReleaseEditing
-@testable import ShotsHarness
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 @MainActor
@@ -31,14 +31,10 @@ struct TitleSearchChipOffTests {
         )
     }
 
-    private func picture(_ chip: some View) async throws -> Data {
-        try await SnapshotTestSupport.withHostedWindow(
-            chip,
+    private func picture(_ chip: some View) async throws -> HostedPicture {
+        try await SnapshotTestSupport.picture(
+            of: chip,
             size: NSSize(width: 400, height: 40)
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            let bitmap = try SnapshotTestSupport.bitmap(of: host)
-            return try #require(bitmap.tiffRepresentation)
-        }
+        )
     }
 }
