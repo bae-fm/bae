@@ -664,7 +664,9 @@ async fn an_automatic_start_a_damaged_row_refuses_records_the_failure_and_report
     fixture.import_failure(&dir).await.expect("the refused start is recorded");
     let bugs = fixture.bugs.reports();
     assert_eq!(bugs.len(), 1, "{bugs:?}");
-    assert!(bugs[0].0.contains("start the automatic import"), "{bugs:?}");
+    let (action, detail) = &bugs[0];
+    assert_eq!(action, "Start an automatic import");
+    assert!(detail.contains(key.to_string().as_str()), "{detail:?}");
 }
 
 /// The library closing under an automatic start is not a failure of the
