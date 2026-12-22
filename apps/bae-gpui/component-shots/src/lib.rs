@@ -3,6 +3,8 @@
 #[cfg(target_os = "linux")]
 mod gpui_accent_picker;
 #[cfg(target_os = "linux")]
+mod gpui_alert;
+#[cfg(target_os = "linux")]
 mod gpui_back_button;
 #[cfg(target_os = "linux")]
 mod gpui_button;
@@ -11,13 +13,19 @@ mod gpui_checkbox;
 #[cfg(target_os = "linux")]
 mod gpui_close_button;
 #[cfg(target_os = "linux")]
+mod gpui_error_details;
+#[cfg(target_os = "linux")]
 mod gpui_icon_button;
 #[cfg(target_os = "linux")]
 mod gpui_picture_choice;
 #[cfg(target_os = "linux")]
+mod gpui_progress;
+#[cfg(target_os = "linux")]
 mod gpui_radio;
 #[cfg(target_os = "linux")]
 mod gpui_segmented_control;
+#[cfg(target_os = "linux")]
+mod gpui_spinner;
 #[cfg(target_os = "linux")]
 mod gpui_stepper;
 #[cfg(target_os = "linux")]
@@ -56,6 +64,10 @@ mod scenes {
             .chain(super::gpui_picture_choice::SCENES)
             .chain(super::gpui_radio::SCENES)
             .chain(super::gpui_segmented_control::SCENES)
+            .chain(super::gpui_alert::SCENES)
+            .chain(super::gpui_error_details::SCENES)
+            .chain(super::gpui_progress::SCENES)
+            .chain(super::gpui_spinner::SCENES)
     }
 
     pub(super) fn preview(element: impl IntoElement) -> AnyElement {

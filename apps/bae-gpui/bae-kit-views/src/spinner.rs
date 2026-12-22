@@ -2,11 +2,12 @@ use std::{f32::consts::TAU, time::Duration};
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use gpui::{
-    canvas, div, point, px, Animation, AnimationExt, App, IntoElement, LineCap, ParentElement,
-    PathBuilder, PathStyle, RenderOnce, Rgba, SharedString, StrokeOptions, Styled, Window,
+    canvas, div, point, prelude::FluentBuilder, px, Animation, AnimationExt, App, IntoElement,
+    LineCap, ParentElement, PathBuilder, PathStyle, RenderOnce, Rgba, SharedString, StrokeOptions,
+    Styled, Window,
 };
 
-use crate::shot_elements::shot_text;
+use crate::{progress::progress_indicator, shot_elements::shot_text};
 
 const SPOKES: usize = 8;
 const SPINNER_PERIOD: Duration = Duration::from_millis(800);
@@ -15,12 +16,17 @@ const SPINNER_PERIOD: Duration = Duration::from_millis(800);
 #[derive(IntoElement)]
 pub struct GpuiSpinner {
     label: SharedString,
+    shows_label: bool,
     theme: GpuiTheme,
 }
 
 impl GpuiSpinner {
     pub fn new(label: impl Into<SharedString>, theme: GpuiTheme) -> Self {
-        Self { label: label.into(), theme }
+        Self { label: label.into(), shows_label: true, theme }
+    }
+
+    pub fn named_only(label: impl Into<SharedString>, theme: GpuiTheme) -> Self {
+        Self { label: label.into(), shows_label: false, theme }
     }
 }
 
@@ -31,18 +37,24 @@ impl RenderOnce for GpuiSpinner {
             .styled_div(true)
             .min_w_0()
             .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text(self.label, cx));
+            .child(shot_text(self.label.clone(), cx));
 
         div()
             .flex()
             .items_center()
             .gap(ThemeSpace::RELATED)
-            .child(Spokes { step: 0, color }.with_animation(
-                "spinner",
-                Animation::new(SPINNER_PERIOD).repeat_synced().with_steps(SPOKES),
-                move |_, phase| Spokes { step: (phase * SPOKES as f32) as usize, color },
+            .child(progress_indicator(
+                "spinner-indicator",
+                self.label,
+                None,
+                Spokes { step: 0, color }.with_animation(
+                    "spinner",
+                    Animation::new(SPINNER_PERIOD).repeat_synced().with_steps(SPOKES),
+                    move |_, phase| Spokes { step: (phase * SPOKES as f32) as usize, color },
+                ),
+                cx,
             ))
-            .child(label)
+            .when(self.shows_label, |spinner| spinner.child(label))
     }
 }
 

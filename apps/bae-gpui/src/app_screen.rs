@@ -13,8 +13,8 @@ use bae_gpui_bae_kit_views::{
     ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails,
 };
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, Context, Entity, InteractiveElement, IntoElement,
-    ParentElement, Styled, Window,
+    div, AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
+    Window,
 };
 
 use crate::{
@@ -149,7 +149,7 @@ impl LibraryNotice {
             text!(strings, Localizable, "Retry")
         };
         let dismiss_label = text!(strings, Localizable, "OK").into_owned();
-        let copy_label = text!(strings, Localizable, "Copy").into_owned();
+        let copy_label = text!(strings, Localizable, "Copy details").into_owned();
         let mut line = shown.line.clone();
         let mut detail = shown.detail.zip(excerpt);
         let cleanup = match &self.failure {
@@ -201,6 +201,42 @@ impl LibraryNotice {
                 ),
             );
         }
+        if locked {
+            return GpuiThemeTextStyle::BODY
+                .styled_div(true)
+                .size_full()
+                .px(ThemeSpace::PAGE)
+                .pt(ThemeSpace::PAGE + ThemeSpace::SECTION)
+                .pb(ThemeSpace::PAGE)
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_center()
+                .text_center()
+                .gap(ThemeSpace::SECTION)
+                .child(
+                    div()
+                        .max_w(gpui::px(440.))
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .gap(ThemeSpace::COMPACT)
+                        .child(
+                            GpuiThemeTextStyle::TITLE
+                                .styled_div(true)
+                                .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+                                .debug_selector(|| "library-locked-title".into())
+                                .child(shot_text(title, cx)),
+                        )
+                        .child(
+                            div()
+                                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                                .child(shot_text(line, cx)),
+                        ),
+                )
+                .child(actions)
+                .into_any_element();
+        }
         let alert = detail.filter(|_| self.details).map(|(causes, excerpt)| {
             let close =
                 cx.listener(|root, _: &(), window, cx| Self::set_details(root, false, window, cx));
@@ -243,8 +279,6 @@ impl LibraryNotice {
                     dimmed: true,
                 })
         });
-        let title_style =
-            if locked { GpuiThemeTextStyle::TITLE } else { GpuiThemeTextStyle::HEADING };
         GpuiThemeTextStyle::BODY
             .styled_div(true)
             .size_full()
@@ -261,14 +295,9 @@ impl LibraryNotice {
                     .flex()
                     .items_center()
                     .gap(ThemeSpace::COMPACT)
-                    .when(!locked, |title| title.child(failure_glyph(theme)))
+                    .child(failure_glyph(theme))
                     .child(
-                        title_style
-                            .styled_div(true)
-                            .when(locked, |title| {
-                                title.debug_selector(|| "library-locked-title".into())
-                            })
-                            .child(shot_text(title, cx)),
+                        GpuiThemeTextStyle::HEADING.styled_div(true).child(shot_text(title, cx)),
                     ),
             )
             .child(

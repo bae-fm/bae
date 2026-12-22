@@ -7761,6 +7761,8 @@ restoring over this device's copy, and, on the Mac, counting what removing
 a closed library would lose. During a wait the app names what it is doing.
 Windows and Linux show the step's name above a bar that fills to the reported
 fraction or moves while the total is unknown.
+Screen readers on Windows and Linux announce the bar and the finding-libraries
+spinner by the name of the work they show.
 At launch it can be finding the device's libraries or opening the library.
 On the Mac it can also be setting a library up, and on the Mac and the
 iPhone closing it, removing it or resetting from cloud. A reset says "Resetting from cloud…" until it first
@@ -8142,7 +8144,9 @@ corner of the causes, and the causes wrap before that button so that no
 line runs under it.
 GPUI uses the first line of a diagnostic for a compact summary and shows an
 excerpt in Details. GPUI adds an ellipsis when the summary exceeds 180
-characters or the excerpt exceeds 400 characters. Copy uses the full diagnostic.
+characters or the excerpt exceeds 400 characters. The Copy details button
+appears when the pointer enters the diagnostic panel or the button takes focus.
+The button copies the full diagnostic.
 GPUI keeps the notice's buttons in place and disables them while Details is open.
 Desktop and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
 "Something went wrong.", asks the person to copy the details and send them

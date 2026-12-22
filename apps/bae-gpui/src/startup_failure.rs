@@ -179,7 +179,7 @@ impl StartupFailure {
                 details: Some(GpuiErrorDetails {
                     causes: self.causes.clone().into(),
                     excerpt: None,
-                    copy_label: text!(strings, Localizable, "Copy").into(),
+                    copy_label: text!(strings, Localizable, "Copy details").into(),
                     copy_focus: self.copy_button.clone(),
                 }),
                 actions: vec![ok],

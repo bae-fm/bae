@@ -136,7 +136,7 @@ pub fn launch_notice_for_shot(
     };
     let root = notice_root(Edition::Bae, copy, appearance, true, window, cx);
     if details {
-        root.update(cx, |view, cx| view.show_details(window, cx));
+        root.update(cx, |view, cx| view.show_details(cx));
     }
     root
 }
@@ -210,7 +210,7 @@ impl NoticeCopy {
             recovery: recovery.into_owned().into(),
             close: text!(strings, Localizable, "Close").into_owned().into(),
             details: text!(strings, Localizable, "Details").into_owned().into(),
-            copy: text!(strings, Localizable, "Copy").into_owned().into(),
+            copy: text!(strings, Localizable, "Copy details").into_owned().into(),
             cause,
         }
     }
@@ -259,9 +259,8 @@ impl LaunchNotice {
         }
     }
 
-    fn show_details(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn show_details(&mut self, cx: &mut Context<Self>) {
         self.details_visible = true;
-        window.focus(&self.copy_focus, cx);
         cx.notify();
     }
 }
@@ -282,7 +281,8 @@ impl Render for LaunchNotice {
         let mut actions = Vec::new();
         if self.copy.cause.is_some() && !self.details_visible {
             let show = cx.listener(|view, _: &(), window, cx| {
-                view.show_details(window, cx);
+                window.focus(&view.close_focus, cx);
+                view.show_details(cx);
             });
             actions.push(GpuiButton { size: ButtonSize::Alert, ..Default::default() }.element(
                 Control::new("launch-details", self.copy.details.clone(), &self.details_focus),
