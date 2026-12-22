@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows and Linux: reopening failed</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--background)}
+.launch-window{position:relative;width:480px;height:360px}
+</style>
+</helmet>
+<div className="launch-window">
+  <x-import component-from-global-scope="Bae.GpuiAlert" undimmed="{{yes}}" title="Could not reopen" message="Quit the player if it is open, then open bae again.">
+    <x-import component-from-global-scope="Bae.GpuiButton" kind="primary" size="alert">Close</x-import>
+    <x-import component-from-global-scope="Bae.GpuiButton" size="alert">Details</x-import>
+  </x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":480,"height":360}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

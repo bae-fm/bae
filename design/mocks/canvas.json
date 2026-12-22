@@ -8450,6 +8450,54 @@
    "x": -980,
    "y": 6560
   },
+  "gpui.welcome.opening.edition-conflict.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: other edition open",
+   "w": 480,
+   "x": 0,
+   "y": 7240
+  },
+  "gpui.welcome.opening.handoff-failed.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: reopening failed",
+   "w": 480,
+   "x": 560,
+   "y": 7240
+  },
+  "gpui.welcome.opening.delivery-uncertain.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: reopening unconfirmed",
+   "w": 480,
+   "x": 1120,
+   "y": 7240
+  },
+  "gpui.welcome.opening.setup-failed.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: launch setup failed",
+   "w": 480,
+   "x": 0,
+   "y": 7680
+  },
+  "gpui.welcome.opening.listener-failed.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: reopening unavailable",
+   "w": 480,
+   "x": 560,
+   "y": 7680
+  },
+  "gpui.welcome.opening.launch-details.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: reopening failure details",
+   "w": 480,
+   "x": 1120,
+   "y": 7680
+  },
   "gpui.welcome.opening.steps.dc.html": {
    "h": 600,
    "page": "gpui-welcome",
@@ -14136,6 +14184,12 @@
   "gpui.welcome.opening.finding-libraries.dc.html",
   "gpui.welcome.opening.startup-failed.dc.html",
   "gpui.welcome.opening.startup-details.dc.html",
+  "gpui.welcome.opening.edition-conflict.dc.html",
+  "gpui.welcome.opening.handoff-failed.dc.html",
+  "gpui.welcome.opening.delivery-uncertain.dc.html",
+  "gpui.welcome.opening.setup-failed.dc.html",
+  "gpui.welcome.opening.listener-failed.dc.html",
+  "gpui.welcome.opening.launch-details.dc.html",
   "gpui.welcome.opening.steps.dc.html",
   "gpui.welcome.opening.uncounted.dc.html",
   "gpui.welcome.opening.library-locked.dc.html",
