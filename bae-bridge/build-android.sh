@@ -143,7 +143,7 @@ echo "Generating the theme (Android)..."
 # A shipped ABI that is not selected is removed, so only the selected ABIs
 # ship. Each selected ABI's folder is built in a staging folder, and each of its
 # files replaces the installed one only when its bytes differ.
-echo "Installing .so files (stripped; debug symbols split out)..."
+echo "Installing .so files (stripped)..."
 JNILIBS=apps/bae-android/app/src/main/jniLibs
 INSTALL_STAGING="$(mktemp -d)"
 trap 'rm -rf "$GENERATED_BINDINGS" "$LOC_STAGING" "$INSTALL_STAGING"' EXIT
@@ -157,11 +157,15 @@ for ABI in "${ABIS[@]}"; do
     SYMDIR="$INSTALL_STAGING/debug-symbols/$ABI"
     mkdir -p "$DEST" "$SYMDIR"
     SRC="$ANDROID_TARGET_DIR/$TARGET/$CARGO_PROFILE/libbae_bridge.so"
-    # Ship a stripped .so and keep the debug info beside it for symbolicating
-    # native crashes: ndk-stack --sym apps/bae-android/debug-symbols/<abi> --dump <logcat>
-    "$OBJCOPY" --only-keep-debug "$SRC" "$SYMDIR/libbae_bridge.so.debug"
     "$STRIP" --strip-all -o "$DEST/libbae_bridge.so" "$SRC"
-    "$OBJCOPY" --add-gnu-debuglink="$SYMDIR/libbae_bridge.so.debug" "$DEST/libbae_bridge.so"
+    # A release uploads its symbols to the crash reporter
+    # (.github/workflows/android-build.yml), so it keeps them in a file beside
+    # the stripped .so. A debug build writes no such file: ndk-stack --sym reads
+    # the unstripped library's folder in $ANDROID_TARGET_DIR.
+    if [[ "$CARGO_PROFILE" == release ]]; then
+        "$OBJCOPY" --only-keep-debug "$SRC" "$SYMDIR/libbae_bridge.so.debug"
+        "$OBJCOPY" --add-gnu-debuglink="$SYMDIR/libbae_bridge.so.debug" "$DEST/libbae_bridge.so"
+    fi
     # The FFmpeg libraries libbae_bridge.so links against ship beside it.
     for so in libavcodec libavformat libavutil libswresample; do
         cp "$ANDROID_FFMPEG_DIR/$FA/lib/$so.so" "$DEST/"
@@ -186,6 +190,8 @@ echo "Done ($CARGO_PROFILE) for: ${ABIS[*]}"
 echo "Outputs:"
 for ABI in "${ABIS[@]}"; do
     echo "  $JNILIBS/$ABI/libbae_bridge.so (stripped)"
-    echo "  apps/bae-android/debug-symbols/$ABI/libbae_bridge.so.debug (symbols)"
+    if [[ "$CARGO_PROFILE" == release ]]; then
+        echo "  apps/bae-android/debug-symbols/$ABI/libbae_bridge.so.debug (symbols)"
+    fi
 done
 echo "  $BINDINGS_DIR/"

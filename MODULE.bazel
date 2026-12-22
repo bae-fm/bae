@@ -215,31 +215,12 @@ RUST_SHA256S = {
 
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
 
-# What every rustc passes when it compiles for the Mac, the iPhone or the
-# simulator, on the Mac or on the box. rustc's default on Apple targets is
-# -Csplit-debuginfo=packed, which runs dsymutil after every link. dsymutil takes
-# 2-3 cores for up to a minute per test binary, and NativeLink's slot count does
-# not see that CPU, so it oversubscribes the Mac. `unpacked` (Cargo's dev default
-# on macOS) skips it. A failing test's backtrace shows the same under both:
-# under remote execution the .dSYM is not kept beside the binary either way, so
-# frames carry no file:line, and the panic message still names the file and
-# line. Android and Linux compiles keep rustc's default.
-APPLE_RUSTC_FLAGS = ["-Csplit-debuginfo=unpacked"]
-
 # The compilers that run on the Mac, for every platform the bridge builds for
 # but Android (below), and rustfmt and rust-analyzer. Only the compilers that run
 # on Linux (below) build for Linux. The stable rustfmt of the channel, as the
 # commit hook ran it before Bazel; rules_rust's default is a nightly.
 rust.toolchain(
     edition = "2021",
-    extra_exec_rustc_flags_triples = {
-        "aarch64-apple-darwin": APPLE_RUSTC_FLAGS,
-    },
-    extra_rustc_flags_triples = {
-        "aarch64-apple-darwin": APPLE_RUSTC_FLAGS,
-        "aarch64-apple-ios": APPLE_RUSTC_FLAGS,
-        "aarch64-apple-ios-sim": APPLE_RUSTC_FLAGS,
-    },
     extra_target_triples = [
         "aarch64-apple-ios",
         "aarch64-apple-ios-sim",
@@ -308,8 +289,6 @@ rust.repository_set(
         "@platforms//cpu:x86_64",
     ],
     exec_triple = "x86_64-unknown-linux-gnu",
-    extra_exec_rustc_flags = APPLE_RUSTC_FLAGS,
-    extra_rustc_flags = APPLE_RUSTC_FLAGS,
     rustfmt_version = "1.100.1",
     sha256s = RUST_SHA256S,
     target_compatible_with = [

@@ -26,7 +26,7 @@ MEMBER_RUSTC_ENV = select({
 
 # The bridge instantiates Tokio's generic task code for each async operation.
 # The legacy format hashes generic arguments in symbol names and keeps function
-# names and line tables for backtraces.
+# names for backtraces.
 BRIDGE_RUSTC_FLAGS = select({
     "//bazel:optimized": [],
     "//conditions:default": [
@@ -34,11 +34,8 @@ BRIDGE_RUSTC_FLAGS = select({
         "-Csymbol-mangling-version=legacy",
     ],
 }) + selects.with_or({
-    # Rust's ELF backtraces read zlib-compressed line tables. The linker can
-    # discard unused sections even when the objects reuse section names.
-    ("//bazel/rust:debug_android", "//bazel/rust:debug_linux"): [
-        "-Zdebuginfo-compression=zlib",
-        "-Zno-unique-section-names",
-    ],
+    # The linker can discard unused sections even when the objects reuse
+    # section names.
+    ("//bazel/rust:debug_android", "//bazel/rust:debug_linux"): ["-Zno-unique-section-names"],
     "//conditions:default": [],
 })

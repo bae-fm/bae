@@ -372,13 +372,8 @@ strip = true
 split-debuginfo = "packed"
 debug = "line-tables-only"
 
-# Line tables are enough debuginfo for a debug build: backtraces and panics
-# keep their file:line, and every workspace rlib and test binary shrinks
-# several-fold. Full DWARF made the bae-app-base rlib 0.6 GB, plus a test binary
-# of the same size, in every checkout's target dir. Local-variable inspection
-# under lldb is what this gives up.
 [profile.dev]
-debug = "line-tables-only"
+debug = false
 # Measured 2x-2.4x less CPU per edit-and-check (bae: 20/10 s off, 10/4 s on).
 # sccache never caches workspace crates' clippy runs anyway, and cargo applies
 # incremental only to workspace members, so dependencies still go through

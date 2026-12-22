@@ -1,40 +1,31 @@
 """One ABI's jniLibs folder of the app, as bae-bridge/build-android.sh installs it.
 
-libbae_bridge.so ships stripped, with its debug information split into
-debug-symbols/<abi>/libbae_bridge.so.debug for symbolicating native crashes
-(ndk-stack --sym), and the FFmpeg and libvips shared libraries it loads ship
-beside it.
+libbae_bridge.so ships stripped, and the FFmpeg and libvips shared libraries it
+loads ship beside it. The unstripped bridge (//bazel/bridge) names the
+functions of a native crash (ndk-stack --sym).
 """
 
 def _android_jni_libs_impl(ctx):
-    tools = ctx.files._ndk_binaries
-    objcopy = [f for f in tools if f.path.endswith("/bin/llvm-objcopy")][0]
-    strip = [f for f in tools if f.path.endswith("/bin/llvm-strip")][0]
+    strip = [f for f in ctx.files._ndk_binaries if f.path.endswith("/bin/llvm-strip")][0]
     folder = ctx.actions.declare_directory("jniLibs/" + ctx.attr.abi)
-    symbols = ctx.actions.declare_file("debug-symbols/%s/libbae_bridge.so.debug" % ctx.attr.abi)
     ctx.actions.run_shell(
         inputs = [ctx.file.bridge] + ctx.files.libraries,
-        tools = [objcopy, strip],
-        outputs = [folder, symbols],
+        tools = [strip],
+        outputs = [folder],
         command = """
 set -euo pipefail
-"$1" --only-keep-debug "$3" "$5"
-"$2" --strip-all -o "$4/libbae_bridge.so" "$3"
-"$1" --add-gnu-debuglink="$5" "$4/libbae_bridge.so"
-folder=$4
-shift 5
+"$1" --strip-all -o "$3/libbae_bridge.so" "$2"
+folder=$3
+shift 3
 for dist in "$@"; do
     cp "$dist"/lib/*.so "$folder/"
 done
 """,
-        arguments = [objcopy.path, strip.path, ctx.file.bridge.path, folder.path, symbols.path] + [f.path for f in ctx.files.libraries],
+        arguments = [strip.path, ctx.file.bridge.path, folder.path] + [f.path for f in ctx.files.libraries],
         mnemonic = "AndroidJniLibs",
         progress_message = "Assembling the %s jniLibs" % ctx.attr.abi,
     )
-    return [
-        DefaultInfo(files = depset([folder])),
-        OutputGroupInfo(debug_symbols = depset([symbols])),
-    ]
+    return [DefaultInfo(files = depset([folder]))]
 
 android_jni_libs = rule(
     implementation = _android_jni_libs_impl,

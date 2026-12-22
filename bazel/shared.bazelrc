@@ -32,29 +32,23 @@ build --incompatible_exclude_starlark_flags_from_exec_config
 # runs would give it different hashes.
 build --@rules_rust//rust/settings:pipelined_compilation=true
 
-# What development uses of the Rust code: line tables in our own crates (the
-# workspace's and coven's) for backtraces, every crate from the crate
-# universes (both) at opt-level 3, coven's tools and their crates too, which
-# read the whole workspace on each run of a check, and debug assertions on in
-# every crate.
+# What development uses of the Rust code: no debugging information in any
+# crate, every crate from the crate universes (both) at opt-level 3, coven's
+# tools and their crates too, which read the whole workspace on each run of a
+# check, and debug assertions on in every crate.
 # rustc turns them off with optimization unless told otherwise, and coven's
-# debug-only API (sqlive's undelivered_live_queries) needs them. Other crates'
-# debug info goes: nothing reads it while developing. A later flag wins, and
-# per-crate flags come after extra_rustc_flag.
-build --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=line-tables-only
+# debug-only API (sqlive's undelivered_live_queries) needs them. Without the
+# debugging information, a panic message still gives its file and line, and a
+# backtrace still names its functions, with no file and line for its frames. To
+# debug with line tables, pass
+# --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=line-tables-only:
+# a later flag wins, and per-crate flags come after extra_rustc_flag. The Mac
+# release asks for its line tables itself (bazel/macos/release.bzl).
+build --@rules_rust//rust/settings:extra_rustc_flag=-Cdebuginfo=0
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Copt-level=3
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebug-assertions=on
-build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates@-Cdebuginfo=0
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+typed_lints_crates@-Copt-level=3
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/coven+/tools/@-Copt-level=3
-build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__coven@-Cdebuginfo=line-tables-only
-build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__sqlive@-Cdebuginfo=line-tables-only
-build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__coven@-Cdebuginfo=line-tables-only
-build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__sqlive@-Cdebuginfo=line-tables-only
-build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__panic-as-error@-Cdebuginfo=line-tables-only
-build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates__windows-reserved-names@-Cdebuginfo=line-tables-only
-build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__panic-as-error@-Cdebuginfo=line-tables-only
-build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__windows-reserved-names@-Cdebuginfo=line-tables-only
 
 # The Swift compiles' settings (bazel/swift.bazelrc).
 import %workspace%/bazel/swift.bazelrc
