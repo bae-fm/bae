@@ -254,8 +254,8 @@ export declare function AndroidLibraryScreen(props: AndroidLibraryScreenProps): 
 export interface AndroidDetailScreenProps extends NowPlayingProps { back?: string; menu?: boolean; menuLabel?: string; width?: number; height?: number; children?: React.ReactNode }
 export declare function AndroidDetailScreen(props: AndroidDetailScreenProps): React.ReactElement;
 /** The album page below its bar: its blocks in a 16dp column, 8dp apart. Put it as AndroidDetailScreen's content, with the page's dialogs and sheets beside it. */
-export interface AndroidAlbumDetailContentProps { children?: React.ReactNode }
-export declare function AndroidAlbumPageContent(props: AndroidAlbumDetailContentProps): React.ReactElement;
+export interface AndroidAlbumPageContentProps { children?: React.ReactNode }
+export declare function AndroidAlbumPageContent(props: AndroidAlbumPageContentProps): React.ReactElement;
 export interface AndroidNowPlayingBarProps { title?: string; artist?: string; album?: string; playing?: boolean; waiting?: boolean; position?: number; held?: number | string; elapsed?: string; duration?: string; repeat?: boolean; casting?: string; castOff?: boolean }
 export declare function AndroidNowPlayingBar(props: AndroidNowPlayingBarProps): React.ReactElement;
 export interface AndroidPlayPauseProps { playing?: boolean; waiting?: boolean; size?: number }
@@ -423,14 +423,14 @@ export declare function AndroidWelcomeActions(props: {}): React.ReactElement;
 export interface MacWelcomeLibrariesProps { state?: '' | 'removing' | 'open-failed' | 'unreadable' | 'damaged-join' }
 export declare function MacWelcomeLibraries(props: MacWelcomeLibrariesProps): React.ReactElement;
 /** The libraries on this device, as the welcome screen lists them, with Add library as the card's last row. */
-export interface AndroidWelcomeLibrariesProps { state?: '' | 'removing' | 'unreadable' | 'damaged-join' }
-export declare function AndroidWelcomeLibraryList(props: AndroidWelcomeLibrariesProps): React.ReactElement;
+export interface AndroidWelcomeLibraryListProps { state?: '' | 'removing' | 'unreadable' | 'damaged-join' }
+export declare function AndroidWelcomeLibraryList(props: AndroidWelcomeLibraryListProps): React.ReactElement;
 
 /** The welcome window's content: the logo over "Your music, everywhere", then MacWelcomeLibraries (state) and children under them. empty: no library yet, so a larger logo sits over MacWelcomeActions. */
 export interface MacWelcomeHomeProps { empty?: boolean; state?: MacWelcomeLibrariesProps['state']; children?: React.ReactNode }
 export declare function MacWelcomeHome(props: MacWelcomeHomeProps): React.ReactElement;
 /** The welcome screen's content, as MacWelcomeHome's; empty puts AndroidWelcomeActions at the bottom. */
-export interface AndroidWelcomeHomeProps { empty?: boolean; state?: AndroidWelcomeLibrariesProps['state']; children?: React.ReactNode }
+export interface AndroidWelcomeHomeProps { empty?: boolean; state?: AndroidWelcomeLibraryListProps['state']; children?: React.ReactNode }
 export declare function AndroidWelcomeHome(props: AndroidWelcomeHomeProps): React.ReactElement;
 
 /** The library's restore code in Settings, hidden but for its ends until shown, with Show or Hide, Print… and Copy. s3 adds that an S3 library also needs its key. */
@@ -579,8 +579,8 @@ export interface AndroidPinsAtOnceProps { selected?: number | string; limit?: nu
 export declare function AndroidPinsAtOnce(props: AndroidPinsAtOnceProps): React.ReactElement;
 export interface AndroidLightboxProps { /** `Source:picture,picture;Other source:picture`, in the Change cover sheet's order; a picture is its name, and a name with "booklet" is a 2:1 spread. */ groups?: string; /** The shown picture, `Source:name` (the first unless given). */ selected?: string; /** The release's cover, `Source:name`, drawn as artwork seeded by `album`. */ cover?: string; album?: string; /** Each picture's artwork seed, in order, where a board's other lists draw the same files under their own seeds. */ seeds?: string; /** Sources whose picture list this device has not stored: each a name and a spinner. */ unknown?: string; /** Sources whose pictures are still downloading: grey tiles that pulse. */ loading?: string; state?: 'loading' | 'failed'; details?: boolean; /** A failure that trying again does not mend: no Retry. */ final?: boolean }
 export declare function AndroidLightbox(props: AndroidLightboxProps): React.ReactElement;
-export interface AndroidGalleryCaptionProps { label?: string }
-export declare function AndroidLightboxCaption(props: AndroidGalleryCaptionProps): React.ReactElement;
+export interface AndroidLightboxCaptionProps { label?: string }
+export declare function AndroidLightboxCaption(props: AndroidLightboxCaptionProps): React.ReactElement;
 export declare function AndroidThumbnailStrip(props: { /** `Source:picture,picture;Other source:picture`, in the Change cover sheet's order; a picture is its name, and a name with "booklet" is a 2:1 spread. */ groups?: string; /** The shown picture, `Source:name` (the first unless given). */ selected?: string; /** The release's cover, `Source:name`, drawn as artwork seeded by `album`. */ cover?: string; album?: string; /** Each picture's artwork seed, in order, where a board's other lists draw the same files under their own seeds. */ seeds?: string; /** Sources whose picture list this device has not stored: each a name and a spinner. */ unknown?: string; /** Sources whose pictures are still downloading: grey tiles that pulse. */ loading?: string }): React.ReactElement;
 export interface AndroidSidePauseProps { kind?: 'side' | 'disc'; label?: string; countdown?: number | string; unchecked?: boolean }
 export declare function AndroidSidePause(props: AndroidSidePauseProps): React.ReactElement;
