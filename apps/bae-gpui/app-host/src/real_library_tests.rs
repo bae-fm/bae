@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use bae_gpui::open_window_with_host;
+use bae_gpui::{open_window_with_host, RootView};
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs},
     theme::GpuiTheme,
@@ -28,34 +28,41 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
         .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log_tail()));
 
     let root = window.entity(cx).unwrap();
-    let profile = loop {
+    let profile_ready = loop {
         let notified = root.next_notification(Duration::ZERO, cx);
-        match root.read_with(cx, |root, _| root.smoke_profile()) {
-            Ok(Some(profile)) => break profile,
-            Ok(None) => notified.await,
-            Err(error) => panic!("{error}\n{}", fixture.log_tail()),
+        let (sent, received) = async_channel::bounded(1);
+        let mut sent = Some(sent);
+        let watching = cx
+            .update(|cx| {
+                RootView::smoke_watch_profile(&root, cx, move |line, _| {
+                    if let Some(sent) = sent.take_if(|_| line != "No name") {
+                        sent.try_send(line).expect("The test receives the profile line");
+                    }
+                })
+            })
+            .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log_tail()));
+        if watching {
+            break received;
         }
+        notified.await;
     };
 
-    loop {
-        let notified = profile.next_notification(Duration::ZERO, cx);
-        let line = cx.read(|cx| profile.read(cx).line(cx));
-        let (core_work, undelivered) = root
-            .read_with(cx, |root, _| root.smoke_work_counts())
-            .expect("the fixture stays open through the profile check");
-        if line == RealLibraryFixture::PROFILE {
-            assert_eq!(root.read_with(cx, |root, _| root.unanswered_reads()), 0);
-            eprintln!("The profile appeared with {core_work} core work and {undelivered} undelivered live query changes.");
-            break;
-        }
-        assert_eq!(
-            line,
-            "No name",
-            "Core work: {core_work}, undelivered live query changes: {undelivered}\n{}",
-            fixture.log_tail()
-        );
-        notified.await;
-    }
+    let line = profile_ready
+        .recv()
+        .await
+        .unwrap_or_else(|error| panic!("The profile watch ended: {error}\n{}", fixture.log_tail()));
+    let (core_work, undelivered) =
+        root.read_with(cx, |root, _| root.smoke_work_counts()).unwrap_or_else(|| {
+            panic!("The fixture closed before the profile check\n{}", fixture.log_tail())
+        });
+    assert_eq!(
+        line,
+        RealLibraryFixture::PROFILE,
+        "Core work: {core_work}, undelivered live query changes: {undelivered}\n{}",
+        fixture.log_tail()
+    );
+    assert_eq!(root.read_with(cx, |root, _| root.unanswered_reads()), 0, "{}", fixture.log_tail());
+    eprintln!("The profile appeared with {core_work} core work and {undelivered} undelivered live query changes.");
 
     let (sent, received) = async_channel::bounded(1);
     let _closed = cx.update(|cx| {
