@@ -523,6 +523,18 @@ package_check(
 )
 
 package_check(
+    name = "gpui_renders_count_work",
+    kinds = ["rs"],
+    main = "check-gpui-renders-count-work.py",
+    names_files = True,
+    packages = [
+        package
+        for package in PACKAGES
+        if package == "apps/bae-gpui" or package.startswith("apps/bae-gpui/")
+    ],
+)
+
+package_check(
     name = "counted_animations",
     kinds = ["swift"],
     main = "check-counted-animations.py",
@@ -829,6 +841,12 @@ checker_py_test(
     name = "views_count_work_test",
     data = ["check-views-count-work.py"],
     main = "tests/check-views-count-work-test.py",
+)
+
+checker_py_test(
+    name = "gpui_renders_count_work_test",
+    data = ["check-gpui-renders-count-work.py"],
+    main = "tests/check-gpui-renders-count-work-test.py",
 )
 
 checker_py_test(
