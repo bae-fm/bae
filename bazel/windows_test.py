@@ -50,6 +50,7 @@ def main(cpu, command, *args):
     else:
         runtime = media_files(cpu, Path(os.environ["TEST_SRCDIR"]), Path.cwd())
     program = stage(cpu, binary, runtime, Path(os.environ["TEST_TMPDIR"]) / "bin")
+    shutil.copyfile(binary.with_suffix(".pdb"), program.with_suffix(".pdb"))
     return subprocess.call([*launcher, program, *args])
 
 
