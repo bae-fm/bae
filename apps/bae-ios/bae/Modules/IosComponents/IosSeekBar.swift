@@ -8,7 +8,7 @@ import UIKit
 /// fill, and a timer changes the times at each second they show. A drag along the line shows the dragged
 /// time, and the drop seeks there and keeps showing it until playback takes
 /// the seek.
-struct IosSeekLine: UIViewRepresentable {
+struct IosSeekBar: UIViewRepresentable {
     private let line: PlaybackLine?
     private let onSeek: (Double) -> Void
 
@@ -27,23 +27,23 @@ struct IosSeekLine: UIViewRepresentable {
         self.onSeek = onSeek
     }
 
-    func makeUIView(context _: Context) -> IosSeekLineView {
-        IosSeekLineView(clock: clock)
+    func makeUIView(context _: Context) -> IosSeekBarView {
+        IosSeekBarView(clock: clock)
     }
 
-    func updateUIView(_ view: IosSeekLineView, context _: Context) {
+    func updateUIView(_ view: IosSeekBarView, context _: Context) {
         view.accent = UIColor(accent.color(in: colorScheme))
         view.onSeek = onSeek
         view.follow(line)
     }
 
-    static func dismantleUIView(_ view: IosSeekLineView, coordinator _: ()) {
+    static func dismantleUIView(_ view: IosSeekBarView, coordinator _: ()) {
         view.stopFollowing()
     }
 
     func sizeThatFits(
         _ proposal: ProposedViewSize,
-        uiView view: IosSeekLineView,
+        uiView view: IosSeekBarView,
         context _: Context
     ) -> CGSize? {
         CGSize(
@@ -54,7 +54,7 @@ struct IosSeekLine: UIViewRepresentable {
 }
 
 /// The line and its two times, moving along a playback line.
-final class IosSeekLineView: UIView {
+final class IosSeekBarView: UIView {
     var onSeek: ((Double) -> Void)?
     var accent: UIColor {
         get { bar.accent }

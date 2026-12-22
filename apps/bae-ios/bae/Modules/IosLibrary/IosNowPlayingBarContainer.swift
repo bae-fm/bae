@@ -45,7 +45,7 @@ struct IosNowPlayingBarContainer: View {
         .countsLayout(countsBody)
     }
 
-    private func bar(_ track: IosNowPlayingBarTrack) -> some View {
+    private func bar(_ track: IosNowPlayingTrack) -> some View {
         let nowPlaying = playbackStore.nowPlaying
         return IosNowPlayingBar(
             track: track,

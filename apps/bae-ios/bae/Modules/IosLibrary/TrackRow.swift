@@ -68,7 +68,7 @@ public struct TrackRow: View {
 
     let track: TrackMenuTrack
     let opener: TrackMenuOpener
-    var lead: IosTrackRowLead = .none
+    var lead: IosTrackLead = .none
     let cover: IosLibraryRowArt
     let title: String
     let line: String?
@@ -87,7 +87,7 @@ public struct TrackRow: View {
     public init(
         track: TrackMenuTrack,
         opener: TrackMenuOpener,
-        lead: IosTrackRowLead = .none,
+        lead: IosTrackLead = .none,
         cover: IosLibraryRowArt,
         title: String,
         line: String?,
@@ -168,7 +168,7 @@ extension TrackRow {
     public init(
         listed: BridgeListedTrack,
         opener: TrackMenuOpener,
-        lead: IosTrackRowLead = .none,
+        lead: IosTrackLead = .none,
         who: BridgeMemberRef? = nil,
         current: BridgeCurrentTrackState?,
         dragging: Bool = false,

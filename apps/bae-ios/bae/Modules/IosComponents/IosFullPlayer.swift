@@ -113,7 +113,7 @@ public struct IosFullPlayer: View {
                     }
                 }
                 .padding(.top, ThemeSpace.page)
-                PlayerSeekLine(playbackStore: playbackStore, onSeek: actions.seek)
+                IosSeekBarContainer(playbackStore: playbackStore, onSeek: actions.seek)
                     .padding(.top, ThemeSpace.section)
                 transport
                     .padding(.top, ThemeSpace.section)
@@ -174,12 +174,12 @@ public struct IosFullPlayer: View {
                     .accessibilityHidden(true)
                 // The row lays out the line at its thickness, as the board
                 // does, and the line takes touches across a hit target.
-                IosVolumeLine(level: level)
+                IosVolumeSlider(level: level)
                     .frame(maxWidth: .infinity)
                     .frame(height: ThemeSize.hitTarget)
                     .padding(
                         .vertical,
-                        -(ThemeSize.hitTarget - IosVolumeLine.thickness) / 2
+                        -(ThemeSize.hitTarget - IosVolumeSlider.thickness) / 2
                     )
             }
         case .setOn(let receiver):
@@ -280,7 +280,7 @@ public struct IosFullPlayerActions {
 
 /// The level read changes on a write. UIKit moves the fill under the
 /// finger between writes, without asking SwiftUI to lay out the player.
-private struct IosVolumeLine: UIViewRepresentable {
+private struct IosVolumeSlider: UIViewRepresentable {
     /// The line's thickness, as the board draws it.
     static var thickness: CGFloat { 6 }
 
@@ -292,11 +292,11 @@ private struct IosVolumeLine: UIViewRepresentable {
     @Environment(BugReports.self)
     private var bugReports
 
-    func makeUIView(context _: Context) -> VolumeView {
-        VolumeView()
+    func makeUIView(context _: Context) -> IosVolumeSliderView {
+        IosVolumeSliderView()
     }
 
-    func updateUIView(_ view: VolumeView, context _: Context) {
+    func updateUIView(_ view: IosVolumeSliderView, context _: Context) {
         view.bar.accent = UIColor(Theme.textSecondary)
         view.live = playback.setVolumeLive
         view.commit = { ended, finish in
@@ -320,11 +320,11 @@ private struct IosVolumeLine: UIViewRepresentable {
     }
 }
 
-private final class VolumeView: UIView {
+private final class IosVolumeSliderView: UIView {
     var live: ((Float) -> Void)?
     var commit: ((Float, @escaping () -> Void) -> Void)?
     let bar = IosBarTrackView(
-        thickness: IosVolumeLine.thickness,
+        thickness: IosVolumeSlider.thickness,
         squareFill: true,
         track: Theme.hairlineStrong
     )
@@ -430,17 +430,17 @@ private final class VolumeView: UIView {
     }
 }
 
-/// The player's seek line, which reads the track's playback line here so that
+/// The player's seek bar, which reads the track's playback line here so that
 /// a new line re-evaluates it alone.
-private struct PlayerSeekLine: View {
-    @CountsBody(PlayerSeekLine.self)
+private struct IosSeekBarContainer: View {
+    @CountsBody(IosSeekBarContainer.self)
     private var countsBody
 
     let playbackStore: PlaybackStore
     let onSeek: (Double) -> Void
 
     var body: some View {
-        IosSeekLine(line: playbackStore.trackLine, onSeek: onSeek)
+        IosSeekBar(line: playbackStore.trackLine, onSeek: onSeek)
             .countsLayout(countsBody)
     }
 }

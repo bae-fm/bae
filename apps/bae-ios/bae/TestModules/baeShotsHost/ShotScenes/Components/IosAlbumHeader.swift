@@ -49,7 +49,7 @@ extension ShotScene {
         title: String = "Low Tide Hours",
         artist: String = "Mara Quill",
         rating: BridgeAlbumRating = .stars(mine: nil, raters: nil),
-        releases: IosAlbumReleaseChoice? = nil,
+        releases: IosReleasePicker? = nil,
         cover: Bool = true
     ) -> ShotScene {
         pictured(id) {
@@ -67,7 +67,7 @@ extension ShotScene {
         }
     }
 
-    private static func releases(_ names: [String]) -> IosAlbumReleaseChoice {
-        IosAlbumReleaseChoice(names: names, shown: 0, pick: { _ in })
+    private static func releases(_ names: [String]) -> IosReleasePicker {
+        IosReleasePicker(names: names, shown: 0, pick: { _ in })
     }
 }

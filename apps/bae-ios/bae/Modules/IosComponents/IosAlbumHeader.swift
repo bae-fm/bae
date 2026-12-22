@@ -4,7 +4,7 @@ import BaeKitViews
 import SwiftUI
 
 /// The releases of an album, and the one its page shows.
-public struct IosAlbumReleaseChoice {
+public struct IosReleasePicker {
     /// Each release's name, in the order the menu lists them.
     let names: [String]
     /// The place of the shown release among `names`.
@@ -42,7 +42,7 @@ public struct IosAlbumHeader<Actions: View>: View {
     private let year: String?
     private let rating: BridgeAlbumRating
     private let cover: ImageContent?
-    private let releases: IosAlbumReleaseChoice?
+    private let releases: IosReleasePicker?
     private let onCover: (() -> Void)?
     private let unplayable: (() -> Void)?
     private let actions: Actions
@@ -56,7 +56,7 @@ public struct IosAlbumHeader<Actions: View>: View {
         year: String?,
         rating: BridgeAlbumRating,
         cover: ImageContent?,
-        releases: IosAlbumReleaseChoice? = nil,
+        releases: IosReleasePicker? = nil,
         onCover: (() -> Void)? = nil,
         unplayable: (() -> Void)? = nil,
         @ViewBuilder actions: () -> Actions
@@ -126,7 +126,7 @@ public struct IosAlbumHeader<Actions: View>: View {
         }
     }
 
-    private func releaseButton(_ releases: IosAlbumReleaseChoice) -> some View {
+    private func releaseButton(_ releases: IosReleasePicker) -> some View {
         IosPullDownButton(Text(verbatim: releases.names[releases.shown]), tinted: true) {
             Picker(
                 selection: Binding(get: { releases.shown }, set: releases.pick),

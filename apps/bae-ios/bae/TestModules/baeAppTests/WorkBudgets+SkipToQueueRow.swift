@@ -11,7 +11,7 @@ extension WorkBudgets {
                     "IosFullPlayer": [.body: 2],
                     "IosFullPlayerScreen": [.body: 2],
                     "IosTrackMore": [.body: 2],
-                    "PlayerSeekLine": [.body: 2],
+                    "IosSeekBarContainer": [.body: 2],
                 ]
             )
         ]

@@ -79,7 +79,7 @@ extension ShotScene {
     private static func libraryScreen(
         _ id: String,
         activity: IosActivityState? = nil,
-        track: IosNowPlayingBarTrack? = .boardTrack(),
+        track: IosNowPlayingTrack? = .boardTrack(),
         waiting: Bool = false
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {
@@ -94,7 +94,7 @@ extension ShotScene {
 
     private static func libraryScreen(
         activity: IosActivityState? = nil,
-        track: IosNowPlayingBarTrack? = .boardTrack(),
+        track: IosNowPlayingTrack? = .boardTrack(),
         waiting: Bool = false,
         search: String? = nil,
         tall: Bool = false,

@@ -3,7 +3,7 @@ import BaeKitViews
 import SwiftUI
 
 /// What leads a track row's words.
-public enum IosTrackRowLead {
+public enum IosTrackLead {
     /// Nothing: the cover leads, or the words on a row with no cover.
     case none
     /// The track's number, as the album page leads its rows, starting at its
@@ -31,7 +31,7 @@ public struct IosTrackRow: View {
     @CountsBody(IosTrackRow.self)
     private var countsBody
 
-    private let lead: IosTrackRowLead
+    private let lead: IosTrackLead
     private let cover: IosLibraryRowArt
     private let title: String
     private let line: String?
@@ -59,7 +59,7 @@ public struct IosTrackRow: View {
     ///   - menu: What a long press opens; nil opens none, for a track the
     ///     library no longer holds.
     public init(
-        lead: IosTrackRowLead = .none,
+        lead: IosTrackLead = .none,
         cover: IosLibraryRowArt,
         title: String,
         line: String?,

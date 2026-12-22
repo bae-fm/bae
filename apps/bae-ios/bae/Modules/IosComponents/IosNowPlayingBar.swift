@@ -4,7 +4,7 @@ import BaeKitViews
 import SwiftUI
 
 /// What the now-playing bar shows in the track's place.
-public enum IosNowPlayingBarTrack {
+public enum IosNowPlayingTrack {
     /// The track's cover, title and artist, or in the artist's place, after
     /// the Play on glyph in the accent, the receiver that plays it.
     case track(title: String, artist: String?, cover: ImageContent?, casting: String?)
@@ -80,7 +80,7 @@ public struct IosNowPlayingBar: View {
     @CountsBody(IosNowPlayingBar.self)
     private var countsBody
 
-    private let track: IosNowPlayingBarTrack
+    private let track: IosNowPlayingTrack
     private let isPlaying: Bool
     private let isWaiting: Bool
     private let playbackStore: PlaybackStore
@@ -92,7 +92,7 @@ public struct IosNowPlayingBar: View {
     private static var lineThickness: CGFloat { 2 }
 
     public init(
-        track: IosNowPlayingBarTrack,
+        track: IosNowPlayingTrack,
         playing: Bool,
         waiting: Bool,
         playbackStore: PlaybackStore,

@@ -207,7 +207,7 @@ private struct AlbumPageHeadFace: View, Equatable {
             rating: rating,
             cover: cover,
             releases: choices.showsReleaseChoices
-                ? IosAlbumReleaseChoice(
+                ? IosReleasePicker(
                     names: choices.releases.map(\.displayName),
                     shown: Int(choices.shownReleaseIndex),
                     pick: { onPickRelease(choices.releases[$0].id) }

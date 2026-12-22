@@ -33,7 +33,7 @@ extension ShotScene {
 
     /// The bar over the foot of a screen, its track standing 1:42 into 5:03.
     static func nowPlayingBar(
-        _ track: IosNowPlayingBarTrack,
+        _ track: IosNowPlayingTrack,
         playing: Bool = true,
         waiting: Bool = false
     ) -> IosNowPlayingBar {
@@ -63,7 +63,7 @@ extension ShotScene {
     }
 }
 
-extension IosNowPlayingBarTrack {
+extension IosNowPlayingTrack {
     /// The boards' track, Low Tide Hours by Mara Quill, with its cover or
     /// without, playing here or on the receiver `casting`.
     static func boardTrack(cover: Bool = true, casting: String? = nil) -> Self {

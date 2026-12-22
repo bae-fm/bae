@@ -96,7 +96,7 @@ extension ShotScene {
 
     /// A track of any other list: its album's cover leads.
     private static func listedRow(
-        lead: IosTrackRowLead = .none,
+        lead: IosTrackLead = .none,
         who: BridgeMemberRef? = nil,
         current: BridgeCurrentTrackState? = nil,
         dragging: Bool = false,
