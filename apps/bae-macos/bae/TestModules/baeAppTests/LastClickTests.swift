@@ -62,6 +62,62 @@ struct LastClickTests {
         }
     }
 
+    @Test("a press sent to a table records the table, not a view in its cell")
+    func recordsAPressInsideACellAsTheTables() async throws {
+        try await AppHostedWindow.with(
+            AppKitTable(),
+            in: .stores,
+            size: NSSize(width: 200, height: 100)
+        ) { window, _ in
+            let content = try #require(window.contentView)
+            let table = try #require(
+                SnapshotTestSupport.descendants(of: content)
+                    .compactMap { $0 as? NSTableView }.first
+            )
+            let mark = try #require(
+                table.view(atColumn: 0, row: 0, makeIfNecessary: true)
+            )
+            HostedInput.forgetLastClick()
+            try HostedInput.track(
+                table,
+                at: mark.convert(
+                    NSPoint(x: mark.bounds.midX, y: mark.bounds.midY),
+                    to: nil
+                )
+            )
+            #expect(HostedInput.lastClick?.views.first == "NSTableView")
+        }
+    }
+
+    /// The one row of `AppKitTable`, whose cell is a plain view.
+    private final class OneRow: NSObject, NSTableViewDataSource,
+        NSTableViewDelegate
+    {
+        func numberOfRows(in _: NSTableView) -> Int { 1 }
+
+        func tableView(
+            _: NSTableView,
+            viewFor _: NSTableColumn?,
+            row _: Int
+        ) -> NSView? {
+            NSView()
+        }
+    }
+
+    private struct AppKitTable: NSViewRepresentable {
+        func makeCoordinator() -> OneRow { OneRow() }
+
+        func makeNSView(context: Context) -> NSTableView {
+            let table = NSTableView()
+            table.addTableColumn(NSTableColumn())
+            table.dataSource = context.coordinator
+            table.delegate = context.coordinator
+            return table
+        }
+
+        func updateNSView(_: NSTableView, context _: Context) {}
+    }
+
     private struct AppKitButton: NSViewRepresentable {
         func makeNSView(context _: Context) -> NSButton {
             NSButton(title: "Press", target: nil, action: nil)

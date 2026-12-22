@@ -309,7 +309,12 @@ extension HostedInput {
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
         let window = try #require(control.window)
-        try track(at: point, movement: nil, modifiers: modifiers, in: window) {
+        try track(
+            at: point,
+            modifiers: modifiers,
+            in: window,
+            reaching: views(from: control)
+        ) {
             control.mouseDown(with: $0)
         }
     }
@@ -326,9 +331,8 @@ extension HostedInput {
         let rect = header.headerRect(ofColumn: column)
         try track(
             at: header.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil),
-            movement: nil,
-            modifiers: [],
-            in: window
+            in: window,
+            reaching: views(from: header)
         ) {
             header.mouseDown(with: $0)
         }
@@ -352,12 +356,16 @@ extension HostedInput {
         let window = try #require(table.window)
         let rect = table.rect(ofRow: row).intersection(table.visibleRect)
         try #require(!rect.isEmpty, "The table does not show row \(row).")
+        let point = table.convert(
+            NSPoint(x: rect.midX, y: rect.midY),
+            to: nil
+        )
         try track(
-            at: table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil),
-            movement: nil,
+            at: point,
             count: count,
             modifiers: modifiers,
-            in: window
+            in: window,
+            reaching: views(under: point, in: window)
         ) {
             window.sendEvent($0)
         }
@@ -374,8 +382,8 @@ extension HostedInput {
         try track(
             at: point,
             movement: (drag, end),
-            modifiers: [],
-            in: window
+            in: window,
+            reaching: views(under: point, in: window)
         ) {
             window.sendEvent($0)
         }
@@ -383,10 +391,11 @@ extension HostedInput {
 
     private static func track(
         at point: NSPoint,
-        movement: (draggedTo: NSPoint, releasedAt: NSPoint)?,
+        movement: (draggedTo: NSPoint, releasedAt: NSPoint)? = nil,
         count: Int = 1,
-        modifiers: NSEvent.ModifierFlags,
+        modifiers: NSEvent.ModifierFlags = [],
         in window: NSWindow,
+        reaching views: [NSView],
         begin: (NSEvent) -> Void
     ) throws {
         try autoreleasepool {
@@ -417,11 +426,7 @@ extension HostedInput {
                 count: count,
                 modifiers: modifiers
             )
-            recordingClick(
-                at: point,
-                in: window,
-                reaching: views(under: point, in: window)
-            ) {
+            recordingClick(at: point, in: window, reaching: views) {
                 begin(press)
             }
             while NSApp.nextEvent(

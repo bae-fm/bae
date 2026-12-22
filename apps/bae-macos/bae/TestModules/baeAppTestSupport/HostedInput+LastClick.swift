@@ -9,8 +9,8 @@ extension HostedInput {
     /// came.
     struct LastClick {
         let point: NSPoint
-        /// The types of the views under `point`, the one the click reached
-        /// first.
+        /// The types of the view the click was sent to and of the views that
+        /// contain it, that view first.
         let views: [String]
         /// What the window had to lay out, animate or hand off once it had
         /// handled the click; nil when the click left it no work.
