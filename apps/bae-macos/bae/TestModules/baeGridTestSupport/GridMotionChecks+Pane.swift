@@ -60,7 +60,9 @@ extension GridMotionChecks {
     /// Every card in view before and after the side pane's toggle stands,
     /// on every frame, on the straight path from its place before to its
     /// place after, as far along it as the pane has come. Spec: "Every card
-    /// moves and resizes to its final place on the pane's own animation".
+    /// moves and resizes to its final place on the pane's own animation". A
+    /// sample without the slot of such a card is a problem too: the grid
+    /// shows the card before and after the slide, so it lost it.
     static func followsPane(
         _ step: String,
         _ samples: [MotionRecording.Sample],
@@ -77,8 +79,11 @@ extension GridMotionChecks {
         }
         let offPath = moving.flatMap { card in
             samples.compactMap { sample -> String? in
-                guard let seen = sample.slots[card.key] else { return nil }
                 let share = slide.share(in: sample)
+                guard let seen = sample.slots[card.key] else {
+                    return
+                        "\(at(sample)): \(card.key) has no slot with the pane at \(Int(share * 100))%"
+                }
                 let missed = distance(
                     seen,
                     between(card.start, card.end, share)
@@ -88,7 +93,7 @@ extension GridMotionChecks {
                     : nil
             }
         }
-        return offPath + showsSlide(step, samples, slide, moving.map(\.key))
+        return offPath + showsSlide(step, samples, slide, moving.count)
     }
 
     /// The samples show the pane on its way, not only at its ends. The
@@ -97,23 +102,19 @@ extension GridMotionChecks {
     /// sample that tells a card that moves with the pane from one that jumps
     /// to its end. The pane's spring says which samples were taken while the
     /// pane slid. The check judges the slide with at least `readingsNeeded`
-    /// readings of the cards `moving` at those times, and fails when fewer
+    /// readings of the `moving` cards at those times, and fails when fewer
     /// than that show the pane on its way. Without them, it prints that it
     /// did not judge the slide.
     private static func showsSlide(
         _ step: String,
         _ samples: [MotionRecording.Sample],
         _ slide: PaneSlide,
-        _ moving: [String]
+        _ moving: Int
     ) -> [String] {
         func readings(
             where holds: (MotionRecording.Sample) -> Bool
         ) -> Int {
-            samples.filter(holds)
-                .map { sample in
-                    moving.filter { sample.slots[$0] != nil }.count
-                }
-                .reduce(0, +)
+            samples.filter(holds).count * moving
         }
         // The spring's range is the narrower, so that a pane on its spring
         // shows on its way in each reading that the spring's range counts.
