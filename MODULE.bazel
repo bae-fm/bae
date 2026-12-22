@@ -735,6 +735,7 @@ THIRD_PARTY_C = {
     )
     for name in ["aws-lc-sys", "ring", "zstd-sys"]
     for triple in BINDGEN_TRIPLES
+    if (name, triple) != ("aws-lc-sys", "aarch64-pc-windows-msvc")
     for mingw in [triple.endswith("-windows-gnu") and name in ["aws-lc-sys", "zstd-sys"]]
 ]
 
@@ -742,6 +743,21 @@ crate.annotation(
     build_script_env = THIRD_PARTY_C,
     crate = "tracing-oslog",
     repositories = ["crates", "crates_bridge"],
+)
+
+# AWS-LC needs clang-cl's integrated assembler for Windows ARM64 .S files.
+# The build script skips compiler discovery when Bazel supplies CC.
+crate.annotation_select(
+    build_script_data = [
+        "@@+windows_tools+windows_tools//:clang-cl.exe",
+        "@@+windows_tools+windows_tools//:headers",
+    ],
+    build_script_env = THIRD_PARTY_C["aarch64-pc-windows-msvc"] | {
+        "CC_aarch64_pc_windows_msvc": "$(execpath @@+windows_tools+windows_tools//:clang-cl.exe)",
+        "CFLAGS_aarch64_pc_windows_msvc": "/clang:-resource-dir=$${pwd}/external/+windows_tools+windows_tools/resource",
+    },
+    crate = "aws-lc-sys",
+    triples = ["aarch64-pc-windows-msvc"],
 )
 
 [

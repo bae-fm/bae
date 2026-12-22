@@ -7,7 +7,7 @@ def _windows_tools_impl(rctx):
         rctx.file("BUILD.bazel", """\
 genrule(
     name = "sdk",
-    outs = ["fxc.exe", "libclang.dll", "headers"],
+    outs = ["fxc.exe", "clang-cl.exe", "libclang.dll", "headers"],
     cmd = "echo 'Build MSVC targets on a Windows runner.' >&2 && exit 1",
     visibility = ["//visibility:public"],
 )
@@ -17,11 +17,12 @@ genrule(
     # The hosted image supplies the SDK and LLVM. Declare the compiler and
     # headers as build script inputs so an image change affects the disk cache.
     rctx.symlink(rctx.getenv("BAE_FXC"), "fxc.exe")
+    rctx.symlink(rctx.getenv("BAE_CLANG_CL"), "clang-cl.exe")
     rctx.symlink(rctx.getenv("BAE_LIBCLANG"), "libclang.dll")
     rctx.symlink(rctx.getenv("BAE_CLANG_RESOURCE_DIR"), "resource")
     rctx.file("BUILD.bazel", """\
 package(default_visibility = ["//visibility:public"])
-exports_files(["fxc.exe", "libclang.dll"])
+exports_files(["fxc.exe", "clang-cl.exe", "libclang.dll"])
 filegroup(name = "headers", srcs = glob(["resource/include/**"]))
 """)
 

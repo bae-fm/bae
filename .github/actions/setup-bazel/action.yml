@@ -74,6 +74,7 @@ runs:
         $resourceDir = & "$llvm\clang.exe" -print-resource-dir
         if ($LASTEXITCODE -ne 0) { throw 'Clang could not locate its headers.' }
         "BAE_CLANG_RESOURCE_DIR=$(Resolve-Path $resourceDir)" >> $env:GITHUB_ENV
+        "BAE_CLANG_CL=$(Resolve-Path "$llvm\clang-cl.exe")" >> $env:GITHUB_ENV
         "BAE_LIBCLANG=$(Resolve-Path "$llvm\libclang.dll")" >> $env:GITHUB_ENV
 
         # The SDK supplies an x64 shader compiler that can run on Windows
