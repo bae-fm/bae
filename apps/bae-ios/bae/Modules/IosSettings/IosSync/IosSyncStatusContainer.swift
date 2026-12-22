@@ -149,8 +149,10 @@ struct IosSyncStatusContainer: View {
                 if presence.isShown {
                     failure = DisplayError(error)
                 }
-                else {
-                    messages.show(error)
+                else if let late = DisplayError(error)?
+                    .rewording({ String(localized: "Could not reconnect sync: \($0)") })
+                {
+                    messages.show(late)
                 }
             }
         }

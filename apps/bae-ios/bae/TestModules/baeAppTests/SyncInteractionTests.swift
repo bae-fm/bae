@@ -79,7 +79,22 @@ final class SyncInteractionTests: HostedTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         let line = try XCTUnwrap(DisplayError(refusal)).line
-        _ = try await screen.element(.any(containing: line))
+        _ = try await screen.element(.any(containing: "Could not reconnect sync: \(line)"))
+    }
+
+    func testAReconnectThatFailsOnTheSyncPageShowsItsCauseThere() async throws {
+        let sync = try await SyncFixture.open(
+            for: self,
+            shown: SyncFixture.offline(fix: .reconnect)
+        )
+        let screen = sync.screen
+        let refusal = BridgeError.Diagnostic(category: .config, detail: "Test reconnect refusal")
+        sync.library.handle.fakeSync.reconnectError.change { $0 = refusal }
+        try await screen.tap(.button("Reconnect"))
+        let line = try XCTUnwrap(DisplayError(refusal)).line
+        try await screen.untilSettled("the failure to show on the page") {
+            screen.find(.text(line)) != nil
+        }
     }
 
     func testTappingSignInToS3OpensTheKeySheet() async throws {
