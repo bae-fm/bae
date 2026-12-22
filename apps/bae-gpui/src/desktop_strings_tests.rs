@@ -52,8 +52,8 @@ async fn startup_locale_failure_opens_details(cx: &mut TestAppContext) {
     let (mut visual, counter) = startup_failure_window(cx).await;
     assert!(visual.debug_bounds("alert-causes").is_none());
 
-    // GPUI redraws on mouse down and again on mouse up.
-    assert_render_budget(cx, &counter, 2, || click(&mut visual, "startup-details"));
+    // GPUI redraws on mouse down, on mouse up, and when the alert icon finishes decoding.
+    assert_render_budget(cx, &counter, 3, || click(&mut visual, "startup-details"));
 
     assert!(visual.debug_bounds("alert-causes").is_some());
 }
