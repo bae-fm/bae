@@ -2499,10 +2499,13 @@ without a key: switched on with none, Discogs waits for one, and switched off,
 its key is cleared (Settings asks first when one is saved). On the Mac, Import
 settings dims and disables the key field while Search Discogs is off. Saving a
 key, or checking a stored one again, asks Discogs whether it works, and the key's
-setting says so while it asks, with Save off until Discogs answers. A check that never reaches Discogs leaves the
-key stored and unvalidated, which says the person is offline, and is checked
-again on request; one Discogs answers with no verdict on the key (an error
-status, an unreadable reply) stores nothing and tells whoever asked. A call
+setting says so while it asks, with Save off until Discogs answers. When a
+check cannot reach Discogs, bae keeps the key and marks it unvalidated. On
+macOS, Windows and Linux, Import settings shows *Key not checked*, says “Discogs has not
+confirmed that it works yet.” and offers *Check now* to ask Discogs again.
+When Discogs rejects a key, Import settings shows *Invalid key* beside the key
+field. If Discogs answers with no verdict on the key (an error status or an
+unreadable reply), bae stores no verdict and reports the error. A call
 with the stored key that Discogs answers 401 marks it rejected, and one it
 answers confirms a key not yet checked. What a check or a call says of
 a key is recorded only while that key is still the one stored: an answer
