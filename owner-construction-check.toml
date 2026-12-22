@@ -902,8 +902,8 @@ task_types = [
     # A mounted picture keeps its rendering and its current delivery, and
     # drops both when its position leaves the window.
     "bae_gpui_components::artwork_picture::ArtworkPicture",
-    "bae_gpui_components::artwork_picture::Binding",
-    "bae_gpui_components::artwork_picture::PictureState",
+    "bae_gpui_components::picture_load::PictureLoad",
+    "bae_gpui_components::picture_load::State",
     # A viewer closes the source and its reads when it leaves the picture.
     "bae_gpui_bae_kit_services::picture_tile_source::PictureTileSource",
     "bae_gpui_bae_kit_services::picture_tile_source::Read",

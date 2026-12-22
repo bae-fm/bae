@@ -1,0 +1,108 @@
+use std::sync::Arc;
+
+use bae_gpui_bae_kit::ImageTurn;
+use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageRequest, ImageResult, ImageStore};
+use gpui::{Context, Pixels, RenderImage, Task};
+
+enum State<H> {
+    Loading { demand: ImageRequest<H>, _task: Task<()> },
+    Missing,
+    Ready(Arc<RenderImage>),
+    Failed,
+}
+
+/// One picture asked of a library at one size, and what the library has
+/// answered. Dropping it ends the request.
+pub struct PictureLoad<H> {
+    images: ImageStore<H>,
+    source: ImageContent,
+    pixels: u32,
+    scale: f32,
+    turn: ImageTurn,
+    state: State<H>,
+}
+
+impl<H: ImageCore> PictureLoad<H> {
+    /// Ask for `source` drawn `side` points wide at `scale`. A picture the
+    /// library holds decoded is ready at once. Otherwise `receive` gets the
+    /// answer, which its owner hands to [`PictureLoad::answer`].
+    pub fn ask<T: 'static>(
+        images: &ImageStore<H>,
+        source: ImageContent,
+        side: Pixels,
+        scale: f32,
+        turn: ImageTurn,
+        cx: &Context<T>,
+        receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
+    ) -> Self {
+        let pixels = ImageStore::<H>::pixel_width(side.into(), scale);
+        let state = if let Some(image) = images.cached_image(&source, pixels) {
+            State::Ready(image)
+        } else {
+            let demand = images.request(source.clone(), pixels, turn);
+            let task = demand.present(cx, receive);
+            State::Loading { demand, _task: task }
+        };
+        Self { images: images.clone(), source, pixels, scale, turn, state }
+    }
+
+    /// Whether this load asked for `source` of the same library at the size
+    /// `side` points take at `scale`.
+    pub fn asks_for(
+        &self,
+        images: &ImageStore<H>,
+        source: &ImageContent,
+        side: Pixels,
+        scale: f32,
+    ) -> bool {
+        self.images.same_store(images)
+            && self.source == *source
+            && self.scale == scale
+            && self.pixels == ImageStore::<H>::pixel_width(side.into(), scale)
+    }
+
+    pub fn set_turn(&mut self, turn: ImageTurn) {
+        if turn != self.turn {
+            self.turn = turn;
+            if let State::Loading { demand, .. } = &self.state {
+                demand.set_turn(turn);
+            }
+        }
+    }
+
+    pub fn answer(&mut self, answer: ImageResult) {
+        self.state = match answer {
+            Ok(Some(image)) => State::Ready(image),
+            Ok(None) => State::Missing,
+            Err(_) => State::Failed,
+        };
+    }
+
+    /// The load of the same picture again, after it failed.
+    pub fn retried<T: 'static>(
+        self,
+        cx: &Context<T>,
+        receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
+    ) -> Self {
+        let Self { images, source, pixels, scale, turn, .. } = self;
+        let demand = images.request(source.clone(), pixels, turn);
+        let task = demand.present(cx, receive);
+        let state = State::Loading { demand, _task: task };
+        Self { images, source, pixels, scale, turn, state }
+    }
+
+    pub fn image(&self) -> Option<&Arc<RenderImage>> {
+        match &self.state {
+            State::Ready(image) => Some(image),
+            _ => None,
+        }
+    }
+
+    pub fn loading(&self) -> bool {
+        matches!(self.state, State::Loading { .. })
+    }
+
+    pub fn failed(&self) -> bool {
+        matches!(self.state, State::Failed)
+    }
+}

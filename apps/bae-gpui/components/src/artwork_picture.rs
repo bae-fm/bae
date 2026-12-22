@@ -1,17 +1,15 @@
-use std::sync::Arc;
-
 use bae_gpui_bae_kit::{theme::GpuiThemeIcon, ImageTurn};
-use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageRequest, ImageStore};
+use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control},
     shot_elements::{shot_button, Role as ShotRole, Semantics},
 };
 use gpui::{
-    div, px, AnyElement, Context, FocusHandle, IntoElement, ParentElement, Render, RenderImage,
-    Role, SharedString, StatefulInteractiveElement, Styled, Task, Window,
+    div, px, AnyElement, App, Context, FocusHandle, IntoElement, ParentElement, Render, Role,
+    SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
-use crate::Artwork;
+use crate::{Artwork, PictureLoad};
 
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) enum PictureSlot {
@@ -26,63 +24,16 @@ pub(crate) enum PictureSlot {
     },
 }
 
-#[derive(PartialEq)]
-struct PictureRequest {
-    source: ImageContent,
-    pixels: u32,
-    scale: f32,
-}
-
-enum PictureState<H> {
-    Loading { demand: ImageRequest<H>, _task: Task<()> },
-    Missing,
-    Ready(Arc<RenderImage>),
-    Failed,
-}
-
-struct Binding<H> {
-    images: ImageStore<H>,
-    picture: PictureRequest,
-    turn: ImageTurn,
-    state: PictureState<H>,
-}
-
-impl<H: ImageCore> Binding<H> {
-    fn ask(
-        images: ImageStore<H>,
-        picture: PictureRequest,
-        turn: ImageTurn,
-        cx: &Context<ArtworkPicture<H>>,
-    ) -> Self {
-        let state = if let Some(image) = images.cached_image(&picture.source, picture.pixels) {
-            PictureState::Ready(image)
-        } else {
-            let demand = images.request(picture.source.clone(), picture.pixels, turn);
-            let task = demand.present(cx, |leaf, answer, cx| {
-                let binding = leaf.binding.as_mut().expect("the mounted picture has a binding");
-                binding.state = match answer {
-                    Ok(Some(image)) => PictureState::Ready(image),
-                    Ok(None) => PictureState::Missing,
-                    Err(_) => PictureState::Failed,
-                };
-                cx.notify();
-            });
-            PictureState::Loading { demand, _task: task }
-        };
-        Self { images, picture, turn, state }
-    }
-}
-
 pub(crate) struct ArtworkPicture<H> {
     style: Artwork,
     slot: PictureSlot,
-    binding: Option<Binding<H>>,
+    load: Option<PictureLoad<H>>,
     retry_focus: FocusHandle,
 }
 
 impl<H: ImageCore> ArtworkPicture<H> {
     pub(crate) fn new(style: Artwork, slot: PictureSlot, cx: &mut Context<Self>) -> Self {
-        Self { style, slot, binding: None, retry_focus: cx.focus_handle() }
+        Self { style, slot, load: None, retry_focus: cx.focus_handle() }
     }
 
     pub(crate) fn bind(
@@ -97,33 +48,26 @@ impl<H: ImageCore> ArtworkPicture<H> {
     ) {
         self.style = style;
         self.slot = slot;
-        let picture = PictureRequest {
-            source,
-            pixels: ImageStore::<H>::pixel_width(style.side.into(), scale),
-            scale,
-        };
-        if let Some(binding) = self
-            .binding
-            .as_mut()
-            .filter(|binding| binding.picture == picture && binding.images.same_store(images))
+        if let Some(load) =
+            self.load.as_mut().filter(|load| load.asks_for(images, &source, style.side, scale))
         {
-            if turn != binding.turn {
-                binding.turn = turn;
-                if let PictureState::Loading { demand, .. } = &binding.state {
-                    demand.set_turn(turn);
-                }
-            }
+            load.set_turn(turn);
         } else {
-            drop(self.binding.take());
-            self.binding = Some(Binding::ask(images.clone(), picture, turn, cx));
+            drop(self.load.take());
+            let load =
+                PictureLoad::ask(images, source, style.side, scale, turn, cx, Self::answered);
+            self.load = Some(load);
         }
     }
 
+    fn answered(&mut self, answer: ImageResult, cx: &mut Context<Self>) {
+        self.load.as_mut().expect("the mounted picture has a load").answer(answer);
+        cx.notify();
+    }
+
     fn retry(&mut self, cx: &mut Context<Self>) {
-        if let Some(binding) =
-            self.binding.take_if(|binding| matches!(binding.state, PictureState::Failed))
-        {
-            self.binding = Some(Binding::ask(binding.images, binding.picture, binding.turn, cx));
+        if let Some(load) = self.load.take_if(|load| load.failed()) {
+            self.load = Some(load.retried(cx, Self::answered));
             cx.notify();
         }
     }
@@ -134,9 +78,25 @@ impl<H: ImageCore> ArtworkPicture<H> {
         help: SharedString,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let style = self.style;
-        let icon = if style.side < px(56.) { GpuiThemeIcon::MEDIUM } else { GpuiThemeIcon::LARGE };
-        let control = Control::new("artwork-retry", label.clone(), &self.retry_focus);
+        let control = Control::new("artwork-retry", label, &self.retry_focus);
+        let leaf = cx.weak_entity();
+        self.style.retry_tile(control, help, cx, move |_, cx| {
+            drop(leaf.update(cx, |leaf, cx| leaf.retry(cx)));
+        })
+    }
+}
+
+impl Artwork {
+    /// The tile in the artwork's geometry that asks for a failed picture
+    /// again.
+    pub fn retry_tile(
+        self,
+        control: Control,
+        help: SharedString,
+        cx: &App,
+        retry: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> AnyElement {
+        let icon = if self.side < px(56.) { GpuiThemeIcon::MEDIUM } else { GpuiThemeIcon::LARGE };
         let button = control
             .element(
                 div()
@@ -144,20 +104,17 @@ impl<H: ImageCore> ArtworkPicture<H> {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(style.mask.radius(style.side))
-                    .bg(style.theme.accent().opacity(0.14))
-                    .child(symbol("refresh.svg", icon.symbol_size(), style.theme.accent())),
+                    .rounded(self.mask.radius(self.side))
+                    .bg(self.theme.accent().opacity(0.14))
+                    .child(symbol("refresh.svg", icon.symbol_size(), self.theme.accent())),
                 Role::Button,
-                style.theme,
+                self.theme,
             )
-            .tooltip(help_tip(help, style.theme));
-        let leaf = cx.weak_entity();
-        let button = control.action(button, false, move |_, cx| {
-            drop(leaf.update(cx, |leaf, cx| leaf.retry(cx)));
-        });
+            .tooltip(help_tip(help, self.theme));
+        let button = control.action(button, false, retry);
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
-        semantics.label = Some(label.to_string());
-        style.frame(shot_button(button, semantics, &control.focus, cx))
+        semantics.label = Some(control.label.to_string());
+        self.frame(shot_button(button, semantics, &control.focus, cx))
     }
 }
 
@@ -166,17 +123,15 @@ impl<H: ImageCore> Render for ArtworkPicture<H> {
         #[cfg(debug_assertions)]
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let _ = window;
-        let state = &self.binding.as_ref().expect("a picture binds before it renders").state;
-        if let PictureState::Ready(image) = state {
+        let load = self.load.as_ref().expect("a picture binds before it renders");
+        if let Some(image) = load.image() {
             return self.style.face(Some(image.clone()), None, cx);
         }
         match &self.slot {
-            PictureSlot::Cover { retry, retry_help, .. }
-                if matches!(state, PictureState::Failed) =>
-            {
+            PictureSlot::Cover { retry, retry_help, .. } if load.failed() => {
                 self.retry_tile(retry.clone(), retry_help.clone(), cx)
             }
-            PictureSlot::Cover { loading, .. } if matches!(state, PictureState::Loading { .. }) => {
+            PictureSlot::Cover { loading, .. } if load.loading() => {
                 self.style.loading(loading.clone(), cx)
             }
             PictureSlot::Cover { missing, .. } => self.style.face(None, Some(missing.clone()), cx),
