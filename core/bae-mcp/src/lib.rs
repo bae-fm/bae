@@ -13,9 +13,9 @@ use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 
 use bae_diagnostics::Diagnostics;
-use bae_util::server::{
-    Listening, ServerController, ServerError, ServerStatus, ServerWatch, Wanted,
-};
+#[cfg(feature = "test-utils")]
+use bae_util::server::ServerWatch;
+use bae_util::server::{Listening, ServerController, ServerError, ServerStatus, Wanted};
 use bae_util::task_failure::caught;
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ListToolsResult,
@@ -87,6 +87,7 @@ impl McpServerController {
 
     /// A watch on the server's status: now, then each time it settles in
     /// another.
+    #[cfg(feature = "test-utils")]
     pub fn follow(&self) -> ServerWatch {
         self.server.follow()
     }

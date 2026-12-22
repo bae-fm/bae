@@ -78,5 +78,10 @@ tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync", "ti
 # The bug reporter a test reads what was reported from.
 bae-diagnostics = { workspace = true, features = ["test-utils"] }
 
+[features]
+default = []
+# A watch on the server's status, for a test to wait on.
+test-utils = []
+
 [lints]
 workspace = true

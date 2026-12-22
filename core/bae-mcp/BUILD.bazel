@@ -34,17 +34,42 @@ cargo_build_script(
     pkg_name = "bae-mcp",
     version = "0.1.0",
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:gpui_windows": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
-        "//bazel/config:macos": [],
-        "//bazel/config:macos_opt": [],
-        "//bazel/config:macos_release": [],
-        "//bazel/config:macos_baeium_release": [],
-        "//bazel/config:app_lint": [],
+        "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:gpui_windows": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "default",
+        ],
+        "//bazel/config:macos": [
+            "default",
+        ],
+        "//bazel/config:macos_opt": [
+            "default",
+        ],
+        "//bazel/config:macos_release": [
+            "default",
+        ],
+        "//bazel/config:macos_baeium_release": [
+            "default",
+        ],
+        "//bazel/config:app_lint": [
+            "default",
+        ],
         "//conditions:default": [],
     }),
     deps = select({
@@ -305,17 +330,42 @@ rust_library(
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
-        "//bazel/config:gpui_windows": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
-        "//bazel/config:macos": [],
-        "//bazel/config:macos_opt": [],
-        "//bazel/config:macos_release": [],
-        "//bazel/config:macos_baeium_release": [],
-        "//bazel/config:app_lint": [],
+        "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:gpui_windows": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "default",
+        ],
+        "//bazel/config:macos": [
+            "default",
+        ],
+        "//bazel/config:macos_opt": [
+            "default",
+        ],
+        "//bazel/config:macos_release": [
+            "default",
+        ],
+        "//bazel/config:macos_baeium_release": [
+            "default",
+        ],
+        "//bazel/config:app_lint": [
+            "default",
+        ],
         "//conditions:default": [],
     }),
     deps = select({
@@ -669,9 +719,18 @@ rust_test(
     name = "unit_tests",
     crate = ":bae-mcp",
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "default",
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "default",
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = select({
