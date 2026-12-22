@@ -167,12 +167,6 @@ fn handoff_failure_respects_the_lifetime_lock() {
         start(path, Edition::Baeium, request(path, "edition")),
         Err(LaunchError::OtherEdition(Edition::Bae))
     ));
-    primary.set_accepting(false);
-    assert!(matches!(
-        start(path, Edition::Bae, request(path, "closing")),
-        Err(LaunchError::Rejected("the player is closing"))
-    ));
-    primary.set_accepting(true);
     let mut malformed =
         Scope::open(path).unwrap().connect(Instant::now() + EXCHANGE_LIMIT).unwrap();
     assert_eq!(read_greeting(&mut malformed).unwrap(), Edition::Bae);
@@ -180,9 +174,14 @@ fn handoff_failure_respects_the_lifetime_lock() {
     malformed.write_all(&[1, 255, 255, 255, 255, 0, 0, 0, 0]).unwrap();
     assert!(matches!(Reply::read(&mut malformed).unwrap(), Reply::Invalid));
     drop(malformed);
-    assert!(matches!(start(path, Edition::Bae, request(path, "resumed")), Ok(Launch::Forwarded)));
+    assert!(matches!(start(path, Edition::Bae, request(path, "forwarded")), Ok(Launch::Forwarded)));
+    primary.stop_accepting();
+    assert!(matches!(
+        start(path, Edition::Bae, request(path, "closing")),
+        Err(LaunchError::Rejected("the player is closing"))
+    ));
     assert_eq!(primary.requests.try_recv().unwrap(), request(path, "first"));
-    assert_eq!(primary.requests.try_recv().unwrap(), request(path, "resumed"));
+    assert_eq!(primary.requests.try_recv().unwrap(), request(path, "forwarded"));
     assert!(primary.requests.is_empty());
     drop(primary);
 

@@ -3,7 +3,9 @@ use std::io;
 use std::mem::{size_of, size_of_val};
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
-use std::ptr::{null, null_mut};
+use std::ptr::null_mut;
+
+use super::permission;
 
 use windows_sys::Win32::{
     Foundation::{LocalFree, HANDLE, INVALID_HANDLE_VALUE},
@@ -201,10 +203,6 @@ pub(super) fn verify_private(file: &OwnedHandle, sid: &str) -> io::Result<()> {
         return Err(refused());
     }
     Ok(())
-}
-
-pub(super) fn permission(message: &'static str) -> io::Error {
-    io::Error::new(io::ErrorKind::PermissionDenied, message)
 }
 
 #[cfg(test)]

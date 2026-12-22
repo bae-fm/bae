@@ -2,9 +2,9 @@
 
 pub mod diagnostics;
 pub mod instance;
-mod startup_failure;
 mod launch_notice;
 mod launch_window;
+mod startup_failure;
 pub use launch_notice::show_launch_error;
 pub use launch_window::run;
 
@@ -25,8 +25,8 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_services::file_panels::FilePanels;
 use gpui::{
-    div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
+    div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
+    ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
 };
 use startup_failure::StartupFailure;
 

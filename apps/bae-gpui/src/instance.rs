@@ -114,9 +114,9 @@ impl Primary {
         }
     }
 
-    /// Refuse new requests while the library closes, or resume after a cancelled quit.
-    pub fn set_accepting(&self, accepting: bool) {
-        *self.accepting.lock().expect("the instance worker releases the queue lock") = accepting;
+    /// Refuse new requests once GPUI commits to quit.
+    pub fn stop_accepting(&self) {
+        *self.accepting.lock().expect("the instance worker releases the queue lock") = false;
     }
 }
 
@@ -333,4 +333,8 @@ fn remaining(deadline: Instant) -> io::Result<Duration> {
 
 fn exchange_timeout() -> io::Error {
     io::Error::new(io::ErrorKind::TimedOut, "local launch exchange timed out")
+}
+
+fn permission(message: &'static str) -> io::Error {
+    io::Error::new(io::ErrorKind::PermissionDenied, message)
 }

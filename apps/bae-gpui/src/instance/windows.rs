@@ -39,11 +39,11 @@ use windows_sys::Win32::{
 };
 
 use self::security::{
-    authenticate, current_sid, current_token, owned, permission, verify_private, wide,
-    PrivateAccess,
+    authenticate, current_sid, current_token, owned, verify_private, wide, PrivateAccess,
 };
 use super::{
-    exchange_timeout, remaining, try_exclusive_lock, wait_for_exclusive_lock, EXCHANGE_LIMIT,
+    exchange_timeout, permission, remaining, try_exclusive_lock, wait_for_exclusive_lock,
+    EXCHANGE_LIMIT,
 };
 
 pub(super) fn account_home() -> io::Result<PathBuf> {

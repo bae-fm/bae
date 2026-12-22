@@ -1,23 +1,23 @@
 use std::{cell::Cell, future, rc::Rc};
 
 use bae_gpui_bae_kit::{diagnostics::report_message, strings::MessageBugs};
-use gpui::{App, Application, AsyncApp, EventEmitter, Task, WindowHandle};
+use gpui::{App, Application, AsyncApp, Task, WindowHandle};
 
 use crate::{
     diagnostics,
-    instance::{Edition, OpenRequest, Primary},
+    instance::{Edition, Primary},
+    launch_notice::show_reopen_error,
     open_window, RootView,
 };
-
-impl EventEmitter<OpenRequest> for RootView {}
 
 /// Run the elected player and retain its launch lock through shutdown.
 pub fn run(
     application: Application,
-    primary: Rc<Primary>,
+    primary: Primary,
     edition: Edition,
     open: impl FnOnce(&mut App) -> Task<gpui::Result<WindowHandle<RootView>>> + 'static,
 ) -> u8 {
+    let primary = Rc::new(primary);
     let status = Rc::new(Cell::new(0));
     let lifetime = Rc::clone(&primary);
     let launch_status = Rc::clone(&status);
@@ -26,29 +26,44 @@ pub fn run(
         cx.on_app_quit({
             let primary = Rc::clone(&primary);
             move |_| {
-                primary.set_accepting(false);
+                primary.stop_accepting();
                 tracing::info!(target: "bae_gpui", "Closing bae");
                 future::ready(())
             }
         })
         .detach();
         let opening = open(cx);
+        let opened = finish_opening(cx, opening, launch_status);
         cx.spawn(async move |cx| {
-            if let Err(error) = opening.await {
-                diagnostics::window_open_failed(error.as_ref());
-                launch_status.set(1);
-                cx.update(|cx| cx.quit());
+            if !opened.await {
                 return;
             }
             if let Err(error) = receive_launches(cx, &primary, edition).await {
                 diagnostics::log_failure("Handle the desktop launch request", error.as_ref());
-                cx.update(|cx| cx.quit());
+                cx.update(|cx| show_reopen_error(cx, edition, error.as_ref()));
             }
         })
         .detach();
+        cx.activate(true);
     });
     drop(lifetime);
     status.get()
+}
+
+pub(super) fn finish_opening(
+    cx: &mut App,
+    opening: Task<gpui::Result<WindowHandle<RootView>>>,
+    exit_status: Rc<Cell<u8>>,
+) -> Task<bool> {
+    cx.spawn(async move |cx| {
+        if let Err(error) = opening.await {
+            diagnostics::window_open_failed(error.as_ref());
+            exit_status.set(1);
+            cx.update(|cx| cx.quit());
+            return false;
+        }
+        true
+    })
 }
 
 async fn receive_launches(
@@ -57,18 +72,21 @@ async fn receive_launches(
     edition: Edition,
 ) -> gpui::Result<()> {
     loop {
-        let request = primary.next_request().await?;
-        deliver_open_request(cx, edition, request, |cx| {
+        primary.next_request().await?;
+        if let Err(error) = activate_main_window(cx, edition, |cx| {
             open_window(cx, Ok(()), MessageBugs::new(report_message))
         })
-        .await?;
+        .await
+        {
+            diagnostics::window_open_failed(error.as_ref());
+            cx.update(|cx| show_reopen_error(cx, edition, error.as_ref()));
+        }
     }
 }
 
-async fn deliver_open_request(
+async fn activate_main_window(
     cx: &mut AsyncApp,
     edition: Edition,
-    request: OpenRequest,
     open: impl FnOnce(&mut App) -> Task<gpui::Result<WindowHandle<RootView>>>,
 ) -> gpui::Result<()> {
     let window = cx
@@ -82,17 +100,14 @@ async fn deliver_open_request(
             }
         })
         .await?;
-    window.update(cx, |_, window, cx| {
+    window.update(cx, |_, window, _| {
         window.set_app_id(edition.app_id());
         window.activate_window();
-        cx.emit(request);
     })
 }
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
-
     use bae_gpui_bae_kit::strings::LocalePreferences;
     use gpui::{QuitMode, TestAppContext};
 
@@ -113,38 +128,14 @@ mod tests {
             )
         };
         let window = cx.update(open).await.unwrap();
-        let observed = Rc::new(RefCell::new(Vec::new()));
-        let _subscription = cx.update(|cx| {
-            let root = window.root(cx).unwrap();
-            cx.subscribe(&root, {
-                let observed = Rc::clone(&observed);
-                move |_, request: &OpenRequest, _| {
-                    observed
-                        .borrow_mut()
-                        .push((request.directory.clone(), request.arguments.clone()));
-                }
-            })
-        });
-        let request = OpenRequest::from_launch(
-            std::env::current_dir().unwrap(),
-            ["--reset", "--squirrel-install", "--", "relative\nfolder", ""].map(Into::into),
-        );
-        let directory = request.directory.clone();
         let mut app = cx.to_async();
-        deliver_open_request(&mut app, Edition::Bae, request, |_| panic!("reuse the window"))
-            .await
-            .unwrap();
-        assert_eq!(
-            *observed.borrow(),
-            [(directory.clone(), vec!["relative\nfolder".into(), "".into()])]
-        );
+        activate_main_window(&mut app, Edition::Bae, |_| panic!("reuse the window")).await.unwrap();
         cx.update(|cx| {
             assert_eq!(cx.active_window(), Some(window.into()));
             window.update(cx, |_, window, _| window.remove_window()).unwrap();
         });
 
-        let request = OpenRequest { directory, arguments: Vec::new() };
-        deliver_open_request(&mut app, Edition::Bae, request, open).await.unwrap();
+        activate_main_window(&mut app, Edition::Bae, open).await.unwrap();
         cx.update(|cx| {
             assert_eq!(cx.windows().len(), 1);
             assert_ne!(cx.active_window(), Some(window.into()));

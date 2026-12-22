@@ -106,7 +106,7 @@ fn startup_window_failure_exits_unsuccessfully() {
         let status = Rc::new(Cell::new(0));
         app.update(|cx| {
             let opening = gpui::Task::ready(Err(io::Error::other(CAUSE).into()));
-            crate::finish_opening(cx, opening, status.clone());
+            crate::launch_window::finish_opening(cx, opening, status.clone()).detach();
         });
         std::process::exit(i32::from(status.get()));
     }

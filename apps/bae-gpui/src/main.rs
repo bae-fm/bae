@@ -26,48 +26,39 @@ fn main() -> io::Result<ExitCode> {
     }
 
     let arguments = env::args_os().skip(1);
-    #[cfg(windows)]
-    let arguments = {
-        let mut arguments = arguments.peekable();
-        if arguments.peek().is_some_and(|argument| {
-            matches!(
-                argument.as_encoded_bytes(),
-                b"--veloapp-install"
-                    | b"--veloapp-updated"
-                    | b"--veloapp-obsolete"
-                    | b"--veloapp-uninstall"
-            )
-        }) {
-            tracing::debug!("the installer hook does not start a player");
-            return Ok(());
-        }
-        arguments
-    };
     let (edition, primary) = {
         let edition = if cfg!(feature = "baeium") { Edition::Baeium } else { Edition::Bae };
         let launch = env::current_dir()
             .map_err(LaunchError::Setup)
             .and_then(|directory| launch(edition, OpenRequest::from_launch(directory, arguments)));
         match launch {
-            Ok(Launch::Primary(primary)) => (edition, std::rc::Rc::new(primary)),
+            Ok(Launch::Primary(primary)) => (edition, primary),
             Ok(Launch::Forwarded) => return Ok(ExitCode::SUCCESS),
             Err(error) => {
                 diagnostics::log_failure("Hand the launch to the player", &error);
-                bae_gpui::show_launch_error(edition, &error);
+                let appearance = load_appearance(edition)
+                    .map(|preferences| preferences.appearance())
+                    .unwrap_or_default();
+                bae_gpui::show_launch_error(edition, &error, appearance);
                 return Err(io::Error::other(error));
             }
         }
     };
-    let preferences = config_directory(edition.name())
-        .and_then(|directory| GpuiAppearancePreferences::open(&directory))
-        .inspect_err(|error| diagnostics::log_failure("Load appearance preferences", error))?;
+    let preferences = load_appearance(edition)?;
     let platform = gpui_platform::current_platform(false);
     let fonts = load_bundled_fonts(platform.text_system().as_ref());
-    let status = bae_gpui::run(gpui::Application::with_platform(platform), primary, edition, move |cx| {
-        cx.set_global(preferences);
-        bae_gpui::open_window(cx, fonts, MessageBugs::new(report_message))
-    });
+    let status =
+        bae_gpui::run(gpui::Application::with_platform(platform), primary, edition, move |cx| {
+            cx.set_global(preferences);
+            bae_gpui::open_window(cx, fonts, MessageBugs::new(report_message))
+        });
     Ok(ExitCode::from(status))
+}
+
+fn load_appearance(edition: Edition) -> io::Result<GpuiAppearancePreferences> {
+    config_directory(edition.name())
+        .and_then(|directory| GpuiAppearancePreferences::open(&directory))
+        .inspect_err(|error| diagnostics::log_failure("Load appearance preferences", error))
 }
 
 fn config_directory(edition: &str) -> io::Result<PathBuf> {

@@ -123,17 +123,16 @@ window titled "bae" with the chosen tone's background in light or dark mode.
 The window centres a spinner with the translated message “Finding your libraries…”.
 
 On Windows and Linux, one player runs for the person's home directory. A
-later launch of the same edition passes its open request to the running
-player and asks the desktop to bring its main window forward, even when
-the launch names no file or link. The player queues requests that arrive while
-its window starts and handles them in the order it accepted them. If the
-other edition is running, the new launch asks the person to close it.
-If the running player exits before it
-receives the request, the later launch can start a new player after the old
-one releases its lock. If delivery fails, the later launch shows what to do
-and offers the cause under Details. If the player may have accepted the
-request, the later launch asks the person to check the running player
-before trying again.
+later launch of the same edition asks the desktop to bring the main window
+forward or reopen it. The player queues launches that arrive while its window
+starts and handles them in the order it accepted them. If the other edition
+is running, the new launch asks the person to quit it. If the running player
+exits before it accepts the launch, the later launch can start a new player
+after the old one releases its lock. If delivery fails, the later launch
+shows what to do and offers the cause under Details. If the player may have
+accepted the launch, the notice asks the person to check whether the player
+window came forward before trying again. If the running player stops
+accepting later launches, it stays open and shows how to restore reopening.
 
 The Windows and Linux app draws the macOS app's
 screens with the same layout, colours and controls, with these differences:

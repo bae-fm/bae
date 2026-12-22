@@ -8,4 +8,4 @@ Use `details` to show the causes of an error with a Copy button, or `suppress` t
 
 When a sheet opens an alert, set `dimmed` on the sheet and `overSheet` on the alert. The window keeps its original dimming. Use `undimmed` over Storage Manager to leave its window at full brightness.
 
-**In the code:** Windows and Linux: none yet.
+**In the code:** Windows and Linux: `apps/bae-gpui/bae-kit-views/src/alert.rs`.

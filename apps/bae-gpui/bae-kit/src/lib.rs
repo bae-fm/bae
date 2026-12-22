@@ -1,5 +1,6 @@
 //! Bridge types, the theme, display text, logging, crash reports and image loading.
 
+pub mod app_icon;
 pub mod appearance_preferences;
 pub mod diagnostics;
 pub mod fonts;

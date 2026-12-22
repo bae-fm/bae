@@ -4,4 +4,4 @@
 
 macOS draws this control; the Windows and Linux app draws the same picture of it itself.
 
-**In the code:** Windows and Linux: none yet.
+**In the code:** Windows and Linux alert actions: `apps/bae-gpui/bae-kit-views/src/button.rs`.

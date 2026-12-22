@@ -38,6 +38,10 @@ impl GpuiTheme {
         self.accent.colors().foreground(self.appearance)
     }
 
+    pub fn accent_colors(self) -> GpuiThemeAccent {
+        self.accent.colors()
+    }
+
     pub fn surfaces(self) -> GpuiThemeSurface {
         self.tone.surfaces(self.appearance)
     }

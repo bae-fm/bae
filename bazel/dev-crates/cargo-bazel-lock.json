@@ -1,5 +1,5 @@
 {
-  "checksum": "1ff55d0383033d5c6c8b98164850a4ea0f810141ce89ae72388ff6666cf91263",
+  "checksum": "6857a981545dd9c96213a2622294c3c940a8b2481bf4ea21880f39b7133125e5",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -59713,6 +59713,7 @@
           "Win32_Networking",
           "Win32_Networking_WinSock",
           "Win32_Security",
+          "Win32_Security_Authorization",
           "Win32_Security_Credentials",
           "Win32_Security_Cryptography",
           "Win32_Storage",
@@ -59729,6 +59730,9 @@
           "Win32_System_SystemServices",
           "Win32_System_Threading",
           "Win32_System_WindowsProgramming",
+          "Win32_UI",
+          "Win32_UI_Shell",
+          "Win32_UI_WindowsAndMessaging",
           "default"
         ],
         "deps": [

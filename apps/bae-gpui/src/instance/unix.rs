@@ -17,7 +17,8 @@ use std::time::{Duration, Instant};
 use coven::FileLock;
 
 use super::{
-    exchange_timeout, remaining, try_exclusive_lock, wait_for_exclusive_lock, EXCHANGE_LIMIT,
+    exchange_timeout, permission, remaining, try_exclusive_lock, wait_for_exclusive_lock,
+    EXCHANGE_LIMIT,
 };
 
 const DIRECTORY: &str = ".bae-instance";
@@ -344,10 +345,6 @@ fn peer_uid(stream: &UnixStream) -> io::Result<libc::uid_t> {
         return Err(io::Error::last_os_error());
     }
     Ok(uid)
-}
-
-fn permission(message: &'static str) -> io::Error {
-    io::Error::new(io::ErrorKind::PermissionDenied, message)
 }
 
 fn effective_uid() -> libc::uid_t {
