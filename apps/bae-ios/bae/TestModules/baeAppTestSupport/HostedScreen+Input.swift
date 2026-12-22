@@ -201,10 +201,11 @@ extension HostedScreen {
     }
 
     /// Scrolls the scroll view under the middle of the screen down to the end
-    /// of its content, one step of `step` points at each idle of the main run
+    /// of its content, one step of 8 points at each idle of the main run
     /// loop. It reads the content's height before each step, because a lazy
     /// page changes its height as the scroll reaches more of it.
-    func scrollToEnd(step: CGFloat = 8) async throws {
+    func scrollToEnd() async throws {
+        let step: CGFloat = 8
         let scroll = try scrollViewUnderMiddle()
         func end() -> CGFloat {
             scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height
