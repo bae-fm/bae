@@ -82,6 +82,7 @@ fn caption(action: Caption, label: &str, theme: GpuiTheme, cx: &App) -> impl Int
     let symbol = action.symbol();
     let button = div()
         .id(symbol)
+        .group(symbol)
         .role(gpui::Role::Button)
         .aria_label(SharedString::from(label.to_owned()))
         .size(ThemeSize::HIT_TARGET)
@@ -96,7 +97,10 @@ fn caption(action: Caption, label: &str, theme: GpuiTheme, cx: &App) -> impl Int
             svg()
                 .path(symbol)
                 .size(GpuiThemeIcon::MEDIUM.symbol_size())
-                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY)),
+                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                .group_hover(symbol, |style| {
+                    style.text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+                }),
         );
 
     let mut semantics = Semantics::new(Role::Button, "Button");
