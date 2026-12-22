@@ -41606,175 +41606,175 @@
         }
       }
     },
-    "Choose a scanned folder to search for metadata" : {
+    "Choose a scanned folder to search for metadata." : {
       "comment" : "Import: placeholder description when no folder is selected",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اختر مجلدًا مفحوصًا للبحث عن البيانات الوصفية"
+            "value" : "اختر مجلدًا مفحوصًا للبحث عن البيانات الوصفية."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Изберете сканирана папка за търсене на метаданни"
+            "value" : "Изберете сканирана папка за търсене на метаданни."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyberte naskenovanou složku pro vyhledání metadat"
+            "value" : "Vyberte naskenovanou složku pro vyhledání metadat."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vælg en scannet mappe, der skal søges i efter metadata"
+            "value" : "Vælg en scannet mappe, der skal søges i efter metadata."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose a scanned folder to search for metadata"
+            "value" : "Choose a scanned folder to search for metadata."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wähle einen gescannten Ordner, um nach Metadaten zu suchen"
+            "value" : "Wähle einen gescannten Ordner, um nach Metadaten zu suchen."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Επιλέξτε σαρωμένο φάκελο για αναζήτηση μεταδεδομένων"
+            "value" : "Επιλέξτε σαρωμένο φάκελο για αναζήτηση μεταδεδομένων."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige una carpeta analizada para buscar metadatos"
+            "value" : "Elige una carpeta analizada para buscar metadatos."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valitse läpikäyty kansio, josta metatietoja haetaan"
+            "value" : "Valitse läpikäyty kansio, josta metatietoja haetaan."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez un dossier analysé pour rechercher les métadonnées"
+            "value" : "Choisissez un dossier analysé pour rechercher les métadonnées."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בחר תיקייה סרוקה כדי לחפש מטא-נתונים"
+            "value" : "בחר תיקייה סרוקה כדי לחפש מטא-נתונים."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odaberite skeniranu mapu za pretraživanje metapodataka"
+            "value" : "Odaberite skeniranu mapu za pretraživanje metapodataka."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Válaszd ki, melyik átvizsgált mappában keressen metaadatokat"
+            "value" : "Válaszd ki, melyik átvizsgált mappában keressen metaadatokat."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli una cartella scansionata in cui cercare i metadati"
+            "value" : "Scegli una cartella scansionata in cui cercare i metadati."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メタデータを検索するスキャン済みフォルダを選択"
+            "value" : "メタデータを検索するスキャン済みフォルダを選択。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "메타데이터를 검색할 스캔된 폴더를 선택하세요"
+            "value" : "메타데이터를 검색할 스캔된 폴더를 선택하세요."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Velg en gjennomsøkt mappe å lete etter metadata i"
+            "value" : "Velg en gjennomsøkt mappe å lete etter metadata i."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een gescande map om metadata in te zoeken"
+            "value" : "Kies een gescande map om metadata in te zoeken."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wybierz przeskanowany folder, aby wyszukać metadane"
+            "value" : "Wybierz przeskanowany folder, aby wyszukać metadane."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha uma pasta verificada para buscar metadados"
+            "value" : "Escolha uma pasta verificada para buscar metadados."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha uma pasta analisada onde procurar metadados"
+            "value" : "Escolha uma pasta analisada onde procurar metadados."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alege un dosar scanat în care să se caute metadate"
+            "value" : "Alege un dosar scanat în care să se caute metadate."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vyber prehľadaný priečinok, v ktorom sa budú hľadať metadáta"
+            "value" : "Vyber prehľadaný priečinok, v ktorom sa budú hľadať metadáta."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Välj en genomsökt mapp att söka metadata i"
+            "value" : "Välj en genomsökt mapp att söka metadata i."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Üst veri aramak için taranan bir klasör seçin"
+            "value" : "Üst veri aramak için taranan bir klasör seçin."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Виберіть проскановану теку для пошуку метаданих"
+            "value" : "Виберіть проскановану теку для пошуку метаданих."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择已扫描的文件夹以搜索元数据"
+            "value" : "选择已扫描的文件夹以搜索元数据。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選擇已掃描的資料夾以搜尋中繼資料"
+            "value" : "選擇已掃描的資料夾以搜尋中繼資料。"
           }
         }
       }
