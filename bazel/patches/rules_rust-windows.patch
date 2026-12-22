@@ -152,19 +152,30 @@ diff --git a/cargo/private/cargo_build_script.bzl b/cargo/private/cargo_build_sc
      return "{}/{}".format(workspace_name, file.short_path)
 
 -def _create_runfiles_dir(ctx, script, data_runfiles, retain_list):
-+def _create_runfiles_dir(ctx, script, data_runfiles, retain_list, manifest_workspace):
++def _create_runfiles_dir(ctx, script, data_runfiles, retain_list, short_paths):
      """Create a runfiles directory to represent `CARGO_MANIFEST_DIR`.
 
      Merges runfiles from both the script binary and the data runfiles target,
-@@ -366,6 +366,7 @@
+@@ -366,24 +366,34 @@
          script (Target): The build script binary target.
          data_runfiles (Target): The `cargo_build_script_runfiles` target providing data files.
          retain_list (list): A list of strings to keep in generated runfiles directories.
-+        manifest_workspace (str): Directory for the build script's own workspace.
++        short_paths (bool): Shorten Windows paths for external crate sources.
 
      Returns:
-         Tuple[File, Depset[File], Args]:
-@@ -377,13 +378,17 @@
+-        Tuple[File, Depset[File], Args]:
++        Tuple[File, str, Depset[File], Args]:
+             - The output directory to be created.
++            - The build script workspace in that directory.
+             - Runfile inputs needed by the action.
+             - The args required to create the directory.
+     """
+-    runfiles_dir = ctx.actions.declare_directory("{}.cargo_runfiles".format(ctx.label.name))
++    # MSVC checks the length of a relative include before resolving "..".
++    # Shorten both the tree name and the repeated canonical repo name.
++    suffix = ".r" if short_paths else ".cargo_runfiles"
++    runfiles_dir = ctx.actions.declare_directory(ctx.label.name + suffix)
++    manifest_workspace = "_c" if short_paths else (ctx.label.workspace_name or ctx.workspace_name)
 
      # External repos always fall into the `../` branch of `_rlocationpath`.
      workspace_name = ctx.workspace_name
@@ -177,28 +188,41 @@ diff --git a/cargo/private/cargo_build_script.bzl b/cargo/private/cargo_build_sc
              return None
 -        return "{}={}".format(file.path, _rlocationpath(file, workspace_name))
 +        destination = _rlocationpath(file, workspace_name)
-+        if destination.startswith(own_prefix):
++        if short_paths and destination.startswith(own_prefix):
 +            destination = manifest_workspace + "/" + destination[len(own_prefix):]
 +        return "{}={}".format(file.path, destination)
 
      script_rf = script[DefaultInfo].default_runfiles
      data_rf = data_runfiles[DefaultInfo].default_runfiles
-@@ -434,6 +439,10 @@
-     workspace_name = ctx.label.workspace_name
-     if not workspace_name:
-         workspace_name = ctx.workspace_name
-+    elif host_toolchain.exec_triple.str.endswith("-windows-msvc"):
-+        # Repeating the canonical repository name under .cargo_runfiles
-+        # takes AWS-LC and Zstandard source paths past MSVC's path limit.
-+        workspace_name = "_crate"
+@@ -396,7 +406,7 @@
+     args.add(",".join(retain_list))
+     args.add_all(all_runfiles_files, map_each = _runfiles_map, allow_closure = True)
 
+-    return runfiles_dir, all_runfiles_files, args
++    return runfiles_dir, manifest_workspace, all_runfiles_files, args
+
+ def _cargo_build_script_impl(ctx):
+     """The implementation for the `cargo_build_script` rule.
+@@ -431,20 +441,17 @@
+         script_data.append(target[DefaultInfo].files)
+         script_data.append(target[DefaultInfo].default_runfiles.files)
+
+-    workspace_name = ctx.label.workspace_name
+-    if not workspace_name:
+-        workspace_name = ctx.workspace_name
+-
      extra_output = []
 
-@@ -445,6 +454,7 @@
+     # Relying on runfiles directories is unreliable when passing data to
+     # dependent actions. Instead, an explicit directory should be created
+     # until more reliable functionality is implemented in Bazel:
+     # https://github.com/bazelbuild/bazel/issues/15486
+-    runfiles_dir, runfiles_inputs, runfiles_args = _create_runfiles_dir(
++    runfiles_dir, workspace_name, runfiles_inputs, runfiles_args = _create_runfiles_dir(
          ctx = ctx,
          script = ctx.attr.script,
          data_runfiles = ctx.attr.data_runfiles,
-+        manifest_workspace = workspace_name,
++        short_paths = bool(ctx.label.workspace_name) and host_toolchain.exec_triple.str.endswith("-windows-msvc"),
          retain_list = ctx.attr._cargo_manifest_dir_filename_suffixes_to_retain[BuildSettingInfo].value,
      )
      manifest_dir = "{}/{}/{}".format(runfiles_dir.path, workspace_name, ctx.label.package)
