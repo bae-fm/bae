@@ -518,9 +518,9 @@ extension WorkBudgets {
         .renameLibrary: 7,
         .cancelLibraryRename: 0,
         .cancelPlaylistEdit: 0,
-        // The window lays out its persistent stack as it switches to the
-        // welcome chooser and resizes to fit it.
-        .closeLibrary: 346,
+        // The window lays out its persistent stack as it switches to
+        // MacWelcomeLibraries and resizes to fit it.
+        .closeLibrary: 351,
         .openCloudHomeSetup: 317,
         .chooseAlbumRatingSystem: 33,
         .chooseTrackRatingSystem: 33,
