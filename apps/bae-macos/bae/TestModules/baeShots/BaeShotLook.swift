@@ -122,7 +122,11 @@ private final class BaeShotDressing: ShotDressing {
                     else {
                         .last
                     }
-                return ShotOverlay(panel: panel, reading: reading)
+                return ShotOverlay(
+                    panel: panel,
+                    reading: reading,
+                    takesKeyboard: !ShotMenuWindows.holds(panel)
+                )
             }
     }
 
