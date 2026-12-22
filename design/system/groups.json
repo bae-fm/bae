@@ -473,6 +473,7 @@
             "about": "An album's images, one at a time, with the thumbnails along the foot.",
             "components": [
               "MacLightbox",
+              "MacLightboxCaption",
               "MacThumbnailStrip"
             ]
           }

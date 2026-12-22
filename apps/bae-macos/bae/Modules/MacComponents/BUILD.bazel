@@ -56,6 +56,7 @@ bae_swift_library(
         "MacIconButton.swift",
         "MacInlineMenu.swift",
         "MacLightbox.swift",
+        "MacLightboxCaption.swift",
         "MacLinkText.swift",
         "MacMatchCode.swift",
         "MacModal.swift",

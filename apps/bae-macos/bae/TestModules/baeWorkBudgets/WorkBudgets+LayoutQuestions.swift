@@ -82,8 +82,9 @@ extension WorkBudgets {
         // Use as cover closes the picker, whose sheet's views are laid out once
         // more as it detaches, as when Done closes it.
         .releaseEditor(.changeCoverInEditor): 26,
-        // The lightbox and its thumbnails add 47 questions to the picker.
-        .releaseEditor(.openImageInEditor): 418,
+        // The lightbox, its caption and its thumbnails add 53 questions to the
+        // picker.
+        .releaseEditor(.openImageInEditor): 424,
         .releaseEditor(.advanceEditorLightbox): 4,
         .releaseEditor(.zoomEditorLightbox): 0,
         .releaseEditor(.closeEditorLightbox): 0,

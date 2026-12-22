@@ -102,7 +102,9 @@ public struct MacLightbox<Item: LightboxImage>: View {
                     }
                 }
 
-                labelView
+                MacLightboxCaption(label: place.current.label)
+                    .contentShape(Rectangle())
+                    .onTapGesture { onDismiss() }
 
                 if place.showsStrip {
                     MacThumbnailStrip(
@@ -221,20 +223,6 @@ extension MacLightbox {
 
     fileprivate func goNext() {
         if let next = place.neighbors?.next { onSelect(next) }
-    }
-
-    /// The shown picture's name on one line; the strip's source names say
-    /// where it came from.
-    fileprivate var labelView: some View {
-        Text(verbatim: place.current.label)
-            .themeText(.body)
-            .foregroundStyle(Theme.onFill)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, ThemeSpace.section)
-            .padding(.vertical, ThemeSpace.related)
-            .contentShape(Rectangle())
-            .onTapGesture { onDismiss() }
     }
 
     /// An arrow at one side of the stage.

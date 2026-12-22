@@ -16,6 +16,10 @@
       var edges = box.split(',').map(function (n) { return n + '%'; });
       return h('textarea', { className: 'bae-m-lb-text', 'aria-hidden': true, disabled: true, defaultValue: text.split('|').join('\n'), style: { left: edges[0], top: edges[1], width: edges[2], height: edges[3] } });
     }
+    // The lightbox's caption: the shown picture's name (`label`) on one line, centred at the foot over the strip.
+    function LightboxCaption(props) {
+      return h('div', { className: 'bae-m-lb-cap' }, props.label);
+    }
     // The lightbox: the picture on the backdrop in its own shape, as large as the stage holds, Close at the top, the Back and Forward buttons, then at its foot the shown picture's name over the strip of every picture grouped by source. A lone picture goes without arrows and strip. Clicking anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox.
     // `groups`, `selected`, `cover`, `album`, `unknown` and `loading` are the strip's (the folder's lightbox is one group, Images). `text`: the words recognized in the shown picture, lines split by `|`, which the person selects by dragging across them; `textBox` is where they are, `left,top,width,height` in percent of the picture. `state`: loading or failed; `details`: the failure has causes behind it, such as core's error when the picture's tiles could not be read, so the failed notice has Details.
     function Lightbox(props) {
@@ -42,7 +46,7 @@
         h('div', { className: 'bae-m-lb-top' }, h('button', { type: 'button', className: 'bae-plainbtn bae-m-lb-close', 'aria-label': 'Close' }, close)),
         h('div', { className: 'bae-m-lb-stage' }, arrow('Back', 'backward'), picture, arrow('Forward', 'forward')),
         h('div', { className: 'bae-m-lb-foot' },
-          h('div', { className: 'bae-m-lb-cap' }, model.shown.name),
+          h(LightboxCaption, { label: model.shown.name }),
           alone ? null : thumbnailStrip(model)));
     }
     // One picture in the cover gallery: the picture keeps its own shape at a fixed height (`ratio`, its width over its height, 1 unless given; a 2:1 booklet spread is twice as wide as tall), with no frame, over its name and an optional second line (`detail`, secondary text). The section names the source, so the name says only what the picture shows. `cover` puts the Cover chip after the name, on the tile of the saved cover. `image` stands for the picture (the board draws it as artwork seeded by it, the name unless given); `selected` rings the one the preview shows.
@@ -137,12 +141,12 @@
         still ? null : h('div', { style: { display: 'flex', gap: 'var(--space-related)', flexWrap: 'wrap' } }, list(actions).map(function (a) { return d === 'queued' && a === 'Pin' ? 'Cancel pinning' : a; }).map(function (a) { return h(P.Button, { key: a }, a); })));
     }
     return {
-      ModalHeader: ModalHeader, ThumbnailStrip: ThumbnailStrip, Lightbox: Lightbox,
+      ModalHeader: ModalHeader, ThumbnailStrip: ThumbnailStrip, LightboxCaption: LightboxCaption, Lightbox: Lightbox,
       CoverGallery: CoverGallery, CoverTile: CoverTile, CoverPreview: CoverPreview,
       StorageBand: StorageBand, StorageState: StorageState
     };
   }
   desktopParts(MAC, desktopAlbumActions(MAC));
-  var MacModalHeader = MAC.ModalHeader, MacThumbnailStrip = MAC.ThumbnailStrip, MacLightbox = MAC.Lightbox;
+  var MacModalHeader = MAC.ModalHeader, MacThumbnailStrip = MAC.ThumbnailStrip, MacLightboxCaption = MAC.LightboxCaption, MacLightbox = MAC.Lightbox;
   var MacCoverGallery = MAC.CoverGallery, MacCoverTile = MAC.CoverTile, MacCoverPreview = MAC.CoverPreview;
   var MacStorageBand = MAC.StorageBand, MacStorageState = MAC.StorageState;

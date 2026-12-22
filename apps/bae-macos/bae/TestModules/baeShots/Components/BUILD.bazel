@@ -92,6 +92,7 @@ bae_swift_test_library(
         "MacLibraryPage.swift",
         "MacLibraryRow.swift",
         "MacLightbox.swift",
+        "MacLightboxCaption.swift",
         "MacLinkedRecords.swift",
         "MacListHeading.swift",
         "MacMainWindow.swift",

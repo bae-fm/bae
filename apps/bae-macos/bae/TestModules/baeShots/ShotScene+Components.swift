@@ -104,6 +104,7 @@ extension ShotScene {
             macLibraryHeadingScenes,
             macLibraryRowScenes,
             macLightboxScenes,
+            macLightboxCaptionScenes,
             macMainWindowScenes,
             macMatchCodeScenes,
             macMenuScenes,
