@@ -8477,7 +8477,7 @@
   "gpui.welcome.opening.setup-failed.dc.html": {
    "h": 360,
    "page": "gpui-welcome",
-   "title": "Windows and Linux: launch setup failed",
+   "title": "Windows and Linux: failed to set up single-instance launching",
    "w": 480,
    "x": 0,
    "y": 7680
