@@ -4,4 +4,4 @@ A task with fields, up from the foot of a dimmed screen. A sheet with a `height`
 
 `dimmed` dims the sheet while the long-press menu of a track row in it is open: `IosTrackRow` draws the pressed row and its menu over the dim. The screen under the sheet is `dimmed` too.
 
-**In the code:** iOS: `IosSheet` (`apps/bae-ios/bae/bae/Components/IosSheet.swift`), the content of SwiftUI's `sheet`, which sets the sheet's corners and background; its `end` is the action, with `off`, Done, or Cancel alone.
+**In the code:** iOS: `IosSheet` (`apps/bae-ios/bae/Modules/IosComponents/IosSheet.swift`), the content of SwiftUI's `sheet`, which sets the sheet's corners and background; its `end` is the action, with `off`, Done, or Cancel alone.

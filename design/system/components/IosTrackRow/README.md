@@ -11,4 +11,4 @@ The lead, cover, words and length are one button, and VoiceOver reads their word
 
 The track menu offers Play, Play next, Add to queue, Add to playlist… (while the person can make playlists) and Credits, then Go to album in every list but the album page. The owner's playlist adds Remove from playlist and the queue adds Remove from queue (not on the playing track), in red under a divider (`remove`). `menu` draws the row long-pressed with its menu open under it, and `menu="above"` with the menu over it, for a row near the screen's foot. VoiceOver offers the menu's actions on the row. `IosFullPlayer` opens the same menu without Play.
 
-**In the code:** iOS: `IosTrackRow` (`apps/bae-ios/bae/bae/Components/IosTrackRow.swift`).
+**In the code:** iOS: `IosTrackRow` (`apps/bae-ios/bae/Modules/IosComponents/IosTrackRow.swift`).

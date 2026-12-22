@@ -4,4 +4,4 @@ The full player, as an iPhone opens it from the mini player: a card over the who
 
 More opens the track menu of `IosTrackRow` without Play: Play next, Add to queue, Add to playlist…, Credits and Go to album. `menu` draws it open under More. `removed`, a track no longer in the library, draws the cover's tile with no picture and the words Removed from library with no artist, and leaves More out.
 
-**In the code:** iOS: `IosFullPlayer` (`apps/bae-ios/bae/bae/Components/IosFullPlayer.swift`).
+**In the code:** iOS: `IosFullPlayer` (`apps/bae-ios/bae/Modules/IosComponents/IosFullPlayer.swift`).

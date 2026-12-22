@@ -4,4 +4,4 @@ A library screen on an iPhone: the status bar; the bar with the Activity button 
 
 `dimmed` dims the whole screen, the bars, the mini player, the keyboard and the home indicator included, while a track row's long-press menu is open: `IosTrackRow` draws the pressed row and its menu over the dim, as an iOS context menu does.
 
-**In the code:** iOS: `IosLibraryScreen` (`apps/bae-ios/bae/bae/Components/IosLibraryScreen.swift`).
+**In the code:** iOS: `IosLibraryScreen` (`apps/bae-ios/bae/Modules/IosComponents/IosLibraryScreen.swift`).

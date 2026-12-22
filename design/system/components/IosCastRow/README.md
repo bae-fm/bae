@@ -4,4 +4,4 @@ A receiver, in the Playback settings, as `AndroidCastRow` on iOS: its kind's SF 
 
 In the Playback settings (`menu`) every row ends in the ellipsis instead: its menu holds Details…, a sheet of what bae knows of the receiver, and, on the one playing, Disconnect. `menuOpen` draws that menu open over the button, or, with `menuUp`, upward, as iOS opens it from a row lower on a screen. `menuRight` moves the open menu that many points in from the button's end, for a list with no section around it, as in the preview. VoiceOver names each row's button by its receiver, such as *Options for Kitchen*.
 
-**In the code:** iOS: `IosCastRow` (`apps/bae-ios/bae/bae/Components/IosCastRow.swift`).
+**In the code:** iOS: `IosCastRow` (`apps/bae-ios/bae/Modules/IosComponents/IosCastRow.swift`).
