@@ -148,7 +148,9 @@ impl Render for GpuiProgressContainer {
         };
         div()
             .w_full()
-            .when(self.look == ProgressLook::Stage, |stage| stage.max_w(px(360.)).text_center())
+            .when(self.look == ProgressLook::Stage, |stage| {
+                stage.max_w(px(360.)).flex().flex_col().items_center()
+            })
             .child(content)
     }
 }

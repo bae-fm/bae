@@ -7832,10 +7832,11 @@ step and how far it has come while opening or switching libraries,
 restoring over this device's copy, and, on the Mac, counting what removing
 a closed library would lose. During a wait the app names what it is doing.
 Windows and Linux show the step's name above a bar that fills to the reported
-fraction or moves while the total is unknown. The stage shows the step that
-is already running when the stage appears. When the stream clears the step,
-the app returns to the operation's waiting message. A row that already shows
-a spinner can show the step's name in place of the bar.
+fraction or moves while the total is unknown. The opening stage centres the
+progress group and aligns the name with the start of the bar. The stage shows
+the step that is already running when it appears. When the stream clears the
+step, the app centres the spinner with the operation's waiting message. A row
+that already shows a spinner can show the step's name in place of the bar.
 Screen readers on Windows and Linux announce the work by name and report a
 number when progress has a known fraction.
 At launch it can be finding the device's libraries or opening the library.
