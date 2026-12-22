@@ -101,7 +101,7 @@ public struct LibraryOpenScreen: View {
         case .sync: SyncScreen(back: back)
         case .settings: SettingsScreen(back: back)
         case .settingsPage(let page): SettingsPageScreen(page: page, back: back)
-        case .pinning: DownloadsScreen(back: back)
+        case .pinning: IosStoragePinning(back: back)
         case .people(let inviting): PeopleScreen(back: back, inviting: inviting)
         case .person(let id): PersonScreen(memberId: id, back: back)
         case .devices(let adding): DevicesScreen(back: back, adding: adding)

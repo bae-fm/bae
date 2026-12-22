@@ -11,8 +11,8 @@ import SwiftUI
 /// and Pause or Resume for the queue, how many releases pin at once, then the
 /// queue's summary and each release in it, in the order queued, with its
 /// state and Cancel. Nothing queued says Nothing to pin.
-public struct DownloadsScreen: View {
-    @CountsBody(DownloadsScreen.self)
+public struct IosStoragePinning: View {
+    @CountsBody(IosStoragePinning.self)
     private var countsBody
 
     let back: Text
@@ -65,7 +65,7 @@ public struct DownloadsScreen: View {
                     case .failed(let error):
                         SettingsReadFailure(error: error, retry: counts.retry)
                     case .loaded(let counts):
-                        DownloadsList(summary: Self.summary(counts))
+                        IosStoragePinningList(summary: Self.summary(counts))
                     }
                 }
                 .iosFillsScrollView()
@@ -101,8 +101,8 @@ public struct DownloadsScreen: View {
 
 /// The pin queue's rows under its summary, read as a long list: the rows
 /// near those on screen, and placeholders for the rest.
-private struct DownloadsList: View {
-    @CountsBody(DownloadsList.self)
+private struct IosStoragePinningList: View {
+    @CountsBody(IosStoragePinningList.self)
     private var countsBody
 
     let summary: String
@@ -128,7 +128,7 @@ private struct DownloadsList: View {
                     if !summary.isEmpty {
                         IosListHeading(Text(verbatim: summary), quiet: true)
                     }
-                    DownloadRows(list: list)
+                    IosStoragePinningRows(list: list)
                 }
             }
         }
@@ -136,8 +136,8 @@ private struct DownloadsList: View {
     }
 }
 
-private struct DownloadRows: View {
-    @CountsBody(DownloadRows.self)
+private struct IosStoragePinningRows: View {
+    @CountsBody(IosStoragePinningRows.self)
     private var countsBody
 
     let list: PaginatedList<BridgeDownloadOp>

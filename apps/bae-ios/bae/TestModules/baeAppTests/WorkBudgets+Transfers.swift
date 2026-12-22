@@ -70,7 +70,7 @@ extension WorkBudgets {
                 (
                     "the counts and window populate the queue, and the first row reports its height",
                     [
-                        "DownloadsScreen": [.body: 2],
+                        "IosStoragePinning": [.body: 2],
                         "IosButton": [.body: 4],
                         "IosPinningScreen": [.body: 2],
                         "IosPinsAtOnce": [.body: 2],

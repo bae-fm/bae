@@ -212,6 +212,6 @@ extension ShotScene {
             downloadCounts: shot.awaited(counts),
             downloadList: { list }
         )
-        return shot.stage(DownloadsScreen(back: Text("Albums")))
+        return shot.stage(IosStoragePinning(back: Text("Albums")))
     }
 }

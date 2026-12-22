@@ -145,7 +145,7 @@ final class PinningTests: HostedTestCase {
     {
         let library = pinningLibrary(failed: failed, wait: wait)
         let screen = try await HostedScreen.fakeView(
-            DownloadsScreen(back: Text("Albums")),
+            IosStoragePinning(back: Text("Albums")),
             in: library,
             for: self
         )
