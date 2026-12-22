@@ -19,6 +19,7 @@ bae_swift_library(
         "MacFileNameField.swift",
         "MacFolderPicker.swift",
         "MacInfoTip.swift",
+        "MacInvite.swift",
         "MacInviteFields.swift",
         "MacLibraryAvatarMenuNoCloudHome.swift",
         "MacNested.swift",
