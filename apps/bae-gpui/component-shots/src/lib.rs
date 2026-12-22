@@ -3,6 +3,8 @@
 #[cfg(target_os = "linux")]
 mod gpui_accent_picker;
 #[cfg(target_os = "linux")]
+mod gpui_album_sketch;
+#[cfg(target_os = "linux")]
 mod gpui_album_tile;
 #[cfg(target_os = "linux")]
 mod gpui_alert;
@@ -49,6 +51,8 @@ mod gpui_library_heading;
 #[cfg(target_os = "linux")]
 mod gpui_logo;
 #[cfg(target_os = "linux")]
+mod gpui_match_code;
+#[cfg(target_os = "linux")]
 mod gpui_menu;
 #[cfg(target_os = "linux")]
 mod gpui_modal_header;
@@ -56,6 +60,10 @@ mod gpui_modal_header;
 mod gpui_more_menu;
 #[cfg(target_os = "linux")]
 mod gpui_note;
+#[cfg(target_os = "linux")]
+mod gpui_notice;
+#[cfg(target_os = "linux")]
+mod gpui_person_tag;
 #[cfg(target_os = "linux")]
 mod gpui_picture_choice;
 #[cfg(target_os = "linux")]
@@ -69,9 +77,21 @@ mod gpui_progress;
 #[cfg(target_os = "linux")]
 mod gpui_progress_line;
 #[cfg(target_os = "linux")]
+mod gpui_queue_insert_line;
+#[cfg(target_os = "linux")]
 mod gpui_radio;
 #[cfg(target_os = "linux")]
+mod gpui_record_links;
+#[cfg(target_os = "linux")]
+mod gpui_restore_code;
+#[cfg(target_os = "linux")]
+mod gpui_row;
+#[cfg(target_os = "linux")]
 mod gpui_save_panel_format;
+#[cfg(target_os = "linux")]
+mod gpui_scan_code;
+#[cfg(target_os = "linux")]
+mod gpui_search_section;
 #[cfg(target_os = "linux")]
 mod gpui_section;
 #[cfg(target_os = "linux")]
@@ -80,6 +100,10 @@ mod gpui_segmented_control;
 mod gpui_sheet;
 #[cfg(target_os = "linux")]
 mod gpui_sheet_footer;
+#[cfg(target_os = "linux")]
+mod gpui_side_pause;
+#[cfg(target_os = "linux")]
+mod gpui_site_links;
 #[cfg(target_os = "linux")]
 mod gpui_site_mark;
 #[cfg(target_os = "linux")]
@@ -144,67 +168,83 @@ mod scenes {
         Scene { name, draw }
     }
 
+    /// One list for each component: a list of slices keeps the registry's type
+    /// flat however many components there are.
     pub fn registry() -> impl Iterator<Item = Scene<ComponentDraw>> {
-        super::gpui_window::SCENES
-            .into_iter()
-            .chain(super::gpui_album_tile::SCENES)
-            .chain(super::gpui_artist_group_heading::SCENES)
-            .chain(super::gpui_library_heading::SCENES)
-            .chain(super::gpui_button::SCENES)
-            .chain(super::gpui_checkbox::SCENES)
-            .chain(super::gpui_switch::SCENES)
-            .chain(super::gpui_stepper::SCENES)
-            .chain(super::gpui_accent_picker::SCENES)
-            .chain(super::gpui_back_button::SCENES)
-            .chain(super::gpui_box::SCENES)
-            .chain(super::gpui_close_button::SCENES)
-            .chain(super::gpui_copy_text::SCENES)
-            .chain(super::gpui_disclosure::SCENES)
-            .chain(super::gpui_icon_button::SCENES)
-            .chain(super::gpui_item::SCENES)
-            .chain(super::gpui_note::SCENES)
-            .chain(super::gpui_picture_choice::SCENES)
-            .chain(super::gpui_progress_line::SCENES)
-            .chain(super::gpui_radio::SCENES)
-            .chain(super::gpui_section::SCENES)
-            .chain(super::gpui_segmented_control::SCENES)
-            .chain(super::gpui_content_unavailable::SCENES)
-            .chain(super::gpui_divider::SCENES)
-            .chain(super::gpui_alert::SCENES)
-            .chain(super::gpui_modal_header::SCENES)
-            .chain(super::gpui_menu::SCENES)
-            .chain(super::gpui_popover::SCENES)
-            .chain(super::gpui_help_tag::SCENES)
-            .chain(super::gpui_more_menu::SCENES)
-            .chain(super::gpui_pop_up_button::SCENES)
-            .chain(super::gpui_save_panel_format::SCENES)
-            .chain(super::gpui_sheet::SCENES)
-            .chain(super::gpui_sheet_footer::SCENES)
-            .chain(super::gpui_error_details::SCENES)
-            .chain(super::gpui_eyebrow::SCENES)
-            .chain(super::gpui_facts_grid::SCENES)
-            .chain(super::gpui_placeholder_line::SCENES)
-            .chain(super::gpui_progress::SCENES)
-            .chain(super::gpui_spinner::SCENES)
-            .chain(super::gpui_step::SCENES)
-            .chain(super::gpui_step_actions::SCENES)
-            .chain(super::gpui_artwork::SCENES)
-            .chain(super::gpui_avatar::SCENES)
-            .chain(super::gpui_heart::SCENES)
-            .chain(super::gpui_logo::SCENES)
-            .chain(super::gpui_picture_tile::SCENES)
-            .chain(super::gpui_playlist_picture::SCENES)
-            .chain(super::gpui_site_mark::SCENES)
-            .chain(super::gpui_stars::SCENES)
-            .chain(super::gpui_status_chip::SCENES)
-            .chain(super::gpui_status_glyph::SCENES)
-            .chain(super::gpui_error_line::SCENES)
-            .chain(super::gpui_form_field::SCENES)
-            .chain(super::gpui_pin_field::SCENES)
-            .chain(super::gpui_port_field::SCENES)
-            .chain(super::gpui_search_field::SCENES)
-            .chain(super::gpui_text_field::SCENES)
-            .chain(super::gpui_token::SCENES)
+        const COMPONENTS: &[&[Scene<ComponentDraw>]] = &[
+            &super::gpui_window::SCENES,
+            &super::gpui_album_tile::SCENES,
+            &super::gpui_artist_group_heading::SCENES,
+            &super::gpui_library_heading::SCENES,
+            &super::gpui_button::SCENES,
+            &super::gpui_checkbox::SCENES,
+            &super::gpui_switch::SCENES,
+            &super::gpui_stepper::SCENES,
+            &super::gpui_accent_picker::SCENES,
+            &super::gpui_back_button::SCENES,
+            &super::gpui_box::SCENES,
+            &super::gpui_close_button::SCENES,
+            &super::gpui_copy_text::SCENES,
+            &super::gpui_disclosure::SCENES,
+            &super::gpui_icon_button::SCENES,
+            &super::gpui_item::SCENES,
+            &super::gpui_note::SCENES,
+            &super::gpui_picture_choice::SCENES,
+            &super::gpui_progress_line::SCENES,
+            &super::gpui_radio::SCENES,
+            &super::gpui_section::SCENES,
+            &super::gpui_segmented_control::SCENES,
+            &super::gpui_content_unavailable::SCENES,
+            &super::gpui_divider::SCENES,
+            &super::gpui_alert::SCENES,
+            &super::gpui_modal_header::SCENES,
+            &super::gpui_menu::SCENES,
+            &super::gpui_popover::SCENES,
+            &super::gpui_help_tag::SCENES,
+            &super::gpui_more_menu::SCENES,
+            &super::gpui_pop_up_button::SCENES,
+            &super::gpui_save_panel_format::SCENES,
+            &super::gpui_sheet::SCENES,
+            &super::gpui_sheet_footer::SCENES,
+            &super::gpui_error_details::SCENES,
+            &super::gpui_eyebrow::SCENES,
+            &super::gpui_facts_grid::SCENES,
+            &super::gpui_placeholder_line::SCENES,
+            &super::gpui_progress::SCENES,
+            &super::gpui_spinner::SCENES,
+            &super::gpui_step::SCENES,
+            &super::gpui_step_actions::SCENES,
+            &super::gpui_artwork::SCENES,
+            &super::gpui_avatar::SCENES,
+            &super::gpui_heart::SCENES,
+            &super::gpui_logo::SCENES,
+            &super::gpui_picture_tile::SCENES,
+            &super::gpui_playlist_picture::SCENES,
+            &super::gpui_site_mark::SCENES,
+            &super::gpui_stars::SCENES,
+            &super::gpui_status_chip::SCENES,
+            &super::gpui_status_glyph::SCENES,
+            &super::gpui_error_line::SCENES,
+            &super::gpui_form_field::SCENES,
+            &super::gpui_pin_field::SCENES,
+            &super::gpui_port_field::SCENES,
+            &super::gpui_search_field::SCENES,
+            &super::gpui_text_field::SCENES,
+            &super::gpui_token::SCENES,
+            &super::gpui_album_sketch::SCENES,
+            &super::gpui_match_code::SCENES,
+            &super::gpui_notice::SCENES,
+            &super::gpui_person_tag::SCENES,
+            &super::gpui_queue_insert_line::SCENES,
+            &super::gpui_record_links::SCENES,
+            &super::gpui_restore_code::SCENES,
+            &super::gpui_row::SCENES,
+            &super::gpui_scan_code::SCENES,
+            &super::gpui_search_section::SCENES,
+            &super::gpui_side_pause::SCENES,
+            &super::gpui_site_links::SCENES,
+        ];
+        COMPONENTS.iter().copied().flatten().copied()
     }
 
     pub(super) fn preview(element: impl IntoElement) -> AnyElement {

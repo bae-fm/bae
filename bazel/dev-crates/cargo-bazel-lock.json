@@ -15071,6 +15071,11 @@
                 "target": "qoi"
               },
               {
+                "alias": "qrcode_0_14_1",
+                "id": "qrcode 0.14.1",
+                "target": "qrcode"
+              },
+              {
                 "alias": "quick_error_1_2_3",
                 "id": "quick-error 1.2.3",
                 "target": "quick_error"
@@ -18308,6 +18313,11 @@
                 "target": "qoi"
               },
               {
+                "alias": "qrcode_0_14_1",
+                "id": "qrcode 0.14.1",
+                "target": "qrcode"
+              },
+              {
                 "alias": "quick_error_1_2_3",
                 "id": "quick-error 1.2.3",
                 "target": "quick_error"
@@ -21330,6 +21340,11 @@
                 "target": "qoi"
               },
               {
+                "alias": "qrcode_0_14_1",
+                "id": "qrcode 0.14.1",
+                "target": "qrcode"
+              },
+              {
                 "alias": "quick_error_2_0_1",
                 "id": "quick-error 2.0.1",
                 "target": "quick_error"
@@ -24330,6 +24345,11 @@
                 "alias": "qoi_0_4_1",
                 "id": "qoi 0.4.1",
                 "target": "qoi"
+              },
+              {
+                "alias": "qrcode_0_14_1",
+                "id": "qrcode 0.14.1",
+                "target": "qrcode"
               },
               {
                 "alias": "quick_error_1_2_3",
@@ -28012,6 +28032,11 @@
                 "alias": "qoi_0_4_1",
                 "id": "qoi 0.4.1",
                 "target": "qoi"
+              },
+              {
+                "alias": "qrcode_0_14_1",
+                "id": "qrcode 0.14.1",
+                "target": "qrcode"
               },
               {
                 "alias": "quick_error_1_2_3",
@@ -53299,6 +53324,35 @@
       ],
       "version": "0.4.1"
     },
+    "qrcode 0.14.1": {
+      "common_attrs": {
+        "edition": "2021"
+      },
+      "library_target_name": "qrcode",
+      "license": "MIT OR Apache-2.0",
+      "license_file": "LICENSE-APACHE.txt",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "qrcode",
+      "package_url": "https://github.com/kennytm/qrcode-rust",
+      "repository": {
+        "Http": {
+          "sha256": "d68782463e408eb1e668cf6152704bd856c78c5b6417adaee3203d8f4c1fc9ec",
+          "url": "https://static.crates.io/crates/qrcode/0.14.1/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "qrcode",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.14.1"
+    },
     "quick-error 1.2.3": {
       "common_attrs": {
         "edition": "2015"
@@ -76053,6 +76107,7 @@
     "prost-derive 0.14.4",
     "pxfm 0.1.28",
     "qoi 0.4.1",
+    "qrcode 0.14.1",
     "quick-error 1.2.3",
     "quick-error 2.0.1",
     "quick-xml 0.41.0",

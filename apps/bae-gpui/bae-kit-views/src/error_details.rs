@@ -1,5 +1,9 @@
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
+    strings::Strings,
+    text,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
     },
@@ -12,7 +16,7 @@ use gpui::{
 use crate::{
     control::{help_tip, symbol, Control},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
-    Pasteboard,
+    AlertAnswer, AlertButtonRole, AlertRequest, Pasteboard,
 };
 
 const CAUSES_GROUP: &str = "alert-causes";
@@ -118,6 +122,34 @@ impl GpuiErrorDetails {
                 div().absolute().top(ThemeSpace::RELATED).right(ThemeSpace::RELATED).child(button),
             )
     }
+}
+
+/// The alert a failure's Details opens in its window's stack: the title the
+/// failure was shown under, what to do about it, the causes and OK. Nothing
+/// opens for a failure that `title` states whole: one with no detail, shown by
+/// its own line.
+pub fn error_details_alert(
+    error: &DisplayError,
+    title: SharedString,
+    advice: Option<SharedString>,
+    strings: &Strings,
+) -> Option<AlertRequest> {
+    let details = GpuiErrorDetailsText::from_failure(error, &title)?;
+    let ok = AlertAnswer {
+        label: text!(strings, Localizable, "OK").into_owned().into(),
+        role: AlertButtonRole::Action,
+        choose: Rc::new(|_, _| ()),
+    };
+    Some(AlertRequest {
+        title,
+        message: advice.unwrap_or_default(),
+        details: Some(details),
+        suppression: None,
+        answers: vec![ok],
+        // The notice it opened from goes on stating the failure.
+        states_failure: false,
+        scrim: true,
+    })
 }
 
 /// Keep the last two words of each line together.

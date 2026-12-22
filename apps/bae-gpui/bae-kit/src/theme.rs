@@ -34,6 +34,10 @@ impl GpuiTheme {
         role.resolve(self.appearance)
     }
 
+    pub fn is_dark(self) -> bool {
+        matches!(self.appearance, WindowAppearance::Dark | WindowAppearance::VibrantDark)
+    }
+
     pub fn on_stage(self) -> Self {
         Self { appearance: WindowAppearance::Dark, ..self }
     }

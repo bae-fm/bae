@@ -82,8 +82,10 @@ pub use bae_bridge_shared::bridge_clock;
 pub use bae_bridge_shared::from_app::path_bytes;
 pub use bae_bridge_shared::{bridge_catalog_apply_step_line, BridgeCatalogApplyStep};
 pub use bae_bridge_shared::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeLibraryStanding,
-    BridgeLoadProgress, BridgeLoadStep, BridgeReplacedBy, BridgeSetupProgress, BridgeSetupStep,
+    bridge_catalog_name, bridge_edition_terms, bridge_medium_label, BridgeBootstrapState,
+    BridgeBootstrapStatus, BridgeBootstrapStep, BridgeDurationUnits, BridgeEditionLabel,
+    BridgeFactTerm, BridgeLibraryStanding, BridgeLoadProgress, BridgeLoadStep, BridgeMedium,
+    BridgeReleaseArea, BridgeReleaseRecord, BridgeReplacedBy, BridgeSetupProgress, BridgeSetupStep,
     BridgeStandingState,
 };
 pub use bae_bridge_shared::{

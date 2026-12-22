@@ -4,4 +4,4 @@
 
 Its status glyph is the Material Symbol in a circle, sized by `icon-gpui-circle-scale` to match the SF Symbol circle macOS draws.
 
-**In the code:** Windows and Linux: none yet.
+**In the code:** Windows and Linux: `apps/bae-gpui/bae-kit-views/src/notice.rs`.

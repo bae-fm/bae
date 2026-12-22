@@ -45,6 +45,7 @@ gpui_theme_assets(
         "design/system/assets/Symbols/favorite.svg",
         "design/system/assets/Symbols/favorite_border.svg",
         "design/system/assets/Symbols/language.svg",
+        "design/system/assets/Symbols/north_east.svg",
         "design/system/assets/Symbols/refresh.svg",
         "design/system/assets/Symbols/add.svg",
         "design/system/assets/Symbols/check.svg",

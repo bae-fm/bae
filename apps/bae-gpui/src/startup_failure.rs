@@ -1,24 +1,21 @@
-use std::borrow::Cow;
+use std::{borrow::Cow, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeText,
+    bridge_words::{BridgeText, StatusTone},
     strings::Strings,
     text,
-    theme::{
-        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace,
-    },
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgeErrorCategory,
 };
 use gpui::{
-    div, App, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement,
-    Render, Styled, Window,
+    div, AnyElement, App, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement,
+    ParentElement, Render, Styled, Window,
 };
 
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
-    shot_elements::shot_text,
-    AlertButtonRole, ButtonAction, ButtonKind, GpuiAlert, GpuiAlertButton, GpuiButton,
-    GpuiErrorDetails,
+    AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiErrorDetails, GpuiNotice, NoticeDetails,
+    NoticeHeading, NoticeLook, NoticeOpening,
 };
 
 pub(super) struct StartupFailure {
@@ -100,49 +97,29 @@ impl StartupFailure {
         cx.notify();
     }
 
-    fn notice(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> Div {
-        let strings = self.strings.read(cx);
-        let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
-        let label = text!(strings, Localizable, "Details");
+    fn notice(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> AnyElement {
         let open = cx.listener(|view, _: &(), window, cx| view.set_details(true, window, cx));
-        div()
-            .flex()
-            .flex_col()
-            .items_center()
-            .gap(ThemeSpace::GROUP)
-            .text_center()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(ThemeSpace::COMPACT)
-                    .child(failure_glyph(theme))
-                    .child(
-                        self.text_style(GpuiThemeTextStyle::HEADING)
-                            .child(shot_text(self.title(cx).into_owned(), cx)),
-                    ),
-            )
-            .child(
-                div().text_color(secondary).child(shot_text(
-                    if self.secure_storage() {
-                        text!(strings, Core, "ui.load_error.secure_storage.line")
-                    } else {
-                        text!(strings, Core, "ui.load_error.startup.line")
-                    }
-                    .into_owned(),
-                    cx,
-                )),
-            )
-            .child(
-                GpuiButton { kind: ButtonKind::Borderless, ..Default::default() }.element(
-                    Control::new("startup-details", label, &self.details_button)
-                        .tab_stop(!self.details_open),
-                    theme,
-                    ButtonAction::Press,
-                    move |window, cx| open(&(), window, cx),
-                    cx,
-                ),
-            )
+        let strings = self.strings.read(cx);
+        let line = if self.secure_storage() {
+            text!(strings, Core, "ui.load_error.secure_storage.line")
+        } else {
+            text!(strings, Core, "ui.load_error.startup.line")
+        };
+        let heading = NoticeHeading::Titled {
+            title: self.title(cx).into(),
+            advice: Some(line.into()),
+            listed: Vec::new(),
+        };
+        let mut notice =
+            GpuiNotice::new("startup", heading, StatusTone::Danger, NoticeLook::Centered);
+        notice.details = Some(NoticeDetails {
+            opening: NoticeOpening::Button,
+            focus: self.details_button.clone(),
+            tab_stop: !self.details_open,
+            open: Rc::new(move |window, cx| open(&(), window, cx)),
+        });
+        notice.bundled_fonts = self.bundled_fonts;
+        notice.element(theme, strings, cx)
     }
 
     pub(super) fn overlay(view: &Entity<Self>, theme: GpuiTheme, cx: &mut App) -> Option<Div> {
@@ -203,10 +180,6 @@ impl Render for StartupFailure {
         let theme = self.theme.read(cx).theme();
         self.text_style(GpuiThemeTextStyle::BODY)
             .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
-            .p(ThemeSpace::EDGE)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(self.notice(theme, cx))
     }

@@ -165,7 +165,7 @@ impl RenderOnce for GpuiAlert {
                     .gap(ThemeSpace::FIELD_INSET)
                     .when(centered, |text| text.text_center())
                     .child(strong.styled_div(self.bundled_fonts).child(shot_text(title, cx)))
-                    .child(shot_text(self.message, cx)),
+                    .children((!self.message.is_empty()).then(|| shot_text(self.message, cx))),
             )
             .children(details)
             .children(suppression)

@@ -1392,6 +1392,9 @@ task_types = [
 # The elected release process constructs its updater before opening the window.
 "apps/bae-gpui/src/updates.rs" = ["UpdateService::prepare"]
 "apps/bae-gpui/src/updates/transport.rs" = ["Github::new"]
+# The restore code's screenshot scene opens its own reveal, so it counts that
+# reveal's answer itself.
+"apps/bae-gpui/component-shots/src/gpui_restore_code.rs" = ["draw"]
 # Opens the library manager and the transfers over the store, and starts the
 # services that run while a library is open: its tables, views and cast
 # picker, playback, and on desktop the import service and the release editor.

@@ -26,14 +26,18 @@ mod menu_opener;
 mod menu_view;
 mod modal_overlay;
 mod motion_settings;
+mod notice;
 mod pasteboard;
 mod pop_up_button;
 mod popover;
 mod presentations;
 mod progress_indicator;
+mod qr_code;
 pub mod ring;
+mod row;
 mod section;
 pub mod shot_elements;
+mod side_pause;
 mod spinner;
 mod stars;
 mod status_chip;
@@ -50,7 +54,7 @@ pub use checkbox::GpuiCheckbox;
 pub use context_menu::ContextMenu;
 pub use countdown_timeline::CountdownTimeline;
 pub use divider::GpuiDivider;
-pub use error_details::{GpuiErrorDetails, GpuiErrorDetailsText};
+pub use error_details::{error_details_alert, GpuiErrorDetails, GpuiErrorDetailsText};
 pub use error_line::GpuiErrorLine;
 pub use eyebrow::GpuiEyebrow;
 pub use fast_value_glide::{FastValueGlide, GlideFrames};
@@ -67,6 +71,10 @@ pub use menu_opener::MenuOpener;
 pub use menu_view::{GpuiMenu, GpuiMenuInPlace, MenuEvent, MenuKind, MenuPlacement, MenuRequest};
 pub use modal_overlay::{face_shadow, modal_overlay};
 pub use motion_settings::MotionSettings;
+pub use notice::{
+    GpuiNotice, NoticeAction, NoticeButtons, NoticeDetails, NoticeDismiss, NoticeHeading,
+    NoticeLook, NoticeOpening,
+};
 pub use pasteboard::Pasteboard;
 pub use pop_up_button::GpuiPopUpButton;
 pub use popover::{GpuiPopover, PopoverArrow, PopoverPlacement};
@@ -75,7 +83,10 @@ pub use presentations::{
     SheetFace, SheetRequest, WindowAction,
 };
 pub use progress_indicator::progress_indicator;
+pub use qr_code::GpuiQrCode;
+pub use row::{GpuiRow, RowPress, RowPressKind, ROW_HEIGHT};
 pub use section::{GpuiSection, SectionFooter};
+pub use side_pause::{GpuiSidePause, SidePauseAnswer};
 pub use spinner::GpuiSpinner;
 pub use stars::Stars;
 pub use status_chip::StatusChip;

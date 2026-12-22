@@ -4,4 +4,4 @@ An alert shows the error’s causes in Inter on an opaque inset panel. The Mater
 
 ## App counterpart
 
-The Windows and Linux app has none yet.
+Windows and Linux: `apps/bae-gpui/bae-kit-views/src/error_details.rs`.

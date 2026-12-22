@@ -68,3 +68,6 @@ mod text_fields;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod menus_sheets_alerts;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod notices_rows_steps;

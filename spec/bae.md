@@ -1287,8 +1287,9 @@ rows under it. On a Mac the links run down a sidebar at the top right of
 the page, with the sections beside it, and on a phone they come last, as rows.
 Each link shows its site's mark and no web address. Each link is a row with the
 mark, then the site's name in the accent, and on a Mac the links have no label
-over them. On iOS and Android a tap anywhere on the row opens the link. bae
-tells the site by the link's host: Wikipedia, Wikidata, Discogs, MusicBrainz,
+over them. On iOS and Android a tap anywhere on the row opens the link. On
+Windows and Linux a link's name underlines under the pointer, and screen
+readers read it as a link. bae tells the site by the link's host: Wikipedia, Wikidata, Discogs, MusicBrainz,
 AllMusic, Bandcamp,
 YouTube, Instagram, SoundCloud or Facebook, and any other address is a website.
 Known sites use their own marks at the same visual size. MusicBrainz and
@@ -1746,7 +1747,9 @@ work opens its work page. The names of a credit and a work's *by* and its writer
 link too, and a link closes the sheet and opens the page in the Library in
 place of what it showed, with Back returning to the album (§2.1, *Browsing*).
 In Details every name, work and writer draws in the accent, and roles,
-instruments, tracks and the words between a work's writers are grey. In a track's credits on a phone a link draws
+instruments, tracks and the words between a work's writers are grey. On
+Windows and Linux the catalog links wrap whole, with 12 points between two
+links on a line and 4 points between lines. In a track's credits on a phone a link draws
 in its row's own text colour. A link underlines under the pointer.
 On a Mac, VoiceOver reads the sheet's cover and links, then its head, then each
 credits section by its heading, and Done last.
@@ -5983,7 +5986,8 @@ The new device's welcome takes the pairing code like any other code, scanned or
 typed, and sends a request that carries the name the device gave itself. The
 screen tells the person to check that the other device shows the same
 six-digit number, then add the new device there. The screen shows the
-number, then "Waiting for your other device…". The app checks every 5
+number, then "Waiting for your other device…". On Windows and Linux the
+person can select the number and copy it. The app checks every 5
 seconds while that screen shows. The screen offers no countdown or way
 to check now, and no Cancel because the app may have sent the request. Leaving
 the screen ends the pairing and removes the new device's copy. When the
@@ -6020,10 +6024,15 @@ The pairing sheet says bae is making a code for the new device. The
 Restore code section says bae is making her restore code. It shows masked: its first two groups and its last, the groups
 between as dots, the same groups in every app. On iOS, VoiceOver reads the
 masked code as a picture, *Restore code, partly hidden*, and reads the shown
-code's groups.
-**Show** reveals it in
+code's groups. On Windows and Linux a screen reader reads the masked code as
+one picture, *Restore code, partly hidden*, with none of its characters, and a
+narrow window cuts the masked code before its last group, which stays whole.
+There **Show** and **Hide** switch what the screen shows of the code bae
+already made, without making it again. **Show** reveals it in
 groups of four and **Hide** masks it again; **Copy** copies the whole code,
-shown or not; **Print…** on a Mac and **Print** on Android and iOS print one page: the
+shown or not, and on Windows and Linux its button then shows a check and reads
+*Copied*; **Print…** on a Mac, Windows and Linux and **Print** on Android and iOS
+print one page: the
 QR code, the code in groups of four, where the library is stored, the date, and
 how to use and keep the code. The page names no library and holds no S3 key,
 and its QR code holds the code to type. bae drops the code when the person
@@ -7178,10 +7187,15 @@ Disabled checkboxes and plain buttons dim to 40% opacity.
   disc of unstated carrier, never pauses.
 - **The countdown.** The pause can end on its own after 5, 15, 30, 45 or 60
   seconds. Every device counts down to the same moment, so they show the same
-  number. Closing the prompt stops the countdown and waits for Play.
+  number: the seconds left, rounded up and never under zero. Closing the prompt stops the countdown and waits for Play.
 - **The box.** The prompt holds a box, checked, that keeps the pause on. Clearing
   it turns the setting off when the prompt is answered, and the prompt then says
-  where to turn it back on: Settings › Playback.
+  where to turn it back on: Settings › Playback. A new prompt starts checked.
+- **Answering.** On Windows and Linux the prompt is a card at the top of the
+  window, over a scrim that dims the window. A click on the scrim, Escape or
+  **Close** stops the countdown and waits; Return or **Play** starts the next
+  side or disc. The card takes one answer. A failure to save the cleared box
+  still plays or waits as answered, and bae states the failure.
 - **Settings.** Pausing is on by default: a side break is part of how the
   record was made. Turning it on also catches a crossing already prepared.
   Playback settings show *Pause between sides and discs*, then *Resume
@@ -8541,6 +8555,8 @@ An app offers the detail only when it says something the category's line
 doesn't: a path, an underlying cause, the provider's or the network's own
 message. A notice shows the category's line or gives the failure a title
 and says what to do. To see the causes, the person chooses *Details*.
+A notice that is one row of a list of problems has no *Details* button, and a
+click on the notice opens the causes.
 The details start with the category's line if the notice omitted it.
 The person can copy all the causes at once, with a Copy button at the
 corner of the causes, and the causes wrap before that button so that no
@@ -10530,7 +10546,8 @@ port field publishes accepted edits to the caller, which validates and
 submits the form.
 
 Desktop settings follow the section's reading order: eyebrow, heading, rows,
-then footer. The reader reaches a disclosure's header before its open rows.
+then footer. A row's title and note precede its control. The reader reaches a
+disclosure's header before its open rows.
 A fact's label precedes its value, and a network address precedes its network
 name and Copy button.
 

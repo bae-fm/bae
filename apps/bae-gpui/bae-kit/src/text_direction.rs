@@ -54,6 +54,13 @@ impl TextDirection {
         format!("\u{2068}{text}\u{2069}")
     }
 
+    pub fn forward_symbol(self) -> &'static str {
+        match self {
+            Self::LeftToRight => "chevron_right.svg",
+            Self::RightToLeft => "chevron_left.svg",
+        }
+    }
+
     pub fn back_symbol(self) -> &'static str {
         match self {
             Self::LeftToRight => "chevron_left.svg",

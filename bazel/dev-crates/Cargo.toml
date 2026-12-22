@@ -498,6 +498,7 @@ prost-0_14_4 = { package = "prost", version = "=0.14.4", default-features = true
 prost-derive-0_14_4 = { package = "prost-derive", version = "=0.14.4", default-features = false }
 pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false }
 qoi-0_4_1 = { package = "qoi", version = "=0.4.1", default-features = true, features = ["std"] }
+qrcode-0_14_1 = { package = "qrcode", version = "=0.14.1", default-features = false }
 quick-error-1_2_3 = { package = "quick-error", version = "=1.2.3", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 quick-xml-0_41_0 = { package = "quick-xml", version = "=0.41.0", default-features = true }
@@ -1216,6 +1217,7 @@ prost-0_14_4 = { package = "prost", version = "=0.14.4", default-features = true
 prost-derive-0_14_4 = { package = "prost-derive", version = "=0.14.4", default-features = false }
 pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false }
 qoi-0_4_1 = { package = "qoi", version = "=0.4.1", default-features = true, features = ["std"] }
+qrcode-0_14_1 = { package = "qrcode", version = "=0.14.1", default-features = false }
 quick-error-1_2_3 = { package = "quick-error", version = "=1.2.3", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 quick-xml-0_41_0 = { package = "quick-xml", version = "=0.41.0", default-features = true }
@@ -1854,6 +1856,7 @@ profiling-1_0_18 = { package = "profiling", version = "=1.0.18", default-feature
 prost-0_14_4 = { package = "prost", version = "=0.14.4", default-features = true, features = ["derive", "std"] }
 pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false }
 qoi-0_4_1 = { package = "qoi", version = "=0.4.1", default-features = true, features = ["std"] }
+qrcode-0_14_1 = { package = "qrcode", version = "=0.14.1", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
@@ -2493,6 +2496,7 @@ prost-0_14_4 = { package = "prost", version = "=0.14.4", default-features = true
 prost-derive-0_14_4 = { package = "prost-derive", version = "=0.14.4", default-features = false }
 pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false }
 qoi-0_4_1 = { package = "qoi", version = "=0.4.1", default-features = true, features = ["std"] }
+qrcode-0_14_1 = { package = "qrcode", version = "=0.14.1", default-features = false }
 quick-error-1_2_3 = { package = "quick-error", version = "=1.2.3", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 quick-xml-0_41_0 = { package = "quick-xml", version = "=0.41.0", default-features = true }
@@ -3300,6 +3304,7 @@ prost-0_14_4 = { package = "prost", version = "=0.14.4", default-features = true
 prost-derive-0_14_4 = { package = "prost-derive", version = "=0.14.4", default-features = false }
 pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false }
 qoi-0_4_1 = { package = "qoi", version = "=0.4.1", default-features = true, features = ["std"] }
+qrcode-0_14_1 = { package = "qrcode", version = "=0.14.1", default-features = false }
 quick-error-1_2_3 = { package = "quick-error", version = "=1.2.3", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
 quick-xml-0_41_0 = { package = "quick-xml", version = "=0.41.0", default-features = true }

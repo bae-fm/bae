@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeTextStyle},
-    BridgeProfile, ImageTurn,
+    ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::shot_elements::labelled_image;
@@ -16,7 +16,9 @@ pub struct Avatar;
 impl Avatar {
     pub fn load<H: ImageCore>(
         id: ElementId,
-        profile: &BridgeProfile,
+        member: &str,
+        initials: &str,
+        avatar_version: Option<&str>,
         side: Pixels,
         theme: GpuiTheme,
         turn: ImageTurn,
@@ -25,11 +27,11 @@ impl Avatar {
         cx: &mut App,
     ) -> AnyElement {
         let style = Artwork { mask: ArtworkMask::Round, ..Artwork::square(side, theme) };
-        let initials: SharedString = profile.initials.clone().into();
-        match &profile.avatar_version {
+        let initials: SharedString = initials.to_owned().into();
+        match avatar_version {
             Some(version) => style.load_slot(
                 id,
-                ImageContent::Avatar { member: profile.id.clone(), version: version.clone() },
+                ImageContent::Avatar { member: member.to_owned(), version: version.to_owned() },
                 turn,
                 images,
                 PictureSlot::Avatar { initials },

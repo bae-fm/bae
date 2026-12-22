@@ -18,13 +18,24 @@ pub struct StatusGlyph {
 }
 
 impl StatusGlyph {
+    /// The symbol a tone draws; the neutral and accent tones draw none.
+    pub(crate) fn symbol_path(tone: StatusTone) -> Option<&'static str> {
+        match tone {
+            StatusTone::Neutral | StatusTone::Accent => None,
+            StatusTone::Info => Some("info.svg"),
+            StatusTone::Success => Some("check_circle.svg"),
+            StatusTone::Warning | StatusTone::Danger => Some("error.svg"),
+        }
+    }
+
     pub fn element(self, theme: GpuiTheme, cx: &App) -> Option<AnyElement> {
-        let (path, color) = match self.tone {
+        let path = Self::symbol_path(self.tone)?;
+        let color = match self.tone {
             StatusTone::Neutral | StatusTone::Accent => return None,
-            StatusTone::Info => ("info.svg", theme.accent()),
-            StatusTone::Success => ("check_circle.svg", theme.color(GpuiThemeColor::SUCCESS_ICON)),
-            StatusTone::Warning => ("error.svg", theme.color(GpuiThemeColor::WARNING_ICON)),
-            StatusTone::Danger => ("error.svg", theme.color(GpuiThemeColor::DANGER_ICON)),
+            StatusTone::Info => theme.accent(),
+            StatusTone::Success => theme.color(GpuiThemeColor::SUCCESS_ICON),
+            StatusTone::Warning => theme.color(GpuiThemeColor::WARNING_ICON),
+            StatusTone::Danger => theme.color(GpuiThemeColor::DANGER_ICON),
         };
         let color = if self.muted { theme.color(GpuiThemeColor::TEXT_SECONDARY) } else { color };
         let graphic = div()

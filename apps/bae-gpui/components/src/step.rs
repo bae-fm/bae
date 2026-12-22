@@ -1,8 +1,13 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use gpui::{
-    div, px, AnyElement, App, Div, InteractiveElement, ParentElement, SharedString, Styled,
+    div, px, AnyElement, App, Div, InteractiveElement, ParentElement, Pixels, SharedString, Styled,
 };
+
+use crate::GpuiBalancedText;
+
+/// The widest the headline and its line grow.
+const HEADING_WIDTH: Pixels = px(440.);
 
 pub struct GpuiStep {
     pub title: SharedString,
@@ -18,7 +23,8 @@ impl GpuiStep {
         cx: &App,
     ) -> Div {
         let heading = div()
-            .max_w(px(440.))
+            .max_w(HEADING_WIDTH)
+            .w_full()
             .flex()
             .flex_col()
             .items_center()
@@ -29,7 +35,7 @@ impl GpuiStep {
                     .styled_div(true)
                     .text_color(self.theme.color(GpuiThemeColor::TEXT_PRIMARY))
                     .debug_selector(|| title_selector.into())
-                    .child(shot_text(self.title, cx)),
+                    .child(GpuiBalancedText { text: self.title, max_width: HEADING_WIDTH }),
             )
             .children(self.text.map(|text| {
                 div()

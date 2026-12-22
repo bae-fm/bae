@@ -1,0 +1,66 @@
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    bridge_catalog_name,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+    BridgeReleaseRecord,
+};
+use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text};
+use gpui::{
+    div, px, App, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
+};
+
+use crate::link_text::link;
+
+type OpenRecord = Rc<dyn Fn(&BridgeReleaseRecord, &mut Window, &mut App)>;
+
+/// Every catalog that describes a release, as a wrapped row of links to each
+/// catalog's page, in the order core lists them.
+#[derive(IntoElement)]
+pub struct GpuiRecordLinks {
+    pub records: Vec<BridgeReleaseRecord>,
+    pub theme: GpuiTheme,
+    pub open: OpenRecord,
+}
+
+impl RenderOnce for GpuiRecordLinks {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let theme = self.theme;
+        let color = theme.color(GpuiThemeColor::TEXT_SECONDARY);
+        let links = self
+            .records
+            .into_iter()
+            .map(|record| {
+                let name: SharedString = bridge_catalog_name(record.catalog).into();
+                let view = GpuiThemeTextStyle::CHIP
+                    .styled_div(true)
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(ThemeSpace::INLINE)
+                    .whitespace_nowrap()
+                    .text_color(color)
+                    .child(shot_text(name.clone(), cx))
+                    .child(
+                        div().size(px(12.)).flex().items_center().justify_center().child(symbol(
+                            "north_east.svg",
+                            px(8.3),
+                            color,
+                        )),
+                    );
+                let open = self.open.clone();
+                let id = ElementId::from((ElementId::from("release-record"), name.clone()));
+                link(
+                    id,
+                    name,
+                    view,
+                    theme,
+                    Rc::new(move |window, cx| open(&record, window, cx)),
+                    window,
+                    cx,
+                )
+            })
+            .collect::<Vec<_>>();
+        div().flex().flex_wrap().min_w_0().gap_x(px(12.)).gap_y(px(4.)).children(links)
+    }
+}

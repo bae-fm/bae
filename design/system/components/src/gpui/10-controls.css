@@ -42,6 +42,8 @@
 .bae-g.bae-m-settingswin > .bae-g-window-buttons { grid-area: 1 / 1 / 2 / -1; justify-self: end; }
 .bae-g.bae-m-sidebar { padding-top: var(--space-related); }
 .bae-g.bae-m-step .bae-m-step-title, .bae-g.bae-m-modalhead .bae-m-modalhead-large { font-optical-sizing: none; letter-spacing: normal; }
+/* The app sets the match code's digits with no added letter spacing. */
+.bae-g.bae-m-code .bae-m-code-digits { letter-spacing: normal; }
 
 /* In-window sheets and alerts share the raised panel and the app's scrim. */
 .bae-g-scrim-sheet, .bae-g.bae-m-sheet { --sheet-dimming: var(--scrim); text-align: start; }

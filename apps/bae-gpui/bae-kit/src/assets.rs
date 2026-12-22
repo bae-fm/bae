@@ -35,7 +35,8 @@ static SYMBOLS: &[(&str, &[u8])] = symbols!(
     "language.svg",
     "refresh.svg",
     "lan.svg",
-    "unfold_more.svg"
+    "unfold_more.svg",
+    "north_east.svg"
 );
 
 pub fn symbol_bytes(path: &str) -> Option<&'static [u8]> {

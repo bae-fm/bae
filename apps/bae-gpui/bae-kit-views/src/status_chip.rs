@@ -38,7 +38,7 @@ impl StatusChip {
     }
 }
 
-fn text_color(tone: StatusTone, theme: GpuiTheme) -> Rgba {
+pub(crate) fn text_color(tone: StatusTone, theme: GpuiTheme) -> Rgba {
     let role = match tone {
         StatusTone::Neutral => GpuiThemeColor::TEXT_SECONDARY,
         StatusTone::Accent | StatusTone::Info => return theme.accent(),
