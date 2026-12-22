@@ -395,7 +395,8 @@
               "MacOtherNames",
               "MacLinkedRecords",
               "MacCatalogMatches",
-              "MacPictureSections"
+              "MacPictureSections",
+              "MacPictureViewer"
             ]
           },
           {

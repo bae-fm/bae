@@ -114,6 +114,7 @@ bae_swift_test_library(
         "MacPickList.swift",
         "MacPictureChoice.swift",
         "MacPictureSections.swift",
+        "MacPictureViewer.swift",
         "MacPinField.swift",
         "MacPlaceholderLine.swift",
         "MacPlayPause.swift",

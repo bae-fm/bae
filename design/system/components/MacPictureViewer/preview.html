@@ -1,0 +1,19 @@
+<!-- @dsCard section="macOS" group="Library" height=2800 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>MacPictureViewer</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Source picture', h('div', { style: { width: 449, height: 660, display: 'flex', background: 'var(--elevated)' } }, h(B.MacPictureViewer, { selected: 'Discogs:1' }))),
+    W('Kept picture', h('div', { style: { width: 449, height: 660, display: 'flex', background: 'var(--elevated)' } }, h(B.MacPictureViewer, { selected: 'Kept:2' }))),
+    W('Main picture', h('div', { style: { width: 449, height: 660, display: 'flex', background: 'var(--elevated)' } }, h(B.MacPictureViewer, { selected: 'Kept:1' }))),
+    W('Copy already kept', h('div', { style: { width: 449, height: 660, display: 'flex', background: 'var(--elevated)' } }, h(B.MacPictureViewer, { selected: 'Discogs:3', copied: 'Discogs:3' })))));
+</script>
+</body>
+</html>

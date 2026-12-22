@@ -602,8 +602,9 @@ extension WorkBudgets {
         // and as the kept pictures and the sources answer. Each layout asks
         // the header's two buttons about 27 size questions as the stacks
         // around them measure their flexibility, and each button asks its
-        // face for its alignment guides.
-        .browsePersonSources: 459,
+        // face for its alignment guides. MacPictureViewer is a view around the
+        // picked picture, which the stacks measure too.
+        .browsePersonSources: 488,
         // The search field and the sheet's two buttons answer most of the
         // questions, in the three turns in which the sheet attaches and the
         // catalog's artists answer.

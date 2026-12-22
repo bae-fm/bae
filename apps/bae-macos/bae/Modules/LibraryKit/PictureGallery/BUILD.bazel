@@ -5,6 +5,7 @@ bae_swift_library(
     srcs = [
         "MacPictureSections.swift",
         "MacPictureSources.swift",
+        "MacPictureViewer.swift",
         "PictureWriter.swift",
     ],
     module_name = "PictureGallery",

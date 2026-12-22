@@ -98,7 +98,7 @@ extension ShotScene {
         }
     }
 
-    private static func spinnerCount(under view: NSView) -> Int {
+    static func spinnerCount(under view: NSView) -> Int {
         view.subviews.reduce(view is NSProgressIndicator ? 1 : 0) {
             $0 + spinnerCount(under: $1)
         }
@@ -106,7 +106,7 @@ extension ShotScene {
 
     /// The menus of the person editor's sources, which the sheet never
     /// reads.
-    private static var emptySourceMenus: BridgePersonSourceMenus {
+    static var emptySourceMenus: BridgePersonSourceMenus {
         let text = BridgeTextMenu(rows: [], unreachable: nil)
         return BridgePersonSourceMenus(
             name: text,
