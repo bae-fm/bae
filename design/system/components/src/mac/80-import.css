@@ -27,6 +27,8 @@
 .bae-m-import-folder-name { flex: 1; min-width: 0; overflow: hidden; }
 .bae-m-irow-sub { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-pline { display: flex; align-items: center; gap: var(--space-related); min-width: 0; color: var(--text-secondary); text-align: start; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+/* The standalone Mac line uses the body font's natural height. */
+.bae-m-pline:not(.bae-g, .bae-m-pline-inline) { line-height: normal; }
 .bae-m-pline-inline { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
 .bae-m-pline-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bae-m-pline-bar.bae-progress-track { flex: 1 1 0; min-width: 48px; height: 4px; }
