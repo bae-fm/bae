@@ -4,8 +4,8 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     div, img, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, DevicePixels,
-    InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement, Styled, TextRun, Window,
+    InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, RenderOnce, Role,
+    SharedString, StatefulInteractiveElement, Styled, StyledImage, TextRun, Window,
 };
 
 use crate::{
@@ -32,11 +32,13 @@ pub struct GpuiAlert {
 
 impl RenderOnce for GpuiAlert {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let side = (f32::from(ICON_SIZE) * window.scale_factor()).ceil() as i32;
+        let scale = window.scale_factor();
+        let side = (f32::from(ICON_SIZE) * scale).ceil() as i32;
         let icon = window.use_keyed_state(("alert-icon", side as u32), cx, |_, cx| {
             app_icon(DevicePixels(side), cx)
         });
         let icon = icon.read(cx).clone();
+        let icon_size = icon.size(0).map(|side| px(side.0 as f32 / scale));
         let theme = self.theme;
         let body = GpuiThemeTextStyle::BODY;
         let strong = GpuiThemeTextStyle::STRONG;
@@ -64,7 +66,7 @@ impl RenderOnce for GpuiAlert {
             .items_center()
             .justify_center()
             .when(centered, |icon| icon.self_center())
-            .child(img(icon).size(ICON_SIZE));
+            .child(img(icon).w(icon_size.width).h(icon_size.height).object_fit(ObjectFit::Fill));
         let panel = body
             .styled_div(self.bundled_fonts)
             .id("alert")
