@@ -50,6 +50,7 @@ pub struct RootView<H: LibraryHost = BridgeHost> {
     focus: FocusHandle,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
+    reporter: diagnostics::Reporter,
     screen: AppScreen,
     lifecycle: LibraryLifecycle<H>,
     retry_focus: FocusHandle,
@@ -230,6 +231,7 @@ fn open_themed_window<H: LibraryHost>(
         };
         cx.new(|cx: &mut Context<RootView<H>>| {
             cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+            let library_reporter = reporter.clone();
             cx.observe_window_activation(window, move |view, window, cx| {
                 if window.is_window_active() {
                     match preferences() {
@@ -258,6 +260,7 @@ fn open_themed_window<H: LibraryHost>(
                 focus,
                 strings,
                 theme,
+                reporter: library_reporter,
                 screen: opening,
                 lifecycle: LibraryLifecycle::new(),
                 retry_focus: cx.focus_handle().tab_stop(true),

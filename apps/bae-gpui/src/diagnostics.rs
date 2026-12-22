@@ -142,7 +142,7 @@ pub(crate) fn report_font(reporter: &Reporter, error: &io::Error) {
     );
 }
 
-fn report_app_bug(
+pub(super) fn report_app_bug(
     reporter: &Reporter,
     operation: &'static str,
     local_detail: impl std::fmt::Display,

@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeMessage,
+    BridgeError, BridgeFastValue, BridgeMessage,
 };
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_store::FastStream;
@@ -71,18 +71,18 @@ impl LibraryOpenProgress {
         let read = source.clone();
         let weak = view.downgrade();
         let graphic = graphic.downgrade();
+        let reporter = root.reporter.clone();
         let task = cx.spawn(async move |_, cx| loop {
             match read.clone().next().await {
                 Ok(changes) => {
                     let Some(change) = changes.into_iter().find(|change| change.key.is_empty())
                     else {
-                        let error = BridgeError::diagnostic(
-                            BridgeErrorCategory::Internal,
-                            "The library progress batch does not contain its key",
-                        );
-                        bae_gpui_bae_kit::diagnostics::report_error(
+                        let detail = "The library progress batch does not contain its key";
+                        super::diagnostics::report_app_bug(
+                            &reporter,
                             "Read library progress",
-                            &error,
+                            detail,
+                            detail,
                         );
                         break;
                     };

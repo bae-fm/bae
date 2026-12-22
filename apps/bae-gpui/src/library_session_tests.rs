@@ -41,8 +41,10 @@ async fn preview_window(cx: &mut TestAppContext) -> WindowHandle<RootView> {
 async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mut TestAppContext) {
     let file = tempfile::NamedTempFile::new().unwrap();
     configure_local_logging();
-    let diagnostics =
-        configure_rust_diagnostics(BridgeDiagnosticsConfig::Disabled, Arc::new(BugReports::default()));
+    let diagnostics = configure_rust_diagnostics(
+        BridgeDiagnosticsConfig::Disabled,
+        Arc::new(BugReports::default()),
+    );
     let window = preview_window(cx).await;
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     let root = window.root(&mut visual).unwrap();

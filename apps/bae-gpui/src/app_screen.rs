@@ -129,7 +129,12 @@ impl LibraryNotice {
                     BridgeErrorCategory::Internal,
                     format!("The library notice {:?} has no explanation", self.title(strings)),
                 );
-                bae_gpui_bae_kit::diagnostics::report_error("Show the library notice", &error);
+                crate::diagnostics::report_app_bug(
+                    &view.reporter,
+                    "Show the library notice",
+                    &error,
+                    "The library notice has no explanation",
+                );
                 (error.display_error(strings).expect("an internal error has a line"), false, &None)
             }
         };
