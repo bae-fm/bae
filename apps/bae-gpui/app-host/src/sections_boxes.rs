@@ -95,12 +95,14 @@ impl Render for DividerPair {
 }
 
 #[gpui::test]
-async fn dividers_snap_to_one_device_pixel_at_fractional_scale(cx: &mut TestAppContext) {
-    let opening =
-        cx.update(|cx| cx.open_window(Default::default(), |_, cx| cx.new(|_| DividerPair)));
+async fn dividers_snap_themed_thickness_at_fractional_scale(cx: &mut TestAppContext) {
+    let opening = cx.update(|cx| {
+        cx.set_reduce_motion(true);
+        cx.open_window(Default::default(), |_, cx| cx.new(|_| DividerPair))
+    });
     cx.run_until_parked();
     let mut window = HarnessWindow::new(opening.await.unwrap().into(), cx);
-    window.scale(1.25);
+    window.scale(1.75);
     cx.run_until_parked();
 
     let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
@@ -112,7 +114,7 @@ async fn dividers_snap_to_one_device_pixel_at_fractional_scale(cx: &mut TestAppC
             .filter(|quad| quad.background == color)
             .map(|quad| (quad.bounds.size.width.as_f32(), quad.bounds.size.height.as_f32()))
             .collect::<Vec<_>>();
-        assert_eq!(lines, [(50., 1.), (1., 50.)]);
+        assert_eq!(lines, [(70., 2.), (2., 70.)]);
         window.remove_window();
     });
 }
