@@ -333,20 +333,6 @@ fn pause_sync() {
 }
 
 #[test]
-fn unmetered_only() {
-    let host = host();
-    let handle = open(&host, "library-1");
-    let sync = handle.sync();
-    change(
-        handle.answers(),
-        "set_unmetered_only",
-        sync.subscribe_unmetered_only(),
-        || sync.set_unmetered_only(true),
-        |unmetered, ()| assert!(unmetered),
-    );
-}
-
-#[test]
 fn save_s3_sync_config() {
     let host = host();
     let handle = open(&host, "library-1");

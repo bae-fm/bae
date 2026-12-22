@@ -12,7 +12,6 @@ pub struct FakeSync {
     line: OwedAnswers,
     recorded: Arc<Mutex<SessionRead<BridgeRecordedStorage>>>,
     uploads_paused: Mutex<SessionRead<bool>>,
-    unmetered: Mutex<SessionRead<bool>>,
     current_status: Mutex<BridgeSyncStatusSnapshot>,
     pub replies: Mutex<FakeSyncReplies>,
     setup_run: Mutex<Weak<FakeStorageSetupRun>>,
@@ -74,7 +73,6 @@ impl FakeSync {
             line: line.clone(),
             recorded,
             uploads_paused: Mutex::new(SessionRead::new(uploads_paused)),
-            unmetered: Mutex::new(SessionRead::new(Ok(false))),
             current_status: Mutex::new(current_status),
             replies: Mutex::default(),
             setup_run: Mutex::default(),
@@ -153,26 +151,11 @@ impl FakeSync {
         self.uploads_paused.lock().unwrap().subscribe(&self.line, "subscribe_uploads_paused")
     }
 
-    pub fn subscribe_unmetered_only(&self) -> Arc<PulledValues<bool>> {
-        self.unmetered.lock().unwrap().subscribe(&self.line, "subscribe_unmetered_only")
-    }
-
     pub async fn set_sync_paused(&self, paused: bool) -> Result<(), BridgeError> {
         self.line
             .write("set_sync_paused", &paused.to_string(), || {
                 self.uploads_paused.lock().unwrap().change(|value| {
                     *value = paused;
-                    Ok(())
-                })
-            })
-            .await
-    }
-
-    pub async fn set_unmetered_only(&self, unmetered: bool) -> Result<(), BridgeError> {
-        self.line
-            .write("set_unmetered_only", &unmetered.to_string(), || {
-                self.unmetered.lock().unwrap().change(|value| {
-                    *value = unmetered;
                     Ok(())
                 })
             })
