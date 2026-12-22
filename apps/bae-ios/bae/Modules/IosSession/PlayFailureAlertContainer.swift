@@ -29,9 +29,9 @@ struct PlayFailureAlertContainer: View {
     private var castStart
     @Environment(SessionMessages.self)
     private var messages
-    /// The person pressed OK and core has not cleared the failure yet.
     @Environment(\.commandCount)
     private var commandCount
+    /// The person pressed OK and core has not cleared the failure yet.
     @State
     private var isClearing = false
     /// The clear that OK started.

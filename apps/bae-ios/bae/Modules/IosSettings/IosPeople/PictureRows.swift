@@ -25,9 +25,9 @@ struct PictureRows: View {
     @Environment(SessionMessages.self)
     private var messages
 
-    /// The write under way, which the rows leaving the screen cancel.
     @Environment(\.commandCount)
     private var commandCount
+    /// The write under way, which the rows leaving the screen cancel.
     @State
     private var saving: Task<Void, Never>?
 
