@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -69,43 +70,42 @@ private struct AlbumDetailChoice: View {
 @MainActor
 @Observable
 final class AlbumDetailWrite {
-    private struct Pending {
-        let detail: BridgeAlbumHeadDetail
-        let task: Task<Void, Never>
-    }
+    private var pending: BridgeAlbumHeadDetail?
+    /// Runs the write of `pending`.
+    @ObservationIgnored
+    private let write = CancellableTaskSlot()
 
-    private var pending: Pending?
-
-    var selection: BridgeAlbumHeadDetail? { pending?.detail }
+    var selection: BridgeAlbumHeadDetail? { pending }
 
     func select(
         _ detail: BridgeAlbumHeadDetail,
         library: Library,
         report: @escaping (any Error) -> Void
     ) {
-        pending?.task.cancel()
-        let task = library.albumHeadDetailWrites.enqueue(
-            counting: library.unanswered
-        ) { [weak self] in
-            guard !Task.isCancelled else { return }
-            // Once submitted, the write has to finish and deliver its
-            // result even if the choice disappears or is replaced.
-            let submitted = Task {
-                try await library.setAlbumHeadDetail(detail)
+        write.replace(task: {
+            library.albumHeadDetailWrites.enqueue(
+                counting: library.unanswered
+            ) { [weak self] in
+                guard !Task.isCancelled else { return }
+                // Once submitted, the write has to finish and deliver its
+                // result even if the choice disappears or is replaced.
+                let submitted = Task {
+                    try await library.setAlbumHeadDetail(detail)
+                }
+                do {
+                    try await submitted.value
+                }
+                catch is CancellationError {
+                    // The view stops drawing the pending value below.
+                }
+                catch {
+                    report(error)
+                }
+                guard !Task.isCancelled else { return }
+                self?.pending = nil
             }
-            do {
-                try await submitted.value
-            }
-            catch is CancellationError {
-                // The view stops drawing the pending value below.
-            }
-            catch {
-                report(error)
-            }
-            guard !Task.isCancelled else { return }
-            self?.pending = nil
-        }
-        pending = Pending(detail: detail, task: task)
+        })
+        pending = detail
     }
 }
 

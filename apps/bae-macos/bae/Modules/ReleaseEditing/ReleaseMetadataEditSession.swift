@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import MacComponents
@@ -162,7 +163,9 @@ public final class ReleaseMetadataEditSession {
     let unanswered: UnansweredCount?
     @ObservationIgnored
     private var following: ReleaseEditFollowing?
-    private var operationTask: Task<Void, Never>?
+    /// Runs the operation that a button of the editor started.
+    @ObservationIgnored
+    private let operationRun = CancellableTaskSlot()
     private var operationSerial = 0
     /// The changes made to the form, which takes them in the order they were
     /// made.
@@ -262,7 +265,7 @@ public final class ReleaseMetadataEditSession {
     ) {
         let serial = begin(.saving)
         failure = nil
-        operationTask = UnansweredCommand.task(counting: unanswered) { [self] in
+        operationRun.replace(counting: unanswered) { [self] in
             await editingCommands.commitActiveEdits()
             guard !Task.isCancelled else {
                 finish(serial)
@@ -334,8 +337,7 @@ public final class ReleaseMetadataEditSession {
     /// longer shows.
     public func cancelTasks() {
         operationSerial += 1
-        operationTask?.cancel()
-        operationTask = nil
+        operationRun.cancel()
         operation = nil
         following?.stop()
         following = nil
@@ -394,7 +396,6 @@ public final class ReleaseMetadataEditSession {
 
     private func begin(_ next: Operation) -> Int {
         operationSerial += 1
-        operationTask?.cancel()
         operation = next
         return operationSerial
     }
@@ -402,7 +403,6 @@ public final class ReleaseMetadataEditSession {
     private func finish(_ serial: Int) {
         guard serial == operationSerial else { return }
         operation = nil
-        operationTask = nil
     }
 }
 
@@ -470,7 +470,7 @@ extension ReleaseMetadataEditSession {
     ) {
         let serial = begin(operation)
         failure = nil
-        operationTask = UnansweredCommand.task(counting: unanswered) { [self] in
+        operationRun.replace(counting: unanswered) { [self] in
             if committingEdits {
                 await editingCommands.commitActiveEdits()
                 guard !Task.isCancelled else {
