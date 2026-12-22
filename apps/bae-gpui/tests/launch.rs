@@ -55,35 +55,36 @@ fn native_app_child() {
     let application = Application::with_platform(platform)
         .with_windowing(WindowingRequest::Windowed(display))
         .with_quit_mode(QuitMode::LastWindowClosed);
-    let status = bae_gpui::run(application, primary, edition, runtime, reporter, move |cx, _, _| {
-        let opening = open_window_with_host(
-            cx,
-            GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
-            || Ok(LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }),
-            MessageBugs::new(|detail| panic!("{detail}")),
-            host,
-        );
+    let status =
+        bae_gpui::run(application, primary, edition, runtime, reporter, move |cx, _, _| {
+            let opening = open_window_with_host(
+                cx,
+                GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
+                || Ok(LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }),
+                MessageBugs::new(|detail| panic!("{detail}")),
+                host,
+            );
 
-        let ready_pipe = ready_pipe.clone();
-        cx.spawn(async move |cx| {
-            let window = opening.await?;
-            let root = window.entity(cx)?;
-            cx.update(|cx| {
-                if !watch_profile(&root, window, &ready_pipe, cx) {
-                    let mut ready = Some(ready_pipe);
-                    cx.observe(&root, move |root, cx| {
-                        if let Some(pipe) = ready.as_ref() {
-                            if watch_profile(&root, window, pipe, cx) {
-                                ready = None;
+            let ready_pipe = ready_pipe.clone();
+            cx.spawn(async move |cx| {
+                let window = opening.await?;
+                let root = window.entity(cx)?;
+                cx.update(|cx| {
+                    if !watch_profile(&root, window, &ready_pipe, cx) {
+                        let mut ready = Some(ready_pipe);
+                        cx.observe(&root, move |root, cx| {
+                            if let Some(pipe) = ready.as_ref() {
+                                if watch_profile(&root, window, pipe, cx) {
+                                    ready = None;
+                                }
                             }
-                        }
-                    })
-                    .detach();
-                }
-            });
-            Ok(window)
-        })
-    });
+                        })
+                        .detach();
+                    }
+                });
+                Ok(window)
+            })
+        });
     assert_eq!(status, 0, "{}", fixture.log_tail());
 }
 

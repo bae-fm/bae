@@ -6,14 +6,14 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    configure_diagnostics, init_app_on_fixture, BridgeAppDir, BridgeBugReporter,
-    BridgeDiagnosticsConfig, BridgeHost, BridgeLibraryOpening, BridgeLibrarySetup,
+    configure_rust_diagnostics, init_app_on_fixture, BridgeAppDir, BridgeDiagnosticsConfig,
+    BridgeHost, BridgeLibraryOpening, BridgeLibrarySetup, BugReporter,
 };
 
 struct LaunchLog(Mutex<File>);
 
-impl BridgeBugReporter for LaunchLog {
-    fn report(&self, operation: String, detail: String) {
+impl BugReporter for LaunchLog {
+    fn report(&self, operation: &str, detail: &str) {
         if let Err(error) = writeln!(self.0.lock().unwrap(), "{operation}: {detail}") {
             eprintln!("Could not write the fixture log: {error}");
         }
@@ -38,9 +38,9 @@ impl RealLibraryFixture {
         let fixture = directory.path().join("library.json");
         fs::write(&fixture, r#"{"albums":[],"watched_folders":[],"playlists":[],"works":[]}"#)?;
         let log = File::create(directory.path().join("bridge.log"))?;
-        let diagnostics = configure_diagnostics(
+        let diagnostics = configure_rust_diagnostics(
             BridgeDiagnosticsConfig::Disabled,
-            Box::new(LaunchLog(Mutex::new(log))),
+            Arc::new(LaunchLog(Mutex::new(log))),
         );
         let host = BridgeHost::with_test_keyring(diagnostics, BridgeAppDir::temporary()?)?;
         let result: gpui::Result<()> = async {

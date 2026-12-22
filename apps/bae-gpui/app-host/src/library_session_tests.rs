@@ -34,7 +34,8 @@ async fn discovery_failure_window() -> FakeApp {
 #[gpui::test]
 async fn library_session_opens_discovery_details(_cx: &mut TestAppContext) {
     let mut app = discovery_failure_window().await;
-    let details = app.window.visual.debug_bounds("library-details").expect("the notice offers Details");
+    let details =
+        app.window.visual.debug_bounds("library-details").expect("the notice offers Details");
     let retry = app.window.visual.debug_bounds("retry-library").expect("the notice offers Retry");
     assert!(app.window.visual.debug_bounds("alert-causes").is_none());
     app.interaction(
@@ -128,18 +129,20 @@ async fn library_session_drops_a_picker_request_when_switching(_cx: &mut TestApp
     let mut app = FakeApp::open(host).await;
     app.settle().unwrap();
     app.cx.update(|cx| {
-        app.root.update(cx, |root, _, cx| {
-            root.open_library_file_panel(
-                FilePanel::directory(None),
-                |_, _, _| {
-                    panic!("A picker completed for the previous library");
-                },
-                cx,
-            )
-            .expect("the first library has a picker session")
+        app.root
+            .update(cx, |root, _, cx| {
+                root.open_library_file_panel(
+                    FilePanel::directory(None),
+                    |_, _, _| {
+                        panic!("A picker completed for the previous library");
+                    },
+                    cx,
+                )
+                .expect("the first library has a picker session")
+                .unwrap();
+                root.switch_library("library-2".into(), cx).unwrap();
+            })
             .unwrap();
-            root.switch_library("library-2".into(), cx).unwrap();
-        }).unwrap();
     });
     app.settle().unwrap();
     app.window.shortcut("ctrl-w");

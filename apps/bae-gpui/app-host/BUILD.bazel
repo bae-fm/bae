@@ -42,9 +42,15 @@ rust_library(
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -105,6 +111,7 @@ rust_library(
             "//apps/bae-gpui/work-budgets:bae-gpui-work-budgets",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:gpui_renderer_wgpu-0.3.0",
         ],
         "//bazel/config:app_lint": [
             "//apps/bae-gpui/app-test-support:bae-gpui-app-test-support",
@@ -155,23 +162,29 @@ rust_test(
     name = "unit_tests",
     crate = ":bae-gpui-app-host",
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = select({
         "//bazel/config:dev": [
-            "//apps/bae-gpui:bae-gpui",
-            "@crates//:gpui-0.3.0",
+            "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
+            "@crates//:async-channel-2.5.0",
         ],
         "//bazel/config:dev_baeium": [
-            "//apps/bae-gpui:bae-gpui",
-            "@crates//:gpui-0.3.0",
+            "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
+            "@crates//:async-channel-2.5.0",
         ],
         "//bazel/config:dev_linux": [
-            "//apps/bae-gpui:bae-gpui",
-            "@crates//:gpui-0.3.0",
+            "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
+            "@crates//:async-channel-2.5.0",
         ],
         "//conditions:default": [],
     }),
@@ -196,6 +209,7 @@ rust_test(
         "//apps/bae-gpui/bae-kit:files",
         "//apps/bae-gpui/components:files",
         "//apps/bae-gpui/fake-core:files",
+        "//apps/bae-gpui/fixtures:files",
         "//apps/bae-gpui/library-kit:files",
         "//apps/bae-gpui/now-playing:files",
         "//apps/bae-gpui/playback-panes:files",
