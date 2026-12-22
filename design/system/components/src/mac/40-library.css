@@ -143,8 +143,8 @@
 .bae-m-artistgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-group); }
 .bae-m-atile { min-width: 0; display: flex; flex-direction: column; gap: var(--space-compact); container-type: inline-size; }
 .bae-m-atile-year { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary);
-  /* Round the square cover's contribution to the tile's height to match SwiftUI's row layout. */
-  margin-block-end: calc(round(up, 100cqw, var(--space-hairline)) - 100cqw);
+  /* Round the square cover's contribution to the tile's height to a display pixel, as SwiftUI lays out its rows. */
+  margin-block-end: calc(round(up, 100cqw, var(--space-mac-display-pixel)) - 100cqw);
 }
 .bae-m-sortrow { display: flex; align-items: center; gap: var(--space-related); }
 .bae-m-sortpill { display: inline-flex; align-items: center; gap: var(--space-compact); padding: var(--space-compact) var(--space-group); border-radius: var(--radius-control); background: var(--control); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
