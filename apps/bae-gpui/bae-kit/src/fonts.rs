@@ -89,10 +89,20 @@ fn load_fonts<'a>(
         }
         text.add_fonts(vec![Cow::Borrowed(bundled.bytes)])
             .map_err(|error| io::Error::other(format!("{}: {error}", bundled.file)))?;
-        text.font_id(&font(bundled.family))
+        text.font_id(&platform_font(bundled.family))
             .map_err(|error| io::Error::other(format!("{}: {error}", bundled.file)))?;
     }
     Ok(())
+}
+
+fn platform_font(family: &'static str) -> Font {
+    // DirectWrite groups optical sizes into separate families. The bundled
+    // Inter font names its default optical size (14) "Text" in its STAT table.
+    if cfg!(windows) && family == "Inter Variable" {
+        font("Inter Variable Text")
+    } else {
+        font(family)
+    }
 }
 
 impl GpuiThemeTextStyle {
@@ -125,7 +135,7 @@ impl GpuiThemeTextStyle {
             "ko" => Some("Noto Sans KR"),
             _ => None,
         };
-        let mut face = font(self.family);
+        let mut face = platform_font(self.family);
         face.weight = self.weight;
         let fallbacks = FALLBACKS
             .iter()
