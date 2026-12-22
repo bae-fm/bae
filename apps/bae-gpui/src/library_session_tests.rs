@@ -18,6 +18,7 @@ use super::{app_service::CurrentProfile, *};
 
 async fn preview_window(cx: &mut TestAppContext) -> WindowHandle<RootView> {
     cx.update(|cx| {
+        cx.set_reduce_motion(true);
         open_fixed_window(
             GpuiTheme::resolve(
                 bae_gpui_bae_kit::appearance_preferences::GpuiAppearance::default(),
