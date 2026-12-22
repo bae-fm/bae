@@ -328,6 +328,13 @@ async fn copy_address_keeps_its_geometry_and_excludes_the_network_label(_cx: &mu
         Some(previous)
     );
 
+    input.visual.simulate_mouse_move(button.center(), None, Modifiers::none());
+    app.settle().unwrap();
+    WorkBudget::discrete("Hover over Copy").check(&counter.take()).unwrap();
+    assert_eq!(input.visual.debug_bounds("copy-address"), Some(original));
+    assert_eq!(input.visual.debug_bounds("copy"), Some(button));
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().writes.get()), 0);
+
     input.visual.simulate_mouse_move(gpui::point(px(500.), px(500.)), None, Modifiers::none());
     app.settle().unwrap();
     WorkBudget::discrete("Leave the address").check(&counter.take()).unwrap();

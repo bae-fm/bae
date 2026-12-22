@@ -16,6 +16,7 @@ use gpui::{
 use crate::SelectableText;
 
 const GROUP: &str = "copy-text";
+const BUTTON_GROUP: &str = "copy-text-button";
 
 /// One selectable line with a named Copy button after the text and its optional label.
 pub struct GpuiCopyText {
@@ -46,11 +47,13 @@ impl GpuiCopyText {
                     .justify_center()
                     .opacity(0.)
                     .group_hover(GROUP, |button| button.opacity(1.))
-                    .child(symbol(
-                        "content_copy.svg",
-                        GpuiThemeIcon::SMALL.symbol_size(),
-                        foreground,
-                    )),
+                    .group(BUTTON_GROUP)
+                    .child(
+                        symbol("content_copy.svg", GpuiThemeIcon::SMALL.symbol_size(), foreground)
+                            .group_hover(BUTTON_GROUP, |glyph| {
+                                glyph.text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+                            }),
+                    ),
                 Role::Button,
                 theme,
             )
