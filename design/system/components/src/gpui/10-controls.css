@@ -1,6 +1,38 @@
 /* These controls inherit their font from the surrounding row on the Mac. A standalone Windows and Linux preview also needs Inter. */
 .bae-g.bae-m-picchoice, .bae-g.bae-m-accents { font-family: var(--font-sans); }
 
+.bae-g.bae-m-portfield {
+  font-variant-numeric: tabular-nums;
+  /* Five Inter tabular digits at the body size advance just over 42 points. */
+  width: calc(43px + 2 * var(--space-field-inset) + 4px);
+}
+
+.bae-g-field-with-caret { position: relative; display: flex; flex: 1; min-width: 0; }
+.bae-g-field-caret-line {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% - var(--type-body-line-height) / 2 - 0.5px);
+  height: var(--type-body-line-height);
+  overflow: clip;
+  overflow-clip-margin: 1px;
+  color: transparent;
+  white-space: pre;
+  pointer-events: none;
+}
+.bae-g-field-with-caret-boxed .bae-g-field-caret-line { inset-inline: var(--space-field-inset); }
+.bae-g-field-with-caret:focus-within .bae-g-field-caret-line { visibility: hidden; }
+.bae-g-field-caret-value { position: relative; display: inline-block; }
+.bae-g-field-caret-value::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: -1px;
+  inset-block-start: 0;
+  width: 2px;
+  height: var(--type-body-line-height);
+  border-radius: 999px;
+  background: var(--accent);
+}
+
 /* A window without the library toolbar uses the same caption buttons. */
 .bae-g.bae-m-window { border-radius: var(--radius-gpui-window); corner-shape: round; }
 .bae-g.bae-m-window.bae-g-window-maximized { border-radius: 0; }

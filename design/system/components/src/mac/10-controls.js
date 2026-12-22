@@ -21,6 +21,13 @@
       P[name] = P.face ? function (props) { return withFace(draw(props), P.face); } : draw;
     });
   }
+  // A still caret follows the advance of the field's value at the field's text style.
+  function gpuiFieldWithCaret(input, value, boxed) {
+    return h('span', { className: cx('bae-g-field-with-caret', boxed && 'bae-g-field-with-caret-boxed') },
+      input,
+      h('span', { className: 'bae-g-field-caret-line', 'aria-hidden': true },
+        h('span', { className: 'bae-g-field-caret-value' }, value)));
+  }
   // The controls that the Mac app and its Windows and Linux port draw alike, made for the platform P (desktopParts).
   function desktopControls(P) {
     // `code`: a field for a restore code or an invite, typed or pasted: several lines tall, monospaced on the Mac, the code in groups of four as Settings shows it.
@@ -35,7 +42,9 @@
       var line = isError ? props.error : props.note;
       // A hidden label names the field for screen readers. Pass an empty placeholder when the row already shows the label.
       var placeholder = props.placeholder != null ? props.placeholder : (hidden ? props.label : null);
-      var inputClass = cx('bae-m-input', props.tabular && 'bae-m-input-tabular');
+      var focused = state === 'focused';
+      var inputClass = cx('bae-m-input', props.tabular && 'bae-m-input-tabular',
+        (focused || state === 'selected') && P.face);
       // `selected`: focused with its whole value selected, as AppKit selects a sheet's first field when the sheet opens, so typing replaces it. An input can't hold a selection that a still picture shows, so the field is a textbox drawn by hand, as a code field is.
       var selected = state === 'selected' && !props.code;
       // A typed secret draws as AppKit's secure field draws it: a 6-point dot for each character, 8.11 points apart. A browser's password box draws smaller dots closer together at every size, so the box's own dots are hidden and these are drawn over it, while the box still names the field and holds its value.
@@ -43,10 +52,10 @@
       // The code field draws its placeholder beside the caret and names it with aria-placeholder so it stays out of the value.
       var input = selected ? h('div', { role: 'textbox', 'aria-label': props.label, className: cx(inputClass, 'bae-m-input-focused', 'bae-m-input-selected') },
         h('span', { className: 'bae-m-selection' }, props.value || '')) : props.code ? h('div', { role: 'textbox', 'aria-multiline': true, 'aria-label': props.label, 'aria-placeholder': placeholder || null,
-        className: cx(inputClass, 'bae-m-codetext', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error') },
-        props.value ? groupCode(props.value) : [state === 'focused' ? h('span', { key: 'caret', className: 'bae-m-caret', 'aria-hidden': true }) : null,
+        className: cx(inputClass, 'bae-m-codetext', focused && 'bae-m-input-focused', isError && 'bae-m-input-error') },
+        props.value ? groupCode(props.value) : [focused ? h('span', { key: 'caret', className: 'bae-m-caret', 'aria-hidden': true }) : null,
           h('span', { key: 'hint', className: 'bae-m-codetext-placeholder', 'aria-hidden': true }, placeholder)]) : h('input', {
-        className: cx(inputClass, dots && 'bae-m-input-dotted', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error'),
+        className: cx(inputClass, dots && 'bae-m-input-dotted', focused && 'bae-m-input-focused', isError && 'bae-m-input-error'),
         id: props.inputId, type: props.secret ? 'password' : 'text',
         defaultValue: props.value || '',
         placeholder: placeholder,
@@ -56,6 +65,7 @@
       });
       if (dots) input = h('span', { className: 'bae-m-secret' }, input,
         h('span', { className: 'bae-m-secret-dots', 'aria-hidden': true }, Array.from(props.value, function (_, i) { return h('span', { key: i, className: 'bae-m-secret-dot' }); })));
+      if (P.face && focused && !props.code && !props.secret) input = gpuiFieldWithCaret(input, props.value, true);
       // A secret field that has focus and holds nothing shows macOS's AutoFill button under it, which opens the Mac's saved passwords. macOS draws the button, so readers skip the drawing.
       if (P.passwordAutoFill && props.secret && !props.value && state === 'focused' && !props.code) input = h('span', { className: 'bae-m-secret' }, input,
         h('span', { className: 'bae-m-autofill', 'aria-hidden': true }, 'Passwords\u2026'));
@@ -77,12 +87,13 @@
       var value = String(props.value || '');
       var isError = state === 'error';
       var selected = isError && !!props.selected;
+      var focused = state === 'focused';
       var cells = [];
       for (var i = 0; i < n; i++) {
-        cells.push(h('span', { key: i, className: cx('bae-m-pin-cell', state === 'focused' && i === Math.min(value.length, n - 1) && 'bae-m-pin-cell-focused', isError && 'bae-m-pin-cell-error') }, value.charAt(i)));
+        cells.push(h('span', { key: i, className: cx('bae-m-pin-cell', focused && i === Math.min(value.length, n - 1) && 'bae-m-pin-cell-focused', isError && 'bae-m-pin-cell-error') }, value.charAt(i)));
       }
       return h('div', { className: cx('bae-m-pin', state === 'off' && 'bae-off') },
-        h('div', { role: 'textbox', 'aria-label': props.label || 'PIN', 'aria-disabled': state === 'off' ? true : null, className: cx('bae-m-pin-cells', selected && 'bae-m-pin-focused', selected && 'bae-m-pin-selected') }, cells),
+        h('div', { role: 'textbox', 'aria-label': props.label || 'PIN', 'aria-disabled': state === 'off' ? true : null, className: cx('bae-m-pin-cells', (focused || selected) && P.face, (selected || (focused && P.face)) && 'bae-m-pin-focused', selected && 'bae-m-pin-selected') }, cells),
         isError && props.error ? h(P.ErrorLine, null, props.error) : null);
     }
     // A labelled control in a sheet's form: the label above the control and its note under it, all on the form's one left edge (`label`, `note`; the control is the child).

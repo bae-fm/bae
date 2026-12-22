@@ -4,9 +4,11 @@
     // A search or filter field: the magnifier, in a square its icon size wide as the app frames it, then the text. `kind`: `search` (the default), the title bar's rounded field, 300pt wide; `filter`, a toolbar's 160pt field; `inline`, a field with no box that fills the rest of its row. `label` names it and shows while it is empty (Search unless given); `value` is the text typed. `focused` rings the search field in the accent; `off` dims a field that has nothing to filter and takes no typing.
     function SearchField(props) {
       var kind = props.kind || 'search', label = props.label || 'Search';
+      var input = h('input', { type: 'text', className: 'bae-m-bareinput', defaultValue: props.value || '', placeholder: label, 'aria-label': label, spellCheck: false, disabled: props.off ? true : null });
+      if (P.face && props.focused && !props.off) input = gpuiFieldWithCaret(input, props.value, false);
       return h('span', { className: cx('bae-m-sfield', 'bae-m-sfield-' + kind, props.focused && 'bae-m-sfield-focused', props.off && 'bae-off') },
         h(Glyph, { set: P.glyphs, name: 'search', size: kind === 'search' ? 'medium' : 'small', square: true, className: kind === 'filter' ? null : 'bae-m-tertiary' }),
-        h('input', { type: 'text', className: 'bae-m-bareinput', defaultValue: props.value || '', placeholder: label, 'aria-label': label, spellCheck: false, disabled: props.off ? true : null }));
+        input);
     }
     // A progress line shows the phase, a bar and an optional count. No `value` means the wait has no known length. `inline` draws the line in the detail style.
     function ProgressLine(props) {
