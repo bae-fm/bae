@@ -30,7 +30,7 @@ struct PickedTracksTests {
             counting: nil,
             onFailure: failures.record
         )
-        await picked.rangeRead?.value
+        await picked.rangeRead.latest?.value
         #expect(picked.ids == ["b", "c", "d"])
         #expect(picked.anchorId == "b")
         #expect(failures.errors.isEmpty)
@@ -51,7 +51,7 @@ struct PickedTracksTests {
             counting: nil,
             onFailure: failures.record
         )
-        #expect(picked.rangeRead == nil)
+        #expect(picked.rangeRead.latest == nil)
         #expect(picked.ids == ["c"])
         #expect(picked.anchorId == "c")
     }
@@ -67,7 +67,7 @@ struct PickedTracksTests {
             counting: nil,
             onFailure: failures.record
         )
-        await picked.rangeRead?.value
+        await picked.rangeRead.latest?.value
         #expect(picked.ids == ["b"])
         #expect(failures.errors.count == 1)
     }
@@ -86,7 +86,7 @@ struct PickedTracksTests {
             counting: nil,
             onFailure: failures.record
         )
-        let read = picked.rangeRead
+        let read = picked.rangeRead.latest
         picked.clear()
         await read?.value
         #expect(picked.ids.isEmpty)

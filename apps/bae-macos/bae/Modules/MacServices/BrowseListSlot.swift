@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import Foundation
 import OSLog
@@ -49,7 +50,7 @@ public final class BrowseListSlot<
 
     public var list: List? { shown?.list }
 
-    private var reloadTask: Task<Void, Never>?
+    private let reloadTask = CancellableTaskSlot()
 
     private let defaults: UserDefaults
     private let defaultsKey: String
@@ -164,8 +165,7 @@ public final class BrowseListSlot<
     /// entry point (the session calls it at construction for albums) and
     /// the tail of `setSortCriteria`.
     public func startLoad() {
-        reloadTask?.cancel()
-        reloadTask = Task { [weak self] in
+        reloadTask.replace { [weak self] in
             await self?.reload()
         }
     }

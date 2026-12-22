@@ -51,7 +51,9 @@ let package = Package(
         ),
         .target(
             name: "BaeKitViews",
-            dependencies: ["BaeKit", "BaeKitServices", "BaeKitStore"]
+            dependencies: [
+                "BaeKit", "BaeKitConcurrency", "BaeKitServices", "BaeKitStore",
+            ]
         ),
     ]
 )

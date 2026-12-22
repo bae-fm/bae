@@ -9,7 +9,9 @@ private let logger = Logger.bae("CancellableTaskSlot")
 /// stale result never lands after a newer request.
 @MainActor
 public final class CancellableTaskSlot {
-    private var task: Task<Void, Never>?
+    /// The run started last, for a caller that waits for it to end; nil
+    /// before the first.
+    public private(set) var latest: Task<Void, Never>?
 
     public nonisolated init() {}
 
@@ -41,8 +43,8 @@ public final class CancellableTaskSlot {
     /// Cancel the run in flight and keep the task that `start` returns as the
     /// run in its place.
     public func replace(task start: () -> Task<Void, Never>) {
-        task?.cancel()
-        task = start()
+        latest?.cancel()
+        latest = start()
     }
 
     /// Cancel the run in flight, ship `work` to a detached worker via
@@ -121,6 +123,6 @@ public final class CancellableTaskSlot {
 
     /// Cancel the run in flight without starting a new one.
     public func cancel() {
-        task?.cancel()
+        latest?.cancel()
     }
 }

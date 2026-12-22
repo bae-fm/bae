@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitStore
 import Foundation
 import Observation
@@ -136,8 +137,7 @@ public final class BootstrapCodeForm {
 
     @ObservationIgnored
     private var task: Task<Void, Never>?
-    @ObservationIgnored
-    private var routing: Task<Void, Never>?
+    private let routing = CancellableTaskSlot()
     /// Where each call a press or a typed code makes counts.
     @ObservationIgnored
     private let unanswered: UnansweredCount?
@@ -313,7 +313,7 @@ public final class BootstrapCodeForm {
     public func clearReading() {
         decoded = nil
         error = nil
-        routing?.cancel()
+        routing.cancel()
         inviteRouting = .unread
     }
 
@@ -462,10 +462,9 @@ extension BootstrapCodeForm {
     /// step.
     private func routeInvite(_ invite: BridgeInviteInfo) {
         inviteRouting = .checking
-        routing?.cancel()
         let library = invite.metadata.libraryId
         let underWay = unfinishedJoinFor
-        routing = UnansweredCommand.task(counting: unanswered) { [self] in
+        routing.replace(counting: unanswered) { [self] in
             do {
                 let join = try await underWay(library)
                 guard !Task.isCancelled else { return }

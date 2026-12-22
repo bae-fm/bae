@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitStore
 import Foundation
 import Observation
@@ -53,8 +54,7 @@ public final class AddDevicePairing {
     @ObservationIgnored
     private var decision = Decision.idle
 
-    @ObservationIgnored
-    private var pairing: Task<Void, Never>?
+    private let pairing = CancellableTaskSlot()
 
     public init() {}
 
@@ -104,58 +104,59 @@ public final class AddDevicePairing {
         store: MembershipStore,
         counting commandCount: UnansweredCount?
     ) {
-        pairing?.cancel()
         cancelDecision()
         phase = .starting
-        pairing = UnansweredCommand.task(counting: commandCount) {
-            try await sync.addDevice.start()
-        } then: { [self] started in
-            let adding: BridgeAddDevice
-            do {
-                adding = try started.get()
-            }
-            catch is CancellationError {
-                logger.debug("Add device closed before its code was made")
-                return
-            }
-            catch {
-                logger.error(
-                    "Failed to start the pairing: \(String(reflecting: error))"
-                )
-                // A failure with no line is a cancellation from core: the
-                // sheet keeps its spinner until it closes. A closed Add device
-                // shows nothing more.
-                guard !Task.isCancelled, let shown = DisplayError(error) else {
+        pairing.replace(task: {
+            UnansweredCommand.task(counting: commandCount) {
+                try await sync.addDevice.start()
+            } then: { [self] started in
+                let adding: BridgeAddDevice
+                do {
+                    adding = try started.get()
+                }
+                catch is CancellationError {
+                    logger.debug("Add device closed before its code was made")
                     return
                 }
-                phase = .failed(shown)
-                return
-            }
-            // Add device closed while core made the code: the pairing core
-            // started ends here, since nothing follows it.
-            guard !Task.isCancelled else {
-                logger.debug("Add device closed as its code was made")
-                await UnansweredCommand.run(counting: commandCount) {
-                    await store.end(
-                        addDevice: adding.id,
-                        with: sync.addDevice.end
+                catch {
+                    logger.error(
+                        "Failed to start the pairing: \(String(reflecting: error))"
                     )
+                    // A failure with no line is a cancellation from core: the
+                    // sheet keeps its spinner until it closes. A closed Add device
+                    // shows nothing more.
+                    guard !Task.isCancelled, let shown = DisplayError(error)
+                    else {
+                        return
+                    }
+                    phase = .failed(shown)
+                    return
                 }
-                return
+                // Add device closed while core made the code: the pairing core
+                // started ends here, since nothing follows it.
+                guard !Task.isCancelled else {
+                    logger.debug("Add device closed as its code was made")
+                    await UnansweredCommand.run(counting: commandCount) {
+                        await store.end(
+                            addDevice: adding.id,
+                            with: sync.addDevice.end
+                        )
+                    }
+                    return
+                }
+                phase = .started(adding)
+                await store.followAddDevice(
+                    adding.id,
+                    endingWith: sync.addDevice.end,
+                    counting: commandCount
+                )
             }
-            phase = .started(adding)
-            await store.followAddDevice(
-                adding.id,
-                endingWith: sync.addDevice.end,
-                counting: commandCount
-            )
-        }
+        })
     }
 
     /// Close Add device, which ends the pairing once its following stops.
     public func close() {
-        pairing?.cancel()
-        pairing = nil
+        pairing.cancel()
         cancelDecision()
         phase = .closed
     }

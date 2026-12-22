@@ -99,6 +99,7 @@ baekit_swift_library(
     visibility = ["//visibility:public"],
     deps = [
         "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitConcurrency",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",
     ],

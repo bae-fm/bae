@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitStore
 import Foundation
 import Observation
@@ -44,8 +45,7 @@ public final class StorageManagerStore {
     private let library: Library
     @ObservationIgnored
     private let onError: (any Error) -> Void
-    @ObservationIgnored
-    private var rebuildTask: Task<Void, Never>?
+    private let rebuildTask = CancellableTaskSlot()
     @ObservationIgnored
     private var generation = 0
     /// Which of the selection the list holds, read live for the list
@@ -91,7 +91,7 @@ public final class StorageManagerStore {
         sort: BridgeStorageSort,
         search: String
     ) {
-        rebuildTask?.cancel()
+        rebuildTask.cancel()
         list?.cancel()
         generation += 1
         let currentGeneration = generation
@@ -106,7 +106,7 @@ public final class StorageManagerStore {
             ),
             onError: onError
         )
-        rebuildTask = Task { [weak self] in
+        rebuildTask.replace { [weak self] in
             newList.replace(self?.list)
             await newList.loadInitial()
             guard !Task.isCancelled,
@@ -223,8 +223,7 @@ public final class StorageManagerStore {
         selection = []
         answer = nil
         shown = nil
-        rebuildTask?.cancel()
-        rebuildTask = nil
+        rebuildTask.cancel()
         list?.cancel()
         selectionDeliveries?.stop()
         selectionDeliveries = nil

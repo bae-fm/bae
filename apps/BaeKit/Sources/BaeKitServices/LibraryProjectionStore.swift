@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitStore
 import Foundation
 import Observation
@@ -103,8 +104,7 @@ public final class LibraryProjectionStore {
         ScreenSubscription<PulledValues<BridgeLibrarySearchSnapshot>>?
     /// Waits out typing before the query moves, so a burst of keystrokes is
     /// one query change.
-    @ObservationIgnored
-    private var searchDebounce: Task<Void, Never>?
+    private let searchDebounce = CancellableTaskSlot()
     @ObservationIgnored
     private var searchQuery: String?
 
@@ -168,15 +168,14 @@ public final class LibraryProjectionStore {
         guard searchQuery != query else { return }
         searchQuery = query
         search = LibraryProjectionState()
-        searchDebounce?.cancel()
-        searchDebounce = nil
+        searchDebounce.cancel()
         if query.isEmpty {
             if let liveSearch { setSearchQuery(nil, on: liveSearch) }
             return
         }
         let live = openSearch()
         let clock = clock
-        searchDebounce = Task { [weak self] in
+        searchDebounce.replace { [weak self] in
             do {
                 try await clock.sleep(for: .milliseconds(300))
             }
@@ -240,8 +239,7 @@ public final class LibraryProjectionStore {
 
     /// Close the live search: the search field is gone.
     public func deactivateSearch() {
-        searchDebounce?.cancel()
-        searchDebounce = nil
+        searchDebounce.cancel()
         searchDeliveries?.stop()
         searchDeliveries = nil
         searchQuery = nil

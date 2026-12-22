@@ -1,3 +1,5 @@
+import BaeKitConcurrency
+import BaeKitServices
 import BaeKitStore
 import Observation
 
@@ -7,17 +9,17 @@ import Observation
 /// picks the range from the anchor, and a plain click clears the picks. Core
 /// decides what the picked set plays, queues or adds, and in what order: the
 /// ids go to core in no order.
+@MainActor
 @Observable
 public final class PickedTracks {
-    public init() {}
+    public nonisolated init() {}
 
     private(set) var ids: Set<String> = []
     private(set) var anchorId: String?
     /// The read of the range a shift-click picks, while core reads it. Any
     /// later change to the picks cancels the read, so the picks never take
     /// in a range that core returns after they changed.
-    @ObservationIgnored
-    private(set) var rangeRead: Task<Void, Never>?
+    let rangeRead = CancellableTaskSlot()
 
     public func contains(_ id: String) -> Bool {
         ids.contains(id)
@@ -31,7 +33,7 @@ public final class PickedTracks {
 
     /// Set the row's membership and make it the anchor.
     public func set(_ id: String, picked: Bool) {
-        rangeRead?.cancel()
+        rangeRead.cancel()
         if picked {
             ids.insert(id)
         }
@@ -45,7 +47,6 @@ public final class PickedTracks {
     /// reads, and keep the anchor. With no anchor, pick `targetId` alone and
     /// make it the anchor. When `readRange` fails, pick nothing and pass the
     /// error to `onFailure`.
-    @MainActor
     public func extend(
         to targetId: String,
         readRange:
@@ -58,8 +59,7 @@ public final class PickedTracks {
             set(targetId, picked: true)
             return
         }
-        rangeRead?.cancel()
-        rangeRead = UnansweredCommand.task(counting: commandCount) { [self] in
+        rangeRead.replace(counting: commandCount) { [self] in
             do {
                 let range = try await readRange(anchorId, targetId)
                 guard !Task.isCancelled else { return }
@@ -73,7 +73,7 @@ public final class PickedTracks {
     }
 
     public func clear() {
-        rangeRead?.cancel()
+        rangeRead.cancel()
         ids = []
         anchorId = nil
     }

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitStore
 import Foundation
 import Observation
@@ -18,8 +19,7 @@ public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
 
     @ObservationIgnored
     private var stop: (() -> Void)?
-    @ObservationIgnored
-    private var opening: Task<Void, Never>?
+    private let opening = CancellableTaskSlot()
 
     /// Read what `subscribe` opens, ending the read before. The value stays
     /// until the new read delivers its first, so a screen keeps drawing the
@@ -29,7 +29,7 @@ public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         endRead()
-        opening = Task { [weak self] in
+        opening.replace { [weak self] in
             do {
                 let values = try await subscribe()
                 let subscription = ScreenSubscription(
@@ -66,8 +66,7 @@ public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
     }
 
     private func endRead() {
-        opening?.cancel()
-        opening = nil
+        opening.cancel()
         stop?()
         stop = nil
     }

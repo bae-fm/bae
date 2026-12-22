@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import SwiftUI
@@ -46,7 +47,7 @@ public final class CoverGalleryState {
     /// Shows the request for the focused picture on the live read while the
     /// gallery is open, and ends the read.
     private var reading: Reading?
-    private var refreshTask: Task<Void, Never>?
+    private let refreshTask = CancellableTaskSlot()
 
     private struct Reading {
         let show: () -> Void
@@ -76,13 +77,13 @@ public final class CoverGalleryState {
     /// Follow the owner's gallery and look the catalogs up, for a screen that
     /// has no view task to do it in.
     public func start() {
-        refreshTask = UnansweredCommand.task(counting: unanswered) {
+        refreshTask.replace(counting: unanswered) {
             await self.open()
         }
     }
 
     public func cancel() {
-        refreshTask?.cancel()
+        refreshTask.cancel()
         reading?.stop()
         reading = nil
     }
@@ -96,8 +97,7 @@ public final class CoverGalleryState {
 
     /// Look the catalogs up again, after a lookup failed.
     public func retry() {
-        refreshTask?.cancel()
-        refreshTask = UnansweredCommand.task(counting: unanswered) {
+        refreshTask.replace(counting: unanswered) {
             await self.refresh()
         }
     }

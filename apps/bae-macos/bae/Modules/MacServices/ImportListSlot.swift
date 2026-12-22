@@ -121,8 +121,7 @@ public final class ImportListSlot {
     /// the selection.
     @ObservationIgnored
     private var surroundings: [any Sendable] = []
-    @ObservationIgnored
-    private var reloadTask: Task<Void, Never>?
+    private let reloadTask = CancellableTaskSlot()
     /// The reveals asked for while the slot reads its first list, which the
     /// slot resumes once that read ends.
     private(set) var revealsWaitingForFirstList:
@@ -191,8 +190,7 @@ public final class ImportListSlot {
     /// Build the list and read its first rows. Called once the app's
     /// subscriptions start, and again when a change follows a failed read.
     public func startLoad() {
-        reloadTask?.cancel()
-        reloadTask = Task { [weak self] in
+        reloadTask.replace { [weak self] in
             await self?.reload()
         }
     }

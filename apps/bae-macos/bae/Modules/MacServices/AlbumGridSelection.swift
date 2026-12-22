@@ -1,3 +1,5 @@
+import BaeKitConcurrency
+import BaeKitServices
 import BaeKitStore
 import Observation
 
@@ -24,8 +26,7 @@ public final class AlbumGridSelection {
     /// The read of the albums a shift-click selects, while core reads them.
     /// Any later change to the selection cancels the read, so the selection
     /// never takes in a range that core returns after it changed.
-    @ObservationIgnored
-    private var rangeRead: Task<Void, Never>?
+    private let rangeRead = CancellableTaskSlot()
     @ObservationIgnored
     private let onSelectionChanged: @MainActor (Set<String>) -> Void
 
@@ -51,7 +52,7 @@ public final class AlbumGridSelection {
         selected: Bool,
         sectionId: String? = nil
     ) {
-        rangeRead?.cancel()
+        rangeRead.cancel()
         if selected {
             selectedIds.insert(id)
         }
@@ -82,8 +83,7 @@ public final class AlbumGridSelection {
             return
         }
         let target = Anchor(albumId: targetId, sectionId: sectionId)
-        rangeRead?.cancel()
-        rangeRead = UnansweredCommand.task(counting: commandCount) { [self] in
+        rangeRead.replace(counting: commandCount) { [self] in
             do {
                 let range = try await readRange(anchor, target)
                 guard !Task.isCancelled else { return }
@@ -98,7 +98,7 @@ public final class AlbumGridSelection {
     }
 
     public func clear() {
-        rangeRead?.cancel()
+        rangeRead.cancel()
         selectedIds = []
         anchor = nil
         onSelectionChanged(selectedIds)

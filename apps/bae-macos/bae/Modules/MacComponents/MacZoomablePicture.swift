@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import OSLog
 import SwiftUI
@@ -69,8 +70,8 @@ struct MacZoomablePicture: NSViewRepresentable {
         private var onFailure: (_ failure: LightboxFailure) -> Void = { _ in }
         private var observers: [NSObjectProtocol] = []
         /// The wait for a pan or zoom to stop, and the read of the screen.
-        private var settling: Task<Void, Never>?
-        private var reading: Task<Void, Never>?
+        private let settling = CancellableTaskSlot()
+        private let reading = CancellableTaskSlot()
         /// Whether the pan or zoom has stopped, so what is on screen is what
         /// the tiles that arrive complete.
         private var settled = true
@@ -135,8 +136,8 @@ struct MacZoomablePicture: NSViewRepresentable {
                 NotificationCenter.default.removeObserver(observer)
             }
             observers = []
-            settling?.cancel()
-            reading?.cancel()
+            settling.cancel()
+            reading.cancel()
             source?.close()
         }
 
@@ -150,8 +151,8 @@ struct MacZoomablePicture: NSViewRepresentable {
             if let wanted = view.tilesOnScreen() {
                 source?.keepOnly(wanted)
             }
-            reading?.cancel()
-            settling?.cancel()
+            reading.cancel()
+            settling.cancel()
             guard view.isZoomed else {
                 settled = true
                 showText()
@@ -161,7 +162,7 @@ struct MacZoomablePicture: NSViewRepresentable {
             // A pan or zoom is input that moves again within moments: its
             // end is the first pause, and the tiles that complete the
             // screen are waited on, not guessed at.
-            settling = Task { [weak self] in
+            settling.replace { [weak self] in
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
                 self?.settled = true
@@ -183,8 +184,7 @@ struct MacZoomablePicture: NSViewRepresentable {
             guard settled, let view, view.isZoomed,
                 let source, !source.isReading
             else { return }
-            reading?.cancel()
-            reading = Task { [weak self] in
+            reading.replace { [weak self] in
                 await self?.readScreen()
             }
         }

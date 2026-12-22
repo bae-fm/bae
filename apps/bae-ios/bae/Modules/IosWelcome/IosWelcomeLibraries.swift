@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -48,7 +49,7 @@ struct IosWelcomeLibraries: View {
     /// The read of this device's libraries that the failed listing's Retry
     /// started, which a second tap and leaving the screen cancel.
     @State
-    private var listingRetry: Task<Void, Never>?
+    private var listingRetry = CancellableTaskSlot()
     @State
     private var removal = ClosedLibraryRemoval()
     @State
@@ -92,7 +93,7 @@ struct IosWelcomeLibraries: View {
         }
         .onDisappear {
             removal.stopCounting()
-            listingRetry?.cancel()
+            listingRetry.cancel()
         }
         .countsLayout(countsBody)
     }
@@ -100,8 +101,7 @@ struct IosWelcomeLibraries: View {
     /// Read this device's libraries again after a failed read, in place of a
     /// read an earlier tap started.
     private func retryListing() {
-        listingRetry?.cancel()
-        listingRetry = UnansweredCommand.task(counting: setup.unanswered) {
+        listingRetry.replace(counting: setup.unanswered) {
             await listings.loadLocalLibraries(from: setup)
         }
     }

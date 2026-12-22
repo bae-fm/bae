@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitStore
 import Observation
 
@@ -34,7 +35,7 @@ public final class CastStart {
     /// Where each start counts.
     private let commandCount: UnansweredCount?
     private let report: @MainActor (any Error) -> Void
-    private var task: Task<Void, Never>?
+    private let task = CancellableTaskSlot()
     /// The open sheet, while one is.
     private var code: CodeState?
 
@@ -142,7 +143,7 @@ public final class CastStart {
     /// receiver.
     @discardableResult
     public func cast(to receiver: BridgeCastReceiver) -> Attempt {
-        task?.cancel()
+        task.cancel()
         closeCodeSheet()
         refusal = nil
         connecting = Connecting(receiver: receiver, ownerDeciding: false)
@@ -158,7 +159,7 @@ public final class CastStart {
                 take(ask, receiver: receiver, attempt: attempt)
             }
         }
-        task = UnansweredCommand.task(counting: commandCount) { [self] in
+        task.replace(counting: commandCount) { [self] in
             let outcome: Result<Void, any Error>
             do {
                 try await cast.castTo(receiver.id, prompt)
@@ -188,8 +189,7 @@ public final class CastStart {
     /// it asks for, which casts nothing.
     public func cancelCode() {
         guard code != nil else { return }
-        task?.cancel()
-        task = nil
+        task.cancel()
         connecting = nil
         closeCodeSheet()
     }

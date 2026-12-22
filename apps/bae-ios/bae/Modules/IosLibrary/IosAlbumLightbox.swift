@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -158,7 +159,7 @@ private struct GalleryPage: View {
     /// The load a Retry started, which the next Retry or a new size
     /// replaces.
     @State
-    private var retrying: Task<Void, Never>?
+    private var retrying = CancellableTaskSlot()
     @State
     private var phase = Phase.loading
     @State
@@ -206,10 +207,10 @@ private struct GalleryPage: View {
             turn.set(shown ? .focused : .visible)
         }
         .task(id: side) {
-            retrying?.cancel()
+            retrying.cancel()
             await load()
         }
-        .onDisappear { retrying?.cancel() }
+        .onDisappear { retrying.cancel() }
         .countsLayout(countsBody)
     }
 
@@ -221,8 +222,7 @@ private struct GalleryPage: View {
 
     /// Load the picture again, which builds the picture and its tiles anew.
     private func retry() {
-        retrying?.cancel()
-        retrying = UnansweredCommand.task(counting: commandCount) {
+        retrying.replace(counting: commandCount) {
             await load()
         }
     }

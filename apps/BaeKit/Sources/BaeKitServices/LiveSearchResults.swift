@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import Foundation
 import Observation
 
@@ -45,8 +46,7 @@ where Row.ID: Sendable {
 
     @ObservationIgnored
     private let opener: @Sendable (_ text: String) -> BridgeListQueries<Row>
-    @ObservationIgnored
-    private var pending: Task<Void, Never>?
+    private let pending = CancellableTaskSlot()
     @ObservationIgnored
     private var generation = 0
     /// The clock the wait out of typing is measured on.
@@ -76,11 +76,10 @@ where Row.ID: Sendable {
 
     /// Read `text`'s list after `wait`, unless another text comes first.
     private func start(_ text: String, after wait: Duration) {
-        pending?.cancel()
         generation += 1
         let current = generation
         let clock = clock
-        pending = Task { [weak self] in
+        pending.replace { [weak self] in
             if wait > .zero {
                 do {
                     try await clock.sleep(for: wait)
@@ -119,8 +118,7 @@ where Row.ID: Sendable {
 
     /// End the search: the picker is closing.
     public func close() {
-        pending?.cancel()
-        pending = nil
+        pending.cancel()
         generation += 1
         list?.cancel()
     }

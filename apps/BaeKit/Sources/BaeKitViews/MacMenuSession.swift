@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 
 #if canImport(AppKit)
     import AppKit
@@ -163,7 +164,7 @@ import BaeKit
         private var observers: [NSObjectProtocol] = []
         private var typed = ""
         private var typedAt = Date.distantPast
-        private var hoverTask: Task<Void, Never>?
+        private let hoverTask = CancellableTaskSlot()
         /// For each open submenu, the line of its parent that opened it.
         private var openSubmenuRows: [Int] = []
         private let onClose: @MainActor () -> Void
@@ -777,10 +778,10 @@ import BaeKit
             }
             guard model.entries[row].isChoosable else { return }
             model.highlighted = row
-            hoverTask?.cancel()
+            hoverTask.cancel()
             if case .submenu = model.entries[row] {
                 if !isOpenSubmenu(row, of: level) {
-                    hoverTask = Task { @MainActor [weak self] in
+                    hoverTask.replace { [weak self] in
                         try? await Task.sleep(for: .milliseconds(180))
                         guard !Task.isCancelled else { return }
                         self?.openSubmenu(row, level: level)
@@ -873,7 +874,7 @@ import BaeKit
         }
 
         private func closeLevels(after index: Int) {
-            hoverTask?.cancel()
+            hoverTask.cancel()
             while levels.count > index + 1 {
                 let level = levels.removeLast()
                 dismiss(level)
@@ -893,7 +894,7 @@ import BaeKit
             guard Self.current === self else { return }
             Self.current = nil
             menuLog.debug("closed the menu: \(closing)")
-            hoverTask?.cancel()
+            hoverTask.cancel()
             if let eventMonitor { NSEvent.removeMonitor(eventMonitor) }
             eventMonitor = nil
             for observer in observers {

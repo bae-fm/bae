@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitStore
 import Foundation
 import Observation
@@ -27,8 +28,7 @@ public final class RestoreCodeReveal {
 
     public private(set) var state: State
 
-    @ObservationIgnored
-    private var task: Task<Void, Never>?
+    private let task = CancellableTaskSlot()
 
     #if DEBUG
         /// Every generation started, whether it was replaced, hidden or
@@ -62,9 +62,8 @@ public final class RestoreCodeReveal {
         _ generate:
             @escaping @MainActor () async throws -> BridgeRestoreCodeShare
     ) {
-        task?.cancel()
         state = .loading
-        let run = UnansweredCommand.task(counting: commandCount) { [self] in
+        task.replace(counting: commandCount) { [self] in
             do {
                 // Cancelling this task also cancels the Rust call.
                 let share = try await generate()
@@ -89,9 +88,8 @@ public final class RestoreCodeReveal {
                 state = DisplayError(error).map(State.failed) ?? .closed
             }
         }
-        task = run
         #if DEBUG
-            started.append(run)
+            if let run = task.latest { started.append(run) }
         #endif
     }
 
@@ -118,8 +116,7 @@ public final class RestoreCodeReveal {
     /// The screen closed: drop the code, cancelling a generation still
     /// running.
     public func close() {
-        task?.cancel()
-        task = nil
+        task.cancel()
         state = .closed
     }
 }
