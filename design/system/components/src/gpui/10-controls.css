@@ -21,7 +21,7 @@
 }
 .bae-g-field-with-caret-boxed .bae-g-field-caret-line { inset-inline: var(--space-field-inset); }
 .bae-g-field-with-caret:focus-within .bae-g-field-caret-line { visibility: hidden; }
-.bae-g-field-caret-value { position: relative; display: inline-block; }
+.bae-g-field-caret-value { position: relative; display: inline-block; height: 100%; vertical-align: top; }
 .bae-g-field-caret-value::after {
   content: '';
   position: absolute;
