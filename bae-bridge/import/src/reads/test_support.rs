@@ -2,6 +2,11 @@
 
 use bae_util::test_channels::HANG_GUARD;
 
+/// The absolute path stored by a scan that reads no files from disk.
+pub(super) fn watched() -> std::path::PathBuf {
+    bae_import::watched_path::host_root("/watched")
+}
+
 /// The next value `query` delivers; the test fails with a message if none
 /// comes within the guard.
 pub(super) async fn next_of<T: Clone + PartialEq + Send + 'static>(

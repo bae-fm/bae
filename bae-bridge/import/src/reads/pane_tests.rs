@@ -1,6 +1,7 @@
 //! The import pane's live reads of one candidate, as the apps follow them.
 
 use super::{subscribe_head, subscribe_tracks, PaneRead};
+use crate::reads::test_support::watched;
 use bae_import::test_fixtures::scanned::scanned_candidates;
 use bae_import::{CandidateKey, TrackAudition, TrackTableSide};
 use bae_playback::tables::PlaybackNowRow;
@@ -8,13 +9,8 @@ use bae_playback::{PlaybackChange, PreviewState};
 use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_track_audio::PreviewTarget;
 use bae_util::test_channels::HANG_GUARD;
-use std::path::Path;
 
-/// The watched folder the tests' library scanned. The scan stores rows and no
-/// test reads the disk, so no folder is at this path.
-const WATCHED: &str = "/watched";
-
-/// The releases in [`WATCHED`], one track each.
+/// The releases in [`watched`], one track each.
 const RELEASES: [&str; 2] = ["first", "second"];
 
 /// The library every test here reads: [`RELEASES`] as a scan stored them.
@@ -26,7 +22,7 @@ static SCANNED: KeptSeeds = KeptSeeds {
     seed: |store, _, start, end| {
         Box::pin(async move {
             let names = &RELEASES[start as usize..end as usize];
-            scanned_candidates(store, Path::new(WATCHED), names).await;
+            scanned_candidates(store, &watched(), names).await;
         })
     },
     seed_name: concat!(module_path!(), "::SCANNED"),
@@ -36,7 +32,7 @@ static SCANNED: KeptSeeds = KeptSeeds {
 /// folder that holds the copy.
 async fn scanned() -> (bae_store::Store, [CandidateKey; 2], bae_util::test_files::TestFolder) {
     let (store, copy) = SCANNED.seeded_copy(RELEASES.len() as u64).await;
-    let keys = RELEASES.map(|name| CandidateKey::folder(&Path::new(WATCHED).join(name)));
+    let keys = RELEASES.map(|name| CandidateKey::folder(&watched().join(name)));
     (store, keys, copy)
 }
 

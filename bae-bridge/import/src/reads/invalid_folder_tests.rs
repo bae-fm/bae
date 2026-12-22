@@ -2,6 +2,7 @@
 //! looking into it reads them.
 
 use super::{subscribe_invalid_files, subscribe_invalid_head, subscribe_invalid_images};
+use crate::reads::test_support::watched;
 use crate::types::{
     BridgeCandidateImages, BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeInvalidReason,
 };
@@ -17,13 +18,9 @@ use bae_playback::{PlaybackChange, PreviewState};
 use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_track_audio::PreviewTarget;
 use bae_util::test_channels::HANG_GUARD;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-/// The watched folder the tests' library scanned. The scan stores rows and no
-/// test reads the disk, so no folder is at this path.
-const WATCHED: &str = "/watched";
-
-/// The library every test here reads: [`WATCHED`], in which a scan stored a
+/// The library every test here reads: [`watched`], in which a scan stored a
 /// folder that failed validation holding a playable file, a damaged one, a cue
 /// sheet and two images, and a folder that passed. Raise `version` when the
 /// scan stores different rows.
@@ -35,20 +32,20 @@ static SCANNED: KeptSeeds = KeptSeeds {
     seed_name: concat!(module_path!(), "::SCANNED"),
 };
 
-/// The folder of [`WATCHED`] that failed validation.
+/// The folder of [`watched`] that failed validation.
 fn broken_folder() -> PathBuf {
-    Path::new(WATCHED).join("Half Copied")
+    watched().join("Half Copied")
 }
 
-/// The folder of [`WATCHED`] that passed validation.
+/// The folder of [`watched`] that passed validation.
 fn passed_folder() -> PathBuf {
-    Path::new(WATCHED).join("Passed")
+    watched().join("Passed")
 }
 
-/// Store in `store` what a scan of [`WATCHED`] finds.
+/// Store in `store` what a scan of [`watched`] finds.
 async fn scan(store: bae_store::Store) {
     let tables = ImportTables::new(store);
-    let root = PathBuf::from(WATCHED);
+    let root = watched();
     let folder = broken_folder();
     let file = |name: &str, size, role| SkippedFile {
         relative_path: name.to_string(),
