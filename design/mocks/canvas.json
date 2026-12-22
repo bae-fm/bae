@@ -8434,7 +8434,7 @@
    "x": 0,
    "y": 5880
   },
-  "gpui.welcome.opening.startup-failed.dc.html": {
+  "gpui.welcome.opening.start-failed.dc.html": {
    "h": 600,
    "page": "gpui-welcome",
    "title": "Windows and Linux: startup failure",
@@ -8442,7 +8442,7 @@
    "x": -980,
    "y": 5880
   },
-  "gpui.welcome.opening.startup-details.dc.html": {
+  "gpui.welcome.opening.start-failed.details.dc.html": {
    "h": 600,
    "page": "gpui-welcome",
    "title": "Windows and Linux: startup failure details",
@@ -14182,8 +14182,8 @@
   "gpui.welcome.add-this-device.waiting.dc.html",
   "gpui.welcome.add-this-device.ended.dc.html",
   "gpui.welcome.opening.finding-libraries.dc.html",
-  "gpui.welcome.opening.startup-failed.dc.html",
-  "gpui.welcome.opening.startup-details.dc.html",
+  "gpui.welcome.opening.start-failed.dc.html",
+  "gpui.welcome.opening.start-failed.details.dc.html",
   "gpui.welcome.opening.edition-conflict.dc.html",
   "gpui.welcome.opening.handoff-failed.dc.html",
   "gpui.welcome.opening.delivery-uncertain.dc.html",
