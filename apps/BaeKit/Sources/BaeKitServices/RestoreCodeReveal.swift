@@ -63,7 +63,7 @@ public final class RestoreCodeReveal {
             @escaping @MainActor () async throws -> BridgeRestoreCodeShare
     ) {
         state = .loading
-        task.replace(counting: commandCount) { [self] in
+        let run = task.replace(counting: commandCount) { [self] in
             do {
                 // Cancelling this task also cancels the Rust call.
                 let share = try await generate()
@@ -88,8 +88,13 @@ public final class RestoreCodeReveal {
                 state = DisplayError(error).map(State.failed) ?? .closed
             }
         }
+        keepForTests(run)
+    }
+
+    /// Keep a started generation for `generationsEnded`.
+    private func keepForTests(_ run: Task<Void, Never>) {
         #if DEBUG
-            if let run = task.latest { started.append(run) }
+            started.append(run)
         #endif
     }
 

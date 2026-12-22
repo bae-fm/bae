@@ -69,12 +69,9 @@ struct AutomationSettingsContent: View {
     /// Closing the pane leaves it running.
     @State
     private var configSave = CancellableTaskSlot()
-    /// The number of the save that runs.
+    /// Whether a token button's call runs. Nothing cancels it.
     @State
-    private var runningSave: Int?
-    /// How many token buttons' writes run. Nothing cancels one.
-    @State
-    private var tokenActions = 0
+    private var isActingOnToken = false
     @State
     private var message: AutomationSettingsMessage?
 
@@ -108,7 +105,7 @@ struct AutomationSettingsContent: View {
         )
     }
 
-    private var isWorking: Bool { runningSave != nil || tokenActions > 0 }
+    private var isWorking: Bool { heldEnabled != nil || isActingOnToken }
 
     var body: some View {
         SettingsPane(.automation) {
@@ -191,18 +188,14 @@ struct AutomationSettingsContent: View {
     /// `targetEnabled` until this save returns, then the stored value, which
     /// is the old one when the save failed.
     private func save(enabled targetEnabled: Bool) {
-        let replacesTask = runningSave != nil
+        let replacesTask = heldEnabled != nil
         message = nil
         saves += 1
         let save = saves
         heldEnabled = HeldToggle(value: targetEnabled, save: save)
         let automation = automation
         let portText = portText
-        runningSave = save
         configSave.replace(counting: commandCount) {
-            defer {
-                if saves == save { runningSave = nil }
-            }
             do {
                 do {
                     defer { releaseHeldEnabled(save: save) }
@@ -270,9 +263,9 @@ struct AutomationSettingsContent: View {
         tokenProvider: @escaping @Sendable () async throws -> String
     ) {
         message = nil
-        tokenActions += 1
+        isActingOnToken = true
         UnansweredCommand.task(counting: commandCount) {
-            defer { tokenActions -= 1 }
+            defer { isActingOnToken = false }
             do {
                 let token = try await tokenProvider()
                 copyToPasteboard(token)

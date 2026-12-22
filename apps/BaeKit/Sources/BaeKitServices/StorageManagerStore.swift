@@ -91,7 +91,6 @@ public final class StorageManagerStore {
         sort: BridgeStorageSort,
         search: String
     ) {
-        rebuildTask.cancel()
         list?.cancel()
         generation += 1
         let currentGeneration = generation

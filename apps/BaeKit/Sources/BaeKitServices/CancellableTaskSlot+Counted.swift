@@ -7,11 +7,13 @@ private let logger = Logger.bae("CancellableTaskSlot")
 
 extension CancellableTaskSlot {
     /// Cancel the run in flight and start `operation` in its place, as a
-    /// command that counts in `unanswered` until it ends.
+    /// command that counts in `unanswered` until it ends. Returns the
+    /// command's task.
+    @discardableResult
     public func replace(
         counting unanswered: UnansweredCount?,
         _ operation: @escaping @MainActor () async -> Void
-    ) {
+    ) -> Task<Void, Never> {
         replace(
             starting: { UnansweredCommand.task(counting: unanswered, $0) },
             operation
