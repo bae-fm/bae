@@ -1,0 +1,168 @@
+use gpui::{bounds, point, px, size};
+
+use super::{
+    placement::{Anchor, Display, SavedFrame},
+    preferences::FramePreferences,
+    CompanionWindow,
+};
+
+fn rect(x: f32, y: f32, width: f32, height: f32) -> gpui::Bounds<gpui::Pixels> {
+    bounds(point(px(x), px(y)), size(px(width), px(height)))
+}
+
+fn display(key: &str, area: gpui::Bounds<gpui::Pixels>) -> Display {
+    Display { key: Some(key.into()), area, usable: area, gpui_id: None, primary: false }
+}
+
+#[test]
+fn desktop_restore_and_deferred_quit_restores_moved_window() {
+    let left = display("left", rect(-1600., 100., 1600., 1000.));
+    let right = display("right", rect(0., 0., 1400., 900.));
+    let original = rect(-1500., 220., 500., 320.);
+    let settings =
+        |width, height| CompanionWindow::Settings { content_size: size(px(width), px(height)) };
+    let saved = settings(500., 320.).sample(original, Some(&left), false).unwrap().unwrap();
+    let displays = [left, right];
+    let preferred = displays.last();
+    for (role, expected) in
+        [(settings(500., 320.), original), (settings(570., 380.), rect(-1500., 220., 570., 380.))]
+    {
+        assert_eq!(role.restore(Some(&saved), &displays, preferred, false).0, expected);
+    }
+    assert_eq!(
+        settings(500., 320.).restore(Some(&saved), &displays[1..], preferred, false).0,
+        rect(450., 290., 500., 320.),
+    );
+    let scaled = display("left", rect(-800., 50., 800., 500.));
+    assert_eq!(
+        settings(570., 380.).restore(Some(&saved), &[scaled], None, false).0,
+        rect(-700., 170., 570., 380.),
+    );
+}
+
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test uses a temporary device preferences directory"
+)]
+fn desktop_restore_and_deferred_quit_reports_an_unidentified_display_without_losing_the_saved_frame(
+) {
+    let dir = tempfile::tempdir().unwrap();
+    let role = CompanionWindow::StorageManager;
+    let mut preferences = FramePreferences::open(dir.path(), role, false).0;
+    let known = display("left", rect(-1600., 0., 1600., 1000.));
+    let saved = role.sample(rect(-1500., 25., 1100., 660.), Some(&known), false).unwrap().unwrap();
+    preferences.save(saved.clone()).unwrap();
+    let unknown = Display { key: None, ..known };
+    assert!(role.sample(rect(-1460., 25., 1100., 660.), Some(&unknown), false).is_err());
+    assert_eq!(preferences.saved(), Some(&saved));
+    assert_eq!(FramePreferences::open(dir.path(), role, false).0.saved(), Some(&saved));
+}
+
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test injects a write failure in a temporary device preferences directory"
+)]
+fn desktop_restore_and_deferred_quit_preserves_the_saved_frame_on_write_failure() {
+    let dir = tempfile::tempdir().unwrap();
+    let role = CompanionWindow::StorageManager;
+    let (mut preferences, error) = FramePreferences::open(dir.path(), role, false);
+    assert!(error.is_none());
+    let first = SavedFrame::Storage {
+        anchor: Some(Anchor { display: "display".into(), offset: point(px(5.), px(12.)) }),
+        size: size(px(700.), px(600.)),
+    };
+    preferences.save(first.clone()).unwrap();
+    assert!(!preferences.save(first.clone()).unwrap());
+    let path = dir.path().join("storage-window.json");
+    std::fs::rename(&path, dir.path().join("saved.json")).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    let next = SavedFrame::Storage { anchor: None, size: size(px(800.), px(600.)) };
+    assert!(preferences.save(next).is_err());
+    assert_eq!(preferences.saved(), Some(&first));
+    std::fs::remove_dir(&path).unwrap();
+    std::fs::rename(dir.path().join("saved.json"), &path).unwrap();
+    assert_eq!(FramePreferences::open(dir.path(), role, false).0.saved(), Some(&first));
+}
+
+#[test]
+fn desktop_restore_and_deferred_quit_wayland_keeps_size_without_coordinates() {
+    let role = CompanionWindow::StorageManager;
+    let moved = rect(-500., 200., 900., 500.);
+    let saved = role.sample(moved, None, true).unwrap();
+    assert_eq!(saved, Some(SavedFrame::Storage { anchor: None, size: moved.size }),);
+    assert_eq!(role.restore(saved.as_ref(), &[], None, true).0, rect(0., 0., 900., 500.),);
+    assert!(role.sample(rect(0., 0., 0., 500.), None, true).is_err());
+    assert!(role.sample(rect(0., 0., f32::INFINITY, 500.), None, true).is_err());
+}
+
+#[test]
+fn desktop_restore_and_deferred_quit_selects_one_output_on_an_x11_screen() {
+    let mut left = display("left", rect(0., 0., 1280., 900.));
+    let mut right = display("right", rect(1280., 0., 1600., 900.));
+    let screen = Some(gpui::DisplayId::new(0));
+    left.gpui_id = screen;
+    right.gpui_id = screen;
+    right.usable = rect(1280., 25., 1600., 875.);
+    let outputs = [left, right];
+    let frame = rect(1200., 0., 800., 650.);
+    let display = Display::most_overlapped(&outputs, frame).unwrap();
+    assert_eq!(display.key.as_deref(), Some("right"));
+    let role = CompanionWindow::StorageManager;
+    let saved = role.sample(frame, Some(display), false).unwrap().unwrap();
+    assert_eq!(
+        role.restore(Some(&saved), &outputs, None, false),
+        (rect(1280., 25., 800., 650.), screen),
+    );
+}
+
+#[gpui::test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test uses a temporary device preferences directory"
+)]
+fn desktop_restore_and_deferred_quit_writes_settled_normal_bounds(cx: &mut gpui::TestAppContext) {
+    use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs, Strings};
+    use gpui::WindowVisibility;
+
+    use super::{CompanionPlacement, SETTLE};
+
+    let dir = tempfile::tempdir().unwrap();
+    let role = CompanionWindow::StorageManager;
+    let clock = cx.executor().clone();
+    let visible = cx.add_empty_window();
+    let autosave = visible.update(|window, cx| {
+        let strings = Strings::new(
+            LocalePreferences::default().resolve(),
+            MessageBugs::new(|message| panic!("{message}")),
+        );
+        let (_, placement, warnings) =
+            CompanionPlacement::prepare(role, dir.path(), None, &strings, cx).unwrap();
+        assert!(warnings.is_empty(), "{warnings:?}");
+        placement.observe(window, cx, |error, _, _| panic!("{error}"))
+    });
+    let saved = || FramePreferences::open(dir.path(), role, false).0;
+    visible.simulate_resize(size(px(810.), px(600.)));
+    visible.simulate_resize(size(px(820.), px(600.)));
+    assert!(saved().saved().is_none());
+    clock.advance_clock(SETTLE);
+    clock.run_until_parked();
+    let normal = saved().saved().unwrap().clone();
+    assert!(matches!(normal, SavedFrame::Storage { size, .. } if size.width == px(820.)));
+
+    let handle = visible.update(|window, _| window.window_handle());
+    cx.simulate_window_visibility_change(handle, WindowVisibility::Hidden);
+    cx.simulate_window_resize(handle, size(px(500.), px(320.)));
+    clock.run_until_parked();
+    clock.advance_clock(SETTLE);
+    clock.run_until_parked();
+    assert_eq!(saved().saved(), Some(&normal));
+    handle
+        .update(cx, |_, window, cx| {
+            autosave.update(cx, |autosave, cx| autosave.flush(window, cx)).unwrap();
+            window.remove_window();
+        })
+        .unwrap();
+    assert_eq!(saved().saved(), Some(&normal));
+}

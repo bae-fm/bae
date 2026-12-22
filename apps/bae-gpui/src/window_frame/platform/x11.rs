@@ -1,0 +1,199 @@
+use std::io;
+
+use gpui::{bounds, point, px, size, App, Bounds, DisplayId, Pixels, Window};
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use x11rb::{
+    connection::Connection,
+    protocol::{
+        randr::{Connection as OutputConnection, ConnectionExt as _},
+        xproto::{Atom, AtomEnum, ConnectionExt as _, MapState, Screen, Window as XWindow},
+    },
+    rust_connection::RustConnection,
+    CURRENT_TIME,
+};
+
+use super::{valid_size, Display, WindowPlacementError};
+
+fn connect(cx: &App) -> io::Result<(RustConnection, usize)> {
+    let environment = cx.graphical_environment();
+    let name = environment.as_ref().and_then(|environment| environment.x11_display.as_ref());
+    let name = name
+        .map(|name| name.to_str().ok_or_else(|| io::Error::other("Invalid X11 display name")))
+        .transpose()?;
+    x11rb::connect(name).map_err(io::Error::other)
+}
+
+fn screen(connection: &RustConnection, index: usize) -> io::Result<&Screen> {
+    connection
+        .setup()
+        .roots
+        .get(index)
+        .ok_or_else(|| io::Error::other("X11 did not report the display's screen"))
+}
+
+fn bounds_in_points(x: i32, y: i32, width: u32, height: u32, scale: f32) -> Bounds<Pixels> {
+    bounds(
+        point(px(x as f32 / scale), px(y as f32 / scale)),
+        size(px(width as f32 / scale), px(height as f32 / scale)),
+    )
+}
+
+pub(super) fn displays(
+    cx: &App,
+    on_window: Option<&Window>,
+) -> Result<Vec<Display>, WindowPlacementError> {
+    let load = || -> io::Result<_> {
+        let (connection, index) = connect(cx)?;
+        let screen = screen(&connection, index)?;
+        let (root, id) = (screen.root, DisplayId::new(index as u64));
+        let scale = on_window
+            .map(Window::scale_factor)
+            .or_else(|| {
+                cx.displays().into_iter().find(|display| display.id() == id).map(|display| {
+                    f32::from(screen.width_in_pixels) / display.bounds().size.width.as_f32()
+                })
+            })
+            .ok_or_else(|| io::Error::other("X11 did not report the display scale"))?;
+
+        let resources = connection
+            .randr_get_screen_resources_current(root)
+            .map_err(io::Error::other)?
+            .reply()
+            .map_err(io::Error::other)?;
+        let primary = connection
+            .randr_get_output_primary(root)
+            .map_err(io::Error::other)?
+            .reply()
+            .map_err(io::Error::other)?
+            .output;
+        let work = work_area(&connection, root, scale)?;
+        let mut displays = Vec::new();
+        for output in resources.outputs {
+            let info = connection
+                .randr_get_output_info(output, resources.config_timestamp)
+                .map_err(io::Error::other)?
+                .reply()
+                .map_err(io::Error::other)?;
+            if info.connection != OutputConnection::CONNECTED || info.crtc == 0 {
+                continue;
+            }
+            let crtc = connection
+                .randr_get_crtc_info(info.crtc, CURRENT_TIME)
+                .map_err(io::Error::other)?
+                .reply()
+                .map_err(io::Error::other)?;
+            let area = bounds_in_points(
+                i32::from(crtc.x),
+                i32::from(crtc.y),
+                u32::from(crtc.width),
+                u32::from(crtc.height),
+                scale,
+            );
+            if valid_size(area.size) {
+                let usable = work
+                    .map(|work| work.intersect(&area))
+                    .filter(|room| valid_size(room.size))
+                    .unwrap_or(area);
+                let key = String::from_utf8(info.name)
+                    .ok()
+                    .filter(|name| !name.is_empty())
+                    .map(|name| format!("x11:{index}:{name}"));
+                displays.push(Display {
+                    key,
+                    area,
+                    usable,
+                    gpui_id: Some(id),
+                    primary: output == primary,
+                });
+            }
+        }
+        Ok(displays)
+    };
+    load().map_err(WindowPlacementError::Desktop)
+}
+
+fn atom(connection: &RustConnection, name: &[u8]) -> io::Result<Option<Atom>> {
+    let atom = connection
+        .intern_atom(true, name)
+        .map_err(io::Error::other)?
+        .reply()
+        .map_err(io::Error::other)?
+        .atom;
+    Ok((atom != 0).then_some(atom))
+}
+
+fn work_area(
+    connection: &RustConnection,
+    root: XWindow,
+    scale: f32,
+) -> io::Result<Option<Bounds<Pixels>>> {
+    let Some(current_desktop) = atom(connection, b"_NET_CURRENT_DESKTOP")? else {
+        return Ok(None);
+    };
+    let Some(work_area) = atom(connection, b"_NET_WORKAREA")? else {
+        return Ok(None);
+    };
+    let desktop = connection
+        .get_property(false, root, current_desktop, AtomEnum::CARDINAL, 0, 1)
+        .map_err(io::Error::other)?
+        .reply()
+        .map_err(io::Error::other)?;
+    let Some(offset) = desktop
+        .value32()
+        .and_then(|mut values| values.next())
+        .and_then(|index| index.checked_mul(4))
+    else {
+        return Ok(None);
+    };
+    let work = connection
+        .get_property(false, root, work_area, AtomEnum::CARDINAL, offset, 4)
+        .map_err(io::Error::other)?
+        .reply()
+        .map_err(io::Error::other)?;
+    Ok(work.value32().and_then(|values| match values.collect::<Vec<_>>().as_slice() {
+        [x, y, width, height] => {
+            Some(bounds_in_points(*x as i32, *y as i32, *width, *height, scale))
+        }
+        _ => None,
+    }))
+}
+
+pub(super) fn window_bounds(
+    cx: &App,
+    window: &Window,
+) -> Result<Option<Bounds<Pixels>>, WindowPlacementError> {
+    let load = || -> io::Result<_> {
+        let raw = HasWindowHandle::window_handle(window).map_err(io::Error::other)?.as_raw();
+        let RawWindowHandle::Xcb(handle) = raw else {
+            return Err(io::Error::other("The window has no X11 handle"));
+        };
+        let (connection, _) = connect(cx)?;
+        let id = handle.window.get();
+        let attributes = connection
+            .get_window_attributes(id)
+            .map_err(io::Error::other)?
+            .reply()
+            .map_err(io::Error::other)?;
+        if attributes.map_state != MapState::VIEWABLE {
+            return Ok(None);
+        }
+        let frame = connection
+            .get_geometry(id)
+            .map_err(io::Error::other)?
+            .reply()
+            .map_err(io::Error::other)?;
+        let origin = connection
+            .translate_coordinates(id, frame.root, 0, 0)
+            .map_err(io::Error::other)?
+            .reply()
+            .map_err(io::Error::other)?;
+        Ok(Some(bounds_in_points(
+            i32::from(origin.dst_x),
+            i32::from(origin.dst_y),
+            u32::from(frame.width),
+            u32::from(frame.height),
+            window.scale_factor(),
+        )))
+    };
+    load().map_err(WindowPlacementError::Desktop)
+}

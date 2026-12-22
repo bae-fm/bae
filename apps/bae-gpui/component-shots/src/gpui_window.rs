@@ -1,15 +1,31 @@
-use bae_gpui_components::GpuiWindow;
+use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{AnyElement, App, IntoElement, Window};
+use gpui::{div, AnyElement, App, IntoElement, Tiling};
 
 use crate::scenes::{component, ComponentDraw};
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
-    [component("gpui.component.window.window", frame)];
+pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
+    component("gpui.component.window.window", |_, cx| frame(false, cx)),
+    component("gpui.component.window.maximized", |_, cx| frame(true, cx)),
+];
 
-fn frame(_: &mut Window, cx: &mut App) -> AnyElement {
+fn frame(maximized: bool, cx: &mut App) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
-    GpuiWindow::frame(look.theme(), &look.strings(), cx).into_any_element()
+    GpuiWindow::new(cx)
+        .frame(
+            WindowFrame::Client {
+                maximized,
+                tiling: Tiling::default(),
+                resizable: true,
+                minimizable: true,
+            },
+            div(),
+            None,
+            look.theme(),
+            &look.strings(),
+            cx,
+        )
+        .into_any_element()
 }
 
 #[cfg(test)]

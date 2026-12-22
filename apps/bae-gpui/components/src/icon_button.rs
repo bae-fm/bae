@@ -8,7 +8,7 @@ use bae_gpui_bae_kit_views::{
 };
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, InteractiveElement, ParentElement, Role,
-    SharedString, StatefulInteractiveElement, Styled, Window,
+    SharedString, StatefulInteractiveElement, Styled, Window, WindowControlArea,
 };
 
 #[derive(Clone, Copy)]
@@ -21,6 +21,7 @@ pub enum IconButtonLook {
     RowRemove,
     Back,
     Close,
+    Caption(WindowControlArea),
 }
 
 pub struct GpuiIconButton {
@@ -136,9 +137,12 @@ impl GpuiIconButton {
         {
             semantics.selected = Some(active);
         }
-        control
-            .action(view, matches!(activation, ButtonAction::Default), action)
-            .menu(menu)
-            .observed(semantics, cx)
+        let button = match look {
+            IconButtonLook::Caption(area) if cfg!(target_os = "windows") => {
+                control.native_caption_action(view, area, action)
+            }
+            _ => control.action(view, matches!(activation, ButtonAction::Default), action),
+        };
+        button.menu(menu).observed(semantics, cx)
     }
 }

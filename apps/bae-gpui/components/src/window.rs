@@ -3,107 +3,246 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeRadius, ThemeSize, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::shot_elements::{observed, Role, Semantics};
+use bae_gpui_bae_kit_views::{
+    control::Control,
+    focus::{CloseWindow, ToggleWindowMaximized},
+    ButtonAction,
+};
 use gpui::{
-    div, svg, App, Div, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, AnyElement, App, CursorStyle, Decorations, Div, FocusHandle,
+    InteractiveElement, MouseButton, ParentElement, ResizeEdge, Styled, Tiling, Window,
+    WindowControlArea,
 };
 
-/// The app-drawn frame for a window without the library toolbar.
-pub struct GpuiWindow;
+use crate::{GpuiIconButton, IconButtonLook};
+
+#[derive(Clone, Copy)]
+pub enum WindowFrame {
+    Server,
+    Client { maximized: bool, tiling: Tiling, resizable: bool, minimizable: bool },
+}
+
+impl WindowFrame {
+    pub fn for_window(window: &Window) -> Self {
+        if window.is_fullscreen() {
+            return Self::Server;
+        }
+        let tiling = match window.window_decorations() {
+            Decorations::Client { tiling } => tiling,
+            Decorations::Server if cfg!(target_os = "windows") => Tiling::default(),
+            Decorations::Server => return Self::Server,
+        };
+        Self::Client {
+            maximized: window.is_maximized(),
+            tiling,
+            resizable: window.is_resizable(),
+            minimizable: window.is_minimizable(),
+        }
+    }
+}
+
+/// The frame and keyboard focus for one window.
+pub struct GpuiWindow {
+    minimize: FocusHandle,
+    zoom: FocusHandle,
+    close: FocusHandle,
+}
+
+pub struct WindowToolbar {
+    pub tabs: AnyElement,
+    pub search: AnyElement,
+}
 
 impl GpuiWindow {
-    pub fn frame(theme: GpuiTheme, strings: &Strings, cx: &App) -> Div {
-        let chrome = div()
-            .flex()
-            .flex_shrink_0()
-            .self_end()
-            .mx(ThemeSpace::EDGE - ThemeSpace::HAIRLINE)
-            .my(ThemeSpace::RELATED - ThemeSpace::HAIRLINE)
-            .gap(ThemeSpace::INLINE)
-            .child(caption(
-                Caption::Minimize,
-                text!(strings, Localizable, "Minimize").as_ref(),
-                theme,
-                cx,
-            ))
-            .child(caption(
-                Caption::Maximize,
-                text!(strings, Core, "ui.gpui.window.maximize").as_ref(),
-                theme,
-                cx,
-            ))
-            .child(caption(
-                Caption::Close,
-                text!(strings, Localizable, "Close").as_ref(),
-                theme,
-                cx,
-            ));
+    pub fn new(cx: &App) -> Self {
+        Self { minimize: cx.focus_handle(), zoom: cx.focus_handle(), close: cx.focus_handle() }
+    }
 
-        div()
+    pub fn frame(
+        &self,
+        frame: WindowFrame,
+        content: Div,
+        toolbar: Option<WindowToolbar>,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &App,
+    ) -> Div {
+        let body = div()
+            .relative()
             .size_full()
             .flex()
             .flex_col()
             .overflow_hidden()
-            .rounded(ThemeRadius::WINDOW)
-            .border(ThemeSpace::HAIRLINE)
-            .border_color(theme.color(GpuiThemeColor::HAIRLINE))
-            .bg(theme.surfaces().background)
-            .child(chrome)
-    }
-}
+            .bg(theme.surfaces().background);
+        let WindowFrame::Client { maximized, tiling, resizable, minimizable } = frame else {
+            return body
+                .when_some(toolbar, |body, toolbar| body.child(title_row(Some(toolbar), None)))
+                .child(content);
+        };
 
-#[derive(Clone, Copy)]
-enum Caption {
-    Minimize,
-    Maximize,
-    Close,
-}
-
-impl Caption {
-    fn symbol(self) -> &'static str {
-        match self {
-            Self::Minimize => "remove.svg",
-            Self::Maximize => "crop_square.svg",
-            Self::Close => "close.svg",
+        let minimize = GpuiIconButton {
+            control: Control::new(
+                "window-minimize",
+                text!(strings, Localizable, "Minimize"),
+                &self.minimize,
+            )
+            .enabled(minimizable),
+            icon: "remove.svg",
+            icon_size: GpuiThemeIcon::MEDIUM,
+            help: None,
+            look: IconButtonLook::Caption(WindowControlArea::Min),
+            theme,
         }
-    }
-
-    fn activate(self, window: &mut Window) {
-        match self {
-            Self::Minimize => window.minimize_window(),
-            Self::Maximize => window.zoom_window(),
-            Self::Close => window.remove_window(),
+        .element(ButtonAction::Press, |window, _| window.minimize_window(), cx);
+        let (label, icon) = if maximized {
+            (text!(strings, Core, "ui.gpui.window.restore"), "content_copy.svg")
+        } else {
+            (text!(strings, Core, "ui.gpui.window.maximize"), "crop_square.svg")
+        };
+        let zoom = GpuiIconButton {
+            control: Control::new("window-zoom", label, &self.zoom).enabled(resizable),
+            icon,
+            icon_size: GpuiThemeIcon::MEDIUM,
+            help: None,
+            look: IconButtonLook::Caption(WindowControlArea::Max),
+            theme,
         }
-    }
-}
-
-fn caption(action: Caption, label: &str, theme: GpuiTheme, cx: &App) -> impl IntoElement {
-    let symbol = action.symbol();
-    let button = div()
-        .id(symbol)
-        .group(symbol)
-        .role(gpui::Role::Button)
-        .aria_label(SharedString::from(label.to_owned()))
-        .size(ThemeSize::HIT_TARGET)
-        .flex_shrink_0()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(ThemeRadius::CONTROL)
-        .hover(move |style| style.bg(theme.color(GpuiThemeColor::HOVER)))
-        .on_click(move |_, window, _| action.activate(window))
-        .child(
-            svg()
-                .path(symbol)
-                .size(GpuiThemeIcon::MEDIUM.symbol_size())
-                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .group_hover(symbol, |style| {
-                    style.text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                }),
+        .element(
+            ButtonAction::Press,
+            |window, cx| window.dispatch_action(Box::new(ToggleWindowMaximized), cx),
+            cx,
         );
+        let close = GpuiIconButton {
+            control: Control::new(
+                "window-close",
+                text!(strings, Localizable, "Close"),
+                &self.close,
+            ),
+            icon: "close.svg",
+            icon_size: GpuiThemeIcon::MEDIUM,
+            help: None,
+            look: IconButtonLook::Caption(WindowControlArea::Close),
+            theme,
+        }
+        .element(
+            ButtonAction::Press,
+            |window, cx| window.dispatch_action(Box::new(CloseWindow), cx),
+            cx,
+        );
+        let inset =
+            if maximized { ThemeSpace::EDGE } else { ThemeSpace::EDGE - ThemeSpace::HAIRLINE };
+        let has_toolbar = toolbar.is_some();
+        let caption = title_row(toolbar, Some([minimize, zoom, close]))
+            .pr(inset)
+            .when(has_toolbar, |caption| caption.pl(inset))
+            .py(if maximized {
+                ThemeSpace::RELATED
+            } else {
+                ThemeSpace::RELATED - ThemeSpace::HAIRLINE
+            });
 
-    let mut semantics = Semantics::new(Role::Button, "Button");
-    semantics.label = Some(label.to_owned());
-    observed(button, semantics, cx)
+        body.when(!maximized, |body| {
+            body.rounded(ThemeRadius::WINDOW)
+                .border(ThemeSpace::HAIRLINE)
+                .border_color(theme.color(GpuiThemeColor::HAIRLINE))
+        })
+        .child(caption)
+        .child(content)
+        .when(cfg!(target_os = "linux") && resizable && !maximized, |body| {
+            body.children(resize_handles(tiling))
+        })
+    }
+}
+
+fn title_row(toolbar: Option<WindowToolbar>, buttons: Option<[AnyElement; 3]>) -> Div {
+    let client = buttons.is_some();
+    let row = div().flex().items_stretch().flex_none();
+    let buttons =
+        div().flex_none().flex().gap(ThemeSpace::INLINE).children(buttons.into_iter().flatten());
+    let Some(WindowToolbar { tabs, search }) = toolbar else {
+        return row.child(drag_region(true)).child(buttons);
+    };
+    let caption_width =
+        if client { ThemeSize::HIT_TARGET * 3. + ThemeSpace::INLINE * 2. } else { gpui::px(0.) };
+    row.child(drag_region(client).min_w(caption_width)).child(div().flex_none().child(tabs)).child(
+        div()
+            .flex_1()
+            .min_w(caption_width)
+            .flex()
+            .items_stretch()
+            .child(drag_region(client))
+            .child(div().flex_shrink_1().min_w_0().flex().items_center().child(search))
+            .child(buttons),
+    )
+}
+
+fn drag_region(client: bool) -> Div {
+    let region = div().flex_1();
+    if !client {
+        return region;
+    }
+    if cfg!(target_os = "windows") {
+        return region.window_control_area(WindowControlArea::Drag);
+    }
+    region
+        .on_mouse_down(MouseButton::Left, |event, window, cx| {
+            if event.click_count == 2 && window.is_resizable() {
+                window.dispatch_action(Box::new(ToggleWindowMaximized), cx);
+            } else {
+                window.start_window_move();
+            }
+        })
+        .on_mouse_down(MouseButton::Right, |event, window, _| {
+            window.show_window_menu(event.position);
+        })
+}
+
+fn resize_handles(tiling: Tiling) -> impl Iterator<Item = Div> {
+    let side = ThemeSpace::LINE;
+    let top = div().top_0().left(side).right(side).h(side);
+    let bottom = div().bottom_0().left(side).right(side).h(side);
+    let left = div().left_0().top(side).bottom(side).w(side);
+    let right = div().right_0().top(side).bottom(side).w(side);
+    let corner = || div().size(side);
+    [
+        (!tiling.top, top, ResizeEdge::Top, CursorStyle::ResizeUpDown),
+        (!tiling.bottom, bottom, ResizeEdge::Bottom, CursorStyle::ResizeUpDown),
+        (!tiling.left, left, ResizeEdge::Left, CursorStyle::ResizeLeftRight),
+        (!tiling.right, right, ResizeEdge::Right, CursorStyle::ResizeLeftRight),
+        (
+            !tiling.top && !tiling.left,
+            corner().top_0().left_0(),
+            ResizeEdge::TopLeft,
+            CursorStyle::ResizeUpRightDownLeft,
+        ),
+        (
+            !tiling.top && !tiling.right,
+            corner().top_0().right_0(),
+            ResizeEdge::TopRight,
+            CursorStyle::ResizeUpLeftDownRight,
+        ),
+        (
+            !tiling.bottom && !tiling.left,
+            corner().bottom_0().left_0(),
+            ResizeEdge::BottomLeft,
+            CursorStyle::ResizeUpLeftDownRight,
+        ),
+        (
+            !tiling.bottom && !tiling.right,
+            corner().bottom_0().right_0(),
+            ResizeEdge::BottomRight,
+            CursorStyle::ResizeUpRightDownLeft,
+        ),
+    ]
+    .into_iter()
+    .filter(|(available, _, _, _)| *available)
+    .map(|(_, handle, edge, cursor)| {
+        handle.absolute().occlude().cursor(cursor).on_mouse_down(
+            MouseButton::Left,
+            move |_, window, cx| {
+                window.start_window_resize(edge);
+                cx.stop_propagation();
+            },
+        )
+    })
 }

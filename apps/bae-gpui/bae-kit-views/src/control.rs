@@ -11,7 +11,7 @@ use gpui::{
     px, AccessibleAction, AnyElement, App, AppContext, Bounds, BoxShadow, ClickEvent, Div, Element,
     ElementId, FocusHandle, GlobalElementId, InspectorElementId, InteractiveElement, IntoElement,
     KeyboardButton, LayoutId, MouseButton, ParentElement, Pixels, Role, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, Window,
+    StatefulInteractiveElement, Styled, Window, WindowControlArea,
 };
 
 use crate::{
@@ -76,6 +76,30 @@ impl Control {
         default: bool,
         action: impl Fn(&mut Window, &mut App) + 'static,
     ) -> ControlElement {
+        self.bind_action(view, default, false, action)
+    }
+
+    pub fn native_caption_action(
+        &self,
+        view: Stateful<Div>,
+        area: WindowControlArea,
+        action: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> ControlElement {
+        self.bind_action(
+            view.when(self.enabled, |view| view.window_control_area(area)),
+            false,
+            true,
+            action,
+        )
+    }
+
+    fn bind_action(
+        &self,
+        view: Stateful<Div>,
+        default: bool,
+        native_mouse: bool,
+        action: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> ControlElement {
         let press = Rc::new(OnceCell::<Rc<Press>>::new());
         let view = view.when(self.enabled, |view| {
             let pointer = press.clone();
@@ -99,7 +123,7 @@ impl Control {
             .on_click(move |event, window, cx| {
                 let press = click.get().expect("painted control");
                 let released = match event {
-                    ClickEvent::Mouse(_) => press.mouse.replace(false),
+                    ClickEvent::Mouse(_) => press.mouse.replace(false) && !native_mouse,
                     ClickEvent::Touch(_) => true,
                     ClickEvent::Keyboard(event) => {
                         event.button == KeyboardButton::Space && press.space.replace(false)

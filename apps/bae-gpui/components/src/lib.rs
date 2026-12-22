@@ -16,4 +16,4 @@ pub use picture_choice::GpuiPictureChoice;
 pub use radio::GpuiRadio;
 pub use segmented_control::{GpuiSegmentedControl, Segment};
 pub use stepper::GpuiStepper;
-pub use window::GpuiWindow;
+pub use window::{GpuiWindow, WindowFrame, WindowToolbar};

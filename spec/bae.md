@@ -125,6 +125,15 @@ The app opens the first listed library when it can open as it stands. The
 window shows the current profile's name after the library opens. The welcome
 view says “No libraries” when the device has none (§9.1).
 
+On Windows and Linux, bae draws the caption when the desktop uses client
+decorations. Its buttons minimize, maximize or restore, and close the window.
+The blank caption can move the window, open the desktop window menu, or
+toggle maximize on a double-click. Interactive controls in the caption keep
+their own pointer and keyboard actions. The desktop handles edge resizing
+and window transitions. Windows supplies Snap through the caption's maximize
+button. When Linux supplies server decorations, the desktop draws the caption
+and resize handles.
+
 On Windows and Linux, one player runs for the person's home directory. A
 later launch of the same edition asks the desktop to bring the main window
 forward or reopen it. The player queues launches that arrive while its window
@@ -8105,6 +8114,21 @@ last position it saved.
 
 If the Settings window lacks any of its three title bar buttons or cannot
 move them together, bae reports a bug and shows an error in Settings.
+
+On Windows and X11, Settings reopens at its saved top-left corner and fits
+its current content. Storage Manager starts at 1100 × 660 logical points and
+reopens at its saved normal size and position. bae fits both windows to the
+display’s usable area. On first open or when the saved display is missing,
+bae centers the window on the main window’s display, or on the primary
+display when the main window has no display. Wayland places both windows.
+bae requests the content size for Settings and saves a separate Storage
+Manager size for Wayland, so a Wayland resize preserves the X11 placement.
+
+bae stores companion placement in device preferences after a move or resize
+settles, and before closing a companion. Minimizing, maximizing and entering
+fullscreen leave the saved normal placement in place. A companion reopens in
+normal mode. If bae cannot identify the display or save the position, it
+reports the error and keeps the previous saved placement.
 
 On a Mac, Library settings first shows **Name**, with the library's name
 and *Rename…* for an admin or for anyone when the library isn't synced,

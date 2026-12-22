@@ -23,3 +23,6 @@ mod people_works;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod storage_transfers;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod window_frame;

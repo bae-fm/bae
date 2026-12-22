@@ -13,12 +13,16 @@ pub mod private_directory;
 mod startup_failure;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod updates;
+mod window_frame;
 
 pub use app_runtime::{AppRuntime, SwitchLibraryError};
 pub use launch_notice::show_launch_error;
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use launch_notice::{launch_notice_for_shot, ShotLaunchFailure};
 pub use launch_window::run;
+pub use window_frame::{
+    CompanionPlacement, CompanionWindow, WindowFrameAutosave, WindowPlacementError,
+};
 
 #[cfg(any(test, feature = "test-utils"))]
 use std::sync::Arc;
@@ -38,9 +42,10 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::HostWiring;
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_views::{
-    focus::{self, CloseWindow},
+    focus::{self, CloseWindow, ToggleWindowMaximized},
     GpuiSpinner,
 };
+use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_services::{artwork::GpuiArtworkAnalyzer, file_panels::FilePanels};
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
@@ -63,6 +68,8 @@ pub struct RootView<H: LibraryHost = BridgeHost> {
     copy_focus: FocusHandle,
     dismiss_focus: FocusHandle,
     _theme_observer: Subscription,
+    _decoration_observer: Subscription,
+    frame: GpuiWindow,
     file_panels: FilePanels,
     artwork_analyzer: GpuiArtworkAnalyzer,
 }
@@ -116,21 +123,24 @@ impl<H: LibraryHost> Render for RootView<H> {
             }
             AppScreen::Notice(notice) => notice.render(self, theme, cx).into_any_element(),
         };
-        let root = focus::window_root(
-            div()
-                .size_full()
-                .bg(theme.surfaces().background)
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(content),
-            &self.focus,
-        )
-        .on_action(cx.listener(|view, _: &CloseWindow, window, cx| {
-            if view.should_close(window.window_handle(), cx) {
-                window.remove_window();
-            }
-        }));
+        let body = div().min_h_0().flex_1().flex().items_center().justify_center().child(content);
+        let frame = self.frame.frame(
+            WindowFrame::for_window(window),
+            body,
+            None,
+            theme,
+            self.strings.read(cx),
+            cx,
+        );
+        let root = focus::window_root(frame, &self.focus)
+            .on_action(|_: &ToggleWindowMaximized, window, _| {
+                window_frame::toggle_maximize(window);
+            })
+            .on_action(cx.listener(|view, _: &CloseWindow, window, cx| {
+                if view.should_close(window.window_handle(), cx) {
+                    window.remove_window();
+                }
+            }));
         #[cfg(debug_assertions)]
         let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
         bae_gpui_bae_kit_views::shot_elements::shot_root(root, cx)
@@ -202,7 +212,7 @@ pub fn open_window_with_host<H: LibraryHost>(
     host: Arc<H>,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let root = player_root_with_host(cx, theme, preferences, bugs, host);
-    cx.open_window(Default::default(), root)
+    cx.open_window(window_frame::primary_options(), root)
 }
 
 fn open_themed_window<H: LibraryHost>(
@@ -215,7 +225,7 @@ fn open_themed_window<H: LibraryHost>(
     start: impl FnOnce(&mut RootView<H>, &mut Context<RootView<H>>) + 'static,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let root = window_root(cx, preferences, bugs, reporter, fonts, window_theme, start);
-    cx.open_window(Default::default(), root)
+    cx.open_window(window_frame::primary_options(), root)
 }
 
 #[cfg(any(test, feature = "test-utils"))]
@@ -295,6 +305,7 @@ fn window_root<H: LibraryHost>(
             let focus = cx.focus_handle();
             window.focus(&focus, cx);
             let observer = cx.observe_in(&theme, window, |_, _, window, _| window.refresh());
+            let decorations = cx.observe_window_appearance(window, |_, window, _| window.refresh());
             let file_panels = FilePanels::new(window, cx);
             let weak = cx.weak_entity();
             window.on_window_should_close(cx, move |window, cx| {
@@ -315,6 +326,8 @@ fn window_root<H: LibraryHost>(
                 copy_focus: cx.focus_handle().tab_stop(true),
                 dismiss_focus: cx.focus_handle().tab_stop(true),
                 _theme_observer: observer,
+                _decoration_observer: decorations,
+                frame: GpuiWindow::new(cx),
                 file_panels,
                 artwork_analyzer: GpuiArtworkAnalyzer::new(),
             };

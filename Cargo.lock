@@ -1761,6 +1761,7 @@ dependencies = [
  "gpui_renderer_wgpu",
  "hex",
  "libc",
+ "raw-window-handle",
  "reqwest",
  "semver",
  "serde",
@@ -1771,6 +1772,7 @@ dependencies = [
  "tracing",
  "velopack",
  "windows-sys 0.61.2",
+ "x11rb",
  "zip",
 ]
 
@@ -1843,6 +1845,7 @@ dependencies = [
  "bae-gpui-work-budgets",
  "gpui",
  "gpui_renderer_wgpu",
+ "tempfile",
 ]
 
 [[package]]

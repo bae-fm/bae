@@ -2,7 +2,7 @@
 
 use gpui::{actions, App, Div, FocusHandle, InteractiveElement, KeyBinding};
 
-actions!(bae, [FocusNext, FocusPrevious, CloseWindow, ConfirmControl]);
+actions!(bae, [FocusNext, FocusPrevious, CloseWindow, ToggleWindowMaximized, ConfirmControl]);
 
 const WINDOW: &str = "BaeWindow";
 

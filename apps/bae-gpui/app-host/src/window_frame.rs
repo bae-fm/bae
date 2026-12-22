@@ -1,0 +1,436 @@
+use std::{cell::Cell, path::Path, rc::Rc};
+
+use bae_gpui::{
+    CompanionPlacement, CompanionWindow, RootView, WindowFrameAutosave, WindowPlacementError,
+};
+use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::{
+    strings::{LocalePreferences, MessageBugs, Strings},
+    theme::GpuiTheme,
+};
+use bae_gpui_bae_kit_views::{
+    focus::{self, ToggleWindowMaximized},
+    view_work_counter::ViewWorkCounter,
+};
+use bae_gpui_components::{GpuiWindow, WindowFrame, WindowToolbar};
+use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{
+    bounds, div, point, px, size, AppContext, Context, Decorations, EmptyView, Entity, FocusHandle,
+    InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Render,
+    Styled, TestAppContext, Tiling, Window, WindowAppearance, WindowBounds, WindowHandle,
+    WindowOptions,
+};
+
+use crate::FakeApp;
+
+async fn framed_app() -> FakeApp {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    app.cx.simulate_window_decorations_change(
+        app.cx.windows()[0],
+        Decorations::Client { tiling: Tiling::default() },
+    );
+    app.settle().unwrap();
+    app
+}
+
+fn root(app: &FakeApp) -> WindowHandle<RootView<FakeBridgeHost>> {
+    app.cx.windows()[0].downcast().unwrap()
+}
+
+fn released_root(app: &FakeApp) -> Rc<Cell<bool>> {
+    let released = Rc::new(Cell::new(false));
+    let mark = released.clone();
+    let window = root(app);
+    app.cx.update(|cx| {
+        let root = window.root(cx).unwrap();
+        cx.observe_release(&root, move |_, _| mark.set(true)).detach();
+    });
+    released
+}
+
+fn companion_options(
+    app: &FakeApp,
+    role: CompanionWindow,
+    directory: &Path,
+) -> (WindowOptions, CompanionPlacement) {
+    let main = root(app);
+    app.cx.update(|cx| {
+        main.update(cx, |_, window, cx| {
+            let strings = Strings::new(
+                LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
+                    .resolve(),
+                MessageBugs::new(|message| panic!("{message}")),
+            );
+            let (options, placement, warnings) =
+                CompanionPlacement::prepare(role, directory, Some(window), &strings, cx).unwrap();
+            assert!(warnings.is_empty(), "{warnings:?}");
+            (options, placement)
+        })
+        .unwrap()
+    })
+}
+
+async fn moved_companion(
+    app: &FakeApp,
+    role: CompanionWindow,
+    directory: &Path,
+) -> (WindowHandle<EmptyView>, Entity<WindowFrameAutosave>) {
+    let (mut options, placement) = companion_options(app, role, directory);
+    let frame = options.window_bounds.unwrap().get_bounds();
+    options.window_bounds =
+        Some(WindowBounds::Windowed(bounds(point(px(240.), px(160.)), frame.size)));
+    let opening = app.cx.update(|cx| cx.open_window(options, |_, cx| cx.new(|_| EmptyView)));
+    app.cx.run_until_parked();
+    let window = opening.await.unwrap();
+    let autosave = app.cx.update(|cx| {
+        window
+            .update(cx, |_, window, cx| {
+                let autosave = placement.observe(window, cx, |error, _, _| panic!("{error}"));
+                autosave.update(cx, |autosave, cx| autosave.flush(window, cx)).unwrap();
+                autosave
+            })
+            .unwrap()
+    });
+    (window, autosave)
+}
+
+#[gpui::test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test uses a temporary device preferences directory"
+)]
+async fn restores_moved_window(_: &mut TestAppContext) {
+    let app = framed_app().await;
+    let directory = tempfile::tempdir().unwrap();
+    let settings =
+        |width, height| CompanionWindow::Settings { content_size: size(px(width), px(height)) };
+    let (window, autosave) = moved_companion(&app, settings(500., 320.), directory.path()).await;
+    app.cx.update(|cx| window.update(cx, |_, window, _| window.remove_window())).unwrap();
+    drop(autosave);
+    for (width, height) in [(500., 320.), (570., 380.)] {
+        let (options, _) = companion_options(&app, settings(width, height), directory.path());
+        assert_eq!(
+            options.window_bounds,
+            Some(WindowBounds::Windowed(bounds(
+                point(px(240.), px(160.)),
+                size(px(width), px(height))
+            ))),
+        );
+    }
+    let main = root(&app);
+    let removed = app
+        .cx
+        .update(|cx| main.update(cx, |_, window, cx| window.display(cx).unwrap().id()).unwrap());
+    app.cx.simulate_display_added(gpui::DisplayId::new(20), None);
+    app.cx.simulate_display_removed(removed);
+    let (options, _) = companion_options(&app, settings(500., 320.), directory.path());
+    assert_eq!(
+        options.window_bounds,
+        Some(WindowBounds::Windowed(bounds(point(px(710.), px(380.)), size(px(500.), px(320.))))),
+    );
+    app.finish();
+}
+
+#[gpui::test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test reads a window preference from its temporary directory"
+)]
+async fn reports_an_unidentified_display_without_losing_the_saved_frame(_: &mut TestAppContext) {
+    let app = framed_app().await;
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("storage-window.json");
+    let (window, autosave) =
+        moved_companion(&app, CompanionWindow::StorageManager, directory.path()).await;
+    let before = std::fs::read(&path).unwrap();
+    let removed = app
+        .cx
+        .update(|cx| window.update(cx, |_, window, cx| window.display(cx).unwrap().id()).unwrap());
+    app.cx.simulate_display_removed(removed);
+    app.cx.update(|cx| {
+        window
+            .update(cx, |_, window, cx| {
+                let result = autosave.update(cx, |autosave, cx| autosave.flush(window, cx));
+                assert!(matches!(result, Err(WindowPlacementError::UnidentifiedDisplay)));
+                window.remove_window();
+            })
+            .unwrap();
+    });
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    app.finish();
+}
+
+#[gpui::test]
+async fn closing_lets_the_window_go(_: &mut TestAppContext) {
+    let mut app = framed_app().await;
+    let released = released_root(&app);
+    app.interaction(WorkBudget::discrete("Close with the caption button"), |window| {
+        window.click("window-close");
+    });
+    assert!(app.cx.windows().is_empty());
+    assert!(released.get());
+    app.finish();
+}
+
+#[gpui::test]
+async fn server_decorations_suppress_the_caption(_: &mut TestAppContext) {
+    let mut app = framed_app().await;
+    let window = app.cx.windows()[0];
+    let close = app.window.visual.debug_bounds("window-close").unwrap();
+    let maximize = app.window.visual.debug_bounds("window-zoom").unwrap();
+    let minimize = app.window.visual.debug_bounds("window-minimize").unwrap();
+    assert!(minimize.right() < maximize.left());
+    assert!(maximize.right() < close.left());
+
+    app.window.activate_accessibility();
+    app.settle().unwrap();
+    let tree = app.window.tree();
+    let nodes = tree["nodes"].as_object().unwrap();
+    for label in ["Minimize", "Maximize", "Close"] {
+        assert!(nodes
+            .values()
+            .any(|node| { node["aria"]["role"] == "Button" && node["aria"]["label"] == label }));
+    }
+    app.cx.simulate_window_decorations_change(window, Decorations::Server);
+    app.settle().unwrap();
+    assert!(app.window.visual.debug_bounds("window-close").is_none());
+    app.finish();
+}
+
+#[gpui::test]
+async fn runs_on_resize(_: &mut TestAppContext) {
+    let mut app = framed_app().await;
+    let root = root(&app);
+    let count = Rc::new(Cell::new(0));
+    let watch = count.clone();
+    let _resize = app.cx.update(|cx| {
+        root.update(cx, |_, window, cx| {
+            cx.observe_window_bounds(window, move |_, _, _| watch.set(watch.get() + 1))
+        })
+        .unwrap()
+    });
+    for (index, width) in [810., 820.].into_iter().enumerate() {
+        let budget = WorkBudget::discrete("Resize the framed window")
+            .allow_draws(1, "GPUI handles one resize notice");
+        app.interaction(budget, |window| window.resize(size(px(width), px(600.))));
+        assert_eq!(count.get(), index + 1);
+    }
+    app.finish();
+}
+
+#[gpui::test]
+async fn runs_on_the_notices_it_names(_: &mut TestAppContext) {
+    let mut app = framed_app().await;
+    let root = root(&app);
+    let count = Rc::new(Cell::new(0));
+    let watch = count.clone();
+    let _appearance = app.cx.update(|cx| {
+        root.update(cx, |_, window, cx| {
+            cx.observe_window_appearance(window, move |_, _, _| watch.set(watch.get() + 1))
+        })
+        .unwrap()
+    });
+    app.interaction(WorkBudget::discrete("Resize without changing decorations"), |window| {
+        window.resize(size(px(810.), px(600.)));
+    });
+    assert_eq!(count.get(), 0);
+    app.cx.simulate_window_decorations_change(root.into(), Decorations::Server);
+    app.settle().unwrap();
+    assert_eq!(count.get(), 1);
+    app.finish();
+}
+
+#[gpui::test]
+async fn freed_watch_runs_no_more(_: &mut TestAppContext) {
+    let mut app = framed_app().await;
+    let root = root(&app);
+    app.cx.update(|cx| {
+        root.update(cx, |_, window, cx| {
+            drop(cx.observe_window_bounds(window, |_, _, _| panic!("The watch was released")));
+        })
+        .unwrap();
+    });
+    app.interaction(WorkBudget::discrete("Resize after releasing the watch"), |window| {
+        window.resize(size(px(810.), px(600.)));
+    });
+    app.finish();
+}
+
+async fn check_release<T>(run: impl FnOnce(&mut FakeApp) -> T) -> T {
+    let mut app = framed_app().await;
+    let released = released_root(&app);
+    let result = run(&mut app);
+    assert!(!released.get());
+    app.finish();
+    assert!(released.get());
+    result
+}
+
+#[gpui::test]
+async fn closes_on_failure(_: &mut TestAppContext) {
+    assert_eq!(
+        check_release(|_| Err::<(), _>("Window test failed")).await,
+        Err("Window test failed")
+    );
+}
+
+#[gpui::test]
+async fn a_pressed_window_takes_its_views_down(_: &mut TestAppContext) {
+    check_release(|app| {
+        app.interaction(WorkBudget::discrete("Click the window body"), |window| {
+            window.visual.simulate_click(point(px(250.), px(300.)), Modifiers::none());
+        });
+    })
+    .await;
+}
+
+#[gpui::test]
+async fn a_window_moved_during_its_test_is_let_go(_: &mut TestAppContext) {
+    check_release(|app| {
+        app.interaction(
+            WorkBudget::discrete("Move to a display with a different scale"),
+            |window| {
+                window.scale(2.);
+            },
+        );
+    })
+    .await;
+}
+
+#[gpui::test]
+async fn a_window_the_pointer_crosses_is_let_go(_: &mut TestAppContext) {
+    check_release(|app| {
+        app.interaction(WorkBudget::discrete("Cross the window caption"), |window| {
+            let close = window.visual.debug_bounds("window-close").unwrap().center();
+            window.visual.simulate_mouse_move(close, None, Modifiers::none());
+            window.visual.simulate_mouse_move(point(px(500.), px(300.)), None, Modifiers::none());
+        });
+    })
+    .await;
+}
+
+struct CaptionFixture {
+    frame: GpuiWindow,
+    focus: FocusHandle,
+    strings: Strings,
+    maximized: bool,
+    requests: usize,
+}
+
+impl Render for CaptionFixture {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+        let frame = self.frame.frame(
+            WindowFrame::Client {
+                maximized: self.maximized,
+                tiling: Tiling::default(),
+                resizable: true,
+                minimizable: true,
+            },
+            div().flex_1(),
+            Some(WindowToolbar {
+                tabs: div()
+                    .w(px(120.))
+                    .h(px(34.))
+                    .debug_selector(|| "tabs".into())
+                    .into_any_element(),
+                search: div()
+                    .w(px(190.))
+                    .h(px(34.))
+                    .debug_selector(|| "search".into())
+                    .into_any_element(),
+            }),
+            theme,
+            &self.strings,
+            cx,
+        );
+        let root = focus::window_root(frame, &self.focus).on_action(cx.listener(
+            |view, _: &ToggleWindowMaximized, _, cx| {
+                view.requests += 1;
+                view.maximized = !view.maximized;
+                cx.notify();
+            },
+        ));
+        ViewWorkCounter::root(root, cx)
+    }
+}
+
+#[gpui::test]
+async fn caption_toggles_once_and_leaves_the_toolbar_interactive(_: &mut TestAppContext) {
+    let app = framed_app().await;
+    let (counter, opening) = app.cx.update(|cx| {
+        let counter = ViewWorkCounter::install(cx);
+        let opening = cx.open_window(Default::default(), |window, cx| {
+            cx.new(|cx| {
+                let focus = cx.focus_handle();
+                window.focus(&focus, cx);
+                CaptionFixture {
+                    frame: GpuiWindow::new(cx),
+                    focus,
+                    strings: Strings::new(
+                        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
+                            .resolve(),
+                        MessageBugs::new(|message| panic!("{message}")),
+                    ),
+                    maximized: false,
+                    requests: 0,
+                }
+            })
+        });
+        (counter, opening)
+    });
+    app.cx.run_until_parked();
+    let window = opening.await.unwrap();
+    let mut input = HarnessWindow::new(window.into(), &app.cx);
+    input.set_viewport();
+    app.settle().unwrap();
+    counter.take();
+    let tabs = input.visual.debug_bounds("tabs").unwrap();
+    let search = input.visual.debug_bounds("search").unwrap();
+    let zoom = input.visual.debug_bounds("window-zoom").unwrap();
+    assert_eq!(tabs.center().x, px(400.));
+    assert!(search.right() < zoom.left());
+    for position in [tabs.center(), search.center(), point(px(100.), px(180.))] {
+        input.visual.simulate_click(position, Modifiers::none());
+        app.settle().unwrap();
+        WorkBudget::discrete("Click content without toggling the window")
+            .check(&counter.take())
+            .unwrap();
+    }
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().requests), 0);
+    input.click("window-zoom");
+    app.settle().unwrap();
+    WorkBudget::discrete("Maximize with the caption button")
+        .allow_draws(3, "The caption changes to Restore after the window action")
+        .check(&counter.take())
+        .unwrap();
+    assert!(app.cx.read(|cx| window.read(cx).unwrap().maximized));
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().requests), 1);
+
+    let position = point(px(100.), zoom.center().y);
+    input.visual.simulate_event(MouseDownEvent {
+        button: MouseButton::Left,
+        position,
+        modifiers: Modifiers::none(),
+        click_count: 2,
+        first_mouse: false,
+    });
+    input.visual.simulate_event(MouseUpEvent {
+        button: MouseButton::Left,
+        position,
+        modifiers: Modifiers::none(),
+        click_count: 2,
+    });
+    app.settle().unwrap();
+    WorkBudget::discrete("Restore by double-clicking the empty caption")
+        .allow_draws(3, "The caption changes to Maximize after the window action")
+        .check(&counter.take())
+        .unwrap();
+    assert!(!app.cx.read(|cx| window.read(cx).unwrap().maximized));
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().requests), 2);
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
