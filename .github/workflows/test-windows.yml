@@ -63,7 +63,10 @@ jobs:
             '--compilation_mode=fastbuild',
             "--host_platform=$platform", "--platforms=$platform",
             "--extra_execution_platforms=$platform",
-            "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos"
+            "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos",
+            # Bazel can prune extracted repositories while GitHub archives
+            # the downloads. Keep that working directory outside the archive.
+            "--repo_contents_cache=$env:RUNNER_TEMP/bazel-contents"
           )
           # The runner runs out of space if the disk cache duplicates both
           # editions' test executables and PDBs. Cache the app build and
