@@ -11,17 +11,18 @@ use bae_gpui_bae_kit_views::{
     control::Control,
     focus,
     view_work_counter::ViewWorkCounter,
-    ButtonAction, GpuiButton, GpuiCheckbox, GpuiSwitch,
+    ButtonAction, GpuiAccentPicker, GpuiButton, GpuiCheckbox, GpuiSwitch,
 };
 use bae_gpui_components::{
-    GpuiIconButton, GpuiSegmentedControl, GpuiStepper, IconButtonLook, Segment,
+    GpuiIconButton, GpuiPictureChoice, GpuiRadio, GpuiSegmentedControl, GpuiStepper,
+    IconButtonLook, Segment,
 };
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, AppContext, Context, FocusHandle, IntoElement, Modifiers, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Render, SharedString, Styled,
-    TestAppContext, Window, WindowAppearance,
+    div, point, px, AppContext, Context, FocusHandle, IntoElement, KeyDownEvent, KeyUpEvent,
+    Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement,
+    Render, SharedString, Styled, TestAppContext, Window, WindowAppearance, WindowHandle,
 };
 
 use crate::FakeApp;
@@ -263,11 +264,14 @@ struct ChoicesFixture {
     root: FocusHandle,
     stepper: FocusHandle,
     switch: FocusHandle,
+    direction: TextDirection,
     selected: SharedString,
     reversed: bool,
     value: i32,
     on: bool,
     changes: usize,
+    steps: usize,
+    toggles: usize,
 }
 
 impl Render for ChoicesFixture {
@@ -279,6 +283,7 @@ impl Render for ChoicesFixture {
             Segment { choice: Choice::new("one", "One"), icon: None },
             Segment { choice: Choice { enabled: false, ..Choice::new("two", "Two") }, icon: None },
             Segment { choice: Choice::new("three", "Three"), icon: None },
+            Segment { choice: Choice::new("four", "Four"), icon: None },
         ];
         if self.reversed {
             segments.reverse();
@@ -294,7 +299,7 @@ impl Render for ChoicesFixture {
                 label: "Options".into(),
                 selected: Some(self.selected.clone()),
                 enabled: true,
-                direction: TextDirection::LeftToRight,
+                direction: self.direction,
                 theme,
             },
             segments,
@@ -303,6 +308,7 @@ impl Render for ChoicesFixture {
         .element(choose, window, cx);
         let step = cx.listener(|view, count: &i32, _, cx| {
             view.value = *count;
+            view.steps += 1;
             cx.notify();
         });
         let stepper = GpuiStepper {
@@ -313,6 +319,7 @@ impl Render for ChoicesFixture {
         .on_change(move |value, window, cx| step(&value, window, cx), cx);
         let change = cx.listener(|view, on: &bool, _, cx| {
             view.on = *on;
+            view.toggles += 1;
             cx.notify();
         });
         let switch = GpuiSwitch {
@@ -330,12 +337,13 @@ impl Render for ChoicesFixture {
     }
 }
 
-#[gpui::test]
-async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
-    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+async fn open_choices(
+    app: &FakeApp,
+    direction: TextDirection,
+) -> (ViewWorkCounter, WindowHandle<ChoicesFixture>, HarnessWindow) {
     let (counter, opening) = app.cx.update(|cx| {
         let counter = ViewWorkCounter::install(cx);
-        let opening = cx.open_window(Default::default(), |window, cx| {
+        let opening = cx.open_window(Default::default(), move |window, cx| {
             cx.new(|cx| {
                 let root = cx.focus_handle();
                 window.focus(&root, cx);
@@ -343,11 +351,14 @@ async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
                     root,
                     stepper: cx.focus_handle(),
                     switch: cx.focus_handle(),
+                    direction,
                     selected: "one".into(),
                     reversed: false,
                     value: 1,
                     on: false,
                     changes: 0,
+                    steps: 0,
+                    toggles: 0,
                 }
             })
         });
@@ -358,6 +369,23 @@ async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
     let mut input = HarnessWindow::new(window.into(), &app.cx);
     input.set_viewport();
     app.settle().unwrap();
+    (counter, window, input)
+}
+
+fn press_space(input: &mut HarnessWindow) {
+    let keystroke = Keystroke::parse("space").unwrap();
+    input.visual.simulate_event(KeyDownEvent {
+        keystroke: keystroke.clone(),
+        is_held: false,
+        prefer_character_input: false,
+    });
+    input.visual.simulate_event(KeyUpEvent { keystroke });
+}
+
+#[gpui::test]
+async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (counter, window, mut input) = open_choices(&app, TextDirection::LeftToRight).await;
     counter.take();
     input.shortcut("tab right");
     app.settle().unwrap();
@@ -366,8 +394,9 @@ async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
         .check(&counter.take())
         .unwrap();
     assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().selected.clone()).as_ref(), "three");
-    input.shortcut("space");
+    press_space(&mut input);
     app.settle().unwrap();
+    WorkBudget::discrete("Press Space on the selected option").check(&counter.take()).unwrap();
     assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().changes), 1);
 
     app.cx.update(|cx| {
@@ -406,9 +435,16 @@ async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
     assert!(nodes[disabled.as_str().unwrap()]["aria"]["on_action"].is_null());
     assert!(input.visual.debug_bounds("three").is_some());
 
-    input.shortcut("tab down");
+    input.shortcut("tab");
     app.settle().unwrap();
+    let tree = input.tree();
+    assert_eq!(tree["nodes"][tree["gpui_focus"].as_str().unwrap()]["aria"]["label"], "Count");
+    counter.take();
+    input.shortcut("down");
+    app.settle().unwrap();
+    WorkBudget::discrete("Step down at the lower limit").check(&counter.take()).unwrap();
     assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().value), 1);
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().steps), 0);
     app.cx.update(|cx| {
         window
             .update(cx, |view, _, cx| {
@@ -418,20 +454,223 @@ async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
             .unwrap();
     });
     app.settle().unwrap();
+    counter.take();
     input.shortcut("up");
     app.settle().unwrap();
+    WorkBudget::discrete("Step up at the upper limit").check(&counter.take()).unwrap();
     assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().value), 99);
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().steps), 0);
 
     counter.take();
-    input.click_accessible("Switch", "Restore on launch", "restore");
+    input.shortcut("down");
+    app.settle().unwrap();
+    WorkBudget::discrete("Step down from the upper limit").check(&counter.take()).unwrap();
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().value), 98);
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().steps), 1);
+
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+struct NamedGroupsFixture;
+
+impl Render for NamedGroupsFixture {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let strings = translated("en");
+        let direction = TextDirection::translated(&strings);
+        let accent = AccentChoice::Mint;
+        let theme = GpuiTheme::resolve(
+            GpuiAppearance { accent, ..Default::default() },
+            WindowAppearance::Light,
+        );
+        let radio = ChoiceGroup {
+            id: "grouping".into(),
+            label: "Grouping".into(),
+            selected: Some("albums".into()),
+            enabled: true,
+            direction,
+            theme,
+        }
+        .element(
+            div().flex().flex_col(),
+            vec![Choice::new("artists", "Artists"), Choice::new("albums", "Albums")],
+            |_, choice, selected| GpuiRadio::row(&choice.label, None, selected, direction, theme),
+            |_, _, _| {},
+            window,
+            cx,
+        );
+        let pictures = GpuiPictureChoice {
+            group: ChoiceGroup {
+                id: "detail".into(),
+                label: "Detail".into(),
+                selected: Some("more-detail".into()),
+                enabled: true,
+                direction,
+                theme,
+            },
+            choices: vec![
+                Choice::new("less-detail", "Less detail"),
+                Choice::new("more-detail", "More detail"),
+            ],
+        }
+        .element(
+            |_| div().size(px(40.)).bg(theme.surfaces().tile).into_any_element(),
+            |_, _, _| {},
+            window,
+            cx,
+        );
+        let swatches =
+            GpuiAccentPicker::element("accent", accent, theme, &strings, |_, _, _| {}, window, cx);
+        ViewWorkCounter::root(
+            div().p_4().flex().flex_col().gap_4().child(radio).child(pictures).child(swatches),
+            cx,
+        )
+    }
+}
+
+#[gpui::test]
+async fn named_choice_groups_expose_one_selected_child(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (counter, opening) = app.cx.update(|cx| {
+        let counter = ViewWorkCounter::install(cx);
+        let opening = cx.open_window(Default::default(), |_, cx| cx.new(|_| NamedGroupsFixture));
+        (counter, opening)
+    });
+    app.cx.run_until_parked();
+    let window = opening.await.unwrap();
+    let mut input = HarnessWindow::new(window.into(), &app.cx);
+    input.set_viewport();
+    app.settle().unwrap();
+    counter.take();
+    input.activate_accessibility();
+    app.settle().unwrap();
+    WorkBudget::discrete("Activate the reader for the choice groups")
+        .allow_draws(1, "GPUI draws its active accessibility tree")
+        .check(&counter.take())
+        .unwrap();
+
+    let tree = input.tree();
+    let nodes = tree["nodes"].as_object().unwrap();
+    for (name, label, id) in [
+        ("Grouping", "Albums", "albums"),
+        ("Detail", "More detail", "more-detail"),
+        ("Accent", "Mint", "mint"),
+    ] {
+        let group = nodes
+            .values()
+            .find(|node| node["aria"]["role"] == "RadioGroup" && node["aria"]["label"] == name)
+            .unwrap_or_else(|| panic!("The window has no choice group named {name}"));
+        let mut selected = group["children"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|child| &nodes[child.as_str().unwrap()])
+            .filter(|node| node["aria"]["toggled"] == "True");
+        let child = selected.next().expect("the group has a selected choice");
+        assert!(selected.next().is_none(), "{name} has more than one selected choice");
+        assert_eq!(child["aria"]["role"], "RadioButton");
+        assert_eq!(child["aria"]["label"], label);
+        assert_eq!(child["element_id"], format!("{:?}", gpui::ElementId::from(id)));
+        assert!(input.visual.debug_bounds(id).is_some());
+    }
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+#[gpui::test]
+async fn horizontal_arrows_follow_right_to_left_choices(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let direction = TextDirection::translated(&translated("ar"));
+    let (counter, window, mut input) = open_choices(&app, direction).await;
+    let start = input.visual.debug_bounds("one").unwrap().center();
+    let next = input.visual.debug_bounds("three").unwrap().center();
+    let end = input.visual.debug_bounds("four").unwrap().center();
+    assert!(start.x > next.x && next.x > end.x);
+
+    input.shortcut("tab");
+    app.settle().unwrap();
+    for (index, (key, expected)) in
+        [("right", "four"), ("left", "one"), ("left", "three")].into_iter().enumerate()
+    {
+        counter.take();
+        input.shortcut(key);
+        app.settle().unwrap();
+        WorkBudget::discrete("Select a choice with a horizontal arrow")
+            .check(&counter.take())
+            .unwrap();
+        app.cx.read(|cx| {
+            let view = window.read(cx).unwrap();
+            assert_eq!(view.selected.as_ref(), expected);
+            assert_eq!(view.changes, index + 1);
+        });
+    }
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+fn painted_switch_knob(input: &mut HarnessWindow) -> gpui::Point<gpui::Pixels> {
+    let track = input.visual.debug_bounds("restore").unwrap();
+    input.visual.update(|window, _| {
+        let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+        let knob = gpui::solid_background(theme.color(GpuiThemeColor::ON_FILL));
+        let scale = window.scale_factor();
+        let track = track.scale(scale);
+        let quad = window
+            .painted_quads()
+            .into_iter()
+            .find(|quad| quad.background == knob && track.contains(&quad.bounds.center()))
+            .expect("the switch paints a knob inside its track");
+        let center = quad.bounds.center();
+        point(px(center.x.as_f32() / scale), px(center.y.as_f32() / scale))
+    })
+}
+
+#[gpui::test]
+async fn switch_moves_once_per_activation_and_stops_requesting_frames(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (counter, window, mut input) = open_choices(&app, TextDirection::LeftToRight).await;
+    let track = input.visual.debug_bounds("restore").unwrap();
+    let off = painted_switch_knob(&mut input);
+    assert!(off.x < track.center().x);
+    counter.take();
+    input.visual.simulate_mouse_down(track.center(), MouseButton::Left, Modifiers::none());
+    assert_eq!(painted_switch_knob(&mut input), off);
+    input.visual.simulate_mouse_up(track.center(), MouseButton::Left, Modifiers::none());
+    let on = painted_switch_knob(&mut input);
+    assert!(on.x > track.center().x);
     app.settle().unwrap();
     WorkBudget::discrete("Change the switch").check(&counter.take()).unwrap();
-    assert!(app.cx.read(|cx| window.read(cx).unwrap().on));
+    assert_eq!(painted_switch_knob(&mut input), on);
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().toggles), 1);
+
+    press_space(&mut input);
+    assert_eq!(painted_switch_knob(&mut input), off);
     app.settle().unwrap();
+    WorkBudget::discrete("Change the switch with Space").check(&counter.take()).unwrap();
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().toggles), 2);
+
+    app.settle().unwrap();
+    input.visual.update(|window, cx| assert_eq!(window.simulate_next_frame(cx), 0));
     WorkBudget::discrete("Leave the switch at rest")
         .allow_draws(0, "The switch has no motion to finish")
         .check(&counter.take())
         .unwrap();
+    assert_eq!(painted_switch_knob(&mut input), off);
+
+    input.activate_accessibility();
+    app.settle().unwrap();
+    WorkBudget::discrete("Activate the reader for the switch")
+        .allow_draws(1, "GPUI draws its active accessibility tree")
+        .check(&counter.take())
+        .unwrap();
+    input.click_accessible("Switch", "Restore on launch", "restore");
+    app.settle().unwrap();
+    WorkBudget::discrete("Click the named switch").check(&counter.take()).unwrap();
+    assert_eq!(painted_switch_knob(&mut input), on);
+    assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().toggles), 3);
+
     input.visual.update(|window, _| window.remove_window());
     app.finish();
 }
