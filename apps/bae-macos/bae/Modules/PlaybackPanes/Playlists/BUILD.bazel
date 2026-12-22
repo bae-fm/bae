@@ -22,6 +22,7 @@ bae_swift_library(
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitConcurrency",
         "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitStore",
         "//apps/BaeKit/Sources/BaeKitViews",
         "//apps/bae-macos/bae/Modules/LibraryKit",
         "//apps/bae-macos/bae/Modules/LibraryKit/AlbumTracks",

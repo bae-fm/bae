@@ -47,6 +47,8 @@ public struct AlbumDetailView: View, Equatable {
     var settingsNavigation
     @Environment(\.openSettingsWindow)
     var openSettings
+    @Environment(\.commandCount)
+    var commandCount
 
     @State
     private var transferError: DisplayError?
@@ -213,7 +215,7 @@ public struct AlbumDetailView: View, Equatable {
                 // Close the detail only once the delete succeeds: a failure keeps
                 // the release in view and surfaces the error, rather than closing
                 // over a release that is still there.
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do {
                         try await releaseEditor.deleteRelease(releaseId)
                         uiStore.closeAlbumDetail()
@@ -229,7 +231,7 @@ public struct AlbumDetailView: View, Equatable {
             // A failure keeps the album in view with the error; once the
             // delete succeeds, the grid closes the detail as the album
             // leaves its list.
-            Task {
+            UnansweredCommand.task(counting: commandCount) {
                 do {
                     try await library.albumWrites.deleteAlbum(albumId)
                 }
@@ -283,7 +285,10 @@ extension AlbumDetailView {
         let gallery = CoverGalleryState(
             owner: .release(id: releaseId, open: releaseEditor.releaseGallery),
             onFailure: { uiStore.showError($0) },
-            refresh: { try await releaseEditor.refreshReleaseCovers(releaseId) }
+            refresh: {
+                try await releaseEditor.refreshReleaseCovers(releaseId)
+            },
+            counting: commandCount
         )
         uiStore.presentLightbox(.release(gallery))
         gallery.start()
@@ -295,7 +300,7 @@ extension AlbumDetailView {
         let displayName = release.displayName
         let currentAlbumId = albumId
         let releaseEditor = releaseEditor
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 let opened = try await releaseEditor.openReleaseEdit(releaseId)
                 uiStore.presentSheet(
@@ -396,7 +401,7 @@ extension AlbumDetailView {
         else {
             return
         }
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await outputs.enqueueExport(releaseId, targetDir)
             }
@@ -421,15 +426,18 @@ extension AlbumDetailView {
             else {
                 return
             }
-            do {
-                try await outputs.enqueueReleaseSave(
-                    releaseId,
-                    target.targetDir,
-                    target.presetId
-                )
-            }
-            catch {
-                exportError = DisplayError(error)
+            // The save counts from the person's answer in the panel.
+            await UnansweredCommand.run(counting: commandCount) {
+                do {
+                    try await outputs.enqueueReleaseSave(
+                        releaseId,
+                        target.targetDir,
+                        target.presetId
+                    )
+                }
+                catch {
+                    exportError = DisplayError(error)
+                }
             }
         }
     }
@@ -451,7 +459,7 @@ extension AlbumDetailView {
     ) {
         transferError = nil
         storageTask?.cancel()
-        storageTask = Task {
+        storageTask = UnansweredCommand.task(counting: commandCount) {
             do {
                 try await transition()
             }
@@ -523,7 +531,7 @@ extension AlbumDetailView {
     private func setPrimaryRelease(releaseId: String) {
         let library = library
         let albumId = albumId
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await library.albumWrites.setPrimaryRelease(
                     albumId,
@@ -553,16 +561,11 @@ extension AlbumDetailView {
             openFormats: openSaveAsSettings
         )
         exportTask?.cancel()
-        exportTask = Task {
-            do {
-                try await saveAs.run(trackId: trackId)
-            }
-            catch is CancellationError {
-                // view dismissed mid-save; OutputFileGuard cleaned up
-            }
-            catch {
-                exportError = DisplayError(error)
-            }
+        exportTask = saveAs.start(
+            trackId: trackId,
+            counting: commandCount
+        ) { error in
+            exportError = DisplayError(error)
         }
     }
 }

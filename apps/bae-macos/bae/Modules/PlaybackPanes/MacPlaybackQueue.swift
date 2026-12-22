@@ -27,7 +27,11 @@ struct QueueUpcoming {
 extension QueueUpcoming {
     /// The lane as the store holds it.
     @MainActor
-    init(store: PlaybackStore, queue: Queue) {
+    init(
+        store: PlaybackStore,
+        queue: Queue,
+        counting commandCount: UnansweredCount?
+    ) {
         self.init(
             total: store.upcomingTotal,
             itemAt: { store.upcomingItem(at: $0) },
@@ -38,7 +42,9 @@ extension QueueUpcoming {
             },
             failure: store.upcomingFailure,
             onRetry: {
-                Task { await store.retryUpcoming(queue: queue) }
+                UnansweredCommand.task(counting: commandCount) {
+                    await store.retryUpcoming(queue: queue)
+                }
             }
         )
     }

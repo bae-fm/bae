@@ -2,6 +2,7 @@ import AlbumGrid
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import LibraryKit
 import MacServices
@@ -19,6 +20,8 @@ struct MacLibraryAlbums<Heading: View, Grid: View>: View {
     private var uiStore
     @Environment(LibraryBrowseSession.self)
     private var session
+    @Environment(\.commandCount)
+    private var commandCount
     /// The read Retry started on the failed albums view.
     @State
     private var retryRead = CancellableTaskSlot()
@@ -34,6 +37,12 @@ struct MacLibraryAlbums<Heading: View, Grid: View>: View {
     ) {
         self.heading = heading
         self.grid = grid
+    }
+
+    /// Starts a Retry's read, counted from the press.
+    private var countedRead: CancellableTaskSlot.TaskStart {
+        let commandCount = commandCount
+        return { UnansweredCommand.task(counting: commandCount, $0) }
     }
 
     var body: some View {
@@ -92,7 +101,9 @@ extension MacLibraryAlbums {
                 error: error,
                 look: .centered,
                 action: error.retryAction {
-                    retryRead.replace { await albumList.loadInitial() }
+                    retryRead.replace(starting: countedRead) {
+                        await albumList.loadInitial()
+                    }
                 }
             )
         case .empty:

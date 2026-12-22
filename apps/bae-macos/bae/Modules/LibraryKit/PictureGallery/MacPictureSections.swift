@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -48,6 +49,8 @@ public struct MacPictureSections: View {
     private var added: String?
     @State
     private var writer = PictureWriter()
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(\.filePanels)
     private var filePanels
 
@@ -71,7 +74,13 @@ public struct MacPictureSections: View {
         VStack(spacing: 0) {
             MacModalHeader(title: "Pictures", large: true) {
                 MacButton("Add picture…") {
-                    writer.addPicture(filePanels, writes, personId, uiStore) {
+                    writer.addPicture(
+                        filePanels,
+                        writes,
+                        personId,
+                        uiStore,
+                        counting: commandCount
+                    ) {
                         added = $0
                     }
                 }

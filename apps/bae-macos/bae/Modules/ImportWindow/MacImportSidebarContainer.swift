@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import Combine
 import MacComponents
@@ -99,6 +100,8 @@ struct MacImportSidebarContainer: View {
     /// Cancel every import that has not begun writing its release.
     let onCancelAllImports: () -> Void
 
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(UiStore.self)
     private var uiStore
     /// The reveal on its way: from a navigation's request, or from the
@@ -256,7 +259,7 @@ extension MacImportSidebarContainer {
         revealOperation?.cancel()
         let operation = ImportCandidateRevealOperation()
         revealOperation = operation
-        operation.task = Task {
+        operation.task = UnansweredCommand.task(counting: commandCount) {
             defer {
                 if revealOperation === operation {
                     revealOperation = nil

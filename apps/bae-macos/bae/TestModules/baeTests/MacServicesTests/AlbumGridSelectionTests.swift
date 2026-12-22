@@ -16,6 +16,7 @@ struct AlbumGridSelectionTests {
             to: "shared",
             sectionId: "artist-c",
             readRange: { try await reads.read($0, $1) },
+            counting: nil,
             onFailure: { Issue.record($0) }
         )
         try await Wait.until { selection.selectedIds.count == 3 }
@@ -64,6 +65,7 @@ struct AlbumGridSelectionTests {
                 Issue.record("a shift-click with no anchor reads no range")
                 return []
             },
+            counting: nil,
             onFailure: { Issue.record($0) }
         )
         #expect(selection.selectedIds == ["c"])
@@ -78,6 +80,7 @@ struct AlbumGridSelectionTests {
         selection.extendRange(
             to: "c",
             readRange: { try await reads.read($0, $1) },
+            counting: nil,
             onFailure: { Issue.record($0) }
         )
         try await Wait.until { !reads.asked.isEmpty }
@@ -97,6 +100,7 @@ struct AlbumGridSelectionTests {
         selection.extendRange(
             to: "c",
             readRange: { try await reads.read($0, $1) },
+            counting: nil,
             onFailure: { failure.error = $0 }
         )
         try await Wait.until { failure.error != nil }

@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
@@ -33,6 +34,8 @@ struct QueueTableActions {
 /// The bug reporter and the host environment the table gives its rows.
 struct QueueTableSurroundings {
     let bugReporter: any BridgeBugReporter
+    /// Where the table's removals and reorders count.
+    let commandCount: UnansweredCount?
     let hosted: HostedEnvironment
     let displayScale: CGFloat
     let install: (AnyView) -> AnyView
@@ -89,6 +92,7 @@ struct QueueTable: NSViewRepresentable {
             fit: fit,
             inside: QueueTableSurroundings(
                 bugReporter: bugReports,
+                commandCount: context.environment.commandCount,
                 hosted: hosted,
                 displayScale: displayScale,
                 install: { view in

@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import MacServices
 import OSLog
 
@@ -71,7 +72,8 @@ extension MacTable.Coordinator {
         let from = anchorId ?? to
         anchorId = from
         select(kept.union(ids(at: proposed)))
-        selectionRead = Task { [weak self, storageManagerStore] in
+        selectionRead = UnansweredCommand.task(counting: commandCount) {
+            [weak self, storageManagerStore] in
             guard
                 let run = await storageManagerStore.idsBetween(
                     from: from,
@@ -87,7 +89,8 @@ extension MacTable.Coordinator {
     /// the table's Select All, which knows only the rows it has loaded.
     func selectAllShown() {
         cancelSelectionRead()
-        selectionRead = Task { [weak self, storageManagerStore] in
+        selectionRead = UnansweredCommand.task(counting: commandCount) {
+            [weak self, storageManagerStore] in
             guard let ids = await storageManagerStore.allIds(),
                 !Task.isCancelled, let self
             else { return }

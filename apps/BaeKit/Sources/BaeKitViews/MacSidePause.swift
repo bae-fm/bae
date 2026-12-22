@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import SwiftUI
 
 /// The prompt core raises when playback pauses at the end of a side or disc,
@@ -40,6 +41,8 @@ private struct SidePausePromptCard: View {
     private var playback
     @Environment(PlaybackStore.self)
     private var playbackStore
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var keepPausing = true
@@ -56,7 +59,7 @@ private struct SidePausePromptCard: View {
     private func answer(play: Bool) {
         playbackStore.dismissSidePausePrompt(prompt)
         let keepPausing = keepPausing
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await playback.answerSidePausePrompt(
                     keepPausing: keepPausing,

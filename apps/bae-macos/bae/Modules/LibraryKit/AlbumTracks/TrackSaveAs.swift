@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import MacComponents
 import MacServices
 import OSLog
@@ -31,11 +32,38 @@ public struct TrackSaveAs {
         self.openFormats = openFormats
     }
 
-    /// Save `trackId`. Core renders the suggested stem from the library's one
-    /// filename pattern; a failure throws rather than falling back to a raw
-    /// title. Returns without saving when the person cancels the panel.
-    public func run(trackId: String) async throws {
-        let stem = try await export.suggestedName(trackId)
+    /// Save `trackId` in a new task, which a cancel stops. Core renders the
+    /// suggested stem from the library's one filename pattern; `failed` takes
+    /// a failure rather than a raw title standing in. Saves nothing when the
+    /// person cancels the panel. The ask for the name counts in
+    /// `commandCount` from now, and the save from the person's answer in the
+    /// panel.
+    public func start(
+        trackId: String,
+        counting commandCount: UnansweredCount?,
+        failed: @escaping @MainActor (any Error) -> Void
+    ) -> Task<Void, Never> {
+        UnansweredCommand.task(counting: commandCount) {
+            try await export.suggestedName(trackId)
+        } then: { stem in
+            do {
+                try await save(trackId, as: stem.get(), counting: commandCount)
+            }
+            catch is CancellationError {
+                // The save's screen closed; the guard cleaned up.
+            }
+            catch {
+                failed(error)
+            }
+        }
+    }
+
+    /// Ask where to put the track, under the name `stem`, and save it there.
+    private func save(
+        _ trackId: String,
+        as stem: String,
+        counting commandCount: UnansweredCount?
+    ) async throws {
         let panel = TrackSavePanel.make(
             suggestedStem: stem,
             configStore: configStore,
@@ -52,10 +80,12 @@ public struct TrackSaveAs {
                 .warning("save panel returned .OK with no URL; skipping save")
             return
         }
-        try await export.saveTrack(
-            trackId,
-            url,
-            panel.picker.selectedPresetId
-        )
+        try await UnansweredCommand.run(counting: commandCount) {
+            try await export.saveTrack(
+                trackId,
+                url,
+                panel.picker.selectedPresetId
+            )
+        }
     }
 }

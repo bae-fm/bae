@@ -155,6 +155,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         self.libraryBrowseSession = libraryBrowseSession
         sortLanguage = SortLanguage(
             handle: appHandle,
+            counting: unanswered,
             showError: { uiStore.showError($0) }
         )
         storageManagerStore = StorageManagerStore(
@@ -282,7 +283,9 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
     /// this calls unconditionally rather than inspecting the status here.
     private func revalidateDiscogsToken() {
         let discogs = desktop.discogs
-        Task {
+        UnansweredCommand.task(
+            counting: mainAppMenuTarget.library.unanswered
+        ) {
             do { try await discogs.revalidateDiscogsToken() }
             catch {
                 logger.error("Discogs revalidation on launch failed: \(error)")

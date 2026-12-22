@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
+import BaeKitStore
 import MacServices
 import SwiftUI
 
@@ -54,7 +55,10 @@ private struct NewPlaylistSheetPresenter: ViewModifier {
     ) {
         let library = library
         let uiStore = uiStore
-        creating.replace {
+        let counted: CancellableTaskSlot.TaskStart = {
+            UnansweredCommand.task(counting: library.unanswered, $0)
+        }
+        creating.replace(starting: counted) {
             do {
                 let playlistId = try await library.playlistWrites
                     .createOfPicked(

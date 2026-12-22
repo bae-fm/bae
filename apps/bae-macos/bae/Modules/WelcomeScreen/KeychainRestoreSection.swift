@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import SwiftUI
@@ -86,7 +87,9 @@ struct KeychainRestoreContainer: View {
             SavedCodeDeletion.alert(for: pending) {
                 // The person confirmed; the delete finishes even if the
                 // welcome closes meanwhile.
-                Task { await codes.delete(pending, from: setup) }
+                UnansweredCommand.task(counting: setup.unanswered) {
+                    await codes.delete(pending, from: setup)
+                }
             }
         }
         .countsLayout(countsBody)

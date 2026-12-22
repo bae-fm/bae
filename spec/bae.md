@@ -9154,22 +9154,28 @@ views appear, until their tasks start.
 The welcome's startup reads count until they process their results. A name
 sheet's save counts from submission until the sheet handles success or shows
 the error. The settle wait can hand on fake answers while these tasks run.
-A command that the app sends core after a press, such as a play, a change
-of the queue, a rating, a heart, a change of the release editor's form, a
-command of the import window such as a search, an identification or a change
-of a folder's draft, the cover picker's save, a command of the Settings window
-or an iPhone screen's command, counts from the press until it ends, in the
-count that the library's host gives the screens. A command that first asks the
-person a question counts from their answer, and one that waits for the person
-to come back to bae, as signing in to iCloud again does, counts from their
-return. A Detail choice in Settings that waits for an earlier one to save is
-part of that one's command: the two count once, and not while a call of either
-waits in the fake. The end of an Add device pairing counts from the press that
-closes the sheet. A command keeps the app from
-settling while it runs. When it waits for an answer in the fake, the wait can
-hand on that answer. The call that ends a screen's read counts as a command
-does. A Settings interaction test fails when a call it expects reached the fake
-from no counted command, since the wait can end before such a call arrives.
+A command that the app sends core after a press, such as a play, a change of
+the queue, of a playlist, of a person or of a release's storage, a rating, a
+heart, a change of the release editor's form, a command of the import window
+such as a search, an identification or a change of a folder's draft, the cover
+picker's save, a command of the Settings window, a create, a restore, a join or
+a removal on the welcome, a device reset or an iPhone screen's command, counts
+from the press until it ends, in the count that the library's host gives the
+screens. A read that a press asks for with a call, such as a shift-click's
+range or a list's Retry, counts as a command does, and so does the call that
+ends a screen's read. A command that first asks the person a question counts
+from their answer, one that waits for the person to come back to bae, as
+signing in to iCloud again does, counts from their return, and one that waits
+for the person to stop typing counts from the end of that wait. A write that
+waits for an earlier one to save, such as a Detail choice in Settings or a
+change of the release editor's form, is part of that one's command: the two
+count once, and not while a call of either waits in the fake. The end of an
+Add device pairing counts from the press that closes the sheet. A read that a
+command opens and a screen keeps reading is no part of the command. A command
+keeps the app from settling while it runs. When it waits for an answer in the
+fake, the wait can hand on that answer. A Mac interaction test fails when a
+call it expects reached the fake from no command that counts in the fake's
+count, since the wait can end before such a call arrives.
 
 The Mac import list counts a requested change to its tab, filter, sort order
 or folds from the time it queues the change until the new rows and count

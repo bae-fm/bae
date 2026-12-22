@@ -17,6 +17,7 @@ extension AlbumDetailView {
                             $1
                         )
                     },
+                    counting: commandCount,
                     onFailure: uiStore.showError
                 )
             },

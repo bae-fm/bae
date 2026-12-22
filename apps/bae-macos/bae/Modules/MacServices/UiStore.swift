@@ -440,13 +440,15 @@ public class UiStore: @unchecked Sendable {
     }
 
     /// Read the document `name` with `read` and show it in the viewer; a
-    /// read that fails shows on the app's alert, naming the file.
+    /// read that fails shows on the app's alert, naming the file. The read
+    /// counts in `commandCount` from now.
     @MainActor
     public func openDocument(
         name: String,
+        counting commandCount: UnansweredCount?,
         read: @escaping @Sendable () async throws -> String
     ) {
-        Task {
+        UnansweredCommand.task(counting: commandCount) { [self] in
             do {
                 presentDocument(name: name, text: try await read())
             }

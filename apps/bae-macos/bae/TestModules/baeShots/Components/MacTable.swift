@@ -96,7 +96,8 @@ extension ShotScene {
                 configStore: PreviewData.configStore(),
                 uiStore: fixture.uiStore,
                 panels: SystemFilePanels(),
-                openSaveAsSettings: {}
+                openSaveAsSettings: {},
+                counting: nil
             )
             let table = ShotStorageList(store: fixture.storageManagerStore) {
                 _,

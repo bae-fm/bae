@@ -1,3 +1,4 @@
+import BaeKitStore
 import Observation
 
 /// Multi-selection state for the album grid: which albums are selected and the
@@ -73,6 +74,7 @@ public final class AlbumGridSelection {
         readRange:
             @escaping @Sendable (_ from: Anchor, _ to: Anchor) async throws
             -> [String],
+        counting commandCount: UnansweredCount?,
         onFailure: @escaping @MainActor (any Error) -> Void
     ) {
         guard let anchor else {
@@ -81,7 +83,7 @@ public final class AlbumGridSelection {
         }
         let target = Anchor(albumId: targetId, sectionId: sectionId)
         rangeRead?.cancel()
-        rangeRead = Task {
+        rangeRead = UnansweredCommand.task(counting: commandCount) { [self] in
             do {
                 let range = try await readRange(anchor, target)
                 guard !Task.isCancelled else { return }

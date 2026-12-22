@@ -47,6 +47,8 @@ struct MacTable: NSViewRepresentable {
     private var tone
     @Environment(\.accentChoice)
     private var accent
+    @Environment(\.commandCount)
+    private var commandCount
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -61,6 +63,7 @@ struct MacTable: NSViewRepresentable {
             downloadStore: downloadStore,
             outboxStore: outboxStore,
             appearance: appearance,
+            counting: commandCount
         )
     }
 
@@ -212,6 +215,8 @@ extension MacTable {
         /// selects and for every release Select All selects.
         let storageManagerStore: StorageManagerStore
         private let runner: StorageActionRunner
+        /// Where the reads of ids that a person's gesture asks for count.
+        let commandCount: UnansweredCount?
         private var imageStore: ImageStore
         private var downloadStore: DownloadStore
         private var outboxStore: OutboxStore
@@ -246,7 +251,9 @@ extension MacTable {
             downloadStore: DownloadStore,
             outboxStore: OutboxStore,
             appearance: HostedAppearance,
+            counting commandCount: UnansweredCount?
         ) {
+            self.commandCount = commandCount
             self.list = list
             self.selection = selection
             self.sort = sort

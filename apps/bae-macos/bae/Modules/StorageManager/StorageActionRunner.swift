@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import MacComponents
 import MacServices
 import Observation
@@ -40,6 +41,8 @@ public final class StorageActionRunner {
     /// Shows each open panel.
     private let panels: any FilePanelPresenter
     private let openSaveAsSettings: @MainActor () -> Void
+    /// Where each action's calls count.
+    private let commandCount: UnansweredCount?
 
     /// Releases awaiting the "Move to cloud" confirm sheet. Non-nil while
     /// the sheet is up; the view binds its presentation to this.
@@ -57,7 +60,8 @@ public final class StorageActionRunner {
         configStore: ConfigStore,
         uiStore: UiStore,
         panels: any FilePanelPresenter,
-        openSaveAsSettings: @escaping @MainActor () -> Void
+        openSaveAsSettings: @escaping @MainActor () -> Void,
+        counting commandCount: UnansweredCount?
     ) {
         self.releaseEditor = releaseEditor
         self.sync = sync
@@ -67,6 +71,7 @@ public final class StorageActionRunner {
         self.uiStore = uiStore
         self.panels = panels
         self.openSaveAsSettings = openSaveAsSettings
+        self.commandCount = commandCount
     }
 
     /// Export each release verbatim to a folder chosen once for the whole batch.
@@ -78,7 +83,7 @@ public final class StorageActionRunner {
         else {
             return
         }
-        Task {
+        UnansweredCommand.task(counting: commandCount) { [self] in
             for releaseId in releaseIds {
                 do {
                     try await outputs.enqueueExport(releaseId, targetDir)
@@ -106,17 +111,20 @@ public final class StorageActionRunner {
             else {
                 return
             }
-            for releaseId in releaseIds {
-                do {
-                    try await outputs.enqueueReleaseSave(
-                        releaseId,
-                        target.targetDir,
-                        target.presetId
-                    )
-                }
-                catch {
-                    uiStore.showError(error)
-                    return
+            // The saves count from the person's answer in the panel.
+            await UnansweredCommand.run(counting: commandCount) {
+                for releaseId in releaseIds {
+                    do {
+                        try await outputs.enqueueReleaseSave(
+                            releaseId,
+                            target.targetDir,
+                            target.presetId
+                        )
+                    }
+                    catch {
+                        uiStore.showError(error)
+                        return
+                    }
                 }
             }
         }
@@ -144,7 +152,7 @@ public final class StorageActionRunner {
             // Pinning routes through the download queue, which
             // serializes the batch and reports progress via the Downloads pane
             // and per-release transfer events — not an awaited per-release loop.
-            Task {
+            UnansweredCommand.task(counting: commandCount) { [self] in
                 do { try await downloads.queuePins(releaseIds) }
                 catch { uiStore.showError(error) }
             }
@@ -173,7 +181,7 @@ public final class StorageActionRunner {
 
     private func unpin(_ releaseIds: [String], steps: [UnpinAsk.Step]) {
         let downloads = downloads
-        Task {
+        UnansweredCommand.task(counting: commandCount) { [self] in
             do {
                 try await UnpinAsk.run(
                     steps,
@@ -194,7 +202,7 @@ public final class StorageActionRunner {
             preconditionFailure("move-to-cloud confirmation has no releases")
         }
         pendingMoveToCloud = nil
-        Task {
+        UnansweredCommand.task(counting: commandCount) { [self] in
             do {
                 try await releaseEditor.moveReleasesToCloud(releaseIds)
             }
@@ -211,7 +219,7 @@ public final class StorageActionRunner {
     /// Cancel each release's in-progress transition (pin / upload / move to This Mac),
     /// leaving it in its prior state — core dispatches to whichever is running.
     func cancelTransitions(releaseIds: [String]) {
-        Task {
+        UnansweredCommand.task(counting: commandCount) { [self] in
             for id in releaseIds {
                 do {
                     try await sync.cancelReleaseTransition(id)
@@ -247,7 +255,7 @@ public final class StorageActionRunner {
         else {
             return
         }
-        Task {
+        UnansweredCommand.task(counting: commandCount) { [self] in
             do {
                 try await releaseEditor.moveReleasesToThisDevice(
                     releaseIds,

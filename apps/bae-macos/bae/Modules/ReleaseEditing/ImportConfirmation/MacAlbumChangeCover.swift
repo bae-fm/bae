@@ -49,7 +49,8 @@ public struct MacAlbumChangeCover: View {
         let covers = CoverGalleryState(
             owner: owner,
             focus: focus,
-            refresh: refreshCovers
+            refresh: refreshCovers,
+            counting: unanswered
         )
         _covers = State(initialValue: covers)
     }

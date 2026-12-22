@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import SwiftUI
@@ -18,6 +19,8 @@ struct RestoreFileSheet: View {
     let detail: String?
     let onDismiss: () -> Void
 
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(Sync.self)
     private var sync
 
@@ -59,7 +62,7 @@ struct RestoreFileSheet: View {
 
     private func retry() {
         error = nil
-        task = Task {
+        task = UnansweredCommand.task(counting: commandCount) {
             defer { task = nil }
             do {
                 try await sync.retryOutbox()

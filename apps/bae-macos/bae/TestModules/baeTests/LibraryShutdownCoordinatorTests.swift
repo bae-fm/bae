@@ -13,11 +13,11 @@ struct LibraryShutdownCoordinatorTests {
         let calls = CallCount()
         let failure = DisplayError(line: "Something went wrong.")
 
-        let first = coordinator.begin(for: owner) {
+        let first = coordinator.begin(for: owner, counting: nil) {
             await calls.increment()
             return failure
         }
-        let second = coordinator.begin(for: owner) {
+        let second = coordinator.begin(for: owner, counting: nil) {
             Issue.record("the shared shutdown operation ran twice")
             return nil
         }
@@ -36,7 +36,7 @@ struct LibraryShutdownCoordinatorTests {
         let secondOwner = TestOwner()
         let gate = AsyncGate()
 
-        let attempt = coordinator.begin(for: firstOwner) {
+        let attempt = coordinator.begin(for: firstOwner, counting: nil) {
             await gate.wait()
             return nil
         }

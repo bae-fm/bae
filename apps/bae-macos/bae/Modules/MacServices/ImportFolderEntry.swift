@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 import UniformTypeIdentifiers
 
@@ -49,7 +50,7 @@ public struct ImportFolderEntry {
             return nil
         }
         uiStore.navigateToImport()
-        return Task {
+        return UnansweredCommand.task(counting: importer.unanswered) {
             do {
                 try await importer.addWatchedFolder(url.pathBytes)
             }

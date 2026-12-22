@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 import Observation
 import os.log
@@ -109,10 +110,18 @@ public final class StorageFolderBrowser {
     private let operations: Operations
     @ObservationIgnored
     private var task: Task<Void, Never>?
+    /// Where each sign-in, listing and folder creation counts.
+    @ObservationIgnored
+    private let unanswered: UnansweredCount?
 
-    public init(provider: Provider, operations: Operations) {
+    public init(
+        provider: Provider,
+        operations: Operations,
+        counting unanswered: UnansweredCount? = nil
+    ) {
         self.provider = provider
         self.operations = operations
+        self.unanswered = unanswered
     }
 
     #if DEBUG
@@ -131,6 +140,7 @@ public final class StorageFolderBrowser {
             working: Work? = nil
         ) {
             self.provider = provider
+            unanswered = nil
             let inside:
                 (
                     @Sendable (BridgeStorageFolder) async throws ->
@@ -301,7 +311,7 @@ public final class StorageFolderBrowser {
         error = nil
         notEmpty = nil
         working = work
-        task = Task {
+        task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer {
                 task = nil
                 working = nil

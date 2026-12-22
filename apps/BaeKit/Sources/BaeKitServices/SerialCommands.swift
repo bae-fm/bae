@@ -5,7 +5,8 @@ import BaeKitStore
 /// command that waits its turn is part of the one before it: the two count
 /// once, from the first press until the last command ends, and not while a call
 /// of either waits in a fake core, since the later one can do nothing until
-/// that answer comes.
+/// that answer comes. So a command that asks for work here from a task it
+/// counts in stops counting on its own until that work ends.
 @MainActor
 public final class SerialCommands {
     private let tasks = SerialTasks()
@@ -17,12 +18,26 @@ public final class SerialCommands {
     /// Run `work` after the work asked for before it has ended, counting it in
     /// `unanswered` from now.
     @discardableResult
-    public func enqueue(
+    public func enqueue<Value: Sendable>(
         counting unanswered: UnansweredCount?,
-        _ work: @escaping @MainActor () async -> Void
-    ) -> Task<Void, Never> {
+        _ work: @escaping @MainActor () async -> Value
+    ) -> Task<Value, Never> {
         let command = command ?? .pressed(counting: unanswered)
         self.command = command
-        return tasks.enqueue { await command.run(work) }
+        #if DEBUG
+            // The command that asks, when it is another one, waits for the
+            // turn, which `command` counts.
+            let asking =
+                UnansweredCommand.current === command
+                ? nil : UnansweredCommand.current
+            asking?.changeWaits(by: 1)
+        #endif
+        return tasks.enqueue {
+            let value = await command.run(work)
+            #if DEBUG
+                asking?.changeWaits(by: -1)
+            #endif
+            return value
+        }
     }
 }

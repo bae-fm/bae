@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -28,6 +29,8 @@ struct MacPictureViewer: View {
     private var writes
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
 
     private static let detailSize: CGFloat = 300
 
@@ -147,6 +150,12 @@ struct MacPictureViewer: View {
     private func write(
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
     ) {
-        writer.write(writes, personId, uiStore, body)
+        writer.write(
+            writes,
+            personId,
+            uiStore,
+            counting: commandCount,
+            body
+        )
     }
 }

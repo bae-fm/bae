@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacServices
 import OSLog
@@ -22,6 +23,8 @@ public struct MacNowPlayingBarContainer: View {
     var queue
     @Environment(PlaybackStore.self)
     var playbackStore
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(UiStore.self)
     var uiStore
     @Environment(ConfigStore.self)
@@ -71,7 +74,7 @@ public struct MacNowPlayingBarContainer: View {
                 // Write-through: the config subscription re-renders the
                 // bar, so there is nothing to flip locally.
                 let showRemaining = !configStore.config.showRemainingTime
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do {
                         try await playback.setShowRemainingTime(showRemaining)
                     }

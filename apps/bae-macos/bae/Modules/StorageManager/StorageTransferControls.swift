@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacServices
 import SwiftUI
@@ -20,6 +21,8 @@ struct StorageTransferControls: View {
     private var sync
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(\.clockNow)
     private var clockNow
 
@@ -154,7 +157,7 @@ struct StorageTransferControls: View {
     /// Run a transfer command, surfacing its failure in the Storage Manager
     /// window.
     private func run(_ command: @escaping @Sendable () async throws -> Void) {
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do { try await command() }
             catch { uiStore.showError(error) }
         }

@@ -80,34 +80,36 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
                 ? ScreenReads.FirstValue(count: unanswered ?? .screenReads)
                 : nil
         #endif
-        pulls = Task { @MainActor in
-            #if DEBUG
-                defer { firstValue?.answered() }
-            #endif
-            while !Task.isCancelled {
-                do {
-                    let value = try await source.next()
-                    #if DEBUG
-                        firstValue?.answered()
-                    #endif
-                    if Task.isCancelled { return }
-                    onValue(value)
-                }
-                catch BridgeError.Cancelled {
-                    return
-                }
-                catch BridgeError.ShuttingDown {
-                    return
-                }
-                catch is CancellationError {
-                    return
-                }
-                catch {
-                    #if DEBUG
-                        firstValue?.answered()
-                    #endif
-                    if Task.isCancelled { return }
-                    onError(error)
+        pulls = UnansweredCommand.apart {
+            Task { @MainActor in
+                #if DEBUG
+                    defer { firstValue?.answered() }
+                #endif
+                while !Task.isCancelled {
+                    do {
+                        let value = try await source.next()
+                        #if DEBUG
+                            firstValue?.answered()
+                        #endif
+                        if Task.isCancelled { return }
+                        onValue(value)
+                    }
+                    catch BridgeError.Cancelled {
+                        return
+                    }
+                    catch BridgeError.ShuttingDown {
+                        return
+                    }
+                    catch is CancellationError {
+                        return
+                    }
+                    catch {
+                        #if DEBUG
+                            firstValue?.answered()
+                        #endif
+                        if Task.isCancelled { return }
+                        onError(error)
+                    }
                 }
             }
         }

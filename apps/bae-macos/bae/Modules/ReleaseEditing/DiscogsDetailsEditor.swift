@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import FormFields
 import MacComponents
@@ -9,6 +11,9 @@ import SwiftUI
 struct DiscogsDetailsEditor: View {
     @CountsBody(DiscogsDetailsEditor.self)
     private var countsBody
+
+    @Environment(\.commandCount)
+    private var commandCount
 
     let details: [BridgeDiscogsDetail]
     /// The pressing holds no detail, as core says, so the control that adds
@@ -59,6 +64,6 @@ struct DiscogsDetailsEditor: View {
     /// Sends the one detail added or removed, for core to apply to the
     /// details it holds.
     private func commit(_ edit: BridgePressingFactEdit) {
-        Task { await write(edit) }
+        UnansweredCommand.task(counting: commandCount) { await write(edit) }
     }
 }

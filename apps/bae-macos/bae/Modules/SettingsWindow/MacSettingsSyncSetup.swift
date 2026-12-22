@@ -251,7 +251,10 @@ public struct MacSettingsSyncSetup: View {
                     return browser
                 }
             #endif
-            return cloudSyncSetup.folderBrowser(provider)
+            return cloudSyncSetup.folderBrowser(
+                provider,
+                counting: commandCount
+            )
         }
     #endif
 

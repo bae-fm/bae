@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import MacComponents
 import MacServices
 import SwiftUI
@@ -14,15 +15,17 @@ public final class PictureWriter {
 
     private var tasks: [Task<Void, Never>] = []
 
-    /// Run `body` on the person `personId`.
+    /// Run `body` on the person `personId`, counted in `commandCount` from
+    /// now.
     public func write(
         _ writes: PersonWrites,
         _ personId: String,
         _ uiStore: UiStore,
+        counting commandCount: UnansweredCount?,
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
     ) {
         tasks.append(
-            Task {
+            UnansweredCommand.task(counting: commandCount) {
                 do {
                     try await body(writes, personId)
                 }
@@ -43,6 +46,7 @@ public final class PictureWriter {
         _ writes: PersonWrites,
         _ personId: String,
         _ uiStore: UiStore,
+        counting commandCount: UnansweredCount?,
         onAdded: @escaping @MainActor (String) -> Void = { _ in }
     ) {
         let panel = NSOpenPanel()
@@ -50,7 +54,9 @@ public final class PictureWriter {
         panel.allowsMultipleSelection = false
         guard panels.runModal(panel) == .OK, let url = panel.url
         else { return }
-        write(writes, personId, uiStore) { writes, personId in
+        write(writes, personId, uiStore, counting: commandCount) {
+            writes,
+            personId in
             onAdded(
                 try await writes.keepPicture(
                     personId,

@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import FormFields
 import MacComponents
@@ -9,6 +11,9 @@ import SwiftUI
 struct MediaCountsEditor: View {
     @CountsBody(MediaCountsEditor.self)
     private var countsBody
+
+    @Environment(\.commandCount)
+    private var commandCount
 
     let media: [BridgeMediaCount]
     /// The pressing names no medium, as core says, so the control that adds
@@ -54,7 +59,7 @@ struct MediaCountsEditor: View {
     /// Sends the one medium's new count, with zero removing it, for core to
     /// apply to the media it holds.
     private func commit(_ medium: BridgeMedium, count: UInt32) {
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             await write(
                 .mediumCount(
                     mediaCount: BridgeMediaCount(medium: medium, count: count)

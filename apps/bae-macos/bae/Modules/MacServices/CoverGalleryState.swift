@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import SwiftUI
 
 /// Whose pictures a gallery shows, with the live read that returns them.
@@ -37,6 +38,8 @@ public final class CoverGalleryState {
     private var focused: BridgeCoverKey?
     private let owner: CoverGalleryOwner
     private let refreshCovers: () async throws -> Void
+    /// Where the lookups count, each from its start.
+    private let unanswered: UnansweredCount?
     /// Where a failure goes besides this state, for a screen that has no
     /// notice of its own.
     private let onFailure: ((DisplayError) -> Void)?
@@ -54,12 +57,14 @@ public final class CoverGalleryState {
         owner: CoverGalleryOwner,
         focus: BridgeCoverKey? = nil,
         onFailure: ((DisplayError) -> Void)? = nil,
-        refresh: @escaping () async throws -> Void
+        refresh: @escaping () async throws -> Void,
+        counting unanswered: UnansweredCount?
     ) {
         self.owner = owner
         focused = focus
         self.onFailure = onFailure
         refreshCovers = refresh
+        self.unanswered = unanswered
     }
 
     /// Follow the owner's gallery, then look the catalogs up again.
@@ -71,7 +76,9 @@ public final class CoverGalleryState {
     /// Follow the owner's gallery and look the catalogs up, for a screen that
     /// has no view task to do it in.
     public func start() {
-        refreshTask = Task { await open() }
+        refreshTask = UnansweredCommand.task(counting: unanswered) {
+            await self.open()
+        }
     }
 
     public func cancel() {
@@ -90,7 +97,9 @@ public final class CoverGalleryState {
     /// Look the catalogs up again, after a lookup failed.
     public func retry() {
         refreshTask?.cancel()
-        refreshTask = Task { await refresh() }
+        refreshTask = UnansweredCommand.task(counting: unanswered) {
+            await self.refresh()
+        }
     }
 
     private func follow() {
@@ -157,7 +166,9 @@ public final class CoverGalleryState {
         isRefreshing = true
         failure = nil
         do {
-            try await refreshCovers()
+            try await UnansweredCommand.run(counting: unanswered) {
+                try await refreshCovers()
+            }
             try Task.checkCancellation()
         }
         catch is CancellationError { return }

@@ -31,7 +31,7 @@ public final class CancellableTaskSlot {
 
     /// Cancel the run in flight and start `operation` in its place, in the
     /// task that `start` makes.
-    private func replace(
+    public func replace(
         starting start: TaskStart,
         _ operation: @escaping @MainActor () async -> Void
     ) {

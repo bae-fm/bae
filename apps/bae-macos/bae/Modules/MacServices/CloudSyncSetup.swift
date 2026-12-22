@@ -1,4 +1,5 @@
 import BaeKitServices
+import BaeKitStore
 
 #if BAE_OAUTH_PROVIDERS
     import BaeKit
@@ -77,7 +78,8 @@ import BaeKitServices
         /// these calls.
         @MainActor
         public func folderBrowser(
-            _ provider: StorageFolderBrowser.Provider
+            _ provider: StorageFolderBrowser.Provider,
+            counting unanswered: UnansweredCount?
         ) -> StorageFolderBrowser {
             let dropboxSharedFolders = dropboxSharedFolders
             let createDropboxSharedFolder = createDropboxSharedFolder
@@ -128,7 +130,8 @@ import BaeKitServices
                 }
             return StorageFolderBrowser(
                 provider: provider,
-                operations: operations
+                operations: operations,
+                counting: unanswered
             )
         }
 

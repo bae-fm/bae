@@ -1,6 +1,7 @@
 import AlbumTracks
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import LibraryKit
 import MacServices
@@ -17,6 +18,8 @@ struct MacPlaylistPage: View {
     /// of the open playlist delivers it.
     let head: BridgePlaylistHead?
 
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(Library.self)
     private var library
     @Environment(UiStore.self)
@@ -89,7 +92,7 @@ struct MacPlaylistPage: View {
         sharing: BridgeSharing
     ) {
         let library = library
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await library.playlistWrites.edit(
                     playlistId,
@@ -109,7 +112,7 @@ struct MacPlaylistPage: View {
     private func delete(_ playlist: BridgePlaylistSummary) {
         let library = library
         let uiStore = uiStore
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await library.playlistWrites.delete(playlist.card.id)
                 uiStore.closePlaylist(playlist.card.id)
@@ -137,6 +140,8 @@ private struct PlaylistEntriesSection: View {
 
     @Environment(Playback.self)
     private var playback
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(Library.self)
     private var library
     @Environment(UiStore.self)
@@ -184,7 +189,7 @@ private struct PlaylistEntriesSection: View {
     ) {
         let library = library
         let uiStore = uiStore
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await library.playlistWrites.removeEntry(
                     playlistId,

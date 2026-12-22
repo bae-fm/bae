@@ -2,6 +2,7 @@ import AlbumGrid
 import AlbumPage
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import LibraryBrowse
 import LibraryKit
@@ -17,6 +18,8 @@ public struct LibraryView: View {
     var playback
     @Environment(Queue.self)
     var queue
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(Library.self)
     var library
     @Environment(UiStore.self)
@@ -93,7 +96,7 @@ extension LibraryView {
         let library = library
         let playback = playback
         let uiStore = uiStore
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 playback.playReleases(
                     try await order.releaseIds(albumIds, in: library)
@@ -110,7 +113,7 @@ extension LibraryView {
     private func deleteAlbum(_ albumId: String) {
         let library = library
         let uiStore = uiStore
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await library.albumWrites.deleteAlbum(albumId)
             }
@@ -234,7 +237,9 @@ extension LibraryView {
                         error: error,
                         look: .centered,
                         action: error.retryAction {
-                            Task { await composerList.loadInitial() }
+                            UnansweredCommand.task(
+                                counting: commandCount
+                            ) { await composerList.loadInitial() }
                         }
                     )
                 }
@@ -275,7 +280,9 @@ extension LibraryView {
                         error: error,
                         look: .centered,
                         action: error.retryAction {
-                            Task { await artistList.loadInitial() }
+                            UnansweredCommand.task(
+                                counting: commandCount
+                            ) { await artistList.loadInitial() }
                         }
                     )
                 }

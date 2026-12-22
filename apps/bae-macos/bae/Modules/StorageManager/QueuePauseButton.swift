@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -42,6 +43,8 @@ public struct QueuePauseButton: View {
     private var downloads
     @Environment(Outputs.self)
     private var outputs
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(UiStore.self)
     private var uiStore
 
@@ -74,7 +77,7 @@ public struct QueuePauseButton: View {
     private func setPaused() {
         let paused = !paused
         let queue = queue
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 switch queue {
                 case .uploads: try await sync.setSyncPaused(paused)

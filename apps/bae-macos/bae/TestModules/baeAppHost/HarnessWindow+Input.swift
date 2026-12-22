@@ -527,7 +527,9 @@ extension HarnessWindow {
 
     /// Performs `interaction` with `input`, and checks that the views stayed
     /// within their work budgets, that the fake core took exactly `expected`
-    /// calls and what `check` reads of the screen.
+    /// calls, each from a counted command (`UnansweredCommand`), and what
+    /// `check` reads of the screen. The wait that ends the interaction waits
+    /// for a call on its way to the fake only while a command counts it.
     func interact(
         _ interaction: baeWorkBudgets.Interaction,
         calls expected: [RecordedCall] = [],
@@ -538,6 +540,7 @@ extension HarnessWindow {
         // own. Finish the setup before measuring the person’s input.
         try await settled()
         let before = app.line.calls.all.count
+        let uncountedBefore = app.line.uncountedCalls.all.count
         HostedInput.forgetLastClick()
         try await CountedInteraction.run(
             "\(interaction)",
@@ -552,6 +555,11 @@ extension HarnessWindow {
         #expect(
             Array(app.line.calls.all.dropFirst(before)) == expected,
             "\(HostedInput.lastClick?.report ?? "the harness recorded no click or press in a window")"
+        )
+        #expect(
+            app.line.uncountedCalls.all.dropFirst(uncountedBefore)
+                .filter(expected.contains) == [],
+            "no counted command made these calls"
         )
         try check()
     }

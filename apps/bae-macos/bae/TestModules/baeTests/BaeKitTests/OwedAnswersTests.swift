@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import FakeCore
 import Foundation
@@ -407,6 +408,85 @@ extension OwedAnswersTests {
         try await Wait.until {
             received.all == ["play()"] && line.unanswered.value == 0
         }
+    }
+
+    @Test(
+        "a command that waits its turn behind a queued write is part of it"
+    )
+    func aCommandThatWaitsItsTurnIsPartOfTheWrite() async throws {
+        line.hold(call: "rename")
+        let writes = SerialCommands()
+        let press = { @MainActor [line, received] (name: String) in
+            UnansweredCommand.task(counting: line.unanswered) {
+                await writes.enqueue(counting: line.unanswered) {
+                    let answer = try? await line.call("rename", name) { name }
+                    received.record(answer ?? "cancelled")
+                }
+                .value
+            }
+        }
+        _ = press("first")
+        try await Wait.until { line.calls.all.count == 1 }
+        #expect(line.unanswered.value == 0)
+
+        _ = press("second")
+        #expect(line.unanswered.value == 1)
+        try await Wait.until { line.unanswered.value == 0 }
+        #expect(FakeSettling.pendingWork(line: line, windowWork: nil) == nil)
+
+        #expect(line.handOnHeld(call: "rename"))
+        try await Wait.until { line.calls.all.count == 2 }
+        #expect(line.handOnHeld(call: "rename"))
+        try await Wait.until {
+            received.all == ["first", "second"] && line.unanswered.value == 0
+        }
+    }
+
+    @Test("a subscription a command opens is no part of it")
+    func aSubscriptionACommandOpensIsNoPartOfIt() async throws {
+        let read = PullQueue<String>(
+            line: line,
+            arguments: .nothing,
+            owesFirstAnswer: false
+        )
+        let opened =
+            Recorded<ScreenSubscription<PulledValues<String>>?>(nil)
+        UnansweredCommand.task(counting: line.unanswered) {
+            opened.change {
+                $0 = ScreenSubscription(
+                    PulledValues(
+                        read: { try await read.next() },
+                        cancel: { read.cancel() }
+                    ),
+                    onValue: { _ in },
+                    onError: { _ in }
+                )
+            }
+        }
+
+        try await Wait.until {
+            opened.value != nil && line.unanswered.commandsRunning == 0
+        }
+        opened.value?.stop()
+    }
+
+    @Test(
+        "a call is uncounted unless its command counts in the fake's count",
+        arguments: [true, false]
+    )
+    func aCallIsCountedInTheFakesCount(inTheFake: Bool) async throws {
+        line.hold(call: "play")
+        let count = inTheFake ? line.unanswered : UnansweredCount()
+        UnansweredCommand.task(counting: count) { [line, received] in
+            let answer = try? await line.call("play") { "play()" }
+            received.record(answer ?? "cancelled")
+        }
+        try await Wait.until { line.calls.all.count == 1 }
+
+        #expect(line.uncountedCalls.all.count == (inTheFake ? 0 : 1))
+
+        #expect(line.handOnHeld(call: "play"))
+        try await Wait.until { received.all == ["play()"] }
     }
 
     @Test("a command that its task goes on after counts until it ends")

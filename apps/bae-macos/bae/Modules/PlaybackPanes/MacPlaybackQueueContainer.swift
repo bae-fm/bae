@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacServices
 import SwiftUI
@@ -16,6 +17,8 @@ struct MacPlaybackQueueContainer: View {
     private var playbackStore
     @Environment(Queue.self)
     private var queue
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(UiStore.self)
     private var uiStore
     @Environment(BugReports.self)
@@ -44,7 +47,11 @@ struct MacPlaybackQueueContainer: View {
             isEmpty: playbackStore.queueIsEmpty,
             context: playbackStore.queueContext,
             shuffled: playbackStore.shuffled,
-            upcoming: QueueUpcoming(store: playbackStore, queue: queue),
+            upcoming: QueueUpcoming(
+                store: playbackStore,
+                queue: queue,
+                counting: commandCount
+            ),
             nowPlaying: np.isActive
                 ? QueueNowPlaying(
                     title: np.display?.title,
@@ -60,19 +67,19 @@ struct MacPlaybackQueueContainer: View {
                 playback.playPause(for: playbackStore.nowPlaying)
             },
             onClearUpNext: {
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do { try await queue.clearUpNext() }
                     catch { uiStore.showError(error) }
                 }
             },
             onClearPlayingFrom: {
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do { try await queue.clearPlayingFrom() }
                     catch { uiStore.showError(error) }
                 }
             },
             onSkipTo: { entryId in
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do { try await queue.skipToEntry(entryId) }
                     catch { uiStore.showError(error) }
                 }

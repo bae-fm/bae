@@ -27,6 +27,7 @@ struct PickedTracksTests {
                 #expect(targetId == "d")
                 return ["b", "c", "d"]
             },
+            counting: nil,
             onFailure: failures.record
         )
         await picked.rangeRead?.value
@@ -47,6 +48,7 @@ struct PickedTracksTests {
                 Issue.record("a shift-click with no anchor reads no range")
                 return []
             },
+            counting: nil,
             onFailure: failures.record
         )
         #expect(picked.rangeRead == nil)
@@ -62,6 +64,7 @@ struct PickedTracksTests {
         picked.extend(
             to: "d",
             readRange: { _, _ in throw RangeReadFailed() },
+            counting: nil,
             onFailure: failures.record
         )
         await picked.rangeRead?.value
@@ -80,6 +83,7 @@ struct PickedTracksTests {
                 try await Task.sleep(for: .seconds(60))
                 return ["b", "c", "d"]
             },
+            counting: nil,
             onFailure: failures.record
         )
         let read = picked.rangeRead

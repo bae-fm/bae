@@ -31,6 +31,7 @@ struct SortLanguageTests {
         let sortLanguage = SortLanguage(
             set: { told.tell($0) },
             languages: { preferred },
+            counting: nil,
             showError: { _ in }
         )
         sortLanguage.start()
@@ -50,6 +51,7 @@ struct SortLanguageTests {
         let sortLanguage = SortLanguage(
             set: { _ in },
             languages: { [] },
+            counting: nil,
             showError: { _ in }
         )
         #expect(sortLanguage.tag == "und")
@@ -62,6 +64,7 @@ struct SortLanguageTests {
         let sortLanguage = SortLanguage(
             set: { _ in throw Refused() },
             languages: { ["sv"] },
+            counting: nil,
             showError: { shown.tell("\($0)") }
         )
         sortLanguage.start()

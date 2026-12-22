@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -26,6 +27,8 @@ struct MacLibraryPersonEdit: View {
     private var reads
     @Environment(PersonWrites.self)
     private var writes
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(UiStore.self)
     private var uiStore
     @State
@@ -120,8 +123,10 @@ struct MacLibraryPersonEdit: View {
     private func save() {
         write.save(
             draft.edit,
-            personId: personId,
-            using: writes,
+            using: { [writes, personId] in
+                try await writes.edit(personId, $0)
+            },
+            counting: commandCount,
             onDone: onClose,
             onError: { [uiStore] in uiStore.showError($0) }
         )
@@ -175,8 +180,9 @@ private final class PersonEditWrite {
 
     func save(
         _ edit: BridgePersonEdit?,
-        personId: String,
-        using writes: PersonWrites,
+        using send:
+            @escaping @MainActor (BridgePersonEdit) async throws -> Void,
+        counting commandCount: UnansweredCount?,
         onDone: @escaping () -> Void,
         onError: @escaping (any Error) -> Void
     ) {
@@ -185,10 +191,11 @@ private final class PersonEditWrite {
             onDone()
             return
         }
-        task = Task { [weak self] in
+        task = UnansweredCommand.task(counting: commandCount) {
+            [weak self] in
             do {
                 try Task.checkCancellation()
-                try await writes.edit(personId, edit)
+                try await send(edit)
                 try Task.checkCancellation()
                 self?.task = nil
                 onDone()

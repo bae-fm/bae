@@ -57,7 +57,7 @@ extension MacImportWindow {
 
     private func openDocument(name: String, fileId: String, of key: Data) {
         let importer = importer
-        uiStore.openDocument(name: name) {
+        uiStore.openDocument(name: name, counting: importer.unanswered) {
             try await importer.readCandidateDocument(key, fileId)
         }
     }

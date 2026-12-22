@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
@@ -7,6 +9,9 @@ import SwiftUI
 struct OptionalFactPicker<Value: Equatable>: View {
     @CountsBody(OptionalFactPicker.self)
     private var countsBody
+
+    @Environment(\.commandCount)
+    private var commandCount
 
     let value: Value?
     /// The vocabulary's values, in the order the menu lists them.
@@ -42,7 +47,7 @@ struct OptionalFactPicker<Value: Equatable>: View {
 
     private func choose(_ value: Value?) {
         let edit = edit(value)
-        Task { await write(edit) }
+        UnansweredCommand.task(counting: commandCount) { await write(edit) }
     }
 }
 

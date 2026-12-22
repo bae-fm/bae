@@ -68,7 +68,8 @@ public final class UnansweredCount: Sendable {
 /// A command the app sends core, such as a press's play or a change of an
 /// open form, which runs after the press returns. In a debug build it counts
 /// in the count its owner was given, from the press until it ends, except
-/// while a call it made waits in a fake core for its answer, so that a test's
+/// while a call it made waits in a fake core for its answer and while it waits
+/// its turn behind an earlier write (`SerialCommands`), so that a test's
 /// settle waits for the command to end. A command that another command starts
 /// is part of that one: the two count once, and not while a call of either
 /// waits in the fake, since the one that waits for the other would keep the
@@ -82,9 +83,21 @@ public final class UnansweredCommand: Sendable {
         @TaskLocal
         public static var current: UnansweredCommand?
         private let count: UnansweredCount
-        /// The calls the command made that wait in a fake core.
-        private let callsInFake = Recorded(0)
+        /// What the command waits for that another count covers: calls it
+        /// made that wait in a fake core, and turns behind earlier writes.
+        private let waits = Recorded(0)
     #endif
+
+    /// Runs `start` outside the command that runs now, so that a task it
+    /// starts is no part of that command: a task that pulls for as long as a
+    /// screen reads would keep the command counting until the screen closes.
+    public static func apart<Value>(_ start: () -> Value) -> Value {
+        #if DEBUG
+            $current.withValue(nil, operation: start)
+        #else
+            start()
+        #endif
+    }
 
     /// A command that counts in `unanswered` from now until it is released,
     /// or the command that runs now, which the new one is part of.
@@ -106,7 +119,7 @@ public final class UnansweredCommand: Sendable {
 
     deinit {
         #if DEBUG
-            if callsInFake.value == 0 { count.changeCommands(by: -1) }
+            if waits.value == 0 { count.changeCommands(by: -1) }
         #endif
     }
 
@@ -176,15 +189,22 @@ public final class UnansweredCommand: Sendable {
     }
 
     #if DEBUG
-        // periphery:ignore - the fake core calls it, which the app scan does
+        // periphery:ignore - the fake core reads it, which the app scan does
         // not see.
-        /// A call the command made starts or stops waiting in a fake core for
-        /// its answer: the command counts only while none waits, since the
-        /// fake's own count covers the call.
-        public func changeCallsInFake(by delta: Int) {
-            let (before, after) = callsInFake.change { calls in
-                defer { calls += delta }
-                return (calls, calls + delta)
+        /// Whether the command counts in `count`.
+        public func counts(in count: UnansweredCount) -> Bool {
+            self.count === count
+        }
+
+        /// The command starts or stops waiting for what another count covers:
+        /// the answer of a call that waits in a fake core, which the fake's
+        /// own count covers, or its turn behind an earlier write, which that
+        /// write's command covers. The command counts only while it waits for
+        /// neither.
+        public func changeWaits(by delta: Int) {
+            let (before, after) = waits.change { waits in
+                defer { waits += delta }
+                return (waits, waits + delta)
             }
             if before == 0, after > 0 { count.changeCommands(by: -1) }
             if before > 0, after == 0 { count.changeCommands(by: 1) }

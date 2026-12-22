@@ -138,6 +138,9 @@ public final class BootstrapCodeForm {
     private var task: Task<Void, Never>?
     @ObservationIgnored
     private var routing: Task<Void, Never>?
+    /// Where each call a press or a typed code makes counts.
+    @ObservationIgnored
+    private let unanswered: UnansweredCount?
     @ObservationIgnored
     private let decoder: (String) throws -> BridgeCodeInfo
     @ObservationIgnored
@@ -169,9 +172,11 @@ public final class BootstrapCodeForm {
         unfinishedJoinFor:
             @escaping @Sendable (_ libraryId: String) async throws
             -> BridgeUnfinishedJoin?,
+        unanswered: UnansweredCount? = nil,
         onLibraryReady:
             @escaping @MainActor (OpenedLibrary, BridgeError?) -> Void
     ) {
+        self.unanswered = unanswered
         self.unfinishedJoinFor = unfinishedJoinFor
         self.entry = entry
         decoder = decodeCode
@@ -385,7 +390,7 @@ public final class BootstrapCodeForm {
         }
         error = nil
         isRunning = true
-        task = Task {
+        task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer {
                 task = nil
                 isRunning = false
@@ -460,7 +465,7 @@ extension BootstrapCodeForm {
         routing?.cancel()
         let library = invite.metadata.libraryId
         let underWay = unfinishedJoinFor
-        routing = Task {
+        routing = UnansweredCommand.task(counting: unanswered) { [self] in
             do {
                 let join = try await underWay(library)
                 guard !Task.isCancelled else { return }
@@ -542,7 +547,7 @@ extension BootstrapCodeForm {
     private func resumeUnfinished() {
         let (joins, restores) = (unfinishedJoins, unfinishedRestores)
         isRunning = true
-        task = Task {
+        task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer {
                 task = nil
                 isRunning = false
@@ -586,11 +591,13 @@ extension BootstrapCodeForm {
         invite: BridgeInviteInfo?,
         pairing: Bool
     ) {
+        // What opening the library starts goes on after the attempt's
+        // command.
         switch result {
         case .opened(let library):
-            onLibraryReady(library, nil)
+            UnansweredCommand.apart { onLibraryReady(library, nil) }
         case .published(let library, let warning):
-            onLibraryReady(library, warning)
+            UnansweredCommand.apart { onLibraryReady(library, warning) }
         case .declined:
             if pairing {
                 pairingEnded = true
@@ -605,7 +612,9 @@ extension BootstrapCodeForm {
             }
         case .joinRequestSent, .callUnderWay:
             // After the running attempt's task has ended.
-            Task { resumeUnfinished() }
+            UnansweredCommand.task(counting: unanswered) { [self] in
+                resumeUnfinished()
+            }
         case .savedCodeRemoved:
             error = DisplayError(
                 line: String(

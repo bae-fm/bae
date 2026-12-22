@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import FormFields
 import MacComponents
@@ -21,6 +22,8 @@ struct MacLibraryPersonLink: View {
     private var sources
     @Environment(PersonWrites.self)
     private var writes
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(UiStore.self)
     private var uiStore
     @State
@@ -130,7 +133,7 @@ struct MacLibraryPersonLink: View {
         let (writes, personId, catalog, uiStore, onClose) = (
             writes, personId, catalog, uiStore, onClose
         )
-        linking = Task { @MainActor in
+        linking = UnansweredCommand.task(counting: commandCount) {
             do {
                 try await writes.linkRecord(personId, catalog, recordId)
                 try Task.checkCancellation()

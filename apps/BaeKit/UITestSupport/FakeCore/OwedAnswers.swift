@@ -89,9 +89,10 @@
     public final class OwedAnswers: @unchecked Sendable {
         /// Every call the screen made, in the order they reached the fake.
         public let calls = CallLog<RecordedCall>()
-        /// The suspending calls that no counted command made
-        /// (`UnansweredCommand`), in the order they reached the fake. A wait
-        /// can find the app settled while such a call is on its way here.
+        /// The suspending calls that no command counting in `unanswered`
+        /// made (`UnansweredCommand`), in the order they reached the fake. A
+        /// wait can find the app settled while such a call is on its way
+        /// here.
         public let uncountedCalls = CallLog<RecordedCall>()
         /// Screen reads and images waiting for this fake's answers.
         public let unanswered = UnansweredCount(includesInProcessTotal: false)
@@ -215,7 +216,7 @@
                 let call = parked.remove(at: next.offset)
                 recount()
                 return {
-                    call.command?.changeCallsInFake(by: -1)
+                    call.command?.changeWaits(by: -1)
                     call.resume.resume()
                 }
             }
@@ -239,7 +240,7 @@
             }
             for resume in waitingReads { resume() }
             for call in waitingCalls {
-                call.command?.changeCallsInFake(by: -1)
+                call.command?.changeWaits(by: -1)
                 call.resume.resume(throwing: CancellationError())
             }
         }
@@ -279,7 +280,7 @@
                 let call = parked.remove(at: index)
                 recount()
                 return {
-                    call.command?.changeCallsInFake(by: -1)
+                    call.command?.changeWaits(by: -1)
                     call.resume.resume()
                 }
             }
@@ -329,7 +330,7 @@
             cancel: CallCancel? = nil
         ) async throws {
             let command = UnansweredCommand.current
-            if command == nil {
+            if command?.counts(in: unanswered) != true {
                 uncountedCalls.record(RecordedCall(name, arguments))
             }
             try await withCheckedThrowingContinuation {
@@ -356,7 +357,7 @@
                     recount()
                     return (true, notify)
                 }
-                if queued { command?.changeCallsInFake(by: 1) }
+                if queued { command?.changeWaits(by: 1) }
                 notify()
                 if !queued {
                     continuation.resume(throwing: CancellationError())
@@ -524,7 +525,7 @@
                 let call = parked.remove(at: index)
                 recount()
                 return {
-                    call.command?.changeCallsInFake(by: -1)
+                    call.command?.changeWaits(by: -1)
                     call.resume.resume(throwing: CancellationError())
                 }
             }

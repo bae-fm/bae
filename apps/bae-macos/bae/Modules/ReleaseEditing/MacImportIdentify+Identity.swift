@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 import MacServices
 import os.log
@@ -37,7 +38,8 @@ extension MacImportIdentify {
             return
         }
 
-        let task = Task { @MainActor [weak session] in
+        let task = UnansweredCommand.task(counting: importer.unanswered) {
+            [weak session] in
             await endEditing()
             let result: Result<BridgePaneOutcome, Error>
             do {

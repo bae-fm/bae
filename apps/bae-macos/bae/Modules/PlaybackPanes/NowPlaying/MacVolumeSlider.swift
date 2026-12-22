@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import OSLog
@@ -131,7 +132,8 @@ struct VolumeSliderInput: NSViewRepresentable {
         Control(frame: .zero)
     }
 
-    func updateNSView(_ view: Control, context _: Context) {
+    func updateNSView(_ view: Control, context: Context) {
+        view.commandCount = context.environment.commandCount
         view.apply(level: level, accent: accent)
         view.move = move
         view.set = set
@@ -140,6 +142,8 @@ struct VolumeSliderInput: NSViewRepresentable {
     final class Control: NSControl {
         var move: (Float) -> Void = { _ in }
         var set: (Float) async -> Void = { _ in }
+        /// Where a release's write counts.
+        var commandCount: UnansweredCount?
 
         private let bar = ProgressTrackLayers()
         private var accent = NSColor.clear
@@ -221,7 +225,7 @@ struct VolumeSliderInput: NSViewRepresentable {
             gesture = id
             show(level)
             let write = set
-            Task {
+            UnansweredCommand.task(counting: commandCount) { [self] in
                 await write(Float(level))
                 guard gesture == id else { return }
                 gesture = nil

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -73,6 +74,8 @@ public struct MacStorageWindow<Inspector: View>: View {
     /// Runs row context-menu transitions, built once the environment is up.
     @Environment(SettingsNavigation.self)
     private var settingsNavigation
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(\.openSettingsWindow)
     private var openSettings
     @State
@@ -155,7 +158,8 @@ public struct MacStorageWindow<Inspector: View>: View {
                             .saveAs,
                             present: { openSettings() }
                         )
-                    }
+                    },
+                    counting: commandCount
                 )
             }
         }
@@ -219,6 +223,8 @@ private struct StorageReleaseList: View {
 
     @Environment(StorageManagerStore.self)
     private var storageManagerStore
+    @Environment(\.commandCount)
+    private var commandCount
 
     var body: some View {
         VStack(spacing: 0) {
@@ -228,7 +234,9 @@ private struct StorageReleaseList: View {
                         error: error,
                         look: .centered,
                         action: error.retryAction {
-                            Task { await list.loadInitial() }
+                            UnansweredCommand.task(counting: commandCount) {
+                                await list.loadInitial()
+                            }
                         }
                     )
                 }

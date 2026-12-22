@@ -1,6 +1,7 @@
 import AlbumTracks
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import MacServices
 
 extension TrackPlaylistChoices {
@@ -50,7 +51,7 @@ extension TrackPlaylistChoices {
     ) {
         // The write is the person's change to the playlist, so it finishes
         // even after the list closes; nothing holds the task.
-        Task {
+        UnansweredCommand.task(counting: library.unanswered) {
             do {
                 try await library.playlistWrites.appendPicked(
                     playlistId,

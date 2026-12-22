@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import Foundation
 import MacServices
 
@@ -71,7 +72,7 @@ public final class QueueActions {
     ) {
         let library = library
         let uiStore = uiStore
-        Task {
+        UnansweredCommand.task(counting: library.unanswered) {
             do {
                 apply(try await read(library))
             }

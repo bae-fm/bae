@@ -104,6 +104,8 @@ private struct InstallsListedTrackActions: ViewModifier {
     private var openSettings
     @Environment(\.filePanels)
     private var filePanels
+    @Environment(\.commandCount)
+    private var commandCount
     // Absent in a window that hosts lists without the library's reads.
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections: LibraryProjectionStore?
@@ -125,6 +127,7 @@ private struct InstallsListedTrackActions: ViewModifier {
         let uiStore = uiStore
         let libraryProjections = libraryProjections
         let saves = saves
+        let commandCount = commandCount
         let saveAs = TrackSaveAs(
             panels: filePanels,
             export: export,
@@ -149,6 +152,7 @@ private struct InstallsListedTrackActions: ViewModifier {
                             $1
                         )
                     },
+                    counting: commandCount,
                     onFailure: uiStore.showError
                 )
             },
@@ -177,17 +181,13 @@ private struct InstallsListedTrackActions: ViewModifier {
                 )
             },
             saveAs: { trackId in
-                saves.start {
-                    do {
-                        try await saveAs.run(trackId: trackId)
-                    }
-                    catch is CancellationError {
-                        // The window closed mid-save; the guard cleaned up.
-                    }
-                    catch {
-                        uiStore.showError(error)
-                    }
-                }
+                saves.replace(
+                    with: saveAs.start(
+                        trackId: trackId,
+                        counting: commandCount,
+                        failed: { uiStore.showError($0) }
+                    )
+                )
             },
             playlists: { list in
                 .of(
@@ -210,9 +210,9 @@ private struct InstallsListedTrackActions: ViewModifier {
 final class TrackSaveTask {
     private var task: Task<Void, Never>?
 
-    func start(_ work: @escaping @MainActor () async -> Void) {
+    func replace(with save: Task<Void, Never>) {
         task?.cancel()
-        task = Task { await work() }
+        task = save
     }
 
     func cancel() {

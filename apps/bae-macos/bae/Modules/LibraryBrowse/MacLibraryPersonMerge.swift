@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import FormFields
 import LibraryKit
@@ -21,6 +22,8 @@ struct MacLibraryPersonMerge: View {
 
     @Environment(PersonWrites.self)
     private var writes
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(UiStore.self)
     private var uiStore
     @State
@@ -180,7 +183,7 @@ struct MacLibraryPersonMerge: View {
             writes, personId, uiStore, onClose
         )
         let kept: BridgeKeptName = keepsOtherName ? .other : .this
-        merging = Task { @MainActor in
+        merging = UnansweredCommand.task(counting: commandCount) {
             do {
                 try await writes.merge(personId, otherId, kept)
                 try Task.checkCancellation()

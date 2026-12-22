@@ -80,6 +80,9 @@ public final class LibraryRemovals {
         @Sendable (BridgeLibrarySetup) async throws -> Void
     @ObservationIgnored
     private var task: Task<Void, Never>?
+    /// Where each removal, and each read of what one loses, counts.
+    @ObservationIgnored
+    public let unanswered: UnansweredCount?
 
     /// `unsentOfClosed` and `removeClosed` open the library, writing the
     /// open's steps into the opening's stream; `removeClosed`,
@@ -106,8 +109,10 @@ public final class LibraryRemovals {
         findUnfinished:
             @escaping @Sendable () async throws -> BridgeUnfinishedRemoval?,
         finishUnfinished:
-            @escaping @Sendable (BridgeLibrarySetup) async throws -> Void
+            @escaping @Sendable (BridgeLibrarySetup) async throws -> Void,
+        unanswered: UnansweredCount? = nil
     ) {
+        self.unanswered = unanswered
         self.makeOpenProgress = makeOpenProgress
         self.makeRemovalSteps = makeRemovalSteps
         self.makeFinishingSteps = makeFinishingSteps
@@ -117,6 +122,17 @@ public final class LibraryRemovals {
         self.finishDeletion = finishDeletion
         self.findUnfinished = findUnfinished
         self.finishUnfinished = finishUnfinished
+    }
+
+    /// Start reading what removing `library` would lose (`loss`), which
+    /// counts from now, and return the read's task.
+    public func readingLoss(
+        closedLibrary library: BridgeLibrary
+    ) -> Task<RemovalLoss?, Never> {
+        let read = UnansweredCommand.pressed(counting: unanswered)
+        return Task {
+            await read.run { await self.loss(closedLibrary: library) }
+        }
     }
 
     /// What removing `library`, which isn't open, would lose, for the
@@ -214,7 +230,7 @@ public final class LibraryRemovals {
             )
         )
         dismissFailure()
-        let task = Task {
+        let task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer {
                 removing = nil
                 self.task = nil
@@ -269,7 +285,7 @@ public final class LibraryRemovals {
         unfinishedError = nil
         let steps = makeFinishingSteps()
         finishing = steps
-        task = Task {
+        task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer {
                 finishing = nil
                 task = nil
@@ -336,7 +352,8 @@ extension LibraryRemovals {
             findUnfinished: { try await host.unfinishedRemoval() },
             finishUnfinished: { setup in
                 try await host.finishRemovals(setup: setup)
-            }
+            },
+            unanswered: wiring.unanswered
         )
     }
 

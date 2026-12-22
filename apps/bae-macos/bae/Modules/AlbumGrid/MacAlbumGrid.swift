@@ -902,6 +902,7 @@ extension MacAlbumGrid {
                         to.sectionId
                     )
                 },
+                counting: library.unanswered,
                 onFailure: { uiStore.showError($0) }
             )
             viewport.focus()

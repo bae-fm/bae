@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import SwiftUI
@@ -10,6 +11,9 @@ import SwiftUI
 struct ReleaseMetadataTrackRow: View {
     @CountsBody(ReleaseMetadataTrackRow.self)
     private var countsBody
+
+    @Environment(\.commandCount)
+    private var commandCount
 
     let track: BridgeRawTrackEdit
     let artist: BridgeTrackArtistDisplay
@@ -72,7 +76,9 @@ struct ReleaseMetadataTrackRow: View {
     private func updateArtists(_ assignments: BridgeTrackPersonAssignments) {
         var edited = track
         edited.personAssignments = assignments
-        Task { await onChange(edited) }
+        UnansweredCommand.task(counting: commandCount) {
+            await onChange(edited)
+        }
     }
 }
 

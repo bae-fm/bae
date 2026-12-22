@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import SwiftUI
@@ -122,6 +123,9 @@ private struct AlbumArtistLine: View, @MainActor Equatable {
     @CountsBody(AlbumArtistLine.self)
     private var countsBody
 
+    @Environment(\.commandCount)
+    private var commandCount
+
     /// The album artists, each with its badge, as core's read found them;
     /// `nil` while the album names none.
     let albumPeople: BridgeArtistField?
@@ -141,7 +145,9 @@ private struct AlbumArtistLine: View, @MainActor Equatable {
             placeholder: String(localized: "Album artist"),
             artistSearch: artistSearch,
             onChange: { assignments in
-                Task { await writer.setAlbumPeople(assignments) }
+                UnansweredCommand.task(counting: commandCount) {
+                    await writer.setAlbumPeople(assignments)
+                }
             },
         )
     }

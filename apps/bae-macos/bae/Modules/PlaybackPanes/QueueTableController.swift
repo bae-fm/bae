@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import OSLog
 import SwiftUI
@@ -217,7 +218,8 @@ final class QueueTableController: NSObject {
         }
         removing.insert(id)
         reconcile()
-        Task { @MainActor [weak self] in
+        UnansweredCommand.task(counting: surroundings?.commandCount) {
+            [weak self] in
             do {
                 try await actions.onRemove(id)
             }
@@ -448,7 +450,8 @@ extension QueueTableController {
         layout = newLayout
         table.moveRow(at: start + move.from, to: start + move.to)
         refreshVisibleRows()
-        Task { @MainActor [weak self] in
+        UnansweredCommand.task(counting: surroundings?.commandCount) {
+            [weak self] in
             do {
                 try await actions.onReorder(entryId, id, UInt64(move.to))
             }

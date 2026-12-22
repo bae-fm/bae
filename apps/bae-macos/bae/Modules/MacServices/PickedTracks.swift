@@ -1,3 +1,4 @@
+import BaeKitStore
 import Observation
 
 /// The tracks picked on an album's page: which rows are picked and the row a
@@ -50,6 +51,7 @@ public final class PickedTracks {
         readRange:
             @escaping @Sendable (_ anchorId: String, _ targetId: String)
             async throws -> [String],
+        counting commandCount: UnansweredCount?,
         onFailure: @escaping @MainActor (any Error) -> Void
     ) {
         guard let anchorId else {
@@ -57,7 +59,7 @@ public final class PickedTracks {
             return
         }
         rangeRead?.cancel()
-        rangeRead = Task { @MainActor in
+        rangeRead = UnansweredCommand.task(counting: commandCount) { [self] in
             do {
                 let range = try await readRange(anchorId, targetId)
                 guard !Task.isCancelled else { return }

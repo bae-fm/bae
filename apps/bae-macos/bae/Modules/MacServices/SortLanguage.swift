@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 
 /// Tells core the language the app is shown in, so the library orders titles,
@@ -11,12 +12,16 @@ public final class SortLanguage {
     private let set: @Sendable (_ tag: String) async throws -> Void
     private let languages: () -> [String]
     private let showError: @MainActor (Error) -> Void
+    /// Where each send counts.
+    private let unanswered: UnansweredCount?
 
     public init(
         set: @escaping @Sendable (String) async throws -> Void,
         languages: @escaping () -> [String] = { Locale.preferredLanguages },
+        counting unanswered: UnansweredCount?,
         showError: @escaping @MainActor (Error) -> Void
     ) {
+        self.unanswered = unanswered
         self.set = set
         self.languages = languages
         self.showError = showError
@@ -24,10 +29,12 @@ public final class SortLanguage {
 
     public convenience init(
         handle: any AppHandleProtocol,
+        counting unanswered: UnansweredCount?,
         showError: @escaping @MainActor (Error) -> Void
     ) {
         self.init(
             set: { try await handle.settings().setSortLanguage(tag: $0) },
+            counting: unanswered,
             showError: showError
         )
     }
@@ -55,7 +62,7 @@ public final class SortLanguage {
         let tag = tag
         let set = set
         let showError = showError
-        Task { @MainActor in
+        UnansweredCommand.task(counting: unanswered) {
             do { try await set(tag) }
             catch { showError(error) }
         }

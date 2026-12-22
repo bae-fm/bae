@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import Combine
 import DocumentViewer
@@ -230,7 +231,7 @@ struct MacMainWindowContainer: View {
             pairAgain: { castStart.cast(to: $0) }
         ) {
             let playback = playback
-            Task {
+            UnansweredCommand.task(counting: library.unanswered) {
                 do { try await playback.dismissFailure() }
                 catch { uiStore.showError(error) }
             }

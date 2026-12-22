@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import Combine
 import MacServices
@@ -150,7 +151,7 @@ class LibraryWindowController: HostingWindowController, NSMenuItemValidation {
     func fullWidthLibrary(_ sender: NSMenuItem) {
         let target = requireTarget()
         let enabled = sender.state != .on
-        Task {
+        UnansweredCommand.task(counting: target.library.unanswered) {
             do {
                 try await target.library.setLibraryFullWidth(enabled)
             }
@@ -240,7 +241,7 @@ class LibraryWindowController: HostingWindowController, NSMenuItemValidation {
     func pauseBetweenSides(_ sender: NSMenuItem) {
         let target = requireTarget()
         let enabled = sender.state != .on
-        Task {
+        UnansweredCommand.task(counting: target.library.unanswered) {
             do {
                 try await target.playback.setPauseBetweenSides(enabled)
             }

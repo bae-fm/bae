@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -15,6 +16,8 @@ public struct MacImportFolderImported: View {
     let candidate: Candidate
     let releaseId: String
     let albumId: String
+    @Environment(\.commandCount)
+    private var commandCount
     let editCommands: ReleaseEditCommands
     let onViewInLibrary: (String) -> Void
     let onOpenImages: (String) -> Void
@@ -76,7 +79,9 @@ public struct MacImportFolderImported: View {
                     error: loadError,
                     look: .centered,
                     action: loadError.retryAction {
-                        Task { await load() }
+                        UnansweredCommand.task(counting: commandCount) {
+                            await load()
+                        }
                     }
                 )
                 .frame(

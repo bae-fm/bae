@@ -159,7 +159,8 @@ extension ShotScene {
             ),
             focus: picture,
             onFailure: { uiStore.showError($0) },
-            refresh: {}
+            refresh: {},
+            counting: nil
         )
         uiStore.presentLightbox(.release(galleryState))
         galleryState.start()

@@ -305,7 +305,7 @@ public final class ImportSelection {
         before: @escaping @MainActor () async -> Void
     ) -> Task<Void, Never>? {
         guard !isRunning else { return nil }
-        task = Task {
+        task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer { task = nil }
             await before()
             guard !Task.isCancelled else { return }

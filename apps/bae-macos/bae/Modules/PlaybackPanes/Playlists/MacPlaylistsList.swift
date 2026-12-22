@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import LibraryKit
 import MacComponents
@@ -130,6 +131,8 @@ private struct PlaylistListEntry: View, Equatable {
 
     let row: BridgePlaylistListRow
 
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(Library.self)
     private var library
     @Environment(UiStore.self)
@@ -177,7 +180,7 @@ private struct PlaylistListEntry: View, Equatable {
         let library = library
         let uiStore = uiStore
         let order = AlbumGridOrder(session: session)
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             await DroppedTracks.write(
                 dropped,
                 order: order,

@@ -1,5 +1,5 @@
 import BaeKit
-import BaeKitConcurrency
+import BaeKitServices
 import BaeKitStore
 import MacComponents
 import MacServices
@@ -166,7 +166,7 @@ public final class ReleaseMetadataEditSession {
     private var operationSerial = 0
     /// The changes made to the form, which takes them in the order they were
     /// made.
-    private let changes = SerialTasks()
+    private let changes = SerialCommands()
 
     public init(
         releaseId: String,
@@ -368,7 +368,7 @@ public final class ReleaseMetadataEditSession {
         applying: @escaping @MainActor (Value) -> Void,
         _ step: @escaping @MainActor () async throws -> Value
     ) async throws -> Value {
-        let task = changes.enqueue {
+        let task = changes.enqueue(counting: unanswered) {
             [self, form] () async -> Result<Value, any Error> in
             guard !Task.isCancelled else {
                 return .failure(CancellationError())

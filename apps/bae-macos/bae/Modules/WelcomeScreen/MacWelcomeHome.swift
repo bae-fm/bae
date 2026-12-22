@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -109,70 +110,6 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
         .countsLayout(countsBody)
     }
 
-    /// Read this device's libraries again after a failed read, in place of a
-    /// read an earlier tap started.
-    private func retryListing() {
-        listingRetry?.cancel()
-        listingRetry = Task { await listings.loadLocalLibraries(from: setup) }
-    }
-
-    /// Read what removing `library` would lose, ask, and remove it. A failure
-    /// of the count or of the removal is offered back as an alert.
-    private func askToRemove(_ library: BridgeLibrary) async {
-        guard let loss = await removals.loss(closedLibrary: library) else {
-            return await offerRetry()
-        }
-        guard
-            await asker.ask(
-                LibraryRemovalAlerts.confirmation(for: library, losing: loss)
-            ) == 0
-        else { return }
-        await listings.remove(
-            closedLibrary: library,
-            losing: loss,
-            with: removals,
-            from: setup
-        )
-        await offerRetry()
-    }
-
-    /// Finish removing `library`, whose removal stopped partway.
-    private func finishRemoving(_ library: BridgeLibrary) async {
-        await listings.finishRemoving(library, with: removals, from: setup)
-        await offerRetry()
-    }
-
-    /// Ask whether to discard the unreadable unfinished join or restore of
-    /// `libraryId`, and discard it.
-    private func askToDiscard(_ libraryId: String) async {
-        guard
-            await asker.ask(InstallationDiscardAlert.confirmation) == 0
-        else { return }
-        await onDiscardInstallation(libraryId)
-    }
-
-    /// When a removal failed, say so, and on Retry run again what failed.
-    private func offerRetry() async {
-        guard let failed = removals.failed else { return }
-        let retry = await asker.ask(LibraryRemovalAlerts.failure(failed))
-        removals.dismissFailure()
-        guard failed.error.offersRetry, retry == 0 else { return }
-        switch failed.retry {
-        case .ask:
-            await askToRemove(failed.library)
-        case .remove(let loss):
-            await listings.remove(
-                closedLibrary: failed.library,
-                losing: loss,
-                with: removals,
-                from: setup
-            )
-            await offerRetry()
-        case .finish:
-            await finishRemoving(failed.library)
-        }
-    }
-
     /// The failed open that shows under its library's row, once the list holds
     /// that library; any other failure shows under the tagline.
     private var openFailureInList: LoadError? {
@@ -248,11 +185,14 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                             onResetFromCloud: { onResetFromCloud($0.id) },
                             onOpen: { onOpenLibrary($0.id) },
                             onFinish: { onFinishReplacement($0.id, $1) },
-                            onFinishRemoving: { library in
-                                Task { await finishRemoving(library) }
-                            },
+                            onFinishRemoving: { finishRemoving($0) },
                             onRemove: { library in
-                                Task { await askToRemove(library) }
+                                let reading = removals.readingLoss(
+                                    closedLibrary: library
+                                )
+                                Task {
+                                    await askToRemove(library, after: reading)
+                                }
                             },
                             readStanding: setup.libraryStanding,
                             onCreate: onCreate,
@@ -313,6 +253,91 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     /// below, so its content sits 10 points above the window's middle.
     private var topPadding: CGFloat {
         ThemeSpace.section + ThemeSpace.inline
+    }
+}
+
+extension MacWelcomeHome {
+    /// Read this device's libraries again after a failed read, in place of a
+    /// read an earlier tap started.
+    private func retryListing() {
+        listingRetry?.cancel()
+        listingRetry = UnansweredCommand.task(counting: setup.unanswered) {
+            await listings.loadLocalLibraries(from: setup)
+        }
+    }
+
+    /// Once `reading` says what removing `library` would lose, ask, and remove
+    /// it. A failure of the count or of the removal is offered back as an
+    /// alert.
+    private func askToRemove(
+        _ library: BridgeLibrary,
+        after reading: Task<RemovalLoss?, Never>
+    ) async {
+        guard let loss = await reading.value else {
+            return await offerRetry()
+        }
+        guard
+            await asker.ask(
+                LibraryRemovalAlerts.confirmation(for: library, losing: loss)
+            ) == 0
+        else { return }
+        // The command counts from the person's answer.
+        await UnansweredCommand.run(counting: setup.unanswered) {
+            await listings.remove(
+                closedLibrary: library,
+                losing: loss,
+                with: removals,
+                from: setup
+            )
+        }
+        await offerRetry()
+    }
+
+    /// Finish removing `library`, whose removal stopped partway.
+    private func finishRemoving(_ library: BridgeLibrary) {
+        UnansweredCommand.task(counting: setup.unanswered) {
+            await listings.finishRemoving(library, with: removals, from: setup)
+        } then: { _ in
+            await offerRetry()
+        }
+    }
+
+    /// Ask whether to discard the unreadable unfinished join or restore of
+    /// `libraryId`, and discard it.
+    private func askToDiscard(_ libraryId: String) async {
+        guard
+            await asker.ask(InstallationDiscardAlert.confirmation) == 0
+        else { return }
+        await UnansweredCommand.run(counting: setup.unanswered) {
+            await onDiscardInstallation(libraryId)
+        }
+    }
+
+    /// When a removal failed, say so, and on Retry run again what failed.
+    private func offerRetry() async {
+        guard let failed = removals.failed else { return }
+        let retry = await asker.ask(LibraryRemovalAlerts.failure(failed))
+        removals.dismissFailure()
+        guard failed.error.offersRetry, retry == 0 else { return }
+        switch failed.retry {
+        case .ask:
+            await askToRemove(
+                failed.library,
+                after: removals.readingLoss(closedLibrary: failed.library)
+            )
+        case .remove(let loss):
+            await UnansweredCommand.run(counting: setup.unanswered) {
+                await listings.remove(
+                    closedLibrary: failed.library,
+                    losing: loss,
+                    with: removals,
+                    from: setup
+                )
+            }
+            await offerRetry()
+        case .finish:
+            finishRemoving(failed.library)
+        }
     }
 }
 

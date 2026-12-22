@@ -25,6 +25,8 @@ struct MacKeptPictures: View {
     private var uiStore
     @State
     private var writer = PictureWriter()
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(\.filePanels)
     private var filePanels
 
@@ -64,7 +66,13 @@ struct MacKeptPictures: View {
             }
             MacButton("Browse sources…", action: onBrowse)
             MacButton("Add picture…") {
-                writer.addPicture(filePanels, writes, personId, uiStore)
+                writer.addPicture(
+                    filePanels,
+                    writes,
+                    personId,
+                    uiStore,
+                    counting: commandCount
+                )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,6 +83,12 @@ struct MacKeptPictures: View {
     private func write(
         _ body: @escaping @MainActor (PersonWrites, String) async throws -> Void
     ) {
-        writer.write(writes, personId, uiStore, body)
+        writer.write(
+            writes,
+            personId,
+            uiStore,
+            counting: commandCount,
+            body
+        )
     }
 }

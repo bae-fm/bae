@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 
 /// Owns the one graceful shutdown allowed for an open library. Close and Quit
 /// may both wait for it, but neither can replace it or run it twice. The
@@ -19,6 +20,7 @@ final class LibraryShutdownCoordinator<Owner: AnyObject> {
 
     func begin(
         for owner: Owner,
+        counting unanswered: UnansweredCount?,
         operation: @MainActor @escaping () async -> DisplayError?
     ) -> Attempt {
         if let pending {
@@ -29,7 +31,8 @@ final class LibraryShutdownCoordinator<Owner: AnyObject> {
             return Attempt(task: pending.task, started: false)
         }
 
-        let task = Task { @MainActor in await operation() }
+        let sent = UnansweredCommand.pressed(counting: unanswered)
+        let task = Task { @MainActor in await sent.run(operation) }
         pending = PendingShutdown(owner: owner, task: task)
         return Attempt(task: task, started: true)
     }

@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
@@ -6,6 +8,9 @@ import SwiftUI
 struct ReleaseAreaPicker: View {
     @CountsBody(ReleaseAreaPicker.self)
     private var countsBody
+
+    @Environment(\.commandCount)
+    private var commandCount
 
     let area: BridgeReleaseArea?
     let write: @MainActor (BridgePressingFactEdit) async -> Void
@@ -67,6 +72,8 @@ struct ReleaseAreaPicker: View {
     }
 
     private func choose(_ area: BridgeReleaseArea?) {
-        Task { await write(.area(area: area)) }
+        UnansweredCommand.task(counting: commandCount) {
+            await write(.area(area: area))
+        }
     }
 }

@@ -1,6 +1,7 @@
 import AlbumTracks
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -37,6 +38,8 @@ struct PlaylistEntryList: View {
     @State
     var reorder = PlaylistReorderDrag()
 
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(UiStore.self)
     private var uiStore
     @Environment(BugReports.self)
@@ -132,7 +135,7 @@ struct PlaylistEntryList: View {
     /// write returns.
     private func drop(_ dropped: [String], at target: PlaylistDropTarget) {
         inserting = target
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             await insert(dropped, target.place)
             inserting = nil
         }
@@ -167,7 +170,7 @@ struct PlaylistEntryList: View {
             guard let moved = reorder.end() else { return }
             let order = moved.target.order(moving: moved.entry, in: shown)
             HeldWhileWriting.start(&held, holding: order)
-            Task {
+            UnansweredCommand.task(counting: commandCount) {
                 await move(
                     moved.entry.positionId,
                     .beside(place: moved.target.place)

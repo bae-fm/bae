@@ -387,7 +387,7 @@ extension AppDelegate {
         }
         prepareForLibraryShutdown()
         screen = .loading(.closing)
-        resetSlot.replace {
+        resetSlot.replace(starting: countedReset) {
             let failure = await self.close(open)
             self.screen = .restoreRequired(libraryId: libraryId)
             if let failure { self.uiStore.showError(failure) }
@@ -433,6 +433,12 @@ extension AppDelegate {
         screen = .home
     }
 
+    /// Starts a reset's task, counted from the press.
+    private var countedReset: CancellableTaskSlot.TaskStart {
+        let unanswered = requiredApplicationServices.wiring.unanswered
+        return { UnansweredCommand.task(counting: unanswered, $0) }
+    }
+
     /// Reset from cloud for a library: close it if it is open, then load it
     /// from storage again under a fresh device id. The person saw the warning
     /// before choosing, so nothing is shown after. A failed reset returns to
@@ -447,7 +453,7 @@ extension AppDelegate {
         }
         loadError = nil
         screen = .loading(open == nil ? .resetting : .closing)
-        resetSlot.replace {
+        resetSlot.replace(starting: countedReset) {
             do {
                 if let open {
                     let failure = await self.close(open)
@@ -468,11 +474,15 @@ extension AppDelegate {
                     deviceName: deviceName,
                     setup: steps.setup
                 )
-                self.openOpenedLibrary(
-                    reset.library,
-                    warning: reset.warning,
-                    notice: notice
-                )
+                // What opening the library starts goes on after the
+                // reset's command.
+                UnansweredCommand.apart {
+                    self.openOpenedLibrary(
+                        reset.library,
+                        warning: reset.warning,
+                        notice: notice
+                    )
+                }
             }
             catch {
                 baeAppLogger.error(
@@ -533,7 +543,7 @@ extension AppDelegate {
         loadError = nil
         showAddLibrarySheet = false
         screen = .loading(.resetting)
-        resetSlot.replace {
+        resetSlot.replace(starting: countedReset) {
             let steps = DeviceResetSteps(
                 host: host,
                 bugReporter: self.bugReports
@@ -545,7 +555,12 @@ extension AppDelegate {
             }
             do {
                 let reset = try await finish(host, steps.setup)
-                self.openOpenedLibrary(reset.library, warning: reset.warning)
+                UnansweredCommand.apart {
+                    self.openOpenedLibrary(
+                        reset.library,
+                        warning: reset.warning
+                    )
+                }
             }
             catch {
                 baeAppLogger.error(
@@ -653,7 +668,10 @@ extension AppDelegate {
         _ service: AppService,
         showing closing: LibraryClosingSteps?
     ) -> Task<DisplayError?, Never> {
-        let attempt = shutdownCoordinator.begin(for: service) {
+        let attempt = shutdownCoordinator.begin(
+            for: service,
+            counting: requiredApplicationServices.wiring.unanswered
+        ) {
             await Self.close(service, showing: closing)
         }
         if attempt.started {
@@ -691,7 +709,9 @@ extension AppDelegate {
     /// it, so a failure shows over the library that replaced it, titled as
     /// the close of the previous library.
     private func closeReplaced(_ replaced: AppService) {
-        Task {
+        UnansweredCommand.task(
+            counting: requiredApplicationServices.wiring.unanswered
+        ) { [self] in
             if let failure = await Self.close(replaced, showing: nil) {
                 uiStore.showError(
                     failure,

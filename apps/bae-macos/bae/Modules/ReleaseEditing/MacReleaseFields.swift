@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import FormFields
 import MacComponents
@@ -11,6 +13,9 @@ import SwiftUI
 struct MacReleaseFields: View, @MainActor Equatable {
     @CountsBody(MacReleaseFields.self)
     private var countsBody
+
+    @Environment(\.commandCount)
+    private var commandCount
 
     let values: BridgeRawReleaseEdit
     /// The media and details the pressing's Add menus offer, as core's read
@@ -146,7 +151,9 @@ struct MacReleaseFields: View, @MainActor Equatable {
                     MacIconButton.remove(row.removalName) {
                         var next = rows.map(\.label)
                         next.remove(at: index)
-                        Task { await writer.setLabels(next) }
+                        UnansweredCommand.task(counting: commandCount) {
+                            await writer.setLabels(next)
+                        }
                     }
                 }
             }
@@ -162,7 +169,9 @@ struct MacReleaseFields: View, @MainActor Equatable {
     private func addLabel(rows: [BridgeLabelRow]) -> some View {
         Button {
             let blank = BridgeRawLabelEdit(name: "", catalogNumber: "")
-            Task { await writer.setLabels(rows.map(\.label) + [blank]) }
+            UnansweredCommand.task(counting: commandCount) {
+                await writer.setLabels(rows.map(\.label) + [blank])
+            }
         } label: {
             AddEntryLabel(words: String(localized: "Add label"))
         }
@@ -197,7 +206,9 @@ struct MacReleaseFields: View, @MainActor Equatable {
                     MacIconButton.remove(row.barcode) {
                         var next = rows.map(\.barcode)
                         next.remove(at: index)
-                        Task { await writer.setBarcodes(next) }
+                        UnansweredCommand.task(counting: commandCount) {
+                            await writer.setBarcodes(next)
+                        }
                     }
                 }
             }
@@ -212,7 +223,9 @@ struct MacReleaseFields: View, @MainActor Equatable {
 
     private func addBarcode(rows: [BridgeBarcodeRow]) -> some View {
         Button {
-            Task { await writer.setBarcodes(rows.map(\.barcode) + [""]) }
+            UnansweredCommand.task(counting: commandCount) {
+                await writer.setBarcodes(rows.map(\.barcode) + [""])
+            }
         } label: {
             AddEntryLabel(words: String(localized: "Add barcode"))
         }

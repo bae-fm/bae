@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 
 /// Operations that run before a library is open: listing this device's
@@ -52,6 +53,8 @@ public final class LibrarySetup: Sendable, Observable {
     private let decodeCode: @Sendable (String) throws -> BridgeCodeInfo
     /// A new setup call's steps, pulled on the process's host.
     private let makeSetupSteps: @Sendable () -> LibrarySetupSteps
+    /// Where the welcome screen counts each command it sends core.
+    public let unanswered: UnansweredCount?
 
     public init(
         listLibraries: @escaping @Sendable () async throws -> [BridgeLibrary],
@@ -78,8 +81,10 @@ public final class LibrarySetup: Sendable, Observable {
         makeSetupSteps: @escaping @Sendable () -> LibrarySetupSteps,
         decodeCode: @escaping @Sendable (String) throws -> BridgeCodeInfo = {
             try decodeCodeInfo(code: $0)
-        }
+        },
+        unanswered: UnansweredCount? = nil
     ) {
+        self.unanswered = unanswered
         self.listLibraries = listLibraries
         self.libraryStanding = libraryStanding
         self.createLibrary = createLibrary
@@ -156,7 +161,8 @@ public final class LibrarySetup: Sendable, Observable {
             },
             makeBootstrap: makeBootstrap,
             makeSetupSteps: wiring.setupSteps,
-            decodeCode: decodeCode
+            decodeCode: decodeCode,
+            unanswered: wiring.unanswered
         )
     }
 
@@ -169,6 +175,7 @@ public final class LibrarySetup: Sendable, Observable {
         CreateLibraryForm(
             createLibrary: createLibrary,
             makeSteps: makeSetupSteps,
+            unanswered: unanswered,
             onLibraryReady: onLibraryReady
         )
     }
@@ -187,6 +194,7 @@ public final class LibrarySetup: Sendable, Observable {
             unfinishedJoins: unfinishedJoins,
             unfinishedRestores: unfinishedRestores,
             unfinishedJoinFor: unfinishedJoinFor,
+            unanswered: unanswered,
             onLibraryReady: onLibraryReady
         )
     }

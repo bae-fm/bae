@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import ImportConfirmation
 import MacComponents
@@ -254,7 +255,9 @@ public struct ReleaseEditorView: View {
     private func openDocument(name: String, fileId: String) {
         let read = releaseEditor.readReleaseDocument
         let releaseId = session.releaseId
-        uiStore.openDocument(name: name) { try await read(releaseId, fileId) }
+        uiStore.openDocument(name: name, counting: session.unanswered) {
+            try await read(releaseId, fileId)
+        }
     }
 
     /// Open the search and start identifying the release from its files.
@@ -263,7 +266,7 @@ public struct ReleaseEditorView: View {
         let importer = importer
         let uiStore = uiStore
         let releaseId = session.releaseId
-        Task {
+        UnansweredCommand.task(counting: importer.unanswered) {
             do { try await importer.autoIdentifyRelease(releaseId) }
             catch { uiStore.showError(error) }
         }
@@ -291,7 +294,7 @@ public struct ReleaseEditorView: View {
         let importer = importer
         let uiStore = uiStore
         let releaseId = session.releaseId
-        Task {
+        UnansweredCommand.task(counting: importer.unanswered) {
             do { try await importer.endReleaseIdentification(releaseId) }
             catch { uiStore.showError(error) }
         }

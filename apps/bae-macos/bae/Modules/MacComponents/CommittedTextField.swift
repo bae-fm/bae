@@ -204,7 +204,11 @@ public struct CommittedTextField: View {
                 pending = Task {
                     try? await clock.sleep(for: Self.commitDelay)
                     guard !Task.isCancelled else { return }
-                    await commit(next)
+                    // The command counts from the end of the wait for the
+                    // person to stop typing.
+                    await UnansweredCommand.run(counting: commandCount) {
+                        await commit(next)
+                    }
                 }
             }
             .onChange(of: focused) { _, isFocused in

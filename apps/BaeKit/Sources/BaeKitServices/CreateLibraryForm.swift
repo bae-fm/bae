@@ -28,20 +28,19 @@ public final class CreateLibraryForm {
     private let makeSteps: @Sendable () -> LibrarySetupSteps
     @ObservationIgnored
     private let onLibraryReady: @MainActor (OpenedLibrary) -> Void
-    #if DEBUG
-        /// The running creates, each counted until it hands its library on
-        /// or fails, so that a test's settle check waits for the library
-        /// that the create opens.
-        private static let unansweredCreates = UnansweredCount()
-    #endif
+    /// Where each create counts.
+    @ObservationIgnored
+    private let unanswered: UnansweredCount?
 
     init(
         createLibrary:
             @escaping @Sendable (_ creatorName: String, BridgeLibrarySetup)
             async throws -> OpenedLibrary,
         makeSteps: @escaping @Sendable () -> LibrarySetupSteps,
+        unanswered: UnansweredCount?,
         onLibraryReady: @escaping @MainActor (OpenedLibrary) -> Void
     ) {
+        self.unanswered = unanswered
         self.createLibrary = createLibrary
         self.makeSteps = makeSteps
         self.onLibraryReady = onLibraryReady
@@ -64,20 +63,15 @@ public final class CreateLibraryForm {
         self.steps = steps
         isRunning = true
         error = nil
-        #if DEBUG
-            Self.unansweredCreates.change(by: 1)
-        #endif
-        task = Task {
+        task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer {
                 isRunning = false
                 self.steps = nil
-                #if DEBUG
-                    Self.unansweredCreates.change(by: -1)
-                #endif
             }
             do {
                 let library = try await create(creatorName, steps.setup)
-                onLibraryReady(library)
+                // What opening the library starts goes on after the create.
+                UnansweredCommand.apart { onLibraryReady(library) }
             }
             catch is CancellationError {}
             catch {
