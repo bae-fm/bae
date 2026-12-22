@@ -104,7 +104,7 @@ cargo_build_script(
         "//core/bae-records:bae-records",
         "//core/bae-store:bae-store",
     ],
-    data = glob(["**/*.rs"]) + ["//:schema_inputs"],
+    script_only_data = glob(["**/*.rs"]) + ["//:schema_inputs"],
     links = "bae_playback_sql",
     build_script_env = select({
         "//bazel/config:dev": {},

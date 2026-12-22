@@ -191,7 +191,7 @@ cargo_build_script(
         ],
         "//conditions:default": [],
     }),
-    data = glob(["**/*.rs"]) + ["//:schema_inputs"],
+    script_only_data = glob(["**/*.rs"]) + ["//:schema_inputs"],
     links = "bae_bridge_import_sql",
     build_script_env = select({
         "//bazel/config:dev": {},

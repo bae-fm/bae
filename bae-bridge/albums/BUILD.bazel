@@ -76,7 +76,7 @@ cargo_build_script(
         "//core/bae-transfers:bae-transfers",
         "//core/bae-views:bae-views",
     ],
-    data = glob(["**/*.rs"]) + ["//:schema_inputs"],
+    script_only_data = glob(["**/*.rs"]) + ["//:schema_inputs"],
     links = "bae_bridge_albums_sql",
     build_script_env = select({
         "//bazel/config:dev": {},

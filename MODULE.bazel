@@ -88,6 +88,9 @@ bazel_dep(name = "rules_rust", version = "0.75.0")
 # rules_rust also gives every compile the C toolchain's files and every
 # transitive build script's out dir and compile data, which only a link reads:
 # a compile that does not link gets neither.
+# rules_rust also gives a crate's compile, and each link that uses the crate,
+# the data of its build script. The data that the script alone reads is
+# script_only_data, which no compile and no link gets.
 # The build script runner gets each direct link dependency's output folder
 # with its Cargo metadata. The executable supplies runtime files through
 # runfiles.
@@ -404,7 +407,7 @@ register_toolchains("@rust_toolchains//:all")
 bazel_dep(name = "coven")
 git_override(
     module_name = "coven",
-    commit = "b75f71b5a66a4248d2b8be7a2eec62f403e66761",
+    commit = "04a21020a99db789cce164550f64f01fc5d5eda8",
     patch_strip = 1,
     patches = ["//bazel/patches:coven-build-script-rustc-env.patch"],
     remote = "https://github.com/bae-fm/coven",

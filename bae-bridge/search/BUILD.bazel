@@ -47,7 +47,7 @@ cargo_build_script(
         "//core/bae-store:bae-store",
         "//core/bae-views:bae-views",
     ],
-    data = glob(["**/*.rs"]) + ["//:schema_inputs"],
+    script_only_data = glob(["**/*.rs"]) + ["//:schema_inputs"],
     links = "bae_bridge_search_sql",
     build_script_env = select({
         "//bazel/config:dev": {},

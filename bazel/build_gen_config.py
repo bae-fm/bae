@@ -225,10 +225,10 @@ filegroup(
 """
 
 # The files a build script reads, by the build dependency that reads them: a
-# build script reads only its build.rs, as a Bazel input, and these. The
-# fragments step reads the crate's Rust sources and, as the schema manifest
-# step does, the library's schema files and the domains' homes; bae-desktop-cfg
-# reads only the environment.
+# build script reads only its build.rs, as a Bazel input, and these, which
+# become its script_only_data. The fragments step reads the crate's Rust
+# sources and, as the schema manifest step does, the library's schema files and
+# the domains' homes; bae-desktop-cfg reads only the environment.
 BUILD_DEPENDENCY_DATA = {
     "bae-fragments-build": ['glob(["**/*.rs"])', '["//:schema_inputs"]'],
     "bae-schema-manifest": ['["//:schema_inputs"]'],

@@ -106,7 +106,7 @@ cargo_build_script(
         "//core/bae-sync-status:bae-sync-status",
         "//core/bae-transfers:bae-transfers",
     ],
-    data = glob(["**/*.rs"]) + ["//:schema_inputs"],
+    script_only_data = glob(["**/*.rs"]) + ["//:schema_inputs"],
     links = "bae_views_sql",
     build_script_env = select({
         "//bazel/config:dev": {},
