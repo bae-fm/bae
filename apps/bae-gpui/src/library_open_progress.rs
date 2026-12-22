@@ -12,7 +12,8 @@ use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_store::FastStream;
 #[cfg(debug_assertions)]
 use bae_gpui_bae_kit_views::view_work_counter::{ElementWork, ViewWorkCounter};
-use bae_gpui_bae_kit_views::{FastValueGlide, GlideFrames, GpuiProgress, ProgressFill};
+use bae_gpui_bae_kit_views::{FastValueGlide, GlideFrames};
+use bae_gpui_components::{GpuiProgress, ProgressFill};
 use gpui::{px, App, AppContext, Context, Entity, IntoElement, Render, Styled, Task, Window};
 
 const SWEEP: Duration = Duration::from_millis(1200);

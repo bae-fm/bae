@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit_views::{GpuiProgress, ProgressFill};
+use bae_gpui_components::{GpuiProgress, ProgressFill};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, AnyElement, App, ParentElement, Styled};
 

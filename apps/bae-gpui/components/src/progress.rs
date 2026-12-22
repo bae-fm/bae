@@ -2,12 +2,11 @@ use std::ops::Range;
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use gpui::{
-    canvas, div, fill, point, prelude::FluentBuilder, px, size, AnyElement, App, Bounds, Div,
-    ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    canvas, fill, point, px, size, AnyElement, App, Bounds, Div, ElementId, IntoElement,
+    ParentElement, Pixels, SharedString, Styled, Window,
 };
 
-use crate::shot_elements::{observed, shot_text, Role as ShotRole, Semantics};
+use bae_gpui_bae_kit_views::{progress_indicator, shot_elements::shot_text};
 
 pub enum ProgressFill {
     Counted(f32),
@@ -61,33 +60,4 @@ impl GpuiProgress {
         .h(ThemeSpace::INLINE);
         progress_indicator(id, label, fraction, bar, cx)
     }
-}
-
-/// Give a bar or spinner the same name in accessibility and screenshot records.
-pub(crate) fn progress_indicator(
-    id: impl Into<ElementId>,
-    label: SharedString,
-    fraction: Option<f32>,
-    graphic: impl IntoElement,
-    cx: &App,
-) -> AnyElement {
-    let percent = fraction.map(|fraction| f64::from(fraction * 100.));
-    let mut semantics = Semantics::new(ShotRole::Progress, "ProgressIndicator");
-    semantics.label = Some(label.to_string());
-    semantics.value = percent.map(|percent| percent.round().to_string());
-    observed(
-        div()
-            .id(id)
-            .role(Role::ProgressIndicator)
-            .aria_label(label)
-            .when_some(percent, |indicator, percent| {
-                indicator
-                    .aria_min_numeric_value(0.)
-                    .aria_max_numeric_value(100.)
-                    .aria_numeric_value(percent)
-            })
-            .child(graphic),
-        semantics,
-        cx,
-    )
 }

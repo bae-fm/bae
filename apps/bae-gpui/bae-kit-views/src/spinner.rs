@@ -7,7 +7,7 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::{progress::progress_indicator, shot_elements::shot_text};
+use crate::{progress_indicator, shot_elements::shot_text};
 
 const SPOKES: usize = 8;
 const SPINNER_PERIOD: Duration = Duration::from_millis(800);
