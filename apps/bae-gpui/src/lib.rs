@@ -138,6 +138,12 @@ impl<H: LibraryHost> Render for RootView<H> {
             self.strings.read(cx),
             cx,
         );
+        let frame = match &self.screen {
+            AppScreen::StartupFailure(failure) => {
+                frame.children(StartupFailure::overlay(failure, theme, cx))
+            }
+            _ => frame,
+        };
         let root = focus::window_root(frame, &self.focus)
             .on_action(|_: &ToggleWindowMaximized, window, _| {
                 window_frame::toggle_maximize(window);

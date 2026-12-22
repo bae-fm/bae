@@ -10,13 +10,15 @@ use bae_gpui_bae_kit::{
     BridgeErrorCategory,
 };
 use gpui::{
-    div, prelude::FluentBuilder, App, Context, Div, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Render, Styled, Window,
+    div, App, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement,
+    Render, Styled, Window,
 };
 
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::ConfirmControl, shot_elements::shot_text, ButtonAction, ButtonKind,
-    ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails,
+    control::{symbol, Control},
+    focus::ConfirmControl,
+    shot_elements::shot_text,
+    ButtonAction, ButtonKind, ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails,
 };
 
 pub(super) struct StartupFailure {
@@ -143,6 +145,10 @@ impl StartupFailure {
             )
     }
 
+    pub(super) fn overlay(view: &Entity<Self>, theme: GpuiTheme, cx: &mut App) -> Option<Div> {
+        view.read(cx).details_open.then(|| view.update(cx, |view, cx| view.details(theme, cx)))
+    }
+
     fn details(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> Div {
         let strings = self.strings.read(cx);
         let dismiss = cx.listener(|view, _: &(), window, cx| view.set_details(false, window, cx));
@@ -210,22 +216,13 @@ impl Render for StartupFailure {
             .p(ThemeSpace::EDGE)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(self.notice(theme, cx))
-            .when(self.details_open, |element| element.child(self.details(theme, cx)))
     }
 }
 
-pub(super) fn failure_glyph(theme: GpuiTheme) -> Div {
-    let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
-    div()
-        .flex()
-        .items_center()
-        .justify_center()
-        .flex_none()
-        .size(GpuiThemeIcon::SMALL.circle_symbol_size())
-        .rounded_full()
-        .border_1()
-        .border_color(secondary)
-        .text_size(GpuiThemeTextStyle::DETAIL.size)
-        .text_color(secondary)
-        .child("!")
+pub(super) fn failure_glyph(theme: GpuiTheme) -> gpui::Svg {
+    symbol(
+        "error.svg",
+        GpuiThemeIcon::LARGE.circle_symbol_size(),
+        theme.color(GpuiThemeColor::TEXT_SECONDARY),
+    )
 }
