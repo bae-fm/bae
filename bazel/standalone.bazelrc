@@ -25,3 +25,7 @@ build:windows --host_features=static_link_msvcrt
 build:windows --action_env=BAZEL_VC
 build:windows --action_env=BAZEL_SH
 build:windows --action_env=pythonLocation
+
+# Both pipelined rustc actions write the same .rmeta. Windows runs them
+# in the same directory and Bazel makes the first output read-only.
+build:windows --@rules_rust//rust/settings:pipelined_compilation=false
