@@ -1,6 +1,6 @@
 use std::cell::Cell;
 
-use async_channel::Sender;
+use async_channel::{Sender, TrySendError};
 use gpui::{App, Global, Task};
 use windows::{
     core::BOOL,
@@ -87,13 +87,21 @@ unsafe extern "system" fn window_message(code: i32, wparam: WPARAM, lparam: LPAR
     if code == HC_ACTION as i32
         && unsafe { (*(lparam.0 as *const CWPSTRUCT)).message } == WM_SETTINGCHANGE
     {
-        drop(SETTINGS_CHANGED.try_with(|slot| {
+        let told = SETTINGS_CHANGED.try_with(|slot| {
             if let Some(sender) = slot.take() {
-                // One pending notification suffices because the task reads the current setting.
-                drop(sender.try_send(()));
+                match sender.try_send(()) {
+                    // One pending notification suffices because the task reads the current setting.
+                    Ok(()) | Err(TrySendError::Full(())) => {}
+                    Err(TrySendError::Closed(())) => {
+                        tracing::warn!("No task reads Windows motion preference changes");
+                    }
+                }
                 slot.set(Some(sender));
             }
-        }));
+        });
+        if let Err(error) = told {
+            tracing::debug!(%error, "The thread is ending and drops a Windows motion change");
+        }
     }
     // The hook observes the message and leaves it in the chain for GPUI.
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
