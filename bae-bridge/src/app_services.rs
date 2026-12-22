@@ -41,12 +41,4 @@ pub fn picture_mime_types() -> impl Iterator<Item = &'static str> {
     COVERS.iter().map(ContentType::as_str)
 }
 
-/// File name extensions for the formats accepted by the picture writes.
-pub fn picture_extensions() -> impl Iterator<Item = &'static str> {
-    use bae_util::content_type::ContentType;
-
-    ContentType::SUPPORTED_COVERS.into_iter().flat_map(|format| {
-        std::iter::once(format.file_extension())
-            .chain((format == ContentType::Jpeg).then_some("jpeg"))
-    })
-}
+pub use bae_util::content_type_hint::supported_cover_extensions as picture_extensions;

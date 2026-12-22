@@ -10,6 +10,16 @@
 use crate::content_type::ContentType;
 use std::path::Path;
 
+const IMAGE_EXTENSIONS: &[(&str, ContentTypeHint)] = &[
+    ("jpg", ContentTypeHint::Jpeg),
+    ("jpeg", ContentTypeHint::Jpeg),
+    ("png", ContentTypeHint::Png),
+    ("gif", ContentTypeHint::Gif),
+    ("webp", ContentTypeHint::Webp),
+    ("bmp", ContentTypeHint::Bmp),
+    ("svg", ContentTypeHint::Svg),
+];
+
 /// Extension-derived content classification. Container-level for audio;
 /// codec confirmation requires a probe.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,15 +74,12 @@ impl ContentTypeHint {
             "opus" => Self::OpusContainer,
             "wv" => Self::WavPack,
             "dsf" | "dff" => Self::DsdContainer,
-            "jpg" | "jpeg" => Self::Jpeg,
-            "png" => Self::Png,
-            "gif" => Self::Gif,
-            "webp" => Self::Webp,
-            "bmp" => Self::Bmp,
-            "svg" => Self::Svg,
             "txt" | "cue" | "log" | "accurip" | "m3u" | "m3u8" => Self::PlainText,
             "pdf" => Self::Pdf,
-            _ => Self::Unknown(ext),
+            _ => IMAGE_EXTENSIONS
+                .iter()
+                .find_map(|(extension, hint)| (*extension == ext).then(|| hint.clone()))
+                .unwrap_or(Self::Unknown(ext)),
         }
     }
 
@@ -134,6 +141,13 @@ impl ContentTypeHint {
             _ => None,
         }
     }
+}
+
+/// File name extensions for formats accepted by the picture writes.
+pub fn supported_cover_extensions() -> impl Iterator<Item = &'static str> {
+    IMAGE_EXTENSIONS
+        .iter()
+        .filter_map(|(extension, hint)| hint.is_supported_cover().then_some(*extension))
 }
 
 #[cfg(test)]

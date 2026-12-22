@@ -122,6 +122,11 @@ fn path_is_raster_image_membership() {
 }
 
 #[test]
+fn supported_cover_extensions_include_jpeg_alias() {
+    assert!(supported_cover_extensions().eq(["jpg", "jpeg", "png", "gif", "webp"]));
+}
+
+#[test]
 fn image_content_type_promotes_only_image_hints() {
     for (hint, expected) in [
         (H::Jpeg, Some(C::Jpeg)),
