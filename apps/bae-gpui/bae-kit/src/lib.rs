@@ -71,6 +71,7 @@ pub use bae_bridge_settings::{
 };
 pub use bae_bridge_shared::bridge_clock;
 pub use bae_bridge_shared::from_app::path_bytes;
+pub use bae_bridge_shared::{bridge_catalog_apply_step_line, BridgeCatalogApplyStep};
 pub use bae_bridge_shared::{
     BridgeCastTranscodeFormat, BridgeCoverImageSource, BridgeError, BridgeErrorCategory,
     BridgeFileVersion, BridgeGallerySource, BridgeImageRef, BridgeImportDestination,

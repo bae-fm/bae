@@ -38,3 +38,6 @@ mod playback_queue;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod media_session;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod waits_placeholders;

@@ -1,25 +1,21 @@
 use bae_gpui_bae_kit::{
     app_icon::app_icon,
-    theme::{
-        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
-    },
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use gpui::{
     div, img, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, DevicePixels,
-    FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement, Styled, TextRun, Window,
+    InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement, Styled, TextRun, Window,
 };
 
 use crate::{
-    control::{help_tip, symbol, Control},
-    shot_elements::{observed, shot_button, shot_overlay, shot_text, Role as ShotRole, Semantics},
-    Pasteboard,
+    shot_elements::{observed, shot_overlay, shot_text, Role as ShotRole, Semantics},
+    GpuiErrorDetails,
 };
 
 const PANEL_WIDTH: Pixels = px(260.);
 const ICON_BOX: Pixels = px(66.);
 const ICON_SIZE: Pixels = px(52.);
-const CAUSES_GROUP: &str = "alert-causes";
 
 /// A centered confirmation panel and its optional diagnostics.
 #[derive(IntoElement)]
@@ -31,69 +27,6 @@ pub struct GpuiAlert {
     pub actions: Vec<AnyElement>,
     pub bundled_fonts: bool,
     pub dimmed: bool,
-}
-
-pub struct GpuiErrorDetails {
-    pub causes: SharedString,
-    pub excerpt: Option<SharedString>,
-    pub copy_label: SharedString,
-    pub copy_focus: FocusHandle,
-}
-
-impl GpuiErrorDetails {
-    pub fn element(self, theme: GpuiTheme, bundled_fonts: bool, cx: &App) -> impl IntoElement {
-        let excerpt = self.excerpt.as_ref().unwrap_or(&self.causes);
-        let excerpt = keep_cause_endings_together(excerpt);
-        let copy = Control::new("alert-copy", self.copy_label, &self.copy_focus);
-        let mut semantics = Semantics::new(ShotRole::Button, "Button");
-        semantics.label = Some(copy.label.to_string());
-        let side = GpuiThemeIcon::SMALL.symbol_size();
-        let button = copy
-            .element(
-                div()
-                    .size(side)
-                    .opacity(0.)
-                    .group_hover(CAUSES_GROUP, |button| button.opacity(1.))
-                    .child(symbol(
-                        "content_copy.svg",
-                        side,
-                        theme.color(GpuiThemeColor::TEXT_SECONDARY),
-                    )),
-                Role::Button,
-                theme,
-            )
-            .focus(|button| button.opacity(1.))
-            .tooltip(help_tip(copy.label.clone(), theme));
-        let button = shot_button(
-            copy.action(button, false, move |_, cx| Pasteboard::copy(&self.causes, cx)),
-            semantics,
-            &copy.focus,
-            cx,
-        );
-        div()
-            .id(CAUSES_GROUP)
-            .debug_selector(|| CAUSES_GROUP.into())
-            .group(CAUSES_GROUP)
-            .rounded(ThemeRadius::FIELD)
-            .bg(theme.surfaces().background)
-            .relative()
-            .py(ThemeSpace::RELATED)
-            .pl(ThemeSpace::RELATED + ThemeSpace::LINE)
-            .pr(ThemeSpace::SECTION + ThemeSpace::COMPACT)
-            .child(
-                GpuiThemeTextStyle::MONO
-                    .styled_div(bundled_fonts)
-                    .id("alert-cause-text")
-                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .min_w_0()
-                    .max_h(px(108.))
-                    .overflow_y_scroll()
-                    .child(shot_text(excerpt, cx)),
-            )
-            .child(
-                div().absolute().top(ThemeSpace::RELATED).right(ThemeSpace::RELATED).child(button),
-            )
-    }
 }
 
 impl RenderOnce for GpuiAlert {
@@ -179,22 +112,6 @@ impl RenderOnce for GpuiAlert {
             .justify_center()
             .child(shot_overlay(observed(panel, panel_semantics, cx), cx))
     }
-}
-
-/// Keep the last two words of each displayed cause together.
-fn keep_cause_endings_together(causes: &str) -> String {
-    causes
-        .split('\n')
-        .map(|line| {
-            let end = line.trim_end_matches([' ', '\t']).len();
-            let Some(space) = line[..end].rfind(' ') else { return line.to_owned() };
-            if !line[..space].ends_with(|ch: char| !ch.is_whitespace()) {
-                return line.to_owned();
-            }
-            format!("{}\u{a0}{}", &line[..space], &line[space + 1..])
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
 }
 
 fn fits_on_one_line(

@@ -1,0 +1,65 @@
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
+use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use gpui::{
+    div, prelude::FluentBuilder, px, AnyElement, App, IntoElement, ParentElement, SharedString,
+    Styled,
+};
+
+/// Center the words and actions a pane offers while it has no content to show.
+pub struct GpuiContentUnavailable {
+    pub title: SharedString,
+    pub description: Option<SharedString>,
+    pub actions: Vec<AnyElement>,
+}
+
+impl GpuiContentUnavailable {
+    pub fn element(self, theme: GpuiTheme, cx: &App) -> impl IntoElement {
+        let has_description = self.description.is_some();
+        let has_actions = !self.actions.is_empty();
+        div()
+            .size_full()
+            .flex_1()
+            .min_h(px(240.))
+            .flex()
+            .flex_col()
+            .justify_center()
+            .items_center()
+            .gap(ThemeSpace::COMPACT)
+            .px(ThemeSpace::EDGE)
+            .text_center()
+            .when(!has_actions, |pane| {
+                let padding = if has_description {
+                    ThemeSpace::COMPACT + ThemeSpace::GROUP
+                } else {
+                    ThemeSpace::COMPACT
+                };
+                pane.pb(padding)
+            })
+            .child(
+                GpuiThemeTextStyle::CONTENT_TITLE
+                    .styled_div(true)
+                    .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+                    .child(shot_text(self.title, cx)),
+            )
+            .children(self.description.map(|description| {
+                GpuiThemeTextStyle::BODY
+                    .styled_div(true)
+                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                    .child(shot_text(description, cx))
+            }))
+            .when(has_actions, |pane| {
+                pane.child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .justify_center()
+                        .gap(ThemeSpace::EDGE + ThemeSpace::HAIRLINE)
+                        .when(has_description, |row| {
+                            row.mt(ThemeSpace::GROUP)
+                                .pl(ThemeSpace::FIELD_INSET + ThemeSpace::HAIRLINE)
+                        })
+                        .children(self.actions),
+                )
+            })
+    }
+}

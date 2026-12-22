@@ -121,6 +121,8 @@ Wayland and X11: it opens its window on Wayland when `WAYLAND_DISPLAY` names a
 display, and otherwise on X11 when `DISPLAY` names one. At launch it opens a
 window titled "bae" with the chosen tone's background in light or dark mode.
 The window centres a spinner with the translated message “Finding your libraries…”.
+While bae opens or closes a library, a spinner names the operation until a
+step arrives. The stage then shows the step's name and progress.
 The app opens the first listed library when it can open as it stands. The
 window shows the current profile's name after the library opens. The welcome
 view says “No libraries” when the device has none (§9.1).
@@ -7830,9 +7832,12 @@ step and how far it has come while opening or switching libraries,
 restoring over this device's copy, and, on the Mac, counting what removing
 a closed library would lose. During a wait the app names what it is doing.
 Windows and Linux show the step's name above a bar that fills to the reported
-fraction or moves while the total is unknown.
-Screen readers on Windows and Linux announce the bar and the finding-libraries
-spinner by the name of the work they show.
+fraction or moves while the total is unknown. The stage shows the step that
+is already running when the stage appears. When the stream clears the step,
+the app returns to the operation's waiting message. A row that already shows
+a spinner can show the step's name in place of the bar.
+Screen readers on Windows and Linux announce the work by name and report a
+number when progress has a known fraction.
 At launch it can be finding the device's libraries or opening the library.
 On the Mac it can also be setting a library up, and on the Mac and the
 iPhone closing it, removing it or resetting from cloud. A reset says "Resetting from cloud…" until it first
@@ -7945,7 +7950,10 @@ On Windows and Linux, a screen that leaves view suspends its own reads. When
 it returns, the screen keeps showing its last answers while it reads again.
 The session's shared reads continue while the library is open. A person or
 work page uses answers for the current library and selection. Returning to a
-work already shown keeps its last page while its reads restart.
+work already shown keeps its last page while its reads restart. Placeholders
+use the dimensions of the line, cell or picture they replace. An empty pane
+centres its title and shows the description and actions that the screen
+supplies.
 
 On Android, moving progress bars, the logo on the welcome screen and About, a
 downloading picture's pulsing tile in the gallery's strip and the arc that
@@ -8278,7 +8286,9 @@ GPUI uses the first line of a diagnostic for a compact summary and shows an
 excerpt in Details. GPUI adds an ellipsis when the summary exceeds 180
 characters or the excerpt exceeds 400 characters. The Copy details button
 appears when the pointer enters the diagnostic panel or the button takes focus.
-The button copies the full diagnostic.
+For a titled notice that leaves out the error category, the details start
+with the translated category. Copy details preserves the original causes
+and their order, including text beyond the excerpt.
 GPUI keeps the notice's buttons in place and disables them while Details is open.
 Desktop and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
 "Something went wrong.", asks the person to copy the details and send them
@@ -9614,6 +9624,15 @@ The host reports opening and closing progress through separate streams.
 The view receives changes for its key on the UI thread without notifying
 screen observers.
 Progress streams owe no initial answer. The view cancels them synchronously.
+The wait changes its words when the step changes. The track follows the
+latest value for its step or transfer key. Within a step, the fill takes
+250 milliseconds to move from the displayed fraction to the new one. The
+first fraction, a new step and completion appear immediately. The track
+redraws when the fill reaches a different pixel. A track of unknown length
+moves a pill across it in 1.4 seconds. The pill starts outside the track,
+passes through it and leaves the other end. An empty track stays still.
+If a progress row runs out of space, it drops the count before shortening
+the phase. It reserves 48 points for the track.
 
 When a detail pane changes its item, it moves the open subscription to the
 new ID. The request waits for an answer to that ID, a failure or the end of
@@ -10277,7 +10296,12 @@ startup, the app reads the edition's device preferences. The app uses the
 default choices when the file is missing and uses Pink when the file omits
 the accent. If the app cannot read the file or it contains an invalid
 choice, the app reports the error and exits. Native panels use the
-desktop's appearance.
+desktop's appearance. With reduced motion, progress
+fills change immediately and the pill on a track with unknown length holds
+still. A spinner advances in eight steps over 800 milliseconds, or over
+2.4 seconds with reduced motion. An unnamed spinner announces “Loading”.
+Shots freeze the indicators. A child window or sheet uses the parent's
+fixed motion setting unless it sets its own.
 
 Mac popovers use the theme, tone and accent of the window that opens them.
 On desktops, screen readers read the accent swatches as a radio group named

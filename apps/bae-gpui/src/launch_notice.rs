@@ -342,12 +342,7 @@ impl Render for LaunchNotice {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(self.appearance, window.appearance());
         let details = self.copy.cause.clone().filter(|_| self.details_visible).map(|causes| {
-            GpuiErrorDetails {
-                causes,
-                excerpt: None,
-                copy_label: self.copy.copy.clone(),
-                copy_focus: self.copy_focus.clone(),
-            }
+            GpuiErrorDetails::new(causes, None, self.copy.copy.clone(), self.copy_focus.clone())
         });
         let mut actions = Vec::new();
         if self.copy.cause.is_some() && !self.details_visible {

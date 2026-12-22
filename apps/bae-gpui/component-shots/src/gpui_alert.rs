@@ -29,12 +29,12 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
         )
     }),
     component("gpui.component.alert.details", |_, cx| {
-        let details = GpuiErrorDetails {
-            causes: "SqliteFailure(DatabaseBusy)\ndatabase is locked".into(),
-            excerpt: None,
-            copy_label: "Copy details".into(),
-            copy_focus: cx.focus_handle(),
-        };
+        let details = GpuiErrorDetails::new(
+            "SqliteFailure(DatabaseBusy)\ndatabase is locked".into(),
+            None,
+            "Copy details".into(),
+            cx.focus_handle(),
+        );
         alert(TITLE, MESSAGE, ButtonTone::Inherited, true, Some(details), cx)
     }),
     component("gpui.component.alert.undimmed", |_, cx| {

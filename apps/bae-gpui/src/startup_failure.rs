@@ -176,12 +176,12 @@ impl StartupFailure {
                 theme,
                 title: self.title(cx).into(),
                 message: self.category_line(cx).into(),
-                details: Some(GpuiErrorDetails {
-                    causes: self.causes.clone().into(),
-                    excerpt: None,
-                    copy_label: text!(strings, Localizable, "Copy details").into(),
-                    copy_focus: self.copy_button.clone(),
-                }),
+                details: Some(GpuiErrorDetails::new(
+                    self.causes.clone().into(),
+                    None,
+                    text!(strings, Localizable, "Copy details").into(),
+                    self.copy_button.clone(),
+                )),
                 actions: vec![ok],
                 bundled_fonts: self.bundled_fonts,
                 dimmed: true,

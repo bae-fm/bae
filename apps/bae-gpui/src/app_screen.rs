@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_views::{
     control::Control, focus::ConfirmControl, shot_elements::shot_text, ButtonAction, ButtonKind,
-    ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails,
+    ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails, GpuiErrorDetailsText,
 };
 use bae_gpui_components::{GpuiStep, GpuiStepActions};
 use gpui::{
@@ -20,7 +20,7 @@ use gpui::{
 
 use crate::{
     app_runtime::LibraryRequest,
-    library_open_progress::{LibraryOpenProgress, ProgressRead},
+    library_open_progress::ProgressRead,
     startup_failure::{failure_glyph, StartupFailure},
     RootView,
 };
@@ -29,7 +29,7 @@ pub(super) enum AppScreen {
     Idle,
     FindingLibraries,
     StartupFailure(Entity<StartupFailure>),
-    Progress { view: Entity<LibraryOpenProgress>, _read: ProgressRead },
+    Progress { view: Entity<bae_gpui_components::GpuiProgressContainer>, _read: ProgressRead },
     EmptyLibraryList,
     Home,
     Notice(LibraryNotice),
@@ -141,7 +141,6 @@ impl LibraryNotice {
                 (error.display_error(strings).expect("an internal error has a line"), false, &None)
             }
         };
-        let excerpt = shown.detail_excerpt();
         let title = self.title(strings).into_owned();
         let details_label = text!(strings, Localizable, "Details");
         let retry_label = if locked {
@@ -152,7 +151,12 @@ impl LibraryNotice {
         let dismiss_label = text!(strings, Localizable, "OK").into_owned();
         let copy_label = text!(strings, Localizable, "Copy details").into_owned();
         let mut line = shown.line.clone();
-        let mut detail = shown.detail.zip(excerpt);
+        let mut detail =
+            GpuiErrorDetailsText::from_failure(&shown, &shown.line).map(|text| GpuiErrorDetails {
+                text,
+                copy_label: copy_label.clone().into(),
+                copy_focus: view.copy_focus.clone(),
+            });
         let cleanup = match &self.failure {
             LibraryFailure::Seed { cleanup, .. } => cleanup.as_deref(),
             _ => None,
@@ -161,13 +165,24 @@ impl LibraryNotice {
             let title = close_title(strings);
             let excerpt = cleanup.detail_excerpt();
             let section = format!("{title}\n{}", cleanup.line);
-            let (mut full, mut short) =
-                detail.map(|(full, short)| (vec![full], vec![short])).unwrap_or_default();
+            let (mut full, mut short) = detail
+                .map(|details| {
+                    (
+                        vec![details.text.original().to_owned()],
+                        vec![details.text.displayed().to_owned()],
+                    )
+                })
+                .unwrap_or_default();
             full.push(section.clone());
             short.push(section);
             full.extend(cleanup.detail);
             short.extend(excerpt);
-            detail = Some((full.join("\n"), short.join("\n")));
+            detail = Some(GpuiErrorDetails::new(
+                full.join("\n").into(),
+                Some(short.join("\n").into()),
+                copy_label.into(),
+                view.copy_focus.clone(),
+            ));
         }
         let mut actions = Vec::new();
         if locked {
@@ -211,7 +226,7 @@ impl LibraryNotice {
                 )
                 .into_any_element();
         }
-        let alert = detail.filter(|_| self.details).map(|(causes, excerpt)| {
+        let alert = detail.filter(|_| self.details).map(|details| {
             let close =
                 cx.listener(|root, _: &(), window, cx| Self::set_details(root, false, window, cx));
             let dismiss = GpuiButton {
@@ -242,12 +257,7 @@ impl LibraryNotice {
                     theme,
                     title: title.clone().into(),
                     message: shown.line.into(),
-                    details: Some(GpuiErrorDetails {
-                        causes: causes.into(),
-                        excerpt: Some(excerpt.into()),
-                        copy_label: copy_label.into(),
-                        copy_focus: view.copy_focus.clone(),
-                    }),
+                    details: Some(details),
                     actions: vec![dismiss],
                     bundled_fonts: true,
                     dimmed: true,

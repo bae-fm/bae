@@ -1,16 +1,23 @@
-use std::{f32::consts::TAU, time::Duration};
-
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
-use gpui::{
-    canvas, div, point, prelude::FluentBuilder, px, Animation, AnimationExt, App, IntoElement,
-    LineCap, ParentElement, PathBuilder, PathStyle, RenderOnce, Rgba, SharedString, StrokeOptions,
-    Styled, Window,
+use std::{
+    f32::consts::TAU,
+    time::{Duration, Instant},
 };
 
-use crate::{progress_indicator, shot_elements::shot_text};
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+};
+use gpui::{
+    canvas, div, point, prelude::FluentBuilder, px, App, IntoElement, LineCap, ParentElement,
+    PathBuilder, PathStyle, RenderOnce, Rgba, SharedString, StrokeOptions, Styled, Task, Window,
+};
+
+use crate::{progress_indicator, shot_elements::shot_text, MotionSettings};
 
 const SPOKES: usize = 8;
-const SPINNER_PERIOD: Duration = Duration::from_millis(800);
+const STEP: Duration = Duration::from_millis(100);
+const REDUCED_STEP: Duration = Duration::from_millis(300);
 
 /// The indeterminate spinner and the label that says what the app is doing.
 #[derive(IntoElement)]
@@ -18,20 +25,61 @@ pub struct GpuiSpinner {
     label: SharedString,
     shows_label: bool,
     theme: GpuiTheme,
+    motion: Option<MotionSettings>,
 }
 
 impl GpuiSpinner {
     pub fn new(label: impl Into<SharedString>, theme: GpuiTheme) -> Self {
-        Self { label: label.into(), shows_label: true, theme }
+        Self { label: label.into(), shows_label: true, theme, motion: None }
     }
 
     pub fn named_only(label: impl Into<SharedString>, theme: GpuiTheme) -> Self {
-        Self { label: label.into(), shows_label: false, theme }
+        Self { label: label.into(), shows_label: false, theme, motion: None }
+    }
+    pub fn unnamed(strings: &Strings, theme: GpuiTheme) -> Self {
+        Self::named_only(text!(strings, Controls, "Loading"), theme)
+    }
+
+    pub fn in_motion_scope(mut self, motion: MotionSettings) -> Self {
+        self.motion = Some(motion);
+        self
     }
 }
 
 impl RenderOnce for GpuiSpinner {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let motion = self.motion.unwrap_or_else(|| MotionSettings::for_window(window, cx));
+        let interval = if cx.reduce_motion() { REDUCED_STEP } else { STEP };
+        let ticking = window.is_visible() && !motion.is_fixed();
+        let now = cx.background_executor().now();
+        let state = window
+            .use_keyed_state("spinner-cadence", cx, |_, _| Cadence { began: now, wake: None });
+        let view = window.current_view();
+        let mounted = state.downgrade();
+        let step = state.update(cx, |cadence, cx| {
+            if !ticking {
+                cadence.wake = None;
+                cadence.began = now;
+                return 0;
+            }
+            let elapsed = now.saturating_duration_since(cadence.began).as_nanos();
+            let steps = elapsed / interval.as_nanos();
+            let remaining = interval.as_nanos() - elapsed % interval.as_nanos();
+            let next = now + Duration::from_nanos(remaining as u64);
+            if cadence.wake.as_ref().map(|(at, _)| *at) != Some(next) {
+                let wake = window.spawn(cx, async move |cx| {
+                    let delay = next.saturating_duration_since(cx.background_executor().now());
+                    cx.background_executor().timer(delay).await;
+                    let _result = cx.update(|window, cx| {
+                        if window.is_visible() && mounted.upgrade().is_some() {
+                            cx.notify(view);
+                        }
+                    });
+                });
+                cadence.wake = Some((next, wake));
+            }
+            (steps % SPOKES as u128) as usize
+        });
         let color = self.theme.color(GpuiThemeColor::TEXT_PRIMARY);
         let label = GpuiThemeTextStyle::DETAIL
             .styled_div(true)
@@ -47,15 +95,16 @@ impl RenderOnce for GpuiSpinner {
                 "spinner-indicator",
                 self.label,
                 None,
-                Spokes { step: 0, color }.with_animation(
-                    "spinner",
-                    Animation::new(SPINNER_PERIOD).repeat_synced().with_steps(SPOKES),
-                    move |_, phase| Spokes { step: (phase * SPOKES as f32) as usize, color },
-                ),
+                Spokes { step, color },
                 cx,
             ))
             .when(self.shows_label, |spinner| spinner.child(label))
     }
+}
+
+struct Cadence {
+    began: Instant,
+    wake: Option<(Instant, Task<()>)>,
 }
 
 #[derive(IntoElement)]

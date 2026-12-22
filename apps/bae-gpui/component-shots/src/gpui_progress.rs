@@ -6,7 +6,7 @@ use crate::scenes::{component, preview, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
     component("gpui.component.progress.length-unknown", |_, cx| {
-        labelled(ProgressFill::Sweeping(0. ..0.3), cx)
+        labelled(ProgressFill::Indeterminate, cx)
     }),
     component("gpui.component.progress.length-known", |_, cx| {
         labelled(ProgressFill::Counted(0.3), cx)

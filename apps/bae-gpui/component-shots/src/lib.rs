@@ -19,6 +19,8 @@ mod gpui_checkbox;
 #[cfg(target_os = "linux")]
 mod gpui_close_button;
 #[cfg(target_os = "linux")]
+mod gpui_content_unavailable;
+#[cfg(target_os = "linux")]
 mod gpui_copy_text;
 #[cfg(target_os = "linux")]
 mod gpui_disclosure;
@@ -45,9 +47,13 @@ mod gpui_picture_choice;
 #[cfg(target_os = "linux")]
 mod gpui_picture_tile;
 #[cfg(target_os = "linux")]
+mod gpui_placeholder_line;
+#[cfg(target_os = "linux")]
 mod gpui_playlist_picture;
 #[cfg(target_os = "linux")]
 mod gpui_progress;
+#[cfg(target_os = "linux")]
+mod gpui_progress_line;
 #[cfg(target_os = "linux")]
 mod gpui_radio;
 #[cfg(target_os = "linux")]
@@ -111,14 +117,17 @@ mod scenes {
             .chain(super::gpui_item::SCENES)
             .chain(super::gpui_note::SCENES)
             .chain(super::gpui_picture_choice::SCENES)
+            .chain(super::gpui_progress_line::SCENES)
             .chain(super::gpui_radio::SCENES)
             .chain(super::gpui_section::SCENES)
             .chain(super::gpui_segmented_control::SCENES)
+            .chain(super::gpui_content_unavailable::SCENES)
             .chain(super::gpui_divider::SCENES)
             .chain(super::gpui_alert::SCENES)
             .chain(super::gpui_error_details::SCENES)
             .chain(super::gpui_eyebrow::SCENES)
             .chain(super::gpui_facts_grid::SCENES)
+            .chain(super::gpui_placeholder_line::SCENES)
             .chain(super::gpui_progress::SCENES)
             .chain(super::gpui_spinner::SCENES)
             .chain(super::gpui_step::SCENES)

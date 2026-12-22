@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::{GpuiTheme, SurfaceTone},
 };
-use bae_gpui_bae_kit_views::shot_elements::ShotPaint;
+use bae_gpui_bae_kit_views::{shot_elements::ShotPaint, MotionSettings};
 use gpui::{
     point, px, size, AnyWindowHandle, App, Entity, HeadlessAppContext, QuitMode, Render, Window,
     WindowAppearance,
@@ -130,6 +130,9 @@ impl ShotRenderer {
         cx.update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
             cx.set_reduce_motion(true);
+            let motion = MotionSettings::default();
+            motion.set_fixed(true, cx);
+            cx.set_global(motion);
         });
         cx
     }
