@@ -60,12 +60,17 @@ struct WorkBudgetBaselineTests {
     {
         let counter = ViewWorkCounter()
         let words = Words()
+        let size = NSSize(width: 900, height: 600)
+        // The window takes its largest size from its content, and an adaptive
+        // grid gives none, so the content fills the window it is given.
         try await AppHostedWindow.with(
             content(of: container, words)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .environment(\.viewWorkCounter, counter),
             in: .stores,
-            size: NSSize(width: 900, height: 600)
+            size: size
         ) { window, _ in
+            #expect(window.frame.size == size)
             counter.startInteraction()
             try AppHostedWindow.putOnDisplay(window)
             try await Wait.untilSettled(window: window, core: nil)
