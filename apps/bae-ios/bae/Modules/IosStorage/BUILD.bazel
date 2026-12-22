@@ -3,7 +3,7 @@ load("//bazel/ios:swift.bzl", "bae_ios_swift_library")
 bae_ios_swift_library(
     name = "IosStorage",
     srcs = [
-        "DownloadsScreen.swift",
+        "IosStoragePinning.swift",
         "StorageReleasesScreen.swift",
     ],
     module_name = "IosStorage",
