@@ -22,10 +22,7 @@ struct MacSettingsAutomation: View {
 
     private let copyToPasteboard: @MainActor (String) -> Void
 
-    init(
-        copyToPasteboard: @escaping @MainActor (String) -> Void =
-            SystemActions.copyToPasteboard
-    ) {
+    init(copyToPasteboard: @escaping @MainActor (String) -> Void) {
         self.copyToPasteboard = copyToPasteboard
     }
 

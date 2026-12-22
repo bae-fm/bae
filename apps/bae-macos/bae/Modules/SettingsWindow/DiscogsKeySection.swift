@@ -38,8 +38,7 @@ struct DiscogsKeySection: View {
     /// closing the pane leaves it running.
     @State
     private var runs = 0
-    /// The re-check of the stored key, which closing the pane ends, as does
-    /// a save of another key.
+    /// The re-check of the stored key, which closing the pane ends.
     @State
     private var recheck = CancellableTaskSlot()
     @State
@@ -115,7 +114,6 @@ struct DiscogsKeySection: View {
     }
 
     private func saveToken() {
-        recheck.cancel()
         saveError = nil
         readError = nil
         wasRejected = false
