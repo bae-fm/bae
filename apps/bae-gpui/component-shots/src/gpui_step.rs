@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit_views::GpuiStep;
+use bae_gpui_components::GpuiStep;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 
 use crate::scenes::{component, preview, preview_slot, ComponentDraw};

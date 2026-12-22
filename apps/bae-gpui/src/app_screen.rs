@@ -10,8 +10,9 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_views::{
     control::Control, focus::ConfirmControl, shot_elements::shot_text, ButtonAction, ButtonKind,
-    ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails, GpuiStep, GpuiStepActions,
+    ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails,
 };
+use bae_gpui_components::{GpuiStep, GpuiStepActions};
 use gpui::{
     div, AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
     Window,

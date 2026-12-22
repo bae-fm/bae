@@ -1,9 +1,8 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
+use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use gpui::{
     div, px, AnyElement, App, Div, InteractiveElement, ParentElement, SharedString, Styled,
 };
-
-use crate::shot_elements::shot_text;
 
 pub struct GpuiStep {
     pub title: SharedString,

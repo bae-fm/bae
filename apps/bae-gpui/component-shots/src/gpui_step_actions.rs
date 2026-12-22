@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit_views::GpuiStepActions;
+use bae_gpui_components::GpuiStepActions;
 use bae_gpui_shots_harness::Scene;
 use gpui::Styled;
 
