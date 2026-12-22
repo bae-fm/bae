@@ -1,7 +1,8 @@
   // ---- Library and playback ----
   function windowButtons(P, inactive) {
-    return h('div', { className: 'bae-g-window-buttons' }, ['Minimize', 'Maximize', 'Close'].map(function (label) {
-      return h(P.IconButton, { key: label, icon: label.toLowerCase(), size: 'medium', label: label, faint: inactive });
+    return h('div', { className: 'bae-g-window-buttons' }, [['Minimize', 'minimize'], ['Maximize', 'maximize'], ['Close', 'close']].map(function (button) {
+      var label = button[0];
+      return h(P.IconButton, { key: label, icon: button[1], size: 'medium', label: label, faint: inactive });
     }));
   }
   // The library and playback components that the Mac app and its Windows and Linux port draw alike, made for the platform P (desktopParts).
