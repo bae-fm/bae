@@ -1,4 +1,8 @@
+import BaeKit
 import Foundation
+import OSLog
+
+private let paneCheckLogger = Logger.bae("SidePaneCheck")
 
 /// The rules the grid's samples and the window's pictures keep while the
 /// side pane opens or closes (`GridMotionChecks`).
@@ -103,8 +107,8 @@ extension GridMotionChecks {
     /// to its end. The pane's spring says which samples were taken while the
     /// pane slid. The check judges the slide with at least `readingsNeeded`
     /// readings of the `moving` cards at those times, and fails when fewer
-    /// than that show the pane on its way. Without them, it prints that it
-    /// did not judge the slide.
+    /// than that show the pane on its way. Without them, it logs that it did
+    /// not judge the slide.
     private static func showsSlide(
         _ step: String,
         _ samples: [MotionRecording.Sample],
@@ -122,8 +126,8 @@ extension GridMotionChecks {
             (0.1...0.9).contains(slide.spring.share(at: $0.time))
         }
         guard due >= readingsNeeded else {
-            print(
-                "PANE \(step): not judged, \(due) readings of a moving card while the pane's spring moved; samples of the motion: \(slide.timeline(samples))"
+            paneCheckLogger.warning(
+                "\(step): not judged, \(due) readings of a moving card while the pane's spring moved; samples of the motion: \(slide.timeline(samples))"
             )
             return []
         }
