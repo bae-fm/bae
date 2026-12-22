@@ -132,7 +132,7 @@ extension ShotScene {
                     return try BoardArtwork.data(named: ref.id)
                 }
             )
-            let load = LightboxImageLoad()
+            let load = LightboxImageLoad.withoutLiveText()
             let all = groups.flatMap(\.items)
             let index = all.firstIndex { $0.id == current.id } ?? 0
             let view = MacLightbox(
@@ -152,7 +152,7 @@ extension ShotScene {
             .environment(images)
             guard loading else {
                 return ShotStage(view, images: images) {
-                    load.endedWithImage()
+                    load.phase.image != nil
                 }
             }
             // A store with pictures that never arrive is never idle: the
@@ -161,7 +161,7 @@ extension ShotScene {
             return ShotStage(
                 view,
                 isReady: {
-                    load.endedWithImage() && images.unansweredImages > 0
+                    load.phase.image != nil && images.unansweredImages > 0
                 }
             )
         }
@@ -217,7 +217,7 @@ extension ShotScene {
             size: CGSize(width: 800, height: 640)
         ) {
             let images = lightboxStore(state)
-            let load = LightboxImageLoad()
+            let load = LightboxImageLoad.withoutLiveText()
             let items = lightboxItems()
             let view = MacLightbox(
                 place: LightboxPlace(
@@ -246,7 +246,7 @@ extension ShotScene {
             switch state {
             case .shown:
                 return ShotStage(view, images: images) {
-                    load.endedWithImage()
+                    load.phase.image != nil
                 }
             case .loading:
                 // The first image's large copy never answers, so the stage

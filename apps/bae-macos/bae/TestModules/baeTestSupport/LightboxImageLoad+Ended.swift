@@ -8,9 +8,4 @@ extension LightboxImageLoad {
         case .loading, .decoded: return false
         }
     }
-
-    /// Whether the lightbox has its image and Live Text finished reading it.
-    func endedWithImage() -> Bool {
-        phase.image != nil && ended()
-    }
 }

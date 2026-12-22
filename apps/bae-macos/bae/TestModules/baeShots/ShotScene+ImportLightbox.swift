@@ -61,7 +61,7 @@ extension ShotScene {
         let size = importLightboxSize
         let uiStore = UiStore()
         let images = folderImages(picture)
-        let load = LightboxImageLoad()
+        let load = LightboxImageLoad.withoutLiveText()
         uiStore.presentLightbox(
             .folder(try northboundLightbox(uiStore: uiStore))
         )
@@ -76,7 +76,7 @@ extension ShotScene {
             isReady: {
                 switch picture {
                 case .shown:
-                    load.endedWithImage() && images.unansweredImages == 0
+                    load.phase.image != nil && images.unansweredImages == 0
                 case .loading:
                     // Every image but the one that never answers.
                     load.content != nil && images.unansweredImages == 1

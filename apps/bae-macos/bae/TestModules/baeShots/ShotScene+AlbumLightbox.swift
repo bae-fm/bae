@@ -151,7 +151,7 @@ extension ShotScene {
                     false
                 }
             } - 1
-        let load = LightboxImageLoad()
+        let load = LightboxImageLoad.withoutLiveText()
         let galleryState = CoverGalleryState(
             owner: .release(
                 id: "rel-board-0",
@@ -178,7 +178,7 @@ extension ShotScene {
                 else { return false }
                 switch state {
                 case .shown:
-                    return load.endedWithImage()
+                    return load.phase.image != nil
                         && images.unansweredImages == 0
                 case .noBytes, .unreadable:
                     if case .failed = load.phase {
@@ -186,7 +186,7 @@ extension ShotScene {
                     }
                     return false
                 case .catalogsDownloading:
-                    return load.endedWithImage()
+                    return load.phase.image != nil
                         && images.unansweredImages == downloading
                 }
             }

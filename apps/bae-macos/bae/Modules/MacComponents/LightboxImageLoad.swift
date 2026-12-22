@@ -14,7 +14,14 @@ private let logger = Logger.bae("LightboxImageLoad")
 @MainActor
 @Observable
 public final class LightboxImageLoad {
-    public init() {}
+    /// A load that VisionKit reads the text of.
+    public convenience init() {
+        self.init(textReader: LiveTextReader())
+    }
+
+    init(textReader: LiveTextReader) {
+        self.textReader = textReader
+    }
 
     enum Phase {
         /// No image yet: its bytes are being found or decoded.
@@ -32,7 +39,7 @@ public final class LightboxImageLoad {
     /// lightbox closes.
     private(set) var content: ImageContent?
     /// Reads text out of the picture and, once it is zoomed, the screen.
-    let textReader = LiveTextReader()
+    let textReader: LiveTextReader
     private(set) var phase = Phase.loading
 
     /// Moves with each load and each close, so a load that was replaced
