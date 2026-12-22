@@ -24,7 +24,7 @@ enum PeoplePageWindow {
             seed: .withStorage(.fakeS3()),
             restoreCode: .fake,
             prepare: { app in
-                app.handle.fakeSettings.deliverPeople(
+                app.handle.fakeSettings.owePeople(
                     PreviewData.members(reaching: PreviewData.previewStorage)
                 )
                 app.handle.fakeSettings.deliverMembership(

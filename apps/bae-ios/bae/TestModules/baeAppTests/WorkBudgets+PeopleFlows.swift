@@ -273,10 +273,10 @@ extension WorkBudgets {
         of: .people(.removePicture),
         [
             (
-                "the picture's rows turn off while core clears it, and draw the person without one as the people answer",
+                "the picture's rows turn off while core clears it, turn on again at core's answer, and draw the person without a picture as the people answer in the turn after",
                 [
-                    "IosRow": [.body: 4],
-                    "PictureRows": [.body: 2],
+                    "IosRow": [.body: 6],
+                    "PictureRows": [.body: 3],
                 ]
             )
         ]

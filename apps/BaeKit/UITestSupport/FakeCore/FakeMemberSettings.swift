@@ -319,13 +319,15 @@
             set { cutOffState.change { $0 = newValue } }
         }
 
-        /// The people changed to `view`, which every read of them and of one
-        /// of them hears.
-        public func deliverPeople(_ view: BridgeMembersView) {
+        /// The people changed to `view`, which the fake owes to every read of
+        /// them and of one of them. A call that changes the people is still on
+        /// its way to the app here, so a value handed on at once would race
+        /// the call's answer.
+        public func owePeople(_ view: BridgeMembersView) {
             peopleState.change { $0 = view }
-            for read in peopleReads.all { read.values.deliver(view) }
+            for read in peopleReads.all { read.values.owe(view) }
             for (id, read) in memberReadList.all {
-                read.values.deliver(member(id, in: view))
+                read.values.owe(member(id, in: view))
             }
         }
 
@@ -347,7 +349,7 @@
                 preconditionFailure("The test must give the fake the people")
             }
             change(&view)
-            deliverPeople(view)
+            owePeople(view)
         }
 
         private func member(_ id: String, in view: BridgeMembersView?)

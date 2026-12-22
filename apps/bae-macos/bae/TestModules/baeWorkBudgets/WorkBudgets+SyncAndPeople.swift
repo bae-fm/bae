@@ -159,7 +159,7 @@ extension WorkBudgets {
             of: .peoplePage(.changeHistorySharing),
             [
                 (
-                    "\(pageReruns); the menu's choice and then the new sharing's answer each change what Listening history shows; in one of three runs the answer came in a turn of its own and the page ran once more",
+                    "\(pageReruns); the page is busy until the change's answer comes, and Listening history shows the new sharing in the turn after it",
                     [
                         "MacBackButton": [.body: 4],
                         "MacBoxRows": [.body: 11],
@@ -192,17 +192,21 @@ extension WorkBudgets {
             of: .peoplePage(.removeDevice),
             [
                 (
-                    "\(pageReruns); the question closes, and the devices draw again as the removed device leaves the list and Changes from this Mac shows the removal",
+                    "\(pageReruns); the question closes, the page is busy until the removal's answer comes, and the devices draw again as the removed device leaves the list in the turn after it",
                     [
-                        "MacBackButton": [.body: 3],
-                        "MacBoxRows": [.body: 9],
-                        "MacButton": [.body: 5],
+                        "MacBackButton": [.body: 4],
+                        "MacBoxRows": [.body: 11],
+                        "MacButton": [.body: 7],
                         "MacDisclosure": [.body: 3],
-                        "MacPageHeading": [.body: 3],
-                        "MacSection": [.body: 5],
-                        "MacSheetFooter": [.body: 3],
-                        "PeopleAndDevicesPage": [.body: 3],
-                        "SettingsFormSection": [.body: 9],
+                        "MacIconButton": [.body: 2],
+                        "MacMenuOpener": [.body: 2],
+                        "MacMoreMenu": [.body: 2],
+                        "MacPageHeading": [.body: 4],
+                        "MacRow": [.body: 5],
+                        "MacSection": [.body: 6],
+                        "MacSheetFooter": [.body: 4],
+                        "PeopleAndDevicesPage": [.body: 4],
+                        "SettingsFormSection": [.body: 11],
                     ]
                 )
             ]
@@ -211,19 +215,19 @@ extension WorkBudgets {
             of: .peoplePage(.changeRole),
             [
                 (
-                    "\(pageReruns); the person's page draws the new role and its Make member button when the role's answer arrives",
+                    "\(pageReruns); the person's page is busy until the change's answer comes, and draws the new role and its Make member button in the turn after it",
                     [
                         "MacBackButton": [.body: 3],
-                        "MacBoxRows": [.body: 12],
-                        "MacButton": [.body: 7],
-                        "MacIconButton": [.body: 3],
-                        "MacMenuOpener": [.body: 3],
-                        "MacMoreMenu": [.body: 3],
+                        "MacBoxRows": [.body: 15],
+                        "MacButton": [.body: 9],
+                        "MacIconButton": [.body: 4],
+                        "MacMenuOpener": [.body: 4],
+                        "MacMoreMenu": [.body: 4],
                         "MacPageHeading": [.body: 3],
-                        "MacRow": [.body: 12],
-                        "MacSection": [.body: 8],
-                        "PeopleAndDevicesPage": [.body: 3],
-                        "SettingsFormSection": [.body: 12],
+                        "MacRow": [.body: 15],
+                        "MacSection": [.body: 10],
+                        "PeopleAndDevicesPage": [.body: 4],
+                        "SettingsFormSection": [.body: 15],
                     ]
                 )
             ]
@@ -243,18 +247,18 @@ extension WorkBudgets {
             of: .peoplePage(.removePerson),
             [
                 (
-                    "\(pageReruns); the question closes, the page goes back to the people, and the people and Changes from this Mac draw again as the removal's answers arrive; in one of five runs those answers came in a turn of their own and the page ran once more",
+                    "\(pageReruns); the question closes, the page goes back to the people and is busy until the removal's answer comes, and the people draw again as the removed person leaves them in the turn after it",
                     [
                         "AdminChangesSection": [.body: 2],
                         "MacBackButton": [.body: 5],
-                        "MacBoxRows": [.body: 11],
+                        "MacBoxRows": [.body: 12],
                         "MacButton": [.body: 13],
                         "MacPageHeading": [.body: 5],
                         "MacPopUpButton": [.body: 5],
-                        "MacRow": [.body: 23],
+                        "MacRow": [.body: 24],
                         "MacSection": [.body: 12],
                         "MacSheetFooter": [.body: 4],
-                        "PageLinkRow": [.body: 6],
+                        "PageLinkRow": [.body: 7],
                         "PeopleAndDevicesPage": [.body: 5],
                         "PictureRow": [.body: 4],
                         "SettingsFormSection": [.body: 13],
