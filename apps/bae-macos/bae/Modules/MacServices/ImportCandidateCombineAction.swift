@@ -7,7 +7,8 @@ import Foundation
 /// Releases" undoes. The folders that go in are the selected ones the list
 /// shows.
 ///
-/// ImportSelection selects the combined release, and the action reveals it.
+/// ImportSelection selects the combined release, and the action reveals it
+/// while the person is still in Import.
 /// A failure leaves the selection as it was, for another attempt.
 @MainActor
 public struct ImportCandidateCombineAction {
@@ -26,7 +27,10 @@ public struct ImportCandidateCombineAction {
         do {
             let key = try await selection.combine()
             try Task.checkCancellation()
-            uiStore.navigateToImportCandidate(key)
+            // A person who left Import stays where they are.
+            if uiStore.activeSection == .importing {
+                uiStore.navigateToImportCandidate(key)
+            }
         }
         catch is CancellationError {}
         catch {

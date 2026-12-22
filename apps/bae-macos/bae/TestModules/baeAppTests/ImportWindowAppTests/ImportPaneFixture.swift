@@ -7,6 +7,7 @@ import Testing
 @testable import Fixtures
 @testable import ImportWindow
 @testable import MacServices
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
@@ -36,7 +37,26 @@ enum ImportPaneFixture {
         prepare: (FakeImport) -> Void = { _ in },
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        try await ImportListFixture.open(
+        try await HarnessWindow.open(
+            handle: handle(pictureBytes: pictureBytes, prepare: prepare)
+        ) {
+            ImportListFixture.window
+        } _: { run in
+            // The main window shows the Import screen on the Import section.
+            run.target.uiStore.navigateToImport()
+            try await run.settled()
+            try await selectFolder(in: run)
+            try await body(run)
+        }
+    }
+
+    /// A fake core whose Found folder is this fixture's, with `prepare`'s
+    /// answers on its import and `pictureBytes` as its pictures.
+    static func handle(
+        pictureBytes: Data? = nil,
+        prepare: (FakeImport) -> Void = { _ in }
+    ) -> FakeAppHandle {
+        ImportListFixture.handle(
             answers: fixture(row: ImportListFixture.item(title)),
             pictureBytes: pictureBytes
         ) { fake in
@@ -47,23 +67,25 @@ enum ImportPaneFixture {
             }
             fake.candidates.candidates.change { $0 = [key: candidate] }
             prepare(fake)
-        } _: { run in
-            let table = try ImportSelectionInteractionTests.table(in: run)
-            // The table takes a click as the key window's.
-            try await run.withKeyFocus {
-                try HostedInput.click(row: 0, in: table)
-                try await run.settled()
-            }
-            try #require(
-                run.calls("importCandidateLeftOut.setId") == [encodedKey],
-                "the pane reads the folder: \(run.app.line.calls.all)"
-            )
-            try #require(
-                try run.element(named: "Automatic", as: .button) != nil,
-                "the pane shows the draft: \(run.shownWords())"
-            )
-            try await body(run)
         }
+    }
+
+    /// Selects the folder's row and returns once its pane shows the draft.
+    static func selectFolder(in run: HarnessWindow) async throws {
+        let table = try ImportSelectionInteractionTests.table(in: run)
+        // The table takes a click as the key window's.
+        try await run.withKeyFocus {
+            try HostedInput.click(row: 0, in: table)
+            try await run.settled()
+        }
+        try #require(
+            run.calls("importCandidateLeftOut.setId") == [encodedKey],
+            "the pane reads the folder: \(run.app.line.calls.all)"
+        )
+        try #require(
+            try run.element(named: "Automatic", as: .button) != nil,
+            "the pane shows the draft: \(run.shownWords())"
+        )
     }
 
     /// The Found tab with the folder's `row` alone.

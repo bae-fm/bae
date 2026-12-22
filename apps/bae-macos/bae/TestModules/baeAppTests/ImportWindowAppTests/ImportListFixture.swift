@@ -3,6 +3,7 @@ import BaeKit
 import FakeCore
 import Foundation
 import MacComponents
+import SwiftUI
 import Testing
 
 @testable import ImportWindow
@@ -33,18 +34,22 @@ enum ImportListFixture {
                 prepare: prepare
             )
         ) {
-            // The main window presents the app's sheets, such as the
-            // pane's cover picker.
-            MacImportWindow(endEditing: {
-                NSApp.keyWindow?.makeFirstResponder(nil)
-            })
-            .sheetStack()
+            window
         } _: { run in
             // The main window shows the Import screen on the Import section.
             run.target.uiStore.navigateToImport()
             try await run.settled()
             try await body(run)
         }
+    }
+
+    /// The Import screen as the main window hosts it, which presents the
+    /// app's sheets, such as the pane's cover picker.
+    static var window: some View {
+        MacImportWindow(endEditing: {
+            NSApp.keyWindow?.makeFirstResponder(nil)
+        })
+        .sheetStack()
     }
 
     /// A fake core whose import list answers `answers`, over one watched

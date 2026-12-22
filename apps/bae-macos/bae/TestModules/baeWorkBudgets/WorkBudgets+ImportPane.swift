@@ -16,6 +16,8 @@ enum ImportPaneInteraction: Hashable {
     case changeCover
     /// Import starts the import, and the pane shows its progress.
     case startImport
+    /// Import, then the Library tab before core starts the import.
+    case leaveImportWhileStarting
 }
 
 extension WorkBudgets {

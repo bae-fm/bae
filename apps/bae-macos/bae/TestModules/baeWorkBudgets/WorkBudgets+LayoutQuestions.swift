@@ -459,6 +459,7 @@ extension WorkBudgets {
         .importList(.identifySelection): 1320,
         .importList(.importSelection): 165,
         .importList(.separateRow): 207,
+        .importList(.leaveImportWhileCombining): 258,
         .importPane(.identifyAutomatically): 300,
         .importPane(.searchCatalog): 1288,
         // In two of three runs SwiftUI lays out the window's root once more, 8
@@ -469,6 +470,7 @@ extension WorkBudgets {
         // ends, and SwiftUI updates the window for the two.
         .importPane(.changeCover): 608,
         .importPane(.startImport): 100,
+        .importPane(.leaveImportWhileStarting): 258,
         .importList(.showAllFound): 457,
         .importList(.showNeedsYouFound): 332,
         .importList(.showIdentifiedFound): 178,

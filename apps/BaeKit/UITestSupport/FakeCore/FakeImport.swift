@@ -35,6 +35,10 @@
             public let separate = Recorded<(@Sendable (Data) throws -> Void)?>(
                 nil
             )
+            /// The release a combined folder reads as.
+            public let combine = Recorded<
+                (@Sendable (BridgeFolderReleaseDecisionKey) throws -> Data)?
+            >(nil)
             public let invalidCandidates = Recorded<
                 [Data: BridgeInvalidCandidate]
             >([:])
@@ -137,8 +141,22 @@
                 ) {}
             }
 
+            public override func combineFolder(
+                key: BridgeFolderReleaseDecisionKey
+            ) async throws -> Data {
+                try await line.cancellableCall("import.combineFolder", "\(key)")
+                {
+                    guard let answer = combine.value else {
+                        throw line.fail(
+                            "The fake has no answer for combining the folder."
+                        )
+                    }
+                    return try answer(key)
+                }
+            }
+
             public override func separateCandidate(key: Data) async throws {
-                try await line.call(
+                try await line.cancellableCall(
                     "import.separateCandidate",
                     key.base64EncodedString()
                 ) {

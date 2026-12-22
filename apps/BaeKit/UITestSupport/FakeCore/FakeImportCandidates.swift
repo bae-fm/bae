@@ -135,7 +135,7 @@
             calling name: String,
             _ arguments: String
         ) async throws {
-            try await line.call(
+            try await line.cancellableCall(
                 name,
                 "\(key.base64EncodedString())\(arguments)"
             ) {

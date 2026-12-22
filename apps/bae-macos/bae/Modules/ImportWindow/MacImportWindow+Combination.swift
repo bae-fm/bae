@@ -75,7 +75,10 @@ extension MacImportWindow {
             do {
                 let release = try await importer.combineFolder(key)
                 try Task.checkCancellation()
-                uiStore.navigateToImportCandidate(release)
+                // A person who left Import stays where they are.
+                if uiStore.activeSection == .importing {
+                    uiStore.navigateToImportCandidate(release)
+                }
             }
             catch is CancellationError {}
             catch {

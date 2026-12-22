@@ -29,6 +29,9 @@ enum ImportListInteraction: Hashable {
     case identifySelection
     case importSelection
     case separateRow
+    /// Combine as one release on a folder's header, then the Library tab
+    /// before core combines it.
+    case leaveImportWhileCombining
     case showAllFound
     case showNeedsYouFound
     case showIdentifiedFound

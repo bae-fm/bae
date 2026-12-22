@@ -41,8 +41,9 @@ public struct MacImportWindow: View {
         }
     }
 
-    /// Candidate writes by what they act on; a repeated command cancels the
-    /// one it replaces, and leaving the view cancels them all.
+    /// Candidate commands by what they act on; a repeated command cancels the
+    /// one it replaces. Leaving the view cancels the reads that reveal folders
+    /// and leaves the writes running.
     @State
     var candidateMutationTasks: [ImportTaskKey: Task<Void, Never>] = [:]
     /// Commits the active field edit before a metadata source replaces the
@@ -105,10 +106,17 @@ public struct MacImportWindow: View {
                 uiStore.closeLightbox()
             }
             .onDisappear {
-                for task in candidateMutationTasks.values {
-                    task.cancel()
+                // The reads that reveal folders end with the view, and the
+                // writes run on.
+                for (key, task) in candidateMutationTasks {
+                    switch key {
+                    case .revealSources, .revealSelection:
+                        task.cancel()
+                    case .candidate, .combineFolder, .separateSelection,
+                        .selectionAction:
+                        break
+                    }
                 }
-                candidateMutationTasks.removeAll()
             }
         }
         .macAlert(item: $candidateActionConfirmation) { offer in
@@ -179,7 +187,7 @@ public struct MacImportWindow: View {
     }
 }
 
-/// What one of the import view's candidate writes acts on.
+/// What one of the import view's candidate commands acts on.
 enum ImportTaskKey: Hashable {
     /// A write to one candidate, by its key.
     case candidate(Data)

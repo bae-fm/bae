@@ -2365,7 +2365,8 @@ bae reports how many rows it has processed and what share that represents.
 Until bae knows the total, it reports progress without a count. A broken folder
 offers no action, so selected among others it counts toward the selection but
 holds back combining it. Combining selects the release it makes, and keeping a
-release as separate releases selects the releases it returns. Shift-click
+release as separate releases selects the releases it returns. On the Mac, a
+combine that ends after the person left Import leaves them where they are. Shift-click
 selects every release the list shows from one release to another in its order,
 and Select All every release it shows, including releases not yet on screen.
 Command-click on macOS and Ctrl-click on Windows and Linux toggle a row.

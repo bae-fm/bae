@@ -15,6 +15,7 @@ struct ImportCandidateCombineActionTests {
     @Test("the selection is combined in core, and the release is revealed")
     func combinesTheSelectionAndRevealsTheRelease() async throws {
         let uiStore = UiStore()
+        uiStore.navigateToImport()
         let combined = CallLog<Void>()
 
         await ImportCandidateCombineAction(
@@ -33,6 +34,24 @@ struct ImportCandidateCombineActionTests {
         defer { reveals.stop() }
         try await Wait.until { !reveals.received.isEmpty }
         #expect(reveals.received == [Data("grouping-new".utf8)])
+        #expect(uiStore.lastError == nil)
+    }
+
+    @Test("a combine that ends after the person left Import leaves them there")
+    func leavingImportRevealsNothing() async throws {
+        let uiStore = UiStore()
+
+        await ImportCandidateCombineAction(
+            selection: ImportSelection.onList(
+                operations: .stub(combine: { _, _ in
+                    Data("grouping-new".utf8)
+                })
+            ),
+            uiStore: uiStore
+        )
+        .run()
+
+        #expect(uiStore.activeSection == .library)
         #expect(uiStore.lastError == nil)
     }
 
