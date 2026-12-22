@@ -1,7 +1,7 @@
 use std::{
     ffi::OsString,
     os::windows::ffi::{OsStrExt, OsStringExt},
-    path::{Component, Path, PathBuf, Prefix},
+    path::{Path, PathBuf},
 };
 
 use bae_gpui_bae_kit::{diagnostics::warn_file_picker, picture_extensions};
@@ -134,16 +134,27 @@ fn show(dialog: &IFileDialog, owner: HWND) -> Result<bool, FilePanelError> {
 fn selected_path(item: &IShellItem) -> NativeResult {
     // SAFETY: GetDisplayName returns a terminated string allocated by COM.
     let path = unsafe { item.GetDisplayName(SIGDN_FILESYSPATH) }.map_err(dialog_error)?;
-    let os_path = unsafe { OsString::from_wide(path.as_wide()) };
+    let selected = filesystem_path(unsafe { path.as_wide() });
     unsafe { CoTaskMemFree(Some(path.0.cast())) };
-    let path = PathBuf::from(os_path);
-    if matches!(
-        path.components().next(),
-        Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..))
-    ) {
-        return Err(FilePanelError::InvalidSelection);
-    }
-    Ok(Some(path))
+    Ok(Some(selected))
+}
+
+fn filesystem_path(path: &[u16]) -> PathBuf {
+    PathBuf::from(OsString::from_wide(path))
+}
+
+#[test]
+fn desktop_picker_result_preserves_unc_path() {
+    let path: Vec<_> = r"\\server\share\folder".encode_utf16().collect();
+    let result = filesystem_path(&path);
+    assert!(result.as_os_str().encode_wide().eq(path));
+}
+
+#[test]
+fn desktop_picker_result_preserves_verbatim_unc_path() {
+    let path: Vec<_> = r"\\?\UNC\server\share\picture.jpg".encode_utf16().collect();
+    let result = filesystem_path(&path);
+    assert!(result.as_os_str().encode_wide().eq(path));
 }
 
 fn wide(value: &std::ffi::OsStr) -> Vec<u16> {

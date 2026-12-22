@@ -163,7 +163,8 @@ screens with the same layout, colours and controls, with these differences:
 - Windows opens Explorer's file dialogs. Linux opens the desktop portal's
   file chooser. The dialog belongs to the window that opened it. bae asks
   for one folder to import or use as a destination, one existing picture,
-  or one output file. The picture picker offers JPEG, PNG, GIF and WebP.
+  or one output file. On Windows, the picker also accepts paths on network
+  shares. The picture picker offers JPEG, PNG, GIF and WebP.
   The picker uses the starting folder when it can open that folder. The
   save dialog uses the suggested file name. Cancelling leaves the library
   unchanged. bae ignores a result if its window has closed or its library
