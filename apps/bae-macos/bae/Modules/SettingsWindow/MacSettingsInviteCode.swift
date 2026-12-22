@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import MacComponents
 import MacServices
 import SwiftUI
 import os.log
@@ -16,6 +17,8 @@ public struct MacSettingsInviteCode: View {
     private var countsBody
 
     let inviteId: String
+    /// Whether the state that presents the sheet still presents this invite.
+    let isPresented: @MainActor () -> Bool
     let onDismiss: () -> Void
 
     @Environment(MembershipStore.self)
@@ -34,17 +37,21 @@ public struct MacSettingsInviteCode: View {
     private var commandCount
 
     @State
-    private var task: Task<Void, Never>?
+    private var isCancelling = false
     @State
     private var error: DisplayError?
     @State
     private var confirmingCancel = false
+    @State
+    private var presence = ScreenPresence()
 
     public init(
         inviteId: String,
+        isPresented: @escaping @MainActor () -> Bool,
         onDismiss: @escaping () -> Void
     ) {
         self.inviteId = inviteId
+        self.isPresented = isPresented
         self.onDismiss = onDismiss
     }
 
@@ -66,7 +73,7 @@ public struct MacSettingsInviteCode: View {
                     providerName: storage.displayName,
                     offline: syncStatus.offline,
                     error: error,
-                    busy: task != nil,
+                    busy: isCancelling,
                     onCancelInvite: { confirmingCancel = true },
                     onDone: onDismiss
                 )
@@ -103,27 +110,26 @@ public struct MacSettingsInviteCode: View {
         ) { shown in
             InviteCancelAlert.alert(for: shown) { cancel(shown) }
         }
-        .onDisappear {
-            task?.cancel()
-            store.hideInvite()
-        }
+        .onDisappear { store.hideInvite() }
+        .tracksPresence(presence, while: isPresented)
         .countsLayout(countsBody)
     }
 
-    /// A cancelled invite's read answers none, which closes the sheet.
+    /// A cancelled invite's read answers none, which closes the sheet. The
+    /// cancel runs on after the sheet closes.
     private func cancel(_ invite: BridgeInvite) {
         error = nil
-        task = UnansweredCommand.task(counting: commandCount) {
-            defer { task = nil }
+        isCancelling = true
+        let (sync, presence, uiStore) = (sync, presence, uiStore)
+        UnansweredCommand.task(counting: commandCount) {
+            defer { isCancelling = false }
             do { try await sync.cancelInvite(invite.id) }
-            catch is CancellationError {
-                logger.debug("invite cancel cancelled")
-            }
             catch {
                 logger.error(
                     "invite cancel failed: \(String(reflecting: error))"
                 )
-                self.error = DisplayError(error)
+                guard let failure = DisplayError(error) else { return }
+                presence.show(failure, orAlertIn: uiStore) { self.error = $0 }
             }
         }
     }

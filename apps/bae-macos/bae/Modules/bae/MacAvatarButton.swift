@@ -71,12 +71,14 @@ struct MacAvatarButton: View {
             MacSettingsAddDevice(onDismiss: { sheet = nil })
         case .invite:
             MacSettingsInvite(
+                isPresented: { sheet?.id == shown.id },
                 onCreated: { sheet = .inviteCode($0) },
                 onDismiss: { sheet = nil }
             )
         case .inviteCode(let inviteId):
             MacSettingsInviteCode(
                 inviteId: inviteId,
+                isPresented: { sheet?.id == shown.id },
                 onDismiss: { sheet = nil }
             )
         case .cloudHomeFirst(let reason):

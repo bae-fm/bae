@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import MacComponents
+import MacServices
 import SwiftUI
 import os.log
 
@@ -12,18 +13,23 @@ private let logger = Logger.bae("MacSettingsInvite")
 /// S3 a key made for them or this device's own, the role they join in and how
 /// long the invite lasts. The invited person types their own name when they
 /// join. `onCreated` receives the new invite's id, for People to show its
-/// code.
+/// code. The creation runs on after the sheet closes, and the invite it makes
+/// then opens no code.
 public struct MacSettingsInvite: View {
     @CountsBody(MacSettingsInvite.self)
     private var countsBody
 
+    /// Whether the state that presents the sheet still presents this form.
+    let isPresented: @MainActor () -> Bool
     let onCreated: (String) -> Void
     let onDismiss: () -> Void
 
     public init(
+        isPresented: @escaping @MainActor () -> Bool,
         onCreated: @escaping (String) -> Void,
         onDismiss: @escaping () -> Void
     ) {
+        self.isPresented = isPresented
         self.onCreated = onCreated
         self.onDismiss = onDismiss
     }
@@ -32,6 +38,8 @@ public struct MacSettingsInvite: View {
     private var sync
     @Environment(ConfigStore.self)
     private var configStore
+    @Environment(UiStore.self)
+    private var uiStore
     @Environment(\.commandCount)
     private var commandCount
 
@@ -48,9 +56,11 @@ public struct MacSettingsInvite: View {
     @State
     private var lifetime = BridgeInviteLifetime.sevenDays
     @State
-    private var task: Task<Void, Never>?
+    private var isCreating = false
     @State
     private var error: DisplayError?
+    @State
+    private var presence = ScreenPresence()
 
     /// Where the library is stored; none until it is set up, which an invite
     /// needs.
@@ -80,32 +90,43 @@ public struct MacSettingsInvite: View {
                     role: $role,
                     lifetime: $lifetime,
                     error: error,
-                    canCreate: access != nil && task == nil,
+                    canCreate: access != nil && !isCreating,
+                    isCreating: isCreating,
                     onCreate: create,
                     onCancel: onDismiss
                 )
             }
         }
-        .onDisappear { task?.cancel() }
+        .tracksPresence(presence, while: isPresented)
         .countsLayout(countsBody)
     }
 
     private func create() {
         guard let access else { return }
         error = nil
-        task = UnansweredCommand.task(counting: commandCount) {
-            defer { task = nil }
+        isCreating = true
+        let (sync, presence, uiStore) = (sync, presence, uiStore)
+        let (role, lifetime, onCreated) = (role, lifetime, onCreated)
+        UnansweredCommand.task(counting: commandCount) {
+            defer { isCreating = false }
             do {
-                onCreated(try await sync.inviteMember(role, access, lifetime))
-            }
-            catch is CancellationError {
-                logger.debug("invite creation cancelled")
+                let invite = try await sync.inviteMember(role, access, lifetime)
+                if presence.isPresented {
+                    onCreated(invite)
+                }
             }
             catch {
                 logger.error(
                     "invite creation failed: \(String(reflecting: error))"
                 )
-                self.error = DisplayError(error)
+                guard let failure = DisplayError(error) else { return }
+                presence.show(
+                    failure,
+                    orAlertIn: uiStore,
+                    as: failure.rewording {
+                        String(localized: "Could not invite: \($0)")
+                    }
+                ) { self.error = $0 }
             }
         }
     }
@@ -133,6 +154,8 @@ struct MacSettingsInviteContent: View {
     var lifetime: BridgeInviteLifetime
     let error: DisplayError?
     let canCreate: Bool
+    /// Whether an invite is being created, during which Cancel is off.
+    let isCreating: Bool
     let onCreate: () -> Void
     let onCancel: () -> Void
 
@@ -167,6 +190,7 @@ struct MacSettingsInviteContent: View {
                 trailing: {
                     MacButton("Cancel", action: onCancel)
                         .keyboardShortcut(.cancelAction)
+                        .disabled(isCreating)
                     MacButton("Create invite", kind: .primary, action: onCreate)
                         .keyboardShortcut(.defaultAction)
                         .disabled(!canCreate)

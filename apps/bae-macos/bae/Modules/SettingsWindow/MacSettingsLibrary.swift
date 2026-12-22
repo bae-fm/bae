@@ -108,6 +108,8 @@ struct MacSettingsLibrary: View {
                 }
             }
         }
+        // The pages the stack opens and their sheets are on this pane's page.
+        .environment(\.settingsPage, .library)
         // The name and the people are read while this pane shows, which
         // includes the pages it opens: the stack, not a page, owns that.
         .readTask { await libraryName.follow() }

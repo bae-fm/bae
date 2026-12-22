@@ -127,6 +127,9 @@ extension WorkBudgets {
         .leaving(.closeSaveFormatWhileRenaming): 0,
         .leaving(.closeSaveFormatAsTheNameIsRefused): 0,
         .leaving(.openSettingsPageWhileRenaming): 124,
+        .leaving(.closeInviteCodeWhileCancelling): 0,
+        .leaving(.leavePeoplePaneWhileInviting): 208,
+        .leaving(.leavePeoplePaneWhileRenaming): 208,
         // The release list and its table are counted views of their own, so
         // that a new list runs neither the window nor its toolbar, and their
         // layouts add up to 36 questions to each Storage Manager case.

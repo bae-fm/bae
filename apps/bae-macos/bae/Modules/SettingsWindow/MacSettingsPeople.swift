@@ -2,7 +2,6 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
-import FormFields
 import MacComponents
 import SwiftUI
 import os.log
@@ -227,6 +226,7 @@ struct MacSettingsPeople: View {
         .sheet(isPresented: $renaming) {
             MacSettingsYourName(
                 name: store.selfProfile?.name ?? "",
+                isPresented: { renaming },
                 onDismiss: { renaming = false }
             )
         }
@@ -234,12 +234,14 @@ struct MacSettingsPeople: View {
             switch sheet {
             case .form:
                 MacSettingsInvite(
+                    isPresented: { inviteSheet?.id == sheet.id },
                     onCreated: { inviteSheet = .code(inviteId: $0) },
                     onDismiss: { inviteSheet = nil }
                 )
             case .code(let inviteId):
                 MacSettingsInviteCode(
                     inviteId: inviteId,
+                    isPresented: { inviteSheet?.id == sheet.id },
                     onDismiss: { inviteSheet = nil }
                 )
             }
@@ -767,91 +769,6 @@ private struct PageLinkRow: View {
         .chip(tag)
         .strong(verbatimTitle != nil)
         .pressing(opens ? .opens(action) : nil)
-    }
-}
-
-/// Renames this device's person's profile, which everyone in the library
-/// sees. A failure stays in the sheet with the name as typed.
-struct MacSettingsYourName: View {
-    @CountsBody(MacSettingsYourName.self)
-    private var countsBody
-
-    let currentName: String
-    let onDismiss: () -> Void
-
-    @Environment(Sync.self)
-    private var sync
-    @Environment(\.commandCount)
-    private var commandCount
-
-    @State
-    private var name: String
-    @State
-    private var task: Task<Void, Never>?
-    @State
-    private var error: DisplayError?
-
-    init(name: String, onDismiss: @escaping () -> Void) {
-        self.currentName = name
-        self.onDismiss = onDismiss
-        _name = State(initialValue: name)
-    }
-
-    private var trimmed: String {
-        name.trimmingCharacters(in: .whitespaces)
-    }
-
-    var body: some View {
-        MacSheet(verbatim: currentName, width: 420) {
-            FieldColumn {
-                MacTextField(
-                    "Name",
-                    note: "Everyone in the library sees this name.",
-                    off: task != nil
-                ) {
-                    BoxedField(text: $name)
-                }
-            }
-            if let error {
-                MacNotice(
-                    title: String(localized: "Save failed"),
-                    advice: String(localized: "Try saving again."),
-                    error: error,
-                    look: .quiet
-                )
-            }
-        } footer: {
-            MacSheetFooter {
-                MacButton("Cancel", action: onDismiss)
-                    .keyboardShortcut(.cancelAction)
-                MacButton("Save", kind: .primary, action: save)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(task != nil || trimmed.isEmpty)
-            }
-        }
-        .onDisappear { task?.cancel() }
-        .countsLayout(countsBody)
-    }
-
-    private func save() {
-        error = nil
-        let name = trimmed
-        task = UnansweredCommand.task(counting: commandCount) {
-            defer { task = nil }
-            do {
-                try await sync.renameProfile(name)
-                onDismiss()
-            }
-            catch is CancellationError {
-                logger.debug("profile rename cancelled")
-            }
-            catch {
-                logger.error(
-                    "profile rename failed: \(String(reflecting: error))"
-                )
-                self.error = DisplayError(error)
-            }
-        }
     }
 }
 

@@ -110,6 +110,7 @@ bae_swift_library(
         "ReleaseProgressSource.swift",
         "ResizeReportingHostingView.swift",
         "SaveFormatPicker.swift",
+        "ScreenPresence.swift",
         "SeekBarNSView.swift",
         "SeekSlider.swift",
         "ShareBar.swift",

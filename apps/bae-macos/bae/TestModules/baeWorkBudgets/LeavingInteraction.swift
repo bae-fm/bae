@@ -22,6 +22,14 @@ enum LeavingInteraction: Hashable, Sendable {
     /// A format's new name, then another window changes the Settings page,
     /// then core refuses the name.
     case openSettingsPageWhileRenaming
+    /// Cancel invite, then Done, then core refuses the cancel.
+    case closeInviteCodeWhileCancelling
+    /// Create invite, then another Settings pane, then core refuses the
+    /// invite.
+    case leavePeoplePaneWhileInviting
+    /// Save on the rename sheet, then another Settings pane, then core
+    /// refuses the name.
+    case leavePeoplePaneWhileRenaming
 }
 
 extension WorkBudgets {
@@ -150,6 +158,71 @@ extension WorkBudgets {
             )
         ]
     )
+
+    static let closeInviteCodeWhileCancellingExceptions = exceptions(
+        of: .leaving(.closeInviteCodeWhileCancelling),
+        [
+            (
+                "Cancel invite turns the sheet's buttons off as the cancel starts, and Done closes the sheet.",
+                [
+                    "MacButton": [.body: 2],
+                    "MacInvite": [.body: 2],
+                    "MacSettingsInviteCode": [.body: 2],
+                    "MacSheet": [.body: 2],
+                    "MacSheetFooter": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let leavePeoplePaneWhileInvitingExceptions = exceptions(
+        of: .leaving(.leavePeoplePaneWhileInviting),
+        [
+            (
+                "Create invite turns Cancel and Create invite off as the creation starts, and the click on Appearance opens that pane, whose accent and Detail pickers run again once their swatches and sketches report where they are.",
+                [
+                    "MacAccentPicker": [.body: 2],
+                    "MacButton": [.body: 4],
+                    "MacPictureChoice": [.body: 2],
+                    "MacSettingsInvite": [.body: 2],
+                    "MacSettingsInviteContent": [.body: 2],
+                    "MacSheet": [.body: 2],
+                    "MacSheetFooter": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let leavePeoplePaneWhileRenamingExceptions = exceptions(
+        of: .leaving(.leavePeoplePaneWhileRenaming),
+        [
+            (
+                "Save turns the name field, Cancel and Save off as the rename starts, and the click on Appearance opens that pane, whose accent and Detail pickers run again once their swatches and sketches report where they are.",
+                [
+                    "FieldColumn": [.body: 2],
+                    "MacAccentPicker": [.body: 2],
+                    "MacButton": [.body: 2],
+                    "MacPictureChoice": [.body: 2],
+                    "MacSettingsYourName": [.body: 2],
+                    "MacSheet": [.body: 2],
+                    "MacSheetFooter": [.body: 2],
+                    "MacTextField": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let leavingExceptions: [[Exception]] = [
+        leaveImportPaneWhileSavingKeyExceptions,
+        leaveAutomationPaneWhileSavingExceptions,
+        switchMcpWhileRotatingTokenExceptions,
+        closeSaveFormatWhileRenamingExceptions,
+        closeSaveFormatAsTheNameIsRefusedExceptions,
+        openSettingsPageWhileRenamingExceptions,
+        closeInviteCodeWhileCancellingExceptions,
+        leavePeoplePaneWhileInvitingExceptions,
+        leavePeoplePaneWhileRenamingExceptions,
+    ]
 
     static let leavingTurnExceptions: [TurnException] = [
         TurnException(

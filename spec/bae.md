@@ -5420,7 +5420,9 @@ rename themselves. The sheet says everyone in the library sees the name.
 When a rename fails, the sheet keeps the name as typed and offers *Details*
 for the cause. On macOS, Windows and Linux, the notice says *Save failed*
 and “Try saving again.” On Android and iOS, it says “Could not save the name.”
-The person can try again with *Save*. On iOS, closing the sheet leaves a
+The person can try again with *Save*. On the Mac, Cancel is off while the name
+saves, and a rename that fails after the sheet closed shows in an alert titled
+*Save failed*. On iOS, closing the sheet leaves a
 submitted rename of the person or library running. If the write fails as the sheet closes or after
 it closes, iOS shows the failure in an alert. The page also shows their role,
 which only an admin can change from another person's page. The listening
@@ -5658,7 +5660,10 @@ own key to the S3 storage to join. With **Use my key instead**, Dan uses the key
 this device connects with, and the form says that to remove him later Ana makes a new
 key for herself and enters it on each of her devices; **Use their own key
 instead** goes back. A library on iCloud or OneDrive asks for his Apple Account
-or Microsoft account email in the same way. When sync can't share it, or
+or Microsoft account email in the same way. On the Mac, Cancel is off
+while the invite is created. Closing the sheet another way leaves the creation
+running: the invite then waits in People with no sheet opened for it, and a
+creation that fails shows why in an alert. When sync can't share it, or
 the library refuses the invite (Ana is no longer an admin, say), the invite
 says why in its row and where its code would be, and **Cancel invite** ends
 it. A grant the provider refuses for good, for a reason only a person can
@@ -5738,7 +5743,9 @@ the address; once the library is shared it shows the code to scan or enter on
 Dan's device, with **Copy code** and, except on Linux, **Share**.
 The sheet offers **Cancel invite** beside
 **Done** (on iOS, the sheet is titled **Invite** with **Done**, and **Cancel
-invite** comes under the code). While the screen shows, this device syncs every 5 seconds instead of
+invite** comes under the code). On the Mac, closing the sheet leaves a cancel of
+the invite running, and one that fails after the sheet closed shows why in an
+alert. While the screen shows, this device syncs every 5 seconds instead of
 every 30, as Add device's sheet does. A row shows coven's
 pending record for its invite when it is a hold: a refused check, a failed
 grant, or a failure to read Dan's request. The invite's own waiting is not

@@ -14,6 +14,13 @@
         private let inviteReadList =
             CallLog<(inviteId: String, read: FakeOpenInvite)>()
 
+        /// What an invite's creation fails with, when a test sets it.
+        public let inviteError = Recorded<BridgeError?>(nil)
+        /// What a cancel of an invite fails with, when a test sets it.
+        public let cancelInviteError = Recorded<BridgeError?>(nil)
+        /// What a rename of the profile fails with, when a test sets it.
+        public let renameProfileError = Recorded<BridgeError?>(nil)
+
         /// The invite a read of it owes as its first value.
         public var openInvite: BridgeInvite?
         /// Who is in the library, which a read of them owes as its first value.
@@ -157,7 +164,7 @@
         }
 
         public override func renameProfile(name: String) async throws {
-            try await line.call("renameProfile", name) {}
+            try await write("renameProfile", name, failing: renameProfileError)
             changePeople { view in view.own?.profile?.name = name }
         }
 
@@ -181,13 +188,13 @@
             access: BridgeInviteAccess,
             lifetime: BridgeInviteLifetime
         ) async throws -> String {
-            try await line.call("inviteMember", "\(role), \(lifetime)") {
-                "invite-1"
-            }
+            let asked = "\(role), \(lifetime)"
+            try await write("inviteMember", asked, failing: inviteError)
+            return "invite-1"
         }
 
         public override func cancelInvite(invite: String) async throws {
-            try await line.call("cancelInvite", invite) {}
+            try await write("cancelInvite", invite, failing: cancelInviteError)
             invites.removeOpen(invite)
         }
 
@@ -357,6 +364,18 @@
         {
             ((view?.own.map { [$0] } ?? []) + (view?.others ?? []))
                 .first { $0.membership.id == id }
+        }
+
+        /// A write a test can hold, which a cancel of its caller ends and
+        /// which fails with `error` when a test sets one.
+        private func write(
+            _ name: String,
+            _ argument: String,
+            failing error: Recorded<BridgeError?>
+        ) async throws {
+            try await line.cancellableCall(name, argument) {
+                if let error = error.value { throw error }
+            }
         }
 
         func record(_ name: String) {

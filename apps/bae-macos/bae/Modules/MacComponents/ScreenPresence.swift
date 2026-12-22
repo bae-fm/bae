@@ -4,39 +4,55 @@ import BaeKitViews
 import MacServices
 import SwiftUI
 
-/// Whether a pane or a sheet is on screen, which a write it started reads as
-/// it fails: the pane or sheet shows the failure while it is on screen, and
-/// the app's alert shows it once it has started to close, as its own state
-/// then shows nowhere.
+/// Whether a pane or a sheet is still there, which a write it started reads as
+/// it ends. While it is, the pane or sheet shows how the write ended. Once it
+/// has closed, its own state shows nowhere, so the app's alert shows a
+/// failure, and a success opens nothing.
 @MainActor
-final class ScreenPresence {
+public final class ScreenPresence {
     fileprivate let anchor = WindowAnchor()
     /// Whether the window is still on the pane's page and, for a sheet, the
     /// pane still presents it.
-    fileprivate var isPresented: @MainActor () -> Bool = { false }
+    fileprivate var presented: @MainActor () -> Bool = { false }
+
+    public init() {}
+
+    /// Whether the window is still on the pane's page and the sheet, if any,
+    /// is still presented, whether or not the window shows: what a write that
+    /// succeeded reads before it opens what follows it.
+    public var isPresented: Bool { presented() }
 
     /// A way of closing that changes what is presented does so before the
     /// view leaves its window, and a window that closes changes only the
     /// window, so a screen is on screen while both hold.
     private var isOnScreen: Bool {
-        isPresented() && anchor.window?.isVisible == true
+        presented() && anchor.window?.isVisible == true
     }
 
     /// Shows `failure` where the person looks: `here` shows it in the pane or
     /// sheet while that is on screen, and the app's alert shows it once it has
-    /// started to close.
-    func show(
+    /// started to close, as `alert` words it there, under `title`.
+    public func show(
         _ failure: DisplayError,
         orAlertIn uiStore: UiStore,
+        as alert: DisplayError? = nil,
+        title: String? = nil,
         here: (DisplayError) -> Void
     ) {
         if isOnScreen {
             here(failure)
         }
         else {
-            uiStore.showError(failure)
+            uiStore.showError(alert ?? failure, title: title)
         }
     }
+}
+
+extension EnvironmentValues {
+    /// The page of the Settings pane a view is on, a sheet over the pane
+    /// included when the pane's content presents it; nil outside a pane.
+    @Entry
+    public var settingsPage: SettingsPage?
 }
 
 extension View {
@@ -44,7 +60,7 @@ extension View {
     /// Settings pane it is on, and `isPresented`, which a sheet over the pane
     /// gives to read the state that presents it. A view outside a pane is
     /// presented as `isPresented` says.
-    func tracksPresence(
+    public func tracksPresence(
         _ presence: ScreenPresence,
         while isPresented: @escaping @MainActor () -> Bool = { true }
     ) -> some View {
@@ -70,7 +86,7 @@ private struct PresenceTracking: ViewModifier {
             .anchoring(presence.anchor)
             .onAppear {
                 guard let page else {
-                    presence.isPresented = isPresented
+                    presence.presented = isPresented
                     return
                 }
                 guard let navigation else {
@@ -78,7 +94,7 @@ private struct PresenceTracking: ViewModifier {
                         "A Settings pane needs its window's SettingsNavigation"
                     )
                 }
-                presence.isPresented = { [isPresented] in
+                presence.presented = { [isPresented] in
                     navigation.selectedPage == page && isPresented()
                 }
             }

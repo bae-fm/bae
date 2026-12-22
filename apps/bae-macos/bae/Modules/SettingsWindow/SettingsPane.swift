@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import MacComponents
 import MacServices
 import SwiftUI
 
@@ -32,13 +33,6 @@ struct SettingsPane<Content: View>: View {
         }
         .countsLayout(countsBody)
     }
-}
-
-extension EnvironmentValues {
-    /// The page of the Settings pane a view is on, a sheet over the pane
-    /// included when the pane's content presents it; nil outside a pane.
-    @Entry
-    var settingsPage: SettingsPage?
 }
 
 /// The measures of a pane's edges: the boards' 18 pt over the title and 20 pt

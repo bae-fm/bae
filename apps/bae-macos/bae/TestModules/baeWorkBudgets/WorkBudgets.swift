@@ -759,7 +759,7 @@ extension WorkBudgets {
         + libraryExceptions + releaseEditorExceptions + importPaneExceptions
         + syncAndPeopleExceptions
         + storageManagerExceptions + welcomeCodeExceptions
-        + cloudHomeSetupExceptions + lateDeleteExceptions)
+        + cloudHomeSetupExceptions + lateDeleteExceptions + leavingExceptions)
         .flatMap { $0 }
 
     private static let librarySessionExceptions: [[Exception]] = [
@@ -987,12 +987,6 @@ extension WorkBudgets {
         renameSettingsSaveFormatExceptions,
         saveSettingsDiscogsKeyExceptions,
         toggleSettingsMcpExceptions,
-        leaveImportPaneWhileSavingKeyExceptions,
-        leaveAutomationPaneWhileSavingExceptions,
-        switchMcpWhileRotatingTokenExceptions,
-        closeSaveFormatWhileRenamingExceptions,
-        closeSaveFormatAsTheNameIsRefusedExceptions,
-        openSettingsPageWhileRenamingExceptions,
         toggleSettingsSubsonicExceptions,
         typeSettingsFilenameExceptions,
         typeSettingsFolderNameExceptions,

@@ -270,8 +270,10 @@ extension SettingsInteractionWindow {
     func expectLabel(containing words: String, in window: NSWindow? = nil)
         throws
     {
+        // An alert keeps two words on one line with a non-breaking space.
         let spoken = try nodes(in: window)
             .compactMap { $0.textWords ?? $0.controlName }
+            .map { $0.replacingOccurrences(of: "\u{00a0}", with: " ") }
         #expect(
             spoken.contains { $0.contains(words) },
             "Expected \(words) in \(spoken)"

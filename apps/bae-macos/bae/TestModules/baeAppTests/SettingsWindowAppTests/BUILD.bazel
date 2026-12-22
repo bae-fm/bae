@@ -15,6 +15,7 @@ bae_swift_test_library(
         "MacSettingsTransfersTests.swift",
         "PeoplePageChangeTests.swift",
         "PeoplePageInteractionTests.swift",
+        "PeoplePageLeavingTests.swift",
         "PlaybackSettingsInteractionTests.swift",
         "RedundantIconsHiddenTests.swift",
         "ServerSettingsInteractionTests.swift",

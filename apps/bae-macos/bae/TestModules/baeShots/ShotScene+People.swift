@@ -350,8 +350,12 @@ extension ShotScene {
         peopleStage(
             sheet: {
                 AnyView(
-                    MacSettingsYourName(name: "Ana", onDismiss: {})
-                        .environment(PreviewData.previewSync())
+                    MacSettingsYourName(
+                        name: "Ana",
+                        isPresented: { true },
+                        onDismiss: {}
+                    )
+                    .environment(PreviewData.previewSync())
                 )
             },
             isDrawn: typing.isDone(in:)
@@ -683,6 +687,7 @@ extension ShotScene {
                 lifetime: .constant(.sevenDays),
                 error: nil,
                 canCreate: true,
+                isCreating: false,
                 onCreate: {},
                 onCancel: {}
             )
