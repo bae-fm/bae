@@ -121,8 +121,8 @@ extension WorkBudgets {
                 (
                     "the sheet draws once more as it attaches, and its views draw again as the pairing arrives",
                     [
-                        "AddDevicePairingSheet": [.body: 3],
-                        "AddDeviceSheetContent": [.body: 3],
+                        "MacSettingsAddDevice": [.body: 3],
+                        "MacSettingsAddDeviceContent": [.body: 3],
                         "MacDisclosure": [.body: 2],
                         "MacSheet": [.body: 2],
                     ]
@@ -149,7 +149,7 @@ extension WorkBudgets {
                         "PageLinkRow": [.body: 4],
                         "MacSettingsPeople": [.body: 2],
                         "PictureRow": [.body: 2],
-                        "RenameProfileSheet": [.body: 2],
+                        "MacSettingsYourName": [.body: 2],
                         "SettingsFormSection": [.body: 7],
                     ]
                 )

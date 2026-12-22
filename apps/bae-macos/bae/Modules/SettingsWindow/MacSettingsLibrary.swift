@@ -251,7 +251,7 @@ private struct MacSettingsSync: View {
                 set: { open in if !open { keyReplacement.cancel() } }
             )
         ) {
-            S3KeySheet(replacement: keyReplacement)
+            MacSettingsSyncS3ReplaceKey(replacement: keyReplacement)
         }
         .countsLayout(countsBody)
     }

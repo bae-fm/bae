@@ -52,9 +52,9 @@ extension ShotScene {
                         window
                         MacMenuInPlace(
                             {
-                                PlaylistOptionsMenu(
+                                MacPlaylistsMenu(
                                     onShuffle: {},
-                                    owner: PlaylistOptionsMenu.OwnerActions(
+                                    owner: MacPlaylistsMenu.OwnerActions(
                                         edit: {},
                                         delete: {}
                                     )
@@ -76,7 +76,7 @@ extension ShotScene {
             playlistsWindow { window in
                 AnyView(
                     OverWindow.attachedSheet(
-                        EditPlaylistSheet(
+                        MacPlaylistsEdit(
                             state: EditPlaylistSheetState(
                                 boardPlaylistListing[0]
                             ),
@@ -132,7 +132,7 @@ extension ShotScene {
         playlistsWindow(open: false) { window in
             AnyView(
                 OverWindow.attachedSheet(
-                    NewPlaylistSheet(
+                    MacPlaylistsNewPlaylist(
                         name: "Sunday morning",
                         sharing: sharing,
                         error: nil,

@@ -211,7 +211,7 @@ struct MainWindowRoot: View {
                     set: { appDelegate.renameLibrarySheet = $0 }
                 )
             ) { sheet in
-                RenameLibrarySheet(
+                MacSettingsLibraryRename(
                     // While the sheet closes, it shows the state it had before
                     // `renameLibrarySheet` became nil, and writes nothing
                     // back: its name field ends editing after Cancel.

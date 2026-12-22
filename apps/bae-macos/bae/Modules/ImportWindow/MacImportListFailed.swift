@@ -6,8 +6,8 @@ import SwiftUI
 /// that would wrongly say no folder is watched. Details opens the causes;
 /// Retry reads the list again, and is offered unless core says making the
 /// same call again cannot get past the failure.
-struct ImportListFailedView: View {
-    @CountsBody(ImportListFailedView.self)
+struct MacImportListFailed: View {
+    @CountsBody(MacImportListFailed.self)
     private var countsBody
 
     let failure: DisplayError

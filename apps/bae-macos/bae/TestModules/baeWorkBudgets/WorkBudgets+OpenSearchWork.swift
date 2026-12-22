@@ -14,7 +14,7 @@ extension WorkBudgets {
                 "the library draws as the work page opens and its reads answer",
                 [
                     "LibraryView": [.body: 3],
-                    "MacWorkPage": [.body: 3],
+                    "MacLibraryWork": [.body: 3],
                 ]
             ),
             (

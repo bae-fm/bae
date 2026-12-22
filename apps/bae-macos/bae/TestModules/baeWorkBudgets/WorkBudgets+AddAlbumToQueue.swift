@@ -32,8 +32,8 @@ extension WorkBudgets {
                     // a ceiling: the highest of the runs, whose counts differ
                     "QueueEntryRowView": [.body: 8],
                     "MacTrackRow": [.body: 6],
-                    "QueueTabContainer": [.body: 2],
-                    "QueueTabContent": [.body: 2],
+                    "MacPlaybackQueueContainer": [.body: 2],
+                    "MacPlaybackQueue": [.body: 2],
                 ]
             ),
         ]

@@ -11,7 +11,7 @@ import Testing
 @testable import baeTestSupport
 
 /// A cover picker wraps `Artwork` in a `Button` and derives the whole tap
-/// region from the image (see `CoverSheetView.remoteCoverOption`); the album
+/// region from the image (see `MacAlbumChangeCover.remoteCoverOption`); the album
 /// grid card does the same with `.onTapGesture`. If `Artwork` renders no
 /// hittable pixels, a click at the cover's center falls through and the button
 /// never fires. This drives a synthesized click into the real `Artwork`

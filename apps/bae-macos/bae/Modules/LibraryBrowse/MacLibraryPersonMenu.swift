@@ -6,7 +6,7 @@ import OSLog
 import SwiftUI
 
 /// The person page's menu: edit the person, or merge them with another.
-struct PersonMenu: MacMenuPart, Equatable {
+struct MacLibraryPersonMenu: MacMenuPart, Equatable {
     let reader: PersonPageReader
     let reads: PersonEditorReads
     let uiStore: UiStore
@@ -30,7 +30,7 @@ struct PersonMenu: MacMenuPart, Equatable {
             return
         }
         uiStore.presentSheet { close in
-            MacPersonEditor(
+            MacLibraryPersonEdit(
                 personId: head.personId,
                 headReader: headReader,
                 onClose: close
@@ -47,7 +47,7 @@ struct PersonMenu: MacMenuPart, Equatable {
         }
         let reads = reads
         uiStore.presentSheet { close in
-            MacPersonMerge(
+            MacLibraryPersonMerge(
                 personId: head.personId,
                 personName: head.name,
                 reads: reads,
@@ -59,7 +59,7 @@ struct PersonMenu: MacMenuPart, Equatable {
     @MainActor
     private func personDisappeared() {
         let detail = "The person disappeared while the menu was open."
-        Logger.bae("PersonMenu").warning("\(detail)")
+        Logger.bae("MacLibraryPersonMenu").warning("\(detail)")
         uiStore.showError(
             BridgeError.Diagnostic(category: .changedMeanwhile, detail: detail)
         )

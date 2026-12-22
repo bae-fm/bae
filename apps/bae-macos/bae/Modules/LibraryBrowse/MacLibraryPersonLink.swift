@@ -9,8 +9,8 @@ import SwiftUI
 /// The sheet **Link <catalog>…** opens in the editor: a field that holds the
 /// person's name, the artists the catalog lists under it, and Link, which
 /// links the person to the one picked.
-struct MacLinkCatalogSheet: View {
-    @CountsBody(MacLinkCatalogSheet.self)
+struct MacLibraryPersonLink: View {
+    @CountsBody(MacLibraryPersonLink.self)
     private var countsBody
 
     let personId: String

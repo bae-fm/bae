@@ -7,8 +7,8 @@ import SwiftUI
 /// The S3 key sheet: a new key for the library's S3 storage, which bae
 /// checks with the storage before it uses it. The typed key stays while
 /// bae checks it, so a refused key shows the fields again as typed.
-struct S3KeySheet: View {
-    @CountsBody(S3KeySheet.self)
+struct MacSettingsSyncS3ReplaceKey: View {
+    @CountsBody(MacSettingsSyncS3ReplaceKey.self)
     private var countsBody
 
     let replacement: S3KeyReplacement

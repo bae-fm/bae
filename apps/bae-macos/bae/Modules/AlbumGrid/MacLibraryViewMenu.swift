@@ -5,7 +5,7 @@ import SwiftUI
 
 /// One menu item per browser mode, the selected one checkmarked, for the
 /// header heading's dropdown.
-struct LibraryModeButtons: MacMenuPart {
+struct MacLibraryViewMenu: MacMenuPart {
     let selected: LibraryBrowserMode
     let select: (LibraryBrowserMode) -> Void
 

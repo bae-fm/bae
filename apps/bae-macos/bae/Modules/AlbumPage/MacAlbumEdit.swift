@@ -7,8 +7,8 @@ import SwiftUI
 
 /// The library's presentation of the one release editor, opened by the album
 /// detail's Edit… item.
-struct ReleaseEditorSheet: View {
-    @CountsBody(ReleaseEditorSheet.self)
+struct MacAlbumEdit: View {
+    @CountsBody(MacAlbumEdit.self)
     private var countsBody
 
     let displayName: String

@@ -154,7 +154,7 @@ public struct MacPersonPage: View {
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)
                         MacMoreMenu(
-                            items: PersonMenu(
+                            items: MacLibraryPersonMenu(
                                 reader: reader,
                                 reads: editorReads,
                                 uiStore: uiStore

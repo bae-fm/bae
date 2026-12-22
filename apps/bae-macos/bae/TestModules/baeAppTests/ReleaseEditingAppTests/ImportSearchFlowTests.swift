@@ -33,7 +33,7 @@ struct SettingsNavigationTests {
 }
 
 @MainActor
-@Suite("ImportSearchFlow metadata application")
+@Suite("MacImportIdentify metadata application")
 struct ImportSearchFlowMetadataApplicationTests {
     @Test("the row spins on the pressing being read until the read lands")
     func theRowSpinsWhileTheReadRuns() async throws {
@@ -48,7 +48,7 @@ struct ImportSearchFlowMetadataApplicationTests {
             }
         )
 
-        ImportSearchFlow.applyMetadata(
+        MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
             endEditing: {},
@@ -85,7 +85,7 @@ struct ImportSearchFlowMetadataApplicationTests {
             }
         )
 
-        ImportSearchFlow.applyMetadata(
+        MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
             endEditing: {},
@@ -119,7 +119,7 @@ struct ImportSearchFlowMetadataApplicationTests {
             }
         )
 
-        ImportSearchFlow.applyMetadata(
+        MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
             endEditing: {},
@@ -166,7 +166,7 @@ extension ImportSearchFlowMetadataApplicationTests {
                 throw BridgeError.Diagnostic(category: category, detail: detail)
             }
         )
-        ImportSearchFlow.applyMetadata(
+        MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
             endEditing: {},
@@ -200,7 +200,7 @@ extension ImportSearchFlowMetadataApplicationTests {
                 )
             }
         )
-        ImportSearchFlow.applyMetadata(
+        MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
             endEditing: {},
@@ -230,7 +230,7 @@ extension ImportSearchFlowMetadataApplicationTests {
                     )
                 }
             )
-            ImportSearchFlow.applyMetadata(
+            MacImportIdentify.applyMetadata(
                 importer: importer,
                 importStore: store,
                 endEditing: {},
@@ -268,7 +268,7 @@ extension ImportSearchFlowMetadataApplicationTests {
                 throw CancellationError()
             }
         )
-        ImportSearchFlow.applyMetadata(
+        MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
             endEditing: {},
@@ -388,7 +388,7 @@ struct MetadataApplicationEditingTests {
             try await SnapshotTestSupport.settle(host)
 
             let store = MappingFixtures.store(mapping: nil)
-            ImportSearchFlow.applyMetadata(
+            MacImportIdentify.applyMetadata(
                 importer: model.importer,
                 importStore: store,
                 endEditing: {
@@ -466,7 +466,7 @@ private final class PickRecorder {
 }
 
 @MainActor
-@Suite("ImportSearchFlow cover selection")
+@Suite("MacImportIdentify cover selection")
 struct ImportSearchFlowCoverSelectionTests {
     @Test("a picked candidate shows the cover core answers with")
     func aPickedCandidateShowsItsCover() throws {

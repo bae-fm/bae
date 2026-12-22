@@ -15,7 +15,7 @@ extension WorkBudgets {
                 "the list shows again, then without the deleted playlist; the pane runs once more as the count read answers, and the list takes only whether the count is zero, so its rows stay",
                 [
                     "PlaylistList": [.body: 2],
-                    "PlaylistsContent": [.body: 3],
+                    "MacPlaylistsList": [.body: 3],
                     "MacLibraryRowButton": [.body: 3],
                 ]
             ),

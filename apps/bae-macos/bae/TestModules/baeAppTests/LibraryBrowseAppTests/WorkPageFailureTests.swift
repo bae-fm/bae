@@ -36,7 +36,7 @@ struct WorkPageFailureTests {
             }
         )
         try await SnapshotTestSupport.withHostedWindow(
-            MacWorkPage(workId: "work-1")
+            MacLibraryWork(workId: "work-1")
                 .environment(
                     LibraryProjectionStore(
                         library: Library(workPageReads: reads)

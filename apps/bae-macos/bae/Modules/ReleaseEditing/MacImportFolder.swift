@@ -14,8 +14,8 @@ import SwiftUI
 /// There is no source⇄confirm layout flip. The table is the same table before
 /// and after a metadata source is selected — selecting one fills its BECOMES
 /// column in place.
-public struct ImportMappingPane: View {
-    @CountsBody(ImportMappingPane.self)
+public struct MacImportFolder: View {
+    @CountsBody(MacImportFolder.self)
     private var countsBody
 
     let candidate: Candidate

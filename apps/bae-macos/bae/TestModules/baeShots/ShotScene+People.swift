@@ -92,7 +92,7 @@ extension ShotScene {
                 invites: [invitedDan],
                 sheet: {
                     AnyView(
-                        JoinRequestSheet(
+                        MacSettingsInviteRequest(
                             name: "Dan",
                             confirmation: "412 778",
                             busy: false,
@@ -114,7 +114,7 @@ extension ShotScene {
                 subpage: .devices,
                 sheet: {
                     AnyView(
-                        AddDeviceSheetContent(
+                        MacSettingsAddDeviceContent(
                             phase: .started(addingDevice),
                             face: .code,
                             busy: false,
@@ -136,7 +136,7 @@ extension ShotScene {
                 subpage: .devices,
                 sheet: {
                     AnyView(
-                        AddDeviceSheetContent(
+                        MacSettingsAddDeviceContent(
                             phase: .started(addingDevice),
                             face: .request(
                                 deviceName: "Tablet",
@@ -162,7 +162,7 @@ extension ShotScene {
                 ownTabletAdded: true,
                 sheet: {
                     AnyView(
-                        AddDeviceSheetContent(
+                        MacSettingsAddDeviceContent(
                             phase: .started(addingDevice),
                             face: .added(name: "Tablet"),
                             busy: false,
@@ -184,7 +184,7 @@ extension ShotScene {
                 subpage: .devices,
                 sheet: {
                     AnyView(
-                        AddDeviceSheetContent(
+                        MacSettingsAddDeviceContent(
                             phase: .started(addingDevice),
                             face: .expired,
                             busy: false,
@@ -350,7 +350,7 @@ extension ShotScene {
         peopleStage(
             sheet: {
                 AnyView(
-                    RenameProfileSheet(name: "Ana", onDismiss: {})
+                    MacSettingsYourName(name: "Ana", onDismiss: {})
                         .environment(PreviewData.previewSync())
                 )
             },
@@ -673,7 +673,7 @@ extension ShotScene {
         usesOwnKey: Bool = false
     ) -> AnyView {
         AnyView(
-            InvitePersonSheetContent(
+            MacSettingsInviteContent(
                 storage: storage,
                 email: .constant("dan@example.com"),
                 accessKeyId: .constant("AKIAEXAMPLEKEY"),

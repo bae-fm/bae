@@ -175,7 +175,7 @@ extension ShotScene {
                 lead: { EmptyView() },
                 onClose: {}
             ) {
-                QueueTabContent(
+                MacPlaybackQueue(
                     manual: manual,
                     upNextCount: UInt32(manual.count),
                     isEmpty: !isActive,

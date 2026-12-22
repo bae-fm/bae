@@ -577,7 +577,7 @@ extension WorkBudgets {
         // gap above the page's section headings.
         .pickComposerInList: 184,
         // Back adds a fresh MacContentUnavailable for the Artists title
-        // inside ArtistDetailPane's full-size frame. SwiftUI asks the title
+        // inside MacLibraryArtistsDetail's full-size frame. SwiftUI asks the title
         // 7 questions, one more than the pane's 6. With 4 each for the page
         // and its background that makes 21 in one turn. CI counted 20–21
         // in one turn, and three repeats counted 21 with no work on the rows.

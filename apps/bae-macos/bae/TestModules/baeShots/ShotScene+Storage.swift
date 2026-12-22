@@ -112,7 +112,7 @@ extension ShotScene {
             size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
-            ShotStage(StorageManagerNoLibrary())
+            ShotStage(MacStorageWindowNoLibrary())
         }
     ]
 }

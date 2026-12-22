@@ -344,7 +344,7 @@ extension ImportMappingPaneTests {
         let recorder = Recorder()
         recorder.pickFailure = StubError.notImplemented
 
-        ImportSearchFlow.applyMetadata(
+        MacImportIdentify.applyMetadata(
             importer: recorder.importer,
             importStore: store,
             endEditing: {},
@@ -541,7 +541,7 @@ extension ImportMappingPaneTests {
         )
         let recorder = Recorder()
 
-        ImportSearchFlow.applyMetadata(
+        MacImportIdentify.applyMetadata(
             importer: recorder.importer,
             importStore: store,
             endEditing: {},
@@ -568,7 +568,7 @@ extension ImportMappingPaneTests {
             "reading the tags leaves the link as it is"
         )
 
-        ImportSearchFlow.applyMetadata(
+        MacImportIdentify.applyMetadata(
             importer: recorder.importer,
             importStore: store,
             endEditing: {},

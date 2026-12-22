@@ -7,7 +7,7 @@ extension WorkBudgets {
             (
                 "History rebuilds as its count and the first screen of plays arrive.",
                 [
-                    "HistoryContent": [.body: 2]
+                    "MacHistoryPage": [.body: 2]
                 ]
             )
         ]

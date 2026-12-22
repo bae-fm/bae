@@ -14,7 +14,7 @@ extension WorkBudgets {
             (
                 "History first loads, then shows the plays",
                 [
-                    "HistoryContent": [.body: 2]
+                    "MacHistoryPage": [.body: 2]
                 ]
             )
         ]

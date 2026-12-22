@@ -52,8 +52,8 @@ extension WorkBudgets {
                     "MacTrackColumns": [.body: 3],
                     "NowPlayingStrip": [.body: 2],
                     "PlaybackProgressView": [.body: 2],
-                    "QueueTabContainer": [.body: 5],
-                    "QueueTabContent": [.body: 3],
+                    "MacPlaybackQueueContainer": [.body: 5],
+                    "MacPlaybackQueue": [.body: 3],
                 ]
             ),
             (

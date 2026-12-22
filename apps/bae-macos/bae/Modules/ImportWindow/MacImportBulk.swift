@@ -29,7 +29,7 @@ struct MacImportBulk: View {
             ZStack {
                 Color.clear.containerRelativeFrame(.vertical)
                 column
-                    .frame(width: ImportCandidateBulkSelectionCard.width)
+                    .frame(width: MacImportSeveral.width)
                     .frame(maxWidth: .infinity)
             }
         }
@@ -41,7 +41,7 @@ struct MacImportBulk: View {
 
     private var column: some View {
         VStack(spacing: ThemeSpace.group) {
-            ImportCandidateBulkSelectionCard(
+            MacImportSeveral(
                 selectedCount: Int(selection.summary.count),
                 offers: ImportCandidateActionOffer.selection(
                     selection.summary
@@ -75,8 +75,8 @@ struct MacImportBulk: View {
 
 /// The selection's actions as one card: the selected count, then the actions
 /// in groups, each with how many selected folders it applies to.
-struct ImportCandidateBulkSelectionCard: View {
-    @CountsBody(ImportCandidateBulkSelectionCard.self)
+struct MacImportSeveral: View {
+    @CountsBody(MacImportSeveral.self)
     private var countsBody
 
     /// The width the pane centers the card at.

@@ -71,7 +71,7 @@ struct MacLinkedRecords: View {
             )
         ) {
             if let catalog = linking {
-                MacLinkCatalogSheet(
+                MacLibraryPersonLink(
                     personId: personId,
                     personName: head.name,
                     catalog: catalog,

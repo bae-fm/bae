@@ -8,8 +8,8 @@ import SwiftUI
 /// tags call the release — and, where a release's Import would be, why it
 /// can't be imported — then its images and every other file it holds, each
 /// damaged one marked with why.
-public struct InvalidCandidatePane: View {
-    @CountsBody(InvalidCandidatePane.self)
+public struct MacImportFolderSkipped: View {
+    @CountsBody(MacImportFolderSkipped.self)
     private var countsBody
 
     let detail: InvalidFolder

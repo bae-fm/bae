@@ -46,7 +46,7 @@ extension ShotScene {
             )
             return ShotStage(
                 OverWindow.attachedSheet(
-                    CloudHomeFirstSheet(
+                    MacLibraryAvatarMenuNoCloudHome(
                         reason: .addDevice,
                         onCancel: {},
                         onSetUp: {}
@@ -79,7 +79,7 @@ extension ShotScene {
                 )
                 MacMenuInPlace(
                     {
-                        PersonMenuItems(
+                        MacLibraryAvatarMenu(
                             hasCloudHome: hasCloudHome,
                             isAdmin: true,
                             onSetUpCloudHome: {},

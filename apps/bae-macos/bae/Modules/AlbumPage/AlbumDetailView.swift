@@ -299,9 +299,9 @@ extension AlbumDetailView {
             do {
                 let opened = try await releaseEditor.openReleaseEdit(releaseId)
                 uiStore.presentSheet(
-                    size: ReleaseEditorSheet.sheetSize(in:)
+                    size: MacAlbumEdit.sheetSize(in:)
                 ) { _ in
-                    ReleaseEditorSheet(
+                    MacAlbumEdit(
                         releaseId: releaseId,
                         displayName: displayName,
                         opened: opened,
@@ -345,7 +345,7 @@ extension AlbumDetailView {
     ) {
         uiStore.presentSheet { close in
             AskingStorageSheet { asksBeforeUnpinning in
-                ReleaseStorageSheet(
+                MacAlbumStorage(
                     releaseId: releaseId,
                     albumTitle: albumTitle,
                     asksBeforeUnpinning: asksBeforeUnpinning,
@@ -575,7 +575,7 @@ private struct AskingStorageSheet: View {
 
     @Environment(ConfigStore.self)
     private var configStore
-    let sheet: (_ asksBeforeUnpinning: Bool) -> ReleaseStorageSheet
+    let sheet: (_ asksBeforeUnpinning: Bool) -> MacAlbumStorage
 
     var body: some View {
         sheet(configStore.config.askBeforeUnpinning)

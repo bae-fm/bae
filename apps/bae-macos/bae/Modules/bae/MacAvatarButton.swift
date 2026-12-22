@@ -7,7 +7,7 @@ import SettingsWindow
 import SwiftUI
 
 /// The person's picture at the end of the title bar, which opens their menu
-/// (`PersonMenuItems`). A library with no cloud home yet starts the menu with
+/// (`MacLibraryAvatarMenu`). A library with no cloud home yet starts the menu with
 /// Set up a cloud home…, and Add device and Invite someone each open a sheet
 /// that says the cloud home comes first. The sheets the menu opens are the
 /// window's. While the person has no profile, a plain tile stands in the
@@ -68,16 +68,19 @@ struct MacAvatarButton: View {
     private func sheetContent(_ shown: PersonMenuSheet) -> some View {
         switch shown {
         case .addDevice:
-            AddDevicePairingSheet(onDismiss: { sheet = nil })
+            MacSettingsAddDevice(onDismiss: { sheet = nil })
         case .invite:
-            InvitePersonSheet(
+            MacSettingsInvite(
                 onCreated: { sheet = .inviteCode($0) },
                 onDismiss: { sheet = nil }
             )
         case .inviteCode(let inviteId):
-            InviteCodeSheet(inviteId: inviteId, onDismiss: { sheet = nil })
+            MacSettingsInviteCode(
+                inviteId: inviteId,
+                onDismiss: { sheet = nil }
+            )
         case .cloudHomeFirst(let reason):
-            CloudHomeFirstSheet(
+            MacLibraryAvatarMenuNoCloudHome(
                 reason: reason,
                 onCancel: { sheet = nil },
                 onSetUp: { sheet = .cloudHomeSetup }
@@ -91,7 +94,7 @@ struct MacAvatarButton: View {
     }
 
     private func items(hasCloudHome: Bool) -> [MacMenuEntry] {
-        PersonMenuItems(
+        MacLibraryAvatarMenu(
             hasCloudHome: hasCloudHome,
             isAdmin: membership.selfIsAdmin,
             onSetUpCloudHome: { sheet = .cloudHomeSetup },
@@ -116,7 +119,7 @@ private enum PersonMenuSheet: Identifiable {
     /// An open invite's code, once the invite form created it.
     case inviteCode(String)
     /// Add device or Invite someone on a library with no cloud home yet.
-    case cloudHomeFirst(CloudHomeFirstSheet.Reason)
+    case cloudHomeFirst(MacLibraryAvatarMenuNoCloudHome.Reason)
     case cloudHomeSetup
 
     var id: String {

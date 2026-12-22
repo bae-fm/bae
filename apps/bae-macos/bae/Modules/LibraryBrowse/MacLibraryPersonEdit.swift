@@ -11,8 +11,8 @@ import SwiftUI
 /// person's pictures, name, the bio and links of each library language, other
 /// names and the catalog records they link to. Save writes the other names the
 /// person changed in one write; pictures write as the person makes them.
-struct MacPersonEditor: View {
-    @CountsBody(MacPersonEditor.self)
+struct MacLibraryPersonEdit: View {
+    @CountsBody(MacLibraryPersonEdit.self)
     private var countsBody
 
     let personId: String

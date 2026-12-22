@@ -84,7 +84,7 @@ public struct MacImportWindow: View {
         VStack(spacing: 0) {
             ZStack {
                 if let failure = listSlot.loadFailure {
-                    ImportListFailedView(
+                    MacImportListFailed(
                         failure: failure,
                         onRetry: { listSlot.startLoad() }
                     )

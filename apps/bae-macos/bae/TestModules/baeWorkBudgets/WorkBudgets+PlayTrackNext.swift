@@ -27,14 +27,14 @@ extension WorkBudgets {
                 [
                     "Artwork": [.body: 5],
                     "MacIconButton": [.body: 3],
-                    "QueueTabContainer": [.body: 2],
+                    "MacPlaybackQueueContainer": [.body: 2],
                 ]
             ),
             (
                 "these views run their bodies again at each step as the page's answers arrive one at a time",
                 [
                     "QueueEntryRowView": [.body: 3],
-                    "QueueTabContent": [.body: 2],
+                    "MacPlaybackQueue": [.body: 2],
                 ]
             ),
         ]

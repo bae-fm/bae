@@ -3,7 +3,7 @@ import BaeKitStore
 import MacServices
 import SwiftUI
 
-enum ImportSearchFlow {
+enum MacImportIdentify {
     // MARK: - Search dispatch
 
     /// Submit the form's query: every configured provider is asked at once and

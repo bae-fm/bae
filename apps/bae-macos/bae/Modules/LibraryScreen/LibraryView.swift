@@ -57,7 +57,7 @@ public struct LibraryView: View {
                 else {
                     switch uiStore.libraryBrowserMode {
                     case .albums:
-                        LibraryAlbumsContent(heading: libraryHeader) {
+                        MacLibraryAlbums(heading: libraryHeader) {
                             albumGrid($0)
                         }
                     case .composers:
@@ -218,7 +218,7 @@ extension LibraryView {
             case .person(let personId):
                 MacPersonPage(personId: personId)
             case .work(let workId):
-                MacWorkPage(workId: workId)
+                MacLibraryWork(workId: workId)
             }
         }
         .libraryContentContainer(fullWidth: fullWidth)
@@ -253,7 +253,7 @@ extension LibraryView {
                             composerRow(at: index, list: composerList)
                         }
                     } detail: {
-                        ComposerDetailPane()
+                        MacLibraryComposersDetail()
                     }
                     .libraryContentContainer(fullWidth: fullWidth)
                 }
@@ -294,7 +294,7 @@ extension LibraryView {
                             artistRow(at: index, list: artistList)
                         }
                     } detail: {
-                        ArtistDetailPane()
+                        MacLibraryArtistsDetail()
                     }
                     .libraryContentContainer(fullWidth: fullWidth)
                 }

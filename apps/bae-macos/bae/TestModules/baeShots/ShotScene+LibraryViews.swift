@@ -396,7 +396,7 @@ extension ShotScene {
             OverWindow.menu(
                 MacMenuInPlace(
                     {
-                        LibraryModeButtons(selected: .albums) { _ in }
+                        MacLibraryViewMenu(selected: .albums) { _ in }
                     },
                     highlighted: 1
                 ),

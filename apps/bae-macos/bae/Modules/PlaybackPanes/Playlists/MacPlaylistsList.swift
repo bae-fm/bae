@@ -8,10 +8,10 @@ import SwiftUI
 
 /// The side pane's Playlists tab: every playlist this device holds, each a
 /// place to drop tracks, or the open playlist's page.
-public struct PlaylistsContent: View {
+public struct MacPlaylistsList: View {
 
     public init() {}
-    @CountsBody(PlaylistsContent.self)
+    @CountsBody(MacPlaylistsList.self)
     private var countsBody
 
     @Environment(LibraryProjectionStore.self)

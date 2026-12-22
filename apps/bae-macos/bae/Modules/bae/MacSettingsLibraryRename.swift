@@ -14,8 +14,8 @@ struct RenameLibrarySheetState: Identifiable {
 
 /// Modal for renaming a local library; the caller performs the rename and
 /// writes any error back into `state`.
-struct RenameLibrarySheet: View {
-    @CountsBody(RenameLibrarySheet.self)
+struct MacSettingsLibraryRename: View {
+    @CountsBody(MacSettingsLibraryRename.self)
     private var countsBody
 
     @Binding

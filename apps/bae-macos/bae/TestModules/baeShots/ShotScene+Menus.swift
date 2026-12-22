@@ -39,7 +39,7 @@ extension ShotScene {
                     )
                     MacMenuInPlace(
                         {
-                            AlbumMenu(
+                            MacAlbumMenu(
                                 offersSetAsPrimary: false,
                                 rating: .stars(mine: nil, raters: nil),
                                 onRate: { _ in },

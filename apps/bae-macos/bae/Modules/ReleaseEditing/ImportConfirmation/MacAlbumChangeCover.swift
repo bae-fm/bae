@@ -8,8 +8,8 @@ import SwiftUI
 /// Shows the pictures that core reads for a library release or a candidate,
 /// each source in a section of its own, and the catalog lookup whose pictures
 /// core stores.
-public struct CoverSheetView: View {
-    @CountsBody(CoverSheetView.self)
+public struct MacAlbumChangeCover: View {
+    @CountsBody(MacAlbumChangeCover.self)
     private var countsBody
 
     /// The cover the owner has now, which the sheet can't pick again; `nil`

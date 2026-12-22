@@ -151,8 +151,8 @@ struct MacAlbumPanel: View {
         .countsLayout(countsBody)
     }
 
-    private var albumMenuItems: AlbumMenu {
-        AlbumMenu(
+    private var albumMenuItems: MacAlbumMenu {
+        MacAlbumMenu(
             offersSetAsPrimary: detail.shownReleaseCanBecomePrimary,
             rating: shownRating,
             onRate: onRateAlbum,

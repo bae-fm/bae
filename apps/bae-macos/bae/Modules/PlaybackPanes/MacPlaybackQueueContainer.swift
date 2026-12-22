@@ -4,10 +4,10 @@ import BaeKitViews
 import MacServices
 import SwiftUI
 
-/// Reads the stores for `QueueTabContent`: now-playing and the lanes come off
+/// Reads the stores for `MacPlaybackQueue`: now-playing and the lanes come off
 /// the `PlaybackStore`, and every command goes to `Queue` and `Playback`.
-struct QueueTabContainer: View {
-    @CountsBody(QueueTabContainer.self)
+struct MacPlaybackQueueContainer: View {
+    @CountsBody(MacPlaybackQueueContainer.self)
     private var countsBody
 
     @Environment(Playback.self)
@@ -38,7 +38,7 @@ struct QueueTabContainer: View {
             .map {
                 .libraryImage($0)
             }
-        QueueTabContent(
+        MacPlaybackQueue(
             manual: playbackStore.manualQueue,
             upNextCount: playbackStore.upNextCount,
             isEmpty: playbackStore.queueIsEmpty,

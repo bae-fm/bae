@@ -10,8 +10,8 @@ import SwiftUI
 /// the table each follow a live read of their own, so a storage action's
 /// result shows while the sheet is open, and an answer to one read runs the
 /// body of the part that shows it, not the sheet's header or the other part.
-struct ReleaseStorageSheet: View {
-    @CountsBody(ReleaseStorageSheet.self)
+struct MacAlbumStorage: View {
+    @CountsBody(MacAlbumStorage.self)
     private var countsBody
 
     let releaseId: String

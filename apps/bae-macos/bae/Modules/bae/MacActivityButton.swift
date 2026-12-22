@@ -78,7 +78,7 @@ struct MacActivityButton: View {
                 .help(localizedCoreString("core.activity.title"))
                 .accessibilityLabel(localizedCoreString("core.activity.title"))
                 .macPopover(isPresented: $listShown, arrowEdge: .bottom) {
-                    ActivityPanel {
+                    MacActivityPanel {
                         MacActivity(
                             problems: problems,
                             app: app,
@@ -161,8 +161,8 @@ private struct ActivityGlyph: View {
 
 /// The popover's body: the list inset as the boards draw it (4 above, 14 at
 /// the sides and below), scrolling once it is taller than the popover allows.
-private struct ActivityPanel<Content: View>: View {
-    @CountsBody(ActivityPanel.self)
+private struct MacActivityPanel<Content: View>: View {
+    @CountsBody(MacActivityPanel.self)
     private var countsBody
 
     @ViewBuilder

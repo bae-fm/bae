@@ -115,7 +115,7 @@ public struct BootstrapCodeView: View {
         }
         .padding(.horizontal)
         .sheet(isPresented: $showScanner) {
-            CodeScannerSheet(
+            MacWelcomeAddCodeScanning(
                 camera: scannerCamera,
                 onScan: { code in
                     form.acceptCode(code)

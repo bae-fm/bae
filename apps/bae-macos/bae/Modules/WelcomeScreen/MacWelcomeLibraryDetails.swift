@@ -10,8 +10,8 @@ import SwiftUI
 /// is stored. The bridge answers from the open library's live sync status, or
 /// for one that isn't open reads it as this Mac last knew it without opening
 /// it. A library that never synced says so and has nothing more to show.
-struct WelcomeLibraryDetails: View {
-    @CountsBody(WelcomeLibraryDetails.self)
+struct MacWelcomeLibraryDetails: View {
+    @CountsBody(MacWelcomeLibraryDetails.self)
     private var countsBody
 
     let library: BridgeLibrary

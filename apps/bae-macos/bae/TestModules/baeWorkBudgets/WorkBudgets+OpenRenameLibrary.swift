@@ -34,7 +34,7 @@ extension WorkBudgets {
                     "MacSheetFooter": [.body: 2],
                     "MacTextField": [.body: 8],
                     "ModalHosted": [.body: 9],
-                    "RenameLibrarySheet": [.body: 8],
+                    "MacSettingsLibraryRename": [.body: 8],
                 ]
             ),
         ]

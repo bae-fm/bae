@@ -558,7 +558,7 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             welcomeSheetStage(
-                CodeScannerSheet(
+                MacWelcomeAddCodeScanning(
                     camera: { _ in .requesting },
                     onScan: { _ in },
                     onDismiss: {}

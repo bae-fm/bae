@@ -35,7 +35,7 @@ extension ShotScene {
 
     /// `mac.album.change-cover.no-linked-release` draws the release with no
     /// catalog release linked: no catalog section and no Refresh. The sheet
-    /// is the one the album page presents: `CoverSheetView` in its
+    /// is the one the album page presents: `MacAlbumChangeCover` in its
     /// `CoverGalleryFrame`, a system sheet on the window.
     @MainActor
     private static func albumCoverStage(linked: Bool) -> ShotStage {
@@ -51,7 +51,7 @@ extension ShotScene {
         )
         let images = coverGalleryImages(of: "Low Tide Hours")
         uiStore.presentSheet(size: CoverGalleryFrame.sheetSize(in:)) { _ in
-            CoverSheetView(
+            MacAlbumChangeCover(
                 owner: .release(
                     id: "rel-board-0",
                     open: {

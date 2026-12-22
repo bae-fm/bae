@@ -111,7 +111,7 @@ extension WorkBudgets {
                 (
                     reason,
                     [
-                        "ImportCandidateBulkSelectionCard": [.body: 3],
+                        "MacImportSeveral": [.body: 3],
                         "MacBulkActionRow": [.body: 6],
                         "MacBulkActionRowButtonStyle.Row": [.body: 3],
                         "MacImportBulk": [.body: 3],

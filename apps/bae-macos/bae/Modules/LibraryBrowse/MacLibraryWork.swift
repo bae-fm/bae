@@ -7,8 +7,8 @@ import SwiftUI
 
 /// A work's page as the Library shows it opened in place: the work's read
 /// while it shows, its detail once the read arrives, or why it failed.
-public struct MacWorkPage: View {
-    @CountsBody(MacWorkPage.self)
+public struct MacLibraryWork: View {
+    @CountsBody(MacLibraryWork.self)
     private var countsBody
 
     let workId: String

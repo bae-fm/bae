@@ -81,7 +81,7 @@ public struct TrackMenu: MacMenuPart {
 
     @MacMenuBuilder
     public var entries: [MacMenuEntry] {
-        let playlistMenu = AddToPlaylistMenu(
+        let playlistMenu = MacPlaylistsAddToPlaylist(
             targets: playlists.targets,
             targetCount: playlists.targetCount,
             canCreate: playlists.canCreate,

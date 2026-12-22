@@ -123,7 +123,7 @@ extension WorkBudgets {
                     "AlbumField": [.body: 3],
                     "CardHeader": [.body: 2],
                     "CommittedTextField": [.body: 5],
-                    "ImportMappingPane": [.body: 3],
+                    "MacImportFolder": [.body: 3],
                     "MacInlineField": [.body: 4],
                     "MacReleaseEditor": [.body: 3],
                     "MacReleaseIdentity": [.body: 2],
@@ -149,7 +149,7 @@ extension WorkBudgets {
                 "The cover picker shows the write in progress and closes, and the new cover loads.",
                 [
                     "Artwork": [.body: 9],
-                    "CoverSheetView": [.body: 2],
+                    "MacAlbumChangeCover": [.body: 2],
                     "MacButton": [.body: 7],
                     "MacCoverGallery": [.body: 2],
                     "MacCoverPreview": [.body: 2],

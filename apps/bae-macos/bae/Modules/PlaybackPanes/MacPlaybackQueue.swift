@@ -57,10 +57,10 @@ struct QueueNowPlaying {
 }
 
 /// The side pane's Queue tab: the now-playing card when active, and the
-/// manual "Up next" and context lanes as one table, drawn from the values it is given. `QueueTabContainer`
+/// manual "Up next" and context lanes as one table, drawn from the values it is given. `MacPlaybackQueueContainer`
 /// reads the stores for it.
-struct QueueTabContent: View {
-    @CountsBody(QueueTabContent.self)
+struct MacPlaybackQueue: View {
+    @CountsBody(MacPlaybackQueue.self)
     private var countsBody
 
     /// The manual "Up next" lane, played first and always loaded in full.

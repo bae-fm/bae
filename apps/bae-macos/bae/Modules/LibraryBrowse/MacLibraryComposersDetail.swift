@@ -5,10 +5,10 @@ import MacComponents
 import SwiftUI
 
 /// The composer mode's detail pane: the picked composer's person page.
-public struct ComposerDetailPane: View {
+public struct MacLibraryComposersDetail: View {
 
     public init() {}
-    @CountsBody(ComposerDetailPane.self)
+    @CountsBody(MacLibraryComposersDetail.self)
     private var countsBody
 
     @Environment(LibraryBrowseSession.self)

@@ -6,7 +6,7 @@ import BaeKitViews
 /// starts; rate it under the library's rating system; edit the release shown,
 /// open its storage, export it and save it; make that release the album's
 /// primary one; and delete the release or the album.
-struct AlbumMenu: MacMenuPart {
+struct MacAlbumMenu: MacMenuPart {
     /// Whether the menu offers Set as primary release: the album holds
     /// another release, and the one shown is not its primary one.
     let offersSetAsPrimary: Bool

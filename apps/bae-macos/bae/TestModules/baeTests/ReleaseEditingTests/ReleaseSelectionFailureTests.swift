@@ -205,7 +205,7 @@ extension ReleaseSelectionFailureTests {
         let importer = Importer(applyCandidateExternalMetadata: { _, _, _ in
             throw error
         })
-        ImportSearchFlow.applyMetadata(
+        MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
             endEditing: {},

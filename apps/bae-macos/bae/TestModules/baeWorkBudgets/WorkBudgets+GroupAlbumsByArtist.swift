@@ -13,7 +13,7 @@ extension WorkBudgets {
             (
                 "the albums view and the grid draw as the heading shows the person's choice and as the new list shows, and the grid again as it draws the new list in the old one's place",
                 [
-                    "LibraryAlbumsContent": [.body: 2],
+                    "MacLibraryAlbums": [.body: 2],
                     "MacAlbumGrid": [.body: 3],
                 ]
             )

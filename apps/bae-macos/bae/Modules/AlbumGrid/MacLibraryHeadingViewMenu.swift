@@ -20,7 +20,7 @@ struct MacLibraryHeadingViewMenu: View {
         MacButton(
             kind: .plain,
             menu: {
-                LibraryModeButtons(selected: uiStore.libraryBrowserMode) {
+                MacLibraryViewMenu(selected: uiStore.libraryBrowserMode) {
                     mode in
                     uiStore.setLibraryBrowserMode(mode)
                 }

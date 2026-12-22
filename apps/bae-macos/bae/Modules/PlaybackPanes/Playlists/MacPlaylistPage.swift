@@ -64,7 +64,7 @@ struct MacPlaylistPage: View {
         .scrollIndicators(.never)
         .clearsPicksWhenShown()
         .sheet(item: $editing) { sheet in
-            EditPlaylistSheet(
+            MacPlaylistsEdit(
                 // While the sheet closes, it shows the error it had before
                 // `editing` became nil.
                 state: editing ?? sheet,

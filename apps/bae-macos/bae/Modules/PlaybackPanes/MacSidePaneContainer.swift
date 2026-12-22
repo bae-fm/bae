@@ -36,13 +36,13 @@ public struct MacSidePaneContainer: View {
             content: {
                 switch uiStore.sidePaneTab {
                 case .queue:
-                    QueueTabContainer(
+                    MacPlaybackQueueContainer(
                         onInsertTracks: onInsertTracks
                     )
                 case .playlists:
-                    PlaylistsContent()
+                    MacPlaylistsList()
                 case .history:
-                    HistoryContent()
+                    MacHistoryPage()
                 }
             }
         )

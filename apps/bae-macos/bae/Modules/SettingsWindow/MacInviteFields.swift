@@ -8,7 +8,7 @@ import os.log
 
 /// The invite form's fields: one for the account email, or on S3 the two key
 /// fields with a line saying why, then the role and how long the invite lasts.
-/// `InvitePersonSheet` holds them in its sheet.
+/// `MacSettingsInvite` holds them in its sheet.
 struct MacInviteFields: View {
     @CountsBody(MacInviteFields.self)
     private var countsBody

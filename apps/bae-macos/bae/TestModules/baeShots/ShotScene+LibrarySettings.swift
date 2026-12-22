@@ -71,7 +71,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 OverWindow.attachedSheet(
-                    RenameLibrarySheet(
+                    MacSettingsLibraryRename(
                         state: .constant(
                             RenameLibrarySheetState(
                                 id: "home",

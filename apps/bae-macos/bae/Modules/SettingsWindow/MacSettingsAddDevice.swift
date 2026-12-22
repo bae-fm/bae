@@ -11,8 +11,8 @@ import SwiftUI
 /// the pairing's status: a new device's request replaces the code with the
 /// number to compare, and once the device is in the sheet says so. Closing
 /// it ends the pairing.
-public struct AddDevicePairingSheet: View {
-    @CountsBody(AddDevicePairingSheet.self)
+public struct MacSettingsAddDevice: View {
+    @CountsBody(MacSettingsAddDevice.self)
     private var countsBody
 
     @Environment(MembershipStore.self)
@@ -33,7 +33,7 @@ public struct AddDevicePairingSheet: View {
     }
 
     public var body: some View {
-        AddDeviceSheetContent(
+        MacSettingsAddDeviceContent(
             phase: pairing.phase,
             face: pairing.face(in: store),
             busy: pairing.isDeciding,
@@ -69,8 +69,8 @@ public struct AddDevicePairingSheet: View {
 /// add when its screen shows the number; the name of the device that was
 /// added; or until then the code to scan or type, a spinner while it starts,
 /// or why it couldn't.
-struct AddDeviceSheetContent: View {
-    @CountsBody(AddDeviceSheetContent.self)
+struct MacSettingsAddDeviceContent: View {
+    @CountsBody(MacSettingsAddDeviceContent.self)
     private var countsBody
 
     let phase: AddDevicePairing.Phase

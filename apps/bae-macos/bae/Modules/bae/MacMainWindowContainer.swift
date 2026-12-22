@@ -88,7 +88,7 @@ struct MacMainWindowContainer: View {
         if let lightbox = uiStore.lightbox {
             layers.append(
                 MacLayer(id: "lightbox", fades: true) {
-                    LightboxLayer(
+                    MacAlbumLightbox(
                         lightbox: lightbox,
                         load: lightboxLoad,
                         onDismiss: { uiStore.closeLightbox() }
@@ -285,8 +285,8 @@ struct MacMainWindowContainer: View {
 
 /// The window's lightbox once core's read says where it stands. It reads that
 /// itself, so a step through the images redraws only the lightbox's layer.
-private struct LightboxLayer: View {
-    @CountsBody(LightboxLayer.self)
+private struct MacAlbumLightbox: View {
+    @CountsBody(MacAlbumLightbox.self)
     private var countsBody
 
     let lightbox: PresentedLightbox

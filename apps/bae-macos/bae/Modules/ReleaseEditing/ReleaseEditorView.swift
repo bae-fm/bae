@@ -222,7 +222,7 @@ public struct ReleaseEditorView: View {
         let session = session
         let lightboxLoad = coverLightboxLoad
         uiStore.presentSheet(size: CoverGalleryFrame.sheetSize(in:)) { close in
-            CoverSheetView(
+            MacAlbumChangeCover(
                 owner: .release(
                     id: session.releaseId,
                     open: releaseEditor.releaseGallery

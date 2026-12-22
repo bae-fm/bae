@@ -16,7 +16,7 @@ extension WorkBudgets {
                 [
                     "BoxedField": [.body: 2],
                     "FieldColumn": [.body: 2],
-                    "MacLinkCatalogSheet": [.body: 2],
+                    "MacLibraryPersonLink": [.body: 2],
                     "MacSheet": [.body: 2],
                     "MacSheetFooter": [.body: 3],
                     "MacTextField": [.body: 2],

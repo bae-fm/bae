@@ -5,8 +5,8 @@ import SwiftUI
 
 /// The sheet that says a device or a person joins only through a cloud
 /// home: Cancel, or Set up a cloud home…, which opens the setup.
-public struct CloudHomeFirstSheet: View {
-    @CountsBody(CloudHomeFirstSheet.self)
+public struct MacLibraryAvatarMenuNoCloudHome: View {
+    @CountsBody(MacLibraryAvatarMenuNoCloudHome.self)
     private var countsBody
 
     /// What the person asked for.

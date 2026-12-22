@@ -31,7 +31,7 @@ private struct NewPlaylistSheetPresenter: ViewModifier {
                 set: { uiStore.newPlaylistSheet = $0 }
             )
         ) { sheet in
-            NewPlaylistSheet(
+            MacPlaylistsNewPlaylist(
                 // While the sheet closes, it shows the error it had before
                 // `newPlaylistSheet` became nil.
                 error: (uiStore.newPlaylistSheet ?? sheet).error,

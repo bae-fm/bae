@@ -5,10 +5,10 @@ import MacComponents
 import SwiftUI
 
 /// The artist mode's detail pane: the selected artist's person page.
-public struct ArtistDetailPane: View {
+public struct MacLibraryArtistsDetail: View {
 
     public init() {}
-    @CountsBody(ArtistDetailPane.self)
+    @CountsBody(MacLibraryArtistsDetail.self)
     private var countsBody
 
     @Environment(LibraryBrowseSession.self)

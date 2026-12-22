@@ -649,9 +649,13 @@ extension ShotScene {
             count: shot.keptCount
         )
         uiStore.presentSheet { _ in
-            MacPersonEditor(personId: name, headReader: headReader, onClose: {})
-                .background(Theme.surfaceElevated)
-                .background { DisableSheetAnimation() }
+            MacLibraryPersonEdit(
+                personId: name,
+                headReader: headReader,
+                onClose: {}
+            )
+            .background(Theme.surfaceElevated)
+            .background { DisableSheetAnimation() }
         }
         uiStore.presentSheet(size: MacPictureGallery.sheetSize(in:)) { _ in
             MacPictureGallery(
@@ -701,7 +705,7 @@ extension ShotScene {
                 if case .mergeConfirm = modal { true }
                 else { false }
             uiStore.presentSheet { _ in
-                MacPersonMerge(
+                MacLibraryPersonMerge(
                     personId: name,
                     personName: name,
                     reads: editorReads,
@@ -721,18 +725,22 @@ extension ShotScene {
         in uiStore: UiStore
     ) {
         uiStore.presentSheet { _ in
-            MacPersonEditor(personId: name, headReader: headReader, onClose: {})
-                .background(Theme.surfaceElevated)
-                .sheet(isPresented: .constant(true)) {
-                    MacLinkCatalogSheet(
-                        personId: name,
-                        personName: name,
-                        catalog: .musicBrainz,
-                        onClose: {}
-                    )
-                    .background { DisableSheetAnimation() }
-                }
+            MacLibraryPersonEdit(
+                personId: name,
+                headReader: headReader,
+                onClose: {}
+            )
+            .background(Theme.surfaceElevated)
+            .sheet(isPresented: .constant(true)) {
+                MacLibraryPersonLink(
+                    personId: name,
+                    personName: name,
+                    catalog: .musicBrainz,
+                    onClose: {}
+                )
                 .background { DisableSheetAnimation() }
+            }
+            .background { DisableSheetAnimation() }
         }
     }
 
@@ -747,7 +755,7 @@ extension ShotScene {
             OverWindow.menu(
                 bioMenu(shot),
                 topTrailing: CGPoint(x: 24, y: 390),
-                over: MacPersonEditor(
+                over: MacLibraryPersonEdit(
                     personId: name,
                     headReader: headReader,
                     language: shot == .svenska ? "sv" : nil,

@@ -227,8 +227,8 @@ public final class CameraCapture: @unchecked Sendable {
 
 /// A sheet hosting `MacQRScanner` over a screen whose paste field stays the
 /// fallback.
-public struct CodeScannerSheet: View {
-    @CountsBody(CodeScannerSheet.self)
+public struct MacWelcomeAddCodeScanning: View {
+    @CountsBody(MacWelcomeAddCodeScanning.self)
     private var countsBody
 
     @State

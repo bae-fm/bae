@@ -255,7 +255,7 @@ extension PreviewData {
 extension PreviewData {
     // MARK: - Cover sheet
 
-    /// Remote cover candidates (front + back) for the CoverSheetView shot.
+    /// Remote cover candidates (front + back) for the MacAlbumChangeCover shot.
     static let remoteCovers: [BridgeRemoteCover] = [
         remoteCover(
             url: "https://example.com/cover1.jpg",

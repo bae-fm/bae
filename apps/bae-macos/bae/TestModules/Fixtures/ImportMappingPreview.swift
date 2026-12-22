@@ -66,7 +66,7 @@ enum ImportMappingPreview {
     ) -> some View {
         let store = ImportStore()
         store.selectedCandidates[candidate.key] = candidate
-        return ImportMappingPane(
+        return MacImportFolder(
             candidate: candidate,
             isApplyingMetadata: false,
             libraryStatus: libraryStatus,

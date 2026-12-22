@@ -27,7 +27,7 @@ extension WorkBudgets {
                 "The cover picker shows the write in progress and closes, and the new cover version loads.",
                 [
                     "Artwork": [.body: 11],
-                    "CoverSheetView": [.body: 2],
+                    "MacAlbumChangeCover": [.body: 2],
                     "MacButton": [.body: 12],
                     "MacCoverGallery": [.body: 2],
                     "MacCoverPreview": [.body: 2],
@@ -62,7 +62,7 @@ extension WorkBudgets {
                 "AppKit attaches the cover picker. Its gallery read, refresh and arriving artwork lay out the new sheet.",
                 [
                     "Artwork": [.body: 8],
-                    "CoverSheetView": [.body: 3],
+                    "MacAlbumChangeCover": [.body: 3],
                     "MacButton": [.body: 4],
                     "MacCoverGallery": [.body: 3],
                     "MacCoverPreview": [.body: 2],
@@ -87,7 +87,7 @@ extension WorkBudgets {
                 "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land.",
                 [
                     "Artwork": [.body: 12],
-                    "CoverSheetView": [.body: 3],
+                    "MacAlbumChangeCover": [.body: 3],
                     "MacButton": [.body: 4],
                     "MacCoverGallery": [.body: 3],
                     "MacCoverPreview": [.body: 2],

@@ -68,7 +68,7 @@ extension ShotScene {
         )
         let title = detail.album.title
         uiStore.presentSheet { _ in
-            let sheet = ReleaseStorageSheet(
+            let sheet = MacAlbumStorage(
                 releaseId: release.id,
                 albumTitle: title,
                 asksBeforeUnpinning: true,

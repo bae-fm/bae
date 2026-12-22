@@ -5,7 +5,7 @@ import BaeKitViews
 /// name, then New playlist…, which starts one holding the track or tracks. Nothing
 /// shows until the playlists are read, or without a profile to make them
 /// under.
-struct AddToPlaylistMenu: MacMenuPart {
+struct MacPlaylistsAddToPlaylist: MacMenuPart {
     let targets: [BridgePlaylistCard]?
     let targetCount: UInt64?
     let canCreate: Bool

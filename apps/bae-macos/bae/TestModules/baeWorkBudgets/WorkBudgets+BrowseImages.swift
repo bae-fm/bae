@@ -20,7 +20,7 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the pictures open over the window and the shown one loads",
                 [
-                    "LightboxLayer": [.body: 3]
+                    "MacAlbumLightbox": [.body: 3]
                 ]
             ),
         ]

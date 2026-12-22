@@ -84,7 +84,7 @@ struct ListResizeTests {
         }
         let recorder = try HostedResize.counter()
         try await HostedInApp.hosting(
-            HistoryContent()
+            MacHistoryPage()
                 .environment(history)
                 .environment(UiStore())
                 .motionRecorder(recorder)

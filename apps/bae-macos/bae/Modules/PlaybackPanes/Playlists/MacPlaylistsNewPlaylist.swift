@@ -6,8 +6,8 @@ import SwiftUI
 /// Modal for making a playlist. It holds the name typed and who sees the
 /// playlist, Only me at first; the caller makes the playlist from them and
 /// passes the error from a failed create.
-struct NewPlaylistSheet: View {
-    @CountsBody(NewPlaylistSheet.self)
+struct MacPlaylistsNewPlaylist: View {
+    @CountsBody(MacPlaylistsNewPlaylist.self)
     private var countsBody
 
     let error: DisplayError?

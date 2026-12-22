@@ -3,7 +3,7 @@ import BaeKitStore
 import MacServices
 import SwiftUI
 
-extension ImportSearchFlow {
+extension MacImportIdentify {
     // MARK: - Shared search pane builder
 
     /// The import-flow services a search pane drives: search and identify on

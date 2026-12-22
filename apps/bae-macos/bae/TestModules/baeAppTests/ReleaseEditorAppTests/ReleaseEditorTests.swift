@@ -16,17 +16,17 @@ struct ReleaseEditorTests {
     @Test("Sheet size follows the host with minimum and maximum bounds")
     func sheetSize() {
         #expect(
-            ReleaseEditorSheet.sheetSize(
+            MacAlbumEdit.sheetSize(
                 in: CGSize(width: 1_600, height: 1_000)
             ) == CGSize(width: 1_100, height: 920)
         )
         #expect(
-            ReleaseEditorSheet.sheetSize(
+            MacAlbumEdit.sheetSize(
                 in: CGSize(width: 820, height: 650)
             ) == CGSize(width: 760, height: 600)
         )
         #expect(
-            ReleaseEditorSheet.sheetSize(
+            MacAlbumEdit.sheetSize(
                 in: CGSize(width: 700, height: 500)
             ) == CGSize(width: 700, height: 500)
         )

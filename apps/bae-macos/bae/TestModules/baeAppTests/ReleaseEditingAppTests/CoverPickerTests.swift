@@ -50,7 +50,7 @@ struct CoverPickerTests {
         })
         let size = NSSize(width: 960, height: 700)
         try await SnapshotTestSupport.withHostedWindow(
-            CoverSheetView(
+            MacAlbumChangeCover(
                 owner: .release(
                     id: releaseId,
                     open: { .fixedGallery(gallery(of: releaseId, [file])) }

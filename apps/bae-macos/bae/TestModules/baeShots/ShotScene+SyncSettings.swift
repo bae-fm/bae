@@ -329,7 +329,7 @@ extension ShotScene {
     ) -> ShotStage {
         ShotStage(
             OverWindow.attachedSheet(
-                S3KeySheet(
+                MacSettingsSyncS3ReplaceKey(
                     replacement: S3KeyReplacement(sheet: sheet),
                     accessKey: typed.accessKey,
                     secretKey: typed.secretKey

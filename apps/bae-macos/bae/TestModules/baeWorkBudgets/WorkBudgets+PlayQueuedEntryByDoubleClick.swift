@@ -15,8 +15,8 @@ extension WorkBudgets {
             (
                 "The pane updates for playback, the queue rows and the empty status.",
                 [
-                    "QueueTabContainer": [.body: 3],
-                    "QueueTabContent": [.body: 3],
+                    "MacPlaybackQueueContainer": [.body: 3],
+                    "MacPlaybackQueue": [.body: 3],
                 ]
             ),
         ]

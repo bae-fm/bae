@@ -157,7 +157,7 @@ extension LibraryArtworkBrowserTests {
         let lightbox = LightboxImageLoad()
         return try await SnapshotTestSupport.withHostedWindow(
             AnyView(
-                CoverSheetView(
+                MacAlbumChangeCover(
                     owner: .release(
                         id: releaseId,
                         open: { .fixedGallery(gallery) }

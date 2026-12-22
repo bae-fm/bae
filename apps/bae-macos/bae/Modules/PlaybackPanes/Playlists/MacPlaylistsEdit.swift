@@ -23,8 +23,8 @@ struct EditPlaylistSheetState: Identifiable {
 /// A sheet that changes a playlist's name and who sees it. It holds the
 /// name and sharing as the person changes them; the caller saves them and
 /// passes the error from a failed save in `state`.
-struct EditPlaylistSheet: View {
-    @CountsBody(EditPlaylistSheet.self)
+struct MacPlaylistsEdit: View {
+    @CountsBody(MacPlaylistsEdit.self)
     private var countsBody
 
     let state: EditPlaylistSheetState

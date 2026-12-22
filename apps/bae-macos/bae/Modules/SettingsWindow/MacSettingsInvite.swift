@@ -6,15 +6,15 @@ import MacComponents
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("InvitePersonSheet")
+private let logger = Logger.bae("MacSettingsInvite")
 
 /// An admin invites a person: the account they share the library with, or on
 /// S3 a key made for them or this device's own, the role they join in and how
 /// long the invite lasts. The invited person types their own name when they
 /// join. `onCreated` receives the new invite's id, for People to show its
 /// code.
-public struct InvitePersonSheet: View {
-    @CountsBody(InvitePersonSheet.self)
+public struct MacSettingsInvite: View {
+    @CountsBody(MacSettingsInvite.self)
     private var countsBody
 
     let onCreated: (String) -> Void
@@ -71,7 +71,7 @@ public struct InvitePersonSheet: View {
     public var body: some View {
         Group {
             if let storage {
-                InvitePersonSheetContent(
+                MacSettingsInviteContent(
                     storage: storage,
                     email: $email,
                     accessKeyId: $accessKeyId,
@@ -114,8 +114,8 @@ public struct InvitePersonSheet: View {
 /// The Invite a person sheet: the invite's fields, and in its footer Create
 /// invite and, on S3, the button that switches between a key made for the
 /// invited person and this device's own.
-struct InvitePersonSheetContent: View {
-    @CountsBody(InvitePersonSheetContent.self)
+struct MacSettingsInviteContent: View {
+    @CountsBody(MacSettingsInviteContent.self)
     private var countsBody
 
     let storage: InviteStorage

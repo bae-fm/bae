@@ -30,12 +30,12 @@ struct ReleaseEditorCatalogSearch: View {
         Group {
             if let candidate = importStore.reIdentifyCandidates[searchKey] {
                 CandidateRuntimeReader(candidate: candidate) { shown, read, _ in
-                    ImportSearchFlow.buildSearchPane(
-                        services: ImportSearchFlow.ImportServices(
+                    MacImportIdentify.buildSearchPane(
+                        services: MacImportIdentify.ImportServices(
                             importer: importer,
                             importStore: importStore
                         ),
-                        input: ImportSearchFlow.SearchPaneInput(
+                        input: MacImportIdentify.SearchPaneInput(
                             candidate: shown,
                             key: shown.key,
                             read: read,

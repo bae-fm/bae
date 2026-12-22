@@ -7,13 +7,13 @@ import MacServices
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("InviteCodeSheet")
+private let logger = Logger.bae("MacSettingsInviteCode")
 
 /// One of this device's open invites, shown again. While it shows, this
 /// device syncs every few seconds, so the invite's request arrives soon after
 /// it is sent. It closes when the invite ends.
-public struct InviteCodeSheet: View {
-    @CountsBody(InviteCodeSheet.self)
+public struct MacSettingsInviteCode: View {
+    @CountsBody(MacSettingsInviteCode.self)
     private var countsBody
 
     let inviteId: String

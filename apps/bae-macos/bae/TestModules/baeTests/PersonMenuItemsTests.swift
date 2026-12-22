@@ -8,7 +8,7 @@ import Testing
 struct PersonMenuItemsTests {
     /// The menu's lines, a divider as "—".
     private func lines(hasCloudHome: Bool, isAdmin: Bool) -> [String] {
-        PersonMenuItems(
+        MacLibraryAvatarMenu(
             hasCloudHome: hasCloudHome,
             isAdmin: isAdmin,
             onSetUpCloudHome: {},

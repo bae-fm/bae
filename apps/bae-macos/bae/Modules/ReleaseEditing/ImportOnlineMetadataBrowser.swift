@@ -38,12 +38,12 @@ struct ImportOnlineMetadataBrowser: View {
                     // have answered. The store no longer holds that candidate, so
                     // its buttons stay inert.
                     let shownKey = shown.key
-                    ImportSearchFlow.buildSearchPane(
-                        services: ImportSearchFlow.ImportServices(
+                    MacImportIdentify.buildSearchPane(
+                        services: MacImportIdentify.ImportServices(
                             importer: importer,
                             importStore: importStore
                         ),
-                        input: ImportSearchFlow.SearchPaneInput(
+                        input: MacImportIdentify.SearchPaneInput(
                             candidate: shown,
                             key: shownKey,
                             read: read,
@@ -65,7 +65,7 @@ struct ImportOnlineMetadataBrowser: View {
                         },
                         onBack: { onMovePane(shownKey, .back) },
                         onSelect: { pressing in
-                            ImportSearchFlow.applyMetadata(
+                            MacImportIdentify.applyMetadata(
                                 importer: importer,
                                 importStore: importStore,
                                 endEditing: endEditing,

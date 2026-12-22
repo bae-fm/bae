@@ -225,7 +225,7 @@ struct MacSettingsPeople: View {
             }
         }
         .sheet(isPresented: $renaming) {
-            RenameProfileSheet(
+            MacSettingsYourName(
                 name: store.selfProfile?.name ?? "",
                 onDismiss: { renaming = false }
             )
@@ -233,12 +233,12 @@ struct MacSettingsPeople: View {
         .sheet(item: $inviteSheet) { sheet in
             switch sheet {
             case .form:
-                InvitePersonSheet(
+                MacSettingsInvite(
                     onCreated: { inviteSheet = .code(inviteId: $0) },
                     onDismiss: { inviteSheet = nil }
                 )
             case .code(let inviteId):
-                InviteCodeSheet(
+                MacSettingsInviteCode(
                     inviteId: inviteId,
                     onDismiss: { inviteSheet = nil }
                 )
@@ -257,7 +257,7 @@ struct MacSettingsPeople: View {
             if let invite = requestShown,
                 let request = invite.requestToDecide
             {
-                JoinRequestSheet(
+                MacSettingsInviteRequest(
                     name: request.info().name,
                     confirmation: request.info().confirmation,
                     busy: task != nil,
@@ -269,7 +269,7 @@ struct MacSettingsPeople: View {
             }
         }
         .sheet(isPresented: $showAddDevice) {
-            AddDevicePairingSheet(onDismiss: { showAddDevice = false })
+            MacSettingsAddDevice(onDismiss: { showAddDevice = false })
         }
         .macAlert(item: $removal) { selected in
             let title: String
@@ -772,8 +772,8 @@ private struct PageLinkRow: View {
 
 /// Renames this device's person's profile, which everyone in the library
 /// sees. A failure stays in the sheet with the name as typed.
-struct RenameProfileSheet: View {
-    @CountsBody(RenameProfileSheet.self)
+struct MacSettingsYourName: View {
+    @CountsBody(MacSettingsYourName.self)
     private var countsBody
 
     let currentName: String
@@ -938,8 +938,8 @@ private struct InviteRow: View {
 /// A join request, titled with the name of who asks, and the number their
 /// device shows, which Approve is for when it matches. Closing it keeps the request; the
 /// invite's row opens it again.
-struct JoinRequestSheet: View {
-    @CountsBody(JoinRequestSheet.self)
+struct MacSettingsInviteRequest: View {
+    @CountsBody(MacSettingsInviteRequest.self)
     private var countsBody
 
     let name: String

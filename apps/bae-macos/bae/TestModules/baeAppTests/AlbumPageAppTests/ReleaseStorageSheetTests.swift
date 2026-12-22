@@ -56,7 +56,7 @@ struct ReleaseStorageSheetTests {
         )
         let size = NSSize(width: 640, height: 600)
         try await HostedInApp.hosting(
-            ReleaseStorageSheet(
+            MacAlbumStorage(
                 releaseId: releaseId,
                 albumTitle: "Low Tide Hours",
                 asksBeforeUnpinning: true,

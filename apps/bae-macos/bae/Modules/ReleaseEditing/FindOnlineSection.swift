@@ -67,7 +67,7 @@ struct FindOnlineSectionHeader: View, Equatable {
 
     /// Whether the header shows what `other` shows. Opening a section always
     /// opens this header's section of the pane's candidate, and the pane
-    /// starts anew for each candidate (`ImportSearchFlow.buildSearchPane`'s
+    /// starts anew for each candidate (`MacImportIdentify.buildSearchPane`'s
     /// `.id(key)`), so two headers of the same values act alike, and SwiftUI
     /// can skip the body of a header whose values stay when the pane runs its
     /// own.

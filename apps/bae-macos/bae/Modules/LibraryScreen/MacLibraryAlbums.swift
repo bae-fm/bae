@@ -11,8 +11,8 @@ import SwiftUI
 /// library's heading above its cards itself, or the heading over what shows
 /// in the grid's place. The view reads the album list's state, so the list's
 /// answers run this view's body and the grid's, not the whole Library's.
-struct LibraryAlbumsContent<Heading: View, Grid: View>: View {
-    @CountsBody(LibraryAlbumsContent.self)
+struct MacLibraryAlbums<Heading: View, Grid: View>: View {
+    @CountsBody(MacLibraryAlbums.self)
     private var countsBody
 
     @Environment(UiStore.self)
@@ -54,7 +54,7 @@ struct LibraryAlbumsContent<Heading: View, Grid: View>: View {
     }
 }
 
-extension LibraryAlbumsContent {
+extension MacLibraryAlbums {
     /// What the albums view shows of the album list.
     private enum Shown {
         case grid(AlbumGridSource)

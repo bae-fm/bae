@@ -35,7 +35,7 @@ struct AddToPlaylistMenuTests {
         "it offers nothing until the playlists are read, or without a profile"
     )
     func offersNothingWithoutPlaylistsOrAProfile() {
-        let unread = AddToPlaylistMenu(
+        let unread = MacPlaylistsAddToPlaylist(
             targets: nil,
             targetCount: nil,
             canCreate: true,
@@ -43,7 +43,7 @@ struct AddToPlaylistMenuTests {
             onNewPlaylist: {}
         )
         #expect(unread.entries.isEmpty)
-        let noProfile = AddToPlaylistMenu(
+        let noProfile = MacPlaylistsAddToPlaylist(
             targets: [],
             targetCount: 0,
             canCreate: false,
@@ -57,7 +57,7 @@ struct AddToPlaylistMenuTests {
     func listsThePlaylistsThenNew() {
         var added: [String] = []
         var started = 0
-        let menu = AddToPlaylistMenu(
+        let menu = MacPlaylistsAddToPlaylist(
             targets: [summary("Late night"), summary("Running")],
             targetCount: 2,
             canCreate: true,
@@ -83,7 +83,7 @@ struct AddToPlaylistMenuTests {
 
     @Test("with no playlist of the person's, it offers New playlist… alone")
     func offersNewAlone() {
-        let menu = AddToPlaylistMenu(
+        let menu = MacPlaylistsAddToPlaylist(
             targets: [],
             targetCount: 0,
             canCreate: true,

@@ -69,9 +69,9 @@ extension ShotScene {
                     // 4 points under the button's bottom.
                     MacMenuInPlace(
                         {
-                            PlaylistOptionsMenu(
+                            MacPlaylistsMenu(
                                 onShuffle: {},
-                                owner: PlaylistOptionsMenu.OwnerActions(
+                                owner: MacPlaylistsMenu.OwnerActions(
                                     edit: {},
                                     delete: {}
                                 )

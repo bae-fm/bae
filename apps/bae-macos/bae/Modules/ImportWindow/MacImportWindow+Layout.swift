@@ -43,7 +43,7 @@ extension MacImportWindow {
                     )
             }
             else if let invalid = selectedInvalidCandidate {
-                InvalidCandidatePane(
+                MacImportFolderSkipped(
                     detail: invalid,
                     mappingActions: ImportMappingFlow.actions(
                         key: invalid.head.candidateKey,

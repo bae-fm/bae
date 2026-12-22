@@ -76,7 +76,7 @@ struct MacImportBulkTests {
 
     private static func card(
         showsStorageChoices: Bool = false
-    ) -> ImportCandidateBulkSelectionCard {
+    ) -> MacImportSeveral {
         card(
             offers: ImportCandidateActionOffer.selection(selection().summary),
             showsStorageChoices: showsStorageChoices
@@ -86,8 +86,8 @@ struct MacImportBulkTests {
     private static func card(
         offers: [ImportCandidateActionOffer],
         showsStorageChoices: Bool = false
-    ) -> ImportCandidateBulkSelectionCard {
-        ImportCandidateBulkSelectionCard(
+    ) -> MacImportSeveral {
+        MacImportSeveral(
             selectedCount: selectedKeys.count,
             offers: offers,
             isRunning: false,

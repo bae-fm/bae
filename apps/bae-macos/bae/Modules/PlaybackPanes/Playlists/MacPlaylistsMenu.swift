@@ -3,7 +3,7 @@ import BaeKitViews
 
 /// The menu of a playlist's page: Shuffle, then, on the person's own
 /// playlist, edit it or delete it.
-struct PlaylistOptionsMenu: MacMenuPart {
+struct MacPlaylistsMenu: MacMenuPart {
     /// What the owner of a playlist can do to it.
     struct OwnerActions {
         let edit: () -> Void

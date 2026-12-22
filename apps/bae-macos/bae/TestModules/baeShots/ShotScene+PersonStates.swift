@@ -45,7 +45,7 @@ extension ShotScene {
             personStateStage(.junoWithoutSections, height: 760) { window in
                 OverWindow.menu(
                     MacMenuInPlace({
-                        PersonMenu(
+                        MacLibraryPersonMenu(
                             reader: PersonPageReader(),
                             reads: PersonEditorReads(),
                             uiStore: UiStore()

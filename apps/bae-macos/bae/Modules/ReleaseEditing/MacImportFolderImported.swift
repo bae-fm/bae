@@ -8,8 +8,8 @@ import SwiftUI
 /// A completed import: the saved release's editable metadata and files, with
 /// the source folder's images as its scan read them. It cannot change the
 /// candidate, which holds no draft once imported.
-public struct ImportedReleasePane: View {
-    @CountsBody(ImportedReleasePane.self)
+public struct MacImportFolderImported: View {
+    @CountsBody(MacImportFolderImported.self)
     private var countsBody
 
     let candidate: Candidate
@@ -126,7 +126,7 @@ public struct ImportedReleasePane: View {
     }
 }
 
-extension ImportedReleasePane {
+extension MacImportFolderImported {
     @MainActor
     private func load() async {
         session?.cancelTasks()
@@ -148,8 +148,8 @@ extension ImportedReleasePane {
 }
 
 /// A candidate being imported, shown read-only while the import runs.
-public struct ImportingCandidatePane: View {
-    @CountsBody(ImportingCandidatePane.self)
+public struct MacImportFolderImporting: View {
+    @CountsBody(MacImportFolderImporting.self)
     private var countsBody
 
     let candidate: Candidate

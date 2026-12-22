@@ -17,7 +17,7 @@ extension WorkBudgets {
                     "MacBox": [.body: 2],
                     "MacBoxRows": [.body: 2],
                     "SettingsTitledBox": [.body: 2],
-                    "WelcomeLibraryDetails": [.body: 2],
+                    "MacWelcomeLibraryDetails": [.body: 2],
                 ]
             )
         ]

@@ -24,13 +24,13 @@ extension WorkBudgets {
             (
                 "The queue container re-evaluates when the status and the rows or playing track arrive separately.",
                 [
-                    "QueueTabContainer": [.body: 3]
+                    "MacPlaybackQueueContainer": [.body: 3]
                 ]
             ),
             (
                 "The queue pane re-evaluates when the status and the rows or playing track arrive separately.",
                 [
-                    "QueueTabContent": [.body: 3]
+                    "MacPlaybackQueue": [.body: 3]
                 ]
             ),
         ]

@@ -160,7 +160,7 @@ extension ShotScene {
                     if menuOpen {
                         MacMenuInPlace(
                             {
-                                PersonMenu(
+                                MacLibraryPersonMenu(
                                     reader: PersonPageReader(),
                                     reads: PersonEditorReads(),
                                     uiStore: uiStore

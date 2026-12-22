@@ -347,7 +347,7 @@ struct LibraryRow: View {
     private var moreMenu: some View {
         MacMoreMenu { menuItems }
             .macPopover(isPresented: $showsDetails, arrowEdge: .bottom) {
-                WelcomeLibraryDetails(
+                MacWelcomeLibraryDetails(
                     library: library,
                     readStanding: readStanding
                 )

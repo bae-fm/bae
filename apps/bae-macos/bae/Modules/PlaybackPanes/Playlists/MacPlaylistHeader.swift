@@ -40,7 +40,7 @@ struct MacPlaylistHeader: View {
                         playback.playPlaylist(summary.card.id, nil, false)
                     }
                     MacMoreMenu(look: .boxed, label: Text("Playlist options")) {
-                        PlaylistOptionsMenu(
+                        MacPlaylistsMenu(
                             onShuffle: {
                                 playback.playPlaylist(
                                     summary.card.id,
@@ -49,7 +49,7 @@ struct MacPlaylistHeader: View {
                                 )
                             },
                             owner: summary.yours
-                                ? PlaylistOptionsMenu.OwnerActions(
+                                ? MacPlaylistsMenu.OwnerActions(
                                     edit: {
                                         editing = EditPlaylistSheetState(
                                             summary

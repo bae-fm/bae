@@ -779,7 +779,7 @@ extension WorkBudgets {
                         "FieldColumn": [.body: 2],
                         "MacSheet": [.body: 2],
                         "MacTextField": [.body: 2],
-                        "RenameLibrarySheet": [.body: 2],
+                        "MacSettingsLibraryRename": [.body: 2],
                         "ModalHosted": [.body: 9],
                     ]
                 )

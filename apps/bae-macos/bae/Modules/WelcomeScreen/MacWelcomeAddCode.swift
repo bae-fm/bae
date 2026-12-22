@@ -130,7 +130,7 @@ struct MacWelcomeAddCode<Background: View>: View {
     @ViewBuilder
     private var sheet: some View {
         if scanning {
-            CodeScannerSheet(
+            MacWelcomeAddCodeScanning(
                 camera: scannerCamera,
                 onScan: { code in
                     scanning = false

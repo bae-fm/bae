@@ -20,7 +20,7 @@ extension WorkBudgets {
             (
                 "the albums view shows nothing while the album list's first read runs, then the empty library's notice when it answers",
                 [
-                    "LibraryAlbumsContent": [.body: 2]
+                    "MacLibraryAlbums": [.body: 2]
                 ]
             ),
             (

@@ -67,7 +67,7 @@ extension MacImportWindow {
             let releaseEditor = releaseEditor
             let mappingActions = mappingActions(for: candidate)
             ScrollView {
-                ImportedReleasePane(
+                MacImportFolderImported(
                     candidate: candidate,
                     releaseId: release.releaseId,
                     albumId: release.albumId,
@@ -85,7 +85,7 @@ extension MacImportWindow {
                 .id(release.releaseId)
             }
         case .importing(let step):
-            ImportingCandidatePane(
+            MacImportFolderImporting(
                 candidate: candidate,
                 step: step,
                 coverContent: candidate.cover?.imageContent
@@ -96,7 +96,7 @@ extension MacImportWindow {
     }
 
     private func preparingMappingPane(for candidate: Candidate) -> some View {
-        ImportMappingPane(
+        MacImportFolder(
             candidate: candidate,
             isApplyingMetadata: importStore.isApplyingMetadata(
                 forKey: candidate.key
@@ -247,7 +247,7 @@ extension MacImportWindow {
         }
         let selectedCover = candidate.cover?.selection
         uiStore.presentSheet(size: CoverGalleryFrame.sheetSize(in:)) { close in
-            CoverSheetView(
+            MacAlbumChangeCover(
                 owner: .candidate(
                     key: key,
                     open: { importer.coverGallery() }

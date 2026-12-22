@@ -83,7 +83,7 @@ public enum ImportMappingFlow {
         key: Data,
         services: ImportMappingServices
     ) {
-        ImportSearchFlow.applyMetadata(
+        MacImportIdentify.applyMetadata(
             importer: services.importer,
             importStore: services.importStore,
             endEditing: services.endEditing,

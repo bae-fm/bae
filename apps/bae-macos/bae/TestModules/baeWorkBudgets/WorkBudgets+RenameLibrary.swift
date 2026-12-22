@@ -13,7 +13,7 @@ extension WorkBudgets {
                     "MacTextField": [.body: 2],
                     "ModalHosted": [.body: 9],
                     "PrimaryButtonStyle.Face": [.body: 2],
-                    "RenameLibrarySheet": [.body: 2],
+                    "MacSettingsLibraryRename": [.body: 2],
                 ]
             )
         ]

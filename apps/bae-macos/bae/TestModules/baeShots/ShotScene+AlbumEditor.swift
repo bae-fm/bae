@@ -326,9 +326,9 @@ extension ShotScene {
         session: ReleaseMetadataEditSession,
         stage: AlbumEditorStage
     ) {
-        uiStore.presentSheet(size: ReleaseEditorSheet.sheetSize(in:)) { _ in
+        uiStore.presentSheet(size: MacAlbumEdit.sheetSize(in:)) { _ in
             opened(
-                over: ReleaseEditorSheet(
+                over: MacAlbumEdit(
                     session: session,
                     displayName: "Northbound",
                     onSaved: { _ in },

@@ -18,7 +18,7 @@ extension WorkBudgets {
                 [
                     "MacPlaylistPage": [.body: 2],
                     "PlaylistEntriesSection": [.body: 2],
-                    "PlaylistsContent": [.body: 2],
+                    "MacPlaylistsList": [.body: 2],
                 ]
             ),
             (

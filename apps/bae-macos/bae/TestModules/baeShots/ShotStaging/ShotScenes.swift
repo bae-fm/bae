@@ -75,7 +75,7 @@ enum ShotScenes {
             @escaping @Sendable (String) async throws
             -> BridgeLibraryStanding
     ) -> some View {
-        WelcomeLibraryDetails(
+        MacWelcomeLibraryDetails(
             library: library,
             readStanding: readStanding
         )

@@ -18,8 +18,8 @@ extension WorkBudgets {
             (
                 "The queue status and the entry list arrive separately.",
                 [
-                    "QueueTabContainer": [.body: 2],
-                    "QueueTabContent": [.body: 2],
+                    "MacPlaybackQueueContainer": [.body: 2],
+                    "MacPlaybackQueue": [.body: 2],
                 ]
             ),
         ]

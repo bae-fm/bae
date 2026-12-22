@@ -3,9 +3,9 @@ import Foundation
 import MacServices
 import os.log
 
-private let logger = Logger.bae("ImportSearchFlow")
+private let logger = Logger.bae("MacImportIdentify")
 
-extension ImportSearchFlow {
+extension MacImportIdentify {
     // MARK: - Applying metadata
 
     /// Apply one metadata source. The source browser stays where it is until

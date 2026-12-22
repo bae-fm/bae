@@ -25,7 +25,7 @@ struct StorageManagerWindowRoot: View {
                     )
             }
             else {
-                StorageManagerNoLibrary()
+                MacStorageWindowNoLibrary()
             }
         }
         .errorAlert(appDelegate.uiStore, in: .storageManager)
@@ -35,8 +35,8 @@ struct StorageManagerWindowRoot: View {
 
 /// The Storage Manager window with no library open: its toolbar controls,
 /// each off, over the message that says why.
-struct StorageManagerNoLibrary: View {
-    @CountsBody(StorageManagerNoLibrary.self)
+struct MacStorageWindowNoLibrary: View {
+    @CountsBody(MacStorageWindowNoLibrary.self)
     private var countsBody
 
     var body: some View {

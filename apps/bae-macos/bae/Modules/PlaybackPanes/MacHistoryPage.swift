@@ -13,8 +13,8 @@ import SwiftUI
 /// the first day's heading names whose plays it shows and opens the choice,
 /// which the list's count carries; with no plays, the choice sits under the
 /// line that says so.
-struct HistoryContent: View {
-    @CountsBody(HistoryContent.self)
+struct MacHistoryPage: View {
+    @CountsBody(MacHistoryPage.self)
     private var countsBody
 
     @Environment(UiStore.self)
