@@ -361,15 +361,21 @@ struct UiStoreDocumentTests {
     func theDocumentOpenedLastShows() async throws {
         let store = UiStore()
         let count = UnansweredCount()
-        let (firstEnds, endFirst) = AsyncStream.makeStream(of: Void.self)
+        // A checked continuation waits through a cancellation, so the first
+        // read ends when the test says, after the second open cancelled it.
+        let (starts, start) = AsyncStream.makeStream(
+            of: CheckedContinuation<Void, Never>.self
+        )
 
         store.openDocument(name: "first.log", counting: count) {
-            for await _ in firstEnds { break }
+            await withCheckedContinuation { start.yield($0) }
             return "First log"
         }
+        var reads = starts.makeAsyncIterator()
+        let endFirst = try #require(await reads.next())
         store.openDocument(name: "second.log", counting: count) { "Second log" }
         try await Wait.until { store.document?.name == "second.log" }
-        endFirst.yield()
+        endFirst.resume()
         try await Wait.until { count.value == 0 }
 
         #expect(store.document?.name == "second.log")
