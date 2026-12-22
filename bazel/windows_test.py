@@ -7,20 +7,24 @@ import subprocess
 import sys
 
 
-def stage(cpu, binary, external, output, destination):
-    destination.mkdir()
-    program = destination / binary.name
-    shutil.copyfile(binary, program)
+def media_files(cpu, external, output):
     for folder in (external / f"+native_dists+ffmpeg_windows_{cpu}/bin",
                    output / "bazel/deps/libvips_windows/bin"):
         libraries = list(folder.glob("*.dll"))
         if not libraries:
             raise SystemExit(f"{folder} contains no DLLs")
-        for library in libraries:
-            target = destination / library.name
-            if target.exists():
-                raise SystemExit(f"Two Windows libraries use the name {library.name}")
-            shutil.copyfile(library, target)
+        yield from libraries
+
+
+def stage(cpu, binary, runtime, destination):
+    destination.mkdir()
+    program = destination / binary.name
+    shutil.copyfile(binary, program)
+    for source in runtime:
+        target = destination / source.name
+        if target.exists():
+            raise SystemExit(f"Two Windows runtime files use the name {source.name}")
+        shutil.copyfile(source, target)
     subprocess.run([sys.executable, "scripts/check-bundled-libraries.py",
                     "--pe-machine", cpu, destination], check=True)
     return program
@@ -29,8 +33,8 @@ def stage(cpu, binary, external, output, destination):
 def main(cpu, command, *args):
     if command == "--stage-app":
         execution_root, output, destination = map(Path, args)
-        stage(cpu, output / "apps/bae-gpui/bae.exe", execution_root / "external",
-              output, destination)
+        runtime = media_files(cpu, execution_root / "external", output)
+        stage(cpu, output / "apps/bae-gpui/bae.exe", runtime, destination)
         return 0
 
     # Bazel runs --run_under in the workspace inside the test's runfiles.
@@ -40,8 +44,12 @@ def main(cpu, command, *args):
     if int(os.environ.get("TEST_TOTAL_SHARDS", "0")) > 1:
         launcher = [command]
         command, *args = args
-    program = stage(cpu, Path(command), Path(os.environ["TEST_SRCDIR"]), Path.cwd(),
-                    Path(os.environ["TEST_TMPDIR"]) / "bin")
+    binary = Path(command)
+    if names := os.environ.get("BAE_WINDOWS_TEST_RUNTIME"):
+        runtime = (binary.with_name(name) for name in names.split(";"))
+    else:
+        runtime = media_files(cpu, Path(os.environ["TEST_SRCDIR"]), Path.cwd())
+    program = stage(cpu, binary, runtime, Path(os.environ["TEST_TMPDIR"]) / "bin")
     return subprocess.call([*launcher, program, *args])
 
 

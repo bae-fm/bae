@@ -37,16 +37,7 @@ def _rpaths(binary, origin, platform):
         for dist in ("ffmpeg", "libvips")
     ]
 
-def rust_test(name, **kwargs):
-    if native.package_name() == "apps/bae-gpui/shots-harness" and name == "unit_tests":
-        binary = name + "_binary"
-        linux = ["@platforms//os:linux", "@platforms//cpu:x86_64"]
-        _rust_test(name = binary, **(kwargs | {
-            "tags": kwargs.get("tags", []) + ["manual"],
-        }))
-        gpui_renderer_test(name = name, binary = ":" + binary, target_compatible_with = linux)
-        return
-
+def rust_test(name, windows_runtime = None, **kwargs):
     if native.package_name() == "apps/bae-gpui" and name == "test_launch":
         binary = name + "_binary"
         compatibility = kwargs["target_compatible_with"] + [
@@ -74,20 +65,25 @@ def rust_test(name, **kwargs):
         native.test_suite(name = name, tests = tests)
         return
 
+    renderer = native.package_name() == "apps/bae-gpui/shots-harness" and name == "unit_tests"
     shards = SHARDS.get("%s:%s" % (native.package_name(), name))
-    binary = name + "_binary" if shards else name
-    # The Windows test launcher copies the DLLs beside the executable in
-    # TEST_TMPDIR. The libvips directory already includes its DLLs.
+    binary = name + "_binary" if shards or renderer else name
+    # The launcher stages the test's own runtime or the media libraries.
+    # The generated media tests already declare the libvips directory.
+    if windows_runtime:
+        kwargs["env"] = select({
+            "@rules_cc//cc/private/toolchain:msvc": dict(kwargs.get("env", {}), BAE_WINDOWS_TEST_RUNTIME = ";".join(windows_runtime)),
+            "//conditions:default": kwargs.get("env", {}),
+        })
     kwargs["data"] = kwargs.get("data", []) + select({
         "@rules_cc//cc/private/toolchain:msvc": [
             "//bazel:windows_test.py",
-            "//bazel/deps:ffmpeg_dlls",
             "//scripts:check-bundled-libraries.py",
-        ],
+        ] + ([] if windows_runtime else ["//bazel/deps:ffmpeg_dlls"]),
         "//conditions:default": [],
     })
     kwargs["rustc_flags"] = _test_rpaths(binary) + kwargs.get("rustc_flags", [])
-    if not shards:
+    if not shards and not renderer:
         _rust_test(name = name, **kwargs)
         return
 
@@ -96,6 +92,10 @@ def rust_test(name, **kwargs):
         for key, value in kwargs.items()
         if key != "tags"
     })
+    if renderer:
+        linux = ["@platforms//os:linux", "@platforms//cpu:x86_64"]
+        gpui_renderer_test(name = name, binary = ":" + binary, target_compatible_with = linux)
+        return
     sh_test(
         name = name,
         srcs = ["//bazel:rust_test_shard.sh"],

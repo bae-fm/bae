@@ -79,14 +79,26 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
           # The check tag identifies the Mac's generator and lint checks.
-          # Keep the Rust tests, including the app and services unit tests.
+          # Name two manual targets. The crash tests send reports to a local
+          # receiver. The shot harness binary runs selection tests without
+          # the Linux Vulkan launcher and its Linux-only rendering test.
           $python = (Get-Command python.exe).Source.Replace('\', '/')
           foreach ($edition in 'dev_windows', 'dev_windows_baeium') {
-            bae-bazel test @flags "--//bazel/config:bridge=$edition" `
-              --keep_going --build_tests_only --enable_runfiles --test_summary=detailed `
+            $tests = $flags + @("--//bazel/config:bridge=$edition", '--enable_runfiles')
+            bae-bazel test @tests `
+              --keep_going --build_tests_only --test_summary=detailed `
               "--run_under=$python bazel/windows_test.py ${{ matrix.cpu }}" `
-              --test_tag_filters=-check //core/... //bae-bridge/... //apps/bae-gpui/... //tools/...
+              --test_tag_filters=-check //core/... //bae-bridge/... //apps/bae-gpui/... //tools/... `
+              //apps/bae-gpui:native_crash_tests //apps/bae-gpui/shots-harness:unit_tests_binary
+            $status = $LASTEXITCODE
+            # Show the individual Windows cases even when their targets pass.
+            $logs = bae-bazel info @tests bazel-testlogs
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            foreach ($target in 'unit_tests', 'services/unit_tests', 'native_crash_tests') {
+              $log = "$logs/apps/bae-gpui/$target/test.log"
+              if (Test-Path $log) { Get-Content $log }
+            }
+            if ($status) { exit $status }
           }
 
       # GPUI selects the runner's Direct3D adapter. Verify the software

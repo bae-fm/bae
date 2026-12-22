@@ -514,10 +514,12 @@ genrule(
     ],
 )
 
+_WINDOWS_CRASH_RUNTIME = ["bae_crash_capture.dll", "crashpad_handler.exe"]
+
 genrule(
     name = "crash_runtime_windows",
     srcs = _CAPTURE_INPUTS,
-    outs = ["bae_crash_capture.dll", "crashpad_handler.exe"],
+    outs = _WINDOWS_CRASH_RUNTIME,
     cmd_bat = _BUILD_CAPTURE + select({
         "//apps/bae-gpui/native:windows_arm64": " windows ARM64",
         "//conditions:default": " windows x64",
@@ -570,6 +572,7 @@ rust_test(
     crate_root = "src/native_crash_tests.rs",
     edition = "2021",
     data = [":crash_runtime"],
+    windows_runtime = _WINDOWS_CRASH_RUNTIME,
     rustc_env = MEMBER_RUSTC_ENV,
     rustc_flags = ["-Cdebuginfo=2"] + select({
         "//bazel/platforms:is_linux_x86_64": ["-Clink-arg=-Wl,--build-id"],
