@@ -7734,6 +7734,8 @@ An open with neither step reports no step progress. The apps show each
 step and how far it has come while opening or switching libraries,
 restoring over this device's copy, and, on the Mac, counting what removing
 a closed library would lose. During a wait the app names what it is doing.
+Windows and Linux show the step's name above a bar that fills to the reported
+fraction or moves while the total is unknown.
 At launch it can be finding the device's libraries or opening the library.
 On the Mac it can also be setting a library up, and on the Mac and the
 iPhone closing it, removing it or resetting from cloud. A reset says "Resetting from cloud…" until it first

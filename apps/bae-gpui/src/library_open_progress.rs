@@ -6,14 +6,14 @@ use std::{
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeMessage,
 };
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_store::FastStream;
 use gpui::{
     canvas, fill, point, px, size, AppContext, Bounds, Context, Entity, IntoElement, ParentElement,
-    Render, ShapedLine, SharedString, Styled, Task, TextAlign, TextRun, Window,
+    Render, Styled, Task, Window,
 };
 
 const GLIDE: Duration = Duration::from_millis(250);
@@ -27,61 +27,9 @@ pub(super) enum LibraryWork {
 pub(super) struct LibraryOpenProgress {
     work: LibraryWork,
     key: Option<String>,
-    count: Option<ProgressCount>,
     graphic: Entity<ProgressGraphic>,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-}
-
-struct ProgressCount {
-    amount: (u64, u64),
-    label: SharedString,
-    line: Option<ShapedLine>,
-}
-
-impl ProgressCount {
-    fn new(amount: (u64, u64), strings: &Strings) -> Self {
-        let (done, total) = amount;
-        let label = text!(strings, Core, "ui.gpui.library_progress.count", done, total);
-        Self { amount, label: label.into_owned().into(), line: None }
-    }
-
-    fn element(&mut self, theme: GpuiTheme, window: &mut Window) -> impl IntoElement {
-        let style = GpuiThemeTextStyle::DETAIL;
-        let line_height = style.line_height.unwrap_or(style.size);
-        let line = self
-            .line
-            .get_or_insert_with(|| {
-                let run = TextRun {
-                    len: self.label.len(),
-                    font: style.font(),
-                    color: theme.color(GpuiThemeColor::TEXT_SECONDARY).into(),
-                    ..TextRun::default()
-                };
-                window.text_system().shape_line(self.label.clone(), style.size, &[run], None)
-            })
-            .clone();
-        canvas(
-            |_, _, _| (),
-            move |bounds, (), window, cx| {
-                if let Err(error) = line.paint(
-                    bounds.origin,
-                    line_height,
-                    TextAlign::Right,
-                    Some(bounds.size.width),
-                    window,
-                    cx,
-                ) {
-                    super::diagnostics::log_failure(
-                        "Draw the library progress count",
-                        error.as_ref(),
-                    );
-                }
-            },
-        )
-        .w_full()
-        .h(line_height)
-    }
 }
 
 pub(super) struct ProgressRead {
@@ -110,24 +58,11 @@ impl LibraryOpenProgress {
             }
         });
         let view = cx.new(|cx: &mut Context<Self>| {
-            cx.observe(&root.strings, |view, strings, cx| {
-                if let Some(count) = &mut view.count {
-                    *count = ProgressCount::new(count.amount, strings.read(cx));
-                }
-                cx.notify();
-            })
-            .detach();
-            cx.observe(&root.theme, |view, _, cx| {
-                if let Some(count) = &mut view.count {
-                    count.line = None;
-                }
-                cx.notify();
-            })
-            .detach();
+            cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
+            cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
             Self {
                 work,
                 key: None,
-                count: None,
                 graphic: graphic.clone(),
                 strings: root.strings.clone(),
                 theme: root.theme.clone(),
@@ -151,27 +86,18 @@ impl LibraryOpenProgress {
                         );
                         break;
                     };
-                    let (key, count) = match change.value {
+                    let (key, fraction) = match change.value {
                         Some(BridgeFastValue::OpenProgress { progress }) => {
-                            let count = progress
-                                .fraction
-                                .map(|fraction| (progress.done, progress.total, fraction as f32));
-                            (Some(progress.key), count)
+                            (Some(progress.key), progress.fraction.map(|fraction| fraction as f32))
                         }
                         Some(BridgeFastValue::ClosingStep { progress }) => {
                             (Some(progress.key), None)
                         }
                         _ => (None, None),
                     };
-                    let amount = count.map(|(done, total, _)| (done, total));
                     let Ok(new_step) = weak.update(cx, |view, cx| {
                         let new_step = view.key != key;
-                        let new_count = view.count.as_ref().map(|count| count.amount) != amount;
-                        if new_count {
-                            view.count = amount
-                                .map(|amount| ProgressCount::new(amount, view.strings.read(cx)));
-                        }
-                        if new_step || new_count {
+                        if new_step {
                             view.key = key;
                             cx.notify();
                         }
@@ -181,11 +107,7 @@ impl LibraryOpenProgress {
                     };
                     if graphic
                         .update(cx, |graphic, cx| {
-                            graphic.set_progress(
-                                count.map(|(_, _, fraction)| fraction),
-                                new_step,
-                                cx,
-                            );
+                            graphic.set_progress(fraction, new_step, cx);
                         })
                         .is_err()
                     {
@@ -204,7 +126,7 @@ impl LibraryOpenProgress {
 }
 
 impl Render for LibraryOpenProgress {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let strings = self.strings.read(cx);
         let theme = self.theme.read(cx).theme();
         let label = match &self.key {
@@ -214,7 +136,6 @@ impl Render for LibraryOpenProgress {
                 LibraryWork::Closing => text!(strings, Localizable, "Closing the library…"),
             },
         };
-        let count = self.count.as_mut().map(|count| count.element(theme, window));
         GpuiThemeTextStyle::BODY
             .styled_div(true)
             .w_full()
@@ -224,14 +145,7 @@ impl Render for LibraryOpenProgress {
             .gap(ThemeSpace::RELATED)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(label)
-            .child(
-                gpui::div()
-                    .flex()
-                    .flex_col()
-                    .gap(ThemeSpace::COMPACT)
-                    .child(self.graphic.clone())
-                    .children(count),
-            )
+            .child(self.graphic.clone())
     }
 }
 
