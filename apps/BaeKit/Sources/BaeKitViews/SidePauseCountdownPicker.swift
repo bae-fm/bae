@@ -11,6 +11,8 @@ import SwiftUI
 public struct SidePauseCountdownPicker: View {
     @CountsBody(SidePauseCountdownPicker.self)
     private var countsBody
+    @Environment(\.commandCount)
+    private var commandCount
 
     private let configStore: ConfigStore
     private let setCountdown:
@@ -68,7 +70,7 @@ public struct SidePauseCountdownPicker: View {
             set: { countdown in
                 // The write is a durable file replace, awaited off the main
                 // thread; the config mirror re-renders once it lands.
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do {
                         try await setCountdown(countdown)
                     }

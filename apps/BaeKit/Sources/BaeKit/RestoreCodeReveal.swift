@@ -51,7 +51,7 @@ public final class RestoreCodeReveal {
     /// replaced.
     public func open(
         _ generate:
-            @escaping @Sendable () async throws -> BridgeRestoreCodeShare
+            @escaping @MainActor () async throws -> BridgeRestoreCodeShare
     ) {
         task?.cancel()
         state = .loading

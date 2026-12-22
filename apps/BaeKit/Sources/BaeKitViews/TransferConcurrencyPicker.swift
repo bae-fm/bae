@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import SwiftUI
 
 /// A pop-up of the counts 1 up to core's limit, for a file-transfer concurrency
@@ -12,6 +14,8 @@ import SwiftUI
 public struct TransferConcurrencyPicker: View {
     @CountsBody(TransferConcurrencyPicker.self)
     private var countsBody
+    @Environment(\.commandCount)
+    private var commandCount
 
     public let title: LocalizedStringKey
     public let value: UInt32
@@ -63,7 +67,7 @@ public struct TransferConcurrencyPicker: View {
             set: { n in
                 // The write is a durable file replace, awaited off the main
                 // thread; the config mirror re-renders once it lands.
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do {
                         try await setValue(n)
                     }

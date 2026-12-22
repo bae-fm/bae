@@ -26,6 +26,9 @@ public final class RatingSystemsStore {
     @ObservationIgnored
     private let write:
         @Sendable (BridgeRatedItems, BridgeRatingSystem) async throws -> Void
+    /// Where the store's commands count.
+    @ObservationIgnored
+    private let unanswered: UnansweredCount?
     /// Where a failed read or change is shown.
     @ObservationIgnored
     private let showError: @MainActor (any Error) -> Void
@@ -36,6 +39,7 @@ public final class RatingSystemsStore {
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.init(
+            unanswered: unanswered,
             subscribe: {
                 PulledValues(
                     handle.settings().subscribeRatingSystems(),
@@ -54,6 +58,7 @@ public final class RatingSystemsStore {
     /// shot sets so that its first draw already shows them.
     public init(
         systems: BridgeRatingSystems? = nil,
+        unanswered: UnansweredCount?,
         subscribe: @escaping @MainActor () -> PulledValues<BridgeRatingSystems>,
         setSystem:
             @escaping @Sendable (BridgeRatedItems, BridgeRatingSystem)
@@ -61,6 +66,7 @@ public final class RatingSystemsStore {
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.systems = systems
+        self.unanswered = unanswered
         self.subscribe = subscribe
         write = setSystem
         self.showError = showError
@@ -93,7 +99,7 @@ public final class RatingSystemsStore {
         pending[items] = system
         // The write belongs to the person's choice, not to the tab: the
         // library saves it even when they leave Settings right away.
-        Task {
+        UnansweredCommand.task(counting: unanswered) { [self] in
             do {
                 try await write(items, system)
             }
@@ -119,6 +125,7 @@ public final class RatingSystemsStore {
         {
             RatingSystemsStore(
                 systems: systems,
+                unanswered: nil,
                 subscribe: {
                     PulledValues(read: { try await Task.neverAnswers() })
                 },

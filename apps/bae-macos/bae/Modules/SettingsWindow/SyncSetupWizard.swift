@@ -2,6 +2,7 @@
 
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import Combine
 import MacComponents
@@ -44,6 +45,8 @@ public struct SyncSetupWizard: View {
     #endif
     @Environment(Sync.self)
     private var sync
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var step: WizardStep = .selectProvider
@@ -267,7 +270,11 @@ public struct SyncSetupWizard: View {
     /// The code is made as its screen opens, so the screen first draws it
     /// being made.
     private func connected(_ setup: BridgeStorageSetup) {
-        restoreCode.open(sync.generateRestoreCode)
+        restoreCode.open { [sync, commandCount] in
+            try await UnansweredCommand.run(counting: commandCount) {
+                try await sync.generateRestoreCode()
+            }
+        }
         show(.restoreCode(choice, stored: setup.location))
     }
 }
@@ -421,6 +428,8 @@ struct SetupStep<Fields: View, Leading: View>: View {
     private var sync
     @Environment(StorageSetupRun.self)
     private var run
+    @Environment(\.commandCount)
+    private var commandCount
     @State
     private var error: DisplayError?
 
@@ -489,6 +498,7 @@ struct SetupStep<Fields: View, Leading: View>: View {
         error = nil
         run.start(
             sync.followStorageSetup(),
+            counting: commandCount,
             operation: operation,
             onConnected: onConnected,
             onFailed: { failure in

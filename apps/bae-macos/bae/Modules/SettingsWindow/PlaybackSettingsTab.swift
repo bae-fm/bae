@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacServices
 import NowPlaying
@@ -23,6 +24,8 @@ struct PlaybackSettingsTab: View {
     private var configStore
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
 
     @AppStorage("persistPlayback")
     private var persistPlayback = false
@@ -134,7 +137,7 @@ struct PlaybackSettingsTab: View {
     }
 
     private func setPlayOnOtherDevices(_ enabled: Bool) {
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await cast.setEnabled(enabled)
             }

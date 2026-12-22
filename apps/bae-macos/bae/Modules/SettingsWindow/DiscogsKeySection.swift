@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import FormFields
 import MacComponents
@@ -18,6 +19,8 @@ struct DiscogsKeySection: View {
 
     @Environment(Discogs.self)
     var discogs
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(ConfigStore.self)
     var configStore
 
@@ -105,7 +108,7 @@ struct DiscogsKeySection: View {
         wasRejected = false
         let token = draft
         let discogs = discogs
-        saveTask = Task {
+        saveTask = UnansweredCommand.task(counting: commandCount) {
             defer { saveTask = nil }
             do {
                 switch try await discogs.saveDiscogsToken(token) {
@@ -133,7 +136,7 @@ struct DiscogsKeySection: View {
     private func revalidate() {
         saveTask?.cancel()
         let discogs = discogs
-        saveTask = Task {
+        saveTask = UnansweredCommand.task(counting: commandCount) {
             defer { saveTask = nil }
             do {
                 try await discogs.revalidateDiscogsToken()

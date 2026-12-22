@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -57,6 +58,9 @@ struct SubsonicSettingsContent: View {
     let names: NetworkNames
     let copy: @MainActor (String) -> Void
     let showError: @MainActor (any Error) -> Void
+
+    @Environment(\.commandCount)
+    private var commandCount
 
     /// Bumped when a password is saved, which empties the field it was typed
     /// in.
@@ -290,8 +294,10 @@ struct SubsonicSettingsContent: View {
     }
 
     private func save(_ save: () async throws -> Void) async {
-        do { try await save() }
-        catch { showError(error) }
+        await UnansweredCommand.run(counting: commandCount) {
+            do { try await save() }
+            catch { showError(error) }
+        }
     }
 }
 

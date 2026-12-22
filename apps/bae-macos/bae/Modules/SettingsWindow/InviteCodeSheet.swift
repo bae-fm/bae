@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -30,6 +31,8 @@ public struct InviteCodeSheet: View {
     private var uiStore
     @Environment(BugReports.self)
     private var bugReports
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var task: Task<Void, Never>?
@@ -111,7 +114,7 @@ public struct InviteCodeSheet: View {
     /// A cancelled invite's read answers none, which closes the sheet.
     private func cancel(_ invite: BridgeInvite) {
         error = nil
-        task = Task {
+        task = UnansweredCommand.task(counting: commandCount) {
             defer { task = nil }
             do { try await sync.cancelInvite(invite.id) }
             catch is CancellationError {

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import SwiftUI
@@ -31,6 +32,8 @@ public struct InvitePersonSheet: View {
     private var sync
     @Environment(ConfigStore.self)
     private var configStore
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var email = ""
@@ -90,7 +93,7 @@ public struct InvitePersonSheet: View {
     private func create() {
         guard let access else { return }
         error = nil
-        task = Task {
+        task = UnansweredCommand.task(counting: commandCount) {
             defer { task = nil }
             do {
                 onCreated(try await sync.inviteMember(role, access, lifetime))

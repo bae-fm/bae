@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 import Observation
 import os.log
@@ -44,9 +45,11 @@ public final class StorageReconnection {
     }
 
     /// Run `operation`, once `notification` has been posted when one is
-    /// given. A reconnect that already runs is left to finish.
+    /// given, and count it in `commandCount` from then. A reconnect that
+    /// already runs is left to finish.
     public func run(
         sync: Sync,
+        counting commandCount: UnansweredCount?,
         after notification: Notification.Name? = nil,
         _ operation:
             @escaping (BridgeStorageSetupRun) async throws -> BridgeStorageSetup
@@ -67,7 +70,9 @@ public final class StorageReconnection {
                         break
                     }
                 }
-                _ = try await operation(following.setup)
+                _ = try await UnansweredCommand.run(counting: commandCount) {
+                    try await operation(following.setup)
+                }
                 state = .idle
             }
             catch is CancellationError {

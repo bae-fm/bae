@@ -123,7 +123,11 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             sync: Sync(handle: appHandle, bugReporter: bugReports),
             downloads: Downloads(handle: appHandle),
             cast: cast,
-            castStart: CastStart(cast: cast, report: { messages.show($0) })
+            castStart: CastStart(
+                cast: cast,
+                counting: unanswered,
+                report: { messages.show($0) }
+            )
         )
     }
 

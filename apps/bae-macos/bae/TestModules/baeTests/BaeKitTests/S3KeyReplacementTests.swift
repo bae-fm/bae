@@ -19,7 +19,12 @@ struct S3KeyReplacementTests {
             makeCancellation: RecordedCancellation.init
         )
         replacement.open()
-        replacement.save(accessKey: "NEW", secretKey: "secret", sync: call.sync)
+        replacement.save(
+            accessKey: "NEW",
+            secretKey: "secret",
+            sync: call.sync,
+            counting: nil
+        )
         #expect(replacement.sheet == .checking)
 
         try await call.end(.saved(replaced: "OLD"))
@@ -39,7 +44,12 @@ struct S3KeyReplacementTests {
             makeCancellation: RecordedCancellation.init
         )
         replacement.open()
-        replacement.save(accessKey: "NEW", secretKey: "secret", sync: call.sync)
+        replacement.save(
+            accessKey: "NEW",
+            secretKey: "secret",
+            sync: call.sync,
+            counting: nil
+        )
         try await call.end(.saved(replaced: nil))
         try await Wait.until { replacement.line != nil }
         #expect(replacement.line == .saved(oldKey: nil))
@@ -52,7 +62,12 @@ struct S3KeyReplacementTests {
             makeCancellation: RecordedCancellation.init
         )
         replacement.open()
-        replacement.save(accessKey: "NEW", secretKey: "secret", sync: call.sync)
+        replacement.save(
+            accessKey: "NEW",
+            secretKey: "secret",
+            sync: call.sync,
+            counting: nil
+        )
         try await call.end(.refused)
         try await Wait.until { replacement.sheet != .checking }
         #expect(replacement.sheet == .fields(.refused))
@@ -66,7 +81,12 @@ struct S3KeyReplacementTests {
             makeCancellation: RecordedCancellation.init
         )
         replacement.open()
-        replacement.save(accessKey: "NEW", secretKey: "secret", sync: call.sync)
+        replacement.save(
+            accessKey: "NEW",
+            secretKey: "secret",
+            sync: call.sync,
+            counting: nil
+        )
         try await call.end(
             .failed(error: .Diagnostic(category: .network, detail: "offline"))
         )
@@ -87,7 +107,12 @@ struct S3KeyReplacementTests {
             makeCancellation: RecordedCancellation.init
         )
         replacement.open()
-        replacement.save(accessKey: "NEW", secretKey: "secret", sync: call.sync)
+        replacement.save(
+            accessKey: "NEW",
+            secretKey: "secret",
+            sync: call.sync,
+            counting: nil
+        )
         try await Wait.until { call.cancellation != nil }
 
         replacement.cancel()
@@ -107,7 +132,12 @@ struct S3KeyReplacementTests {
             makeCancellation: RecordedCancellation.init
         )
         replacement.open()
-        replacement.save(accessKey: "NEW", secretKey: "secret", sync: call.sync)
+        replacement.save(
+            accessKey: "NEW",
+            secretKey: "secret",
+            sync: call.sync,
+            counting: nil
+        )
         replacement.cancel()
 
         try await call.end(.saved(replaced: "OLD"))
@@ -123,7 +153,12 @@ struct S3KeyReplacementTests {
             makeCancellation: RecordedCancellation.init
         )
         replacement.open()
-        replacement.save(accessKey: "NEW", secretKey: "secret", sync: call.sync)
+        replacement.save(
+            accessKey: "NEW",
+            secretKey: "secret",
+            sync: call.sync,
+            counting: nil
+        )
         replacement.cancel()
 
         try await call.end(
@@ -151,14 +186,16 @@ struct S3KeyReplacementTests {
         replacement.save(
             accessKey: "NEW",
             secretKey: "secret",
-            sync: first.sync
+            sync: first.sync,
+            counting: nil
         )
         replacement.cancel()
         replacement.open()
         replacement.save(
             accessKey: "NEWER",
             secretKey: "secret",
-            sync: second.sync
+            sync: second.sync,
+            counting: nil
         )
 
         try await first.end(

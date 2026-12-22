@@ -195,12 +195,14 @@ struct SettingsInteractionWindow {
         _ input: () async throws -> Void,
         check: () throws -> Void
     ) async throws {
-        try await screen.interact(
-            interaction,
-            calls: expected,
-            input,
-            check: check
-        )
+        try await expectingCounted(expected) {
+            try await screen.interact(
+                interaction,
+                calls: expected,
+                input,
+                check: check
+            )
+        }
     }
 
     func interactHolding(
@@ -211,16 +213,33 @@ struct SettingsInteractionWindow {
         whileHeld: () throws -> Void = {},
         check: () throws -> Void
     ) async throws {
-        try await screen.interactHolding(
-            interaction,
-            call: call,
-            then: following,
-            input: input,
-            whileHeld: whileHeld,
-            check: check
-        )
+        try await expectingCounted([call] + following) {
+            try await screen.interactHolding(
+                interaction,
+                call: call,
+                then: following,
+                input: input,
+                whileHeld: whileHeld,
+                check: check
+            )
+        }
     }
 
+    /// Runs `interaction` and expects a counted command to make each of
+    /// `calls`: the wait that ends an interaction waits for a call on its way
+    /// to the fake only while a command counts it.
+    private func expectingCounted(
+        _ calls: [RecordedCall],
+        during interaction: () async throws -> Void
+    ) async throws {
+        let before = app.line.uncountedCalls.all.count
+        try await interaction()
+        let uncounted = app.line.uncountedCalls.all.dropFirst(before)
+        #expect(
+            uncounted.filter(calls.contains) == [],
+            "no counted command made these calls"
+        )
+    }
 }
 
 extension SettingsInteractionWindow {

@@ -12,6 +12,8 @@ import SwiftUI
 public struct CastTranscodeFormatPicker: View {
     @CountsBody(CastTranscodeFormatPicker.self)
     private var countsBody
+    @Environment(\.commandCount)
+    private var commandCount
 
     private let configStore: ConfigStore
     private let setFormat:
@@ -67,7 +69,7 @@ public struct CastTranscodeFormatPicker: View {
             set: { format in
                 // The write is a durable file replace, awaited off the main
                 // thread; the config mirror re-renders once it lands.
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do {
                         try await setFormat(format)
                     }

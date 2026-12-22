@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 import os.log
@@ -20,6 +21,8 @@ struct AdminChangesSection: View {
     let place: BridgeAdminChangePlace
     @Environment(Sync.self)
     private var sync
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var task: Task<Void, Never>?
@@ -47,7 +50,7 @@ struct AdminChangesSection: View {
 
     private func dismiss(_ change: BridgeAdminChange) {
         error = nil
-        task = Task {
+        task = UnansweredCommand.task(counting: commandCount) {
             defer { task = nil }
             do { try await sync.acknowledgeAdminChange(change.operation) }
             catch is CancellationError {

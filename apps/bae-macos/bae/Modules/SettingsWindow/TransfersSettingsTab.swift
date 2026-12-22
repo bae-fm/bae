@@ -57,6 +57,8 @@ struct TransfersSettingsTab: View {
     private var sync
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
 
     var body: some View {
         SettingsPane(.transfers) {
@@ -119,7 +121,7 @@ struct TransfersSettingsTab: View {
         Binding(
             get: { paused },
             set: { paused in
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do { try await set(paused) }
                     catch {
                         logger.error(

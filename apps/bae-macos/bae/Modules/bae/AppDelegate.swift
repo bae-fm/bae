@@ -786,8 +786,10 @@ extension AppDelegate {
     func renameLibrary(_ libraryId: String, to newName: String) {
         guard let appService else { return }
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let unanswered = requiredApplicationServices.wiring.unanswered
         renameSlot.replace(
             "rename of \(libraryId)",
+            starting: { UnansweredCommand.task(counting: unanswered, $0) },
             work: {
                 try await appService.renameLibrary(to: trimmed)
             },

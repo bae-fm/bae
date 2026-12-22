@@ -21,9 +21,12 @@ public protocol PulledSubscription: Sendable {
 /// succeeds. Once stopped, nothing more is handed on, even a value whose pull
 /// was already under way.
 ///
-/// A fake supplies its own `unanswered` counter for the first value.
+/// A fake supplies its own `unanswered` counter, which counts the first value
+/// and the call that ends the subscription.
 public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     private let source: Source
+    /// Where the call that ends the subscription counts.
+    private let unanswered: UnansweredCount?
     private let pulls: Task<Void, Never>
 
     /// Read `source`, which owes its first value: core answers its first
@@ -70,6 +73,7 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         self.source = source
+        self.unanswered = unanswered
         #if DEBUG
             let firstValue =
                 owesFirstValue
@@ -127,14 +131,18 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     deinit {
         pulls.cancel()
         let source = source
-        Task { await Self.end(source) }
+        UnansweredCommand.task(counting: unanswered) {
+            await Self.end(source)
+        }
     }
 
     /// Stop pulling and end the subscription.
     public func stop() {
         pulls.cancel()
         let source = source
-        Task { await Self.end(source) }
+        UnansweredCommand.task(counting: unanswered) {
+            await Self.end(source)
+        }
     }
 
     private static func end(_ source: Source) async {

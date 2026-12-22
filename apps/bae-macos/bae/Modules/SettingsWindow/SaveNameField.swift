@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import Combine
 import MacComponents
 import SwiftUI
@@ -71,6 +73,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.setPieces = setPieces
         coordinator.fail = fail
+        coordinator.commandCount = context.environment.commandCount
         coordinator.setFocused = { focused = $0 }
         field.isEditable = context.environment.isEnabled
         field.isSelectable = context.environment.isEnabled
@@ -122,6 +125,8 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
         var setPieces: @MainActor ([Piece]) async throws -> Void = { _ in }
         var fail: @MainActor (Error) -> Void = { _ in }
         var setFocused: @MainActor (Bool) -> Void = { _ in }
+        /// Where the field's writes count.
+        var commandCount: UnansweredCount?
         /// The accent the chips draw in; a change redraws them.
         var accent: NSColor {
             didSet {
@@ -269,7 +274,10 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
             }
             writes = SaveNameWrites(
                 handed: pieces,
-                task: Task { await drain() }
+                task: UnansweredCommand.task(counting: commandCount) {
+                    [self] in
+                    await drain()
+                }
             )
         }
 

@@ -89,6 +89,10 @@
     public final class OwedAnswers: @unchecked Sendable {
         /// Every call the screen made, in the order they reached the fake.
         public let calls = CallLog<RecordedCall>()
+        /// The suspending calls that no counted command made
+        /// (`UnansweredCommand`), in the order they reached the fake. A wait
+        /// can find the app settled while such a call is on its way here.
+        public let uncountedCalls = CallLog<RecordedCall>()
         /// Screen reads and images waiting for this fake's answers.
         public let unanswered = UnansweredCount(includesInProcessTotal: false)
 
@@ -325,6 +329,9 @@
             cancel: CallCancel? = nil
         ) async throws {
             let command = UnansweredCommand.current
+            if command == nil {
+                uncountedCalls.record(RecordedCall(name, arguments))
+            }
             try await withCheckedThrowingContinuation {
                 (continuation: Resume) in
                 let (queued, notify) = locking {

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import SwiftUI
@@ -65,13 +66,14 @@ final class StorageSetupRun {
         return !following.finishing
     }
 
-    /// Run `operation` on `following`'s setup: the setup it ends in goes to
-    /// `onConnected`, and a failure to `onFailed`, unless the person
-    /// cancelled it or its step left. A setup that connected stays on its last step until its
+    /// Run `operation` on `following`'s setup, counting the call in
+    /// `commandCount`: the setup it ends in goes to `onConnected`, and a
+    /// failure to `onFailed`, unless the person cancelled it or its step left. A setup that connected stays on its last step until its
     /// step leaves (`leave`): the next screen takes the step's place in the
     /// same update, so the step draws nothing more as it goes.
     func start(
         _ following: StorageSetupFollowing,
+        counting commandCount: UnansweredCount?,
         operation:
             @escaping (BridgeStorageSetupRun) async throws -> BridgeStorageSetup,
         onConnected: @escaping (BridgeStorageSetup) -> Void,
@@ -82,7 +84,11 @@ final class StorageSetupRun {
             defer { task = nil }
             let failure: any Error
             do {
-                onConnected(try await operation(following.setup))
+                onConnected(
+                    try await UnansweredCommand.run(counting: commandCount) {
+                        try await operation(following.setup)
+                    }
+                )
                 return
             }
             catch {

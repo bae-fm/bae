@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacServices
 import ReleaseEditing
@@ -17,6 +18,8 @@ struct ImportSettingsTab: View {
     private var importer
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
 
     /// Set while the person is asked to confirm turning Discogs off, which
     /// clears its saved key.
@@ -116,7 +119,7 @@ struct ImportSettingsTab: View {
     }
 
     private func setSource(_ catalog: BridgeLookupCatalog, enabled: Bool) {
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await importer.setMetadataSourceEnabled(catalog, enabled)
             }
@@ -204,7 +207,7 @@ struct ImportSettingsTab: View {
     }
 
     private func write(_ write: @escaping @MainActor () async throws -> Void) {
-        Task { @MainActor in
+        UnansweredCommand.task(counting: commandCount) {
             do { try await write() }
             catch { uiStore.showError(error) }
         }
@@ -214,7 +217,7 @@ struct ImportSettingsTab: View {
         Binding(
             get: { configStore.config.identifyAutomatically },
             set: { enabled in
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do {
                         try await importer.setIdentifyAutomatically(enabled)
                     }

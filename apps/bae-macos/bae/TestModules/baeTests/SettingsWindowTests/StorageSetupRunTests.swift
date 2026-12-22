@@ -45,6 +45,7 @@ struct StorageSetupRunTests {
                 ),
                 finishing: false
             ),
+            counting: nil,
             operation: { _ in try await call.call() },
             onConnected: { _ in Issue.record("a cancelled setup connected") },
             onFailed: { _ in Issue.record("a cancelled setup failed") }
@@ -81,6 +82,7 @@ struct StorageSetupRunTests {
                 ),
                 finishing: false
             ),
+            counting: nil,
             operation: { _ in try await call.call() },
             onConnected: { _ in Issue.record("a cancelled setup connected") },
             onFailed: { _ in Issue.record("a cancelled setup failed") }
@@ -114,6 +116,7 @@ struct StorageSetupRunTests {
                 ),
                 finishing: true
             ),
+            counting: nil,
             operation: { _ in try await call.call() },
             onConnected: { _ in },
             onFailed: { _ in }

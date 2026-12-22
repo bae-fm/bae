@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import SwiftUI
@@ -18,6 +19,8 @@ public struct AddDevicePairingSheet: View {
     private var store
     @Environment(Sync.self)
     private var sync
+    @Environment(\.commandCount)
+    private var commandCount
     let onDismiss: () -> Void
 
     @State
@@ -36,14 +39,24 @@ public struct AddDevicePairingSheet: View {
             busy: pairing.isDeciding,
             error: pairing.decisionError,
             onApprove: {
-                pairing.decide(in: store, with: sync.addDevice.approve)
+                pairing.decide(
+                    in: store,
+                    with: sync.addDevice.approve,
+                    counting: commandCount
+                )
             },
             onDecline: {
-                pairing.decide(in: store, with: sync.addDevice.decline)
+                pairing.decide(
+                    in: store,
+                    with: sync.addDevice.decline,
+                    counting: commandCount
+                )
             },
             onDismiss: onDismiss
         )
-        .readOnAppear { pairing.open(sync: sync, store: store) }
+        .readOnAppear {
+            pairing.open(sync: sync, store: store, counting: commandCount)
+        }
         .onDisappear { pairing.close() }
         .onChange(of: pairing.face(in: store)) { _, face in
             if face == .declined { onDismiss() }

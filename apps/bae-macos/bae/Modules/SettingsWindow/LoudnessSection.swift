@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import SwiftUI
@@ -18,6 +19,8 @@ struct LoudnessSection: View {
     /// settings.
     let showError: @MainActor (any Error) -> Void
 
+    @Environment(\.commandCount)
+    private var commandCount
     @State
     private var write: Task<Void, Never>?
 
@@ -42,7 +45,7 @@ struct LoudnessSection: View {
     /// quick clicks land the last one clicked.
     private func choose(_ loudness: BridgeLoudness) {
         write?.cancel()
-        write = Task {
+        write = UnansweredCommand.task(counting: commandCount) {
             do {
                 try await setLoudness(loudness)
             }

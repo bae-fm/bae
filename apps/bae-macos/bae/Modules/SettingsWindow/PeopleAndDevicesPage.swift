@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import FormFields
 import MacComponents
@@ -111,24 +112,13 @@ struct PeopleAndDevicesPage: View {
     private var sync
     @Environment(SyncStatusStore.self)
     private var syncStatus
+    @Environment(\.commandCount)
+    private var commandCount
 
     enum Subpage: Equatable {
         case people
         case person(memberId: String)
         case devices
-    }
-
-    /// The invite sheet showing: the form, or an open invite's code.
-    private enum InviteSheet: Identifiable {
-        case form
-        case code(inviteId: String)
-
-        var id: String {
-            switch self {
-            case .form: ""
-            case .code(let inviteId): inviteId
-            }
-        }
     }
 
     @State
@@ -389,6 +379,19 @@ struct PeopleAndDevicesPage: View {
 // MARK: - The pages' sections
 
 extension PeopleAndDevicesPage {
+    /// The invite sheet showing: the form, or an open invite's code.
+    private enum InviteSheet: Identifiable {
+        case form
+        case code(inviteId: String)
+
+        var id: String {
+            switch self {
+            case .form: ""
+            case .code(let inviteId): inviteId
+            }
+        }
+    }
+
     // MARK: - You
 
     private var youSection: some View {
@@ -678,7 +681,7 @@ extension PeopleAndDevicesPage {
 
     private func run(_ operation: @escaping () async throws -> Void) {
         actionError = nil
-        task = Task {
+        task = UnansweredCommand.task(counting: commandCount) {
             defer { task = nil }
             do { try await operation() }
             catch is CancellationError {
@@ -778,6 +781,8 @@ struct RenameProfileSheet: View {
 
     @Environment(Sync.self)
     private var sync
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var name: String
@@ -831,7 +836,7 @@ struct RenameProfileSheet: View {
     private func save() {
         error = nil
         let name = trimmed
-        task = Task {
+        task = UnansweredCommand.task(counting: commandCount) {
             defer { task = nil }
             do {
                 try await sync.renameProfile(name)

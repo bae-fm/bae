@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -131,6 +132,8 @@ struct SyncFixButton: View {
 
     @Environment(Sync.self)
     private var sync
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(\.openURL)
     private var openURL
     @Environment(BugReports.self)
@@ -198,7 +201,7 @@ struct SyncFixButton: View {
             actions.onCheckForUpdates()
         case .signIn:
             #if BAE_OAUTH_PROVIDERS
-                reconnection.run(sync: sync) {
+                reconnection.run(sync: sync, counting: commandCount) {
                     try await cloudSyncSetup.signInAgain($0)
                 }
             #else
@@ -227,7 +230,7 @@ struct SyncFixButton: View {
 
     /// Run `operation`, showing its failure after.
     private func attempt(_ operation: @escaping () async throws -> Void) {
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do { try await operation() }
             catch {
                 logger.error("\(String(reflecting: error))")
@@ -247,6 +250,7 @@ struct SyncFixButton: View {
         #if BAE_CLOUDKIT
             reconnection.run(
                 sync: sync,
+                counting: commandCount,
                 after: NSApplication.didBecomeActiveNotification
             ) {
                 try await cloudSyncSetup.useCloudKit($0)

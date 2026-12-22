@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -35,6 +36,8 @@ struct LibrarySettingsTab: View {
     private var sync
     @Environment(RatingSystemsStore.self)
     private var ratingSystems
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var showSyncSetup = false
@@ -118,7 +121,11 @@ struct LibrarySettingsTab: View {
         // syncs, and dropped when it stops.
         .onChange(of: configStore.syncs, initial: true) { _, has in
             if has {
-                restoreCode.open(sync.generateRestoreCode)
+                restoreCode.open { [sync, commandCount] in
+                    try await UnansweredCommand.run(counting: commandCount) {
+                        try await sync.generateRestoreCode()
+                    }
+                }
             }
             else {
                 restoreCode.close()

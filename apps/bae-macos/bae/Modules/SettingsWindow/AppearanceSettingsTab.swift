@@ -83,19 +83,14 @@ final class AlbumDetailWrite {
         report: @escaping (any Error) -> Void
     ) {
         pending?.task.cancel()
-        #if DEBUG
-            let unanswered = UnansweredCount()
-            unanswered.change(by: 1)
-        #endif
         let task = library.albumHeadDetailWrites.enqueue { [weak self] in
-            #if DEBUG
-                defer { unanswered.change(by: -1) }
-            #endif
             guard !Task.isCancelled else { return }
             // Once submitted, the write has to finish and deliver its
             // result even if the choice disappears or is replaced.
             let submitted = Task {
-                try await library.setAlbumHeadDetail(detail)
+                try await UnansweredCommand.run(counting: library.unanswered) {
+                    try await library.setAlbumHeadDetail(detail)
+                }
             }
             do {
                 try await submitted.value

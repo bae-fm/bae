@@ -118,6 +118,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         let cast = Cast(handle: appHandle)
         let castStart = CastStart(
             cast: cast,
+            counting: unanswered,
             report: { uiStore.showError($0) }
         )
         let importStore = ImportStore()

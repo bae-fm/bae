@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacServices
 import SwiftUI
@@ -22,6 +23,8 @@ struct StorageSettingsTab: View {
     private var downloads
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var asker = AlertAsker()
@@ -31,9 +34,15 @@ struct StorageSettingsTab: View {
             measurement: store.measurement,
             onRetry: { store.retry() },
             asksBeforeUnpinning: askBinding,
-            onClearCache: { Task { await store.clearCache() } },
+            onClearCache: {
+                UnansweredCommand.task(counting: commandCount) {
+                    await store.clearCache()
+                }
+            },
             onSetCacheLimit: { choice in
-                Task { await store.setCacheLimit(choice) }
+                UnansweredCommand.task(counting: commandCount) {
+                    await store.setCacheLimit(choice)
+                }
             },
             onDeleteBeforeReset: { size in
                 Task {
@@ -43,7 +52,11 @@ struct StorageSettingsTab: View {
                             asking: asker
                         )
                     else { return }
-                    await store.deleteDataFromBeforeReset()
+                    // The question waits for the person, so the command
+                    // counts from their answer.
+                    await UnansweredCommand.run(counting: commandCount) {
+                        await store.deleteDataFromBeforeReset()
+                    }
                 }
             }
         )
@@ -56,7 +69,7 @@ struct StorageSettingsTab: View {
         Binding(
             get: { configStore.config.askBeforeUnpinning },
             set: { asks in
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do { try await downloads.setAskBeforeUnpinning(asks) }
                     catch {
                         logger.error(

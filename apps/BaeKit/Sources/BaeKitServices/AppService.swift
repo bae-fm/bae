@@ -101,6 +101,10 @@ open class AppService: @unchecked Sendable, Observable {
     /// Where this library's services and views report bugs.
     private let bugReports: BugReports
 
+    /// The count that the library's host gives the screens, in which their
+    /// commands count.
+    private let unanswered: UnansweredCount?
+
     /// Drives the platform Now Playing surface and remote-control events, kept
     /// in sync with `playbackStore.nowPlaying`.
     private nonisolated let mediaControlService: MediaControlService
@@ -161,6 +165,7 @@ open class AppService: @unchecked Sendable, Observable {
     ) {
         self.appHandle = appHandle
         self.bugReports = bugReports
+        self.unanswered = unanswered
         membershipStore = components.membershipStore
         self.mediaControlService = mediaControlService
         self.diagnostics = diagnostics
@@ -383,5 +388,6 @@ extension AppService {
             .environment(castStart)
             .environment(castStore)
             .environment(bugReports)
+            .environment(\.commandCount, unanswered)
     }
 }

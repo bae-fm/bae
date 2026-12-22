@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacServices
 import SwiftUI
@@ -19,6 +20,8 @@ struct UndoneSetupLine: View {
     private var sync
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
 
     /// The Dismiss running; nil while none runs.
     @State
@@ -42,7 +45,7 @@ struct UndoneSetupLine: View {
     }
 
     private func dismiss(_ operation: Int64) {
-        dismissTask = Task {
+        dismissTask = UnansweredCommand.task(counting: commandCount) {
             defer { dismissTask = nil }
             do { try await sync.dismissUndoneStorageSetup(operation) }
             catch {

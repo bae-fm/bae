@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 import Observation
 import os.log
@@ -95,16 +96,24 @@ public final class AddDevicePairing {
         }
     }
 
-    /// Start a pairing and follow it in `store` until the person closes Add
-    /// device, then end it.
-    public func open(sync: Sync, store: MembershipStore) {
+    /// Start a pairing, counting the call in `commandCount`, and follow it
+    /// in `store` until the person closes Add device, then end it.
+    public func open(
+        sync: Sync,
+        store: MembershipStore,
+        counting commandCount: UnansweredCount?
+    ) {
         pairing?.cancel()
         cancelDecision()
         phase = .starting
         pairing = Task {
             let adding: BridgeAddDevice
             do {
-                adding = try await sync.addDevice.start()
+                adding = try await UnansweredCommand.run(
+                    counting: commandCount
+                ) {
+                    try await sync.addDevice.start()
+                }
             }
             catch is CancellationError {
                 logger.debug("Add device closed before its code was made")
@@ -160,12 +169,14 @@ public final class AddDevicePairing {
     }
 
     /// Add or decline the request whose status `store` follows, with
-    /// `decide`. A request the status no longer shows has gone, and a
-    /// request with a decision running has one, so neither takes another.
+    /// `decide`, counting the call in `commandCount`. A request the status no
+    /// longer shows has gone, and a request with a decision running has one,
+    /// so neither takes another.
     public func decide(
         in store: MembershipStore,
         with decide:
-            @escaping @Sendable (BridgeAddDeviceRequest) async throws -> Void
+            @escaping @Sendable (BridgeAddDeviceRequest) async throws -> Void,
+        counting commandCount: UnansweredCount?
     ) {
         guard case .started = phase else {
             logger.warning("No pairing to decide on a request of")
@@ -182,7 +193,7 @@ public final class AddDevicePairing {
             )
             return
         }
-        let task = Task {
+        let task = UnansweredCommand.task(counting: commandCount) { [self] in
             var outcome = Decision.idle
             do {
                 try await decide(request)

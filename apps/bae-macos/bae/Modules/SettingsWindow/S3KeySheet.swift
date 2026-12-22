@@ -15,6 +15,8 @@ struct S3KeySheet: View {
 
     @Environment(Sync.self)
     private var sync
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var accessKey = ""
@@ -68,7 +70,8 @@ struct S3KeySheet: View {
                         replacement.save(
                             accessKey: accessKey,
                             secretKey: secretKey,
-                            sync: sync
+                            sync: sync,
+                            counting: commandCount
                         )
                     }
                     .keyboardShortcut(.defaultAction)

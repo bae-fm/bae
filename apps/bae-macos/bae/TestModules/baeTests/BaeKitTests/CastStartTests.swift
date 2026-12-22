@@ -32,7 +32,11 @@ struct CastStartTests {
             }
         })
         let (reports, reported) = AsyncStream.makeStream(of: (any Error).self)
-        let start = CastStart(cast: cast, report: { reported.yield($0) })
+        let start = CastStart(
+            cast: cast,
+            counting: nil,
+            report: { reported.yield($0) }
+        )
 
         start.cast(to: receiver("kitchen"))
         #expect(start.connecting?.receiver.id == "kitchen")
@@ -61,6 +65,7 @@ struct CastStartTests {
         })
         let start = CastStart(
             cast: cast,
+            counting: nil,
             report: { Issue.record("a called-off cast reported \($0)") }
         )
 
@@ -91,6 +96,7 @@ struct CastStartTests {
         })
         let start = CastStart(
             cast: cast,
+            counting: nil,
             report: { Issue.record("the cast reported \($0)") }
         )
 
@@ -110,7 +116,7 @@ struct CastStartTests {
         let cast = Cast(castTo: { _, _ in
             for await _ in answers { return }
         })
-        let start = CastStart(cast: cast, report: { _ in })
+        let start = CastStart(cast: cast, counting: nil, report: { _ in })
 
         // A picker asks, is closed, and a second opens before the connect
         // finishes: the second asked nothing.
@@ -152,6 +158,7 @@ struct CastStartTests {
         })
         let start = CastStart(
             cast: cast,
+            counting: nil,
             report: { Issue.record("the cast reported \($0)") }
         )
 
@@ -187,6 +194,7 @@ struct CastStartTests {
         })
         let start = CastStart(
             cast: cast,
+            counting: nil,
             report: { Issue.record("a cancelled cast reported \($0)") }
         )
 
@@ -211,6 +219,7 @@ struct CastStartTests {
         })
         let start = CastStart(
             cast: cast,
+            counting: nil,
             report: { Issue.record("a refusal was reported as \($0)") }
         )
 

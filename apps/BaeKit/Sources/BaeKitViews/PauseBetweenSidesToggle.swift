@@ -1,11 +1,14 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import SwiftUI
 
 @MainActor
 public struct PauseBetweenSidesToggle: View {
     @CountsBody(PauseBetweenSidesToggle.self)
     private var countsBody
+    @Environment(\.commandCount)
+    private var commandCount
 
     private let configStore: ConfigStore
     private let setEnabled: @Sendable (Bool) async throws -> Void
@@ -37,7 +40,7 @@ public struct PauseBetweenSidesToggle: View {
             set: { enabled in
                 // The write is a durable file replace, awaited off the main
                 // thread; the config mirror re-renders once it lands.
-                Task {
+                UnansweredCommand.task(counting: commandCount) {
                     do {
                         try await setEnabled(enabled)
                     }

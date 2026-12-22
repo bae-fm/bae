@@ -9107,10 +9107,14 @@ the error. The settle wait can hand on fake answers while these tasks run.
 A command that the app sends core after a press, such as a play, a change
 of the queue, a rating, a heart, a change of the release editor's form, a
 command of the import window such as a search, an identification or a change
-of a folder's draft, the cover picker's save or an iPhone screen's command,
-counts from the press until it ends, in the count that the library's host
-gives the screens. A command keeps the app from settling while it runs. When
-it waits for an answer in the fake, the wait can hand on that answer.
+of a folder's draft, the cover picker's save, a command of the Settings window
+or an iPhone screen's command, counts from the press until it ends, in the
+count that the library's host gives the screens. A command that first asks the
+person a question counts from their answer. A command keeps the app from
+settling while it runs. When it waits for an answer in the fake, the wait can
+hand on that answer. The call that ends a screen's read counts as a command
+does. A Settings interaction test fails when a call it expects reached the fake
+from no counted command, since the wait can end before such a call arrives.
 
 The Mac import list counts a requested change to its tab, filter, sort order
 or folds from the time it queues the change until the new rows and count

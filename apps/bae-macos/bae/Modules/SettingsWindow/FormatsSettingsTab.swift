@@ -18,6 +18,8 @@ struct FormatsSettingsTab: View {
     private var outputs
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
 
     /// The id of the preset whose edit sheet is open; the sheet reads the
     /// preset by it.
@@ -129,7 +131,7 @@ struct FormatsSettingsTab: View {
     /// Run a config write off the main thread — each is a durable file
     /// replace — and show a failure.
     private func set(_ apply: @escaping @MainActor () async throws -> Void) {
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await apply()
             }
@@ -199,6 +201,8 @@ private struct SavePresetSheet: View {
     private var outputs
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
     @State
     private var read = SavePresetRead()
 
@@ -241,7 +245,7 @@ private struct SavePresetSheet: View {
     ) {
         let outputs = outputs
         let uiStore = uiStore
-        Task {
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await outputs.changeSavePresetFormat(preset.id, format)
             }

@@ -30,6 +30,8 @@ struct IosSyncStatusContainer: View {
     private var status
     @Environment(Sync.self)
     private var sync
+    @Environment(\.commandCount)
+    private var commandCount
     @Environment(SessionMessages.self)
     private var messages
     @Environment(BugReports.self)
@@ -97,7 +99,11 @@ struct IosSyncStatusContainer: View {
         case .signIn(let provider):
             actions.signInAgain.map { signInAgain in
                 row(Text("Sign in to \(provider.displayName)")) {
-                    signIns.run(sync: sync, signInAgain)
+                    signIns.run(
+                        sync: sync,
+                        counting: commandCount,
+                        signInAgain
+                    )
                 }
             }
         case .enterAccessKey:

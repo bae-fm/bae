@@ -19,6 +19,8 @@ public struct DevicesScreen: View {
     private var membership
     @Environment(Sync.self)
     private var sync
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var removal: DeviceRemoval
@@ -55,7 +57,7 @@ public struct DevicesScreen: View {
                                 Text("Add device"),
                                 look: .action,
                                 lead: .symbol("plus"),
-                                press: .runs { pairing.open(sync: sync, store: membership) }
+                                press: .runs { open() }
                             )
                         }
                     }
@@ -66,9 +68,13 @@ public struct DevicesScreen: View {
         .overlay { DeviceRemovalAlerts(removal: removal) }
         .addDeviceSheet(pairing)
         .task {
-            if adding { pairing.open(sync: sync, store: membership) }
+            if adding { open() }
         }
         .countsLayout(countsBody)
+    }
+
+    private func open() {
+        pairing.open(sync: sync, store: membership, counting: commandCount)
     }
 }
 

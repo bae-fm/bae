@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Observation
 
 /// The cast the person started last, while it connects. There is one for the
@@ -30,6 +31,8 @@ public final class CastStart {
     public private(set) var refusal: Refusal?
     private var attempts = 0
     private let cast: Cast
+    /// Where each start counts.
+    private let commandCount: UnansweredCount?
     private let report: @MainActor (any Error) -> Void
     private var task: Task<Void, Never>?
     /// The open sheet, while one is.
@@ -38,8 +41,14 @@ public final class CastStart {
     /// Starts go through `cast`. Why one failed goes to `report`, the app's
     /// place for errors, which shows nothing for an error core gives no line:
     /// a cast called off by stopping casting, turning it off, or another cast.
-    public init(cast: Cast, report: @escaping @MainActor (any Error) -> Void) {
+    /// Each start counts in `commandCount`.
+    public init(
+        cast: Cast,
+        counting commandCount: UnansweredCount?,
+        report: @escaping @MainActor (any Error) -> Void
+    ) {
         self.cast = cast
+        self.commandCount = commandCount
         self.report = report
     }
 
@@ -152,7 +161,9 @@ public final class CastStart {
         task = Task {
             let outcome: Result<Void, any Error>
             do {
-                try await cast.castTo(receiver.id, prompt)
+                try await UnansweredCommand.run(counting: commandCount) {
+                    try await cast.castTo(receiver.id, prompt)
+                }
                 outcome = .success(())
             }
             catch {
@@ -272,7 +283,7 @@ public final class CastStart {
     #if DEBUG
         /// A start over `Cast.stub()`, whose casts start at once.
         public static func stub() -> CastStart {
-            CastStart(cast: .stub(), report: { _ in })
+            CastStart(cast: .stub(), counting: nil, report: { _ in })
         }
 
         /// A start whose cast the receiver list shows connecting.

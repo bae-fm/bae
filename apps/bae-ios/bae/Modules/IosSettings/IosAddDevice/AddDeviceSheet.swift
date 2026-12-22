@@ -22,6 +22,8 @@ private struct AddDeviceSheetModifier: ViewModifier {
     private var store
     @Environment(Sync.self)
     private var sync
+    @Environment(\.commandCount)
+    private var commandCount
 
     func body(content: Content) -> some View {
         let face = pairing.face(in: store)
@@ -46,10 +48,18 @@ private struct AddDeviceSheetModifier: ViewModifier {
                         isPresented: .constant(true),
                         buttons: [
                             IosAlertButton(Text("Decline")) {
-                                pairing.decide(in: store, with: sync.addDevice.decline)
+                                pairing.decide(
+                                    in: store,
+                                    with: sync.addDevice.decline,
+                                    counting: commandCount
+                                )
                             },
                             IosAlertButton(Text("Add"), preferred: true) {
-                                pairing.decide(in: store, with: sync.addDevice.approve)
+                                pairing.decide(
+                                    in: store,
+                                    with: sync.addDevice.approve,
+                                    counting: commandCount
+                                )
                             },
                         ]
                     ) {

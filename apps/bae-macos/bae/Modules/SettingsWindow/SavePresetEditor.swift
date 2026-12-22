@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import FormFields
 import MacComponents
@@ -24,6 +26,8 @@ struct SavePresetEditor: View {
     private var dismiss
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
 
     /// The name field, committed on submit or focus loss; an empty draft
     /// disables Done instead.
@@ -175,7 +179,7 @@ struct SavePresetEditor: View {
         var changed = preset
         changed.name = nameDraft
         renaming?.cancel()
-        renaming = Task {
+        renaming = UnansweredCommand.task(counting: commandCount) {
             do {
                 let written = try await rename(changed)
                 try Task.checkCancellation()

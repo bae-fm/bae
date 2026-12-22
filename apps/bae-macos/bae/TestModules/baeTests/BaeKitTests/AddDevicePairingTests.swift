@@ -41,7 +41,7 @@ struct AddDevicePairingTests {
             unanswered: nil,
             bugReporter: RecordingBugReporter()
         )
-        pairing.open(sync: Self.sync(), store: store)
+        pairing.open(sync: Self.sync(), store: store, counting: nil)
         #expect(pairing.isStarting)
 
         try await Wait.until { pairing.started?.id == Self.adding.id }
@@ -58,7 +58,7 @@ struct AddDevicePairingTests {
             unanswered: nil,
             bugReporter: RecordingBugReporter()
         )
-        pairing.open(sync: Self.sync(), store: store)
+        pairing.open(sync: Self.sync(), store: store, counting: nil)
 
         try await Wait.until { handle.statuses != nil }
         // It follows the pairing its code came with.
@@ -90,7 +90,7 @@ struct AddDevicePairingTests {
         )
         // The pairings it ended.
         let ended = CallLog<String>()
-        pairing.open(sync: Self.sync(ended: ended), store: store)
+        pairing.open(sync: Self.sync(ended: ended), store: store, counting: nil)
 
         try await Wait.until { handle.statuses != nil }
         let statuses = try #require(handle.statuses)
@@ -128,7 +128,7 @@ struct AddDevicePairingTests {
                 end: { ended.record($0) }
             )
         )
-        pairing.open(sync: sync, store: store)
+        pairing.open(sync: sync, store: store, counting: nil)
         pairing.close()
 
         try await Wait.until { ended.all == [adding.id] }

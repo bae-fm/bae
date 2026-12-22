@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -47,6 +48,9 @@ struct AutomationSettingsContent: View {
     let automation: Automation
     let configStore: ConfigStore
     let copyToPasteboard: @MainActor (String) -> Void
+
+    @Environment(\.commandCount)
+    private var commandCount
 
     /// The toggle's new value while the save that writes it has not
     /// returned, named by that save. The toggle draws the stored value otherwise.
@@ -190,7 +194,7 @@ struct AutomationSettingsContent: View {
         heldEnabled = HeldToggle(value: targetEnabled, save: save)
         let automation = automation
         let portText = portText
-        mutationTask = Task {
+        mutationTask = UnansweredCommand.task(counting: commandCount) {
             defer {
                 if saves == save { mutationTask = nil }
             }
@@ -262,7 +266,7 @@ struct AutomationSettingsContent: View {
     ) {
         mutationTask?.cancel()
         message = nil
-        mutationTask = Task {
+        mutationTask = UnansweredCommand.task(counting: commandCount) {
             defer { mutationTask = nil }
             do {
                 let token = try await tokenProvider()
@@ -339,7 +343,7 @@ extension AutomationSettingsContent {
     }
 
     private func readStatus() {
-        statusRead.read(showError: showError)
+        statusRead.read(counting: commandCount, showError: showError)
     }
 }
 
@@ -370,15 +374,20 @@ final class McpStatusRead {
 
     var isReading: Bool { running != nil }
 
-    /// Reads the status in place of a read that runs; a failed read goes to
-    /// `showError`, unless a newer read replaced it.
-    func read(showError: @escaping @MainActor (any Error) -> Void) {
+    /// Reads the status in place of a read that runs, and counts the call in
+    /// `commandCount`; a failed read goes to `showError`, unless a newer read
+    /// replaced it.
+    func read(
+        counting commandCount: UnansweredCount?,
+        showError: @escaping @MainActor (any Error) -> Void
+    ) {
         reads += 1
         let read = reads
         running = read
         let automation = automation
         slot.replace(
             "MCP status read",
+            starting: { UnansweredCommand.task(counting: commandCount, $0) },
             work: { try await automation.getMcpServerStatus() },
             onSuccess: { [weak self] in self?.show($0) },
             onError: { error in

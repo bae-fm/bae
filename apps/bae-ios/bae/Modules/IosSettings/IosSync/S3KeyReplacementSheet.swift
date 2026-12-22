@@ -32,6 +32,8 @@ public struct S3KeyReplacementSheet: View {
 
     @Environment(Sync.self)
     private var sync
+    @Environment(\.commandCount)
+    private var commandCount
 
     @State
     private var keyId: String
@@ -53,7 +55,12 @@ public struct S3KeyReplacementSheet: View {
         IosSheet(
             Text("S3 key"),
             end: .action(Text("Save"), off: !canSave) {
-                replacement.save(accessKey: keyId, secretKey: secret, sync: sync)
+                replacement.save(
+                    accessKey: keyId,
+                    secretKey: secret,
+                    sync: sync,
+                    counting: commandCount
+                )
             },
             onCancel: replacement.cancel,
             height: IosSheetHeight(points: Self.height, aboveKeyboard: true)

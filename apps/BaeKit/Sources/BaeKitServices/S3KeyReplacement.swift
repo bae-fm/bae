@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 import Observation
 import os.log
@@ -81,13 +82,19 @@ public final class S3KeyReplacement {
         sheet = .fields(nil)
     }
 
-    /// Check the key with S3 storage and use it in place of the library's.
-    public func save(accessKey: String, secretKey: String, sync: Sync) {
+    /// Check the key with S3 storage and use it in place of the library's,
+    /// counting the call in `commandCount`.
+    public func save(
+        accessKey: String,
+        secretKey: String,
+        sync: Sync,
+        counting commandCount: UnansweredCount?
+    ) {
         let id = UUID()
         let cancellation = makeCancellation()
         running = (id, cancellation)
         sheet = .checking
-        Task {
+        UnansweredCommand.task(counting: commandCount) { [self] in
             do {
                 let outcome = try await sync.useAccessKey(
                     accessKey,
