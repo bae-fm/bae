@@ -185,7 +185,8 @@ fn only_a_crate_the_schema_lists_keeps_its_fragments_as_views() {
 /// holds, and `bae-desk`, whose table only a desktop's library has. Its
 /// crates sit in `core/` and `bae-app-base` in `apps/`.
 fn two_device_workspace(path: &std::path::Path) -> Result<String, ManifestError> {
-    let text = match path.to_str().expect("the workspace's paths are text") {
+    let name = path.to_str().expect("the workspace's paths are text");
+    let text = match name.replace(std::path::MAIN_SEPARATOR, "/").as_str() {
         "owner-construction-check.toml" => "[database]\ncapability = \"SQLite\"\ndomains = []\n",
         "Cargo.toml" => {
             "[workspace]\n[workspace.dependencies]\nbae-app-base = { path = \"apps/bae-app-base\" }\n\
