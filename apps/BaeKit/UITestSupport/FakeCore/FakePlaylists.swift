@@ -89,7 +89,7 @@
             trackIds: [String]
         ) async throws -> String {
             let state = held("createPlaylistOfPicked")
-            return try await line.call(
+            return try await line.cancellableCall(
                 "createPlaylistOfPicked",
                 "\(name), \(sharing), \(trackIds)"
             ) {
@@ -147,7 +147,11 @@
             sharing: BridgeSharing
         ) async throws {
             let state = held("editPlaylist")
-            try await line.call("editPlaylist", "\(id), \(name), \(sharing)") {
+            try await line.cancellableCall(
+                "editPlaylist",
+                "\(id), \(name), \(sharing)"
+            ) {
+                if let error = state.refusedEdit { throw error }
                 try state.change { playlists in
                     let at = try FakePlaylistState.index(of: id, in: playlists)
                     playlists[at].name = name

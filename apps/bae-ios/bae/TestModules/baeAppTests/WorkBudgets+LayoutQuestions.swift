@@ -265,6 +265,7 @@ extension WorkBudgets {
         // on this fixture, not from work that moves between run-loop turns
         .openPlaylist: 447,
         .renamePlaylist: 407,
+        .closePlaylistSheetWhileSaving: 46,
         .deletePlaylist: 204,
         .reportPlaylistDeleteFailure: 233,
         .removePlaylistEntry: 77,

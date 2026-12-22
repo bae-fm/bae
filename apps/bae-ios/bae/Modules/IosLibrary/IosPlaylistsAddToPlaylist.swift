@@ -62,8 +62,9 @@ struct IosPlaylistsAddToPlaylist: View {
                     sharing,
                     [trackId]
                 )
-                try Task.checkCancellation()
-                // Closing this sheet closes the New playlist sheet over it.
+                // Closing this sheet closes the New playlist sheet over it. A
+                // New playlist sheet that already closed leaves this one up.
+                guard creating else { return }
                 dismiss()
             }
         }

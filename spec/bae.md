@@ -5276,8 +5276,10 @@ it. On an Android or iOS album or playlist page, the screen reader offers each
 track menu's actions on the track's row, since the row has no More button.
 bae opens the New playlist and Edit playlist dialogs with the keyboard closed.
 The person taps *Name* to open the keyboard. On iOS they are sheets with
-*Cancel* and *Done*, as iOS sheets name their action, and *Done* stays off
-while the write runs too; a failure keeps the sheet open with its error.
+*Cancel* and *Done*, as iOS sheets name their action, and both stay off while
+the write runs; a failure keeps the sheet open with its error. Closing the sheet
+another way leaves the write running, and one that fails after the sheet closed
+shows why in an alert.
 On iOS, *Done* closes the keyboard when saving begins.
 If saving fails, the sheet returns focus to *Name* if it had focus before.
 The app disables the New playlist form and keeps its sheet open while it saves.
@@ -7927,6 +7929,10 @@ server with the saved settings.
 Every app does the same things with a library: open it, read it, watch it
 change, import, play, move files, sync, and change settings. Every app
 follows the same rules for each, which this section states.
+
+On the Mac and iOS, closing a screen does not stop a write that the person
+started there. Where this spec says that closing a screen ends an operation, as
+for a storage setup or for adding a device, that rule holds instead.
 
 ### 9.1 Opening a library
 

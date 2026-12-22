@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import IosComponents
+import IosServices
 import SwiftUI
 import os.log
 
@@ -10,9 +11,11 @@ private let logger = Logger.bae("IosPlaylistsNewPlaylist")
 
 /// A playlist's name and who sees it, in a sheet titled `title` with Cancel
 /// and Done: Name, then Who sees it, Only me or Everyone, with the choice's
-/// note under it. Done stays off while core says the name is blank and
-/// while `save` runs. New playlist stays open while it saves. The sheet
-/// closes on success and shows why a save failed.
+/// note under it. Done stays off while core says the name is blank, and
+/// Cancel and Done are off while `save` runs. New playlist stays open while
+/// it saves. The sheet closes on success and shows why a save failed. The
+/// save runs on after the sheet closes, and an alert then shows why it
+/// failed.
 struct IosPlaylistsNewPlaylist: View {
     @CountsBody(IosPlaylistsNewPlaylist.self)
     private var countsBody
@@ -25,12 +28,16 @@ struct IosPlaylistsNewPlaylist: View {
     private var dismiss
     @Environment(\.commandCount)
     private var commandCount
+    @Environment(SessionMessages.self)
+    private var messages
     @State
     private var name: String
     @State
     private var sharing: BridgeSharing
     @State
-    private var saving: Task<Void, Never>?
+    private var isSaving = false
+    @State
+    private var dismissal = IosSheetDismissal()
     @State
     private var failure: DisplayError?
     @FocusState
@@ -69,14 +76,10 @@ struct IosPlaylistsNewPlaylist: View {
             title,
             end: .action(
                 Text("Done"),
-                off: enteredNameIsBlank(text: name) || saving != nil,
+                off: enteredNameIsBlank(text: name) || isSaving,
                 run: done
             ),
-            onCancel: {
-                cancelSave()
-                dismiss()
-            },
-            cancelOff: locksDismissal,
+            cancelOff: isSaving,
             height: IosSheetHeight(points: Self.height, orLarge: true)
         ) {
             ScrollView {
@@ -109,41 +112,47 @@ struct IosPlaylistsNewPlaylist: View {
             .disabled(locksDismissal)
         }
         .interactiveDismissDisabled(locksDismissal)
-        .onDisappear(perform: cancelSave)
+        .background { IosSheetDismissal.Anchor(dismissal: dismissal).allowsHitTesting(false) }
+        .onDisappear { dismissal.finished(closed: true) }
         .countsLayout(countsBody)
     }
 
     private var locksDismissal: Bool {
         guard case .create = mode else { return false }
-        return saving != nil
+        return isSaving
     }
 
     private func done() {
-        guard saving == nil else { return }
+        guard !isSaving else { return }
         let draftName = name
         let draftSharing = sharing
         let focus = $nameFocused
         let hadFocus = focus.wrappedValue
         focus.wrappedValue = false
         failure = nil
-        saving = UnansweredCommand.task(counting: commandCount) {
+        isSaving = true
+        let messages = messages
+        UnansweredCommand.task(counting: commandCount) {
             do {
                 try await save(draftName, draftSharing)
-                guard !Task.isCancelled else { return }
-                dismiss()
+                if !(await dismissal.waitForOutcome()) { dismiss() }
             }
             catch {
                 logger.error("save playlist failed: \(String(reflecting: error))")
-                guard !Task.isCancelled else { return }
-                failure = DisplayError(error)
-                saving = nil
-                if hadFocus { focus.wrappedValue = true }
+                guard let failed = DisplayError(error) else {
+                    isSaving = false
+                    return
+                }
+                if await dismissal.waitForOutcome() {
+                    messages.show(failed)
+                }
+                else {
+                    failure = failed
+                    isSaving = false
+                    if hadFocus { focus.wrappedValue = true }
+                }
             }
         }
-    }
-
-    private func cancelSave() {
-        saving?.cancel()
     }
 }
 

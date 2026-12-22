@@ -179,6 +179,9 @@ enum Interaction: Hashable {
     case openPlaylist
     /// A tap on Done in the Edit playlist sheet renames the playlist.
     case renamePlaylist
+    /// A tap on Done in the Edit playlist sheet, then the sheet closes before
+    /// core refuses the edit.
+    case closePlaylistSheetWhileSaving
     /// A tap on Delete in the delete question deletes the playlist and returns to Playlists.
     case deletePlaylist
     /// A tap on Delete in the delete question, which core refuses, shows the
