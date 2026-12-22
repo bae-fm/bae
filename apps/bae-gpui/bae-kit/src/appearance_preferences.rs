@@ -65,12 +65,13 @@ impl GpuiAppearancePreferences {
     #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
     pub fn open(edition_config: &Path) -> io::Result<Self> {
         let path = edition_config.join("appearance.json");
-        let invalid = |reason| {
+        let read_error = |kind, reason| {
             io::Error::new(
-                io::ErrorKind::InvalidData,
+                kind,
                 format!("Cannot read appearance preferences at {}. {reason}", path.display()),
             )
         };
+        let invalid = |reason| read_error(io::ErrorKind::InvalidData, reason);
         let appearance = match fs::read(&path) {
             Ok(bytes) => {
                 let stored: StoredAppearance =
@@ -82,12 +83,7 @@ impl GpuiAppearancePreferences {
                 GpuiAppearance { mode: stored.mode, accent, tone }
             }
             Err(error) if error.kind() == io::ErrorKind::NotFound => GpuiAppearance::default(),
-            Err(error) => {
-                return Err(io::Error::new(
-                    error.kind(),
-                    format!("Cannot read appearance preferences at {}. {error}", path.display()),
-                ));
-            }
+            Err(error) => return Err(read_error(error.kind(), error.to_string())),
         };
         Ok(Self { appearance })
     }
