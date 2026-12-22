@@ -7,6 +7,7 @@ import SwiftUI
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
+@testable import baeTestSupport
 
 extension ShotScene {
     /// The lightbox over an import folder's images (`mac.import.lightbox`),
@@ -75,7 +76,7 @@ extension ShotScene {
             isReady: {
                 switch picture {
                 case .shown:
-                    load.phase.image != nil && images.unansweredImages == 0
+                    load.endedWithImage() && images.unansweredImages == 0
                 case .loading:
                     // Every image but the one that never answers.
                     load.content != nil && images.unansweredImages == 1

@@ -8,6 +8,7 @@ import SwiftUI
 @testable import ShotStaging
 @testable import ShotsHarness
 @testable import bae
+@testable import baeTestSupport
 
 extension ShotScene {
     /// The album page's lightbox over every picture of the release, which the
@@ -177,7 +178,7 @@ extension ShotScene {
                 else { return false }
                 switch state {
                 case .shown:
-                    return load.phase.image != nil
+                    return load.endedWithImage()
                         && images.unansweredImages == 0
                 case .noBytes, .unreadable:
                     if case .failed = load.phase {
@@ -185,7 +186,7 @@ extension ShotScene {
                     }
                     return false
                 case .catalogsDownloading:
-                    return load.phase.image != nil
+                    return load.endedWithImage()
                         && images.unansweredImages == downloading
                 }
             }

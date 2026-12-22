@@ -8,6 +8,7 @@ import SwiftUI
 @testable import MacServices
 @testable import ShotStaging
 @testable import ShotsHarness
+@testable import baeTestSupport
 
 extension ShotScene {
     /// `MacLightbox` over the cover, with the thumbnail strip and the arrows:
@@ -151,7 +152,7 @@ extension ShotScene {
             .environment(images)
             guard loading else {
                 return ShotStage(view, images: images) {
-                    load.phase.image != nil
+                    load.endedWithImage()
                 }
             }
             // A store with pictures that never arrive is never idle: the
@@ -160,7 +161,7 @@ extension ShotScene {
             return ShotStage(
                 view,
                 isReady: {
-                    load.phase.image != nil && images.unansweredImages > 0
+                    load.endedWithImage() && images.unansweredImages > 0
                 }
             )
         }
@@ -245,7 +246,7 @@ extension ShotScene {
             switch state {
             case .shown:
                 return ShotStage(view, images: images) {
-                    load.phase.image != nil
+                    load.endedWithImage()
                 }
             case .loading:
                 // The first image's large copy never answers, so the stage
