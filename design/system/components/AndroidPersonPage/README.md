@@ -4,4 +4,4 @@ A person's page on Android, for an artist, a composer or any credited person, in
 
 A long section shows five rows and See all in its heading (`seeAll`). A person bae has no picture of draws an empty round picture (`noImage`). `scrolled` draws the page scrolled that many points, with `pinned` (`Works:2`) the section heading held under the bar while its rows scroll; the bar shows the person's small picture and name at a strength in step with how much of the header is gone (`titlePicture` and `titleStrength` of `AndroidDetailScreen`).
 
-**In the code:** not built yet.
+**In the code:** Android: `AndroidPersonPage` (`ui/library/AndroidPersonPage.kt`).

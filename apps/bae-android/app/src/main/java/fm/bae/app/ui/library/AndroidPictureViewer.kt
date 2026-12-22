@@ -91,7 +91,7 @@ enum class PictureAct {
  * reads Kept, off, once the library holds a copy ([kept] reads that, and a failed read shows with Retry).
  */
 @Composable
-fun PersonPictureViewer(
+fun AndroidPictureViewer(
     viewed: ViewedPicture,
     kept: () -> LiveValue<Boolean>?,
     onRetryKept: () -> Unit,
@@ -124,7 +124,7 @@ fun PersonPictureViewer(
                 .fillMaxSize()
                 .background(BaeTheme.colors.imageViewer)
                 .verticalScroll(rememberScrollState())
-                .countsLayout("PersonPictureViewer"),
+                .countsLayout("AndroidPictureViewer"),
     ) { (close, picture, footer), constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val closeArea = close.measure(loose)

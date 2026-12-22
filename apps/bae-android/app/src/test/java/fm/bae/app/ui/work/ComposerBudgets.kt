@@ -4,7 +4,7 @@ package fm.bae.app.ui.work
 internal object ComposerBudgets {
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
-            WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_COMPOSER, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("AndroidPersonPage", Interaction.OPEN_COMPOSER, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_COMPOSER, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonScreen", Interaction.OPEN_COMPOSER, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
             WorkBudgets.Exception(

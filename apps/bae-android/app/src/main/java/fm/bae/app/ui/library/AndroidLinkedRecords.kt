@@ -37,7 +37,7 @@ import uniffi.bae_bridge_shared.BridgeLookupCatalog
 
 /** The catalog records the person links, each a chip that opens its catalog page, and why a wrong link stays. */
 @Composable
-fun LinkedRecords(
+fun AndroidLinkedRecords(
     records: List<BridgeLinkedRecord>,
     unlinked: List<BridgeLookupCatalog>,
     onLink: (BridgeLookupCatalog) -> Unit,
@@ -46,7 +46,7 @@ fun LinkedRecords(
     var openFailure by remember { mutableStateOf<DisplayError?>(null) }
     Column(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-        modifier = Modifier.countsLayout("LinkedRecords"),
+        modifier = Modifier.countsLayout("AndroidLinkedRecords"),
     ) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),

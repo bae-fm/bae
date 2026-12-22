@@ -114,7 +114,7 @@ internal fun PersonPicturesScreen(
         rememberPersonRead(session, personId, "a person's source pictures") { it.personSourcePictures(personId) }
     val add = rememberPictureAdder(session, personId)
     val opened = remember(personId) { mutableStateOf<ViewedPicture?>(null) }
-    PersonPicturesPage(
+    AndroidPictureSections(
         pictures = pictures,
         failure = { listOf(read.state, sources.state).firstNotNullOfOrNull { it as? LiveValue.Failed } },
         onRetry = {
@@ -145,7 +145,7 @@ private fun OpenedPicture(
 ) {
     opened.value?.let { viewed ->
         val kept = (viewed as? ViewedPicture.Source)?.let { rememberKeptRead(session, personId, it.address) }
-        PersonPictureViewer(
+        AndroidPictureViewer(
             viewed = viewed,
             kept = { kept?.state },
             onRetryKept = { kept?.watch() },
@@ -174,7 +174,7 @@ private fun rememberKeptRead(
  * sections, or a read's failure.
  */
 @Composable
-fun PersonPicturesPage(
+fun AndroidPictureSections(
     pictures: State<BridgePersonPictures?>,
     failure: () -> LiveValue.Failed?,
     onRetry: () -> Unit,
@@ -193,7 +193,7 @@ fun PersonPicturesPage(
                 Text(stringResource(R.string.person_edit_add_picture))
             }
         },
-        modifier = Modifier.countsLayout("PersonPicturesPage"),
+        modifier = Modifier.countsLayout("AndroidPictureSections"),
     ) {
         val failed = failure()
         if (failed != null) {

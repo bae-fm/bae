@@ -21,12 +21,12 @@ import fm.bae.app.ui.components.BarPicture
 import fm.bae.app.ui.components.BarSubject
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.library.AndroidPersonPage
 import fm.bae.app.ui.library.ArtistMenuItems
 import fm.bae.app.ui.library.ArtistOptionsMenu
 import fm.bae.app.ui.library.MergeCandidateRows
 import fm.bae.app.ui.library.PersonMergePage
 import fm.bae.app.ui.library.PersonOpens
-import fm.bae.app.ui.library.PersonPageContent
 import fm.bae.app.ui.library.PersonSectionShown
 import fm.bae.app.ui.library.openLinkParts
 import fm.bae.app.ui.library.personMergeParts
@@ -86,7 +86,7 @@ class PersonBoardShots : BaeBoardShot() {
                 listState = state,
                 actions = { ArtistOptionsMenu(onEdit = {}, onMerge = {}) },
             ) {
-                PersonPageContent(
+                AndroidPersonPage(
                     head = person.head,
                     bio = rememberUpdatedState(person.text.bio),
                     links = rememberUpdatedState(person.text.links),

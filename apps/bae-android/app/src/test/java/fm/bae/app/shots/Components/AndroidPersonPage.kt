@@ -10,8 +10,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.data.PersonRow
+import fm.bae.app.ui.library.AndroidPersonPage
 import fm.bae.app.ui.library.PersonOpens
-import fm.bae.app.ui.library.PersonPageContent
 import fm.bae.app.ui.library.PersonSectionShown
 import org.junit.Test
 import uniffi.bae_bridge_people.BridgePersonHead
@@ -119,7 +119,7 @@ private fun Page(
     val state = rememberLazyListState(if (scrolledPastFirstSection == null) 0 else FIRST_SECTION_ITEM, offset)
     Covers {
         Box(modifier = Modifier.size(412.dp, height.dp)) {
-            PersonPageContent(
+            AndroidPersonPage(
                 head = head,
                 bio = rememberUpdatedState(previewPersonBio),
                 links = rememberUpdatedState(previewPersonLinks),

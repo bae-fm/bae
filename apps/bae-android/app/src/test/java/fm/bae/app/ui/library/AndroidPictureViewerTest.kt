@@ -27,7 +27,7 @@ import java.io.IOException
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "en-rUS")
-class PersonPictureViewerTest {
+class AndroidPictureViewerTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -44,7 +44,7 @@ class PersonPictureViewerTest {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides images) {
                     Box(Modifier.size(width = 280.dp, height = 180.dp)) {
-                        PersonPictureViewer(
+                        AndroidPictureViewer(
                             viewed = picture,
                             kept = { failure },
                             onRetryKept = {},

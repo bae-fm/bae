@@ -30,7 +30,7 @@ internal object LibrarySearchBudgets {
                 2,
                 OPENS_READ_THEN_ANSWER,
             ),
-            WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_SEARCH_COMPOSER, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("AndroidPersonPage", Interaction.OPEN_SEARCH_COMPOSER, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_SEARCH_COMPOSER, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonScreen", Interaction.OPEN_SEARCH_COMPOSER, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.GO_TO_SEARCH_TRACK_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
@@ -41,7 +41,7 @@ internal object LibrarySearchBudgets {
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_SEARCH_TRACK, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_SEARCH_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_SEARCH_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
-            WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_SEARCH_ARTIST, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
+            WorkBudgets.Exception("AndroidPersonPage", Interaction.OPEN_SEARCH_ARTIST, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_SEARCH_ARTIST, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonScreen", Interaction.OPEN_SEARCH_ARTIST, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
         )

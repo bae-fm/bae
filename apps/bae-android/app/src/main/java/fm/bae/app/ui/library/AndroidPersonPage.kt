@@ -85,7 +85,7 @@ class PersonSectionShown(
  * runs those and not the screen above.
  */
 @Composable
-fun PersonPageContent(
+fun AndroidPersonPage(
     head: BridgePersonHead,
     bio: State<BridgePersonBio?>,
     links: State<List<BridgeWebLink>?>,
@@ -99,7 +99,7 @@ fun PersonPageContent(
 ) {
     // Read here, in the page's own body, so that the links' answer runs the page and not the screen above it.
     val shownLinks = links.value
-    LazyColumn(state = state, modifier = modifier.fillMaxSize().countsLayout("PersonPageContent")) {
+    LazyColumn(state = state, modifier = modifier.fillMaxSize().countsLayout("AndroidPersonPage")) {
         // The page's header, which the bar's title follows as it scrolls away: the head and the bio.
         item(key = "head") {
             Column(modifier = Modifier.countsLayout("PersonPageHeader")) {

@@ -1,6 +1,6 @@
 package fm.bae.app.shots
 
-import fm.bae.app.ui.library.LinkedRecords
+import fm.bae.app.ui.library.AndroidLinkedRecords
 import org.junit.Test
 import uniffi.bae_bridge_people.BridgeLinkedRecord
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
@@ -10,7 +10,7 @@ class AndroidLinkedRecordsShots : BaeBoardShot() {
     @Test
     fun androidComponentLinkedRecordsOneRecord() =
         component("android.component.linked-records.one-record") {
-            LinkedRecords(
+            AndroidLinkedRecords(
                 records = listOf(record(BridgeLookupCatalog.DISCOGS, "284731")),
                 unlinked = listOf(BridgeLookupCatalog.MUSIC_BRAINZ),
                 onLink = {},
@@ -20,7 +20,7 @@ class AndroidLinkedRecordsShots : BaeBoardShot() {
     @Test
     fun androidComponentLinkedRecordsEveryCatalogLinked() =
         component("android.component.linked-records.every-catalog-linked") {
-            LinkedRecords(
+            AndroidLinkedRecords(
                 records = listOf(record(BridgeLookupCatalog.DISCOGS, "284731"), record(BridgeLookupCatalog.MUSIC_BRAINZ, "7d1c0e52")),
                 unlinked = emptyList(),
                 onLink = {},

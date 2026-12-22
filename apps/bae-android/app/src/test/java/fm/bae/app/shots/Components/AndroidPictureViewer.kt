@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fm.bae.app.data.LiveValue
-import fm.bae.app.ui.library.PersonPictureViewer
+import fm.bae.app.ui.library.AndroidPictureViewer
 import fm.bae.app.ui.library.ViewedPicture
 import org.junit.Test
 
@@ -35,7 +35,7 @@ private fun Viewer(
     copyKept: Boolean = false,
 ) = Portraits {
     Box(modifier = Modifier.size(412.dp, 874.dp)) {
-        PersonPictureViewer(
+        AndroidPictureViewer(
             picture,
             kept = { if (picture is ViewedPicture.Source) LiveValue.Current(copyKept) else null },
             onRetryKept = {},

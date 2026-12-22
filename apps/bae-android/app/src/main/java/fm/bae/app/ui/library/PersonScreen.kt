@@ -176,7 +176,7 @@ private fun PersonPageOf(
     // What the page draws of its text, so that a text with neither a bio nor links runs nothing as it answers.
     val bio = remember(text) { derivedStateOf { text.value?.bio } }
     val links = remember(text) { derivedStateOf { text.value?.links } }
-    PersonPageContent(
+    AndroidPersonPage(
         head = head,
         bio = bio,
         links = links,

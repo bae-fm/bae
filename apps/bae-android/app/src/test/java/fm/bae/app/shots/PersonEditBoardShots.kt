@@ -7,14 +7,14 @@ import androidx.compose.ui.unit.dp
 import fm.bae.app.data.LiveValue
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.library.AndroidPictureSections
+import fm.bae.app.ui.library.AndroidPictureViewer
 import fm.bae.app.ui.library.EditField
 import fm.bae.app.ui.library.PersonEditActions
 import fm.bae.app.ui.library.PersonEditDraft
 import fm.bae.app.ui.library.PersonEditPage
 import fm.bae.app.ui.library.PersonEditShown
 import fm.bae.app.ui.library.PersonLinkPage
-import fm.bae.app.ui.library.PersonPictureViewer
-import fm.bae.app.ui.library.PersonPicturesPage
 import fm.bae.app.ui.library.PictureActions
 import fm.bae.app.ui.library.SOURCE_MENU_ELEVATION
 import fm.bae.app.ui.library.SOURCE_MENU_PADDING
@@ -100,7 +100,7 @@ class PersonEditBoardShots : BaeBoardShot() {
         shot("android.library.person-pictures.kept-open") {
             Portraits {
                 ScreenScene {
-                    PersonPictureViewer(
+                    AndroidPictureViewer(
                         ViewedPicture.Kept(kept(2, isMain = false)),
                         kept = { null },
                         onRetryKept = {},
@@ -117,7 +117,7 @@ class PersonEditBoardShots : BaeBoardShot() {
         shot("android.library.person-pictures.source-open") {
             Portraits {
                 ScreenScene {
-                    PersonPictureViewer(
+                    AndroidPictureViewer(
                         previewDiscogsPicture(1),
                         kept = { LiveValue.Current(false) },
                         onRetryKept = {},
@@ -370,7 +370,7 @@ private fun EditorWithMenu(sources: BridgePersonSourceMenus) {
 
 @Composable
 private fun Pictures(sources: BridgePersonSourcePictures) {
-    PersonPicturesPage(
+    AndroidPictureSections(
         pictures = rememberUpdatedState(pictures()),
         failure = { null },
         onRetry = {},

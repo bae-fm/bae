@@ -242,7 +242,7 @@ private fun AndroidEditForm(
             )
         }
         Section(stringResource(R.string.person_edit_linked_to)) {
-            LinkedRecords(shown.head.linked, shown.head.unlinked, actions.pictures.onLink)
+            AndroidLinkedRecords(shown.head.linked, shown.head.unlinked, actions.pictures.onLink)
         }
     }
 }
