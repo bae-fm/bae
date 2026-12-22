@@ -1,0 +1,473 @@
+diff --git a/src/gpui.rs b/src/gpui.rs
+--- a/src/gpui.rs
++++ b/src/gpui.rs
+@@ -21,6 +21,7 @@
+ extern crate self as gpui;
+ 
+ pub mod colors;
++pub mod motion;
+ pub mod prelude;
+ pub mod profiler;
+ 
+diff --git a/src/platform.rs b/src/platform.rs
+--- a/src/platform.rs
++++ b/src/platform.rs
+@@ -1178,9 +1178,14 @@
+                 FrameRequestSource::NativeCallback => 0,
+                 FrameRequestSource::LocalSchedule => 1,
+             };
+-            self.first_signal.fetch_min(
++            let previous = self.first_signal.fetch_min(
+                 (nanoseconds << 1) | source_bit,
+                 std::sync::atomic::Ordering::Relaxed,
++            );
++            crate::motion::platform_signal(
++                at,
++                source,
++                (previous != u64::MAX).then(|| self.origin + Duration::from_nanos(previous >> 1)),
+             );
+         }
+     }
+diff --git a/src/window.rs b/src/window.rs
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -1512,6 +1512,8 @@
+ 
+ /// Holds the state for a specific window.
+ pub struct Window {
++    motion_draw: Option<u64>,
++    motion_draw_pending: bool,
+     pub(crate) handle: AnyWindowHandle,
+     pub(crate) invalidator: WindowInvalidator,
+     pub(crate) removed: bool,
+@@ -2200,6 +2202,7 @@
+             let mut deferred_force_render = false;
+             let mut frame_pacer = FramePacer::default();
+             move |request_frame_options| {
++                let _motion_request = crate::motion::request(handle.window_id(), request_frame_options);
+                 #[cfg(feature = "profiler")]
+                 let (_foreground_turn, window_id) = {
+                     let foreground_turn = profiler::journal::foreground_turn();
+@@ -2228,6 +2231,7 @@
+                 // branch is unreachable there in practice: only Windows pumps
+                 // platform events (and thus requests frames) mid-draw.
+                 if draw_in_progress() {
++                    crate::motion::request_skipped(handle.window_id(), "reentrant");
+                     log::debug!("deferring re-entrant window draw request");
+                     deferred_force_render |= request_frame_options.force_render;
+                     #[cfg(feature = "profiler")]
+@@ -2286,6 +2290,7 @@
+                 // Idle display-link ticks must neither consume a frame slot nor
+                 // wake a demand-driven frame source.
+                 if has_frame_demand && frame_pacer.should_defer(now, min_frame_interval) {
++                    crate::motion::request_skipped(handle.window_id(), "throttled");
+                     // Don't lose a pending forced render to throttling.
+                     deferred_force_render |= force_render;
+                     // Deferred by throttling: ask demand-driven platforms to retry.
+@@ -2392,6 +2397,8 @@
+                             format!("presenting frame for window {:?}", handle.window_id())
+                         })
+                         .log_err();
++                } else {
++                    crate::motion::request_skipped(handle.window_id(), "idle");
+                 }
+ 
+                 handle
+@@ -2783,6 +2790,8 @@
+             input_rate_tracker,
+             #[cfg(feature = "profiler")]
+             window_profiler: profiler::WindowProfiler::new(handle.window_id())?,
++            motion_draw: None,
++            motion_draw_pending: false,
+             last_input_modality: InputModality::Mouse,
+             touch_gestures: TouchGestureRecognizer::new(
+                 cx.platform
+@@ -4188,6 +4197,7 @@
+         // first-invalidation timestamp can't be attributed to this one.
+         #[cfg(feature = "profiler")]
+         let frame_dirty = self.invalidator.take_frame_dirty();
++        let motion_draw = crate::motion::draw(self.handle.window_id(), frame_dirty.dirty_at);
+         #[cfg(feature = "profiler")]
+         self.window_profiler.begin_draw();
+ 
+@@ -4359,6 +4369,10 @@
+             self.debug_frame_overlay.record_frame(draw_duration);
+         }
+ 
++        self.motion_draw = Some(motion_draw.value);
++        self.motion_draw_pending = true;
++        crate::motion::draw_end(motion_draw.value);
++
+         // Exit the scope to obtain the arena-clear token this draw owes; the
+         // scope's teardown itself happens in `ElementArenaScope::drop`.
+         arena_scope.exit(&cx.element_arena)
+@@ -4390,11 +4404,17 @@
+         let _foreground_turn = profiler::journal::foreground_turn();
+         #[cfg(feature = "profiler")]
+         let present_start = Instant::now();
++        let submission = crate::motion::present(
++            self.handle.window_id(), self.motion_draw, self.motion_draw_pending, present_start,
++        );
+         self.platform_window.draw(&self.rendered_frame.scene);
++        let present_end = Instant::now();
++        crate::motion::present_end(submission.value, present_end);
++        self.motion_draw_pending = false;
+         #[cfg(feature = "profiler")]
+         self.window_profiler.record_present(
+             present_start,
+-            Instant::now(),
++            present_end,
+             self.active.get(),
+             !self.next_frame_callbacks.borrow().is_empty()
+                 || self.scene_animation_interval.get().is_some(),
+@@ -4547,6 +4567,7 @@
+         #[cfg(any(feature = "inspector", debug_assertions))]
+         self.paint_inspector_hitbox(cx);
+ 
++        crate::motion::draw_phases(request_layout_start, prepaint_start, paint_start, Instant::now());
+         #[cfg(feature = "profiler")]
+         self.window_profiler
+             .record_draw_phases(profiler::DrawPhases {
+@@ -6605,6 +6626,7 @@
+     pub fn dispatch_event(&mut self, event: PlatformInput, cx: &mut App) -> DispatchEventResult {
+         #[cfg(feature = "profiler")]
+         self.window_profiler.begin_input(event.kind_name());
++        crate::motion::input(self.handle.window_id(), event.kind_name());
+         let update_count_before = self.invalidator.update_count();
+         // Track input modality for focus-visible styling and hover suppression.
+         // Hover is suppressed during keyboard modality so that keyboard navigation
+diff --git a/src/motion.rs b/src/motion.rs
+new file mode 100644
+--- /dev/null
++++ b/src/motion.rs
+@@ -0,0 +1,330 @@
++//! Frame records for the manual motion recorder.
++
++#![allow(missing_docs)]
++
++use std::{
++    cell::Cell,
++    collections::BTreeSet,
++    future::poll_fn,
++    task::{Poll, Waker},
++    sync::{Mutex, atomic::{AtomicU64, Ordering}},
++    time::Instant,
++};
++
++use serde::Serialize;
++
++use crate::{FrameRequestSource, RequestFrameOptions, WindowId};
++
++static NEXT_ID: AtomicU64 = AtomicU64::new(1);
++static CAPTURE: Mutex<Option<Capture>> = Mutex::new(None);
++
++thread_local! {
++    static REQUEST: Cell<Option<(u64, u64)>> = const { Cell::new(None) };
++    static DRAW: Cell<Option<u64>> = const { Cell::new(None) };
++    static SUBMISSION: Cell<Option<u64>> = const { Cell::new(None) };
++}
++
++#[derive(Clone, Copy, Debug, Serialize)]
++pub enum Source {
++    Native,
++    Local,
++}
++
++impl From<FrameRequestSource> for Source {
++    fn from(source: FrameRequestSource) -> Self {
++        match source {
++            FrameRequestSource::NativeCallback => Self::Native,
++            FrameRequestSource::LocalSchedule => Self::Local,
++        }
++    }
++}
++
++#[derive(Debug, Serialize)]
++pub struct Record {
++    pub sequence: u64,
++    pub at_ns: u64,
++    pub event: Event,
++}
++
++#[derive(Debug, Serialize)]
++pub enum Event {
++    PlatformSignal { signal: u64, source: Source },
++    CoalescedSignal { signal: u64, previous_ns: u64 },
++    Request { id: u64, window: u64, signal_ns: Option<u64>, source: Source },
++    RequestSkipped { request: u64, reason: &'static str },
++    Input { window: u64, request: Option<u64>, kind: &'static str },
++    Draw { id: u64, window: u64, request: Option<u64>, dirty_ns: Option<u64> },
++    DrawPhases { draw: u64, layout_ns: u64, prepaint_ns: u64, paint_ns: u64 },
++    DrawEnd { draw: u64 },
++    Pose { draw: u64, revision: u64, width: u32, height: u32, output: Option<u64> },
++    Present { id: u64, window: u64, request: Option<u64>, draw: Option<u64>, repaint: bool },
++    PresentEnd { submission: u64 },
++    Renderer { submission: u64, event: RendererEvent },
++    OutputMode(OutputMode),
++    Feedback { submission: u64, receipt: Receipt },
++    FeedbackPending { submission: u64 },
++}
++
++#[derive(Clone, Copy, Debug, Serialize)]
++pub struct OutputMode {
++    pub output: u64,
++    pub refresh_numerator: u32,
++    pub refresh_denominator: u32,
++    pub hardware: bool,
++    pub fixed: bool,
++}
++
++#[derive(Clone, Copy, Debug, Serialize)]
++pub enum Receipt {
++    Discarded,
++    Delivered {
++        output: u64,
++        clock: u64,
++        timestamp_ns: u64,
++        monotonic_ns: Option<u64>,
++        uncertainty_ns: Option<u64>,
++        counter: Option<(u64, u64)>,
++    },
++}
++
++#[derive(Debug, Serialize)]
++pub enum RendererEvent {
++    Surface { generation: u64, width: u32, height: u32, mode: &'static str },
++    AcquireStart,
++    AcquireEnd { status: &'static str },
++    Acquired { width: u32, height: u32 },
++    QueueSubmitStart,
++    QueueSubmitEnd,
++    QueuePresentStart,
++    QueuePresentEnd,
++    DxgiPresent { hresult: i32, chain: usize, before_qpc: Option<i64>, after_qpc: Option<i64>, frequency: Option<i64> },
++    DxgiPresentCount { count: Result<u32, i32> },
++    DxgiStatistics { present: u32, refresh: u32, sync_refresh: u32, sync_qpc: i64 },
++    DxgiStatisticsUnavailable { hresult: i32 },
++    Skipped { reason: &'static str },
++    Failed { reason: &'static str },
++}
++
++pub struct Capture {
++    origin: Instant,
++    next_sequence: u64,
++    pub records: Vec<Record>,
++    pub lost: u64,
++    pending: BTreeSet<u64>,
++    drain: Option<Waker>,
++}
++
++pub fn begin(capacity: usize) -> bool {
++    let mut active = CAPTURE.lock().expect("motion capture lock");
++    if active.is_some() {
++        return false;
++    }
++    *active = Some(Capture {
++        origin: Instant::now(),
++        next_sequence: 0,
++        records: Vec::with_capacity(capacity),
++        lost: 0,
++        pending: BTreeSet::new(),
++        drain: None,
++    });
++    true
++}
++
++pub fn finish() -> Option<Capture> {
++    CAPTURE.lock().expect("motion capture lock").take()
++}
++
++pub fn elapsed(at: Instant) -> Option<u64> {
++    let guard = CAPTURE.lock().expect("motion capture lock");
++    offset(guard.as_ref()?.origin, at)
++}
++
++fn offset(origin: Instant, at: Instant) -> Option<u64> {
++    u64::try_from(at.checked_duration_since(origin)?.as_nanos()).ok()
++}
++
++fn record(at: Instant, event: Event) {
++    let mut guard = CAPTURE.lock().expect("motion capture lock");
++    let Some(capture) = guard.as_mut() else { return };
++    append(capture, at, event);
++}
++
++fn append(capture: &mut Capture, at: Instant, event: Event) {
++    let sequence = capture.next_sequence;
++    capture.next_sequence += 1;
++    if capture.records.len() == capture.records.capacity() {
++        capture.lost += 1;
++    } else if let Some(at_ns) = offset(capture.origin, at) {
++        capture.records.push(Record { sequence, at_ns, event });
++    } else {
++        capture.lost += 1;
++    }
++}
++
++pub fn id() -> u64 {
++    NEXT_ID.fetch_add(1, Ordering::Relaxed)
++}
++
++pub(crate) fn platform_signal(at: Instant, source: FrameRequestSource, previous: Option<Instant>) {
++    let signal = id();
++    record(at, Event::PlatformSignal { signal, source: source.into() });
++    if let Some(previous_ns) = previous.and_then(elapsed) {
++        record(at, Event::CoalescedSignal { signal, previous_ns });
++    }
++}
++
++pub(crate) fn request(window: WindowId, options: RequestFrameOptions) -> Scope<(u64, u64)> {
++    let at = Instant::now();
++    let id = id();
++    let window = window.as_u64();
++    record(at, Event::Request {
++        id, window, signal_ns: options.signal_at.and_then(elapsed), source: options.signal_source.into(),
++    });
++    Scope::enter(&REQUEST, (window, id))
++}
++
++pub(crate) fn request_skipped(window: WindowId, reason: &'static str) {
++    if let Some(request) = request_id(window) {
++        record(Instant::now(), Event::RequestSkipped { request, reason });
++    }
++}
++
++pub fn current_request(window: WindowId) -> Option<u64> {
++    request_id(window)
++}
++
++fn request_id(window: WindowId) -> Option<u64> {
++    REQUEST.get().filter(|(id, _)| *id == window.as_u64()).map(|(_, request)| request)
++}
++
++pub(crate) fn input(window: WindowId, kind: &'static str) {
++    record(Instant::now(), Event::Input { window: window.as_u64(), request: request_id(window), kind });
++}
++
++pub(crate) fn draw(window: WindowId, dirty: Option<Instant>) -> Scope<u64> {
++    let at = Instant::now();
++    let id = id();
++    record(at, Event::Draw {
++        id, window: window.as_u64(), request: request_id(window), dirty_ns: dirty.and_then(elapsed),
++    });
++    Scope::enter(&DRAW, id)
++}
++
++pub(crate) fn draw_phases(layout: Instant, prepaint: Instant, paint: Instant, end: Instant) {
++    if let Some(draw) = DRAW.get() {
++        record(end, Event::DrawPhases {
++            draw,
++            layout_ns: (prepaint - layout).as_nanos() as u64,
++            prepaint_ns: (paint - prepaint).as_nanos() as u64,
++            paint_ns: (end - paint).as_nanos() as u64,
++        });
++    }
++}
++
++pub(crate) fn draw_end(draw: u64) {
++    record(Instant::now(), Event::DrawEnd { draw });
++}
++
++pub fn pose(revision: u64, width: u32, height: u32, output: Option<u64>) {
++    if let Some(draw) = DRAW.get() {
++        record(Instant::now(), Event::Pose { draw, revision, width, height, output });
++    }
++}
++
++pub(crate) fn present(
++    window: WindowId,
++    draw: Option<u64>,
++    repaint: bool,
++    at: Instant,
++) -> Scope<u64> {
++    let id = id();
++    record(at, Event::Present {
++        id, window: window.as_u64(), request: request_id(window), draw, repaint,
++    });
++    Scope::enter(&SUBMISSION, id)
++}
++
++pub(crate) fn present_end(submission: u64, at: Instant) {
++    record(at, Event::PresentEnd { submission });
++}
++
++pub fn submission() -> Option<u64> {
++    SUBMISSION.get()
++}
++
++pub fn renderer(submission: u64, event: RendererEvent) {
++    record(Instant::now(), Event::Renderer { submission, event });
++}
++
++pub fn renderer_in_submission(event: RendererEvent) {
++    if let Some(submission) = submission() {
++        renderer(submission, event);
++    }
++}
++
++pub fn output_mode(mode: OutputMode) {
++    record(Instant::now(), Event::OutputMode(mode));
++}
++
++pub fn expect_feedback(submission: u64) {
++    let mut active = CAPTURE.lock().expect("motion capture lock");
++    if let Some(capture) = active.as_mut() {
++        if capture.pending.len() == capture.records.capacity() || !capture.pending.insert(submission) {
++            capture.lost += 1;
++        } else {
++            append(capture, Instant::now(), Event::FeedbackPending { submission });
++        }
++    }
++}
++
++pub fn feedback(submission: u64, receipt: Receipt) {
++    let wake = {
++        let mut active = CAPTURE.lock().expect("motion capture lock");
++        let Some(capture) = active.as_mut() else { return };
++        append(capture, Instant::now(), Event::Feedback { submission, receipt });
++        capture.pending.remove(&submission);
++        if capture.pending.is_empty() { capture.drain.take() } else { None }
++    };
++    if let Some(wake) = wake {
++        wake.wake();
++    }
++}
++
++pub fn feedback_loss(count: u64) {
++    let mut active = CAPTURE.lock().expect("motion capture lock");
++    if let Some(capture) = active.as_mut() {
++        capture.lost += count;
++    }
++}
++
++pub async fn drain_feedback() {
++    poll_fn(|cx| {
++        let mut active = CAPTURE.lock().expect("motion capture lock");
++        match active.as_mut() {
++            Some(capture) if !capture.pending.is_empty() => {
++                capture.drain = Some(cx.waker().clone());
++                Poll::Pending
++            }
++            _ => Poll::Ready(()),
++        }
++    }).await;
++}
++
++pub(crate) struct Scope<T: Copy + 'static> {
++    key: &'static std::thread::LocalKey<Cell<Option<T>>>,
++    prior: Option<T>,
++    pub value: T,
++}
++
++impl<T: Copy> Scope<T> {
++    fn enter(key: &'static std::thread::LocalKey<Cell<Option<T>>>, value: T) -> Self {
++        let prior = key.replace(Some(value));
++        Self { key, prior, value }
++    }
++}
++
++impl<T: Copy> Drop for Scope<T> {
++    fn drop(&mut self) {
++        self.key.set(self.prior);
++    }
++}

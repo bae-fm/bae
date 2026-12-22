@@ -1,0 +1,158 @@
+--- a/src/wgpu_renderer.rs
++++ b/src/wgpu_renderer.rs
+@@ -251,6 +251,7 @@
+ }
+ 
+ pub struct WgpuRenderer {
++    motion_generation: u64,
+     /// Shared GPU context for device recovery coordination (unused on WASM).
+     #[allow(dead_code)]
+     context: Option<GpuContext>,
+@@ -509,6 +510,7 @@
+ 
+         Ok(Self {
+             context: gpu_context,
++            motion_generation: gpui::motion::id(),
+             compositor_gpu,
+             state: RendererState::Ready { surface, core },
+             surface_config,
+@@ -1023,6 +1025,7 @@
+ 
+         if let RendererState::Ready { surface, core } = &self.state {
+             surface.configure(&core.resources.device, &self.surface_config);
++            self.motion_generation = gpui::motion::id();
+         }
+     }
+ 
+@@ -1052,6 +1055,7 @@
+ 
+         if let RendererState::Ready { surface, core } = &self.state {
+             surface.configure(&core.resources.device, &self.surface_config);
++            self.motion_generation = gpui::motion::id();
+         }
+     }
+ 
+@@ -1088,6 +1092,21 @@
+     }
+ 
+     pub fn draw(&mut self, scene: &Scene) -> bool {
++        use gpui::motion::{RendererEvent, renderer_in_submission as record};
++        let config = &self.surface_config;
++        record(RendererEvent::Surface {
++            generation: self.motion_generation,
++            width: config.width,
++            height: config.height,
++            mode: match config.present_mode {
++                wgpu::PresentMode::AutoVsync => "auto-vsync",
++                wgpu::PresentMode::AutoNoVsync => "auto-no-vsync",
++                wgpu::PresentMode::Fifo => "fifo",
++                wgpu::PresentMode::FifoRelaxed => "fifo-relaxed",
++                wgpu::PresentMode::Immediate => "immediate",
++                wgpu::PresentMode::Mailbox => "mailbox",
++            },
++        });
+         #[cfg(target_family = "wasm")]
+         if self.device_lost() {
+             if matches!(self.state, RendererState::Ready { .. }) {
+@@ -1096,6 +1115,7 @@
+                 );
+                 self.unconfigure_surface();
+             }
++            record(RendererEvent::Failed { reason: "device lost" });
+             return false;
+         }
+ 
+@@ -1104,6 +1124,7 @@
+         // a texture from an unconfigured surface can block indefinitely on
+         // some drivers (Adreno).
+         let RendererState::Ready { surface, core } = &mut self.state else {
++            record(RendererEvent::Skipped { reason: "surface unavailable" });
+             return false;
+         };
+ 
+@@ -1124,22 +1145,37 @@
+                 self.atlas.clear();
+                 self.needs_redraw = true;
+                 self.failed_frame_count = 0;
++                record(RendererEvent::Failed { reason: "GPU error" });
+                 return false;
+             }
+         } else {
+             self.failed_frame_count = 0;
+         }
+ 
+-        let frame = match surface.get_current_texture() {
++        record(RendererEvent::AcquireStart);
++        let acquisition = surface.get_current_texture();
++        let status = match &acquisition {
++            wgpu::CurrentSurfaceTexture::Success(_) => "success",
++            wgpu::CurrentSurfaceTexture::Suboptimal(_) => "suboptimal",
++            wgpu::CurrentSurfaceTexture::Lost => "lost",
++            wgpu::CurrentSurfaceTexture::Outdated => "outdated",
++            wgpu::CurrentSurfaceTexture::Timeout => "timeout",
++            wgpu::CurrentSurfaceTexture::Occluded => "occluded",
++            wgpu::CurrentSurfaceTexture::Validation => "validation",
++        };
++        record(RendererEvent::AcquireEnd { status });
++        let frame = match acquisition {
+             wgpu::CurrentSurfaceTexture::Success(frame) => frame,
+             wgpu::CurrentSurfaceTexture::Suboptimal(frame) => {
+                 // Textures must be destroyed before the surface can be reconfigured.
+                 drop(frame);
+                 surface.configure(&core.resources.device, &self.surface_config);
++                self.motion_generation = gpui::motion::id();
+                 return false;
+             }
+             wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
+                 surface.configure(&core.resources.device, &self.surface_config);
++                self.motion_generation = gpui::motion::id();
+                 return false;
+             }
+             wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
+@@ -1157,6 +1193,10 @@
+             width: DevicePixels(frame.texture.width() as i32),
+             height: DevicePixels(frame.texture.height() as i32),
+         };
++        record(RendererEvent::Acquired {
++            width: frame.texture.width(),
++            height: frame.texture.height(),
++        });
+         let frame_view = frame
+             .texture
+             .create_view(&wgpu::TextureViewDescriptor::default());
+@@ -1164,10 +1204,13 @@
+             core.render_frame(scene, &frame_view, size, wgpu::Color::TRANSPARENT, None)
+         {
+             log::error!("{error:#}");
++            record(RendererEvent::Failed { reason: "encode" });
+             return false;
+         }
+ 
++        record(RendererEvent::QueuePresentStart);
+         core.resources.queue.present(frame);
++        record(RendererEvent::QueuePresentEnd);
+         #[cfg(not(target_family = "wasm"))]
+         if core.atlas.take_dropped_textures() {
+             core.atlas.schedule_reclaim_poll();
+@@ -1569,9 +1612,10 @@
+             }
+         }
+ 
+-        self.resources()
+-            .queue
+-            .submit(std::iter::once(encoder.finish()));
++        let commands = encoder.finish();
++        gpui::motion::renderer_in_submission(gpui::motion::RendererEvent::QueueSubmitStart);
++        self.resources().queue.submit(std::iter::once(commands));
++        gpui::motion::renderer_in_submission(gpui::motion::RendererEvent::QueueSubmitEnd);
+         Ok(())
+     }
+ 
+@@ -2159,6 +2203,7 @@
+             core.rebuild_pipelines(self.surface_config.format, alpha_mode);
+         }
+         surface.configure(&core.resources.device, &self.surface_config);
++        self.motion_generation = gpui::motion::id();
+         self.state = RendererState::Ready { surface, core };
+ 
+         Ok(())

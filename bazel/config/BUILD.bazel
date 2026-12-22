@@ -15,6 +15,8 @@ string_flag(
         "dev_baeium",
         "dev_linux",
         "gpui_windows",
+        "gpui_motion_linux",
+        "gpui_motion_windows",
         "macos",
         "macos_opt",
         "macos_release",
@@ -51,6 +53,18 @@ config_setting(
 config_setting(
     name = "gpui_windows",
     flag_values = {":bridge": "gpui_windows"},
+)
+
+# the GPUI motion recorder for linux
+config_setting(
+    name = "gpui_motion_linux",
+    flag_values = {":bridge": "gpui_motion_linux"},
+)
+
+# the GPUI motion recorder for windows
+config_setting(
+    name = "gpui_motion_windows",
+    flag_values = {":bridge": "gpui_motion_windows"},
 )
 
 # bae-bridge/build-macos.sh, debug

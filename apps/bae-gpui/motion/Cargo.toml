@@ -1,0 +1,34 @@
+[package]
+name = "bae-gpui-motion"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[[bin]]
+name = "record-motion"
+path = "src/main.rs"
+required-features = ["recorder"]
+
+[dependencies]
+bae-gpui-fake-core = { workspace = true, features = ["test-utils"], optional = true }
+flate2 = { workspace = true, optional = true }
+gpui = { workspace = true, features = ["profiler"], optional = true }
+gpui_platform = { workspace = true, features = ["font-kit", "wayland", "x11"], optional = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, optional = true }
+sha2 = { workspace = true, optional = true }
+
+[features]
+recorder = [
+    "dep:bae-gpui-fake-core",
+    "dep:flate2",
+    "dep:gpui",
+    "dep:gpui_platform",
+    "dep:serde_json",
+    "dep:sha2",
+]
+
+[lints]
+workspace = true

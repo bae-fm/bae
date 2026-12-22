@@ -7,7 +7,7 @@ _METADATA = "@rules_rust//rust/settings:always_enable_metadata_output_groups"
 def _windows_impl(settings, attr):
     return {
         _PLATFORM: ["//bazel/platforms:windows_x86_64"],
-        _CONFIG: "gpui_windows",
+        _CONFIG: attr.config,
         _METADATA: True,
     }
 
@@ -25,6 +25,7 @@ windows_metadata = rule(
     implementation = _metadata_impl,
     attrs = {
         "program": attr.label(mandatory = True, cfg = _windows),
+        "config": attr.string(default = "gpui_windows"),
         "_allowlist_function_transition": attr.label(
             default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
         ),

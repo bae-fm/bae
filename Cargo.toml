@@ -71,6 +71,7 @@ members = [
     "apps/bae-gpui/library-browse",
     "apps/bae-gpui/library-kit",
     "apps/bae-gpui/library-screen",
+    "apps/bae-gpui/motion",
     "apps/bae-gpui/now-playing",
     "apps/bae-gpui/page-heading",
     "apps/bae-gpui/picture-gallery",
@@ -262,6 +263,7 @@ ed25519-dalek = { version = "3.0.0", default-features = false }
 encoding_rs = "0.8"
 ffmpeg-next = { version = "8.1", default-features = false }
 ffmpeg-sys-next = { version = "8.1", default-features = false }
+flate2 = "=1.1.10"
 ashpd = { version = "=0.14.3", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = "0.2"

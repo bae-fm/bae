@@ -44,6 +44,8 @@ rust_library(
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:gpui_windows": [],
+        "//bazel/config:gpui_motion_linux": [],
+        "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -77,6 +79,12 @@ rust_library(
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_windows": [
             "default",
         ],
         "//bazel/config:macos": [
@@ -155,6 +163,26 @@ rust_library(
             "@crates//:thiserror-2.0.21",
             "@crates//:unicode-normalization-0.1.25",
             "@crates//:url-2.5.9",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "//core/bae-util:bae-util",
+            "@crates_motion//:coven-0.1.0",
+            "@crates_motion//:regex-1.12.3",
+            "@crates_motion//:serde-1.0.230",
+            "@crates_motion//:serde_json-1.0.157",
+            "@crates_motion//:thiserror-2.0.21",
+            "@crates_motion//:unicode-normalization-0.1.25",
+            "@crates_motion//:url-2.5.9",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "//core/bae-util:bae-util",
+            "@crates_motion//:coven-0.1.0",
+            "@crates_motion//:regex-1.12.3",
+            "@crates_motion//:serde-1.0.230",
+            "@crates_motion//:serde_json-1.0.157",
+            "@crates_motion//:thiserror-2.0.21",
+            "@crates_motion//:unicode-normalization-0.1.25",
+            "@crates_motion//:url-2.5.9",
         ],
         "//bazel/config:macos": [
             "//core/bae-util:bae-util",

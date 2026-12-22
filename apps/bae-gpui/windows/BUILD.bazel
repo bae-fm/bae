@@ -12,9 +12,24 @@ windows_metadata(
     tags = ["manual"],
 )
 
+windows_metadata(
+    name = "motion_metadata",
+    config = "gpui_motion_windows",
+    program = "//apps/bae-gpui/motion:record-motion",
+    tags = ["manual"],
+)
+
+alias(
+    name = "selected_metadata",
+    actual = select({
+        "//bazel/config:gpui_motion_linux": ":motion_metadata",
+        "//conditions:default": ":metadata",
+    }),
+)
+
 build_test(
     name = "compile_test",
     size = "small",
     tags = ["ci", "manual"],
-    targets = [":metadata"],
+    targets = [":selected_metadata"],
 )

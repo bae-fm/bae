@@ -49,6 +49,12 @@ cargo_build_script(
         "//bazel/config:gpui_windows": [
             "default",
         ],
+        "//bazel/config:gpui_motion_linux": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "default",
+        ],
         "//bazel/config:macos": [
             "default",
         ],
@@ -102,6 +108,8 @@ cargo_build_script(
         "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:gpui_windows": {},
+        "//bazel/config:gpui_motion_linux": {},
+        "//bazel/config:gpui_motion_windows": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
         "//bazel/config:macos_release": {},
@@ -121,6 +129,8 @@ cargo_build_script(
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:gpui_windows": [],
+        "//bazel/config:gpui_motion_linux": [],
+        "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -158,6 +168,8 @@ rust_library(
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
         "//bazel/config:gpui_windows": [],
+        "//bazel/config:gpui_motion_linux": [],
+        "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -191,6 +203,12 @@ rust_library(
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_windows": [
             "default",
         ],
         "//bazel/config:macos": [
@@ -285,6 +303,34 @@ rust_library(
             "@crates//:time-0.3.47",
             "@crates//:tokio-1.53.3",
             "@crates//:uuid-1.28.0",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_motion//:coven-0.1.0",
+            "@crates_motion//:rusqlite-0.42.0",
+            "@crates_motion//:serde_json-1.0.157",
+            "@crates_motion//:thiserror-2.0.21",
+            "@crates_motion//:time-0.3.47",
+            "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:uuid-1.28.0",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_motion//:coven-0.1.0",
+            "@crates_motion//:rusqlite-0.42.0",
+            "@crates_motion//:serde_json-1.0.157",
+            "@crates_motion//:thiserror-2.0.21",
+            "@crates_motion//:time-0.3.47",
+            "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:uuid-1.28.0",
         ],
         "//bazel/config:macos": [
             "//core/bae-diagnostics:bae-diagnostics",

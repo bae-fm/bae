@@ -167,6 +167,10 @@ RUST_TARGETS = {
     "apps/bae-gpui/library-screen": {
         "apps/bae-gpui/library-screen/src/lib.rs": False,
     },
+    "apps/bae-gpui/motion": {
+        "apps/bae-gpui/motion/src/lib.rs": False,
+        "apps/bae-gpui/motion/src/main.rs": False,
+    },
     "apps/bae-gpui/now-playing": {
         "apps/bae-gpui/now-playing/src/lib.rs": False,
     },

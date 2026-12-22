@@ -8397,6 +8397,7 @@ composition root work.
 | bae-gpui-shot-staging | app (test support) | Windows, boxes and screens for screenshot scenes. |
 | bae-gpui-component-shots | app (test support) | The design system component screenshot scenes. |
 | bae-gpui-shots | app (test support) | The app screen screenshot scenes. |
+| bae-gpui-motion | app (test support) | The real-window motion scenes, frame recorder and offline scorer. |
 
 bae-cast is above bae-playback, which holds the renderer session: bae-cast uses
 playback, and playback uses no bae-cast code. bae-playback holds no device
@@ -9447,6 +9448,27 @@ its settle step. A component scene refreshes and draws its window. The harness
 then refreshes the window and records visible elements from the final paint.
 The renderer reads pixels from that same draw. The shot saves the picture
 at 2× and reports element positions and scroll clips in logical window points.
+
+The GPUI motion recorder uses the fake core with GPUI and its platform
+interface. A scene declares its fixture, initial pose, expected refresh slots
+and final condition. The recorder dispatches simulated inputs through the
+window and releases due fake answers in the fixture’s delivery order. The
+moving rectangle changes on 120 refresh callbacks. Desktop drivers can use
+the recorder’s events to coordinate a native border drag or an output move
+while the rectangle moves.
+
+The recorder writes a versioned trace, a summary and a manifest with file
+digests. The trace relates the window’s requests, inputs, draws and
+submission attempts by ID. The scorer reads the trace without a display
+and compares the painted poses with the scene’s expected poses. It reports
+draw, signal-to-return and display intervals by action and refresh rate,
+including the first nine intervals, retries, skips, missed intervals and
+dropped changes. A pass requires the 95th percentile of draw and response
+times to fit in one fixed refresh, the expected delivery gaps to fit their
+slots, and zero missed intervals or dropped changes. Missing feedback,
+trace loss, a mode mismatch or an unfinished scene produces an incomplete
+result. A submission return supplies CPU timing evidence. A display
+receipt supplies delivery evidence.
 
 | Mac or BaeKit test module | Crate |
 |---|---|

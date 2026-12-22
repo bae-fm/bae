@@ -503,6 +503,7 @@ deny = [
         "bae-gpui-app-test-support",
         "bae-gpui-app-host",
         "bae-gpui-grid-test-support",
+        "bae-gpui-motion",
     ] },
     { crate = "bae-gpui-shots-harness", wrappers = [
         "bae-gpui-fixtures",

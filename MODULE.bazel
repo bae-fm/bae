@@ -663,10 +663,15 @@ THIRD_PARTY_C = {
     for name in [
         "aws-lc-sys",
         "ring",
-        "tracing-oslog",
         "zstd-sys",
     ]
 ]
+
+crate.annotation(
+    build_script_env = THIRD_PARTY_C,
+    crate = "tracing-oslog",
+    repositories = ["crates", "crates_bridge"],
+)
 
 [
     crate.annotation_select(
@@ -701,6 +706,14 @@ crate.annotation(
     repositories = ["crates"],
 )
 
+crate.annotation(
+    build_script_env = {"CARGO_CFG_DEBUG_ASSERTIONS": "1"},
+    crate = "gpui_renderer_d3d11",
+    patch_args = ["-p1"],
+    patches = ["//bazel/patches:gpui-motion-d3d11.patch"],
+    repositories = ["crates_motion"],
+)
+
 # The C libraries that crates link on Linux come from the sysroot (bazel/deps/
 # debian_sysroot.bzl): cpal's ALSA bindings, and the fontconfig and FreeType of
 # the GPUI app's font loader. Each build script's pkg-config reads the
@@ -720,9 +733,9 @@ crate.annotation(
         repositories = repositories,
     )
     for name, repositories in [
-        ("alsa-sys", ["crates", "crates_bridge"]),
-        ("freetype-sys", ["crates"]),
-        ("yeslogic-fontconfig-sys", ["crates"]),
+        ("alsa-sys", ["crates", "crates_bridge", "crates_motion"]),
+        ("freetype-sys", ["crates", "crates_motion"]),
+        ("yeslogic-fontconfig-sys", ["crates", "crates_motion"]),
     ]
 ]
 
@@ -733,7 +746,7 @@ crate.annotation(
 # gpui-macros takes debug assertions itself.
 crate.annotation(
     crate = "gpui-macros",
-    repositories = ["crates"],
+    repositories = ["crates", "crates_motion"],
     rustc_flags = ["-Cdebug-assertions=on"],
 )
 
@@ -744,7 +757,15 @@ crate.annotation(
 crate.annotation(
     crate = "wgpu",
     disable_pipelining = True,
-    repositories = ["crates"],
+    repositories = ["crates", "crates_motion"],
+)
+
+# The recorder's image dependency expects the exr metadata compile's hash.
+# Compiling exr once gives that dependency and the linker the same artifact.
+crate.annotation(
+    crate = "exr",
+    disable_pipelining = True,
+    repositories = ["crates_motion"],
 )
 
 # GPUI shots use the alpha that the offscreen scene paints at window corners.
@@ -755,13 +776,31 @@ crate.annotation(
     repositories = ["crates"],
 )
 
+# The manual recorder traces the same GPUI paths as the windowed app.
+# These patches compile in the recorder's dependency graph.
+[
+    crate.annotation(
+        crate = name,
+        patch_args = ["-p1"],
+        patches = patches,
+        repositories = ["crates_motion"],
+    )
+    for name, patches in [
+        ("gpui", ["//bazel/patches:gpui-motion.patch"]),
+        ("gpui_renderer_wgpu", [
+            "//bazel/patches:gpui-headless-transparent.patch",
+            "//bazel/patches:gpui-motion-wgpu.patch",
+        ]),
+    ]
+]
+
 # zed-xim, GPUI's X11 input method client, turns on ahash's compile-time
 # random seed, which const-random's macro draws while ahash compiles unless
 # CONST_RANDOM_SEED, read when the macro compiles, fixes it. A fresh seed would
 # give ahash a new hash on each compile, and its .rmeta and .rlib would differ.
 crate.annotation(
     crate = "const-random-macro",
-    repositories = ["crates"],
+    repositories = ["crates", "crates_motion"],
     rustc_env = {"CONST_RANDOM_SEED": "bae"},
 )
 

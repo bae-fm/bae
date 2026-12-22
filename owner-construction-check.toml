@@ -115,6 +115,7 @@ crate_order = [
     "bae-gpui-shot-staging",
     "bae-gpui-component-shots",
     "bae-gpui-shots",
+    "bae-gpui-motion",
 ]
 # GPUI crates reach the core through the bridge crates (spec/bae.md §11.1).
 separated_crates = [
@@ -622,6 +623,18 @@ separated_crates = [
     ["bae-gpui-shots", "bae-import"], ["bae-gpui-shots", "bae-transfers"], ["bae-gpui-shots", "bae-views"],
     ["bae-gpui-shots", "bae-cast"], ["bae-gpui-shots", "bae-app-base"], ["bae-gpui-shots", "bae-subsonic"],
     ["bae-gpui-shots", "bae-mcp"], ["bae-gpui-shots", "bae-app-desktop"],
+    ["bae-gpui-motion", "bae-desktop-cfg"], ["bae-gpui-motion", "bae-schema-manifest"], ["bae-gpui-motion", "bae-fragments-build"],
+    ["bae-gpui-motion", "bae-gen"], ["bae-gpui-motion", "bae-mirror"], ["bae-gpui-motion", "bae-util"],
+    ["bae-gpui-motion", "bae-types"], ["bae-gpui-motion", "bae-loc"], ["bae-gpui-motion", "bae-theme"],
+    ["bae-gpui-motion", "bae-audio"], ["bae-gpui-motion", "bae-store"], ["bae-gpui-motion", "bae-diagnostics"],
+    ["bae-gpui-motion", "bae-app-dir"], ["bae-gpui-motion", "bae-pictures"], ["bae-gpui-motion", "bae-catalogs"],
+    ["bae-gpui-motion", "bae-local-cache"], ["bae-gpui-motion", "bae-records"], ["bae-gpui-motion", "bae-members"],
+    ["bae-gpui-motion", "bae-sync-status"], ["bae-gpui-motion", "bae-preferences"], ["bae-gpui-motion", "bae-track-audio"],
+    ["bae-gpui-motion", "bae-audio-http"], ["bae-gpui-motion", "bae-identify"], ["bae-gpui-motion", "bae-playback"],
+    ["bae-gpui-motion", "bae-import-base"], ["bae-gpui-motion", "bae-import-tables"], ["bae-gpui-motion", "bae-import-list"],
+    ["bae-gpui-motion", "bae-import"], ["bae-gpui-motion", "bae-transfers"], ["bae-gpui-motion", "bae-views"],
+    ["bae-gpui-motion", "bae-cast"], ["bae-gpui-motion", "bae-app-base"], ["bae-gpui-motion", "bae-subsonic"],
+    ["bae-gpui-motion", "bae-mcp"], ["bae-gpui-motion", "bae-app-desktop"],
 ]
 
 # These are retained service capabilities, not values passed between

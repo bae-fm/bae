@@ -125,6 +125,22 @@ CONFIGS = [
         ["-p", "bae-gpui", "-p", "bae-bridge", "--features", "bae-bridge/oauth-providers,bae-bridge/cast"],
         what="the GPUI program and its desktop bridge for Windows",
     ),
+    # Frame capture has its own GPUI and renderer crates. The ordinary app
+    # and frozen shots share the development graph without the profiler.
+    *[
+        Config(  # noqa: F821
+            f"gpui_motion_{platform}",
+            [triple],
+            ["-p", "bae-gpui-motion", "-p", "bae-bridge", "--features", "bae-gpui-motion/recorder,bae-bridge/cast"],
+            universe="crates_motion",
+            universe_folder="bazel/motion-crates",
+            what=f"the GPUI motion recorder for {platform}",
+        )
+        for platform, triple in [
+            ("linux", "x86_64-unknown-linux-gnu"),
+            ("windows", "x86_64-pc-windows-gnu"),
+        ]
+    ],
     # The Mac and iPhone bridges, then as an optimized build (`-c opt`) makes
     # them (`--release`), without the in-memory keychain that only a debug
     # build adds. The Mac debug bridge uses the development dependency set
@@ -381,6 +397,22 @@ genrule(
     cmd = "$(execpath //tools/bae-theme:theme-gen) emit --target gpui --out-dir $(@D)" +
           " --theme $(location //:design/theme.toml) --tokens $(location //:design/system/tokens.json)",
     tools = ["//tools/bae-theme:theme-gen"],
+)
+""",
+    "bae-gpui-motion": """
+# Runtime libraries beside the program for a Linux measurement bundle.
+filegroup(
+    name = "bundle",
+    srcs = [
+        ":record-motion",
+        "//bazel/deps:ffmpeg",
+        "//bazel/deps:libvips",
+    ],
+    tags = ["manual"],
+    target_compatible_with = select({
+        "//bazel/config:gpui_motion_linux": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
 )
 """,
     "bae-gpui": """

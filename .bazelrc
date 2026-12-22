@@ -68,3 +68,8 @@ common:remote --remote_max_connections=8
 common:remote --jobs=64
 common:remote --remote_local_fallback=false
 common:remote --spawn_strategy=remote
+
+# The recorder uses optimized views and development assertions.
+build:gpui_motion --//bazel/config:bridge=gpui_motion_linux
+build:gpui_motion --@rules_rust//rust/settings:per_crate_rustc_flag=apps/bae-gpui/@-Copt-level=3
+build:gpui_motion --@rules_rust//rust/settings:per_crate_rustc_flag=apps/bae-gpui/@-Cdebug-assertions=on
