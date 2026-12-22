@@ -2,9 +2,9 @@ use bae_gpui_bae_kit_views::{
     control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiAlert, GpuiButton,
     GpuiErrorDetails,
 };
-use bae_gpui_components::GpuiWindow;
+use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{AnyElement, App, IntoElement, ParentElement};
+use gpui::{div, AnyElement, App, IntoElement, ParentElement, Tiling};
 
 use crate::scenes::{component, ComponentDraw};
 
@@ -71,7 +71,20 @@ fn alert(
         |_, _| (),
         cx,
     );
-    GpuiWindow::frame(theme, &look.strings(), cx)
+    GpuiWindow::new(cx)
+        .frame(
+            WindowFrame::Client {
+                maximized: false,
+                tiling: Tiling::default(),
+                resizable: true,
+                minimizable: true,
+            },
+            div(),
+            None,
+            theme,
+            &look.strings(),
+            cx,
+        )
         .child(GpuiAlert {
             theme,
             title: title.into(),
