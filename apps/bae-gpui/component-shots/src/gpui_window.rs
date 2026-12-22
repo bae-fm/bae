@@ -1,6 +1,7 @@
+use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace};
 use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, AnyElement, App, IntoElement, Tiling};
+use gpui::{div, AnyElement, App, IntoElement, ParentElement, Styled, Tiling};
 
 use crate::scenes::{component, ComponentDraw};
 
@@ -11,6 +12,18 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 
 fn frame(maximized: bool, cx: &mut App) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
+    let theme = look.theme();
+    let content = div().flex_1().flex().items_center().justify_center().child(
+        GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .p(ThemeSpace::GROUP)
+            .rounded(ThemeRadius::CARD)
+            .border_1()
+            .border_dashed()
+            .border_color(theme.color(GpuiThemeColor::HAIRLINE_STRONG))
+            .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+            .child("Window content"),
+    );
     GpuiWindow::new(cx)
         .frame(
             WindowFrame::Client {
@@ -19,9 +32,9 @@ fn frame(maximized: bool, cx: &mut App) -> AnyElement {
                 resizable: true,
                 minimizable: true,
             },
-            div(),
+            content,
             None,
-            look.theme(),
+            theme,
             &look.strings(),
             cx,
         )
