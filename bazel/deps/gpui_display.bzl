@@ -11,17 +11,6 @@ def _display_args(display):
         fail("The GPUI display must be x11 or wayland.")
     return [display, "$(rootpath " + _SWAY + ")"]
 
-def gpui_display_test(name, binary, display, args = [], data = [], **kwargs):
-    gpui_renderer_test(
-        name = name,
-        binary = _LAUNCHER,
-        args = _display_args(display) + ["$(rootpath " + binary + ")"] + args,
-        data = [binary, _SWAY, "@gpui_displays//:runtime"] + data,
-        target_compatible_with = _LINUX_X86_64,
-        exec_compatible_with = _LINUX_X86_64,
-        **kwargs
-    )
-
 def gpui_display_launcher_test(name, display):
     gpui_renderer_test(
         name = name,
