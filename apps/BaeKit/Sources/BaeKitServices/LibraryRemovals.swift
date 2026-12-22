@@ -151,6 +151,7 @@ public final class LibraryRemovals {
             )
         }
         catch is CancellationError {
+            logger.debug("Stopped counting what removing \(library.id) loses")
             return nil
         }
         catch {

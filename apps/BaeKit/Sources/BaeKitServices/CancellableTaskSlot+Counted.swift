@@ -1,5 +1,9 @@
+import BaeKit
 import BaeKitConcurrency
 import BaeKitStore
+import OSLog
+
+private let logger = Logger.bae("CancellableTaskSlot")
 
 extension CancellableTaskSlot {
     /// Cancel the run in flight and start `operation` in its place, as a
@@ -25,9 +29,18 @@ extension CancellableTaskSlot {
     ) {
         replace(task: {
             UnansweredCommand.task(counting: unanswered, command) { ended in
-                guard !Task.isCancelled, case .success(let value) = ended
-                else { return }
-                await rest(value)
+                guard !Task.isCancelled else {
+                    logger.debug("A read was cancelled; nothing follows it")
+                    return
+                }
+                switch ended {
+                case .success(let value):
+                    await rest(value)
+                case .failure(let error):
+                    preconditionFailure(
+                        "A command that throws nothing failed: \(error)"
+                    )
+                }
             }
         })
     }
