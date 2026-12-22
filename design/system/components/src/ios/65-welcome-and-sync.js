@@ -6,7 +6,7 @@
       h(IosButton, { kind: 'neutral', large: true }, 'Enter code'));
   }
 
-  // `state` as AndroidWelcomeLibraries'.
+  // `state` as AndroidWelcomeLibraryList'.
   function IosWelcomeLibraries(props) {
     var s = props.state || '';
     var removing = s === 'removing';

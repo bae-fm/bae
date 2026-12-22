@@ -96,7 +96,7 @@ fun WelcomeLibrariesSceneContent(
                     folderLabel = null,
                 ),
         )
-    AndroidWelcomeLibraries(
+    AndroidWelcomeLibraryList(
         list =
             WelcomeLibrariesList.Loaded(
                 BridgeLibraryListing(

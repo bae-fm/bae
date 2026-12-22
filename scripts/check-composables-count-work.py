@@ -151,7 +151,7 @@ COMPOSITION_ONLY = {
     "ui/library/PersonSourceMenu.kt:TextMenuItems": SEVERAL,
     "ui/library/PersonSourcePictures.kt:SourcePictures": SEVERAL,
     "ui/library/PersonSourcePictures.kt:SourceSections": SEVERAL,
-    "ui/welcome/AndroidWelcomeLibraries.kt:LibraryMenuItems": SEVERAL,
+    "ui/welcome/AndroidWelcomeLibraryList.kt:LibraryMenuItems": SEVERAL,
     "ui/welcome/BootstrapStatusLines.kt:StatusLines": SEVERAL,
     "ui/welcome/CodeScreen.kt:CodeButtons": SEVERAL,
     "ui/welcome/BootstrapStatusLines.kt:SpinnerUnlessCounting": SEVERAL,

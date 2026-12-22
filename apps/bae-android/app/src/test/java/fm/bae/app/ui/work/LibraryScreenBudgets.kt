@@ -115,7 +115,7 @@ internal object LibraryScreenBudgets {
             WorkBudgets.Exception("AndroidMenu", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 2, ROW_MENU_AND_MENU_AS_QUESTION_SHOWS),
             WorkBudgets.Exception("AndroidRow", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 4, REMOVAL_STEPS),
             WorkBudgets.Exception(
-                "AndroidWelcomeLibrariesContainer",
+                "AndroidWelcomeLibraryListContainer",
                 Interaction.LEAVE_OPEN_LIBRARY,
                 Work.COMPOSITIONS,
                 2,

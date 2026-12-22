@@ -7,29 +7,29 @@ import org.junit.Test
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 
-/** The component shots of `AndroidWelcomeLibraries`, one for each row of its preview. */
-class AndroidWelcomeLibrariesShots : BaeBoardShot() {
+/** The component shots of `AndroidWelcomeLibraryList`, one for each row of its preview. */
+class AndroidWelcomeLibraryListShots : BaeBoardShot() {
     @Test
-    fun androidComponentWelcomeLibrariesOpen() =
-        component("android.component.welcome-libraries.open") {
+    fun androidComponentWelcomeLibraryListOpen() =
+        component("android.component.welcome-library-list.open") {
             InsideScreenEdges { WelcomeLibrariesSceneContent(onAdd = {}) }
         }
 
     @Test
-    fun androidComponentWelcomeLibrariesRemoving() =
-        component("android.component.welcome-libraries.removing", enterMillis = SPINNER_ARC_MILLIS) {
+    fun androidComponentWelcomeLibraryListRemoving() =
+        component("android.component.welcome-library-list.removing", enterMillis = SPINNER_ARC_MILLIS) {
             InsideScreenEdges { WelcomeLibrariesSceneContent(onAdd = {}, running = sceneLeavingRemoval()) }
         }
 
     @Test
-    fun androidComponentWelcomeLibrariesUnreadable() =
-        component("android.component.welcome-libraries.unreadable") {
+    fun androidComponentWelcomeLibraryListUnreadable() =
+        component("android.component.welcome-library-list.unreadable") {
             InsideScreenEdges { WelcomeLibrariesSceneContent(onAdd = {}, extra = listOf(nameUnreadable)) }
         }
 
     @Test
-    fun androidComponentWelcomeLibrariesDamagedJoin() =
-        component("android.component.welcome-libraries.damaged-join") {
+    fun androidComponentWelcomeLibraryListDamagedJoin() =
+        component("android.component.welcome-library-list.damaged-join") {
             InsideScreenEdges { WelcomeLibrariesSceneContent(onAdd = {}, unreadableInstallation = SCENE_UNREADABLE_JOIN) }
         }
 }

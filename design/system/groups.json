@@ -955,7 +955,7 @@
             "name": "Libraries and actions",
             "about": "The welcome screen's list of libraries and its actions.",
             "components": [
-              "AndroidWelcomeLibraries",
+              "AndroidWelcomeLibraryList",
               "AndroidWelcomeActions"
             ]
           },

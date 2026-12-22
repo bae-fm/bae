@@ -4,7 +4,7 @@ kt_jvm_library(
     name = "welcome",
     srcs = [
         "AndroidWelcomeActions.kt",
-        "AndroidWelcomeLibraries.kt",
+        "AndroidWelcomeLibraryList.kt",
         "BootstrapStatusLines.kt",
         "CodeScreen.kt",
         "DiscardInstallationDialog.kt",

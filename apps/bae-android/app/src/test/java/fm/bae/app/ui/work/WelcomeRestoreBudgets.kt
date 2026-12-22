@@ -8,7 +8,7 @@ internal object WelcomeRestoreBudgets {
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
             WorkBudgets.Exception(
-                "AndroidWelcomeLibrariesContainer",
+                "AndroidWelcomeLibraryListContainer",
                 Interaction.LEAVE_RESTORE_UNFINISHED,
                 Work.COMPOSITIONS,
                 2,

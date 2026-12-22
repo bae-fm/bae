@@ -8,7 +8,7 @@
   }
 
   // `state` as MacWelcomeLibraries', without 'open-failed'.
-  function AndroidWelcomeLibraries(props) {
+  function AndroidWelcomeLibraryList(props) {
     var s = props.state || '';
     var removing = s === 'removing';
     return h('div', { className: 'bae-a-welcome-libraries' },
@@ -36,7 +36,7 @@
       h('div', { className: 'bae-a-welcome-home-stack' },
         h('div', { className: 'bae-a-welcome-home-logo' }, h(Logo, { size: 96, bob: true, glow: true, android: true })),
         h('div', { className: 'bae-a-welcome-tagline bae-a-welcome-tagline-centred' }, 'Your music, everywhere'),
-        h(AndroidWelcomeLibraries, { state: props.state }),
+        h(AndroidWelcomeLibraryList, { state: props.state }),
         props.children));
   }
 

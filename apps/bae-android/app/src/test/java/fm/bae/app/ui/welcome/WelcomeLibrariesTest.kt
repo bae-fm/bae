@@ -129,7 +129,7 @@ class WelcomeLibrariesTest {
             LaunchedEffect(model) { model.watch() }
             CompositionLocalProvider(LocalBugReports provides bugs) {
                 TestTheme {
-                    AndroidWelcomeLibrariesContainer(model, onOpen = {}, onAdd = {})
+                    AndroidWelcomeLibraryListContainer(model, onOpen = {}, onAdd = {})
                 }
             }
         }
@@ -175,7 +175,7 @@ class WelcomeLibrariesTest {
         val removed = mutableListOf<String>()
         compose.setContent {
             TestTheme {
-                AndroidWelcomeLibraries(
+                AndroidWelcomeLibraryList(
                     list = WelcomeLibrariesList.Loaded(listing(listOf(nameUnreadable))),
                     running = { null },
                     callbacks =
@@ -199,7 +199,7 @@ class WelcomeLibrariesTest {
     fun aLibraryBeingCountedShowsWhatItWaitsOnInsteadOfItsMenu() {
         compose.setContent {
             TestTheme {
-                AndroidWelcomeLibraries(
+                AndroidWelcomeLibraryList(
                     list = WelcomeLibrariesList.Loaded(listing(listOf(synced, other))),
                     running = { RunningRemoval(synced.id, removing = false, opening = null, closing = null) },
                     callbacks =
@@ -395,7 +395,7 @@ class WelcomeLibrariesTest {
         val discarding = mutableListOf<String>()
         compose.setContent {
             TestTheme {
-                AndroidWelcomeLibraries(
+                AndroidWelcomeLibraryList(
                     list = WelcomeLibrariesList.Loaded(listing(listOf(synced))),
                     running = { null },
                     callbacks =
@@ -423,7 +423,7 @@ class WelcomeLibrariesTest {
     fun anUnreadableJoinShowsWithNoLibrary() {
         compose.setContent {
             TestTheme {
-                AndroidWelcomeLibraries(
+                AndroidWelcomeLibraryList(
                     list = WelcomeLibrariesList.Loaded(listing(emptyList())),
                     running = { null },
                     callbacks = WelcomeLibrariesCallbacks(onOpen = {}, onDetails = {}, onRemove = {}, onAdd = {}),

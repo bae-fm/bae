@@ -58,7 +58,7 @@ internal fun welcomeLibrariesView(
                 (model.list as? WelcomeLibrariesList.Loaded)?.listsAnything(null) == true
         },
     ) { onAdd ->
-        AndroidWelcomeLibrariesContainer(
+        AndroidWelcomeLibraryListContainer(
             model,
             onOpen = onOpen,
             onAdd = onAdd,

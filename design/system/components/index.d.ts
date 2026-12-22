@@ -424,7 +424,7 @@ export interface MacWelcomeLibrariesProps { state?: '' | 'removing' | 'open-fail
 export declare function MacWelcomeLibraries(props: MacWelcomeLibrariesProps): React.ReactElement;
 /** The libraries on this device, as the welcome screen lists them, with Add library as the card's last row. */
 export interface AndroidWelcomeLibrariesProps { state?: '' | 'removing' | 'unreadable' | 'damaged-join' }
-export declare function AndroidWelcomeLibraries(props: AndroidWelcomeLibrariesProps): React.ReactElement;
+export declare function AndroidWelcomeLibraryList(props: AndroidWelcomeLibrariesProps): React.ReactElement;
 
 /** The welcome window's content: the logo over "Your music, everywhere", then MacWelcomeLibraries (state) and children under them. empty: no library yet, so a larger logo sits over MacWelcomeActions. */
 export interface MacWelcomeHomeProps { empty?: boolean; state?: MacWelcomeLibrariesProps['state']; children?: React.ReactNode }
