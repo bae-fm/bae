@@ -6,8 +6,8 @@ kt_jvm_library(
         "AndroidPinningBar.kt",
         "AndroidPinningRow.kt",
         "AndroidPinsAtOnce.kt",
+        "AndroidStoragePinning.kt",
         "DownloadProgressView.kt",
-        "DownloadsScreen.kt",
     ],
     deps = [
         "//apps/bae-android/app:res",
