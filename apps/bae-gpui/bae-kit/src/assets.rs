@@ -19,8 +19,11 @@ static SYMBOLS: &[(&str, &[u8])] = symbols!(
     "close.svg",
     "content_copy.svg",
     "crop_square.svg",
+    "error.svg",
     "expand_less.svg",
     "expand_more.svg",
+    "info.svg",
+    "keyboard_arrow_down.svg",
     "remove.svg",
     "shuffle.svg"
 );

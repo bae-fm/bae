@@ -1,0 +1,71 @@
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection,
+    theme::{GpuiThemeColor, GpuiThemeIcon, ThemeSpace},
+};
+use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text, GpuiItem};
+use bae_gpui_shots_harness::{BaeShotLook, Scene};
+use gpui::{div, AnyElement, App, IntoElement, ParentElement, Rgba, Styled};
+
+use crate::scenes::{component, preview, ComponentDraw};
+
+pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
+    component("gpui.component.item.icon-text-trailing", |_, cx| {
+        preview(
+            failed(cx).element(BaeShotLook::COMPONENT.theme(), TextDirection::LeftToRight).w_full(),
+        )
+    }),
+    component("gpui.component.item.empty-lead-keeps-the-edge", |_, cx| {
+        let theme = BaeShotLook::COMPONENT.theme();
+        let mut warning = GpuiItem::new(shot_text("Dropbox signed this device out.", cx));
+        warning.lead = Some(glyph("error.svg", theme.color(GpuiThemeColor::WARNING)));
+        let mut file = GpuiItem::new(shot_text("01 Example Track.flac", cx));
+        file.trail = Some(shot_text("34.1 MB", cx));
+        preview(
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(ThemeSpace::GROUP)
+                .child(warning.element(theme, TextDirection::LeftToRight))
+                .child(file.element(theme, TextDirection::LeftToRight)),
+        )
+    }),
+    component("gpui.component.item.two-lines", |_, cx| {
+        let theme = BaeShotLook::COMPONENT.theme();
+        let content = div().child(shot_text("3 uploading", cx)).child(
+            div()
+                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                .child(shot_text("96 MB of 221 MB", cx)),
+        );
+        let mut item = GpuiItem::new(content.into_any_element());
+        item.lead = Some(glyph("info.svg", theme.accent()));
+        preview(item.element(theme, TextDirection::LeftToRight).w_full())
+    }),
+    component("gpui.component.item.center-lead", |_, cx| {
+        variant(cx, |item| item.center_lead = true)
+    }),
+    component("gpui.component.item.center-trail", |_, cx| {
+        variant(cx, |item| item.center_trail = true)
+    }),
+    component("gpui.component.item.start-lead", |_, cx| variant(cx, |item| item.start_lead = true)),
+    component("gpui.component.item.wide", |_, cx| variant(cx, |item| item.wide = true)),
+];
+
+fn failed(cx: &App) -> GpuiItem {
+    let mut item = GpuiItem::new(shot_text("Download failed", cx));
+    item.lead =
+        Some(glyph("error.svg", BaeShotLook::COMPONENT.theme().color(GpuiThemeColor::DANGER)));
+    item.trail = Some(shot_text("2m ago", cx));
+    item
+}
+
+fn variant(cx: &App, change: impl FnOnce(&mut GpuiItem)) -> AnyElement {
+    let mut item = failed(cx);
+    change(&mut item);
+    let row = item.element(BaeShotLook::COMPONENT.theme(), TextDirection::LeftToRight);
+    preview(row.w_full())
+}
+
+fn glyph(path: &'static str, color: Rgba) -> AnyElement {
+    symbol(path, GpuiThemeIcon::MEDIUM.circle_symbol_size(), color).into_any_element()
+}

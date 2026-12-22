@@ -34,7 +34,7 @@ exports_files([
     "design/system/tokens.json",
 ])
 
-# The GPUI kit embeds the fonts.
+# The GPUI kit embeds the fonts and symbols.
 gpui_theme_assets(
     name = "gpui_theme_assets",
     app_icon = "icon-source.svg",
@@ -43,8 +43,11 @@ gpui_theme_assets(
         "design/system/assets/Symbols/chevron_left.svg",
         "design/system/assets/Symbols/chevron_right.svg",
         "design/system/assets/Symbols/content_copy.svg",
+        "design/system/assets/Symbols/error.svg",
         "design/system/assets/Symbols/expand_less.svg",
         "design/system/assets/Symbols/expand_more.svg",
+        "design/system/assets/Symbols/info.svg",
+        "design/system/assets/Symbols/keyboard_arrow_down.svg",
         "design/system/assets/Symbols/shuffle.svg",
         "design/system/assets/Symbols/close.svg",
         "design/system/assets/Symbols/crop_square.svg",

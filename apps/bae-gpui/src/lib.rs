@@ -347,6 +347,9 @@ fn window_root<H: LibraryHost>(
 }
 
 #[cfg(test)]
+mod clipboard_tests;
+
+#[cfg(test)]
 mod desktop_move_words;
 
 #[cfg(test)]

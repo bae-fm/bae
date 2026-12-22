@@ -160,7 +160,9 @@ screens with the same layout, colours and controls, with these differences:
   Symbols for Apple's platforms only.
 - The app keeps the section tabs centred and narrows the search field to fit
   the caption buttons when it draws them at the top right.
-- Shortcuts use Ctrl where the macOS app's use ⌘.
+- Shortcuts use Ctrl where the macOS app's use ⌘. The Windows and Linux
+  app keeps the Mac's reading order for settings groups and its keyboard
+  access to disclosure headers and Copy buttons (§9.5, §9.6).
 - Storage move labels say *This computer* on Windows and Linux and *This Mac*
   on macOS.
   Settings and the welcome screen use *this computer* and *this Mac* in running text.
@@ -4663,6 +4665,11 @@ Two ways put a release back on disk, from desktop:
   the loudness measured at import (§3.7). FLAC and MP3 formats come built in
   (Appendix C).
 
+On desktop, copying selected text supplies plain text to the system
+clipboard. In a one-line label, bae shortens a file or folder name in the
+middle and a title, name or sentence at the end. Selection and screen
+readers can use the full text.
+
 On Windows and Linux, export and release save ask for a destination folder.
 bae remembers the accepted folder on this computer for the next export or
 release save. Each queue entry receives the chosen folder. Export names its
@@ -7697,7 +7704,10 @@ connects to his laptop, lists the artists, opens an album and plays it.
   person copy it. The address is `localhost` for this machine only or the
   network's own address. The app never shows `0.0.0.0`. Several addresses
   are listed, each with its network's name; a single address has no name
-  beside it. Its pop-up names the
+  beside it. Each address stays on one selectable line. The Copy button
+  reserves its space and shows its icon on hover or keyboard focus. Copy
+  sends the address alone to the clipboard and leaves the row in place.
+  The pop-up names the
   network alone when closed ("Wi-Fi") and with its address in its menu. Why it isn't running: a
   missing username or password goes with its field, an occupied port goes
   with the port, and a network with no address is a network status.
@@ -8122,6 +8132,15 @@ This device's settings for the library are the `preferences` row. Each change
 edits the stored row in one write, and every screen follows it with no
 restart. Appendix C lists the settings.
 
+On desktop, Settings groups related rows on a surface with a divider between
+adjacent rows. A section can show an eyebrow and heading above its rows and
+a note or a notice below them. Click a disclosure header or activate it with
+the keyboard to show or hide its indented rows. On Windows and Linux, Space
+and Return toggle the focused header. Screen readers get its expanded state.
+When a section closes with keyboard focus inside, focus returns to its
+header. The closed rows take no space and leave keyboard and screen reader
+navigation.
+
 On a Mac, Settings and Storage Manager each reopen where the person left
 them. Settings fits the content it opens with and keeps its previous top-left
 corner when the new size fits there. On first open, bae centers each window
@@ -8203,6 +8222,10 @@ The details start with the category's line if the notice omitted it.
 The person can copy all the causes at once, with a Copy button at the
 corner of the causes, and the causes wrap before that button so that no
 line runs under it.
+On desktop, the named Copy control stays in keyboard and screen reader
+navigation while its glyph is hidden. Moving the pointer over its text or
+panel, or focusing the control, shows the glyph without moving the text.
+Activating Copy writes the supplied text once to the system clipboard.
 GPUI uses the first line of a diagnostic for a compact summary and shows an
 excerpt in Details. GPUI adds an ellipsis when the summary exceeds 180
 characters or the excerpt exceeds 400 characters. The Copy details button
@@ -10106,6 +10129,11 @@ nothing. A Subsonic server turned on with no username or password, or at a port
 outside 1 to 65535 (kept as typed), is kept on and doesn't run until nothing
 stands in its way. When the row can't be read, both servers stop and Settings
 shows why, instead of showing them off.
+
+Desktop settings follow the section's reading order: eyebrow, heading, rows,
+then footer. The reader reaches a disclosure's header before its open rows.
+A fact's label precedes its value, and a network address precedes its network
+name and Copy button.
 
 The settings screens read three concerns, each through a live query of its
 own, so that a write to one concern reruns only the query that reads it and

@@ -7,23 +7,39 @@ mod gpui_alert;
 #[cfg(target_os = "linux")]
 mod gpui_back_button;
 #[cfg(target_os = "linux")]
+mod gpui_box;
+#[cfg(target_os = "linux")]
 mod gpui_button;
 #[cfg(target_os = "linux")]
 mod gpui_checkbox;
 #[cfg(target_os = "linux")]
 mod gpui_close_button;
 #[cfg(target_os = "linux")]
+mod gpui_copy_text;
+#[cfg(target_os = "linux")]
+mod gpui_disclosure;
+#[cfg(target_os = "linux")]
 mod gpui_divider;
 #[cfg(target_os = "linux")]
 mod gpui_error_details;
 #[cfg(target_os = "linux")]
+mod gpui_eyebrow;
+#[cfg(target_os = "linux")]
+mod gpui_facts_grid;
+#[cfg(target_os = "linux")]
 mod gpui_icon_button;
+#[cfg(target_os = "linux")]
+mod gpui_item;
+#[cfg(target_os = "linux")]
+mod gpui_note;
 #[cfg(target_os = "linux")]
 mod gpui_picture_choice;
 #[cfg(target_os = "linux")]
 mod gpui_progress;
 #[cfg(target_os = "linux")]
 mod gpui_radio;
+#[cfg(target_os = "linux")]
+mod gpui_section;
 #[cfg(target_os = "linux")]
 mod gpui_segmented_control;
 #[cfg(target_os = "linux")]
@@ -67,14 +83,22 @@ mod scenes {
             .chain(super::gpui_stepper::SCENES)
             .chain(super::gpui_accent_picker::SCENES)
             .chain(super::gpui_back_button::SCENES)
+            .chain(super::gpui_box::SCENES)
             .chain(super::gpui_close_button::SCENES)
+            .chain(super::gpui_copy_text::SCENES)
+            .chain(super::gpui_disclosure::SCENES)
             .chain(super::gpui_icon_button::SCENES)
+            .chain(super::gpui_item::SCENES)
+            .chain(super::gpui_note::SCENES)
             .chain(super::gpui_picture_choice::SCENES)
             .chain(super::gpui_radio::SCENES)
+            .chain(super::gpui_section::SCENES)
             .chain(super::gpui_segmented_control::SCENES)
             .chain(super::gpui_divider::SCENES)
             .chain(super::gpui_alert::SCENES)
             .chain(super::gpui_error_details::SCENES)
+            .chain(super::gpui_eyebrow::SCENES)
+            .chain(super::gpui_facts_grid::SCENES)
             .chain(super::gpui_progress::SCENES)
             .chain(super::gpui_spinner::SCENES)
             .chain(super::gpui_step::SCENES)
@@ -101,7 +125,7 @@ mod scenes {
             .rounded(ThemeRadius::CARD)
             .border_color(theme.color(GpuiThemeColor::HAIRLINE_STRONG))
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text(label, cx))
+            .children((!label.is_empty()).then(|| shot_text(label, cx)))
             .into_any_element()
     }
 
@@ -112,6 +136,8 @@ mod scenes {
     ) -> gpui::Result<CapturedShot> {
         let settle = if scene.name == super::gpui_icon_button::BOXED_HOVER.name {
             super::gpui_icon_button::settle_boxed_hover
+        } else if scene.name == super::gpui_copy_text::HOVERED.name {
+            super::gpui_copy_text::settle_hovered
         } else {
             component_settle
         };
