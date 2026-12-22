@@ -1,10 +1,10 @@
 use std::{future::Future, sync::Arc};
 
 use bae_bridge_people::{
-    BridgeCatalogPeopleState, BridgeCatalogSearchState, BridgeKeptName, BridgeMergeCandidate,
-    BridgeMergePreview, BridgePersonEditText, BridgePersonEditTextRequest, BridgePersonHead,
-    BridgePersonMember, BridgePersonPicture, BridgePersonPictures, BridgePersonSectionKind,
-    BridgePersonSections, BridgePersonShownText, BridgePersonSourceMenus,
+    BridgeArtistSearchResult, BridgeCatalogPeopleState, BridgeCatalogSearchState, BridgeKeptName,
+    BridgeMergeCandidate, BridgeMergePreview, BridgePersonEditText, BridgePersonEditTextRequest,
+    BridgePersonHead, BridgePersonMember, BridgePersonPicture, BridgePersonPictures,
+    BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonSourceMenus,
     BridgePersonSourcePictures, BridgePersonWork, BridgeWorkReleaseSummary, BridgeWorkSections,
 };
 use bae_bridge_shared::{BridgeAlbumAppearance, BridgeTrackRow, BridgeWorkSummary};
@@ -149,6 +149,7 @@ people_calls! {
         fn merge_preview(id: String, other_id: String) -> Arc<PulledValues<Option<BridgeMergePreview>>>;
     }
     lists {
+        fn artist_search(text: String) -> BridgeArtistSearchResult;
         fn person_albums(id: String, section: BridgePersonSectionKind) -> BridgeAlbumAppearance;
         fn person_members(id: String, section: BridgePersonSectionKind) -> BridgePersonMember;
         fn person_works(id: String) -> BridgePersonWork;

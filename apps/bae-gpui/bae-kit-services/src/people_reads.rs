@@ -36,9 +36,10 @@ pub(crate) use {detail, pulled};
 use std::sync::Arc;
 
 use bae_bridge_people::{
-    BridgeMergeCandidate, BridgePeople, BridgePeopleList, BridgePeopleListCount,
-    BridgePeopleListRows, BridgePeopleListView, BridgePersonHead, BridgePersonMember,
-    BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonWork,
+    BridgeArtistSearchResult, BridgeMergeCandidate, BridgePeople, BridgePeopleList,
+    BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView, BridgePersonHead,
+    BridgePersonMember, BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText,
+    BridgePersonWork,
 };
 use bae_bridge_shared::{BridgeAlbumAppearance, BridgeError};
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
@@ -62,6 +63,13 @@ pub trait PersonReads: PeopleLists {
         id: String,
         language: String,
     ) -> Result<Arc<PulledValues<BridgePersonShownText>>, BridgeError>;
+
+    fn artist_search(self: Arc<Self>, text: String) -> BridgeListQueries<BridgeArtistSearchResult> {
+        people_list(self, BridgePeopleList::ArtistSearch { text }, |value| match value {
+            BridgePeopleListRows::ArtistSearch { rows } => Ok(rows),
+            _ => Err(BridgeError::internal("An artist search returned a different kind of row")),
+        })
+    }
 
     fn person_albums(
         self: Arc<Self>,
