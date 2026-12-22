@@ -202,7 +202,7 @@ bae_swift_test_library(
         "MacVolumeSlider.swift",
         "MacWelcomeActions.swift",
         "MacWelcomeHome.swift",
-        "MacWelcomeLibraries.swift",
+        "MacWelcomeLibraryList.swift",
         "MacWelcomeWindow.swift",
         "MacWorkDetail.swift",
         "MergePreview.swift",
