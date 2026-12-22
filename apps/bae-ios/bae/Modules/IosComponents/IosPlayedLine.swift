@@ -5,7 +5,7 @@ import UIKit
 /// A bar filled as far as the track has played, which runs along the track's
 /// playback line: SwiftUI hands a UIKit view each new line, and the render
 /// server runs the fill. The bar is decoration to VoiceOver.
-struct IosPlaybackBar: UIViewRepresentable {
+struct IosPlayedLine: UIViewRepresentable {
     private let line: PlaybackLine?
     private let thickness: CGFloat
 

@@ -151,7 +151,7 @@ public struct IosNowPlayingBar: View {
         .padding(ThemeSpace.related)
         .overlay(alignment: .bottom) {
             if case .track = track {
-                PlayedLine(playbackStore: playbackStore, thickness: Self.lineThickness)
+                IosPlayedLineContainer(playbackStore: playbackStore, thickness: Self.lineThickness)
                     .frame(height: Self.lineThickness)
                     .accessibilityHidden(true)
             }
@@ -230,15 +230,15 @@ public struct IosNowPlayingBar: View {
 
 /// The bar's line, which reads the track's playback line here so that a new
 /// line re-evaluates it alone.
-private struct PlayedLine: View {
-    @CountsBody(PlayedLine.self)
+private struct IosPlayedLineContainer: View {
+    @CountsBody(IosPlayedLineContainer.self)
     private var countsBody
 
     let playbackStore: PlaybackStore
     let thickness: CGFloat
 
     var body: some View {
-        IosPlaybackBar(line: playbackStore.trackLine, thickness: thickness)
+        IosPlayedLine(line: playbackStore.trackLine, thickness: thickness)
             .countsLayout(countsBody)
     }
 }
