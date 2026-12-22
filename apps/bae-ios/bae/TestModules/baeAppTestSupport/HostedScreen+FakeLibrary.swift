@@ -2,6 +2,7 @@ import BaeKit
 import FakeCore
 import IosComponents
 import IosLibrary
+import ScratchDefaults
 import SwiftUI
 import XCTest
 
@@ -86,7 +87,7 @@ extension HostedScreen {
         customize: @escaping (AnyView) -> AnyView = { $0 },
         for test: HostedTestCase
     ) async throws -> HostedScreen {
-        let defaults = preferencesStore(for: test)
+        let defaults = ScratchDefaults()
         test.addTeardownBlock { @MainActor in library.service.deactivateMediaControls() }
         return try await shown(
             root,

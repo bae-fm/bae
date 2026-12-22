@@ -1,6 +1,7 @@
 @testable import BaeKitServices
 @testable import BaeKitStore
 import Foundation
+import ScratchDefaults
 
 @testable import BaeKit
 @testable import IosServices
@@ -24,11 +25,7 @@ enum BoardSettings {
     /// the Midnight tone, the Pink accent, and restoring on launch.
     @MainActor
     static func defaults() -> UserDefaults {
-        let name = "fm.bae.shots.settings"
-        guard let defaults = UserDefaults(suiteName: name) else {
-            preconditionFailure("a shot's defaults open under their suite name")
-        }
-        defaults.removePersistentDomain(forName: name)
+        let defaults = ScratchDefaults()
         defaults.set(SurfaceTone.midnight.rawValue, forKey: "appearance.tone")
         return defaults
     }

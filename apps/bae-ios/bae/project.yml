@@ -310,6 +310,7 @@ targets:
       - target: bae
         link: false
       - target: FakeCore
+      - target: ScratchDefaults
       - target: HostForeground
       - target: MenuActivation
       - target: ShotsHarness
@@ -354,6 +355,9 @@ targets:
   BoardScan:
     templates: [SwiftModule]
     sources: [../../BaeKit/UITestSupport/BoardScan.swift]
+  ScratchDefaults:
+    templates: [SwiftModule]
+    sources: [../../BaeKit/UITestSupport/ScratchDefaults.swift]
   ShotsHarness:
     templates: [SwiftModule]
     sources:
@@ -427,6 +431,7 @@ targets:
       - target: IosSession
       - target: IosServices
       - target: FakeCore
+      - target: ScratchDefaults
       - target: BoardScan
       - target: ShotsHarness
       - package: BaeKit
@@ -518,6 +523,7 @@ targetTemplates:
       - target: baeAppTestSupport
         link: false
       - target: FakeCore
+      - target: ScratchDefaults
       - target: HostForeground
       - target: MenuActivation
       - target: ShotsHarness
