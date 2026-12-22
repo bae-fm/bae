@@ -18,6 +18,7 @@ use bae_gpui_bae_kit_store::{
 use bae_gpui_services::{
     drag_payload::DragSession,
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
+    import_folder_entry::{ImportFolderEntry, OpenTarget},
     ui_store::UiStore,
 };
 use gpui::{
@@ -45,6 +46,7 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
     sync_activity: SyncActivityStore,
     file_panel_session: FilePanelSession,
     ui: Entity<UiStore>,
+    folders: ImportFolderEntry,
     projection: Entity<LibraryProjectionStore>,
     drag_session: DragSession,
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
@@ -126,6 +128,12 @@ impl<H: LibrarySessionHandle> AppService<H> {
             )
         });
         let sort_language = Rc::new(RefCell::new(Some(library.initial_sort_language().into())));
+        let ui = cx.new(UiStore::new);
+        let folders = ImportFolderEntry::new(
+            library.watched_folder_adder(),
+            ui.clone(),
+            root.strings.clone(),
+        );
         let mut service = Self {
             library,
             #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -145,7 +153,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
             subsonic,
             sync_activity,
             file_panel_session: FilePanelSession::default(),
-            ui: cx.new(UiStore::new),
+            ui,
+            folders,
             projection,
             drag_session: DragSession::default(),
             #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
@@ -224,6 +233,11 @@ impl<H: LibrarySessionHandle> AppService<H> {
         }));
     }
 
+    /// Take in the folders an open request names, showing each failure in `window`.
+    pub(super) fn open_targets(&self, window: WindowId, targets: Vec<OpenTarget>, cx: &mut App) {
+        self.folders.open(window, targets, cx);
+    }
+
     pub(super) fn open_file_panel<T: Send + 'static>(
         &self,
         panels: &mut FilePanels,
@@ -249,6 +263,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
         let media = self.media.map(|media| media.close(cx));
         drop(self.file_panel_session);
         drop(self.drag_session);
+        drop(self.folders);
         drop(self.sort_language);
         drop(self.ui);
         let projection_ends = self.projection.update(cx, LibraryProjectionStore::close);

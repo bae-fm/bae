@@ -1,0 +1,63 @@
+use std::{ffi::OsString, path::Path};
+
+use bae_gpui::{instance::OpenRequest, RootView};
+use bae_gpui_bae_kit::appearance_preferences::GpuiAppearancePreferences;
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use gpui::{AppContext, TestAppContext};
+
+use crate::fake_app::FakeApp;
+
+#[expect(clippy::disallowed_methods, reason = "the test names folders outside any library")]
+fn launch(directory: &Path) -> OpenRequest {
+    for name in ["First", "Second"] {
+        std::fs::create_dir(directory.join(name)).unwrap();
+    }
+    std::fs::write(directory.join("notes.txt"), []).unwrap();
+    let arguments = ["First", "Second", "notes.txt"].map(OsString::from);
+    OpenRequest::from_launch(directory.to_owned(), arguments)
+}
+
+fn added(app: &FakeApp) -> usize {
+    app.host.line.calls().iter().filter(|call| call.name == "add_watched_folder").count()
+}
+
+#[gpui::test]
+#[expect(clippy::disallowed_methods, reason = "the test names folders outside any library")]
+async fn incoming_folders_use_current_library(_cx: &mut TestAppContext) {
+    let directory = tempfile::tempdir().unwrap();
+    let mut host = FakeBridgeHost::with_library(FakeLibrary::new("first"));
+    host.libraries.push(std::sync::Arc::new(FakeLibrary::new("replacement")));
+    let mut app = FakeApp::open(host).await;
+
+    // A launch that arrives while its library opens waits for the library.
+    app.receive_open(launch(directory.path()));
+    assert_eq!(added(&app), 0);
+    app.settle().unwrap();
+    assert_eq!(added(&app), 2);
+
+    app.switch_library("replacement");
+    app.settle().unwrap();
+    assert_eq!(added(&app), 2);
+    app.finish();
+}
+
+#[gpui::test]
+#[expect(clippy::disallowed_methods, reason = "the test names folders outside any library")]
+async fn incoming_folders_need_an_open_library(_cx: &mut TestAppContext) {
+    let directory = tempfile::tempdir().unwrap();
+    let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let preferences = GpuiAppearancePreferences::open(directory.path()).unwrap();
+    app.cx.update(|cx| cx.set_global(preferences));
+    app.settle().unwrap();
+    app.receive_open(launch(directory.path()));
+    app.settle().unwrap();
+    assert_eq!(added(&app), 0);
+    let notice = app
+        .cx
+        .windows()
+        .into_iter()
+        .find(|window| window.downcast::<RootView<FakeBridgeHost>>().is_none())
+        .expect("a notice says to open a library");
+    app.cx.update_window(notice, |_, window, _| window.remove_window()).unwrap();
+    app.finish();
+}

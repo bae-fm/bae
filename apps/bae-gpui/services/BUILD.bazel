@@ -138,6 +138,7 @@ rust_library(
             "@crates//:rxing-0.9.4",
             "@crates//:tracing-0.1.44",
             "@crates//:unicode-segmentation-1.14.0",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -150,6 +151,7 @@ rust_library(
             "@crates//:rxing-0.9.4",
             "@crates//:tracing-0.1.44",
             "@crates//:unicode-segmentation-1.14.0",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -166,6 +168,7 @@ rust_library(
             "@crates//:rxing-0.9.4",
             "@crates//:tracing-0.1.44",
             "@crates//:unicode-segmentation-1.14.0",
+            "@crates//:url-2.5.9",
         ],
         "//bazel/config:gpui_windows": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -180,6 +183,7 @@ rust_library(
             "@crates//:rxing-0.9.4",
             "@crates//:tracing-0.1.44",
             "@crates//:unicode-segmentation-1.14.0",
+            "@crates//:url-2.5.9",
             "@crates//:windows-0.62.2",
         ],
         "//bazel/config:app_lint": [
@@ -193,6 +197,7 @@ rust_library(
             "@crates//:rxing-0.9.4",
             "@crates//:tracing-0.1.44",
             "@crates//:unicode-segmentation-1.14.0",
+            "@crates//:url-2.5.9",
         ],
         "//conditions:default": [],
     }) + [

@@ -30,7 +30,7 @@ pub use window_frame::{
 use std::sync::Arc;
 use std::{borrow::Cow, io};
 
-use app_runtime::LibraryLifecycle;
+use app_runtime::{LibraryLifecycle, PendingOpen};
 use app_screen::AppScreen;
 use bae_gpui_bae_kit::{
     strings::{
@@ -78,6 +78,8 @@ pub struct RootView<H: LibraryHost = BridgeHost> {
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     media: Option<media_session::OpenMediaSession<H::Handle>>,
     window: gpui::AnyWindowHandle,
+    /// Open requests that wait for the library that is opening.
+    opens: Vec<PendingOpen>,
 }
 
 impl<H: LibraryHost> RootView<H> {
@@ -358,6 +360,7 @@ fn window_root<H: LibraryHost>(
                 #[cfg(any(target_os = "linux", target_os = "windows"))]
                 media: None,
                 window: window.window_handle(),
+                opens: Vec::new(),
             };
             if matches!(root.screen, AppScreen::FindingLibraries) {
                 start(&mut root, cx);

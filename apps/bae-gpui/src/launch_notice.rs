@@ -50,6 +50,29 @@ pub fn show_launch_error(
         });
 }
 
+/// Say that bae was asked to open a folder while no library is open.
+pub(super) fn show_folder_without_library(
+    cx: &mut App,
+    edition: Edition,
+    reporter: &diagnostics::Reporter,
+) {
+    let strings = notice_strings(reporter);
+    let copy = NoticeCopy::new(
+        &strings,
+        text!(strings, Core, "ui.gpui.folder_open.no_library.title"),
+        text!(strings, Core, "ui.gpui.folder_open.no_library"),
+        None,
+    );
+    let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
+    let opening = open_notice(cx, edition, copy, appearance, true, None);
+    cx.spawn(async move |_| {
+        if let Err(error) = opening.await {
+            diagnostics::window_open_failed(error.as_ref());
+        }
+    })
+    .detach();
+}
+
 pub(super) enum ReopenFailure<'a> {
     ListenerStopped(&'a dyn Error),
     Window(&'a dyn Error),

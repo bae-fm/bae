@@ -319,6 +319,10 @@ mod interrupted_open {
             panic!("this handle never becomes the active library");
         }
 
+        async fn add_watched_folder(&self, _: Vec<u8>) -> Result<(), BridgeError> {
+            panic!("this handle never becomes the active library");
+        }
+
         fn close_library(&self, progress: Option<Arc<Self::Closing>>) -> Result<(), BridgeError> {
             assert!(progress.is_none());
             self.closes.fetch_add(1, Ordering::SeqCst);

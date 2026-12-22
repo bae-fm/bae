@@ -151,6 +151,13 @@ If the player accepts a launch but cannot open its main window, it shows
 “Could not reopen” and offers the cause under Details. It still accepts
 later launches.
 
+A launch of the Windows and Linux app can name folders to import. The player
+takes them in once its library is open (§3.1): it reads a relative path from
+the launch's folder and a `file:` address on this computer as its path, and
+says that another address is not a folder on this computer. While no library
+is open, as at the welcome view, the app says to open one and takes in none of
+them.
+
 The Windows and Linux app draws the macOS app's
 screens with the same layout, colours and controls, with these differences:
 
@@ -1932,6 +1939,12 @@ scan (§3.1), the import list (§3.2), the clues in the files (§3.3), the looku
 
 The person watches folders; bae scans them and finds releases, a folder each,
 or folders read as one.
+
+A desktop takes in a folder the person chose, dropped on the window or opened
+bae with in one way: the window goes to Import at once and bae watches the
+folder. It refuses a file and says to choose a folder. When core refuses the
+folder, as for one that overlaps a watched folder, bae says that it could not
+add the folder and why.
 
 Ana watches `~/Music`. bae reads several of the folders directly in it at
 once, each a directory at a time, and reports candidates as it finds them: a

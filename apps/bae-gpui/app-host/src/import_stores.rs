@@ -1,9 +1,12 @@
 mod desktop_subscriptions_tests;
+mod import_folder_entry_tests;
 mod import_list_selection_request_tests;
 mod import_list_slot_tests;
 mod import_selection_tests;
+mod import_store_scan_failure_tests;
 mod invalid_candidate_selection_tests;
 mod narrowed_count_tests;
+mod open_requests_tests;
 
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::OwedAnswers;

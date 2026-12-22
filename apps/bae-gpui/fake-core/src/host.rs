@@ -299,6 +299,10 @@ impl LibrarySessionHandle for FakeAppHandle {
         self.settings.line.call("save_playback", "", || Ok(())).await
     }
 
+    async fn add_watched_folder(&self, path: Vec<u8>) -> Result<(), BridgeError> {
+        self.settings.line.call("add_watched_folder", &format!("{path:?}"), || Ok(())).await
+    }
+
     fn close_library(&self, closing: Option<Arc<FakeClosing>>) -> Result<(), BridgeError> {
         let request = RecordedCall::new("close_library", &closing.is_some().to_string());
         self.settings.line.record(&request)?;

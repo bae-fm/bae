@@ -110,12 +110,15 @@ async fn receive_launches(
     reporter: &diagnostics::Reporter,
 ) -> gpui::Result<()> {
     loop {
-        primary.next_request().await?;
-        if let Err(error) = activate_main_window(cx, edition, |cx| {
+        let request = primary.next_request().await?;
+        let activated = activate_main_window(cx, edition, |cx| {
             open_window(cx, Ok(()), reporter.clone(), runtime.clone())
         })
         .await
-        {
+        .and_then(|window| {
+            window.update(cx, |root, _, cx| root.receive_open(request, edition, cx))
+        });
+        if let Err(error) = activated {
             diagnostics::window_open_failed(error.as_ref());
             cx.update(|cx| {
                 show_reopen_error(cx, edition, ReopenFailure::Window(error.as_ref()), reporter)
@@ -128,7 +131,7 @@ async fn activate_main_window(
     cx: &mut AsyncApp,
     edition: Edition,
     open: impl FnOnce(&mut App) -> Task<gpui::Result<WindowHandle<RootView>>>,
-) -> gpui::Result<()> {
+) -> gpui::Result<WindowHandle<RootView>> {
     let window = cx
         .update(|cx| {
             if let Some(window) =
@@ -143,7 +146,8 @@ async fn activate_main_window(
     window.update(cx, |_, window, _| {
         window.set_app_id(edition.app_id());
         window.activate_window();
-    })
+    })?;
+    Ok(window)
 }
 
 #[cfg(test)]

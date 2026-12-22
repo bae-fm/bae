@@ -11,4 +11,5 @@ pub mod import_list_selection_request;
 pub mod import_list_slot;
 pub mod import_panes;
 pub mod import_selection;
+pub mod import_store;
 pub mod ui_store;

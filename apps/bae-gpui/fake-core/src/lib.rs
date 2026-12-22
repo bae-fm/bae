@@ -23,6 +23,8 @@ mod images;
 #[cfg(any(test, feature = "test-utils"))]
 mod import_candidates;
 #[cfg(any(test, feature = "test-utils"))]
+mod import_folders;
+#[cfg(any(test, feature = "test-utils"))]
 mod import_list;
 #[cfg(any(test, feature = "test-utils"))]
 mod membership;
@@ -56,6 +58,7 @@ pub use {
     host::*,
     images::FakeImages,
     import_candidates::{FakeCandidateReads, FakeInvalidCandidateReads},
+    import_folders::FakeImportFolders,
     import_list::{FakeImportList, FakeImportListFixtures, FakeImportListPage},
     membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberReplies, FakeMemberSettings},
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},

@@ -19,6 +19,7 @@ mod host_wiring;
 mod image_content;
 mod image_core;
 mod image_store;
+mod import_folders_handle;
 mod import_list_handle;
 mod import_reads;
 mod keyed_read;
@@ -74,6 +75,7 @@ pub use host_wiring::{BaeHost, HostStartError, HostWiring, LibraryDiscovery};
 pub use image_content::ImageContent;
 pub use image_core::ImageCore;
 pub use image_store::{ImageFailure, ImageRequest, ImageResult, ImageStore};
+pub use import_folders_handle::{ImportFolderScansQuery, ImportFoldersHandle};
 pub use import_list_handle::{
     ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle, ImportListQueries,
     ImportSelectionQuery,
@@ -196,6 +198,11 @@ pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
     fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send;
 
     fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + Send;
+    /// Watch the folder at `path`, or read again the watched folder that covers it.
+    fn add_watched_folder(
+        &self,
+        path: Vec<u8>,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
 
     /// Blocks through shutdown. The handle closes even on failure.
     fn close_library(&self, closing: Option<Arc<Self::Closing>>) -> Result<(), BridgeError>;
@@ -351,6 +358,10 @@ impl LibrarySessionHandle for AppHandle {
 
     fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send {
         self.sync().get_uploads_paused()
+    }
+
+    async fn add_watched_folder(&self, path: Vec<u8>) -> Result<(), BridgeError> {
+        self.import().add_watched_folder(path).await
     }
 
     async fn save_playback(&self) -> Result<(), BridgeError> {

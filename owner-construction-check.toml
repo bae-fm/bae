@@ -1505,6 +1505,8 @@ task_types = [
 "apps/bae-gpui/src/app_runtime.rs" = ["AppRuntime::application", "LibraryLifecycle::new", "RootView::start", "RootView::request"]
 "apps/bae-gpui/src/app_service.rs" = ["AppService::new"]
 "apps/bae-gpui/services/src/ui_store.rs" = ["UiStore::new"]
+# The open library's watched-folder scans and import counts.
+"apps/bae-gpui/services/src/import_store.rs" = ["ImportStore::new"]
 # The window root creates the artwork reader and shares it with library sessions.
 "apps/bae-gpui/services/src/artwork.rs" = ["GpuiArtworkAnalyzer::new"]
 "apps/bae-gpui/src/lib.rs" = [

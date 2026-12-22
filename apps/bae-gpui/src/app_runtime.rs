@@ -11,13 +11,18 @@ use bae_gpui_bae_kit_services::{
 };
 #[cfg(debug_assertions)]
 use bae_gpui_bae_kit_views::test_work::{TestWork, Work};
-use bae_gpui_services::file_panels::{FilePanel, FilePanelError, FilePanelResult};
+use bae_gpui_services::{
+    file_panels::{FilePanel, FilePanelError, FilePanelResult},
+    import_folder_entry::open_targets,
+};
 use gpui::{AnyElement, AnyWindowHandle, App, AppContext, Context, Task, Window};
 
 use crate::{
     app_screen::{AppScreen, LibraryFailure, LibraryNotice},
     app_service::AppService,
     diagnostics::log_failure,
+    instance::{Edition, OpenRequest},
+    launch_notice::show_folder_without_library,
     library_open_progress::{LibraryOpenProgress, LibraryWork},
     startup_failure::StartupFailure,
     RootView,
@@ -39,6 +44,11 @@ impl AppRuntime {
 #[derive(Debug, thiserror::Error)]
 #[error("The library host has not started")]
 pub struct SwitchLibraryError;
+
+pub(super) struct PendingOpen {
+    request: OpenRequest,
+    edition: Edition,
+}
 
 #[derive(Clone)]
 pub(super) enum LibraryRequest {
@@ -240,6 +250,35 @@ impl<H: LibraryHost> RootView<H> {
     fn set_screen(&mut self, screen: AppScreen, cx: &mut Context<Self>) {
         self.screen = screen;
         cx.notify();
+        self.deliver_opens(cx);
+    }
+
+    /// Take in the folders a launch names once a library is open, or say that one must be.
+    pub fn receive_open(&mut self, request: OpenRequest, edition: Edition, cx: &mut Context<Self>) {
+        if !request.arguments.is_empty() {
+            self.opens.push(PendingOpen { request, edition });
+            self.deliver_opens(cx);
+        }
+    }
+
+    fn deliver_opens(&mut self, cx: &mut Context<Self>) {
+        match &self.screen {
+            AppScreen::FindingLibraries | AppScreen::Progress { .. } => {}
+            AppScreen::Home => {
+                let service =
+                    self.lifecycle.service.as_ref().expect("the library screen has a session");
+                for PendingOpen { request, .. } in std::mem::take(&mut self.opens) {
+                    let targets = open_targets(&request.directory, &request.arguments);
+                    service.open_targets(self.window.window_id(), targets, cx);
+                }
+            }
+            AppScreen::Idle => self.opens.clear(),
+            AppScreen::EmptyLibraryList | AppScreen::StartupFailure(_) | AppScreen::Notice(_) => {
+                if let Some(PendingOpen { edition, .. }) = self.opens.drain(..).next_back() {
+                    show_folder_without_library(cx, edition, &self.reporter);
+                }
+            }
+        }
     }
 
     fn show_notice(

@@ -220,9 +220,14 @@ fn first<K: PartialEq + std::fmt::Debug, V: Clone>(
     name: &str,
     key: &K,
 ) -> Result<V, BridgeError> {
-    answers.get(name, key)?.into_iter().next().ok_or_else(|| {
-        BridgeError::internal(format!(
-            "The test supplied an empty answer sequence for {name}({key:?})"
-        ))
+    first_of(answers.get(name, key)?, name)
+}
+
+pub(super) fn first_of<V>(
+    answers: Vec<Result<V, BridgeError>>,
+    name: &str,
+) -> Result<V, BridgeError> {
+    answers.into_iter().next().ok_or_else(|| {
+        BridgeError::internal(format!("The test supplied an empty answer sequence for {name}"))
     })?
 }

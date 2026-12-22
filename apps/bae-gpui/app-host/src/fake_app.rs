@@ -1,6 +1,9 @@
 use std::{collections::HashMap, sync::Arc};
 
-use bae_gpui::{open_window_with_host, player_root_with_host, RootView};
+use bae_gpui::{
+    instance::{Edition, OpenRequest},
+    open_window_with_host, player_root_with_host, RootView,
+};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearance,
@@ -107,6 +110,20 @@ impl FakeApp {
         settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
         line.close();
         result
+    }
+
+    /// Hand the window a launch's open request, as the running player does.
+    pub fn receive_open(&mut self, request: OpenRequest) {
+        self.root
+            .update(&mut self.cx, |root, _, cx| root.receive_open(request, Edition::Bae, cx))
+            .expect("the test window is open");
+    }
+
+    pub fn switch_library(&mut self, id: &str) {
+        self.root
+            .update(&mut self.cx, |root, _, cx| root.switch_library(id.into(), cx))
+            .expect("the test window is open")
+            .expect("the library host has started");
     }
 
     pub fn settle(&self) -> Result<(), String> {

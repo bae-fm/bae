@@ -17,6 +17,7 @@ rten.workspace = true
 rxing.workspace = true
 tracing.workspace = true
 unicode-segmentation.workspace = true
+url.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ashpd = { workspace = true, features = ["async-io", "file_chooser", "raw_handle", "settings", "wayland"] }

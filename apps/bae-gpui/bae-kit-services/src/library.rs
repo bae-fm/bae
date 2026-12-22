@@ -13,7 +13,9 @@ use bae_bridge_shared::{
     BridgeTrackRow, BridgeWorkSummary,
 };
 use bae_gpui_bae_kit::strings::{DesktopTimeZone, PlaybackTimeZone};
-use bae_gpui_bae_kit::{AppHandle, ArtworkAnalyzerCallback, BridgeError};
+use bae_gpui_bae_kit::{
+    AppHandle, ArtworkAnalyzerCallback, BridgeError, BridgeImportFastValueChange,
+};
 use bae_gpui_bae_kit::{BridgeCoverImageSource, ImageTurn};
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
@@ -169,6 +171,15 @@ impl<H: LibrarySessionHandle> Library<H> {
         cx: &mut App,
     ) -> crate::MembershipStore {
         crate::MembershipStore::new(self.settings.as_ref(), unanswered, on_error, cx)
+    }
+
+    /// The command that takes a chosen folder into the library.
+    pub fn watched_folder_adder(&self) -> impl Fn(Vec<u8>) -> crate::ImportAnswer<()> + use<H> {
+        let handle = self.handle.clone();
+        move |path| {
+            let handle = handle.clone();
+            Box::pin(async move { handle.add_watched_folder(path).await })
+        }
     }
 
     pub fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
@@ -333,16 +344,15 @@ impl Library<AppHandle> {
         crate::ImportListHandle::bridge(self.handle.import().import_list())
     }
 
-    pub fn follow_import_progress(
+    pub fn import_folders(&self) -> crate::ImportFoldersHandle {
+        crate::ImportFoldersHandle::bridge(self.handle.import())
+    }
+
+    /// The stream of each running import's percent.
+    pub fn feed_import_percents(
         &self,
-        report: impl FnMut(BridgeError, &mut App) + 'static,
-        cx: &App,
-    ) -> (bae_gpui_bae_kit_store::LatestStream<u32>, bae_gpui_bae_kit_store::LatestFeed<u32>) {
-        bae_gpui_bae_kit_store::follow_import_progress(
-            self.handle.import().feed_import_percents(),
-            report,
-            cx,
-        )
+    ) -> Arc<impl bae_gpui_bae_kit_store::FastStream<Change = BridgeImportFastValueChange>> {
+        self.handle.import().feed_import_percents()
     }
 
     pub fn import_candidate_reads(
