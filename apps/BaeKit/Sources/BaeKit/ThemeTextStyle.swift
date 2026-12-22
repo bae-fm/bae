@@ -25,8 +25,8 @@ extension View {
 /// with its baseline where the boards put it. A role that names none keeps
 /// its font's own line height. On iOS, gives each
 /// line the line height of the role's Dynamic Type style at the person's text
-/// size, its spare height half above the words and half below, as the boards
-/// draw it.
+/// size, so that n lines are exactly n times that tall, with the spare height
+/// half above the words and half below, as the boards draw it.
 private struct ThemeTextLine: ViewModifier {
     let text: ThemeText
     /// The role whose line height each line takes, on macOS.
@@ -35,24 +35,25 @@ private struct ThemeTextLine: ViewModifier {
     #if os(iOS)
         @Environment(\.dynamicTypeSize)
         private var dynamicTypeSize
+        @Environment(\.pixelLength)
+        private var pixelLength
     #endif
 
     func body(content: Content) -> some View {
         #if os(macOS)
             lined(content.tracking(text.macOSTracking))
         #else
-            let spare = text.iOSSpareLineHeight(
+            let spare = text.iOSSpareHeight(
                 at: UITraitCollection(
                     preferredContentSizeCategory: UIContentSizeCategory(
                         dynamicTypeSize
                     )
-                )
+                ),
+                pixelLength: pixelLength
             )
-            // SwiftUI puts the spacing between lines only, so half of it goes
-            // above the first line and half below the last.
             content
-                .lineSpacing(spare)
-                .padding(.vertical, spare / 2)
+                .lineSpacing(spare.betweenLines)
+                .padding(.vertical, spare.aroundWords / 2)
         #endif
     }
 
@@ -234,16 +235,28 @@ extension Font.Weight {
             UIFontMetrics(forTextStyle: uiTextStyle).scaledValue(for: iOSLine)
         }
 
-        /// How much taller the role's line is than its font's own line at
-        /// `traits`' text size.
-        func iOSSpareLineHeight(at traits: UITraitCollection) -> CGFloat {
+        /// What the role's line height adds to the words at `traits`' text
+        /// size. SwiftUI puts its spacing between lines only, at the font's
+        /// own line height, and rounds the height of all the words up to a
+        /// whole display pixel of `pixelLength` points. So the space between
+        /// two lines is measured from the font's own line, and the space
+        /// around the words from that line rounded up.
+        func iOSSpareHeight(
+            at traits: UITraitCollection,
+            pixelLength: CGFloat
+        ) -> (betweenLines: CGFloat, aroundWords: CGFloat) {
             let metrics = UIFontMetrics(forTextStyle: uiTextStyle)
             let font = metrics.scaledFont(
                 for: largeFont,
                 compatibleWith: traits
             )
             let line = metrics.scaledValue(for: iOSLine, compatibleWith: traits)
-            return max(0, line - font.lineHeight)
+            let rounded =
+                (font.lineHeight / pixelLength).rounded(.up) * pixelLength
+            return (
+                betweenLines: max(0, line - font.lineHeight),
+                aroundWords: max(0, line - rounded)
+            )
         }
 
         /// The role's font at the default (Large) text size.
