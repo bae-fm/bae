@@ -359,26 +359,34 @@ extension SaveAsSettingsInteractionTests {
             size: NSSize(width: 690, height: 600)
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let sheet = try #require(window.attachedSheet)
-            hosted.sheet = sheet
-            let content = try #require(sheet.contentView)
-            let fields = SnapshotTestSupport.descendants(of: content)
-                .compactMap { $0 as? NSTextField }
-            let field = try #require(fields.first { $0.isEditable })
-            #expect(sheet.makeFirstResponder(field))
-            let typing = try #require(field.currentEditor() as? NSTextView)
-            typing.insertText(
-                "MP3",
-                replacementRange: NSRange(
-                    location: 0,
-                    length: typing.string.utf16.count
+            // Swift Testing drains no autorelease pool, which would keep
+            // the window past its test.
+            try autoreleasepool {
+                let sheet = try #require(window.attachedSheet)
+                hosted.sheet = sheet
+                let content = try #require(sheet.contentView)
+                let fields = SnapshotTestSupport.descendants(of: content)
+                    .compactMap { $0 as? NSTextField }
+                let field = try #require(fields.first { $0.isEditable })
+                #expect(sheet.makeFirstResponder(field))
+                let typing = try #require(field.currentEditor() as? NSTextView)
+                typing.insertText(
+                    "MP3",
+                    replacementRange: NSRange(
+                        location: 0,
+                        length: typing.string.utf16.count
+                    )
                 )
-            )
-            // Leaving the field stores the name.
-            sheet.makeFirstResponder(nil)
+                // Leaving the field stores the name.
+                sheet.makeFirstResponder(nil)
+            }
             var answered = answers.makeAsyncIterator()
             await answered.next()
             #expect(uiStore.lastError?.line == "Another format has this name.")
+            try await SnapshotTestSupport.untilSheet(
+                on: window,
+                attached: false
+            )
         }
     }
 
