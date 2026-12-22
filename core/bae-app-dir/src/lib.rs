@@ -44,10 +44,9 @@ struct TemporaryFolder {
 }
 
 /// Remove each folder of `parent` that a temporary app directory made and
-/// whose process ended: it starts with the prefix, holds a marker with
-/// content, and its marker lock is free. A folder with no marker, an empty
-/// marker or a locked one stays. A folder that cannot be removed stays too,
-/// for the next call.
+/// whose process ended: it starts with the prefix, holds a marker, and its
+/// marker lock is free. A folder with no marker or a locked one stays. A
+/// folder that cannot be removed stays too, for the next call.
 #[cfg(any(test, feature = "test-utils"))]
 #[expect(
     clippy::disallowed_methods,
@@ -85,17 +84,6 @@ fn remove_abandoned_temporary_folders(parent: &Path) {
                 continue;
             }
         };
-        match file.metadata() {
-            Ok(meta) if meta.len() == 0 => {
-                tracing::debug!(folder = %folder.display(), "a folder whose marker is empty is not yet locked, so it stays");
-                continue;
-            }
-            Ok(_) => {}
-            Err(error) => {
-                tracing::warn!(folder = %folder.display(), %error, "a folder's marker cannot be read, so the folder stays");
-                continue;
-            }
-        }
         let _lock = match coven::FileLock::try_lock(file, coven::LockMode::Exclusive) {
             Ok(lock) => lock,
             Err(std::fs::TryLockError::WouldBlock) => {
