@@ -9,4 +9,4 @@ A transfer's bytes and rate over its 4pt bar, filled in the accent, for an uploa
 | `rate` | The rate (6.4 MB/s), or for a move to This Mac the current file's bytes. |
 | `progress` | How far the transfer has got, from 0 to 1. |
 
-**In the code:** macOS: `MacTransferReadout` (`Views/Storage/MacTransferReadout.swift`), which hosts `TransferReadoutNSView`, an `NSView` with two `NSTextField`s and a `ProgressTrackNSView`.
+**In the code:** macOS: `MacTransferReadout` (`apps/bae-macos/bae/Modules/StorageManager/MacTransferReadout.swift`), which hosts `TransferReadoutNSView`, an `NSView` with two `NSTextField`s and a `ProgressTrackNSView`.

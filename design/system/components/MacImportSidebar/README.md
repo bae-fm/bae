@@ -9,4 +9,4 @@ The column is 420 points wide, never under 410, which the four tabs and their co
 
 The tabs are a `MacImportTabs` and the filter row a `MacImportFilterRow`. An empty list draws `empty` as a `MacContentUnavailable`.
 
-**In the code:** macOS: `MacImportSidebar` (`Views/Import/Candidates/MacImportSidebar.swift`), with `MacImportTabs` and `MacImportFilterRow`; `MacImportSidebarContainer` reads the stores for it.
+**In the code:** macOS: `MacImportSidebar` (`apps/bae-macos/bae/Modules/ImportWindow/MacImportSidebar.swift`), with `MacImportTabs` and `MacImportFilterRow`; `MacImportSidebarContainer` reads the stores for it.

@@ -4,4 +4,4 @@ What belongs to the row above it and is more than one setting: Discogs' key fiel
 
 A single setting under a switch is a `nested` `MacRow`, not this.
 
-**In the code:** macOS: `MacNested` (`Views/Settings/MacNested.swift`), in `MacSettingsImport`, `MacSettingsPlayback` and `MacSettingsSubsonic`.
+**In the code:** macOS: `MacNested` (`apps/bae-macos/bae/Modules/SettingsWindow/MacNested.swift`), in `MacSettingsImport`, `MacSettingsPlayback` and `MacSettingsSubsonic`.

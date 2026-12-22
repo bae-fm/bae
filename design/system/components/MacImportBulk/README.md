@@ -6,4 +6,4 @@ The card is 440 points wide with its padding, centered in the pane, so it fits t
 
 Each action is a `MacBulkActionRow`.
 
-**In the code:** macOS: `MacImportBulk` (`Views/Import/MacImportBulk.swift`).
+**In the code:** macOS: `MacImportBulk` (`apps/bae-macos/bae/Modules/ImportWindow/MacImportBulk.swift`).

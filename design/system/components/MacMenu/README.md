@@ -4,4 +4,4 @@ A menu, laid out as macOS lays one out, in bae's colours: the raised face (`elev
 
 A menu taller than the screen fits the screen and scrolls its lines, and draws no scroll arrow at its foot, as bae's menu panel does.
 
-**In the code:** macOS: `MacMenuFace` in BaeKit (`MacMenuView.swift`), which `MacMenuSession` opens in a borderless panel; shots draw it in place with `MacMenuInPlace`.
+**In the code:** macOS: `MacMenuFace` in BaeKit (`apps/BaeKit/Sources/BaeKitViews/MacMenuView.swift`), which `MacMenuSession` opens in a borderless panel; shots draw it in place with `MacMenuInPlace`.

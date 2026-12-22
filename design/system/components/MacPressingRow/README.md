@@ -8,4 +8,4 @@ Where the pressing's records state a fact differently, the cell shows every reco
 
 `notes` is the records' notes the folder's text names the pressing by, every record's that states one, in italics after the details. `inLibrary` dims a pressing the library holds and adds In library with its check after the details. `selected` marks the row picked. `reading` is the step line of a pick waiting on a catalog over the network, such as "Reading the release from Discogs…", with a moving bar under it; `readingFull` is Reading the release in full… in secondary text, under the pressing the run picked on its own.
 
-**In the code:** macOS: `MacPressingRow` (`Views/Import/Search/MacPressingRow.swift`), under each `MacReleaseCard` in `MacReleaseGroup`.
+**In the code:** macOS: `MacPressingRow` (`apps/bae-macos/bae/Modules/ReleaseEditing/MacPressingRow.swift`), under each `MacReleaseCard` in `MacReleaseGroup`.

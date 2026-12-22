@@ -4,4 +4,4 @@ For settings most people never change: "Advanced". Its own box: the chevron lead
 
 On Android the same thing is `AndroidDisclosure`.
 
-**In the code:** macOS: `MacDisclosure` (`Views/Components/MacDisclosure.swift`), in `FormerDevicesDisclosure`.
+**In the code:** macOS: `MacDisclosure` (`apps/bae-macos/bae/Modules/MacComponents/MacDisclosure.swift`), in `FormerDevicesDisclosure`.

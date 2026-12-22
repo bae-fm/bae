@@ -4,4 +4,4 @@ A release's storage in its Storage sheet, in the order `MacStorageBand` draws it
 
 The state at rest is a `MacStorageState`.
 
-**In the code:** macOS: `MacStorageBand` (`Views/Library/AlbumDetail/MacStorageBand.swift`).
+**In the code:** macOS: `MacStorageBand` (`apps/bae-macos/bae/Modules/AlbumPage/MacStorageBand.swift`).

@@ -8,4 +8,4 @@ Live Text reads the shown picture, and the person selects its words by dragging 
 
 `state`: `loading`, the spinner named by Loading the image…, or `failed`, the centred notice Could not load the image with Retry; `details` adds Details for a failure with causes behind it, such as a zoom whose tiles core could not read. The folder's lightbox is one group named Images.
 
-**In the code:** macOS: `MacLightbox` (`Views/Components/MacLightbox.swift`).
+**In the code:** macOS: `MacLightbox` (`apps/bae-macos/bae/Modules/MacComponents/MacLightbox.swift`).

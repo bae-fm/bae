@@ -4,4 +4,4 @@ One sort criterion of the library's sort: the field's menu, the direction (`dire
 
 The field and the + are menu buttons. The direction is a button named for the direction the sort goes, Ascending or Descending, and pressing it flips the direction.
 
-**In the code:** macOS: `MacSortPill` (`Views/Library/Sort/MacSortPill.swift`).
+**In the code:** macOS: `MacSortPill` (`apps/bae-macos/bae/Modules/LibraryKit/SortPills/MacSortPill.swift`).

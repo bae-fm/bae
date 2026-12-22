@@ -7,4 +7,4 @@ One kind in the storage legend of Settings → Storage (`MacStorageUsage`): the 
 | `label` | The kind's name. |
 | `size` | How much the kind takes: 6.1 GB. |
 
-**In the code:** macOS: `MacUsageKey` (`Views/Settings/Storage/MacUsageKey.swift`), in `MacStorageUsage`.
+**In the code:** macOS: `MacUsageKey` (`apps/bae-macos/bae/Modules/SettingsWindow/MacUsageKey.swift`), in `MacStorageUsage`.

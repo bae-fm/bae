@@ -4,4 +4,4 @@ Heads an artist's albums when the grid is grouped by artist, across the whole ro
 
 `pinned`: the strip the grid keeps under the Library's heading while that artist's albums scroll, as the phones' pinned headings do: the picture at 24pt and the name in the strong type, with a hairline under the strip and no count. Like the full heading it is a button that opens the artist; the full heading's place in the grid is unchanged.
 
-**In the code:** macOS: `MacArtistGroupHeading` (`Views/Library/Grid/MacArtistGroupHeading.swift`), which `MacAlbumGrid` draws when grouped.
+**In the code:** macOS: `MacArtistGroupHeading` (`apps/bae-macos/bae/Modules/AlbumGrid/MacArtistGroupHeading.swift`), which `MacAlbumGrid` draws when grouped.

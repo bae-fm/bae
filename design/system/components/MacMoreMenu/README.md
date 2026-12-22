@@ -4,4 +4,4 @@ A row's ⋯ button with the row's actions in its menu: a row offers its actions 
 
 `overlay` draws the round menu button over an album cover.
 
-**In the code:** macOS: `MacMoreMenu` (`Views/Components/MacMoreMenu.swift`), in `MacCastRow`, `MacSettingsSaveAs`, `MacSettingsPeople`, `MacWelcomeLibraryList` and the album grid's `AlbumGridMoreMenu`.
+**In the code:** macOS: `MacMoreMenu` (`apps/bae-macos/bae/Modules/MacComponents/MacMoreMenu.swift`), in `MacCastRow`, `MacSettingsSaveAs`, `MacSettingsPeople`, `MacWelcomeLibraryList` and the album grid's `AlbumGridMoreMenu`.

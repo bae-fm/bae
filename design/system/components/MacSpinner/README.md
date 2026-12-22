@@ -4,4 +4,4 @@ macOS's own spinner: eight spokes fading round the wheel. For a wait with no len
 
 Alone, VoiceOver reads it as Loading, or as its words. Inside a button that names itself, such as the import list's Scanning folders, the button's name is all VoiceOver reads.
 
-**In the code:** macOS: BaeKit's `MacSpinner` (`Views/MacSpinner.swift`).
+**In the code:** macOS: BaeKit's `MacSpinner` (`apps/BaeKit/Sources/BaeKitViews/MacSpinner.swift`).

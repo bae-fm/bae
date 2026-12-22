@@ -12,4 +12,4 @@ The release's fields under a Release heading, in a grid of labels and values, as
 
 An empty value shows the form's dash. `off` disables and dims every field, stepper and button, as while the release editor reads a file.
 
-**In the code:** macOS: `MacReleaseFields` (`Views/Components/MetadataForm/MacReleaseFields.swift`), with `MediaCountsEditor` (`Views/Components/MetadataForm/MediaCountsEditor.swift`) and `DiscogsDetailsEditor` (`Views/Components/MetadataForm/DiscogsDetailsEditor.swift`).
+**In the code:** macOS: `MacReleaseFields` (`apps/bae-macos/bae/Modules/ReleaseEditing/MacReleaseFields.swift`), with `MediaCountsEditor` (`apps/bae-macos/bae/Modules/ReleaseEditing/MediaCountsEditor.swift`) and `DiscogsDetailsEditor` (`apps/bae-macos/bae/Modules/ReleaseEditing/DiscogsDetailsEditor.swift`).

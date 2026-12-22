@@ -9,4 +9,4 @@ The main window's title bar: the section tabs (`MacSectionTabs`) centred on the 
 | `sync` | The Activity button's state: moving, attention or paused. |
 | `avatar`, `avatarImage` | The person's name and picture. |
 
-**In the code:** macOS: `MacTitleBar` (`Views/Chrome/MacTitleBar.swift`, and `baeShots/ShotScene+ComponentsChrome.swift` for the shots).
+**In the code:** macOS: `MacTitleBar` (`apps/bae-macos/bae/Modules/bae/MacTitleBar.swift`, and `apps/bae-macos/bae/Modules/bae/MacTitleBar.swift` for the shots).

@@ -4,4 +4,4 @@ A playlist's page inside the side pane. Clicking a playlist in the pane's Playli
 
 The page draws its header with `MacPlaylistHeader`, which takes the same props.
 
-**In the code:** macOS: `MacPlaylistPage` (`Views/Library/Playlists/MacPlaylistPage.swift`).
+**In the code:** macOS: `MacPlaylistPage` (`apps/bae-macos/bae/Modules/PlaybackPanes/Playlists/MacPlaylistPage.swift`).

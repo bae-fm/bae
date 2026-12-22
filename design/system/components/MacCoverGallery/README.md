@@ -8,4 +8,4 @@ A tile names only what its picture shows. The saved cover's own tile carries the
 
 Each tile is a `MacCoverTile`, and the preview is a `MacCoverPreview`.
 
-**In the code:** macOS: `MacCoverGallery` (`Views/Import/Confirmation/MacCoverGallery.swift`) in `MacAlbumChangeCover`.
+**In the code:** macOS: `MacCoverGallery` (`apps/bae-macos/bae/Modules/ReleaseEditing/ImportConfirmation/MacCoverGallery.swift`) in `MacAlbumChangeCover`.

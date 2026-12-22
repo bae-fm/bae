@@ -8,4 +8,4 @@ Typed text that can't make a name turns the field red, and the preview line beco
 
 The field is a text field named by `label`, each Add value is a button that adds it, and the preview reads as one text, “Preview: 04 Track title.flac”, with the name in monospace. Its sample is the app's placeholder words: Track title, Artist name, Album title.
 
-**In the code:** macOS: `MacFileNameField` (`Views/Settings/Formats/MacFileNameField.swift`): the label, the field, the preview or its error, and the Add line. The field inside it is `SaveNameTokenField`, an `NSTokenField`, which has no component of its own.
+**In the code:** macOS: `MacFileNameField` (`apps/bae-macos/bae/Modules/SettingsWindow/MacFileNameField.swift`): the label, the field, the preview or its error, and the Add line. The field inside it is `SaveNameFieldView`, an `NSTextView`, which has no component of its own.

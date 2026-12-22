@@ -11,4 +11,4 @@ A dropdown for picking several things and adding new ones, for any list: the pic
 | `note` | One line in secondary text after the found rows, where more of them would be: what the search could not ask. |
 | `add` | The Add row's words; it is the last row, and absent without them. |
 
-**In the code:** macOS: `MacPickList` (`Views/Components/MacPickList.swift`), which `MacPeoplePicker` fills with its rows. Its shots are the artist picker's, `mac.album.edit.artist*` (`baeShots/ShotScene+AlbumEditor.swift`).
+**In the code:** macOS: `MacPickList` (`apps/bae-macos/bae/Modules/MacComponents/MacPickList.swift`), which `MacPeoplePicker` fills with its rows. Its shots are the artist picker's, `mac.album.edit.artist*` (`apps/bae-macos/bae/TestModules/baeShots/ShotScene+AlbumEditor.swift`).

@@ -11,4 +11,4 @@ The Settings window, 690 by 600 pt: its traffic lights at the top left over the 
 | `width`, `height` | The window's size, 690 by 600 unless given. A board gives a taller height to show more of a pane than fits. |
 | `front` | The window stands in front of another window, so it casts the shadow macOS draws under the front window. |
 
-**In the code:** macOS: `MacSettingsWindow` (`Views/Settings/MacSettingsWindow.swift`), with `MacSettingsSidebar` beside the chosen pane.
+**In the code:** macOS: `MacSettingsWindow` (`apps/bae-macos/bae/Modules/SettingsWindow/MacSettingsWindow.swift`), with `MacSettingsSidebar` beside the chosen pane.

@@ -20,4 +20,4 @@ Automatic draws itself from its run's state (`automatic`), as the app's MacFindO
 
 `dimmed` names a collapsed section with nothing to show, which draws at 55%. `scanning` ends the band with the artwork wait chip. `chips`, `titleSearch` and `offered` are the run's identifier band, a `MacIdentifierBand`, with a rule under it.
 
-**In the code:** macOS: `MacFindOnline` (`Views/Import/Search/MacFindOnline.swift`), drawn from values, with `MacFindOnlineContainer` reading the Discogs bar's state for it, and `FindOnlineHeader`, `FindOnlineDiscogsBar`, `FindOnlineSectionHeader`, `FindOnlineAutomaticSection` and `FindOnlineSearchResults` beside it.
+**In the code:** macOS: `MacFindOnline` (`apps/bae-macos/bae/Modules/ReleaseEditing/MacFindOnline.swift`), drawn from values, with `MacFindOnlineContainer` reading the Discogs bar's state for it, and `FindOnlineHeader`, `FindOnlineDiscogsBar`, `FindOnlineSectionHeader`, `FindOnlineAutomaticSection` and `FindOnlineSearchResults` beside it.

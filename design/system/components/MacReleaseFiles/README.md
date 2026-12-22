@@ -9,4 +9,4 @@ The files a release carries that are no track, such as a rip log or a track shee
 
 The heading is a `MacFormHeading`, and each line a `MacReleaseFileRow`.
 
-**In the code:** macOS: `MacReleaseFiles` (`Views/Import/Mapping/MacReleaseFiles.swift`), drawn under the tracks of `MacReleaseEditor`, in the import pane and the Edit release sheet alike, and on a skipped folder's pane.
+**In the code:** macOS: `MacReleaseFiles` (`apps/bae-macos/bae/Modules/ReleaseEditing/MacReleaseFiles.swift`), drawn under the tracks of `MacReleaseEditor`, in the import pane and the Edit release sheet alike, and on a skipped folder's pane.

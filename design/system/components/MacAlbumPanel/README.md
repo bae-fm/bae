@@ -4,4 +4,4 @@ The album opened in the grid, in a panel under its row: the 340pt cover (opens t
 
 The panel draws its head with `MacAlbumHeader`, which takes the same props: `releases` and `release` for `MacReleasePicker`, `options`, `optionsOpen` and `highlighted` for the album's ⋯ (`MacMoreMenu`), and `rating` (0 while the person has not rated it), drawn read-only after the ⋯ as "4 ★", and `ratingSystem`, which draws it as a heart under Heart or not at all under None. A board gives the album's tracks as children.
 
-**In the code:** macOS: `MacAlbumPanel` (`Views/Library/AlbumDetail/MacAlbumPanel.swift`) inside `AlbumDetailView`.
+**In the code:** macOS: `MacAlbumPanel` (`apps/bae-macos/bae/Modules/AlbumPage/MacAlbumPanel.swift`) inside `AlbumDetailView`.

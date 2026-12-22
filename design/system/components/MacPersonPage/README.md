@@ -6,4 +6,4 @@ A long section shows two rows of tiles or five rows, and See all in its heading 
 
 A click on a link opens the site at once for Wikipedia, Wikidata, Discogs and MusicBrainz; for any other site an alert asks first (Open link?).
 
-**In the code:** macOS: `MacPersonPage` (`Views/Library/Browse/MacPersonPage.swift`), in `MacBrowseSplit`.
+**In the code:** macOS: `MacPersonPage` (`apps/bae-macos/bae/Modules/LibraryBrowse/MacPersonPage.swift`), in `MacBrowseSplit`.

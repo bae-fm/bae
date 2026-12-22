@@ -8,4 +8,4 @@ In Settings → Playback (`menu`) every row ends in a ⋯ button instead, after 
 
 On Android the same row is `AndroidCastRow`.
 
-**In the code:** macOS: `MacCastRow` (`Views/Playback/NowPlaying/MacCastRow.swift`), in `CastButton`'s popover and the Playback settings tab.
+**In the code:** macOS: `MacCastRow` (`apps/bae-macos/bae/Modules/PlaybackPanes/NowPlaying/MacCastRow.swift`), in `CastButton`'s popover and the Playback settings tab.

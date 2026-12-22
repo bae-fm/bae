@@ -4,4 +4,4 @@ Along the bottom of the main window. Left: the track (opens its album). Centre: 
 
 The bar draws the track itself (the cover beside the title and artist), the transport with `MacTransport` and Mute and the slider, or the receiver's line, with `MacVolumeSlider`.
 
-**In the code:** macOS: `MacNowPlayingBar` (`Views/Playback/NowPlaying/MacNowPlayingBar.swift`), with `MacNowPlayingBarContainer` reading the stores for it.
+**In the code:** macOS: `MacNowPlayingBar` (`apps/bae-macos/bae/Modules/PlaybackPanes/NowPlaying/MacNowPlayingBar.swift`), with `MacNowPlayingBarContainer` reading the stores for it.

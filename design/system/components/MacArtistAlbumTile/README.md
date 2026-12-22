@@ -4,4 +4,4 @@ An album on an artist's page: cover, title, year, as one button that opens the a
 
 `unplayable`: when only another device holds the album's files, the cover and words show dimmed at `opacity-dimmed`, and the tile still opens the album.
 
-**In the code:** macOS: `MacArtistAlbumTile` (`Views/Library/Browse/MacArtistAlbumTile.swift`) in `MacArtistAlbumGrid`. `MacArtistAlbumTile.swift` has no unplayable state yet.
+**In the code:** macOS: `MacArtistAlbumTile` (`apps/bae-macos/bae/Modules/LibraryBrowse/MacArtistAlbumTile.swift`) in `MacArtistAlbumGrid`. `apps/bae-macos/bae/Modules/LibraryBrowse/MacArtistAlbumTile.swift` has no unplayable state yet.

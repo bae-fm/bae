@@ -2,4 +2,4 @@
 
 A line of words under a found pressing's row, in the detail type, set in to where the row's text starts. `warning` draws it in the warning colour, to say why the release found was not picked for the folder: "The release lists no tracks." Without it the words are tertiary, as a missing source's results are.
 
-**In the code:** macOS: `MacPressingNote` (`Views/Import/Search/ReleaseGroupListView.swift`).
+**In the code:** macOS: `MacPressingNote` (`apps/bae-macos/bae/Modules/ReleaseEditing/ReleaseGroupListView.swift`).

@@ -6,4 +6,4 @@ The mark is the only thing on the row that says where the file stands, so VoiceO
 
 The inspector's list makes each row one button, which VoiceOver reads by its mark, the file's name and its size. The chosen row (`selected`) has the accent's tint behind it, and VoiceOver reads it as selected.
 
-**In the code:** macOS: `MacFileRow` (`Views/Storage/MacFileRow.swift`).
+**In the code:** macOS: `MacFileRow` (`apps/bae-macos/bae/Modules/StorageManager/MacFileRow.swift`).

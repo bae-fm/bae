@@ -13,4 +13,4 @@ The columns keep their widths: a table narrower than its columns, as beside the 
 
 `MacStorageWindow` says No matches over the table when the filter matches nothing.
 
-**In the code:** macOS: `MacTable` (`Views/Storage/MacTable.swift`), AppKit's `NSTableView`, with one hosted cell a column.
+**In the code:** macOS: `MacTable` (`apps/bae-macos/bae/Modules/StorageManager/MacTable.swift`), AppKit's `NSTableView`, with one hosted cell a column.

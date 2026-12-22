@@ -6,4 +6,4 @@ A file's transfer ring in the Storage Manager's inspector: a ring that fills clo
 - The ring fills in the accent over a hairline, for an upload and a pin alike.
 - `label` names the ring for VoiceOver. Without one, the row around the ring names it.
 
-**In the code:** macOS: `MacProgressRing` (`Views/Storage/MacProgressRing.swift`), which hosts `TransferRingNSView` (`Views/Storage/TransferRingNSView.swift`); `StorageFileMark` (`Views/Storage/MacFileRow.swift`) draws it for a moving file.
+**In the code:** macOS: `MacProgressRing` (`apps/bae-macos/bae/Modules/StorageManager/MacProgressRing.swift`), which hosts `TransferRingNSView` (`apps/bae-macos/bae/Modules/StorageManager/TransferRingNSView.swift`); `StorageFileMark` (`apps/bae-macos/bae/Modules/StorageManager/MacFileRow.swift`) draws it for a moving file.

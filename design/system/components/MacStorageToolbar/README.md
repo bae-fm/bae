@@ -9,4 +9,4 @@ The Storage Manager's toolbar, as macOS 26 draws a window's toolbar: 52pt tall w
 | `inspector` | The Inspector toggle is on while the inspector shows. |
 | `disabled` | No library is open: the filter, the field and the toggle are off. |
 
-**In the code:** macOS: `MacStorageToolbar` (`Views/Storage/MacStorageToolbar.swift`).
+**In the code:** macOS: `MacStorageToolbar` (`apps/bae-macos/bae/Modules/StorageManager/MacStorageToolbar.swift`).

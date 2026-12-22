@@ -6,4 +6,4 @@ The welcome window has no title bar text, so the headline is the only place that
 
 A headline balances its lines, so they come out near equal in width, in any language. The line under it wraps as macOS wraps text and keeps its last line from holding one word alone.
 
-**In the code:** macOS: `MacStep` (`Views/Components/MacStep.swift`), headline and line as AppKit text views: the headline at the narrowest width that keeps its number of lines, the line with `lineBreakStrategy = .pushOut`.
+**In the code:** macOS: `MacStep` (`apps/bae-macos/bae/Modules/MacComponents/MacStep.swift`), headline and line as AppKit text views: the headline at the narrowest width that keeps its number of lines, the line with `lineBreakStrategy = .pushOut`.
