@@ -23,7 +23,7 @@ bae_ios_swift_test_library(
         "IosContentUnavailable.swift",
         "IosDetailScreen.swift",
         "IosDisclosure.swift",
-        "IosEditBody.swift",
+        "IosEditForm.swift",
         "IosEditSection.swift",
         "IosErrorDetails.swift",
         "IosFullPlayer.swift",

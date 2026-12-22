@@ -26,7 +26,7 @@ bae_ios_swift_library(
         "IosDetailScreen.swift",
         "IosDetailsSections.swift",
         "IosDisclosure.swift",
-        "IosEditBody.swift",
+        "IosEditForm.swift",
         "IosEditSection.swift",
         "IosErrorDetails.swift",
         "IosFillsScreen.swift",
