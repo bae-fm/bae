@@ -11,10 +11,10 @@
     function ThumbnailStrip(props) {
       return thumbnailStrip(galleryModel(props));
     }
-    // Overlay the recognized words on the picture in a read-only field with transparent text.
+    // Overlay the recognized words on the picture in a read-only field with transparent text. A shot's element list leaves out the text Live Text reads, because the reading ends at another time in each run, so `aria-hidden` leaves the field out of the board's list.
     function lightboxText(text, box) {
       var edges = box.split(',').map(function (n) { return n + '%'; });
-      return h('textarea', { className: 'bae-m-lb-text', disabled: true, defaultValue: text.split('|').join('\n'), style: { left: edges[0], top: edges[1], width: edges[2], height: edges[3] } });
+      return h('textarea', { className: 'bae-m-lb-text', 'aria-hidden': true, disabled: true, defaultValue: text.split('|').join('\n'), style: { left: edges[0], top: edges[1], width: edges[2], height: edges[3] } });
     }
     // The lightbox: the picture on the backdrop in its own shape, as large as the stage holds, Close at the top, the Back and Forward buttons, then at its foot the shown picture's name over the strip of every picture grouped by source. A lone picture goes without arrows and strip. Clicking anywhere that is not the picture, a thumbnail, an arrow or Close closes the lightbox.
     // `groups`, `selected`, `cover`, `album`, `unknown` and `loading` are the strip's (the folder's lightbox is one group, Images). `text`: the words recognized in the shown picture, lines split by `|`, which the person selects by dragging across them; `textBox` is where they are, `left,top,width,height` in percent of the picture. `state`: loading or failed; `details`: the failure has causes behind it, such as core's error when the picture's tiles could not be read, so the failed notice has Details.
