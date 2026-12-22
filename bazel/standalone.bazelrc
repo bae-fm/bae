@@ -15,6 +15,10 @@ build --//bazel/android:debug_keystore=@rules_android//tools/android:debug_keyst
 # build:linux applies on a Linux machine only: the Rust and Android compilers
 # that run on x86-64 Linux, which the defaults take from a Mac.
 common --enable_platform_specific_config
+# On Windows the two rustc actions share a directory and the first
+# leaves a read-only .rmeta that the second cannot overwrite.
+build:macos --config=pipelining
+build:linux --config=pipelining
 build:linux --//bazel/rust:rust_exec=linux
 build:linux --//bazel/android:android_exec=linux
 
@@ -25,7 +29,3 @@ build:windows --host_features=static_link_msvcrt
 build:windows --action_env=BAZEL_VC
 build:windows --action_env=BAZEL_SH
 build:windows --action_env=pythonLocation
-
-# Both pipelined rustc actions write the same .rmeta. Windows runs them
-# in the same directory and Bazel makes the first output read-only.
-build:windows --@rules_rust//rust/settings:pipelined_compilation=false

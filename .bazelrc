@@ -1,6 +1,7 @@
 # The settings of builds on the Macs that share a NativeLink service and a
 # build volume. bazel/standalone.bazelrc has those of a machine with neither.
 import %workspace%/bazel/shared.bazelrc
+build --config=pipelining
 
 # `builds bazel` passes bazel-rs the cache folder on the build volume with
 # --cache-dir. bazel-rs stores repository downloads in that folder.

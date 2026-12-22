@@ -30,7 +30,7 @@ build --incompatible_exclude_starlark_flags_from_exec_config
 # .rlib compiles. The two come from two runs of rustc, which must give the
 # crate the same hash. MODULE.bazel turns pipelining off for a crate whose two
 # runs would give it different hashes.
-build --@rules_rust//rust/settings:pipelined_compilation=true
+build:pipelining --@rules_rust//rust/settings:pipelined_compilation=true
 
 # The Apple apps link Rust's .rlib files with clang (bazel/bridge), and code in
 # them calls allocator symbols that rustc defines only in what it links itself,
