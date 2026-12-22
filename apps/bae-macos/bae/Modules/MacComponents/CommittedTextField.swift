@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -129,8 +130,10 @@ public struct CommittedTextField: View {
 
     @State
     private var draft: String
+    /// The wait for the person to stop typing, or the send of what they
+    /// typed, which the next one replaces.
     @State
-    private var pending: Task<Void, Never>?
+    private var pending = CancellableTaskSlot()
     /// Whether AppKit's field editor is in the field; setting it false ends
     /// the editing.
     @State
@@ -147,14 +150,13 @@ public struct CommittedTextField: View {
                         guard focused else {
                             // A field just left, or just turned off, may
                             // still be sending its text.
-                            if let pending {
-                                request.append { await pending.value }
+                            if let sending = pending.latest {
+                                request.append { await sending.value }
                             }
                             return
                         }
                         let text = draft
-                        pending?.cancel()
-                        pending = nil
+                        pending.cancel()
                         suppressNextBlurCommit = true
                         focused = false
                         guard text != value else { return }
@@ -199,9 +201,8 @@ public struct CommittedTextField: View {
             }
             .onChange(of: draft) { _, next in
                 guard focused else { return }
-                pending?.cancel()
                 let clock = clock
-                pending = Task {
+                pending.replace {
                     try? await clock.sleep(for: Self.commitDelay)
                     guard !Task.isCancelled else { return }
                     // The command counts from the end of the wait for the
@@ -246,8 +247,7 @@ public struct CommittedTextField: View {
     /// Send `text` unless it is already what is stored — a focus change over
     /// an untouched field is not an edit. The send counts from now.
     private func startCommit(_ text: String) {
-        pending?.cancel()
-        pending = UnansweredCommand.task(counting: commandCount) {
+        pending.replace(counting: commandCount) {
             await commit(text)
         }
     }

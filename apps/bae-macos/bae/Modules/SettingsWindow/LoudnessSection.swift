@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -22,7 +23,7 @@ struct LoudnessSection: View {
     @Environment(\.commandCount)
     private var commandCount
     @State
-    private var write: Task<Void, Never>?
+    private var write = CancellableTaskSlot()
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
@@ -44,8 +45,7 @@ struct LoudnessSection: View {
     /// A choice replaces the write still running for the one before it, so
     /// quick clicks land the last one clicked.
     private func choose(_ loudness: BridgeLoudness) {
-        write?.cancel()
-        write = UnansweredCommand.task(counting: commandCount) {
+        write.replace(counting: commandCount) {
             do {
                 try await setLoudness(loudness)
             }
