@@ -45,14 +45,13 @@ pub fn show_launch_error(edition: Edition, error: &LaunchError, appearance: Gpui
         });
 }
 
-pub(super) fn show_reopen_error(cx: &mut App, edition: Edition, error: &dyn Error) {
-    let strings = notice_strings();
-    let copy = NoticeCopy::new(
-        &strings,
-        text!(&strings, Core, "ui.gpui.launch.listener_failed.title"),
-        text!(&strings, Core, "ui.gpui.launch.listener_failed"),
-        Some(error_causes(error)),
-    );
+pub(super) enum ReopenFailure<'a> {
+    ListenerStopped(&'a dyn Error),
+    Window(&'a dyn Error),
+}
+
+pub(super) fn show_reopen_error(cx: &mut App, edition: Edition, failure: ReopenFailure<'_>) {
+    let copy = NoticeCopy::from_reopen_failure(&notice_strings(), failure);
     let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
     let opening = open_notice(cx, edition, copy, appearance, true);
     cx.spawn(async move |_| {
@@ -110,16 +109,12 @@ impl NoticeCopy {
                 text!(strings, Core, "ui.gpui.launch.other_edition", edition.name()),
                 None,
             ),
-            LaunchError::Handoff(source) => (
-                text!(strings, Core, "ui.gpui.launch.handoff_failed.title"),
-                text!(strings, Core, "ui.gpui.launch.handoff_failed"),
-                Some(error_causes(source)),
-            ),
-            LaunchError::Rejected(reason) => (
-                text!(strings, Core, "ui.gpui.launch.handoff_failed.title"),
-                text!(strings, Core, "ui.gpui.launch.handoff_failed"),
-                Some((*reason).into()),
-            ),
+            LaunchError::Handoff(source) => {
+                return Self::could_not_reopen(strings, error_causes(source));
+            }
+            LaunchError::Rejected(reason) => {
+                return Self::could_not_reopen(strings, (*reason).into());
+            }
             LaunchError::Uncertain(source) => (
                 text!(strings, Core, "ui.gpui.launch.delivery_uncertain.title"),
                 text!(strings, Core, "ui.gpui.launch.delivery_uncertain"),
@@ -132,6 +127,27 @@ impl NoticeCopy {
             ),
         };
         Self::new(strings, title, recovery, causes)
+    }
+
+    fn from_reopen_failure(strings: &Strings, failure: ReopenFailure<'_>) -> Self {
+        match failure {
+            ReopenFailure::ListenerStopped(error) => Self::new(
+                strings,
+                text!(strings, Core, "ui.gpui.launch.listener_failed.title"),
+                text!(strings, Core, "ui.gpui.launch.listener_failed"),
+                Some(error_causes(error)),
+            ),
+            ReopenFailure::Window(error) => Self::could_not_reopen(strings, error_causes(error)),
+        }
+    }
+
+    fn could_not_reopen(strings: &Strings, cause: SharedString) -> Self {
+        Self::new(
+            strings,
+            text!(strings, Core, "ui.gpui.launch.handoff_failed.title"),
+            text!(strings, Core, "ui.gpui.launch.handoff_failed"),
+            Some(cause),
+        )
     }
 
     fn new(

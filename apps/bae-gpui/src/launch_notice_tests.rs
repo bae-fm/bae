@@ -24,6 +24,25 @@ fn launch_notice_names_the_edition_and_explains_uncertain_delivery() {
     );
 }
 
+#[test]
+fn reopen_notice_distinguishes_a_failed_window_from_a_stopped_listener() {
+    let strings = Strings::new(
+        LocalePreferences::default().resolve(),
+        MessageBugs::new(|detail| panic!("{detail}")),
+    );
+    let cause = io::Error::other("The window could not open");
+    let window = NoticeCopy::from_reopen_failure(&strings, ReopenFailure::Window(&cause));
+    assert_eq!(window.title.as_ref(), "Could not reopen");
+    assert_eq!(window.cause.as_deref(), Some("The window could not open"));
+
+    let cause = io::Error::other("The listener stopped");
+    let listener =
+        NoticeCopy::from_reopen_failure(&strings, ReopenFailure::ListenerStopped(&cause));
+    assert_eq!(listener.title.as_ref(), "Reopening unavailable");
+    assert_eq!(listener.recovery.as_ref(), "Quit bae, then open it again.");
+    assert_eq!(listener.cause.as_deref(), Some("The listener stopped"));
+}
+
 async fn open_test_notice(cx: &mut TestAppContext) -> VisualTestContext {
     let locales = LocalePreferences::default().resolve();
     let strings = Strings::new(locales, MessageBugs::new(|detail| panic!("{detail}")));
@@ -32,6 +51,7 @@ async fn open_test_notice(cx: &mut TestAppContext) -> VisualTestContext {
     let window = cx
         .update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
+            cx.set_reduce_motion(true);
             open_notice(cx, Edition::Bae, copy, GpuiAppearance::default(), false)
         })
         .await

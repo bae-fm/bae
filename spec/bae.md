@@ -133,6 +133,9 @@ shows what to do and offers the cause under Details. If the player may have
 accepted the launch, the notice asks the person to check whether the player
 window came forward before trying again. If the running player stops
 accepting later launches, it stays open and shows how to restore reopening.
+If the player accepts a launch but cannot open its main window, it shows
+“Could not reopen” and offers the cause under Details. It still accepts
+later launches.
 
 The Windows and Linux app draws the macOS app's
 screens with the same layout, colours and controls, with these differences:

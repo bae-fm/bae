@@ -6,7 +6,7 @@ use gpui::{App, Application, AsyncApp, Task, WindowHandle};
 use crate::{
     diagnostics,
     instance::{Edition, Primary},
-    launch_notice::show_reopen_error,
+    launch_notice::{show_reopen_error, ReopenFailure},
     open_window, RootView,
 };
 
@@ -40,7 +40,9 @@ pub fn run(
             }
             if let Err(error) = receive_launches(cx, &primary, edition).await {
                 diagnostics::log_failure("Handle the desktop launch request", error.as_ref());
-                cx.update(|cx| show_reopen_error(cx, edition, error.as_ref()));
+                cx.update(|cx| {
+                    show_reopen_error(cx, edition, ReopenFailure::ListenerStopped(error.as_ref()))
+                });
             }
         })
         .detach();
@@ -79,7 +81,7 @@ async fn receive_launches(
         .await
         {
             diagnostics::window_open_failed(error.as_ref());
-            cx.update(|cx| show_reopen_error(cx, edition, error.as_ref()));
+            cx.update(|cx| show_reopen_error(cx, edition, ReopenFailure::Window(error.as_ref())));
         }
     }
 }
