@@ -23,3 +23,5 @@ pub const TICKING_LABEL_WIDTH_DRAWS: usize = 1;
 pub const TICKING_LABEL_FONT_LOSS_DRAWS: usize = 0;
 /// The 40-pixel fill in `playback_queue::playback_motion_tests` includes its first draw.
 pub const PLAYBACK_FILL_DRAWS: usize = 41;
+/// `playback_queue::playback_motion_tests::reduced_motion_requests_no_playback_frames` draws the reported position once.
+pub const REDUCED_PLAYBACK_FILL_DRAWS: usize = 1;

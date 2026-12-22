@@ -53,6 +53,7 @@ impl FastValueGlide {
 
 use std::{cell::Cell, rc::Rc};
 
+use bae_gpui_bae_kit::playback_line::PlaybackLine;
 use gpui::{App, Pixels, WeakEntity, Window};
 
 #[derive(Default, Clone, Copy)]
@@ -93,25 +94,27 @@ impl GlideFrames {
         );
     }
 
+    /// Return the fill to paint and schedule the next sample when the line moves.
     pub fn paint_playback<T: 'static>(
         &self,
         width: Pixels,
-        fill: f64,
-        moving: bool,
         view: WeakEntity<T>,
-        position: fn(&T, &App) -> Option<(f64, bool)>,
+        timeline: for<'a> fn(&'a T, &App) -> Option<(&'a PlaybackLine, i64)>,
         window: &Window,
         cx: &App,
-    ) {
-        self.paint_sampled(
-            width,
-            Some(fill as f32),
-            moving,
-            view,
-            move |view, cx| position(view, cx).map(|(fill, moving)| (Some(fill as f32), moving)),
-            window,
-            cx,
-        );
+    ) -> Option<f32> {
+        let sample = move |view: &T, cx: &App| {
+            let (line, now_ms) = timeline(view, cx)?;
+            if cx.reduce_motion() {
+                return Some((Some(line.fill_at(line.at_ms) as f32), false));
+            }
+            let (fill, moving) = line.fill_sample(now_ms);
+            Some((Some(fill as f32), moving))
+        };
+        let (fraction, moving) =
+            view.upgrade().and_then(|view| sample(view.read(cx), cx)).unwrap_or((None, false));
+        self.paint_sampled(width, fraction, moving, view, sample, window, cx);
+        fraction
     }
 
     fn paint_sampled<T: 'static>(

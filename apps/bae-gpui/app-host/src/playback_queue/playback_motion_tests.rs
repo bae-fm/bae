@@ -1,11 +1,15 @@
-use std::time::{Duration, Instant};
+use std::{
+    cell::Cell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::playback_line::{PlaybackLine, PlaybackSubject};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GlideFrames};
 use bae_gpui_fake_core::OwedAnswers;
 use bae_gpui_test_support::Settling;
-use bae_gpui_work_budgets::{WorkBudget, PLAYBACK_FILL_DRAWS};
+use bae_gpui_work_budgets::{WorkBudget, PLAYBACK_FILL_DRAWS, REDUCED_PLAYBACK_FILL_DRAWS};
 use gpui::{
     canvas, div, fill, px, rgb, size, App, AppContext, Bounds, Context, Entity, IntoElement,
     ParentElement, Render, StyleRefinement, Styled, TestAppContext, Window, WindowOptions,
@@ -15,12 +19,13 @@ struct Fill {
     line: PlaybackLine,
     clock: Instant,
     frames: GlideFrames,
+    painted: Rc<Cell<Option<f32>>>,
 }
 
 impl Fill {
-    fn position(&self, cx: &App) -> Option<(f64, bool)> {
+    fn timeline(&self, cx: &App) -> Option<(&PlaybackLine, i64)> {
         let elapsed = cx.background_executor().now().saturating_duration_since(self.clock);
-        Some(self.line.fill_sample(elapsed.as_millis() as i64))
+        Some((&self.line, elapsed.as_millis() as i64))
     }
 }
 
@@ -29,24 +34,19 @@ impl Render for Fill {
         #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
         let frames = self.frames.clone();
+        let painted = self.painted.clone();
         let view = cx.weak_entity();
-        let (fraction, moving) = self.position(cx).unwrap();
         canvas(
             |_, _, _| {},
             move |bounds, (), window, cx| {
+                let fraction =
+                    frames.paint_playback(bounds.size.width, view, Fill::timeline, window, cx);
+                painted.set(fraction);
+                let Some(fraction) = fraction else { return };
                 window.paint_quad(fill(
-                    Bounds::new(bounds.origin, size(bounds.size.width * fraction as f32, px(2.))),
+                    Bounds::new(bounds.origin, size(bounds.size.width * fraction, px(2.))),
                     rgb(0xff8e35),
                 ));
-                frames.paint_playback(
-                    bounds.size.width,
-                    fraction,
-                    moving,
-                    view,
-                    Fill::position,
-                    window,
-                    cx,
-                );
             },
         )
         .w(px(40.))
@@ -82,8 +82,12 @@ impl Render for Strip {
     }
 }
 
-async fn check_motion(cx: &mut TestAppContext, frame_interval: Duration) {
+async fn open_strip(
+    cx: &mut TestAppContext,
+    reduce_motion: bool,
+) -> (Settling, ViewWorkCounter, Entity<Fill>) {
     let (settling, work, window) = cx.update(|cx| {
+        cx.set_reduce_motion(reduce_motion);
         let settling = Settling::install(cx, OwedAnswers::default());
         let work = ViewWorkCounter::install(cx);
         let window = cx.open_window(WindowOptions::default(), |_, cx| {
@@ -98,6 +102,7 @@ async fn check_motion(cx: &mut TestAppContext, frame_interval: Duration) {
                 },
                 clock: cx.background_executor().now(),
                 frames: GlideFrames::default(),
+                painted: Rc::default(),
             });
             let row = cx.new(|_| QueueRow);
             cx.new(|_| Strip { line, row })
@@ -110,6 +115,11 @@ async fn check_motion(cx: &mut TestAppContext, frame_interval: Duration) {
     let strip = window.entity(cx).unwrap();
     let line = strip.read_with(cx, |strip, _| strip.line.clone());
     work.take();
+    (settling, work, line)
+}
+
+async fn check_motion(cx: &mut TestAppContext, frame_interval: Duration) {
+    let (settling, work, line) = open_strip(cx, false).await;
     line.update(cx, |line, cx| {
         line.line.moving = true;
         line.clock = cx.background_executor().now();
@@ -123,7 +133,10 @@ async fn check_motion(cx: &mut TestAppContext, frame_interval: Duration) {
         .check(&counts)
         .unwrap();
     assert!(counts.values().any(|work| work.draws > 1));
-    line.read_with(cx, |line, cx| assert_eq!(line.position(cx), Some((1., false))));
+    line.read_with(cx, |fill, cx| {
+        let (line, now_ms) = fill.timeline(cx).unwrap();
+        assert_eq!(line.fill_sample(now_ms), (1., false));
+    });
     cx.executor().advance_clock(frame_interval);
     settling.wait(cx, |_| 0).unwrap();
     WorkBudget::discrete("Rest at the end of the track")
@@ -140,4 +153,24 @@ async fn follows_each_pixel_at_60_hz(cx: &mut TestAppContext) {
 #[gpui::test]
 async fn follows_each_pixel_at_120_hz(cx: &mut TestAppContext) {
     check_motion(cx, Duration::from_nanos(8_333_334)).await;
+}
+
+#[gpui::test]
+async fn reduced_motion_requests_no_playback_frames(cx: &mut TestAppContext) {
+    let (settling, work, line) = open_strip(cx, true).await;
+    cx.executor().advance_clock(Duration::from_millis(250));
+    line.update(cx, |line, cx| {
+        line.line.position_ms = 250;
+        line.line.moving = true;
+        cx.notify();
+    });
+    settling.wait(cx, |_| 0).unwrap();
+    let counts = work.take();
+    assert_eq!(counts.values().map(|work| work.callbacks).sum::<usize>(), 0);
+    line.read_with(cx, |line, _| assert_eq!(line.painted.get(), Some(0.25)));
+    WorkBudget::discrete("Show playback with reduced motion")
+        .allow_draws(REDUCED_PLAYBACK_FILL_DRAWS, "The new playback position draws once")
+        .allow_renders(std::any::type_name::<QueueRow>(), 0, "Playback does not change the row")
+        .check(&counts)
+        .unwrap();
 }

@@ -7125,7 +7125,8 @@ along its line. On Apple platforms the system's compositor animates them, and
 bae runs nothing for each frame. Android has no such animation, so bae moves
 them only on the frames where the playhead reaches a new pixel. On Windows and
 Linux, frame callbacks sample the line and redraw the playhead and fill when
-they reach a different physical pixel.
+they reach a different physical pixel. When the system reduces motion, bae
+shows the latest reported position and skips the frame callbacks.
 
 Progress moves at most four values a second: core sends each transfer's,
 step's and buffered stretch's latest value at most once a quarter second, and
