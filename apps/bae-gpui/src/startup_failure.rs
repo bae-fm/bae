@@ -89,6 +89,9 @@ impl StartupFailure {
     }
 
     pub(super) fn set_details(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if self.details_open == open {
+            return;
+        }
         self.details_open = open;
         let focus = if open { &self.dismiss_button } else { &self.details_button };
         window.focus(focus, cx);
@@ -131,7 +134,7 @@ impl StartupFailure {
             .child(
                 GpuiButton { kind: ButtonKind::Borderless, ..Default::default() }.element(
                     Control::new("startup-details", label, &self.details_button)
-                        .enabled(!self.details_open),
+                        .tab_stop(!self.details_open),
                     theme,
                     ButtonAction::Press,
                     move |window, cx| open(&(), window, cx),

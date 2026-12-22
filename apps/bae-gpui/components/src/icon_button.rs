@@ -81,6 +81,10 @@ impl GpuiIconButton {
             }
             _ => (ThemeSize::HIT_TARGET, transparent.into(), secondary),
         };
+        let changes_on_hover = control.enabled && !active && !targeted;
+        let glyph = symbol(icon, icon_size.symbol_size(), color).when(changes_on_hover, |glyph| {
+            glyph.group_hover("icon-button", |style| style.text_color(primary))
+        });
         let view = div()
             .size(side)
             .flex_none()
@@ -95,15 +99,16 @@ impl GpuiIconButton {
             .border_1()
             .border_color(transparent)
             .bg(fill)
-            .text_color(color)
             .when(!control.enabled, |view| view.opacity(ThemeOpacity::OFF))
-            .child(symbol(icon, icon_size.symbol_size(), color));
+            .child(glyph);
         let menu = matches!(activation, ButtonAction::Menu { .. });
         let role = Role::Button;
-        let mut view = control.element(view, role, theme).when(control.enabled, |view| {
-            view.hover(|style| style.bg(over(fill, hover)))
-                .active(|style| style.bg(over(fill, pressed)))
-        });
+        let mut view = control
+            .element(view, role, theme)
+            .when(changes_on_hover, |view| {
+                view.group("icon-button").hover(|style| style.bg(over(fill, hover)))
+            })
+            .when(control.enabled, |view| view.active(|style| style.bg(over(fill, pressed))));
         if matches!(look, IconButtonLook::Hover { .. } | IconButtonLook::DropTarget { .. }) && !menu
         {
             view = view.aria_selected(active);
@@ -112,7 +117,11 @@ impl GpuiIconButton {
             view = view.aria_expanded(expanded);
         }
         if control.enabled {
-            view = view.tooltip(help_tip(help.unwrap_or_else(|| control.label.clone()), theme));
+            view = view
+                .when_some(help.as_ref().filter(|text| **text != control.label), |view, help| {
+                    view.aria_description(help.clone())
+                })
+                .tooltip(help_tip(help.unwrap_or_else(|| control.label.clone()), theme));
         }
         let mut semantics =
             Semantics::new(if menu { ShotRole::Popup } else { ShotRole::Button }, "Button");

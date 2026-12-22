@@ -250,15 +250,15 @@ pub fn help_tip(
     label: SharedString,
     theme: GpuiTheme,
 ) -> impl Fn(&mut Window, &mut App) -> gpui::AnyView {
-    move |_, cx| cx.new(|_| HelpTip { label: label.clone(), theme }).into()
+    move |_, cx| cx.new(|_| GpuiHelpTag { label: label.clone(), theme }).into()
 }
 
-struct HelpTip {
+struct GpuiHelpTag {
     label: SharedString,
     theme: GpuiTheme,
 }
 
-impl gpui::Render for HelpTip {
+impl gpui::Render for GpuiHelpTag {
     fn render(
         &mut self,
         #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
@@ -270,13 +270,21 @@ impl gpui::Render for HelpTip {
             GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
         };
 
-        GpuiThemeTextStyle::DETAIL
+        GpuiThemeTextStyle::CELL
             .styled_div(true)
-            .rounded(ThemeRadius::CONTROL)
+            .rounded(ThemeRadius::CHIP)
             .bg(self.theme.surfaces().elevated)
+            .border_1()
+            .border_color(self.theme.color(GpuiThemeColor::HAIRLINE_STRONG))
+            .shadow(vec![BoxShadow::new(
+                px(0.),
+                px(4.),
+                self.theme.color(GpuiThemeColor::SHADOW).into(),
+            )
+            .blur_radius(px(12.))])
             .text_color(self.theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .px(ThemeSpace::RELATED)
-            .py(ThemeSpace::COMPACT)
+            .px(ThemeSpace::COMPACT - ThemeSpace::HAIRLINE)
+            .py(ThemeSpace::LINE - ThemeSpace::HAIRLINE)
             .child(self.label.clone())
     }
 }

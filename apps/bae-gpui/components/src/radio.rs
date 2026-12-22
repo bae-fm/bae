@@ -16,7 +16,7 @@ impl GpuiRadio {
     ) -> Div {
         direction
             .row(div())
-            .gap(ThemeSpace::RELATED)
+            .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
             .items_start()
             .rounded(px(3.))
             .border_1()

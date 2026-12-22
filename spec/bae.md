@@ -10047,7 +10047,7 @@ which reads only the concern it uses.
 | `max_concurrent_uploads`, `max_concurrent_downloads` | 3 | files moved at once, 1 to 8; adding this device, joining, and a restore or reset of this device's copy read the library from storage at the default, since the row is in the store being read; the library opens at the row's limits |
 | `show_remaining_time` | off | the seek bar counts down |
 | `library_full_width` | off | the Mac's Full-Width Library command lets the library page use the full available window width |
-| `album_head_detail` | less | the Mac's Detail setting in Appearance: whether the album page's head shows the release's edition and copy lines under the artist and year (more) or not (less). The More sketch uses a sample country code and CD. The choice marks the selected level while bae writes it, then follows the stored setting. |
+| `album_head_detail` | less | the desktop Detail setting in Appearance. More shows the release's edition and copy lines below the artist and year in the album header. Less hides those lines. The More sketch uses a sample country code and CD. The choice marks the selected level while bae writes it, then follows the stored setting. |
 | `ask_before_unpinning` | on | Unpin asks first; the dialog's Don't show this again turns it off, Settings → Storage turns it back on |
 | `import_destination` | cloud | where an import goes: this device or the cloud. The import editor and bulk import both offer this choice. Settings offers it as Import to and disables it while automatic import is off. With no cloud storage, imports stay on this device and the app hides the choice. |
 | `identify_automatically` | on | identifying found releases on their own |
@@ -10105,11 +10105,11 @@ On desktops, screen readers read the accent swatches as a radio group named
 *Accent*, with one radio button for each accent, and read the chosen one
 as selected.
 On desktops, Appearance then offers Detail, which sets how much the album page's
-head shows: Less, which the app starts with, or More. Each option is a sketch
-of the head, with no cover, over a radio and the option's name. Screen readers read the options as a
-radio group named *Detail*, with one radio button for each option, and read
-the chosen one as selected. The choice is
-the library's `album_head_detail` setting (Appendix C), not an app preference.
+head shows. People choose between Less, the default, and More. Each option
+shows a sketch of the header without a cover, above a radio button and the
+option's name. Screen readers announce a radio group named *Detail*, each
+option and which one is selected. The library stores the choice in
+`album_head_detail` (Appendix C).
 
 On the Mac, the app indicates which item a pop-up currently selects.
 The app highlights an enabled menu item when you point anywhere on its row,

@@ -1,13 +1,16 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeOpacity, ThemeRadius};
+use bae_gpui_bae_kit::theme::{
+    GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeOpacity, ThemeRadius, ThemeSpace,
+};
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, ControlElement},
     shot_elements::{Role as ShotRole, Semantics},
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, AccessibleAction, AnyElement, App, InteractiveElement,
-    ParentElement, Role, StatefulInteractiveElement, Styled, Window,
+    div, linear_color_stop, linear_gradient, prelude::FluentBuilder, px, AccessibleAction,
+    AnyElement, App, InteractiveElement, ParentElement, Role, StatefulInteractiveElement, Styled,
+    Window,
 };
 
 pub struct GpuiStepper {
@@ -47,7 +50,14 @@ impl GpuiStepper {
             }))
             .child(arrow("decrease", "expand_more.svg", can_decrease, theme, move |window, cx| {
                 down(value - 1, window, cx)
-            }));
+            }))
+            .child(div().absolute().inset_0().flex().items_center().justify_center().child(
+                div().w(px(10.)).h(ThemeSpace::HAIRLINE).bg(linear_gradient(
+                    180.,
+                    linear_color_stop(theme.color(GpuiThemeColor::HAIRLINE_STRONG), 0.),
+                    linear_color_stop(theme.color(GpuiThemeColor::HAIRLINE), 1.),
+                )),
+            ));
         let more = step.clone();
         let view = control
             .element(view, Role::SpinButton, theme)
@@ -96,8 +106,9 @@ fn arrow(
     let text = theme.color(GpuiThemeColor::TEXT_PRIMARY);
     div()
         .id(id)
-        .w(px(16.))
+        .w(px(17.))
         .h(px(10.))
+        .flex_none()
         .flex()
         .items_center()
         .justify_center()
@@ -107,5 +118,9 @@ fn arrow(
         .when(enabled, |view| {
             view.cursor_pointer().on_click(move |_, window, cx| action(window, cx))
         })
-        .child(symbol(icon, px(10.), text.opacity(if enabled { 0.90 } else { 0.26 })))
+        .child(symbol(
+            icon,
+            GpuiThemeIcon::CHIP.symbol_size(),
+            text.opacity(if enabled { 0.90 } else { 0.26 }),
+        ))
 }
