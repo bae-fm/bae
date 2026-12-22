@@ -657,8 +657,8 @@ extension ShotScene {
             .background(Theme.surfaceElevated)
             .background { DisableSheetAnimation() }
         }
-        uiStore.presentSheet(size: MacPictureGallery.sheetSize(in:)) { _ in
-            MacPictureGallery(
+        uiStore.presentSheet(size: MacPictureSections.sheetSize(in:)) { _ in
+            MacPictureSections(
                 personId: name,
                 personName: name,
                 pick: shot.pick(among: kept),

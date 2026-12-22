@@ -62,7 +62,7 @@ struct MacPictureSources: View {
     /// redraws only the sections.
     let reader: AsyncSubscriptionReader<BridgePersonSourcePictures>
     @Binding
-    var pick: MacPictureGallery.Pick?
+    var pick: MacPictureSections.Pick?
 
     var body: some View {
         Group {
@@ -132,8 +132,8 @@ struct MacPictureSources: View {
         _ picture: BridgeSourcePicture
     ) -> some View {
         let url = picture.url
-        let tile = MacPictureGallery.Pick.source(
-            MacPictureGallery.SourcePicture(source: source, url: url)
+        let tile = MacPictureSections.Pick.source(
+            MacPictureSections.SourcePicture(source: source, url: url)
         )
         return ZStack {
             PictureTile.selectionRing(

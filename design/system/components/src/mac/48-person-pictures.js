@@ -44,4 +44,4 @@
     return { PictureSections: PictureSections, PictureViewer: PictureViewer };
   }
   desktopParts(MAC, desktopPersonPictures(MAC));
-  var MacPictureGallery = MAC.PictureSections;
+  var MacPictureSections = MAC.PictureSections;

@@ -7,7 +7,7 @@ import Foundation
 
 /// The pictures sheet's states the boards draw, and what core hands the
 /// sheet in each, which both the person page's scenes and
-/// `MacPictureGallery`'s rows read.
+/// `MacPictureSections`'s rows read.
 enum PicturesShot {
     case sources, kept, fetching, offline, added, main, copyAlreadyKept
 
@@ -44,7 +44,7 @@ enum PicturesShot {
 
     /// The picture the board has picked, among the person's `kept`
     /// pictures.
-    func pick(among kept: [BridgePersonPicture]) -> MacPictureGallery.Pick {
+    func pick(among kept: [BridgePersonPicture]) -> MacPictureSections.Pick {
         switch self {
         case .sources: Self.sourcePick(1)
         case .copyAlreadyKept: Self.sourcePick(3)
@@ -115,9 +115,9 @@ enum PicturesShot {
         "file:///shots/\(source.name)/\(index).png"
     }
 
-    private static func sourcePick(_ index: Int) -> MacPictureGallery.Pick {
+    private static func sourcePick(_ index: Int) -> MacPictureSections.Pick {
         .source(
-            MacPictureGallery.SourcePicture(
+            MacPictureSections.SourcePicture(
                 source: .discogs,
                 url: address(.discogs, index)
             )

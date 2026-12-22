@@ -10,7 +10,7 @@
     return section === 0 && place === 1 ? null : (variant || '2');
   }
 
-  // The pictures of a phone's pictures screen: a section of three pictures to a row for the kept pictures and one for each linked source (`sources`, `Wikimedia Commons:3,Discogs:4`), which bae fetches as the screen opens and never stores; `kept`, `main`, `copied`, `added`, `remote` as `MacPictureGallery`'s. A tap opens a picture (`PersonPictureViewer`). Where the platform's tiles are buttons with names (`named`, on iOS), each tile is a button named as the app names it: Kept in your library, Kept for a source's picture the library keeps, else From <source>, not kept.
+  // The pictures of a phone's pictures screen: a section of three pictures to a row for the kept pictures and one for each linked source (`sources`, `Wikimedia Commons:3,Discogs:4`), which bae fetches as the screen opens and never stores; `kept`, `main`, `copied`, `added`, `remote` as `MacPictureSections`'s. A tap opens a picture (`PersonPictureViewer`). Where the platform's tiles are buttons with names (`named`, on iOS), each tile is a button named as the app names it: Kept in your library, Kept for a source's picture the library keeps, else From <source>, not kept.
   function pictureSectionsPhone(p, props, Tile) {
     var title = props.title || 'Juno Vale';
     var kept = Number(props.kept || 2), main = Number(props.main || 1);

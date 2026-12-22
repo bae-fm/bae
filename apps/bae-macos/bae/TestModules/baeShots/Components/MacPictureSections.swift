@@ -11,32 +11,32 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `MacPictureGallery`, one shot for each row of its preview.
-    public static let macPictureGalleryScenes: [ShotScene] = [
-        pictureGallery(
-            "mac.component.picture-gallery.source-picture-picked",
+    /// `MacPictureSections`, one shot for each row of its preview.
+    public static let macPictureSectionsScenes: [ShotScene] = [
+        pictureSections(
+            "mac.component.picture-sections.source-picture-picked",
             .sources
         ),
-        pictureGallery(
-            "mac.component.picture-gallery.kept-picture-picked",
+        pictureSections(
+            "mac.component.picture-sections.kept-picture-picked",
             .kept
         ),
-        pictureGallery(
-            "mac.component.picture-gallery.main-picture-picked",
+        pictureSections(
+            "mac.component.picture-sections.main-picture-picked",
             .main
         ),
-        pictureGallery(
-            "mac.component.picture-gallery.copy-already-kept",
+        pictureSections(
+            "mac.component.picture-sections.copy-already-kept",
             .copyAlreadyKept
         ),
-        pictureGallery("mac.component.picture-gallery.fetching", .fetching),
-        pictureGallery("mac.component.picture-gallery.offline", .offline),
-        pictureGallery("mac.component.picture-gallery.picture-added", .added),
+        pictureSections("mac.component.picture-sections.fetching", .fetching),
+        pictureSections("mac.component.picture-sections.offline", .offline),
+        pictureSections("mac.component.picture-sections.picture-added", .added),
     ]
 
     /// Juno Vale's pictures sheet in the state `shot`, 1100 by 660 points
     /// as the preview draws it.
-    private static func pictureGallery(_ id: String, _ shot: PicturesShot)
+    private static func pictureSections(_ id: String, _ shot: PicturesShot)
         -> ShotScene
     {
         let person = "Juno Vale"
@@ -64,7 +64,7 @@ extension ShotScene {
             isReady: isReady,
             isDrawn: isDrawn
         ) {
-            MacPictureGallery(
+            MacPictureSections(
                 personId: person,
                 personName: person,
                 pick: shot.pick(among: kept),

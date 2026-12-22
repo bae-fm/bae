@@ -107,8 +107,8 @@ struct MacLibraryPersonEdit: View {
     /// Opens the pictures sheet, hung from the editor's sheet.
     private func browse(_ name: String) {
         let personId = personId
-        uiStore.presentSheet(size: MacPictureGallery.sheetSize(in:)) { close in
-            MacPictureGallery(
+        uiStore.presentSheet(size: MacPictureSections.sheetSize(in:)) { close in
+            MacPictureSections(
                 personId: personId,
                 personName: name,
                 onClose: close

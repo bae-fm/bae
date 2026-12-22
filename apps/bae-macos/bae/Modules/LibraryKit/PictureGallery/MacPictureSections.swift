@@ -10,8 +10,8 @@ import SwiftUI
 /// and never stores. Beside the list the picked picture shows large with where
 /// it is from and its actions: a kept picture offers Remove and Use as main, a
 /// source's picture offers Keep.
-public struct MacPictureGallery: View {
-    @CountsBody(MacPictureGallery.self)
+public struct MacPictureSections: View {
+    @CountsBody(MacPictureSections.self)
     private var countsBody
 
     let personId: String
