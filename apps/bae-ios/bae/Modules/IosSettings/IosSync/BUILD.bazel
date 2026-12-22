@@ -5,10 +5,10 @@ bae_ios_swift_library(
     srcs = [
         "BridgeSyncShown+IosWords.swift",
         "IosRestoreCodeContainer.swift",
+        "IosSettingsSync.swift",
         "IosSyncStatusContainer.swift",
         "S3KeyLineNotice.swift",
         "S3KeyReplacementSheet.swift",
-        "SyncScreen.swift",
     ],
     module_name = "IosSync",
     visibility = ["//visibility:public"],
