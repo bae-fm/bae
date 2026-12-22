@@ -4,4 +4,4 @@ On the album page, under Play: a pin of the release shown that is under way or h
 
 Each button is an outlined `AndroidButton` with its `icon`.
 
-**In the code:** Android: `AndroidPinControl` (`ui/albumdetail/AndroidPinControl.kt`), taking the release's pin status and its progress; `AndroidDownloadControlContainer`, in the same file, reads the session for it.
+**In the code:** Android: `AndroidPinControl` (`ui/albumpage/AndroidPinControl.kt`), taking the release's pin status and its progress; `AndroidDownloadControlContainer`, in the same file, reads the session for it.

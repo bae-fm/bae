@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import fm.bae.app.ui.BaeTheme
-import fm.bae.app.ui.albumdetail.AndroidGalleryCaption
+import fm.bae.app.ui.albumpage.AndroidGalleryCaption
 import org.junit.Test
 
 /** The component shot of `AndroidGalleryCaption`, one for each row of its preview. */

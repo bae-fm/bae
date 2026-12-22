@@ -8,4 +8,4 @@ The block spans the screen, and every row is 16 dp in from the screen's edges, s
 
 Props are as `MacReleaseDetails` takes them: `release`, `catalogs`, `musicians`, `works`, `production` and `other`. A work opens its work page and a link its site; a name opens the artist's page or composer page when bae has one for them.
 
-**In the code:** Android: `AndroidReleaseDetails` (`apps/bae-android/app/src/main/java/fm/bae/app/ui/albumdetail/AndroidReleaseDetails.kt`).
+**In the code:** Android: `AndroidReleaseDetails` (`apps/bae-android/app/src/main/java/fm/bae/app/ui/albumpage/AndroidReleaseDetails.kt`).

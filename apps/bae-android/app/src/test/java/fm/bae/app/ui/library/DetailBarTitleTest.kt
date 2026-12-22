@@ -27,8 +27,8 @@ import fm.bae.app.shots.noTrackActions
 import fm.bae.app.shots.storageRead
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.TestTheme
-import fm.bae.app.ui.albumdetail.AlbumDetailPage
-import fm.bae.app.ui.albumdetail.GalleryAccess
+import fm.bae.app.ui.albumpage.AlbumDetailPage
+import fm.bae.app.ui.albumpage.GalleryAccess
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.BAR_SUBJECT_TAG
 import fm.bae.app.ui.components.BarPicture

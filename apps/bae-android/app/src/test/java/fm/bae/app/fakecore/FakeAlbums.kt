@@ -1,7 +1,7 @@
 package fm.bae.app.fakecore
 
 import fm.bae.app.BridgeFixtures
-import fm.bae.app.ui.albumdetail.AlbumPage
+import fm.bae.app.ui.albumpage.AlbumPage
 import uniffi.bae_bridge_albums.AlbumHeadSubscription
 import uniffi.bae_bridge_albums.AlbumPlaceSubscription
 import uniffi.bae_bridge_albums.AlbumReleaseChoicesSubscription

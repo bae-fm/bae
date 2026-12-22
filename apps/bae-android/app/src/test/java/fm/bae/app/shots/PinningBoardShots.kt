@@ -7,10 +7,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
-import fm.bae.app.ui.albumdetail.AlbumPage
-import fm.bae.app.ui.albumdetail.AndroidPinControl
-import fm.bae.app.ui.albumdetail.unpinParts
+import fm.bae.app.ui.albumpage.AlbumOptionsMenu
+import fm.bae.app.ui.albumpage.AlbumPage
+import fm.bae.app.ui.albumpage.AndroidPinControl
+import fm.bae.app.ui.albumpage.unpinParts
 import fm.bae.app.ui.storage.AndroidStoragePinning
 import fm.bae.app.ui.storage.DownloadsEmpty
 import fm.bae.app.ui.storage.DownloadsList

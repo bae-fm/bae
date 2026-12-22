@@ -1,6 +1,6 @@
 package fm.bae.app.shots
 
-import fm.bae.app.ui.albumdetail.AndroidUploadLine
+import fm.bae.app.ui.albumpage.AndroidUploadLine
 import org.junit.Test
 
 /** The component shots of `AndroidUploadLine`, one for each row of its preview. */

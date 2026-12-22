@@ -25,7 +25,7 @@ kt_jvm_library(
         "//apps/bae-android/app/src/main/java/fm/bae/app/session",
         "//apps/bae-android/app/src/main/java/fm/bae/app/ui",
         "//apps/bae-android/app/src/main/java/fm/bae/app/ui/activity",
-        "//apps/bae-android/app/src/main/java/fm/bae/app/ui/albumdetail",
+        "//apps/bae-android/app/src/main/java/fm/bae/app/ui/albumpage",
         "//apps/bae-android/app/src/main/java/fm/bae/app/ui/appearance",
         "//apps/bae-android/app/src/main/java/fm/bae/app/ui/components",
         "//apps/bae-android/app/src/main/java/fm/bae/app/ui/credits",

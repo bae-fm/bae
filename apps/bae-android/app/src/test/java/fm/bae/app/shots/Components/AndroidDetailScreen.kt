@@ -10,11 +10,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.albumdetail.AlbumMenuActions
-import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
-import fm.bae.app.ui.albumdetail.AlbumRatingAction
-import fm.bae.app.ui.albumdetail.PinMenuItem
-import fm.bae.app.ui.albumdetail.PlayMenuActions
+import fm.bae.app.ui.albumpage.AlbumMenuActions
+import fm.bae.app.ui.albumpage.AlbumOptionsMenu
+import fm.bae.app.ui.albumpage.AlbumRatingAction
+import fm.bae.app.ui.albumpage.PinMenuItem
+import fm.bae.app.ui.albumpage.PlayMenuActions
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.BarPicture

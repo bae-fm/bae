@@ -2,7 +2,7 @@ package fm.bae.app.fakecore
 
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.data.TestImages
-import fm.bae.app.ui.albumdetail.AlbumPage
+import fm.bae.app.ui.albumpage.AlbumPage
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryRemoval

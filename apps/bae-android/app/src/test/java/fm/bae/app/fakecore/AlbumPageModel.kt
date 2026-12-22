@@ -1,6 +1,6 @@
 package fm.bae.app.fakecore
 
-import fm.bae.app.ui.albumdetail.AlbumPage
+import fm.bae.app.ui.albumpage.AlbumPage
 import uniffi.bae_bridge_albums.BridgeAlbumDetailRequest
 import uniffi.bae_bridge_albums.BridgeAlbumHead
 import uniffi.bae_bridge_albums.BridgeAlbumRating

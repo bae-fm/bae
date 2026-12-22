@@ -8,4 +8,4 @@ Under them Play (the children) spans the page's 16dp column. There is no Details
 
 `unplayable`: when only another device holds them, the words Not on this device stand in place of Play, with an info button (Show where it is) that opens a sheet naming the device.
 
-**In the code:** `AlbumDetailScreen` draws `AndroidAlbumHeader` from `ui/albumdetail/AndroidAlbumHeader.kt`.
+**In the code:** `AlbumDetailScreen` draws `AndroidAlbumHeader` from `ui/albumpage/AndroidAlbumHeader.kt`.

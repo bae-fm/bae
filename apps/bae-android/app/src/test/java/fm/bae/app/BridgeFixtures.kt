@@ -1,7 +1,7 @@
 package fm.bae.app
 
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.albumdetail.AlbumPage
+import fm.bae.app.ui.albumpage.AlbumPage
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge_albums.BridgeAlbumHead

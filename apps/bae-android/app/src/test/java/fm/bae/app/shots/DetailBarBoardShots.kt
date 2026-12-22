@@ -14,7 +14,7 @@ import fm.bae.app.R
 import fm.bae.app.creditLineNamed
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
+import fm.bae.app.ui.albumpage.AlbumOptionsMenu
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.BarPicture
 import fm.bae.app.ui.components.BarSubject
@@ -44,7 +44,7 @@ class DetailBarBoardShots : BaeBoardShot() {
     /** An album page with [scrolled] points of it gone, as the boards draw it. */
     @Composable
     private fun Album(
-        detail: fm.bae.app.ui.albumdetail.AlbumPage,
+        detail: fm.bae.app.ui.albumpage.AlbumPage,
         scrolled: Int,
     ) {
         val offset = with(LocalDensity.current) { scrolled.dp.roundToPx() }

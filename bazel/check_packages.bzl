@@ -24,7 +24,7 @@ PACKAGES = {
     "apps/bae-android/app/src/main/java/fm/bae/app/session": ["any", "bazel", "kt"],
     "apps/bae-android/app/src/main/java/fm/bae/app/ui": ["any", "bazel", "kt"],
     "apps/bae-android/app/src/main/java/fm/bae/app/ui/activity": ["any", "bazel", "kt"],
-    "apps/bae-android/app/src/main/java/fm/bae/app/ui/albumdetail": ["any", "bazel", "kt"],
+    "apps/bae-android/app/src/main/java/fm/bae/app/ui/albumpage": ["any", "bazel", "kt"],
     "apps/bae-android/app/src/main/java/fm/bae/app/ui/appearance": ["any", "bazel", "kt"],
     "apps/bae-android/app/src/main/java/fm/bae/app/ui/components": ["any", "bazel", "kt"],
     "apps/bae-android/app/src/main/java/fm/bae/app/ui/credits": ["any", "bazel", "kt"],

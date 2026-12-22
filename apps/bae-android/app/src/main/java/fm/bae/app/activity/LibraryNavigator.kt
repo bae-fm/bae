@@ -7,7 +7,7 @@ import fm.bae.app.session.LibraryListing
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.ScreenKeeps
 import fm.bae.app.ui.SessionActions
-import fm.bae.app.ui.albumdetail.AlbumDetailScreen
+import fm.bae.app.ui.albumpage.AlbumDetailScreen
 import fm.bae.app.ui.credits.rememberDetailsOpens
 import fm.bae.app.ui.library.HistoryScreen
 import fm.bae.app.ui.library.LibrariesScreen

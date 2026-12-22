@@ -10,8 +10,8 @@ import androidx.compose.ui.platform.LocalContext
 import fm.bae.app.BugReports
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.BaeTheme
-import fm.bae.app.ui.albumdetail.AndroidGalleryStrip
-import fm.bae.app.ui.albumdetail.galleryPictures
+import fm.bae.app.ui.albumpage.AndroidGalleryStrip
+import fm.bae.app.ui.albumpage.galleryPictures
 import org.junit.Test
 
 private const val FIRST = "Your files:front.jpg"

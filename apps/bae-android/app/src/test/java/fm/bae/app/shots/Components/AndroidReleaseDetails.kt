@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import fm.bae.app.ui.albumdetail.AndroidReleaseDetails
+import fm.bae.app.ui.albumpage.AndroidReleaseDetails
 import org.junit.Test
 import uniffi.bae_bridge_albums.BridgeCreditsSection
 import uniffi.bae_bridge_albums.BridgeReleaseDetails

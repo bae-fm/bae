@@ -13,8 +13,8 @@ import fm.bae.app.data.LocalPictureTileStore
 import fm.bae.app.data.PictureTileStore
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.albumdetail.AndroidLightbox
-import fm.bae.app.ui.albumdetail.GalleryAccess
+import fm.bae.app.ui.albumpage.AndroidLightbox
+import fm.bae.app.ui.albumpage.GalleryAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import uniffi.bae_bridge_albums.BridgePictureName

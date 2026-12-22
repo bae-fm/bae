@@ -9,8 +9,8 @@ import fm.bae.app.BridgeFixtures
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.albumdetail.AlbumPage
-import fm.bae.app.ui.albumdetail.AndroidAlbumHeader
+import fm.bae.app.ui.albumpage.AlbumPage
+import fm.bae.app.ui.albumpage.AndroidAlbumHeader
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import org.junit.Test

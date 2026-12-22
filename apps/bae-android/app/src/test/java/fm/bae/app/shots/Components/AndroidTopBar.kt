@@ -5,10 +5,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.albumdetail.AlbumMenuActions
-import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
-import fm.bae.app.ui.albumdetail.AlbumRatingAction
-import fm.bae.app.ui.albumdetail.PlayMenuActions
+import fm.bae.app.ui.albumpage.AlbumMenuActions
+import fm.bae.app.ui.albumpage.AlbumOptionsMenu
+import fm.bae.app.ui.albumpage.AlbumRatingAction
+import fm.bae.app.ui.albumpage.PlayMenuActions
 import fm.bae.app.ui.components.AndroidTopBar
 import fm.bae.app.ui.components.BarPicture
 import fm.bae.app.ui.components.BarSubject
