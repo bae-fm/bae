@@ -420,12 +420,6 @@ pub fn core_work_count(handle: std::sync::Arc<AppHandle>) -> u64 {
     handle.library.store().core_works() as u64
 }
 
-/// Wait for a desktop test's library to deliver its remaining screen work.
-#[cfg(all(debug_assertions, feature = "test-screen-work", desktop))]
-pub async fn wait_for_screen_work(handle: std::sync::Arc<AppHandle>) {
-    handle.library.store().wait_for_screen_work().await;
-}
-
 #[cfg(test)]
 #[path = "handle_tests.rs"]
 pub(crate) mod tests;

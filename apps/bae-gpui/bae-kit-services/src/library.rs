@@ -51,10 +51,6 @@ impl Library<AppHandle> {
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 impl Library<AppHandle> {
-    pub fn wait_for_screen_work(&self) -> impl Future<Output = ()> + use<> {
-        bae_gpui_bae_kit::wait_for_screen_work(self.handle.clone())
-    }
-
     pub fn work_counts(&self) -> (u64, u64) {
         (
             bae_gpui_bae_kit::core_work_count(self.handle.clone()),

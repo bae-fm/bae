@@ -137,15 +137,6 @@ impl Store {
         self.inner.undelivered.core_works()
     }
 
-    /// Wait for the app's reads and the library's remaining work to clear.
-    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-    pub async fn wait_for_screen_work(&self) {
-        self.inner
-            .undelivered
-            .wait_until(|| self.undelivered_live_queries() == 0 && self.core_works() == 0)
-            .await;
-    }
-
     /// The store's count of changes on their way, for each `LiveResults`
     /// over its queries and each task that writes a change after the call
     /// that asked for it returned.

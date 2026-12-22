@@ -127,13 +127,6 @@ impl RootView {
     }
 
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-    pub fn smoke_wait_for_screen_work(
-        &self,
-    ) -> Option<impl std::future::Future<Output = ()> + use<>> {
-        self.lifecycle.service.as_ref().map(|service| service.library().wait_for_screen_work())
-    }
-
-    #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
     pub fn smoke_work_counts(&self) -> Option<(u64, u64)> {
         self.lifecycle.service.as_ref().map(|service| service.library().work_counts())
     }

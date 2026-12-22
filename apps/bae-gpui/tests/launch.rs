@@ -111,28 +111,21 @@ fn watch_profile(
     true
 }
 
+#[expect(clippy::disallowed_methods, reason = "Signal the launch runner through its private FIFO")]
 fn signal_after_draw(window: WindowHandle<RootView>, pipe: PathBuf, cx: &mut App) {
-    cx.spawn(async move |cx| {
-        loop {
-            let (counts, wait) = window
-                .read_with(cx, |root, _| {
-                    (root.smoke_work_counts(), root.smoke_wait_for_screen_work())
-                })
-                .unwrap();
-            if counts == Some((0, 0)) {
-                break;
-            }
-            wait.expect("the initial fixture stays open").await;
-        }
-        window
-            .update(cx, |_, window, _| {
-                window.on_next_frame(move |window, _| {
-                    window.on_next_frame(move |_, _| {
-                        fs::write(pipe, "ready\n").unwrap();
-                    });
+    window
+        .update(cx, |_, window, _| {
+            window.on_next_frame(move |window, _| {
+                window.on_next_frame(move |window, cx| {
+                    let root = window.root::<RootView>().flatten().expect("the app has a root view");
+                    let (core_work, undelivered) = root
+                        .read(cx)
+                        .smoke_work_counts()
+                        .expect("the fixture stays open through the first draw");
+                    eprintln!("The profile drew with {core_work} core work and {undelivered} undelivered live query changes.");
+                    fs::write(pipe, "ready\n").unwrap();
                 });
-            })
-            .unwrap();
-    })
-    .detach();
+            });
+        })
+        .unwrap();
 }

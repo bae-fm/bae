@@ -44,9 +44,9 @@ fn of_column(tally: usize, column: Column) -> usize {
 #[derive(Default)]
 struct Counts {
     tally: AtomicUsize,
-    /// Wakes a test when a counted part changes.
+    /// Wakes a test's wait when no part is left.
     #[cfg(any(test, feature = "test-utils"))]
-    changed: tokio::sync::Notify,
+    emptied: tokio::sync::Notify,
 }
 
 impl Counts {
@@ -61,8 +61,8 @@ impl Counts {
         let change = in_column(is, has).wrapping_sub(in_column(was, had));
         self.tally.fetch_add(change, Ordering::SeqCst);
         #[cfg(any(test, feature = "test-utils"))]
-        if change != 0 {
-            self.changed.notify_waiters();
+        if self.parts() == 0 {
+            self.emptied.notify_waiters();
         }
     }
 }
@@ -79,8 +79,6 @@ impl coven::WaitedCount for MarkedQueries {
 
     fn remove_one(&self) {
         self.0.tally.fetch_sub(in_column(Column::Marked, 1), Ordering::SeqCst);
-        #[cfg(any(test, feature = "test-utils"))]
-        self.0.changed.notify_waiters();
     }
 }
 
@@ -196,18 +194,15 @@ impl UndeliveredChanges {
     /// no live query of its own waits for this before it reads a row.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn none_left(&self) {
-        self.wait_until(|| self.count() == 0).await;
-    }
-
-    #[cfg(any(test, feature = "test-utils"))]
-    pub(crate) async fn wait_until(&self, ready: impl Fn() -> bool) {
         loop {
-            let mut changed = std::pin::pin!(self.counts.changed.notified());
-            changed.as_mut().enable();
-            if ready() {
+            // Enabled before the read, so a part that drops between the read
+            // and the wait still wakes it.
+            let mut emptied = std::pin::pin!(self.counts.emptied.notified());
+            emptied.as_mut().enable();
+            if self.count() == 0 {
                 return;
             }
-            changed.await;
+            emptied.await;
         }
     }
 

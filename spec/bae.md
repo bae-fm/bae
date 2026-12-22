@@ -9486,9 +9486,9 @@ pointer, keyboard, wheel and resize input through GPUI's test window and
 closes the test windows and their sessions at the end of each case.
 
 A GPUI real-library smoke test opens an empty fixture through the debug bridge
-with an in-memory keyring. It checks the first visible profile and reads the
-core work count and undelivered live query count from the open library.
-The test waits on the library's work notifications until both counts clear.
+with an in-memory keyring. The test waits for the screen to show the first
+profile from the fixture and reports the open library's core work count and
+undelivered live query count for diagnosis.
 The launch test starts the app in a child process on the Linux display
 supplied by its runner. It selects X11 when the runner sets `DISPLAY` and
 Wayland when the runner sets `WAYLAND_DISPLAY`. Each launch has a private

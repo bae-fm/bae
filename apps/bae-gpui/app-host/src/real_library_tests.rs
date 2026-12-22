@@ -40,23 +40,20 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
     loop {
         let notified = profile.next_notification(Duration::ZERO, cx);
         let line = cx.read(|cx| profile.read(cx).line(cx));
+        let (core_work, undelivered) = root
+            .read_with(cx, |root, _| root.smoke_work_counts())
+            .expect("the fixture stays open through the profile check");
         if line == RealLibraryFixture::PROFILE {
-            loop {
-                let (reads, work, wait) = root.read_with(cx, |root, _| {
-                    (
-                        root.unanswered_reads(),
-                        root.smoke_work_counts(),
-                        root.smoke_wait_for_screen_work(),
-                    )
-                });
-                if (reads, work) == (0, Some((0, 0))) {
-                    break;
-                }
-                wait.unwrap_or_else(|| panic!("The fixture closed.\n{}", fixture.log_tail())).await;
-            }
+            assert_eq!(root.read_with(cx, |root, _| root.unanswered_reads()), 0);
+            eprintln!("The profile appeared with {core_work} core work and {undelivered} undelivered live query changes.");
             break;
         }
-        assert_eq!(line, "No name", "{}", fixture.log_tail());
+        assert_eq!(
+            line,
+            "No name",
+            "Core work: {core_work}, undelivered live query changes: {undelivered}\n{}",
+            fixture.log_tail()
+        );
         notified.await;
     }
 

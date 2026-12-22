@@ -44,7 +44,6 @@ cargo_build_script(
             "oauth-providers",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
@@ -53,7 +52,6 @@ cargo_build_script(
             "memory-storage",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
@@ -66,7 +64,6 @@ cargo_build_script(
             "oauth-providers",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [
@@ -156,7 +153,6 @@ cargo_build_script(
             "oauth-providers",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//conditions:default": [],
@@ -643,7 +639,6 @@ rust_library(
             "oauth-providers",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
@@ -652,7 +647,6 @@ rust_library(
             "memory-storage",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
@@ -665,7 +659,6 @@ rust_library(
             "oauth-providers",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [
@@ -755,7 +748,6 @@ rust_library(
             "oauth-providers",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//conditions:default": [],
@@ -1544,7 +1536,6 @@ rust_test(
             "oauth-providers",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
@@ -1553,7 +1544,6 @@ rust_test(
             "memory-storage",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
@@ -1566,7 +1556,6 @@ rust_test(
             "oauth-providers",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//conditions:default": [],
@@ -1712,7 +1701,6 @@ rust_test(
             "oauth-providers",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
@@ -1721,7 +1709,6 @@ rust_test(
             "memory-storage",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
@@ -1734,7 +1721,6 @@ rust_test(
             "oauth-providers",
             "test-hooks",
             "test-keyring",
-            "test-screen-work",
             "test-utils",
         ],
         "//conditions:default": [],

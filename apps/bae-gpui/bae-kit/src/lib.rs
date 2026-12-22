@@ -41,6 +41,4 @@ pub use bae_bridge_shared::{
 pub use bae_bridge_shared::{BridgeCountLabel, BridgeReleaseStorageAction};
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-pub use bae_bridge::{
-    core_work_count, init_app_on_fixture, undelivered_live_query_changes, wait_for_screen_work,
-};
+pub use bae_bridge::{core_work_count, init_app_on_fixture, undelivered_live_query_changes};
