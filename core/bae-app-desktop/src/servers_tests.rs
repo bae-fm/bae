@@ -76,10 +76,9 @@ fn the_subsonic_switch_stays_on_while_the_server_cannot_run() {
         assert!(view.password_saved);
         assert!(library.manager().preferences().await.unwrap().subsonic.enabled);
 
-        // The server retries on a changed setting, not when the port frees.
-        // Moving it to a free port and waiting for it to run there makes the
-        // change one the settings follower sees: two writes in a row can
-        // reach it as no change.
+        // The server moves as its port changes: to a free port, then back.
+        // Waiting for it to run at each makes each change one the settings
+        // follower sees: two writes in a row can reach it as no change.
         drop(occupied);
         let free_port = {
             let spare = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
