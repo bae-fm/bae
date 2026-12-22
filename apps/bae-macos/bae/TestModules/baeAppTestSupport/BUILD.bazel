@@ -14,6 +14,7 @@ bae_swift_test_library(
         "GridHost.swift",
         "HostedInApp.swift",
         "HostedInput.swift",
+        "HostedInput+LastClick.swift",
         "HostedMenus.swift",
         "HostedResize.swift",
         "IgnoresThePersonsInput.swift",

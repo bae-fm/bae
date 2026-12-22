@@ -24,6 +24,12 @@ enum HostedInput {
         pressedWindows.remove(ObjectIdentifier(window)) != nil
     }
 
+    /// The last click that `click(at:in:)` sent, nil once `forgetLastClick`
+    /// has run and until the next.
+    private(set) static var lastClick: LastClick?
+
+    static func forgetLastClick() { lastClick = nil }
+
     /// Windows left open for the rest of the run with the host they hold.
     private static var kept: [NSWindow] = []
 
@@ -51,6 +57,7 @@ enum HostedInput {
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
         try autoreleasepool {
+            let views = views(under: point, in: window)
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 window.sendEvent(
                     try mouseEvent(
@@ -62,6 +69,7 @@ enum HostedInput {
                     )
                 )
             }
+            lastClick = LastClick(at: point, in: window, views: views)
         }
     }
 

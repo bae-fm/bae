@@ -542,6 +542,7 @@ extension HarnessWindow {
         // own. Finish the setup before measuring the person’s input.
         try await settled()
         let before = app.line.calls.all.count
+        HostedInput.forgetLastClick()
         try await CountedInteraction.run(
             "\(interaction)",
             counter: viewWork,
@@ -552,7 +553,10 @@ extension HarnessWindow {
             }
         )
         WorkBudgets.expectWithin(interaction, counter: viewWork)
-        #expect(Array(app.line.calls.all.dropFirst(before)) == expected)
+        #expect(
+            Array(app.line.calls.all.dropFirst(before)) == expected,
+            "\(HostedInput.lastClick?.report ?? "the input sent the window no click")"
+        )
         try check()
     }
 
