@@ -5,9 +5,9 @@ bae_swift_library(
     srcs = [
         "BackTitleReader.swift",
         "HeadingInsetLayout.swift",
-        "LibraryPageHeading.swift",
         "LibraryPageScrolls.swift",
         "MacLibraryBack.swift",
+        "MacLibraryHeadingContainer.swift",
     ],
     module_name = "PageHeading",
     visibility = ["//visibility:public"],
