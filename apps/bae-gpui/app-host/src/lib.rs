@@ -44,3 +44,6 @@ mod waits_placeholders;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod library_stores;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod text_fields;

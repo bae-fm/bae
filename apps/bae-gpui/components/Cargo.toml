@@ -14,6 +14,7 @@ bae-gpui-bae-kit-views = { workspace = true }
 bae-gpui-form-fields = { workspace = true }
 bae-gpui-services = { workspace = true }
 gpui = { workspace = true }
+futures-util = { workspace = true }
 
 [lints]
 workspace = true
@@ -23,6 +24,5 @@ workspace = true
 ignored = [
     "bae-gpui-bae-kit-services",
     "bae-gpui-bae-kit-store",
-    "bae-gpui-form-fields",
     "bae-gpui-services",
 ]

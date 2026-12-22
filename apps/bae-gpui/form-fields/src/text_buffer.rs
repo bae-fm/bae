@@ -1,0 +1,263 @@
+use std::ops::Range;
+
+use unicode_segmentation::UnicodeSegmentation;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum InputKind {
+    Text,
+    Multiline,
+    Secret,
+    Digits(usize),
+    GroupedCode,
+}
+
+#[derive(Clone, Copy, Default, Eq, PartialEq)]
+pub(super) struct Selection {
+    pub anchor: usize,
+    pub head: usize,
+}
+
+impl Selection {
+    pub(super) fn caret(offset: usize) -> Self {
+        Self { anchor: offset, head: offset }
+    }
+
+    pub(super) fn range(self) -> Range<usize> {
+        self.anchor.min(self.head)..self.anchor.max(self.head)
+    }
+}
+
+#[derive(Clone, Eq, PartialEq)]
+pub(super) struct Draft {
+    pub text: String,
+    pub selection: Selection,
+}
+
+struct Preedit {
+    draft: Draft,
+    marked: Range<usize>,
+}
+
+pub(super) struct TextBuffer {
+    kind: InputKind,
+    accepted: Draft,
+    preedit: Option<Preedit>,
+    undo: Vec<Draft>,
+    redo: Vec<Draft>,
+}
+
+impl TextBuffer {
+    pub(super) fn new(kind: InputKind, text: String) -> Self {
+        let mut buffer = Self {
+            kind,
+            accepted: Draft { text: String::new(), selection: Selection::default() },
+            preedit: None,
+            undo: Vec::new(),
+            redo: Vec::new(),
+        };
+        buffer.set_text(text);
+        buffer
+    }
+
+    pub(super) fn kind(&self) -> InputKind {
+        self.kind
+    }
+
+    pub(super) fn accepted(&self) -> &Draft {
+        &self.accepted
+    }
+
+    pub(super) fn visible(&self) -> &Draft {
+        self.preedit.as_ref().map_or(&self.accepted, |preedit| &preedit.draft)
+    }
+
+    pub(super) fn marked(&self) -> Option<Range<usize>> {
+        self.preedit.as_ref().map(|preedit| preedit.marked.clone())
+    }
+
+    pub(super) fn set_text(&mut self, text: String) {
+        let (text, cursor) = self.normalized(&text, text.len());
+        self.accepted = Draft { text, selection: Selection::caret(cursor) };
+        self.preedit = None;
+        self.undo.clear();
+        self.redo.clear();
+    }
+
+    pub(super) fn select(&mut self, selection: Selection) {
+        match &mut self.preedit {
+            Some(preedit) => preedit.draft.selection = selection,
+            None => self.accepted.selection = selection,
+        }
+    }
+
+    pub(super) fn cancel(&mut self) -> bool {
+        self.preedit.take().is_some()
+    }
+
+    pub(super) fn accept_preedit(&mut self) -> bool {
+        let Some(Preedit { draft, .. }) = self.preedit.take() else {
+            return false;
+        };
+        self.accept(&draft.text, draft.selection.head)
+    }
+
+    pub(super) fn replace(&mut self, range: Option<Range<usize>>, text: &str) -> bool {
+        let range = self.replacement_range(range);
+        let mut next = self.visible().text.clone();
+        let insert;
+        let text = if let InputKind::Digits(limit) = self.kind {
+            let kept = next.len() - range.len();
+            insert = text
+                .chars()
+                .filter(char::is_ascii_digit)
+                .take(limit.saturating_sub(kept))
+                .collect::<String>();
+            if !text.is_empty() && insert.is_empty() {
+                self.cancel();
+                return false;
+            }
+            &insert
+        } else {
+            text
+        };
+        let caret = range.start + text.len();
+        next.replace_range(range, text);
+        self.preedit = None;
+        self.accept(&next, caret)
+    }
+
+    pub(super) fn mark(
+        &mut self,
+        range: Option<Range<usize>>,
+        text: &str,
+        selection: Option<Range<usize>>,
+    ) {
+        if text.is_empty() {
+            self.cancel();
+            return;
+        }
+        let range = self.replacement_range(range);
+        let mut draft = self.visible().clone();
+        let start = range.start;
+        draft.text.replace_range(range, text);
+        let end = start + text.len();
+        let selection = selection.map_or(text.len()..text.len(), |r| from_utf16(text, r));
+        draft.selection =
+            Selection { anchor: start + selection.start, head: start + selection.end };
+        self.preedit = Some(Preedit { draft, marked: start..end });
+    }
+
+    pub(super) fn undo(&mut self) -> bool {
+        self.restore_history(false)
+    }
+
+    pub(super) fn redo(&mut self) -> bool {
+        self.restore_history(true)
+    }
+
+    fn restore_history(&mut self, redo: bool) -> bool {
+        let (from, to) =
+            if redo { (&mut self.redo, &mut self.undo) } else { (&mut self.undo, &mut self.redo) };
+        let Some(draft) = from.pop() else {
+            return false;
+        };
+        to.push(std::mem::replace(&mut self.accepted, draft));
+        true
+    }
+
+    fn replacement_range(&self, range: Option<Range<usize>>) -> Range<usize> {
+        range
+            .map(|range| from_utf16(&self.visible().text, range))
+            .or_else(|| self.marked())
+            .unwrap_or_else(|| self.visible().selection.range())
+    }
+
+    fn accept(&mut self, text: &str, cursor: usize) -> bool {
+        let (text, cursor) = self.normalized(text, cursor);
+        let selection = Selection::caret(cursor);
+        if text == self.accepted.text {
+            self.accepted.selection = selection;
+            return false;
+        }
+        let previous = std::mem::replace(&mut self.accepted, Draft { text, selection });
+        // Avoid retaining previous passwords in the edit history.
+        if self.kind != InputKind::Secret {
+            self.undo.push(previous);
+        }
+        self.redo.clear();
+        true
+    }
+
+    fn normalized(&self, text: &str, cursor: usize) -> (String, usize) {
+        let mut output = String::new();
+        let mut cursor_in_output = 0;
+        let mut count = 0;
+        for (offset, grapheme) in text.grapheme_indices(true) {
+            match self.kind {
+                InputKind::Digits(limit) => {
+                    if count >= limit || !grapheme.bytes().all(|byte| byte.is_ascii_digit()) {
+                        continue;
+                    }
+                    count += 1;
+                    output.push_str(grapheme);
+                }
+                InputKind::GroupedCode => {
+                    if grapheme.chars().all(char::is_whitespace) {
+                        continue;
+                    }
+                    if count > 0 && count % 4 == 0 {
+                        output.push(' ');
+                    }
+                    count += 1;
+                    output.push_str(grapheme);
+                }
+                InputKind::Multiline => {
+                    output.push_str(if grapheme == "\r\n" || grapheme == "\r" {
+                        "\n"
+                    } else {
+                        grapheme
+                    });
+                }
+                InputKind::Text | InputKind::Secret => {
+                    output.push_str(if matches!(grapheme, "\r" | "\n" | "\r\n") {
+                        " "
+                    } else {
+                        grapheme
+                    });
+                }
+            }
+            if offset < cursor {
+                cursor_in_output = output.len();
+            }
+        }
+        (output, cursor_in_output)
+    }
+}
+
+pub(super) fn from_utf16(text: &str, range: Range<usize>) -> Range<usize> {
+    let start = byte_offset(text, range.start, false);
+    let end = if range.is_empty() { start } else { byte_offset(text, range.end, true) };
+    start..end.max(start)
+}
+
+fn byte_offset(text: &str, offset: usize, round_up: bool) -> usize {
+    let mut units = 0;
+    for (byte, character) in text.char_indices() {
+        let end = units + character.len_utf16();
+        if offset < end {
+            return if round_up && offset > units { byte + character.len_utf8() } else { byte };
+        }
+        units = end;
+    }
+    text.len()
+}
+
+pub(super) fn to_utf16(text: &str, range: Range<usize>) -> Range<usize> {
+    let start = text[..range.start].encode_utf16().count();
+    let length = text[range].encode_utf16().count();
+    start..start + length
+}
+
+#[cfg(test)]
+#[path = "text_buffer_tests.rs"]
+mod tests;

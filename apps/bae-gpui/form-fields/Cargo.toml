@@ -10,14 +10,7 @@ publish = false
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-views = { workspace = true }
 gpui = { workspace = true }
+unicode-segmentation = { workspace = true }
 
 [lints]
 workspace = true
-
-# The crate layout declares the Mac module imports before the Rust port uses them.
-[package.metadata.cargo-machete]
-ignored = [
-    "bae-gpui-bae-kit",
-    "bae-gpui-bae-kit-views",
-    "gpui",
-]

@@ -1839,6 +1839,7 @@ dependencies = [
  "bae-gpui-components",
  "bae-gpui-fake-core",
  "bae-gpui-fixtures",
+ "bae-gpui-form-fields",
  "bae-gpui-library-kit",
  "bae-gpui-now-playing",
  "bae-gpui-playback-panes",
@@ -1991,6 +1992,7 @@ dependencies = [
  "bae-gpui-bae-kit-views",
  "bae-gpui-form-fields",
  "bae-gpui-services",
+ "futures-util",
  "gpui",
 ]
 
@@ -2041,6 +2043,7 @@ dependencies = [
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-views",
  "gpui",
+ "unicode-segmentation",
 ]
 
 [[package]]

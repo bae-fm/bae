@@ -1,7 +1,12 @@
-use std::{borrow::Cow, io};
+use std::{
+    borrow::Cow,
+    io,
+    sync::{Arc, LazyLock},
+};
 
 use gpui::{
-    div, font, prelude::FluentBuilder, Div, Font, FontFallbacks, PlatformTextSystem, Styled,
+    div, font, prelude::FluentBuilder, Div, Font, FontFallbacks, FontFeatures, PlatformTextSystem,
+    Styled,
 };
 
 use crate::theme::GpuiThemeTextStyle;
@@ -101,6 +106,14 @@ impl GpuiThemeTextStyle {
 
     pub fn font(&self) -> Font {
         self.font_for("en")
+    }
+
+    pub fn tabular_font(&self) -> Font {
+        static TABULAR: LazyLock<FontFeatures> =
+            LazyLock::new(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])));
+        let mut font = self.font();
+        font.features = TABULAR.clone();
+        font
     }
 
     /// Keep Inter first and use the translation's regional CJK face first among CJK fallbacks.

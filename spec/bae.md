@@ -171,6 +171,27 @@ screens with the same layout, colours and controls, with these differences:
 - Shortcuts use Ctrl where the macOS app's use ⌘. The Windows and Linux
   app keeps the Mac's reading order for settings groups and its keyboard
   access to disclosure headers and Copy buttons (§9.5, §9.6).
+- The library window opens without text selected. Tab and Shift-Tab move
+  among enabled controls in the active scope. A focused text field takes text
+  editing keys before window shortcuts or playback commands. An input method
+  accepts or cancels marked text before the field handles Enter or Escape.
+  The field discards remaining marked text when focus leaves it.
+- A search field sends each accepted edit to its caller. Marked text stays
+  in the field until the input method accepts it. Escape goes to the caller
+  after composition ends. An outside click on the search can still act on
+  its destination.
+- Fields use the chosen accent for selections and the caret. A field can show
+  its label above the editor, inside it or in a column beside it. An error
+  replaces the field's note and wraps below the editor. A disabled field
+  leaves keyboard traversal. A password field masks its text and disables cut
+  and copy from the selection.
+- A field for a stored setting keeps its accepted draft while focused.
+  Outside focus, the field follows stored updates. An empty field keeps its
+  hint. An empty-value mark disappears while the field has focus. The field
+  sends a changed draft, including an intentional clear, after 400 ms without
+  an accepted edit, on Enter or when focus leaves. A screen can finish and
+  await a pending edit before it changes values. The resulting blur does not
+  send a second save.
 - Storage move labels say *This computer* on Windows and Linux and *This Mac*
   on macOS.
   Settings and the welcome screen use *this computer* and *this Mac* in running text.
@@ -5504,8 +5525,10 @@ On a Mac, **Enter Code…** opens a sheet over the first screen, titled
 **Continue**, off until the field holds something; **Scan Code…** opens the
 scanner. The code field shows a typed or pasted code in groups of four
 characters, with a space between groups, as Settings shows a restore code.
-On Android and the Mac the cursor keeps its place among the characters as
-the groups shift. bae reads the code without the spaces. A scanned code
+On Android and the desktops the cursor keeps its place among the characters as
+the groups shift. Windows and Linux group accepted input and pasted text,
+keep the grouped text editable, and leave marked text unchanged until the
+input method accepts it. bae reads the code without the spaces. A scanned code
 starts at once, as an invite does, with no sheet to confirm it, and a typed
 code starts when the person chooses **Continue**: the
 person scanned or entered it to add this device, or to join. Only an S3 code
@@ -7333,7 +7356,11 @@ cast, bae stops asking for the earlier cast's code.
 
 The sheet's title gives *Pair with* and the receiver's name. The sheet
 says why it asks and what to enter, and offers a field, Cancel and Pair. A PIN field accepts
-four ASCII digits and keeps leading zeros. The password field masks its text. Pair stays off until
+four ASCII digits and keeps leading zeros. When a prompt supplies six
+digits, the field accepts six. The Windows and Linux field draws a cell
+for each digit and rings the next or final cell while focused. An error
+replaces the focus ring. When the caller returns focus after enabling the field,
+the editor selects the existing digits. The password field masks its text. Pair stays off until
 the PIN has all its digits or the password has a character. On a phone the
 field takes the keyboard as the sheet or dialog opens, the number pad for a
 PIN.
@@ -10236,6 +10263,11 @@ nothing. A Subsonic server turned on with no username or password, or at a port
 outside 1 to 65535 (kept as typed), is kept on and doesn't run until nothing
 stands in its way. When the row can't be read, both servers stop and Settings
 shows why, instead of showing them off.
+
+On Windows and Linux, a port field accepts up to five ASCII digits. The
+field sends stored settings on the text field's commit schedule. A draft
+port field publishes accepted edits to the caller, which validates and
+submits the form.
 
 Desktop settings follow the section's reading order: eyebrow, heading, rows,
 then footer. The reader reaches a disclosure's header before its open rows.

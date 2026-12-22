@@ -82,6 +82,21 @@ mod gpui_switch;
 mod gpui_window;
 
 #[cfg(target_os = "linux")]
+mod gpui_error_line;
+#[cfg(target_os = "linux")]
+mod gpui_form_field;
+#[cfg(target_os = "linux")]
+mod gpui_pin_field;
+#[cfg(target_os = "linux")]
+mod gpui_port_field;
+#[cfg(target_os = "linux")]
+mod gpui_search_field;
+#[cfg(target_os = "linux")]
+mod gpui_text_field;
+#[cfg(target_os = "linux")]
+mod gpui_token;
+
+#[cfg(target_os = "linux")]
 pub use scenes::{capture_component, registry, ComponentDraw};
 
 #[cfg(target_os = "linux")]
@@ -142,6 +157,13 @@ mod scenes {
             .chain(super::gpui_stars::SCENES)
             .chain(super::gpui_status_chip::SCENES)
             .chain(super::gpui_status_glyph::SCENES)
+            .chain(super::gpui_error_line::SCENES)
+            .chain(super::gpui_form_field::SCENES)
+            .chain(super::gpui_pin_field::SCENES)
+            .chain(super::gpui_port_field::SCENES)
+            .chain(super::gpui_search_field::SCENES)
+            .chain(super::gpui_text_field::SCENES)
+            .chain(super::gpui_token::SCENES)
     }
 
     pub(super) fn preview(element: impl IntoElement) -> AnyElement {

@@ -114,7 +114,6 @@ ignored = [
     "bae-gpui-bae-kit-views",
     "bae-gpui-components",
     "bae-gpui-document-viewer",
-    "bae-gpui-form-fields",
     "bae-gpui-import-preview",
     "bae-gpui-import-window",
     "bae-gpui-library-kit",

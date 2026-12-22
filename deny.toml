@@ -319,6 +319,7 @@ deny = [
         "bae-gpui-settings-window",
         "bae-gpui-welcome-screen",
         "bae-gpui",
+        "bae-gpui-app-host", # Hosted text-field tests.
         "bae-gpui-component-shots",
     ] },
     { crate = "bae-gpui-search-signals", wrappers = [
