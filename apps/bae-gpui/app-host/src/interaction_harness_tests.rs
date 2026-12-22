@@ -3,15 +3,16 @@ use std::{cell::Cell, rc::Rc, sync::Arc, time::Duration};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{theme::GpuiTheme, BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_views::{
+    control::Control,
     test_work::{TestWork, Work},
     view_work_counter::ViewWorkCounter,
-    GpuiButton, GpuiSpinner,
+    ButtonAction, ButtonKind, GpuiButton, GpuiSpinner,
 };
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, AppContext, Context, FocusHandle, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, TestAppContext, Window, WindowAppearance,
+    div, AppContext, Context, FocusHandle, IntoElement, ParentElement, Render, Styled,
+    TestAppContext, Window, WindowAppearance,
 };
 
 use crate::FakeApp;
@@ -158,17 +159,22 @@ struct WorkBudgetBaseline {
 impl Render for WorkBudgetBaseline {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let button = GpuiButton::Primary
-            .element("baseline", "Press".into(), &self.focus, self.theme, cx)
-            .on_click(cx.listener(|view, _, _, cx| {
-                view.pressed = true;
-                cx.notify();
-            }));
-        let other = GpuiButton::Secondary.element(
-            "other",
-            "Other".into(),
-            &self.other_focus,
+        let press = cx.listener(|view, _: &(), _, cx| {
+            view.pressed = true;
+            cx.notify();
+        });
+        let button = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
+            Control::new("baseline", "Press", &self.focus),
             self.theme,
+            ButtonAction::Press,
+            move |window, cx| press(&(), window, cx),
+            cx,
+        );
+        let other = GpuiButton::default().element(
+            Control::new("other", "Other", &self.other_focus),
+            self.theme,
+            ButtonAction::Press,
+            |_, _| {},
             cx,
         );
         let root = div().size_full().flex().child(button).child(other);

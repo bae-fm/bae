@@ -12,13 +12,28 @@ macro_rules! symbols {
     };
 }
 
-static SYMBOLS: &[(&str, &[u8])] = symbols!("close.svg", "crop_square.svg", "remove.svg");
+static SYMBOLS: &[(&str, &[u8])] = symbols!(
+    "check.svg",
+    "chevron_left.svg",
+    "chevron_right.svg",
+    "close.svg",
+    "content_copy.svg",
+    "crop_square.svg",
+    "expand_less.svg",
+    "expand_more.svg",
+    "remove.svg",
+    "shuffle.svg"
+);
+
+pub fn symbol_bytes(path: &str) -> Option<&'static [u8]> {
+    SYMBOLS.iter().find(|(name, _)| *name == path).map(|(_, bytes)| *bytes)
+}
 
 pub struct GpuiAssets;
 
 impl AssetSource for GpuiAssets {
     fn load(&self, path: &str) -> gpui::Result<Option<Cow<'static, [u8]>>> {
-        Ok(SYMBOLS.iter().find(|(name, _)| *name == path).map(|(_, bytes)| Cow::Borrowed(*bytes)))
+        Ok(symbol_bytes(path).map(Cow::Borrowed))
     }
 
     fn list(&self, path: &str) -> gpui::Result<Vec<SharedString>> {

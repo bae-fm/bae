@@ -7,6 +7,7 @@ pub mod diagnostics;
 pub mod fonts;
 #[macro_use]
 pub mod strings;
+pub mod text_direction;
 pub mod theme;
 
 pub mod bridge_words;

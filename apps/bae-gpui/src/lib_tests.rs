@@ -194,3 +194,46 @@ fn system_appearance_resolves_vibrant_variants_and_respects_light() {
     assert_eq!(GpuiTheme::resolve(system, WindowAppearance::VibrantLight), aqua);
     assert_eq!(GpuiTheme::resolve(light, WindowAppearance::Dark), aqua);
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn desktop_text_direction() {
+    use bae_gpui_bae_kit::{
+        fonts::{load_bundled_fonts, TEXT_FAMILY},
+        text_direction::TextDirection,
+        theme::GpuiThemeTextStyle,
+    };
+    use gpui::{font, px, PlatformTextSystem, TestDispatcher, TextRun, WindowTextSystem};
+    use gpui_renderer_wgpu::CosmicTextSystem;
+    use std::sync::Arc;
+
+    let platform = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
+    load_bundled_fonts(platform.as_ref()).unwrap();
+    let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, platform.clone());
+    let text_system = WindowTextSystem::new(cx.text_system().clone());
+    let style = GpuiThemeTextStyle::BODY;
+
+    for (language, line, family) in [
+        ("ar", "مرحبا (FLAC)", "Noto Sans Arabic"),
+        ("he", "שירים (12)", "Noto Sans Hebrew"),
+        ("zh-Hans", "音乐", "Noto Sans SC"),
+        ("zh-Hant", "音樂", "Noto Sans TC"),
+        ("ja", "音楽を再生", "Noto Sans JP"),
+        ("ko", "음악 재생", "Noto Sans KR"),
+    ] {
+        let locales =
+            LocalePreferences { languages: vec![language.into()], ..Default::default() }.resolve();
+        let strings = Strings::new(locales, MessageBugs::new(|message| panic!("{message}")));
+        let direction = TextDirection::translated(&strings);
+        let isolated = direction.line(line);
+        let runs =
+            [TextRun { len: isolated.len(), font: style.font_for(language), ..TextRun::default() }];
+        let layout = text_system.layout_line(isolated.as_str(), style.size, &runs, None);
+        let fallback = platform.font_id(&font(family)).unwrap();
+        assert_eq!(direction.is_rtl(), matches!(language, "ar" | "he"));
+        assert_eq!(&isolated[3..isolated.len() - 3], line);
+        assert!(layout.width > px(0.));
+        assert!(layout.runs.iter().any(|run| run.font_id == fallback), "{family} for {line}");
+        assert!(layout.runs.iter().flat_map(|run| &run.glyphs).all(|glyph| glyph.id.0 != 0));
+    }
+}

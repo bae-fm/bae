@@ -44,9 +44,34 @@ static FALLBACKS: &[BundledFont] = &[
     },
 ];
 
+// Noto CJK uses the regional faces distributed with Google Fonts at
+// ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9.
+static CJK: &[BundledFont] = &[
+    BundledFont {
+        file: "NotoSansSC.ttf",
+        family: "Noto Sans SC",
+        bytes: font_bytes!("NotoSansSC.ttf"),
+    },
+    BundledFont {
+        file: "NotoSansTC.ttf",
+        family: "Noto Sans TC",
+        bytes: font_bytes!("NotoSansTC.ttf"),
+    },
+    BundledFont {
+        file: "NotoSansJP.ttf",
+        family: "Noto Sans JP",
+        bytes: font_bytes!("NotoSansJP.ttf"),
+    },
+    BundledFont {
+        file: "NotoSansKR.ttf",
+        family: "Noto Sans KR",
+        bytes: font_bytes!("NotoSansKR.ttf"),
+    },
+];
+
 /// Registers the shipped fonts before the app or test opens a window.
 pub fn load_bundled_fonts(text: &dyn PlatformTextSystem) -> io::Result<()> {
-    load_fonts(text, std::iter::once(&INTER).chain(FALLBACKS))
+    load_fonts(text, std::iter::once(&INTER).chain(FALLBACKS).chain(CJK))
 }
 
 fn load_fonts<'a>(
@@ -75,11 +100,30 @@ impl GpuiThemeTextStyle {
     }
 
     pub fn font(&self) -> Font {
+        self.font_for("en")
+    }
+
+    /// Keep Inter first and use the translation's regional CJK face first among CJK fallbacks.
+    pub fn font_for(&self, translation: &str) -> Font {
+        let region = match translation {
+            "zh-Hans" => Some("Noto Sans SC"),
+            "zh-Hant" => Some("Noto Sans TC"),
+            "ja" => Some("Noto Sans JP"),
+            "ko" => Some("Noto Sans KR"),
+            _ => None,
+        };
         let mut face = font(self.family);
         face.weight = self.weight;
-        face.fallbacks = Some(FontFallbacks::from_fonts(
-            FALLBACKS.iter().map(|fallback| fallback.family.to_owned()).collect(),
-        ));
+        let fallbacks = FALLBACKS
+            .iter()
+            .map(|fallback| fallback.family)
+            .chain(region)
+            .chain(
+                CJK.iter().map(|fallback| fallback.family).filter(|family| Some(*family) != region),
+            )
+            .map(str::to_owned)
+            .collect();
+        face.fallbacks = Some(FontFallbacks::from_fonts(fallbacks));
         face
     }
 }

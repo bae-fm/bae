@@ -1,17 +1,17 @@
-use std::sync::Arc;
-
-use bae_gpui_bae_kit::theme::{
-    GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
+use bae_gpui_bae_kit::{
+    app_icon::app_icon,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use gpui::{
-    div, img, prelude::FluentBuilder, px, AnyElement, App, ClipboardItem, Div, FocusHandle, Image,
+    div, img, prelude::FluentBuilder, px, AnyElement, App, ClipboardItem, Div, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce, Role, SharedString,
     StatefulInteractiveElement, Styled, TextRun, Window,
 };
 
 use crate::{
-    shot_elements::{shot_button, shot_overlay, shot_text},
-    GpuiButton,
+    control::Control,
+    shot_elements::{shot_overlay, shot_text},
+    ButtonAction, ButtonKind, GpuiButton,
 };
 
 const PANEL_WIDTH: Pixels = px(260.);
@@ -24,7 +24,6 @@ pub struct GpuiAlert {
     pub theme: GpuiTheme,
     pub title: SharedString,
     pub message: SharedString,
-    pub icon: Arc<Image>,
     pub details: Option<GpuiErrorDetails>,
     pub actions: Vec<AnyElement>,
     pub bundled_fonts: bool,
@@ -40,6 +39,8 @@ pub struct GpuiErrorDetails {
 
 impl RenderOnce for GpuiAlert {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let icon = window.use_keyed_state("alert-icon", cx, |_, cx| app_icon(cx));
+        let icon = icon.read(cx).clone();
         let theme = self.theme;
         let body = GpuiThemeTextStyle::BODY;
         let strong = GpuiThemeTextStyle::STRONG;
@@ -71,22 +72,18 @@ impl RenderOnce for GpuiAlert {
                         .overflow_y_scroll()
                         .child(shot_text(details.excerpt.unwrap_or(details.causes), cx)),
                 )
-                .child(shot_button(
-                    GpuiButton::CopyIcon
+                .child(
+                    GpuiButton { kind: ButtonKind::Icon("content_copy.svg"), ..Default::default() }
                         .element(
-                            "alert-copy",
-                            details.copy_label.clone(),
-                            &details.copy_focus,
+                            Control::new("alert-copy", details.copy_label, &details.copy_focus),
                             theme,
+                            ButtonAction::Press,
+                            move |_, cx| {
+                                cx.write_to_clipboard(ClipboardItem::new_string(causes.to_string()))
+                            },
                             cx,
-                        )
-                        .on_click(move |_, _, cx| {
-                            cx.write_to_clipboard(ClipboardItem::new_string(causes.to_string()));
-                        }),
-                    &details.copy_label,
-                    Some(&details.copy_focus),
-                    cx,
-                ))
+                        ),
+                )
         });
         div()
             .absolute()
@@ -99,6 +96,7 @@ impl RenderOnce for GpuiAlert {
             .child(shot_overlay(
                 alert_text(body, self.bundled_fonts)
                     .id("alert")
+                    .debug_selector(|| "alert".into())
                     .role(Role::AlertDialog)
                     .aria_label(self.title.clone())
                     .w(width)
@@ -118,7 +116,7 @@ impl RenderOnce for GpuiAlert {
                             .items_center()
                             .justify_center()
                             .when(centered, |icon| icon.self_center())
-                            .child(img(self.icon).size(ICON_SIZE)),
+                            .child(img(icon).size(ICON_SIZE)),
                     )
                     .child(
                         div()

@@ -1,0 +1,54 @@
+use gpui::{Div, Styled};
+use icu_locale::{Direction, LanguageIdentifier, LocaleDirectionality};
+
+use crate::strings::Strings;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextDirection {
+    LeftToRight,
+    RightToLeft,
+}
+
+impl TextDirection {
+    pub fn translated(strings: &Strings) -> Self {
+        let language: LanguageIdentifier = strings
+            .locales()
+            .translation()
+            .parse()
+            .expect("shipped translation has a language identifier");
+        match LocaleDirectionality::new_extended().get(&language) {
+            Some(Direction::RightToLeft) => Self::RightToLeft,
+            _ => Self::LeftToRight,
+        }
+    }
+
+    pub fn is_rtl(self) -> bool {
+        self == Self::RightToLeft
+    }
+
+    pub fn row(self, view: Div) -> Div {
+        match self {
+            Self::LeftToRight => view.flex(),
+            Self::RightToLeft => view.flex().flex_row_reverse(),
+        }
+    }
+
+    pub fn line(self, text: &str) -> String {
+        let isolate = match self {
+            Self::LeftToRight => '\u{2066}',
+            Self::RightToLeft => '\u{2067}',
+        };
+        format!("{isolate}{text}\u{2069}")
+    }
+
+    pub fn interpolated(text: &str) -> String {
+        format!("\u{2068}{text}\u{2069}")
+    }
+
+    pub fn back_symbol(self) -> &'static str {
+        match self {
+            Self::LeftToRight => "chevron_left.svg",
+            Self::RightToLeft => "chevron_right.svg",
+        }
+    }
+}

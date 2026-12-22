@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::shot_elements::ShotPaint;
 use gpui::{
-    px, size, AnyWindowHandle, App, Entity, HeadlessAppContext, QuitMode, Render, Window,
+    point, px, size, AnyWindowHandle, App, Entity, HeadlessAppContext, QuitMode, Render, Window,
     WindowAppearance,
 };
 use gpui_renderer_wgpu::{wgpu, CosmicTextSystem, WgpuContext};
@@ -88,6 +88,7 @@ impl CapturedShot {
 pub fn component_settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gpui::Result<()> {
     cx.run_until_parked();
     cx.update_window(window, |_, window, cx| {
+        window.simulate_mouse_move(point(px(-1.), px(-1.)), cx);
         window.refresh();
         window.draw(cx).clear(cx);
     })

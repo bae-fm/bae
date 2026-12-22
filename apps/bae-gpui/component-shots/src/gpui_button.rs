@@ -1,0 +1,158 @@
+use bae_gpui_bae_kit_views::{
+    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
+};
+use bae_gpui_shots_harness::{BaeShotLook, Scene};
+use gpui::{div, px, AnyElement, App, ParentElement, Styled};
+
+use crate::scenes::{component, preview, ComponentDraw};
+
+pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
+    component("gpui.component.button.sizes", |_, cx| {
+        let row = div()
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .child(draw(
+                "small",
+                "Small",
+                GpuiButton {
+                    kind: ButtonKind::Primary,
+                    size: ButtonSize::Small,
+                    ..Default::default()
+                },
+                true,
+                ButtonAction::Press,
+                cx,
+            ))
+            .child(draw(
+                "regular",
+                "Regular",
+                GpuiButton { kind: ButtonKind::Primary, ..Default::default() },
+                true,
+                ButtonAction::Press,
+                cx,
+            ))
+            .child(draw(
+                "large",
+                "Large",
+                GpuiButton {
+                    kind: ButtonKind::Primary,
+                    size: ButtonSize::Large,
+                    ..Default::default()
+                },
+                true,
+                ButtonAction::Press,
+                cx,
+            ));
+        preview(row)
+    }),
+    component("gpui.component.button.primary", |_, cx| {
+        setup(GpuiButton { kind: ButtonKind::Primary, ..Default::default() }, cx)
+    }),
+    component("gpui.component.button.secondary", |_, cx| setup(GpuiButton::default(), cx)),
+    component("gpui.component.button.destructive", |_, cx| {
+        setup(GpuiButton { tone: ButtonTone::Destructive, ..Default::default() }, cx)
+    }),
+    component("gpui.component.button.borderless", |_, cx| {
+        setup(GpuiButton { kind: ButtonKind::Borderless, ..Default::default() }, cx)
+    }),
+    component("gpui.component.button.borderless-neutral", |_, cx| {
+        preview(draw(
+            "cancel",
+            "Cancel",
+            GpuiButton {
+                kind: ButtonKind::Borderless,
+                tone: ButtonTone::Neutral,
+                ..Default::default()
+            },
+            true,
+            ButtonAction::Press,
+            cx,
+        ))
+    }),
+    component("gpui.component.button.off", |_, cx| {
+        preview(draw(
+            "set-up",
+            "Set up",
+            GpuiButton { kind: ButtonKind::Primary, ..Default::default() },
+            false,
+            ButtonAction::Press,
+            cx,
+        ))
+    }),
+    component("gpui.component.button.icon", |_, cx| {
+        preview(
+            div()
+                .flex()
+                .gap(px(8.))
+                .child(draw(
+                    "copy",
+                    "Copy",
+                    GpuiButton { kind: ButtonKind::Icon("content_copy.svg"), ..Default::default() },
+                    true,
+                    ButtonAction::Press,
+                    cx,
+                ))
+                .child(draw(
+                    "copied",
+                    "Copied",
+                    GpuiButton { kind: ButtonKind::Icon("check.svg"), ..Default::default() },
+                    true,
+                    ButtonAction::Press,
+                    cx,
+                )),
+        )
+    }),
+    component("gpui.component.button.menu", |_, cx| {
+        preview(draw(
+            "set-up",
+            "Set up",
+            GpuiButton::default(),
+            true,
+            ButtonAction::Menu { expanded: false },
+            cx,
+        ))
+    }),
+    component("gpui.component.button.muted", |_, cx| {
+        setup(GpuiButton { tone: ButtonTone::Muted, ..Default::default() }, cx)
+    }),
+    component("gpui.component.button.stage", |_, cx| {
+        let stage =
+            BaeShotLook::COMPONENT.theme().color(bae_gpui_bae_kit::theme::GpuiThemeColor::BACKDROP);
+        preview(div().bg(stage).p(px(8.)).child(draw(
+            "set-up",
+            "Set up",
+            GpuiButton { stage: true, ..Default::default() },
+            true,
+            ButtonAction::Press,
+            cx,
+        )))
+    }),
+    component("gpui.component.button.size-alert", |_, cx| {
+        setup(GpuiButton { size: ButtonSize::Alert, ..Default::default() }, cx)
+    }),
+    component("gpui.component.button.tinted", |_, cx| {
+        setup(GpuiButton { tinted: true, ..Default::default() }, cx)
+    }),
+];
+
+fn setup(button: GpuiButton, cx: &App) -> AnyElement {
+    preview(draw("set-up", "Set up", button, true, ButtonAction::Press, cx))
+}
+
+fn draw(
+    id: &'static str,
+    label: &'static str,
+    button: GpuiButton,
+    enabled: bool,
+    action: ButtonAction,
+    cx: &App,
+) -> AnyElement {
+    button.element(
+        Control::new(id, label, &cx.focus_handle()).enabled(enabled),
+        BaeShotLook::COMPONENT.theme(),
+        action,
+        |_, _| {},
+        cx,
+    )
+}

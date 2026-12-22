@@ -8,3 +8,6 @@ pub use fake_app::FakeApp;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod real_library_tests;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod buttons_choices;

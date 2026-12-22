@@ -1,87 +1,186 @@
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeSpace};
+use bae_gpui_bae_kit::theme::{
+    GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
+    ThemeSize, ThemeSpace,
+};
 use gpui::{
-    canvas, div, point, px, size, App, Bounds, Div, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Role, SharedString, Stateful, StatefulInteractiveElement, Styled,
+    prelude::FluentBuilder, px, AnyElement, App, InteractiveElement, ParentElement, Pixels, Role,
+    StatefulInteractiveElement, Styled, Window,
 };
 
-use crate::shot_elements::shot_text;
+use crate::{
+    control::{help_tip, over, symbol, Control},
+    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+};
 
-/// Button treatments used by alerts.
-pub enum GpuiButton {
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum ButtonKind {
     Primary,
+    #[default]
     Secondary,
-    CopyIcon,
+    FieldAction,
+    Borderless,
+    Plain,
+    Icon(&'static str),
 }
 
-impl GpuiButton {
-    pub fn element(
-        self,
-        id: &'static str,
-        label: SharedString,
-        focus: &FocusHandle,
-        theme: GpuiTheme,
-        cx: &App,
-    ) -> Stateful<Div> {
-        let accent = theme.accent_colors();
-        let (fill, color) = match self {
-            Self::Primary => (accent.selection, accent.on_fill),
-            Self::Secondary => {
-                (theme.surfaces().control, theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            }
-            Self::CopyIcon => {
-                (gpui::transparent_black().into(), theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            }
-        };
-        let button = div()
-            .id(id)
-            .debug_selector(|| id.to_owned())
-            .role(Role::Button)
-            .aria_label(label.clone())
-            .track_focus(focus)
-            .cursor_pointer()
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded_full()
-            .border_1()
-            .border_color(gpui::transparent_black())
-            .bg(fill)
-            .text_color(color)
-            .hover(|style| style.bg(fill.blend(theme.color(GpuiThemeColor::HOVER))))
-            .active(|style| style.bg(fill.blend(theme.color(GpuiThemeColor::PRESSED))))
-            .focus_visible(|style| style.border_color(theme.accent()));
+#[derive(Clone, Copy, Default)]
+pub enum ButtonSize {
+    Small,
+    #[default]
+    Regular,
+    Large,
+    Alert,
+}
+
+impl ButtonSize {
+    pub fn height(self) -> Pixels {
         match self {
-            Self::CopyIcon => button.size(px(20.)).flex_none().child(copy_icon(color)),
-            _ => button.min_h(px(28.)).px(ThemeSpace::EDGE).flex_1().child(shot_text(label, cx)),
+            Self::Small => px(20.),
+            Self::Regular => px(24.),
+            Self::Large | Self::Alert => ThemeSize::HIT_TARGET,
         }
     }
 }
 
-fn copy_icon(color: gpui::Rgba) -> impl IntoElement {
-    canvas(
-        |_, _, _| (),
-        move |bounds, (), window, _| {
-            let stroke = px(1.3);
-            let front = Bounds::new(bounds.origin + point(px(5.), px(4.)), size(px(8.), px(9.)));
-            let back = Bounds::new(bounds.origin + point(px(2.), px(1.)), size(px(8.), px(9.)));
-            window.paint_quad(gpui::quad(
-                back,
-                px(1.),
-                gpui::transparent_black(),
-                stroke,
+#[derive(Clone, Copy, Default)]
+pub enum ButtonTone {
+    #[default]
+    Inherited,
+    Destructive,
+    Neutral,
+    Muted,
+}
+
+#[derive(Clone, Copy)]
+pub enum ButtonAction {
+    Press,
+    Default,
+    Menu { expanded: bool },
+}
+
+/// A text or glyph action in the design system's button styles.
+#[derive(Default)]
+pub struct GpuiButton {
+    pub kind: ButtonKind,
+    pub size: ButtonSize,
+    pub tone: ButtonTone,
+    pub stage: bool,
+    pub tinted: bool,
+    pub fills_width: bool,
+}
+
+impl GpuiButton {
+    pub fn disabled_opacity() -> f32 {
+        ThemeOpacity::OFF
+    }
+
+    pub fn element(
+        self,
+        control: Control,
+        theme: GpuiTheme,
+        activation: ButtonAction,
+        action: impl Fn(&mut Window, &mut App) + 'static,
+        cx: &App,
+    ) -> AnyElement {
+        let theme = if self.stage { theme.on_stage() } else { theme };
+        let accent = theme.accent_colors();
+        let primary_text = theme.color(GpuiThemeColor::TEXT_PRIMARY);
+        let secondary_text = theme.color(GpuiThemeColor::TEXT_SECONDARY);
+        let transparent = gpui::transparent_black().into();
+        let (fill, color) = match self.kind {
+            ButtonKind::Primary => (accent.selection, theme.color(GpuiThemeColor::ON_FILL)),
+            ButtonKind::Secondary | ButtonKind::FieldAction => {
+                (theme.surfaces().control, primary_text)
+            }
+            ButtonKind::Borderless => (transparent, theme.accent()),
+            ButtonKind::Plain => (transparent, primary_text),
+            ButtonKind::Icon(_) => (transparent, secondary_text),
+        };
+        let fill = if self.tinted {
+            gpui::Rgba { a: 0.12, ..primary_text }
+        } else if matches!(self.size, ButtonSize::Alert)
+            && matches!(self.tone, ButtonTone::Destructive)
+        {
+            gpui::Rgba { a: ThemeOpacity::TINT, ..theme.color(GpuiThemeColor::DANGER) }
+        } else {
+            fill
+        };
+        let color = match self.tone {
+            ButtonTone::Inherited => color,
+            ButtonTone::Destructive => theme.color(GpuiThemeColor::DANGER),
+            ButtonTone::Neutral => primary_text,
+            ButtonTone::Muted if self.stage => theme.color(GpuiThemeColor::ON_FILL_SECONDARY),
+            ButtonTone::Muted => secondary_text,
+        };
+        let (padding, radius, text) = match self.size {
+            ButtonSize::Small => (ThemeSpace::RELATED, ThemeRadius::BAR, GpuiThemeTextStyle::CELL),
+            ButtonSize::Regular => (ThemeSpace::GROUP, ThemeRadius::CHIP, GpuiThemeTextStyle::BODY),
+            ButtonSize::Large => {
+                (ThemeSpace::GROUP + ThemeSpace::LINE, px(999.), GpuiThemeTextStyle::BODY)
+            }
+            ButtonSize::Alert => (ThemeSpace::EDGE, px(999.), GpuiThemeTextStyle::BODY),
+        };
+        let height = self.size.height();
+        let mut view = text
+            .styled_div(true)
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_color(color)
+            .bg(fill)
+            .border_1()
+            .border_color(gpui::transparent_black())
+            .rounded(radius)
+            .when(!control.enabled, |view| view.opacity(Self::disabled_opacity()));
+        view = match self.kind {
+            ButtonKind::Icon(path) => view.size(height).rounded_full().flex_none().child(symbol(
+                path,
+                GpuiThemeIcon::SMALL.symbol_size(),
                 color,
-                gpui::BorderStyle::Solid,
-            ));
-            window.paint_quad(gpui::quad(
-                front,
-                px(1.),
-                gpui::transparent_black(),
-                stroke,
-                color,
-                gpui::BorderStyle::Solid,
-            ));
-        },
-    )
-    .size(px(16.))
-    .flex_none()
+            )),
+            ButtonKind::FieldAction => view
+                .h(ThemeSize::FIELD)
+                .px(padding - px(1.))
+                .rounded(ThemeRadius::FIELD)
+                .child(shot_text(control.label.clone(), cx)),
+            ButtonKind::Plain => view.child(shot_text(control.label.clone(), cx)),
+            _ => {
+                view.h(height).px(padding - px(1.)).whitespace_nowrap().child(shot_text(control.label.clone(), cx))
+            }
+        };
+        view = view
+            .when(self.fills_width || matches!(self.size, ButtonSize::Alert), |view| view.flex_1());
+        let menu = matches!(activation, ButtonAction::Menu { .. });
+        let role = if matches!(activation, ButtonAction::Default) {
+            Role::DefaultButton
+        } else {
+            Role::Button
+        };
+        let mut view = control.element(view, role, theme).when(control.enabled, |view| {
+            view.hover(|style| style.bg(over(fill, theme.color(GpuiThemeColor::HOVER))))
+                .active(|style| style.bg(over(fill, theme.color(GpuiThemeColor::PRESSED))))
+        });
+        if let ButtonAction::Menu { expanded } = activation {
+            view = view.aria_expanded(expanded);
+        }
+        if matches!(self.kind, ButtonKind::Icon(_)) && control.enabled {
+            view = view.tooltip(help_tip(control.label.clone(), theme));
+        }
+        let mut semantics = Semantics::new(
+            if matches!(activation, ButtonAction::Menu { .. }) {
+                ShotRole::Popup
+            } else {
+                ShotRole::Button
+            },
+            "Button",
+        );
+        semantics.label = Some(control.label.to_string());
+        semantics.enabled = control.enabled;
+        shot_button(
+            control.action(view, matches!(activation, ButtonAction::Default), action).menu(menu),
+            semantics,
+            &control.focus,
+            cx,
+        )
+    }
 }

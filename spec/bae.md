@@ -144,7 +144,9 @@ The Windows and Linux app draws the macOS app's
 screens with the same layout, colours and controls, with these differences:
 
 - The app loads Inter Variable before the first layout. It bundles Noto Sans
-  Arabic, Noto Sans Hebrew and Droid Sans Mono as ordered fallbacks.
+  Arabic, Noto Sans Hebrew, Droid Sans Mono and Noto Sans faces for Simplified
+  Chinese, Traditional Chinese, Japanese and Korean. The app prefers the
+  translation's CJK face among the CJK fallbacks.
 - The app draws its glyphs from Material Symbols, because Apple licenses SF
   Symbols for Apple's platforms only.
 - The app draws its own title bar, which ends with the Minimize, Maximize and
@@ -183,7 +185,12 @@ screens with the same layout, colours and controls, with these differences:
 The GPUI app uses the first device language preference that matches a shipped
 translation. It tries each preference's language and script or region before
 moving to the next preference. It uses English when none match. The translation
-sets the grammar. The system's number and time locales set regional formats.
+sets the grammar and reading direction. In Arabic and Hebrew, controls put
+their leading content on the right and reverse navigation arrows. Playback
+controls, timelines, clocks and artwork keep their physical direction.
+The app isolates names and paths within translated display text and preserves
+their original text for copy, editing and screen readers. The system's number
+and time locales set regional formats.
 Each defaults to the first valid device language, then US English.
 On Linux, `LC_ALL` takes precedence over `LC_MESSAGES`, `LC_NUMERIC` and
 `LC_TIME` for their respective categories, and each defaults to `LANG`.
@@ -207,7 +214,19 @@ In windows with controls, Tab and Shift-Tab move forward and back through
 visible, enabled controls in visual order. The focused control shows a ring.
 A radio group puts its selected enabled option in the Tab order. If the group
 has no selected enabled option, its first enabled option takes that place.
-Arrow keys move and select within the group, skipping disabled options.
+Arrow keys move and select within the group, skipping disabled options and
+wrapping at the ends. Segments, picture choices and accent swatches follow
+the same rules. Activating the selected choice keeps it selected.
+On Windows and Linux, a button acts when the person releases the mouse over
+it after pressing it, presses Space while it has focus or invokes its
+bound default action. Disabling a control cancels its press. A checkbox
+shares a target with its label. Disabled plain buttons and checkboxes draw
+at 40 percent opacity. Disabled switches draw at 45 percent. A checkbox or
+switch shows its new state on the input frame. A stepper accepts counts from
+1 through 99 and disables the step that would leave that range.
+Screen readers announce each control's name and state, including whether
+it can act. A menu button reports whether its menu is open. A glyph button
+offers help and a screen reader skips a decorative glyph within its control.
 When a list changes, bae keeps the focused row visible by its identity.
 If the list removes that row, focus moves to the next surviving row, then the
 previous surviving row, then the list itself.
@@ -10082,14 +10101,14 @@ choice, the app reports the error and exits. Native panels use the
 desktop's appearance.
 
 Mac popovers use the theme, tone and accent of the window that opens them.
-On the Mac, VoiceOver reads the accent swatches as a radio group named
-*Accent*, with one radio button for each accent, and reads the chosen one
+On desktops, screen readers read the accent swatches as a radio group named
+*Accent*, with one radio button for each accent, and read the chosen one
 as selected.
-On the Mac, Appearance then offers Detail, which sets how much the album page's
+On desktops, Appearance then offers Detail, which sets how much the album page's
 head shows: Less, which the app starts with, or More. Each option is a sketch
-of the head, with no cover, over a radio and the option's name. On the Mac,
-VoiceOver reads the options as a radio group named *Detail*, with one radio
-button for each option, and reads the chosen one as selected. The choice is
+of the head, with no cover, over a radio and the option's name. Screen readers read the options as a
+radio group named *Detail*, with one radio button for each option, and read
+the chosen one as selected. The choice is
 the library's `album_head_detail` setting (Appendix C), not an app preference.
 
 On the Mac, the app indicates which item a pop-up currently selects.
@@ -10129,7 +10148,9 @@ phone" (§4.7).
 
 Mac Settings opens one window on Appearance, its first pane. From a
 page inside a pane, the back button returns to the previous page and
-has the accessibility name "Back to" followed by that page's name.
+has the accessibility name "Back to" followed by that page's name. Windows
+and Linux use the same name when the destination is known and "Back" when
+the destination is unknown. A button that dismisses a view says "Close".
 VoiceOver names the list of panes down the window's side *Settings panes*.
 VoiceOver names each Mac sheet that has a title as a group, by that title.
 TalkBack says the title of an Android sheet that has one when the sheet opens.

@@ -50,12 +50,12 @@ async fn startup_locale_failure_refreshes_the_notice_on_activation(cx: &mut Test
 #[gpui::test]
 async fn startup_locale_failure_opens_details(cx: &mut TestAppContext) {
     let (mut visual, counter) = startup_failure_window(cx).await;
-    assert!(visual.debug_bounds("alert-causes").is_none());
+    assert!(visual.debug_bounds("alert").is_none());
 
     // GPUI redraws on mouse down, on mouse up, and when the alert icon finishes decoding.
     assert_render_budget(cx, &counter, 3, || click(&mut visual, "startup-details"));
 
-    assert!(visual.debug_bounds("alert-causes").is_some());
+    assert!(visual.debug_bounds("alert").is_some());
 }
 
 #[gpui::test]
@@ -65,7 +65,7 @@ async fn startup_locale_failure_copies_details(cx: &mut TestAppContext) {
 
     assert_render_budget(cx, &counter, 2, || click(&mut visual, "alert-copy"));
 
-    assert!(visual.debug_bounds("alert-causes").is_some());
+    assert!(visual.debug_bounds("alert").is_some());
     assert_eq!(
         visual.read_from_clipboard().and_then(|item| item.text()).as_deref(),
         Some("GetUserPreferredUILanguages failed\nlocale query failed")
@@ -76,12 +76,12 @@ async fn startup_locale_failure_copies_details(cx: &mut TestAppContext) {
 async fn startup_locale_failure_escape_closes_details(cx: &mut TestAppContext) {
     let (mut visual, counter) = startup_failure_window(cx).await;
     click(&mut visual, "startup-details");
-    assert!(visual.debug_bounds("alert-causes").is_some());
+    assert!(visual.debug_bounds("alert").is_some());
 
     // GPUI redraws for keyboard focus styling before Escape dismisses the alert.
     assert_render_budget(cx, &counter, 2, || visual.simulate_keystrokes("escape"));
 
-    assert!(visual.debug_bounds("alert-causes").is_none());
+    assert!(visual.debug_bounds("alert").is_none());
     assert!(visual.debug_bounds("startup-details").is_some());
 }
 
@@ -195,4 +195,27 @@ async fn the_window_opens_with_the_root_view_and_the_title_bae(cx: &mut TestAppC
     cx.update(|window, _| window.activate_window());
     cx.run_until_parked();
     assert_eq!(changes.get(), 1);
+}
+
+#[gpui::test]
+async fn reader_actions_follow_identity(cx: &mut TestAppContext) {
+    let (mut visual, counter) = startup_failure_window(cx).await;
+    assert_render_budget(cx, &counter, 2, || click(&mut visual, "startup-details"));
+    assert_render_budget(cx, &counter, 2, || visual.simulate_keystrokes("escape"));
+    visual.simulate_accessibility_activation();
+    visual.update(|window, _| {
+        let tree = window.debug_a11y_tree_json().unwrap();
+        assert!(tree.contains("\"label\": \"Details\""), "{tree}");
+        assert!(tree.contains("\"Click\""), "{tree}");
+    });
+    assert!(visual.debug_bounds("startup-details").is_some());
+    assert_render_budget(cx, &counter, 2, || click(&mut visual, "startup-details"));
+    let copy = visual.debug_bounds("alert-copy").unwrap();
+    let alert = visual.debug_bounds("alert").unwrap();
+    assert!(alert.contains(&copy.center()));
+    visual.update(|window, _| {
+        let tree = window.debug_a11y_tree_json().unwrap();
+        assert!(tree.contains("\"label\": \"Copy\""), "{tree}");
+        assert!(tree.contains("\"role\": \"AlertDialog\""), "{tree}");
+    });
 }

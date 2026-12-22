@@ -1,0 +1,130 @@
+use bae_gpui_bae_kit::theme::{
+    GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeOpacity, ThemeRadius, ThemeSize, ThemeSpace,
+};
+use bae_gpui_bae_kit_views::{
+    control::{help_tip, over, symbol, Control},
+    shot_elements::{Role as ShotRole, Semantics},
+    ButtonAction, ButtonSize,
+};
+use gpui::{
+    div, prelude::FluentBuilder, px, AnyElement, App, InteractiveElement, ParentElement, Role,
+    SharedString, StatefulInteractiveElement, Styled, Window,
+};
+
+#[derive(Clone, Copy)]
+pub enum IconButtonLook {
+    Hover { active: bool, faint: bool },
+    DropTarget { active: bool, targeted: bool },
+    Boxed { small: bool },
+    Small,
+    Borderless,
+    RowRemove,
+    Back,
+    Close,
+}
+
+pub struct GpuiIconButton {
+    pub control: Control,
+    pub icon: &'static str,
+    pub icon_size: GpuiThemeIcon,
+    pub help: Option<SharedString>,
+    pub look: IconButtonLook,
+    pub theme: GpuiTheme,
+}
+
+impl GpuiIconButton {
+    pub fn element(
+        self,
+        activation: ButtonAction,
+        action: impl Fn(&mut Window, &mut App) + 'static,
+        cx: &App,
+    ) -> AnyElement {
+        let Self { control, icon, icon_size, help, look, theme } = self;
+        let active = matches!(
+            look,
+            IconButtonLook::Hover { active: true, .. }
+                | IconButtonLook::DropTarget { active: true, .. }
+        );
+        let targeted = matches!(look, IconButtonLook::DropTarget { targeted: true, .. });
+        let rounded = matches!(look, IconButtonLook::Back | IconButtonLook::Close);
+        let transparent = gpui::transparent_black();
+        let hover = theme.color(GpuiThemeColor::HOVER);
+        let pressed = theme.color(GpuiThemeColor::PRESSED);
+        let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
+        let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
+        let accent = theme.accent_colors();
+        let (side, fill, color) = match look {
+            IconButtonLook::Hover { active: true, .. }
+            | IconButtonLook::DropTarget { active: true, targeted: false } => {
+                (ThemeSize::HIT_TARGET, theme.accent().opacity(ThemeOpacity::TINT), theme.accent())
+            }
+            IconButtonLook::DropTarget { targeted: true, .. } => {
+                (ThemeSize::HIT_TARGET, accent.fill, accent.on_fill)
+            }
+            IconButtonLook::Hover { faint: true, .. } => (
+                ThemeSize::HIT_TARGET,
+                transparent.into(),
+                theme.color(GpuiThemeColor::TEXT_TERTIARY),
+            ),
+            IconButtonLook::Small => (ButtonSize::Small.height(), transparent.into(), secondary),
+            IconButtonLook::Boxed { small } => (
+                if small { ButtonSize::Small.height() } else { ThemeSize::HIT_TARGET },
+                theme.surfaces().control,
+                primary,
+            ),
+            IconButtonLook::Back => {
+                (ButtonSize::Regular.height(), theme.surfaces().control, primary)
+            }
+            IconButtonLook::Close => (ThemeSize::HIT_TARGET, hover, secondary),
+            IconButtonLook::Borderless | IconButtonLook::RowRemove => {
+                (ButtonSize::Regular.height(), transparent.into(), secondary)
+            }
+            _ => (ThemeSize::HIT_TARGET, transparent.into(), secondary),
+        };
+        let view = div()
+            .size(side)
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .when(matches!(look, IconButtonLook::RowRemove), |view| {
+                view.w(side + ThemeSpace::INLINE * 2.)
+            })
+            .when(targeted, |view| view.size(side + ThemeSpace::COMPACT))
+            .rounded(if rounded { px(999.) } else { ThemeRadius::CONTROL })
+            .border_1()
+            .border_color(transparent)
+            .bg(fill)
+            .text_color(color)
+            .when(!control.enabled, |view| view.opacity(ThemeOpacity::OFF))
+            .child(symbol(icon, icon_size.symbol_size(), color));
+        let menu = matches!(activation, ButtonAction::Menu { .. });
+        let role = Role::Button;
+        let mut view = control.element(view, role, theme).when(control.enabled, |view| {
+            view.hover(|style| style.bg(over(fill, hover)))
+                .active(|style| style.bg(over(fill, pressed)))
+        });
+        if matches!(look, IconButtonLook::Hover { .. } | IconButtonLook::DropTarget { .. }) && !menu
+        {
+            view = view.aria_selected(active);
+        }
+        if let ButtonAction::Menu { expanded } = activation {
+            view = view.aria_expanded(expanded);
+        }
+        if control.enabled {
+            view = view.tooltip(help_tip(help.unwrap_or_else(|| control.label.clone()), theme));
+        }
+        let mut semantics =
+            Semantics::new(if menu { ShotRole::Popup } else { ShotRole::Button }, "Button");
+        semantics.enabled = control.enabled;
+        semantics.label = Some(control.label.to_string());
+        if matches!(look, IconButtonLook::Hover { .. } | IconButtonLook::DropTarget { .. }) && !menu
+        {
+            semantics.selected = Some(active);
+        }
+        control
+            .action(view, matches!(activation, ButtonAction::Default), action)
+            .menu(menu)
+            .observed(semantics, cx)
+    }
+}

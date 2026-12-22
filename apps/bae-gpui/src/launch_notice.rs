@@ -1,7 +1,6 @@
-use std::{borrow::Cow, error::Error, sync::Arc};
+use std::{borrow::Cow, error::Error};
 
 use bae_gpui_bae_kit::{
-    app_icon::app_icon,
     appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
     fonts::load_bundled_fonts,
     strings::{system_locale_preferences, LocalePreferences, Strings},
@@ -9,14 +8,15 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
 };
 use bae_gpui_bae_kit_views::{
-    focus::{self, CloseWindow},
-    shot_elements::{shot_button, shot_root},
-    GpuiAlert, GpuiButton, GpuiErrorDetails,
+    control::Control,
+    focus::{self, CloseWindow, ConfirmControl},
+    shot_elements::shot_root,
+    ButtonAction, ButtonKind, ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails,
 };
 use gpui::{
-    div, px, size, App, AppContext, Context, FocusHandle, Image, InteractiveElement, IntoElement,
-    ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, Task, Window,
-    WindowBounds, WindowHandle, WindowOptions,
+    div, px, size, App, AppContext, Context, FocusHandle, InteractiveElement, IntoElement,
+    ParentElement, Render, SharedString, Styled, Task, Window, WindowBounds, WindowHandle,
+    WindowOptions,
 };
 
 use crate::{
@@ -228,10 +228,10 @@ fn error_causes(error: &dyn Error) -> SharedString {
 
 struct LaunchNotice {
     copy: NoticeCopy,
-    icon: Arc<Image>,
     appearance: GpuiAppearance,
     bundled_fonts: bool,
     close_focus: FocusHandle,
+    root_focus: FocusHandle,
     details_focus: FocusHandle,
     copy_focus: FocusHandle,
     details_visible: bool,
@@ -249,10 +249,10 @@ impl LaunchNotice {
         window.focus(&close_focus, cx);
         Self {
             copy,
-            icon: app_icon(),
             appearance,
             bundled_fonts,
             close_focus,
+            root_focus: cx.focus_handle(),
             details_focus: cx.focus_handle().tab_stop(true),
             copy_focus: cx.focus_handle().tab_stop(true),
             details_visible: false,
@@ -281,47 +281,43 @@ impl Render for LaunchNotice {
         });
         let mut actions = Vec::new();
         if self.copy.cause.is_some() && !self.details_visible {
-            actions.push(shot_button(
-                GpuiButton::Secondary
-                    .element(
-                        "launch-details",
-                        self.copy.details.clone(),
-                        &self.details_focus,
-                        theme,
-                        cx,
-                    )
-                    .on_click(cx.listener(|view, _, window, cx| {
-                        view.show_details(window, cx);
-                    })),
-                &self.copy.details,
-                Some(&self.details_focus),
+            let show = cx.listener(|view, _: &(), window, cx| {
+                view.show_details(window, cx);
+            });
+            actions.push(GpuiButton { size: ButtonSize::Alert, ..Default::default() }.element(
+                Control::new("launch-details", self.copy.details.clone(), &self.details_focus),
+                theme,
+                ButtonAction::Press,
+                move |window, cx| show(&(), window, cx),
                 cx,
             ));
         }
-        actions.push(shot_button(
-            GpuiButton::Primary
-                .element("launch-close", self.copy.close.clone(), &self.close_focus, theme, cx)
-                .on_click(|_, window, _| window.remove_window()),
-            &self.copy.close,
-            Some(&self.close_focus),
-            cx,
-        ));
-        let root = div()
-            .tab_group()
-            .relative()
-            .size_full()
-            .bg(theme.surfaces().background)
-            .child(GpuiAlert {
-                theme,
-                title: self.copy.title.clone(),
-                message: self.copy.recovery.clone(),
-                icon: self.icon.clone(),
-                details,
-                actions,
-                bundled_fonts: self.bundled_fonts,
-                dimmed: false,
-            })
-            .on_action(|_: &CloseWindow, window, _| window.remove_window());
+        actions.push(
+            GpuiButton { kind: ButtonKind::Primary, size: ButtonSize::Alert, ..Default::default() }
+                .element(
+                    Control::new("launch-close", self.copy.close.clone(), &self.close_focus),
+                    theme,
+                    ButtonAction::Default,
+                    |window, _| window.remove_window(),
+                    cx,
+                ),
+        );
+        let root = focus::window_root(
+            div().tab_group().relative().size_full().bg(theme.surfaces().background).child(
+                GpuiAlert {
+                    theme,
+                    title: self.copy.title.clone(),
+                    message: self.copy.recovery.clone(),
+                    details,
+                    actions,
+                    bundled_fonts: self.bundled_fonts,
+                    dimmed: false,
+                },
+            ),
+            &self.root_focus,
+        )
+        .on_action(|_: &CloseWindow, window, _| window.remove_window())
+        .on_action(|_: &ConfirmControl, window, _| window.remove_window());
         #[cfg(debug_assertions)]
         let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
         shot_root(root, cx)

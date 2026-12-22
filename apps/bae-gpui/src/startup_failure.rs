@@ -1,23 +1,22 @@
 use std::borrow::Cow;
 
 use bae_gpui_bae_kit::{
-    app_icon::app_icon,
     bridge_words::BridgeText,
     strings::Strings,
     text,
     theme::{
-        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius,
-        ThemeSize, ThemeSpace,
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace,
     },
     BridgeErrorCategory,
 };
-use bae_gpui_bae_kit_views::{
-    shot_elements::{shot_button, shot_text},
-    GpuiAlert, GpuiButton, GpuiErrorDetails,
-};
 use gpui::{
     div, prelude::FluentBuilder, App, Context, Div, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Render, Role, Stateful, StatefulInteractiveElement, Styled, Window,
+    IntoElement, ParentElement, Render, Styled, Window,
+};
+
+use bae_gpui_bae_kit_views::{
+    control::Control, focus::ConfirmControl, shot_elements::shot_text, ButtonAction, ButtonKind,
+    ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails,
 };
 
 pub(super) struct StartupFailure {
@@ -100,6 +99,7 @@ impl StartupFailure {
         let strings = self.strings.read(cx);
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let label = text!(strings, Localizable, "Details");
+        let open = cx.listener(|view, _: &(), window, cx| view.set_details(true, window, cx));
         div()
             .flex()
             .flex_col()
@@ -128,58 +128,58 @@ impl StartupFailure {
                     cx,
                 )),
             )
-            .child(if self.details_open {
-                div()
-                    .h(ThemeSize::HIT_TARGET)
-                    .text_color(theme.accent())
-                    .child(shot_text(label.into_owned(), cx))
-                    .into_any_element()
-            } else {
-                shot_button(
-                    button("startup-details", label.clone(), Some(&self.details_button), theme, cx)
-                        .text_color(theme.accent())
-                        .on_click(
-                            cx.listener(|view, _, window, cx| view.set_details(true, window, cx)),
-                        ),
-                    &label,
-                    Some(&self.details_button),
+            .child(
+                GpuiButton { kind: ButtonKind::Borderless, ..Default::default() }.element(
+                    Control::new("startup-details", label, &self.details_button)
+                        .enabled(!self.details_open),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| open(&(), window, cx),
                     cx,
-                )
-            })
+                ),
+            )
     }
 
     fn details(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> Div {
         let strings = self.strings.read(cx);
-        let dismiss_label = text!(strings, Localizable, "OK").into_owned();
-        let dismiss = GpuiButton::Primary
-            .element(
-                "dismiss-startup-details",
-                dismiss_label.clone().into(),
-                &self.dismiss_button,
-                theme,
-                cx,
-            )
-            .on_click(cx.listener(|view, _, window, cx| view.set_details(false, window, cx)));
+        let dismiss = cx.listener(|view, _: &(), window, cx| view.set_details(false, window, cx));
+        let ok =
+            GpuiButton { kind: ButtonKind::Primary, size: ButtonSize::Alert, ..Default::default() }
+                .element(
+                    Control::new(
+                        "dismiss-startup-details",
+                        text!(strings, Localizable, "OK"),
+                        &self.dismiss_button,
+                    ),
+                    theme,
+                    ButtonAction::Default,
+                    move |window, cx| dismiss(&(), window, cx),
+                    cx,
+                );
         div()
             .absolute()
             .inset_0()
+            .on_action(cx.listener(|view, _: &ConfirmControl, window, cx| {
+                view.set_details(false, window, cx);
+                cx.stop_propagation();
+            }))
             .on_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
                 if event.keystroke.key == "escape" {
                     view.set_details(false, window, cx);
+                    cx.stop_propagation();
                 }
             }))
             .child(GpuiAlert {
                 theme,
-                title: self.title(cx).into_owned().into(),
+                title: self.title(cx).into(),
                 message: self.category_line(cx).into(),
-                icon: app_icon(),
                 details: Some(GpuiErrorDetails {
                     causes: self.causes.clone().into(),
                     excerpt: None,
-                    copy_label: text!(strings, Localizable, "Copy").into_owned().into(),
+                    copy_label: text!(strings, Localizable, "Copy").into(),
                     copy_focus: self.copy_button.clone(),
                 }),
-                actions: vec![shot_button(dismiss, &dismiss_label, Some(&self.dismiss_button), cx)],
+                actions: vec![ok],
                 bundled_fonts: self.bundled_fonts,
                 dimmed: true,
             })
@@ -225,33 +225,4 @@ pub(super) fn failure_glyph(theme: GpuiTheme) -> Div {
         .text_size(GpuiThemeTextStyle::DETAIL.size)
         .text_color(secondary)
         .child("!")
-}
-
-pub(super) fn button(
-    id: &'static str,
-    label: Cow<'static, str>,
-    focus: Option<&FocusHandle>,
-    theme: GpuiTheme,
-    cx: &App,
-) -> Stateful<Div> {
-    div()
-        .id(id)
-        .when(cfg!(test), |element| element.debug_selector(|| id.into()))
-        .flex_none()
-        .h(ThemeSize::HIT_TARGET)
-        .px(ThemeSpace::RELATED)
-        .flex()
-        .items_center()
-        .rounded(ThemeRadius::CONTROL)
-        .border_1()
-        .border_color(gpui::transparent_black())
-        .when_some(focus, |button, focus| {
-            button
-                .role(Role::Button)
-                .track_focus(focus)
-                .cursor_pointer()
-                .hover(|style| style.bg(theme.color(GpuiThemeColor::HOVER)))
-                .focus_visible(|style| style.border_color(theme.accent()))
-        })
-        .child(shot_text(label.into_owned(), cx))
 }

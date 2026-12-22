@@ -97,14 +97,14 @@ pub fn shot_text(text: impl Into<SharedString>, cx: &App) -> AnyElement {
 
 pub fn shot_button(
     element: impl IntoElement,
-    label: &str,
-    focus: Option<&FocusHandle>,
+    semantics: Semantics,
+    focus: &FocusHandle,
     cx: &App,
 ) -> AnyElement {
     if cx.has_global::<ShotPaint>() {
         return observe(
             element,
-            Observation::Button { label: label.to_owned(), focus: focus.cloned() },
+            Observation::Button { semantics, focus: focus.clone() },
             cx,
         );
     }
@@ -182,7 +182,7 @@ pub fn paint_element(
 enum Observation {
     Element(Semantics),
     Text(SharedString),
-    Button { label: String, focus: Option<FocusHandle> },
+    Button { semantics: Semantics, focus: FocusHandle },
     Overlay,
     Frame,
 }
@@ -250,10 +250,8 @@ impl Element for Observed {
                     self.element.paint(window, cx);
                 });
             }
-            Observation::Button { label, focus } => {
-                let mut semantics = Semantics::new(Role::Button, "Button");
-                semantics.label = Some(label);
-                semantics.focused = focus.as_ref().map(|focus| focus.is_focused(window));
+            Observation::Button { mut semantics, focus } => {
+                semantics.focused = Some(semantics.enabled && focus.is_focused(window));
                 paint_element(semantics, bounds, window, cx, |window, cx| {
                     self.element.paint(window, cx);
                 });

@@ -39,6 +39,13 @@ gpui_theme_assets(
     name = "gpui_theme_assets",
     app_icon = "icon-source.svg",
     assets = glob(["design/system/assets/Fonts/*.ttf"]) + [
+        "design/system/assets/Symbols/check.svg",
+        "design/system/assets/Symbols/chevron_left.svg",
+        "design/system/assets/Symbols/chevron_right.svg",
+        "design/system/assets/Symbols/content_copy.svg",
+        "design/system/assets/Symbols/expand_less.svg",
+        "design/system/assets/Symbols/expand_more.svg",
+        "design/system/assets/Symbols/shuffle.svg",
         "design/system/assets/Symbols/close.svg",
         "design/system/assets/Symbols/crop_square.svg",
         "design/system/assets/Symbols/remove.svg",

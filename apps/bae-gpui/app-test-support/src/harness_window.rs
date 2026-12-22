@@ -46,10 +46,6 @@ impl HarnessWindow {
 
     pub fn activate_accessibility(&mut self) {
         self.visual.simulate_accessibility_activation();
-        self.visual.update(|window, cx| {
-            window.refresh();
-            window.draw(cx).clear(cx);
-        });
     }
 
     pub fn tree(&mut self) -> Value {

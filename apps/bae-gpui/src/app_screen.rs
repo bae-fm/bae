@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 
 use bae_gpui_bae_kit::{
-    app_icon::app_icon,
     bridge_words::{DisplayError, LibraryStateWords, LocalizedFailure, Title},
     strings::Strings,
     text,
@@ -10,18 +9,18 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_views::{
-    shot_elements::{shot_button, shot_text},
-    GpuiAlert, GpuiButton, GpuiErrorDetails,
+    control::Control, focus::ConfirmControl, shot_elements::shot_text, ButtonAction, ButtonKind,
+    ButtonSize, GpuiAlert, GpuiButton, GpuiErrorDetails,
 };
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, Context, Entity, InteractiveElement, IntoElement,
-    ParentElement, StatefulInteractiveElement, Styled, Window,
+    ParentElement, Styled, Window,
 };
 
 use crate::{
     app_runtime::LibraryRequest,
     library_open_progress::{LibraryOpenProgress, ProgressRead},
-    startup_failure::{button, failure_glyph, StartupFailure},
+    startup_failure::{failure_glyph, StartupFailure},
     RootView,
 };
 
@@ -175,61 +174,55 @@ impl LibraryNotice {
             detail = None;
         }
         if detail.is_some() {
-            let focus = (!self.details).then_some(&view.details_focus);
-            actions = actions.child(shot_button(
-                button("library-details", details_label.clone(), focus, theme, cx)
-                    .debug_selector(|| "library-details".into())
-                    .when(!self.details, |button| {
-                        button.on_click(cx.listener(|root, _, window, cx| {
-                            Self::set_details(root, true, window, cx)
-                        }))
-                    }),
-                &details_label,
-                focus,
-                cx,
-            ));
+            let open =
+                cx.listener(|root, _: &(), window, cx| Self::set_details(root, true, window, cx));
+            actions = actions.child(
+                GpuiButton { kind: ButtonKind::Borderless, ..Default::default() }.element(
+                    Control::new("library-details", details_label, &view.details_focus)
+                        .enabled(!self.details),
+                    theme,
+                    ButtonAction::Press,
+                    move |window, cx| open(&(), window, cx),
+                    cx,
+                ),
+            );
         }
         if let Some(retry) = retry.clone() {
-            let focus = (!self.details).then_some(&view.retry_focus);
-            let retry_button = if locked {
-                GpuiButton::Primary.element(
-                    "retry-library",
-                    retry_label.clone().into_owned().into(),
-                    &view.retry_focus,
+            let kind = if locked { ButtonKind::Primary } else { ButtonKind::Borderless };
+            let request = cx.listener(move |root, _: &(), _, cx| root.request(retry.clone(), cx));
+            actions = actions.child(
+                GpuiButton { kind, ..Default::default() }.element(
+                    Control::new("retry-library", retry_label, &view.retry_focus)
+                        .enabled(!self.details),
                     theme,
+                    ButtonAction::Press,
+                    move |window, cx| request(&(), window, cx),
                     cx,
-                )
-            } else {
-                button("retry-library", retry_label.clone(), focus, theme, cx)
-                    .debug_selector(|| "retry-library".into())
-                    .text_color(theme.accent())
-            };
-            actions = actions.child(shot_button(
-                retry_button.when(!self.details, |button| {
-                    button.on_click(
-                        cx.listener(move |root, _, _, cx| root.request(retry.clone(), cx)),
-                    )
-                }),
-                &retry_label,
-                focus,
-                cx,
-            ));
+                ),
+            );
         }
         let alert = detail.filter(|_| self.details).map(|(causes, excerpt)| {
-            let dismiss = GpuiButton::Primary
-                .element(
-                    "dismiss-library-details",
-                    dismiss_label.clone().into(),
-                    &view.dismiss_focus,
-                    theme,
-                    cx,
-                )
-                .on_click(
-                    cx.listener(|root, _, window, cx| Self::set_details(root, false, window, cx)),
-                );
+            let close =
+                cx.listener(|root, _: &(), window, cx| Self::set_details(root, false, window, cx));
+            let dismiss = GpuiButton {
+                kind: ButtonKind::Primary,
+                size: ButtonSize::Alert,
+                ..Default::default()
+            }
+            .element(
+                Control::new("dismiss-library-details", dismiss_label, &view.dismiss_focus),
+                theme,
+                ButtonAction::Default,
+                move |window, cx| close(&(), window, cx),
+                cx,
+            );
             div()
                 .absolute()
                 .inset_0()
+                .on_action(cx.listener(|root, _: &ConfirmControl, window, cx| {
+                    Self::set_details(root, false, window, cx);
+                    cx.stop_propagation();
+                }))
                 .on_key_down(cx.listener(|root, event: &gpui::KeyDownEvent, window, cx| {
                     if event.keystroke.key == "escape" {
                         Self::set_details(root, false, window, cx);
@@ -239,19 +232,13 @@ impl LibraryNotice {
                     theme,
                     title: title.clone().into(),
                     message: shown.line.into(),
-                    icon: app_icon(),
                     details: Some(GpuiErrorDetails {
                         causes: causes.into(),
                         excerpt: Some(excerpt.into()),
                         copy_label: copy_label.into(),
                         copy_focus: view.copy_focus.clone(),
                     }),
-                    actions: vec![shot_button(
-                        dismiss,
-                        &dismiss_label,
-                        Some(&view.dismiss_focus),
-                        cx,
-                    )],
+                    actions: vec![dismiss],
                     bundled_fonts: true,
                     dimmed: true,
                 })

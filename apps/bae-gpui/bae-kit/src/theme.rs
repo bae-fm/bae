@@ -34,6 +34,10 @@ impl GpuiTheme {
         role.resolve(self.appearance)
     }
 
+    pub fn on_stage(self) -> Self {
+        Self { appearance: WindowAppearance::Dark, ..self }
+    }
+
     pub fn accent(self) -> Rgba {
         self.accent.colors().foreground(self.appearance)
     }

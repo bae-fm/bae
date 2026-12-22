@@ -1,6 +1,28 @@
 //! The design system component screenshot scenes.
 
 #[cfg(target_os = "linux")]
+mod gpui_accent_picker;
+#[cfg(target_os = "linux")]
+mod gpui_back_button;
+#[cfg(target_os = "linux")]
+mod gpui_button;
+#[cfg(target_os = "linux")]
+mod gpui_checkbox;
+#[cfg(target_os = "linux")]
+mod gpui_close_button;
+#[cfg(target_os = "linux")]
+mod gpui_icon_button;
+#[cfg(target_os = "linux")]
+mod gpui_picture_choice;
+#[cfg(target_os = "linux")]
+mod gpui_radio;
+#[cfg(target_os = "linux")]
+mod gpui_segmented_control;
+#[cfg(target_os = "linux")]
+mod gpui_stepper;
+#[cfg(target_os = "linux")]
+mod gpui_switch;
+#[cfg(target_os = "linux")]
 mod gpui_window;
 
 #[cfg(target_os = "linux")]
@@ -12,7 +34,7 @@ mod scenes {
     use bae_gpui_shots_harness::{
         component_settle, BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer,
     };
-    use gpui::{AnyElement, App, Window};
+    use gpui::{div, AnyElement, App, IntoElement, ParentElement, Styled, Window};
 
     pub type ComponentDraw = fn(&mut Window, &mut App) -> AnyElement;
 
@@ -21,7 +43,29 @@ mod scenes {
     }
 
     pub fn registry() -> impl Iterator<Item = Scene<ComponentDraw>> {
-        super::gpui_window::SCENES.into_iter()
+        super::gpui_window::SCENES
+            .into_iter()
+            .chain(super::gpui_button::SCENES)
+            .chain(super::gpui_checkbox::SCENES)
+            .chain(super::gpui_switch::SCENES)
+            .chain(super::gpui_stepper::SCENES)
+            .chain(super::gpui_accent_picker::SCENES)
+            .chain(super::gpui_back_button::SCENES)
+            .chain(super::gpui_close_button::SCENES)
+            .chain(super::gpui_icon_button::SCENES)
+            .chain(super::gpui_picture_choice::SCENES)
+            .chain(super::gpui_radio::SCENES)
+            .chain(super::gpui_segmented_control::SCENES)
+    }
+
+    pub(super) fn preview(element: impl IntoElement) -> AnyElement {
+        div()
+            .size_full()
+            .bg(BaeShotLook::COMPONENT.theme().surfaces().elevated)
+            .flex()
+            .items_center()
+            .child(element)
+            .into_any_element()
     }
 
     pub fn capture_component(

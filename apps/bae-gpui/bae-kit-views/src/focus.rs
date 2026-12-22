@@ -2,7 +2,7 @@
 
 use gpui::{actions, App, Div, FocusHandle, InteractiveElement, KeyBinding};
 
-actions!(bae, [FocusNext, FocusPrevious, CloseWindow]);
+actions!(bae, [FocusNext, FocusPrevious, CloseWindow, ConfirmControl]);
 
 const WINDOW: &str = "BaeWindow";
 
@@ -12,6 +12,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("tab", FocusNext, Some(WINDOW)),
         KeyBinding::new("shift-tab", FocusPrevious, Some(WINDOW)),
         KeyBinding::new("ctrl-w", CloseWindow, Some(WINDOW)),
+        KeyBinding::new("enter", ConfirmControl, Some(WINDOW)),
     ]);
 }
 
