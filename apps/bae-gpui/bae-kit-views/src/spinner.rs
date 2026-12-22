@@ -26,7 +26,7 @@ impl RenderOnce for GpuiSpinner {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let color = self.theme.color(GpuiThemeColor::TEXT_PRIMARY);
         let label = GpuiThemeTextStyle::DETAIL
-            .apply_to(div(), true)
+            .styled_div(true)
             .min_w_0()
             .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
             .child(self.label);

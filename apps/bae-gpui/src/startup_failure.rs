@@ -178,7 +178,7 @@ impl StartupFailure {
     }
 
     fn text_style(&self, style: GpuiThemeTextStyle) -> Div {
-        style.apply_to(div(), self.bundled_fonts)
+        style.styled_div(self.bundled_fonts)
     }
 }
 

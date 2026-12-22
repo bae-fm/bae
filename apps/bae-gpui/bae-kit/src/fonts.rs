@@ -1,7 +1,7 @@
 use std::{borrow::Cow, io};
 
 use gpui::{
-    font, prelude::FluentBuilder, Font, FontFallbacks, IntoElement, PlatformTextSystem, Styled,
+    div, font, prelude::FluentBuilder, Div, Font, FontFallbacks, PlatformTextSystem, Styled,
 };
 
 use crate::theme::GpuiThemeTextStyle;
@@ -66,9 +66,9 @@ fn load_fonts<'a>(
 }
 
 impl GpuiThemeTextStyle {
-    /// Apply the theme's text metrics, with the bundled face when it loaded.
-    pub fn apply_to<E: Styled + IntoElement>(&self, element: E, bundled_fonts: bool) -> E {
-        element
+    /// Create a div with the theme's text metrics and the bundled face when it loaded.
+    pub fn styled_div(&self, bundled_fonts: bool) -> Div {
+        div()
             .text_size(self.size)
             .when_some(self.line_height, |element, height| element.line_height(height))
             .when(bundled_fonts, |element| element.font(self.font()))
