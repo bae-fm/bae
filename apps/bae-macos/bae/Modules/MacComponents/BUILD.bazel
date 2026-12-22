@@ -99,6 +99,7 @@ bae_swift_library(
         "NSAttributedString+AccessibilityWords.swift",
         "NSHostingView+Intrinsic.swift",
         "NSTableView+Presentation.swift",
+        "OnTurnedOff.swift",
         "OutputTarget.swift",
         "PictureTile.swift",
         "PlaylistPicture.swift",

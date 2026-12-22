@@ -38,7 +38,8 @@ public final class EditingCommitCommands {
 }
 
 /// A text field for a value stored elsewhere, whose draft exists only while
-/// focused and commits on blur, Return, or a pause in typing.
+/// focused and commits on blur, Return, or a pause in typing. Turning the field
+/// off blurs it.
 public struct CommittedTextField: View {
     @CountsBody(CommittedTextField.self)
     private var countsBody
@@ -139,7 +140,14 @@ public struct CommittedTextField: View {
             if let editingCommands {
                 configuredField
                     .onReceive(editingCommands.requests) { request in
-                        guard focused else { return }
+                        guard focused else {
+                            // A field just left, or just turned off, may
+                            // still be sending its text.
+                            if let pending {
+                                request.append { await pending.value }
+                            }
+                            return
+                        }
                         let text = draft
                         pending?.cancel()
                         pending = nil
@@ -178,6 +186,7 @@ public struct CommittedTextField: View {
                     onSubmit: { startCommit(draft) }
                 )
             }
+            .onTurnedOff { focused = false }
             .onAppear { draft = value }
             .onChange(of: value) { _, next in
                 // A field being typed into owns what it shows; anything else
