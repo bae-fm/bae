@@ -4,6 +4,7 @@ use bae_diagnostics::{
     AppDiagnosticMetadata, DatadogDiagnosticsConfig, Diagnostics, DiagnosticsConfig, Screen,
     TelemetryEvent,
 };
+pub use bae_util::error_text::CauseChain;
 use bae_util::logging::LogSink;
 
 use tracing_subscriber::filter::LevelFilter;

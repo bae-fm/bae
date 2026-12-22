@@ -8348,10 +8348,12 @@ controller and its server. Nothing in bae-playback depends on a server crate.
 - **Errors keep their cause.** A failure reaches the person who can act on it
   with its reason, and bae never puts a default in place of an error. A logged
   error keeps its whole chain of causes and its stack.
-- **Bugs reach the crash reporter.** A bug bae finds, code that broke its own
-  guarantee, is logged with its causes and handed to the platform's crash
-  reporter as a non-fatal event naming the operation. A panic is such a bug,
-  on whatever thread it happens, and bae reports each panic once, with its
+- **bae logs bugs and panics.** When bae finds code that broke its own
+  guarantee, it logs the bug with its causes. Development builds of the
+  Windows and Linux app keep bugs and panics in the local log. When crash
+  reporting is enabled, bae sends the platform's crash reporter a non-fatal
+  event naming the operation. A panic counts as a bug on the thread where
+  it occurs. bae reports each panic once, with its
   backtrace, the operation it interrupted, or "work outside every catch", and
   the file, line and column where it began.
   Identification also reports each input it leaves out (§3.3) this way,
