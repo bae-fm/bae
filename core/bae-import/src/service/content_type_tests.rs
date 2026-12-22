@@ -84,14 +84,7 @@ fn resolve_file_content_type_without_an_extension_is_opaque_binary() {
 
 #[test]
 fn resolve_file_content_type_uses_scan_facts_for_new_audio_formats() {
-    let fixture_root = bae_audio::test_fixtures::audio_format_dir();
-    let files = crate::folder_scanner::collect_release_candidate_files_with_scope(
-        &fixture_root,
-        crate::ReleaseFileScope::Recursive,
-        &crate::folder_scanner::StoredCandidateEdits::none(),
-    )
-    .expect("scan audio-format fixtures");
-    for (name, expected) in [
+    let formats = [
         ("placeholder-pcm.wav", bae_util::content_type::ContentType::Pcm),
         ("placeholder-pcm.aiff", bae_util::content_type::ContentType::Pcm),
         ("placeholder-opus.opus", bae_util::content_type::ContentType::Opus),
@@ -99,7 +92,20 @@ fn resolve_file_content_type_uses_scan_facts_for_new_audio_formats() {
         ("placeholder-wavpack.wv", bae_util::content_type::ContentType::WavPack),
         ("placeholder-dsd.dsf", bae_util::content_type::ContentType::Dsd),
         ("placeholder-dsd.dff", bae_util::content_type::ContentType::Dsd),
-    ] {
+    ];
+    // Bazel can supply fixtures as symlinks. A folder scan takes regular files.
+    let folder = bae_util::test_files::TestFolder::new();
+    let fixtures = bae_audio::test_fixtures::audio_format_dir();
+    for (name, _) in &formats {
+        folder.copy_fixture(fixtures.join(name), name);
+    }
+    let files = crate::folder_scanner::collect_release_candidate_files_with_scope(
+        folder.path(),
+        crate::ReleaseFileScope::Recursive,
+        &crate::folder_scanner::StoredCandidateEdits::none(),
+    )
+    .expect("scan audio-format fixtures");
+    for (name, expected) in formats {
         let entry = files
             .files
             .iter()
