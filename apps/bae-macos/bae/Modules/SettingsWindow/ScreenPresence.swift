@@ -69,10 +69,17 @@ private struct PresenceTracking: ViewModifier {
         content
             .anchoring(presence.anchor)
             .onAppear {
-                let (page, navigation) = (page, navigation)
+                guard let page else {
+                    presence.isPresented = isPresented
+                    return
+                }
+                guard let navigation else {
+                    preconditionFailure(
+                        "A Settings pane needs its window's SettingsNavigation"
+                    )
+                }
                 presence.isPresented = { [isPresented] in
-                    (page == nil || navigation?.selectedPage == page)
-                        && isPresented()
+                    navigation.selectedPage == page && isPresented()
                 }
             }
     }
