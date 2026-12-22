@@ -269,7 +269,10 @@ extension MacWelcomeHome {
     /// Read what removing `library` would lose and ask about it, in place of
     /// the question an earlier Remove still reads for.
     private func startRemoving(_ library: BridgeLibrary) {
-        removalQuestion.replace(counting: removals.unanswered) {
+        removalQuestion.replace(
+            "removal count of \(library.id)",
+            counting: removals.unanswered
+        ) {
             await removals.loss(closedLibrary: library)
         } then: { loss in
             await askToRemove(library, losing: loss)
