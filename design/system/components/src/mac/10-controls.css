@@ -20,8 +20,14 @@
   translate: 0 calc(50% - round(up, 50%, 1px));
   /* The alert glass keeps more of the contrast and colour of the artwork behind it. */
   backdrop-filter: blur(calc(var(--size-glass-blur) * 0.75)) saturate(1.25);
-  /* The glass catches light along its top and bottom edges, with a weaker highlight along the sides. */
+  /* The glass catches light along its top and bottom edges, with a weaker highlight along the sides, and darkens toward each side edge. */
   background-image: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--shadow) 40%, transparent),
+    transparent 5px,
+    transparent calc(100% - 5px),
+    color-mix(in srgb, var(--shadow) 40%, transparent)
+  ), linear-gradient(
     var(--hairline-strong) 0.5px,
     color-mix(in srgb, var(--hairline) 50%, transparent) 2px,
     transparent 10px,
