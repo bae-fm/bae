@@ -272,7 +272,8 @@ extension ShotRendererTests {
         }
         let window = ShotPanel(
             contentRect: NSRect(origin: .zero, size: scene.size),
-            style: .borderless
+            style: .borderless,
+            screen: try display.screen()
         )
         window.animationBehavior = .none
         window.isReleasedWhenClosed = false

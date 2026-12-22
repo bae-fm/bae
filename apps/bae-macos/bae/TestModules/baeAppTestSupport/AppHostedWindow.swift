@@ -51,7 +51,7 @@ enum AppHostedWindow {
     /// app to settle reads.
     static func putOnDisplay(_ window: NSWindow) throws {
         let display = try GridHost.display()
-        let area = try display.visibleFrame()
+        let area = try display.screen().visibleFrame
         window.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY))
     }
 }
