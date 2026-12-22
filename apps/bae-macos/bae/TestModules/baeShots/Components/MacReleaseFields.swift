@@ -124,7 +124,7 @@ extension ShotScene {
                             },
                             highlighted: 5
                         )
-                        .padding(.leading, 68.5)
+                        .padding(.leading, 68)
                         .padding(.top, 175)
                     }
                 }
