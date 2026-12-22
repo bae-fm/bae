@@ -263,7 +263,7 @@ impl OwedAnswers {
         arguments: &str,
         answer: impl FnOnce() -> Result<T, BridgeError>,
     ) -> Result<T, BridgeError> {
-        self.wait_for_answer(RecordedCall::new(name, arguments), false).await?;
+        let _ticket = self.wait_for_answer(RecordedCall::new(name, arguments), false).await?;
         answer()
     }
 
@@ -273,32 +273,34 @@ impl OwedAnswers {
         arguments: &str,
         answer: impl FnOnce() -> Result<T, BridgeError>,
     ) -> Result<T, BridgeError> {
-        self.wait_for_answer(RecordedCall::new(name, arguments), true).await?;
+        let _ticket = self.wait_for_answer(RecordedCall::new(name, arguments), true).await?;
         answer()
     }
 
     pub(super) async fn answer_open(&self, request: RecordedCall) -> Result<Self, BridgeError> {
-        let id = self.wait_for_answer(request, false).await?;
+        let ticket = self.wait_for_answer(request, false).await?;
         let mut state = self.state.lock().unwrap();
         if state.closed {
             return Err(BridgeError::Cancelled);
         }
-        state.sessions.insert(id);
-        Ok(Self { state: self.state.clone(), session: Some(id) })
+        state.sessions.insert(ticket.id);
+        Ok(Self { state: self.state.clone(), session: Some(ticket.id) })
     }
 
     async fn wait_for_answer(
         &self,
         request: RecordedCall,
         image: bool,
-    ) -> Result<usize, BridgeError> {
+    ) -> Result<Ticket<'_>, BridgeError> {
         let mut ticket = None;
         poll_fn(|cx| {
             let mut state = self.state.lock().unwrap();
             if let Some(Ticket { id, .. }) = &ticket {
                 match state.calls.get_mut(id) {
                     None => return Poll::Ready(Err(BridgeError::Cancelled)),
-                    Some(Call { waiting: None, .. }) => return Poll::Ready(Ok(*id)),
+                    Some(Call { waiting: None, .. }) => {
+                        return Poll::Ready(Ok(ticket.take().unwrap()))
+                    }
                     Some(Call { waiting: Some(waker), .. }) => waker.clone_from(cx.waker()),
                 }
             } else {
