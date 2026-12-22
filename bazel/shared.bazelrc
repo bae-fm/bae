@@ -95,6 +95,11 @@ common --repo_env=ASPECT_TOOLS_TELEMETRY=-all
 # every worktree shares one copy.
 common --repo_env=RULES_PYTHON_PYCACHE_DIR=/dev/null
 
+# The cargo that a crate repin runs fetches git dependencies with the git
+# program. A Mac's git settings may turn GitHub's https addresses into ssh ones,
+# and cargo's own git library then logs in only through an ssh agent.
+common --repo_env=CARGO_NET_GIT_FETCH_WITH_CLI=true
+
 # bae's checks: clippy with coven's typed lints and rustfmt over every Rust
 # target built, the tests tagged `check` (the structural checkers and lints of
 # scripts/BUILD.bazel and tools/lint), and no dependency on an optimized build
