@@ -10,7 +10,7 @@ extension WorkBudgets {
                 "The selection moves immediately, then the focused read updates the pager, the caption, and the strip.",
                 [
                     "GalleryPage": [.body: 4], "GalleryPager": [.body: 2],
-                    "IosGalleryStrip": [.body: 2], "IosGalleryThumbnailButton": [.body: 4],
+                    "IosThumbnailStrip": [.body: 2], "IosThumbnailButton": [.body: 4],
                     "IosLightbox": [.body: 2],
                 ]
             ),

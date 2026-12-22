@@ -25,8 +25,8 @@ public struct IosGalleryGroup: Identifiable {
 /// thumbnail is a button, `height` tall in its picture's own shape, and the
 /// shown one has the accent ring. The strip scrolls to put the shown
 /// thumbnail at its centre.
-public struct IosGalleryStrip: View {
-    @CountsBody(IosGalleryStrip.self)
+public struct IosThumbnailStrip: View {
+    @CountsBody(IosThumbnailStrip.self)
     private var countsBody
 
     static let height: CGFloat = 44
@@ -60,7 +60,7 @@ public struct IosGalleryStrip: View {
                                 .fixedSize()
                             HStack(spacing: ThemeSpace.compact) {
                                 ForEach(group.pictures) { picture in
-                                    IosGalleryThumbnailButton(
+                                    IosThumbnailButton(
                                         picture: picture,
                                         isShown: picture.key == shown
                                     ) { onSelect(picture.key) }
@@ -95,8 +95,8 @@ public struct IosGalleryStrip: View {
 
 /// A thumbnail: the picture decoded to the strip's height, or the grey tile
 /// that pulses while it downloads.
-private struct IosGalleryThumbnailButton: View {
-    @CountsBody(IosGalleryThumbnailButton.self)
+private struct IosThumbnailButton: View {
+    @CountsBody(IosThumbnailButton.self)
     private var countsBody
 
     let picture: GalleryPicture
@@ -158,7 +158,7 @@ private struct IosGalleryThumbnailButton: View {
             Image(uiImage: image.image)
                 .resizable()
                 .aspectRatio(image.image.size, contentMode: .fit)
-                .frame(height: IosGalleryStrip.height)
+                .frame(height: IosThumbnailStrip.height)
         case .loading:
             placeholder
                 .opacity(dimmed ? 0.45 : 1)
@@ -177,11 +177,11 @@ private struct IosGalleryThumbnailButton: View {
 
     private var placeholder: some View {
         Theme.onFill.opacity(0.16)
-            .frame(width: IosGalleryStrip.height, height: IosGalleryStrip.height)
+            .frame(width: IosThumbnailStrip.height, height: IosThumbnailStrip.height)
     }
 
     private func load() async {
-        let size = IosGalleryStrip.height * 2
+        let size = IosThumbnailStrip.height * 2
         outcome = .loading
         switch await images.load(picture.content, pointSize: size, displayScale: displayScale) {
         case .loaded(let image): outcome = .loaded(image)

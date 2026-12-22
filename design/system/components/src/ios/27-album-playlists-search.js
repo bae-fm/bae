@@ -29,7 +29,7 @@
   IosTrackCredits.iosOverlay = true;
 
   // The strip of every picture of the release, grouped by source, under the caption (`groups`, `selected`, `cover` and `album` as IosLightbox takes them). Each thumbnail is a button, 44 points tall in its picture's own shape.
-  function IosGalleryStrip(props) {
+  function IosThumbnailStrip(props) {
     return h(GalleryStrip, { platform: 'ios', model: galleryModel(props), height: 44 });
   }
   // A release's pictures, full screen on the backdrop: Close at the top end, the shown picture in its own shape fitted to the width (`album` is the release whose art the cover stands in for), and at the foot its name over the strip of every picture grouped by source. The person swipes between pictures or taps a thumbnail; tapping anywhere that is not the picture, a thumbnail or Close closes the gallery, and so does swiping down. A lone picture goes without the strip.

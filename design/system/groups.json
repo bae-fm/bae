@@ -1335,7 +1335,7 @@
           "IosReleaseDetails",
           "IosTrackCredits",
           "IosLightbox",
-          "IosGalleryStrip"
+          "IosThumbnailStrip"
         ]
       },
       {

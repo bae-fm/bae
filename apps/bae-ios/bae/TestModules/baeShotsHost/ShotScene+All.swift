@@ -29,7 +29,7 @@ extension ShotScene {
             iosEditSectionScenes,
             iosErrorDetailsScenes,
             iosFullPlayerScenes,
-            iosGalleryStripScenes,
+            iosThumbnailStripScenes,
             iosInviteFieldsScenes,
             iosInviteScenes,
             iosKeptPicturesScenes,

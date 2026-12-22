@@ -6,12 +6,12 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `IosGalleryStrip` on the image viewer's black: on the first picture
+    /// `IosThumbnailStrip` on the image viewer's black: on the first picture
     /// and on a booklet spread.
-    static let iosGalleryStripScenes: [ShotScene] = [
-        strip("ios.component.gallery-strip.first"),
+    static let iosThumbnailStripScenes: [ShotScene] = [
+        strip("ios.component.thumbnail-strip.first"),
         strip(
-            "ios.component.gallery-strip.spread-shown",
+            "ios.component.thumbnail-strip.spread-shown",
             shown: "Your files:booklet.jpg"
         ),
     ]
@@ -31,7 +31,7 @@ extension ShotScene {
             )
             let images = BoardGallery.store(stalling: Set(stalled))
             return ShotStage(
-                IosGalleryStrip(
+                IosThumbnailStrip(
                     groups: gallery.stripGroups,
                     shown: gallery.shown?.picture.key ?? .saved
                 ) { _ in }

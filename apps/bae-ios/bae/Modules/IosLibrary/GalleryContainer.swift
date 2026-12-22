@@ -117,7 +117,7 @@ private struct GalleryPager: View {
             },
             strip: {
                 gallery.showsStrip
-                    ? IosGalleryStrip(groups: gallery.stripGroups, shown: page) { chosen = $0 }
+                    ? IosThumbnailStrip(groups: gallery.stripGroups, shown: page) { chosen = $0 }
                     : nil
             }
         )

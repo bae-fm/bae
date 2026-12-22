@@ -12,7 +12,7 @@ extension WorkBudgets {
             ),
             (
                 "The strip appears with the gallery answer and the thumbnail views redraw as their images load.",
-                ["IosGalleryStrip": [.body: 2], "IosGalleryThumbnailButton": [.body: 8]]
+                ["IosThumbnailStrip": [.body: 2], "IosThumbnailButton": [.body: 8]]
             ),
         ]
     )

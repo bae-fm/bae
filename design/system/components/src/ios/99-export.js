@@ -41,7 +41,7 @@
     IosReleaseDetails: IosReleaseDetails,
     IosTrackCredits: IosTrackCredits,
     IosLightbox: IosLightbox,
-    IosGalleryStrip: IosGalleryStrip,
+    IosThumbnailStrip: IosThumbnailStrip,
     IosPlaylistHeader: IosPlaylistHeader,
     IosPersonPage: IosPersonPage, IosSourceField: IosSourceField, IosKeptPictures: IosKeptPictures, IosOtherNames: IosOtherNames, IosLinkedRecords: IosLinkedRecords, IosPictureSections: IosPictureSections, IosPictureViewer: IosPictureViewer, IosEditSection: IosEditSection, IosEditForm: IosEditForm
   });

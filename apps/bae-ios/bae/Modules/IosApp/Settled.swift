@@ -6,7 +6,7 @@ import UIKit
 /// that waits for it before it reads what the interaction did: no view of
 /// the windows waits to lay out, no motion with an end runs, and no read
 /// is unanswered. Animations that repeat until their view goes, such as
-/// the gallery strip's pulse, never keep the app from settling.
+/// the thumbnail strip's pulse, never keep the app from settling.
 @MainActor
 enum Settled {
     /// What the windows still have to lay out, animate or hand off.
