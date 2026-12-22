@@ -114,16 +114,23 @@ impl RootView {
     }
 
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-    pub fn smoke_profile(
-        &self,
-    ) -> gpui::Result<Option<gpui::Entity<crate::app_service::CurrentProfile>>> {
+    pub fn smoke_watch_profile(
+        root: &gpui::Entity<Self>,
+        cx: &mut App,
+        mut on_line: impl FnMut(String, &mut App) + 'static,
+    ) -> gpui::Result<bool> {
+        let root = root.read(cx);
         if matches!(
-            self.screen,
+            root.screen,
             AppScreen::Notice(_) | AppScreen::StartupFailure(_) | AppScreen::EmptyLibraryList
         ) {
             return Err(io::Error::other("The fixture's library did not open").into());
         }
-        Ok(self.lifecycle.service.as_ref().map(|service| service.profile().clone()))
+        let Some(service) = &root.lifecycle.service else { return Ok(false) };
+        let profile = service.profile().clone();
+        on_line(profile.read(cx).line(cx), cx);
+        cx.observe(&profile, move |profile, cx| on_line(profile.read(cx).line(cx), cx)).detach();
+        Ok(true)
     }
 
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]

@@ -110,7 +110,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
     }
 }
 
-pub struct CurrentProfile {
+pub(super) struct CurrentProfile {
     read: ScreenSubscription,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
@@ -118,7 +118,7 @@ pub struct CurrentProfile {
 }
 
 impl CurrentProfile {
-    pub fn line(&self, cx: &App) -> String {
+    pub(super) fn line(&self, cx: &App) -> String {
         let strings = self.strings.read(cx);
         if let Some(answer) = &self.members {
             match answer {

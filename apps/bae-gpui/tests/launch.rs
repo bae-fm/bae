@@ -93,22 +93,15 @@ fn watch_profile(
     ready: &std::path::Path,
     cx: &mut App,
 ) -> bool {
-    let Some(profile) = root.read(cx).smoke_profile().unwrap() else { return false };
-    let pipe = ready.to_path_buf();
-    if profile.read(cx).line(cx) == RealLibraryFixture::PROFILE {
-        signal_after_draw(window, pipe, cx);
-    } else {
-        let pending = std::rc::Rc::new(std::cell::Cell::new(Some(pipe)));
-        cx.observe(&profile, move |profile, cx| {
-            if profile.read(cx).line(cx) == RealLibraryFixture::PROFILE {
-                if let Some(pipe) = pending.take() {
-                    signal_after_draw(window, pipe, cx);
-                }
+    let mut pending = Some(ready.to_path_buf());
+    RootView::smoke_watch_profile(root, cx, move |line, cx| {
+        if line == RealLibraryFixture::PROFILE {
+            if let Some(pipe) = pending.take() {
+                signal_after_draw(window, pipe, cx);
             }
-        })
-        .detach();
-    }
-    true
+        }
+    })
+    .unwrap()
 }
 
 #[expect(clippy::disallowed_methods, reason = "Signal the launch runner through its private FIFO")]
