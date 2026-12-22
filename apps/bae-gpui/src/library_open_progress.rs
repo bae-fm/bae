@@ -7,22 +7,19 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BridgeFastValue, BridgeMessage,
+    BridgeError, BridgeFastValue, BridgeFastValueChange, BridgeMessage,
 };
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_store::FastStream;
 use bae_gpui_bae_kit_views::shot_elements::{observed, shot_text, Role, Semantics};
 #[cfg(debug_assertions)]
-use bae_gpui_bae_kit_views::{
-    test_work::TestWork,
-    view_work_counter::{ElementWork, ViewWorkCounter},
-};
+use bae_gpui_bae_kit_views::view_work_counter::{ElementWork, ViewWorkCounter};
+use bae_gpui_bae_kit_views::{FastValueGlide, GlideFrames};
 use gpui::{
     canvas, fill, point, px, size, AppContext, Bounds, Context, Entity, IntoElement, ParentElement,
     Render, Styled, Task, Window,
 };
 
-const GLIDE: Duration = Duration::from_millis(250);
 const SWEEP: Duration = Duration::from_millis(1200);
 
 pub(super) enum LibraryWork {
@@ -52,7 +49,7 @@ impl Drop for ProgressRead {
 impl LibraryOpenProgress {
     pub(super) fn follow<H: LibraryHost>(
         work: LibraryWork,
-        source: Arc<impl FastStream>,
+        source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
         root: &super::RootView<H>,
         cx: &mut Context<super::RootView<H>>,
     ) -> (Entity<Self>, ProgressRead) {
@@ -61,6 +58,7 @@ impl LibraryOpenProgress {
             ProgressGraphic {
                 theme: root.theme.clone(),
                 step: StepProgress::Sweeping { began: cx.background_executor().now() },
+                frame: GlideFrames::default(),
             }
         });
         let view = cx.new(|cx: &mut Context<Self>| {
@@ -163,39 +161,40 @@ impl Render for LibraryOpenProgress {
 
 enum StepProgress {
     Sweeping { began: Instant },
-    Counted { began: Instant, from: f32, to: f32 },
-}
-
-impl StepProgress {
-    fn fraction(&self, now: Instant) -> f32 {
-        match self {
-            Self::Sweeping { .. } => 0.,
-            Self::Counted { began, from, to } => {
-                let phase =
-                    (now.duration_since(*began).as_secs_f32() / GLIDE.as_secs_f32()).min(1.);
-                from + (to - from) * phase
-            }
-        }
-    }
+    Counted(FastValueGlide),
 }
 
 struct ProgressGraphic {
     theme: Entity<GpuiWindowTheme>,
     step: StepProgress,
+    frame: GlideFrames,
 }
 
 impl ProgressGraphic {
     fn set_progress(&mut self, fraction: Option<f32>, new_step: bool, cx: &mut Context<Self>) {
         let now = cx.background_executor().now();
         self.step = match fraction {
-            Some(fraction) => StepProgress::Counted {
-                began: now,
-                from: if new_step { fraction } else { self.step.fraction(now) },
-                to: fraction,
+            Some(fraction) => {
+                let mut glide = match &self.step {
+                    StepProgress::Counted(glide) => glide.clone(),
+                    StepProgress::Sweeping { .. } => FastValueGlide::default(),
+                };
+                glide.set(Some(fraction), new_step || cx.reduce_motion(), now);
+                StepProgress::Counted(glide)
+            }
+            None => match self.step {
+                StepProgress::Sweeping { began } if !new_step => StepProgress::Sweeping { began },
+                _ => StepProgress::Sweeping { began: now },
             },
-            None => StepProgress::Sweeping { began: now },
         };
         cx.notify();
+    }
+
+    fn glide(&self) -> Option<&FastValueGlide> {
+        match &self.step {
+            StepProgress::Counted(glide) => Some(glide),
+            StepProgress::Sweeping { .. } => None,
+        }
     }
 }
 
@@ -219,27 +218,20 @@ impl Render for ProgressGraphic {
                 };
                 (phase * 0.7, phase * 0.7 + 0.3, None, !reduce_motion)
             }
-            StepProgress::Counted { began, from, to } => {
-                let fraction = if reduce_motion { *to } else { self.step.fraction(now) };
-                (
-                    0.,
-                    fraction,
-                    Some(fraction),
-                    !reduce_motion && from != to && now.duration_since(*began) < GLIDE,
-                )
+            StepProgress::Counted(glide) => {
+                let fraction = glide.sample(now, reduce_motion);
+                (0., fraction.unwrap_or(0.), fraction, glide.is_moving(now, reduce_motion))
             }
         };
-        #[cfg(debug_assertions)]
-        let (from_counted_step, graphic) =
-            (matches!(self.step, StepProgress::Counted { .. }), cx.entity_id());
+        let counted = matches!(self.step, StepProgress::Counted(_));
+        let graphic = cx.weak_entity();
+        let frame = self.frame.clone();
         let track = theme.color(GpuiThemeColor::HAIRLINE);
         let accent = theme.accent();
         // The bar redraws in fixed bounds while its sibling text stays in place.
         let bar = canvas(
             |_, _, _| (),
-            move |bar, (), window, _cx| {
-                #[cfg(debug_assertions)]
-                let cx = _cx;
+            move |bar, (), window, cx| {
                 #[cfg(debug_assertions)]
                 ViewWorkCounter::element(window, cx, "Library progress", ElementWork::Paint);
                 let radius = ThemeSpace::COMPACT / 2.;
@@ -251,19 +243,17 @@ impl Render for ProgressGraphic {
                 if end > start {
                     window.paint_quad(fill(fill_bounds, accent).corner_radii(radius));
                 }
-                if moving {
-                    #[cfg(debug_assertions)]
-                    if from_counted_step && cx.has_global::<TestWork>() {
-                        TestWork::next_frame(
-                            window,
-                            cx,
-                            "Settle library progress",
-                            move |_, cx| {
-                                cx.notify(graphic);
-                            },
-                        );
-                        return;
-                    }
+                if counted {
+                    frame.paint(
+                        bar.size.width,
+                        Some(end),
+                        moving,
+                        graphic,
+                        Self::glide,
+                        window,
+                        cx,
+                    );
+                } else if moving {
                     window.request_animation_frame();
                 }
             },

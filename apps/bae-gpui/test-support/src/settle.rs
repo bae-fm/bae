@@ -31,7 +31,16 @@ impl Settling {
         cx: &TestAppContext,
         unanswered: impl Fn(&App) -> usize,
     ) -> Result<(), String> {
-        self.pump(&cx.executor(), None, |frame| {
+        self.wait_with_frame_interval(cx, FRAME, unanswered)
+    }
+
+    pub fn wait_with_frame_interval(
+        &self,
+        cx: &TestAppContext,
+        frame_interval: Duration,
+        unanswered: impl Fn(&App) -> usize,
+    ) -> Result<(), String> {
+        self.pump(&cx.executor(), frame_interval, None, |frame| {
             cx.update(|cx| self.app_step(cx, &unanswered, frame))
         })
     }
@@ -44,7 +53,9 @@ impl Settling {
         unanswered: impl Fn(&App) -> usize,
     ) -> Result<(), String> {
         let executor = cx.background_executor().clone();
-        self.pump(&executor, held, |frame| cx.update(|cx| self.app_step(cx, &unanswered, frame)))
+        self.pump(&executor, FRAME, held, |frame| {
+            cx.update(|cx| self.app_step(cx, &unanswered, frame))
+        })
     }
 
     fn app_step(&self, cx: &mut App, unanswered: &impl Fn(&App) -> usize, frame: bool) -> usize {
@@ -57,6 +68,7 @@ impl Settling {
     fn pump(
         &self,
         executor: &BackgroundExecutor,
+        frame_interval: Duration,
         held: Option<&HeldCommand<'_>>,
         mut app: impl FnMut(bool) -> usize,
     ) -> Result<(), String> {
@@ -76,7 +88,7 @@ impl Settling {
             let tick = pending
                 .iter()
                 .filter_map(|(_, work)| match work {
-                    Work::Frame(_) => Some(FRAME),
+                    Work::Frame(_) => Some(frame_interval),
                     Work::Timer(end) => Some(end.saturating_duration_since(now)),
                     _ => None,
                 })
@@ -108,7 +120,7 @@ impl Settling {
                 tick.filter(|_| now - started < TIMEOUT && Instant::now() < deadline)
             {
                 executor.advance_clock(step);
-                if step == FRAME {
+                if step == frame_interval {
                     app(true);
                 }
                 continue;

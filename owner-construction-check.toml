@@ -810,6 +810,8 @@ non_owner_types = [
     # numbers behind its lock, which each part of the share adds to and takes
     # from as it starts and drops.
     "bae_store::live_results::counting::Holder",
+    # A recorded UI value and the tasks waiting for it, behind its lock.
+    "bae_gpui_bae_kit_store::recorded::Record",
     # What a Cast client holds for the requests it waits on and for the
     # receiver's last word, behind the client's own lock, and what each
     # request waits with.
@@ -877,6 +879,15 @@ task_types = [
     # A screen's live read of the library, for as long as the screen shows it,
     # and the bridge's subscription the app holds over each one.
     "bae_bridge_shared::lists::view::ListView",
+    "bae_gpui_bae_kit_store::screen_subscription::ScreenSubscription",
+    "bae_gpui_bae_kit_store::screen_subscription::ActiveRead",
+    "bae_gpui_bae_kit_store::screen_subscription::Request",
+    "bae_gpui_bae_kit_services::async_subscription_reader::AsyncSubscriptionReader",
+    "bae_gpui_bae_kit_services::detail_reader::KeyedDetailReader",
+    "bae_gpui_bae_kit_services::keyed_read::KeyedRead",
+    "bae_gpui_bae_kit_services::paginated_list::PaginatedList",
+    # The caller creates a fixed query for a shot or test and drops it when its read ends.
+    "bae_gpui_bae_kit_services::fixed_queries::Requests",
     "bae_bridge_shared::lists::values::LiveListPosition",
     "bae_bridge_shared::lists::values::LiveListWindow",
     "bae_bridge_albums::live_reads::album_selection::LiveAlbumSelection",
@@ -1195,6 +1206,8 @@ task_types = [
 # Only the owner makes and returns one; a holder receives it when it is built
 # and keeps it for its one piece of work.
 [handles]
+# A guard counts one outstanding GPUI answer while its request runs.
+"bae_gpui_bae_kit_store::recorded::PendingAnswer" = "bae_gpui_bae_kit_store::recorded::UnansweredCount"
 # Where one close or removal writes its steps: the send end of the stream
 # the app pulls from the closing it made.
 "bae_bridge::screens::closing::ClosingSteps" = "bae_bridge::screens::closing::ClosingFeed"
@@ -1368,6 +1381,8 @@ task_types = [
     # store opens or is removed.
     "BridgeHost::close_released",
 ]
+# The session composes its counter and the recorded value it shares with its readers.
+"apps/bae-gpui/bae-kit-store/src/recorded.rs" = ["Recorded::new", "UnansweredCount::default"]
 # The GPUI app opens a library through these calls. Each starts the bridge's
 # bootstrap and returns the new session handle to the opener.
 "apps/bae-gpui/bae-kit-services/src/lib.rs" = ["BridgeHost::open_library", "OpenedLibrary::open"]
@@ -1379,6 +1394,8 @@ task_types = [
 # GPUI starts its process host and builds the settings facet as it opens each session.
 "apps/bae-gpui/bae-kit-services/src/host_wiring.rs" = ["BaeHost::new", "BaeHost::start"]
 "apps/bae-gpui/bae-kit-services/src/library.rs" = ["Library::read"]
+# Each open session creates the group that starts and stops its shared reads.
+"apps/bae-gpui/bae-kit-services/src/common_subscriptions.rs" = ["CommonSubscriptions::new"]
 # The GPUI launcher configures the process diagnostics before opening its window.
 "apps/bae-gpui/src/main.rs" = ["main"]
 # An accepted desktop launch can reopen the player window.

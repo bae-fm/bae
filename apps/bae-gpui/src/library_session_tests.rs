@@ -99,6 +99,8 @@ async fn library_session_stops_reading_progress_when_the_key_is_missing(cx: &mut
     struct MissingKey(AtomicUsize);
 
     impl FastStream for MissingKey {
+        type Change = BridgeFastValueChange;
+
         async fn next(self: Arc<Self>) -> Result<Vec<BridgeFastValueChange>, BridgeError> {
             match self.0.fetch_add(1, Ordering::Relaxed) {
                 0 => Ok(vec![BridgeFastValueChange { key: vec![1], value: None }]),

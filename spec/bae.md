@@ -7105,12 +7105,16 @@ step's and buffered stretch's latest value at most once a quarter second, and
 sends at once the first value, the end of the progress, and a value that
 follows a quarter second with no change. Each progress bar, transfer ring and
 held stretch of a seek bar glides from where it shows to each new value over a
-quarter second, the time until the next value can arrive, and the app runs
-nothing between two values. A bar that starts to show, a bar that fills, a held
+quarter second, the time until the next value can arrive. A bar that starts
+to show, a bar that fills, a held
 stretch that appears or goes, and a new step show at once, with no glide, and a
 label's bytes, speed, percent or step words change at once. On Apple platforms
 the system's compositor runs each glide. On Android, bae moves a bar's end only
-on the frames where it reaches a new pixel.
+on the frames where it reaches a new pixel. On Windows and Linux, bae samples
+a glide on frame callbacks and redraws the affected component when its edge
+reaches a different physical pixel. A transition to or from zero, a completed
+bar, a new step or a value that appears or disappears shows at once. When
+the system reduces motion, the component shows the latest value at once.
 
 While the person waits on a track to start, or on a seek to land, and one
 of the playing track's reads fetches from storage, an arc turns around the
@@ -7865,6 +7869,10 @@ last content until the new answers arrive, never its loading state; an album's
 page comes back on the release it showed. The screen under a sheet or a dialog
 goes on reading.
 
+On Windows and Linux, a screen that leaves view suspends its own reads. When
+it returns, the screen keeps showing its last answers while it reads again.
+The session's shared reads continue while the library is open.
+
 On Android, moving progress bars, the logo on the welcome screen and About, a
 downloading picture's pulsing tile in the gallery's strip and the arc that
 turns around play/pause while a track waits on storage hold still when the
@@ -7888,7 +7896,11 @@ until the new rows arrive, so the screen never empties. A list that replaces
 another opens with the screen size of the one it replaces, so the swap happens
 once the new rows fill the screen and no frame shows placeholder rows. §2.1
 (*How the album grid moves*) states how the album grid on macOS keeps its place
-as its rows change.
+as its rows change. On Windows and Linux the laid-out rows set the window's
+visible range, including partially visible rows. A jump requests the target's
+page and keeps that request while the target is still in range and its row
+has yet to arrive. The list keeps the top row's identity and offset when rows
+shift above it. If the row disappears, the list uses the current position.
 
 The artist picker's search puts the artists whose id or name the text matches
 exactly first, then those whose name starts with it, then the rest, by name
@@ -9454,11 +9466,14 @@ The view receives changes for its key on the UI thread without notifying
 screen observers.
 Progress streams owe no initial answer. The view cancels them synchronously.
 
-When the session suspends a read, changes its target or closes, it
-invalidates the request key, drops the task and cancels the subscription.
-A new request gets a new key even for the same library. The session can
-wait for cancellation before closing the library. GPUI finishes the
-cancellation even if the view disappears.
+When a detail pane changes its item, it moves the open subscription to the
+new ID. The request waits for an answer to that ID, a failure or the end of
+the read. A delivery for a previous ID leaves the pane and the wait unchanged.
+Suspending a read, retrying it or closing the session invalidates the old
+request, drops the task and cancels the subscription. The session can wait
+for cancellation before closing the library. GPUI finishes the cancellation
+if the view disappears and cancels a subscription that opens after its
+request has ended.
 
 The GPUI fake implements the same traits. A test supplies bridge records
 and errors, and the fake records calls with their arguments. When a test

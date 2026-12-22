@@ -1,12 +1,38 @@
 //! Services and stores for opening libraries, running app actions and reading screens.
 
+mod async_subscription_reader;
+mod bridge_list_queries;
+mod command_answer;
+mod common_subscriptions;
+mod detail_reader;
+#[cfg(debug_assertions)]
+mod fixed_queries;
 mod host_wiring;
+mod keyed_read;
 mod library;
 mod library_session_opener;
+mod paginated_list;
+mod waiting;
 
+pub use async_subscription_reader::AsyncSubscriptionReader;
+pub use bridge_list_queries::{
+    BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
+};
+pub use command_answer::{answer_command, CancellableTaskSlot, CommandAnswer, SectionLoad};
+pub use common_subscriptions::{
+    CastApplies, CommonSubscriptions, PlaybackApplies, SettingsApplies, SyncApplies,
+    TransfersApplies,
+};
+pub use detail_reader::{
+    DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
+};
+#[cfg(debug_assertions)]
+pub use fixed_queries::fixed_value;
 pub use host_wiring::{BaeHost, HostStartError, HostWiring, LibraryDiscovery};
+pub use keyed_read::{KeyedRead, Shown};
 pub use library::Library;
 pub use library_session_opener::{LibraryOpenFailure, LibrarySessionOpener};
+pub use paginated_list::{ListAnchor, PaginatedList};
 
 use std::future::Future;
 use std::sync::Arc;
@@ -17,8 +43,8 @@ use bae_bridge::{
 };
 use bae_bridge_shared::{BridgeError, BridgeOpenError};
 use bae_gpui_bae_kit::{
-    BridgeConfig, BridgeMembersView, BridgeRecordedStorage, BridgeSaving, BridgeSettings,
-    MembersViewSubscription,
+    BridgeConfig, BridgeFastValueChange, BridgeMembersView, BridgeRecordedStorage, BridgeSaving,
+    BridgeSettings, MembersViewSubscription,
 };
 use bae_gpui_bae_kit_store::{FastStream, PulledSubscription};
 
@@ -47,12 +73,12 @@ pub trait LibraryHost: Send + Sync + 'static {
 }
 
 pub trait LibraryOpening: Send + Sync + 'static {
-    type Steps: FastStream;
+    type Steps: FastStream<Change = BridgeFastValueChange>;
     fn feed_open_steps(&self) -> Arc<Self::Steps>;
 }
 
 pub trait LibraryClosing: Send + Sync + 'static {
-    type Steps: FastStream;
+    type Steps: FastStream<Change = BridgeFastValueChange>;
     fn feed_closing_steps(&self) -> Arc<Self::Steps>;
 }
 

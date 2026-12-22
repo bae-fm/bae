@@ -11,3 +11,6 @@ mod real_library_tests;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod buttons_choices;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod screen_reads;

@@ -7,6 +7,10 @@ mod budgets {
     use bae_gpui_bae_kit_views::view_work_counter::WindowWork;
     use bae_gpui_work_budget_table::DISCRETE_INPUT_DRAWS;
 
+    pub use bae_gpui_work_budget_table::{
+        FLIPPED_RESIZE_AND_GLIDE_DRAWS, FLIPPED_RESIZE_DRAWS, GLIDE_AT_120_HZ_DRAWS,
+    };
+
     pub struct WorkBudget {
         interaction: &'static str,
         draws: usize,
@@ -82,4 +86,6 @@ mod budgets {
 }
 
 #[cfg(debug_assertions)]
-pub use budgets::WorkBudget;
+pub use budgets::{
+    WorkBudget, FLIPPED_RESIZE_AND_GLIDE_DRAWS, FLIPPED_RESIZE_DRAWS, GLIDE_AT_120_HZ_DRAWS,
+};

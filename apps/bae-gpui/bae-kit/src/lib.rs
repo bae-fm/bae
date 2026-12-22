@@ -5,12 +5,15 @@ pub mod appearance_preferences;
 pub mod assets;
 pub mod diagnostics;
 pub mod fonts;
+mod held_while_writing;
 #[macro_use]
 pub mod strings;
 pub mod text_direction;
 pub mod theme;
 
 pub mod bridge_words;
+
+pub use held_while_writing::HeldWhileWriting;
 
 pub use bae_bridge::BridgeActivityLine;
 pub use bae_bridge::{
@@ -43,3 +46,13 @@ pub use bae_bridge_shared::{BridgeCountLabel, BridgeReleaseStorageAction};
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use bae_bridge::{core_work_count, init_app_on_fixture, undelivered_live_query_changes};
+
+pub use bae_bridge_import::{
+    BridgeImportListCount, BridgeImportListItem, BridgeImportListRequest, BridgeImportListWindow,
+    ImportList,
+};
+
+pub use bae_bridge_sync::{
+    BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing,
+    BridgeUploadQueueActivity,
+};

@@ -1,0 +1,372 @@
+use std::{cell::RefCell, rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit_services::{
+    BridgeListQueries, LibraryListCount, ListAnchor, ListViewDelivery, ListViewQuery, PaginatedList,
+};
+use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
+use bae_gpui_fake_core::{OwedAnswers, PullQueue};
+use bae_gpui_test_support::Settling;
+use gpui::{px, AppContext, Entity, TestAppContext};
+
+type Row = &'static str;
+type List = PaginatedList<Row, Row>;
+
+type OpenRead<T> = Rc<RefCell<Option<Arc<PullQueue<T>>>>>;
+
+struct Probe {
+    reads: Rc<RefCell<Vec<(u64, u64)>>>,
+    count: OpenRead<LibraryListCount<()>>,
+    rows: OpenRead<ListViewDelivery<Row>>,
+}
+
+impl Probe {
+    fn new(line: &OwedAnswers) -> (Self, BridgeListQueries<Row>) {
+        let reads = Rc::new(RefCell::new(Vec::new()));
+        let count: OpenRead<LibraryListCount<()>> = Rc::default();
+        let rows: OpenRead<ListViewDelivery<Row>> = Rc::default();
+        let probe = Self { reads: reads.clone(), count: count.clone(), rows: rows.clone() };
+        let count_line = line.clone();
+        let view_line = line.clone();
+        let queries = BridgeListQueries {
+            view: Box::new(move |first, last| {
+                reads.borrow_mut().push((first, last));
+                let reports = reads.clone();
+                let source = PullQueue::new(&view_line, "list rows");
+                rows.replace(Some(source.clone()));
+                Ok(ListViewQuery {
+                    set_visible: Box::new(move |first, last| {
+                        reports.borrow_mut().push((first, last))
+                    }),
+                    values: PulledValues::map(source, std::convert::identity),
+                })
+            }),
+            count: Box::new(move || {
+                let source = PullQueue::new(&count_line, "list count");
+                count.replace(Some(source.clone()));
+                Ok(PulledValues::map(source, std::convert::identity))
+            }),
+            sections: None,
+        };
+        (probe, queries)
+    }
+
+    fn deliver(&self, rows: Vec<Row>, count: usize) {
+        self.count().owe(Ok(LibraryListCount { rows: count, items: count, extra: () }));
+        self.rows().owe(Ok(ListViewDelivery { start: 0, rows }));
+    }
+
+    fn count(&self) -> Arc<PullQueue<LibraryListCount<()>>> {
+        self.count.borrow().as_ref().unwrap().clone()
+    }
+
+    fn rows(&self) -> Arc<PullQueue<ListViewDelivery<Row>>> {
+        self.rows.borrow().as_ref().unwrap().clone()
+    }
+}
+
+#[gpui::test]
+fn reports_the_rows_on_screen(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let settled = cx.update(|cx| Settling::install(cx, line.clone()));
+    let (probe, queries) = Probe::new(&line);
+    let count = UnansweredCount::default();
+    let list = cx.new(|_| {
+        List::new(
+            queries,
+            count.clone(),
+            |row| *row,
+            |error| panic!("The list cancellation failed with {error}"),
+        )
+    });
+    list.update(cx, |list, cx| list.open(cx));
+    probe.deliver(vec!["first", "second", "third"], 100);
+    settled.wait(cx, |_| count.value()).unwrap();
+
+    list.update(cx, |list, _| {
+        list.set_visible(10..20, None);
+        list.set_visible(10..20, None);
+        list.set_visible(21..21, None);
+        list.reveal(71);
+        list.set_visible(10..22, None);
+        assert_eq!(list.ready_reveal(), None);
+    });
+    assert_eq!(*probe.reads.borrow(), [(0, 0), (10, 19), (71, 80)]);
+    probe.rows().owe(Ok(ListViewDelivery { start: 71, rows: vec!["target"] }));
+    settled.wait(cx, |_| count.value()).unwrap();
+    list.update(cx, |list, _| {
+        assert_eq!(list.ready_reveal(), Some(71));
+        assert_eq!(list.row(10), None);
+        list.set_visible(71..83, None);
+    });
+    assert_eq!(*probe.reads.borrow(), [(0, 0), (10, 19), (71, 80), (71, 82)]);
+}
+
+#[gpui::test]
+fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let settled = cx.update(|cx| Settling::install(cx, line.clone()));
+    let (probe, queries) = Probe::new(&line);
+    let count = UnansweredCount::default();
+    let list = cx.new(|_| {
+        List::new(
+            queries,
+            count.clone(),
+            |row| *row,
+            |error| panic!("The list cancellation failed with {error}"),
+        )
+    });
+    list.update(cx, |list, cx| list.open(cx));
+    probe.deliver(vec!["first", "second", "third"], 3);
+    settled.wait(cx, |_| count.value()).unwrap();
+
+    list.update(cx, |list, _| {
+        list.set_visible(1..3, Some(ListAnchor { id: "second", position: 1, offset: px(-3.) }));
+    });
+    probe.deliver(vec!["new", "first", "second", "third"], 4);
+    settled.wait(cx, |_| count.value()).unwrap();
+    list.update(cx, |list, _| assert_eq!(list.take_anchor_position(), Some((2, px(-3.)))));
+}
+
+struct TestList {
+    line: OwedAnswers,
+    settled: Settling,
+    count: UnansweredCount,
+    probe: Probe,
+    list: Entity<List>,
+}
+
+impl TestList {
+    fn new(cx: &mut TestAppContext) -> Self {
+        let line = OwedAnswers::default();
+        let settled = cx.update(|cx| Settling::install(cx, line.clone()));
+        let (probe, queries) = Probe::new(&line);
+        let count = UnansweredCount::default();
+        let list = cx.new(|_| {
+            List::new(
+                queries,
+                count.clone(),
+                |row| *row,
+                |error| panic!("The list cancellation failed with {error}"),
+            )
+        });
+        Self { line, settled, count, probe, list }
+    }
+
+    fn open(&self, cx: &mut TestAppContext) {
+        self.list.update(cx, |list, cx| list.open(cx));
+    }
+
+    fn settle(&self, cx: &TestAppContext) {
+        self.settled.wait(cx, |_| self.count.value()).unwrap();
+    }
+
+    fn deliver_one(&self, cx: &TestAppContext) {
+        cx.run_until_parked();
+        assert!(self.line.hand_on_next());
+        cx.run_until_parked();
+    }
+
+    fn show_rows(&self, start: usize, rows: Vec<Row>) {
+        self.probe.rows().owe(Ok(ListViewDelivery { start, rows }));
+    }
+
+    fn show_count(&self, rows: usize, items: usize) {
+        self.probe.count().owe(Ok(LibraryListCount { rows, items, extra: () }));
+    }
+}
+
+#[gpui::test]
+fn load_initial_reads_top_and_count(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.show_count(30, 30);
+    test.deliver_one(cx);
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.count().unwrap().rows, 30);
+        assert_eq!(list.row(0), None);
+    });
+    test.show_rows(0, vec!["a0000", "a0001", "a0002"]);
+    test.settle(cx);
+    assert_eq!(*test.probe.reads.borrow(), [(0, 0)]);
+    test.list.update(cx, |list, _| {
+        assert_eq!(list.row(0), Some(&"a0000"));
+        drop(list.suspend());
+        assert_eq!(list.count().unwrap().rows, 30);
+    });
+    test.settle(cx);
+    assert!(test.line.snapshot().open_reads.is_empty());
+}
+
+#[gpui::test]
+fn rows_before_count(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.show_rows(0, vec!["a0000"]);
+    test.deliver_one(cx);
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.row(0), Some(&"a0000"));
+        assert!(list.count().is_none());
+    });
+    test.show_count(200, 200);
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| assert_eq!(list.count().unwrap().rows, 200));
+}
+
+#[gpui::test]
+fn count_failing_first_fails_the_first_read(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.show_rows(0, vec!["a0000"]);
+    test.deliver_one(cx);
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
+    test.probe.count().owe(Err(error.clone()));
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| assert_eq!(list.initial_error(), Some(&error)));
+}
+
+#[gpui::test]
+fn cancelled_first_read_is_not_a_failure(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.show_rows(0, vec!["a0000"]);
+    test.probe.count().owe(Err(BridgeError::Cancelled));
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| assert!(list.initial_error().is_none()));
+}
+
+#[gpui::test]
+fn reopened_read_failure_keeps_rows(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["a0000"], 10);
+    test.settle(cx);
+    test.open(cx);
+
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
+    test.probe.rows().owe(Err(error.clone()));
+    test.deliver_one(cx);
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.row(0), Some(&"a0000"));
+        assert!(list.initial_error().is_none());
+        assert_eq!(list.read_error(), Some(&error));
+    });
+}
+
+#[gpui::test]
+fn reopen_drops_count(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["a0000"], 200);
+    test.settle(cx);
+    test.open(cx);
+    test.list.read_with(cx, |list, _| {
+        assert!(list.count().is_none());
+        assert_eq!(list.position_count(), 200);
+    });
+}
+
+#[gpui::test]
+fn distinct_item_count(cx: &mut TestAppContext) {
+    let settled = cx.update(|cx| Settling::install(cx, OwedAnswers::default()));
+    let count = UnansweredCount::default();
+    let list = cx.new(|_| {
+        let queries = BridgeListQueries::fixed(vec!["shared", "shared"], 1, (), None);
+        List::new(queries, count.clone(), |row| *row, |error| panic!("{error}"))
+    });
+    list.update(cx, |list, cx| list.open(cx));
+    settled.wait(cx, |_| count.value()).unwrap();
+    list.read_with(cx, |list, _| {
+        let count = list.count().unwrap();
+        assert_eq!((count.rows, count.items), (2, 1));
+        assert_eq!(list.row(0), Some(&"shared"));
+        assert_eq!(list.row(1), Some(&"shared"));
+    });
+}
+
+#[gpui::test]
+fn replacing_list_opens_with_the_old_screen(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["a0000"], 200);
+    test.settle(cx);
+    test.list.update(cx, |list, _| list.set_visible(30..43, None));
+
+    let (replacement, queries) = Probe::new(&test.line);
+    test.list.update(cx, |list, cx| list.replace(queries, cx));
+    assert_eq!(*replacement.reads.borrow(), [(0, 12)]);
+    test.list.read_with(cx, |list, _| assert_eq!(list.row(0), Some(&"a0000")));
+}
+
+#[gpui::test]
+fn replaced_view_draws_nothing(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["a0000"], 200);
+    test.settle(cx);
+    test.show_rows(0, vec!["stale"]);
+    cx.run_until_parked();
+    assert!(test.line.hand_on_next());
+
+    test.open(cx);
+    test.probe.deliver(vec!["a0000"], 200);
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| assert_eq!(list.row(0), Some(&"a0000")));
+    assert_eq!(test.line.snapshot().open_reads.len(), 2);
+}
+
+#[gpui::test]
+fn rows_are_the_last_value_only(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(
+        vec![
+            "a0000", "a0001", "a0002", "a0003", "a0004", "a0005", "a0006", "a0007", "a0008",
+            "a0009",
+        ],
+        30,
+    );
+    test.settle(cx);
+    test.probe.deliver(vec!["a0000", "a0001", "a0002", "a0003", "a0004"], 5);
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.position_count(), 5);
+        assert_eq!(list.row(4), Some(&"a0004"));
+        assert!(list.row(5).is_none());
+    });
+}
+
+#[gpui::test]
+fn load_initial_reads_held_positions(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.list.update(cx, |list, _| list.set_visible(30..35, None));
+    test.open(cx);
+    assert_eq!(*test.probe.reads.borrow(), [(30, 34)]);
+    test.show_rows(30, vec!["a0030", "a0031", "a0032", "a0033", "a0034"]);
+    test.show_count(40, 40);
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| assert_eq!(list.row(34), Some(&"a0034")));
+}
+
+#[gpui::test]
+fn first_hold_reports_a_screen(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["a0000"], 200);
+    test.settle(cx);
+    test.list.update(cx, |list, _| list.set_visible(40..51, None));
+    assert_eq!(*test.probe.reads.borrow(), [(0, 0), (40, 50)]);
+}
+
+#[gpui::test]
+fn holds_started_together_are_reported_whole(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["a0000"], 200);
+    test.settle(cx);
+    test.list.update(cx, |list, _| {
+        list.set_visible(0..13, None);
+        list.set_visible(0..16, None);
+    });
+    assert_eq!(*test.probe.reads.borrow(), [(0, 0), (0, 12), (0, 15)]);
+}

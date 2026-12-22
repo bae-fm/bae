@@ -1,15 +1,20 @@
 //! Live query subscriptions, fast values and the records the stores read.
 
-use std::cell::Cell;
+mod latest_values;
+mod recorded;
+mod screen_subscription;
+
+pub use latest_values::{LatestFeed, LatestStream, ValueFollowing};
+pub use recorded::{PendingAnswer, Recorded, UnansweredCount};
+pub use screen_subscription::{Delivery, ScreenSubscription, SubscriptionEnd};
+
 use std::future::Future;
-use std::rc::Rc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::pin::Pin;
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFastValueChange, BridgeMembersView, FastValueStream, MembersViewSubscription,
 };
-use gpui::{Context, Task};
 
 pub trait PulledSubscription: Send + Sync + 'static {
     type Value: 'static;
@@ -30,149 +35,78 @@ impl PulledSubscription for MembersViewSubscription {
     }
 }
 
-/// The view follows its key directly, outside the screen's observed state.
+type Pull<T> = Pin<Box<dyn Future<Output = Result<T, BridgeError>> + Send>>;
+
+/// A pull source with the record shape the reader uses.
+pub struct PulledValues<T> {
+    next: Box<dyn Fn() -> Pull<T> + Send + Sync>,
+    cancel: Box<dyn Fn() -> Pull<()> + Send + Sync>,
+}
+
+impl<T: 'static> PulledValues<T> {
+    pub fn new<Next, Cancel>(
+        next: impl Fn() -> Next + Send + Sync + 'static,
+        cancel: impl Fn() -> Cancel + Send + Sync + 'static,
+    ) -> Arc<Self>
+    where
+        Next: Future<Output = Result<T, BridgeError>> + Send + 'static,
+        Cancel: Future<Output = Result<(), BridgeError>> + Send + 'static,
+    {
+        Arc::new(Self {
+            next: Box::new(move || Box::pin(next())),
+            cancel: Box::new(move || Box::pin(cancel())),
+        })
+    }
+
+    pub fn map<S: PulledSubscription>(
+        source: Arc<S>,
+        convert: impl Fn(S::Value) -> T + Send + Sync + 'static,
+    ) -> Arc<Self> {
+        let convert = Arc::new(convert);
+        let cancel = source.clone();
+        Self::new(
+            move || {
+                let pull = source.clone().next();
+                let convert = convert.clone();
+                async move { pull.await.map(|value| convert(value)) }
+            },
+            move || cancel.clone().cancel(),
+        )
+    }
+}
+
+/// This source uses its original subscription's cancellation and pull order.
+impl<T: 'static> PulledSubscription for PulledValues<T> {
+    type Value = T;
+
+    async fn next(self: Arc<Self>) -> Result<T, BridgeError> {
+        (self.next)().await
+    }
+
+    async fn cancel(self: Arc<Self>) -> Result<(), BridgeError> {
+        (self.cancel)().await
+    }
+}
+
+/// A component's fast stream returns batches of its own typed changes.
 pub trait FastStream: Send + Sync + 'static {
-    fn next(
-        self: Arc<Self>,
-    ) -> impl Future<Output = Result<Vec<BridgeFastValueChange>, BridgeError>> + Send;
+    type Change: 'static;
+
+    fn next(self: Arc<Self>)
+        -> impl Future<Output = Result<Vec<Self::Change>, BridgeError>> + Send;
     fn cancel(&self);
 }
 
 impl FastStream for FastValueStream {
+    type Change = BridgeFastValueChange;
+
     fn next(
         self: Arc<Self>,
-    ) -> impl Future<Output = Result<Vec<BridgeFastValueChange>, BridgeError>> + Send {
+    ) -> impl Future<Output = Result<Vec<Self::Change>, BridgeError>> + Send {
         FastValueStream::next(self)
     }
 
     fn cancel(&self) {
         FastValueStream::cancel(self);
-    }
-}
-
-/// How many reads in this session still owe their first answer.
-#[derive(Clone, Default)]
-pub struct UnansweredCount(Arc<AtomicUsize>);
-
-impl UnansweredCount {
-    pub fn value(&self) -> usize {
-        self.0.load(Ordering::Relaxed)
-    }
-}
-
-/// The session keeps the strong reference for the life of one request.
-/// A pull can answer that request while its weak reference still upgrades.
-struct Request(Cell<Option<UnansweredCount>>);
-
-impl Request {
-    fn new(count: &UnansweredCount) -> Rc<Self> {
-        count.0.fetch_add(1, Ordering::Relaxed);
-        Rc::new(Self(Cell::new(Some(count.clone()))))
-    }
-
-    fn answered(&self) {
-        if let Some(count) = self.0.take() {
-            count.0.fetch_sub(1, Ordering::Relaxed);
-        }
-    }
-}
-
-impl Drop for Request {
-    fn drop(&mut self) {
-        self.answered();
-    }
-}
-
-struct ActiveRead {
-    request: Rc<Request>,
-    pulls: Task<()>,
-    cancel: Box<dyn FnOnce() -> Task<()>>,
-}
-
-/// A session keeps one slot for a read. Starting a new request replaces
-/// the previous one, including when the same library opens again.
-#[derive(Default)]
-pub struct ScreenSubscription {
-    active: Option<ActiveRead>,
-}
-
-impl ScreenSubscription {
-    pub fn start<S: PulledSubscription, T: 'static>(
-        &mut self,
-        source: Arc<S>,
-        unanswered: &UnansweredCount,
-        cx: &Context<T>,
-        mut apply: impl FnMut(&mut T, Result<S::Value, BridgeError>) + 'static,
-        on_cancel_error: impl FnOnce(BridgeError) + 'static,
-    ) {
-        drop(self.stop());
-        let request = Request::new(unanswered);
-        let key = Rc::downgrade(&request);
-        let read = source.clone();
-        let pulls = cx.spawn(async move |weak, cx| loop {
-            let answer = read.clone().next().await;
-            let keep = weak.update(cx, |entity, cx| {
-                let Some(current) = key.upgrade() else {
-                    return false;
-                };
-                current.answered();
-                if matches!(answer, Err(BridgeError::Cancelled | BridgeError::ShuttingDown)) {
-                    return false;
-                }
-                apply(entity, answer);
-                cx.notify();
-                true
-            });
-            if !matches!(keep, Ok(true)) || key.strong_count() == 0 {
-                break;
-            }
-        });
-
-        let executor = cx.foreground_executor().clone();
-        let cancel = Box::new(move || {
-            executor.spawn(async move {
-                match source.cancel().await {
-                    Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
-                    Err(error) => on_cancel_error(error),
-                }
-            })
-        });
-        self.active = Some(ActiveRead { request, pulls, cancel });
-    }
-
-    /// Suspend immediately. A session closing its library can wait for the
-    /// subscription to end before it shuts down the library's runtime.
-    pub fn stop(&mut self) -> SubscriptionEnd {
-        SubscriptionEnd(self.active.take().map(|ActiveRead { request, pulls, cancel }| {
-            drop(request);
-            drop(pulls);
-            cancel()
-        }))
-    }
-}
-
-impl Drop for ScreenSubscription {
-    fn drop(&mut self) {
-        drop(self.stop());
-    }
-}
-
-/// Dropping the wait must not abort the bridge's cancel operation.
-pub struct SubscriptionEnd(Option<Task<()>>);
-
-impl SubscriptionEnd {
-    pub async fn wait(mut self) {
-        if let Some(task) = &mut self.0 {
-            task.await;
-            self.0 = None;
-        }
-    }
-}
-
-impl Drop for SubscriptionEnd {
-    fn drop(&mut self) {
-        if let Some(task) = self.0.take() {
-            task.detach();
-        }
     }
 }

@@ -1,0 +1,385 @@
+use std::{future::Future, ops::Range, rc::Rc};
+
+use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount};
+use gpui::{Context, Pixels};
+
+use crate::waiting::Waiting;
+use crate::{BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery};
+
+/// The top row's identity and its offset from the clip's top edge.
+pub struct ListAnchor<Id> {
+    pub id: Id,
+    pub position: usize,
+    pub offset: Pixels,
+}
+
+type RowId<Row, Id> = Box<dyn Fn(&Row) -> Id>;
+
+enum ListWait {
+    Rows,
+    Count,
+    Answers,
+    Reveal(usize),
+}
+
+/// One live window and independent count and section reads.
+pub struct PaginatedList<Row, Id, Extra = (), Sections = ()> {
+    queries: BridgeListQueries<Row, Extra, Sections>,
+    view: Option<ListViewQuery<Row>>,
+    rows_read: ScreenSubscription,
+    count_read: ScreenSubscription,
+    sections_read: ScreenSubscription,
+    unanswered: UnansweredCount,
+    on_cancel_error: Rc<dyn Fn(BridgeError)>,
+    id: RowId<Row, Id>,
+    window: Option<ListViewDelivery<Row>>,
+    fresh_window: bool,
+    count: Option<LibraryListCount<Extra>>,
+    displayed_count: Option<usize>,
+    sections: Option<Sections>,
+    first_read_answered: bool,
+    initial_error: Option<BridgeError>,
+    read_error: Option<BridgeError>,
+    viewport: Range<usize>,
+    reported: Option<Range<usize>>,
+    reveal: Option<Range<usize>>,
+    anchor: Option<ListAnchor<Id>>,
+    restore: Option<(usize, Pixels)>,
+    waiting: Waiting<ListWait>,
+    sections_answered: bool,
+}
+
+impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
+    PaginatedList<Row, Id, Extra, Sections>
+{
+    pub fn new(
+        queries: BridgeListQueries<Row, Extra, Sections>,
+        unanswered: UnansweredCount,
+        id: impl Fn(&Row) -> Id + 'static,
+        on_cancel_error: impl Fn(BridgeError) + 'static,
+    ) -> Self {
+        Self {
+            queries,
+            view: None,
+            rows_read: ScreenSubscription::default(),
+            count_read: ScreenSubscription::default(),
+            sections_read: ScreenSubscription::default(),
+            unanswered,
+            on_cancel_error: Rc::new(on_cancel_error),
+            id: Box::new(id),
+            window: None,
+            fresh_window: false,
+            count: None,
+            displayed_count: None,
+            sections: None,
+            first_read_answered: false,
+            initial_error: None,
+            read_error: None,
+            viewport: 0..1,
+            reported: None,
+            reveal: None,
+            anchor: None,
+            restore: None,
+            waiting: Waiting::default(),
+            sections_answered: false,
+        }
+    }
+
+    pub fn open(&mut self, cx: &mut Context<Self>) {
+        drop(self.suspend());
+        self.open_reads(cx);
+    }
+
+    pub fn resume(&mut self, cx: &mut Context<Self>) {
+        if !self.rows_read.is_running() {
+            self.open(cx);
+        }
+    }
+
+    /// Replace the request while retaining the window and viewport it replaces.
+    pub fn replace(
+        &mut self,
+        queries: BridgeListQueries<Row, Extra, Sections>,
+        cx: &mut Context<Self>,
+    ) {
+        let viewport_size = self.viewport.len();
+        self.viewport = 0..viewport_size;
+        self.anchor = None;
+        self.queries = queries;
+        self.open(cx);
+    }
+
+    pub fn suspend(&mut self) -> [SubscriptionEnd; 3] {
+        self.view = None;
+        self.fresh_window = false;
+        self.reported = None;
+        self.reveal = None;
+        self.restore = None;
+        self.waiting.release_all();
+        [self.rows_read.stop(), self.count_read.stop(), self.sections_read.stop()]
+    }
+
+    fn open_reads(&mut self, cx: &mut Context<Self>) {
+        self.count = None;
+        self.sections_answered = self.queries.sections.is_none();
+        self.initial_error = None;
+        self.read_error = None;
+        match (self.queries.count)() {
+            Ok(source) => {
+                let on_cancel_error = self.on_cancel_error.clone();
+                self.count_read.start_with_end(
+                    source,
+                    &self.unanswered,
+                    cx,
+                    Self::take_count,
+                    |list| list.waiting.release_all(),
+                    move |error| on_cancel_error(error),
+                );
+            }
+            Err(error) => self.failed(error),
+        }
+        if let Some(sections) = &self.queries.sections {
+            match sections() {
+                Ok(source) => {
+                    let on_cancel_error = self.on_cancel_error.clone();
+                    self.sections_read.start_with_end(
+                        source,
+                        &self.unanswered,
+                        cx,
+                        |list, answer| {
+                            list.sections_answered = true;
+                            match answer {
+                                Err(error) => list.failed(error),
+                                Ok(sections) => list.sections = Some(sections),
+                            }
+                            list.settle_waits();
+                            Delivery::Changed
+                        },
+                        |list| {
+                            list.sections_answered = true;
+                            list.settle_waits();
+                        },
+                        move |error| on_cancel_error(error),
+                    );
+                }
+                Err(error) => self.failed(error),
+            }
+        } else {
+            self.sections = None;
+        }
+
+        let range = self.viewport.clone();
+        match (self.queries.view)(range.start as u64, (range.end - 1) as u64) {
+            Ok(view) => {
+                let on_cancel_error = self.on_cancel_error.clone();
+                self.rows_read.start_with_end(
+                    view.values.clone(),
+                    &self.unanswered,
+                    cx,
+                    Self::take_rows,
+                    |list| {
+                        list.reveal = None;
+                        list.waiting.release_all();
+                    },
+                    move |error| on_cancel_error(error),
+                );
+                self.reported = Some(range);
+                self.view = Some(view);
+            }
+            Err(error) => self.failed(error),
+        }
+        cx.notify();
+    }
+
+    fn failed(&mut self, error: BridgeError) {
+        if matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
+            return;
+        }
+        self.cancel_reveal();
+        self.waiting.release_all();
+        if self.first_read_answered {
+            self.read_error = Some(error);
+        } else {
+            self.initial_error = Some(error);
+        }
+    }
+
+    fn take_count(&mut self, answer: Result<LibraryListCount<Extra>, BridgeError>) -> Delivery {
+        match answer {
+            Ok(count) => {
+                if self.fresh_window || self.window.is_none() {
+                    self.displayed_count = Some(count.rows);
+                }
+                self.count = Some(count);
+                self.update_first_answer();
+                self.report();
+                self.settle_waits();
+                Delivery::Changed
+            }
+            Err(error) => {
+                self.failed(error);
+                Delivery::Changed
+            }
+        }
+    }
+
+    fn take_rows(&mut self, answer: Result<ListViewDelivery<Row>, BridgeError>) -> Delivery {
+        match answer {
+            Ok(next) => {
+                self.restore = self.anchor.as_ref().and_then(|anchor| {
+                    let position = next.rows.iter().position(|row| (self.id)(row) == anchor.id)?;
+                    let position = next.start.saturating_add(position);
+                    (position != anchor.position).then_some((position, anchor.offset))
+                });
+                self.fresh_window = true;
+                self.window = Some(next);
+                if let Some(count) = &self.count {
+                    self.displayed_count = Some(count.rows);
+                }
+                self.update_first_answer();
+                self.settle_waits();
+                Delivery::Changed
+            }
+            Err(error) => {
+                self.failed(error);
+                Delivery::Changed
+            }
+        }
+    }
+
+    fn update_first_answer(&mut self) {
+        if self.fresh_window && self.count.is_some() {
+            self.first_read_answered = true;
+            self.initial_error = None;
+        }
+    }
+
+    pub fn wait_for_rows(&self) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections> {
+        self.wait_for(ListWait::Rows)
+    }
+
+    pub fn wait_for_count(&self) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections> {
+        self.wait_for(ListWait::Count)
+    }
+
+    pub fn wait_for_answers(&self) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections> {
+        self.wait_for(ListWait::Answers)
+    }
+
+    pub fn wait_for_reveal(
+        &self,
+        position: usize,
+    ) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections> {
+        self.wait_for(ListWait::Reveal(position))
+    }
+
+    fn wait_for(&self, key: ListWait) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections> {
+        let ready = self.is_settled(&key);
+        self.waiting.wait(key, ready)
+    }
+
+    fn is_settled(&self, key: &ListWait) -> bool {
+        if self.initial_error.is_some() || self.read_error.is_some() {
+            return true;
+        }
+        match key {
+            ListWait::Rows => self.fresh_window || !self.rows_read.is_running(),
+            ListWait::Count => self.count.is_some() || !self.count_read.is_running(),
+            ListWait::Answers => {
+                (self.sections_answered || !self.sections_read.is_running())
+                    && self.is_settled(&ListWait::Rows)
+                    && self.is_settled(&ListWait::Count)
+            }
+            ListWait::Reveal(position) => {
+                !self.rows_read.is_running()
+                    || self.ready_reveal() == Some(*position)
+                    || !self.reveal.as_ref().is_some_and(|range| range.start == *position)
+            }
+        }
+    }
+
+    fn settle_waits(&self) {
+        self.waiting.release(|key| self.is_settled(key));
+    }
+
+    pub fn row(&self, position: usize) -> Option<&Row> {
+        self.window.as_ref()?.row(position)
+    }
+
+    pub fn count(&self) -> Option<&LibraryListCount<Extra>> {
+        self.count.as_ref()
+    }
+
+    pub fn position_count(&self) -> usize {
+        self.displayed_count.unwrap_or(0)
+    }
+
+    pub fn sections(&self) -> Option<&Sections> {
+        self.sections.as_ref()
+    }
+
+    pub fn initial_error(&self) -> Option<&BridgeError> {
+        self.initial_error.as_ref()
+    }
+
+    pub fn read_error(&self) -> Option<&BridgeError> {
+        self.read_error.as_ref()
+    }
+
+    /// Report final data positions and the top row after layout.
+    pub fn set_visible(&mut self, range: Range<usize>, anchor: Option<ListAnchor<Id>>) {
+        if range.is_empty() {
+            return;
+        }
+        self.viewport = range;
+        self.anchor = anchor;
+        if self.ready_reveal().is_some_and(|position| self.viewport.contains(&position)) {
+            self.reveal = None;
+        }
+        self.report();
+        self.settle_waits();
+    }
+
+    pub fn reveal(&mut self, position: usize) {
+        self.reveal = Some(position..position.saturating_add(self.viewport.len()));
+        self.report();
+        self.settle_waits();
+    }
+
+    pub fn ready_reveal(&self) -> Option<usize> {
+        let position = self.reveal.as_ref()?.start;
+        (self.fresh_window && self.row(position).is_some()).then_some(position)
+    }
+
+    pub fn cancel_reveal(&mut self) {
+        self.reveal = None;
+        self.report();
+        self.settle_waits();
+    }
+
+    pub fn take_anchor_position(&mut self) -> Option<(usize, Pixels)> {
+        self.restore.take()
+    }
+
+    fn report(&mut self) {
+        let Some(view) = &self.view else { return };
+        let mut visible = self.viewport.clone();
+        if let Some(count) = &self.count {
+            if self.reveal.as_ref().is_some_and(|range| range.start >= count.rows) {
+                self.reveal = None;
+            }
+            visible.end = visible.end.min(count.rows);
+        }
+        if let Some(range) = &self.reveal {
+            visible = range.clone();
+            if let Some(count) = &self.count {
+                visible.end = visible.end.min(count.rows);
+            }
+        }
+        if !visible.is_empty() && self.reported.as_ref() != Some(&visible) {
+            view.report(&visible);
+            self.reported = Some(visible);
+        }
+    }
+}

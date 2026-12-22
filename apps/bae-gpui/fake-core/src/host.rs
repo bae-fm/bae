@@ -331,6 +331,8 @@ impl Progress {
 }
 
 impl FastStream for FakeSteps {
+    type Change = BridgeFastValueChange;
+
     async fn next(self: Arc<Self>) -> Result<Vec<BridgeFastValueChange>, BridgeError> {
         self.0.clone().next().await
     }
