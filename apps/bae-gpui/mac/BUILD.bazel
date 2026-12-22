@@ -1,11 +1,11 @@
 load("//bazel:check_srcs.bzl", "check_srcs")
-load("//bazel:mac.bzl", "mac_sh_binary")
+load("//bazel:mac.bzl", "mac_app_sh_binary")
 
 # The GPUI app on this Mac, for hand testing: `bazel run //apps/bae-gpui:run`
 # starts the program, built for this Mac. It is a package of its own because
 # the crate's BUILD file, which tools/bazel-gen writes, loads no macro, and that
 # file's `run` names this target.
-mac_sh_binary(
+mac_app_sh_binary(
     name = "run",
     srcs = ["//apps/bae-gpui:bae"],
     visibility = ["//apps/bae-gpui:__pkg__"],

@@ -791,9 +791,12 @@ rust_test(
 )
 
 # The program on this Mac (apps/bae-gpui/mac), which the person runs by hand.
+# builds reads the `person-app` tag from the target a run names, so the alias
+# has it too.
 alias(
     name = "run",
     actual = "//apps/bae-gpui/mac:run",
+    tags = ["person-app"],
 )
 
 _CAPTURE_INPUTS = [

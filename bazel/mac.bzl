@@ -38,12 +38,12 @@ mac_test_tool = rule(
     exec_groups = {"mac": exec_group(exec_compatible_with = ["@platforms//os:macos"])},
 )
 
-# A program that `bazel run` starts on this Mac, such as the formatter, with the
-# Mac's Rust toolchain for the cargo and rustc it calls. Every command takes the
-# box's config (.bazelrc), so the program says itself that it builds for the Mac,
-# and a run shares Bazel's analysis with the checks and tests around it.
-# Put the Mac execution platform first for its tools too: multirun takes its
-# Python runner in the exec configuration and calls it on this Mac.
+# A program that `bazel run` starts on this Mac and that calls cargo and rustc
+# there, such as the formatter, with the Mac's Rust toolchain for them. The
+# program says itself that it builds for this Mac with that toolchain, whatever
+# config the command takes. Put the Mac execution platform first for its tools
+# too: multirun takes its Python runner in the exec configuration and calls it
+# on this Mac.
 _mac_sh_binary, _mac_sh_binary_internal = with_cfg(sh_binary).set(
     "platforms",
     [Label("@bazel_tools//tools:host_platform")],
@@ -54,3 +54,18 @@ _mac_sh_binary, _mac_sh_binary_internal = with_cfg(sh_binary).set(
 
 def mac_sh_binary(name, **kwargs):
     _mac_sh_binary(name = name, **kwargs)
+
+# An app that `bazel run` starts on this Mac and that calls no Rust tool itself,
+# such as the GPUI app for hand testing. The `person-app` tag has builds give
+# its run the box config (.bazelrc), as builds gives each build: a box compiles
+# the Rust, a Mac links it and runs the build scripts that need Apple's tools,
+# and the run has the steps of CI's build of the app, so the cache serves the
+# outputs of one to the other. The app says itself that it builds for this Mac,
+# since the box config builds for Linux.
+_mac_app_sh_binary, _mac_app_sh_binary_internal = with_cfg(sh_binary).set(
+    "platforms",
+    [Label("@bazel_tools//tools:host_platform")],
+).set(Label("//bazel/config:bridge"), "dev").build()
+
+def mac_app_sh_binary(name, **kwargs):
+    _mac_app_sh_binary(name = name, tags = ["person-app"], **kwargs)

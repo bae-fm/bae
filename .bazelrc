@@ -7,13 +7,13 @@ import %workspace%/bazel/shared.bazelrc
 # No bazel-* links in the checkout.
 common --experimental_convenience_symlinks=ignore
 
-# Every build, test and check of `builds bazel` takes this config, and so do the
-# formatter's run and the run that installs the person's app, whether or not a
-# box is connected, so that Bazel keeps one analysis of the build between
-# commands: a setting that differs from the last command's makes it analyze the
-# whole build again. Any other run takes no config and builds for this Mac. The
-# target platform is the x86-64 box's, so the Rust builds there for Linux and
-# the crates' tests run there. Code that builds only on macOS is left out of
+# Every build, test and check of `builds bazel` takes this config, and so does a
+# run of a target tagged `person-app`, which installs or starts the person's app,
+# whether or not a box is connected, so that Bazel keeps one analysis of the
+# build between commands: a setting that differs from the last command's makes it
+# analyze the whole build again. Any other run takes no config and builds for
+# this Mac. The target platform is the x86-64 box's, so the Rust builds there for
+# Linux and the crates' tests run there. Code that builds only on macOS is left out of
 # these builds by its cfg: the Macs' app builds cover it. Each target that
 # builds for another platform says so itself: an Apple app or test through
 # rules_apple's transition, the bridge through bridge_library
