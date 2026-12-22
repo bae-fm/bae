@@ -73,11 +73,8 @@ struct AutocompleteTextField: View, @MainActor Equatable {
                     focus.request()
                 }
             }
-            // AppKit drops the editor of a field SwiftUI turns off and tells no
-            // one, so the field says here that its editing ended: outside the
-            // update pass, since the end writes state.
-            .onChange(of: isEnabled) { _, enabled in
-                if !enabled, focused {
+            .onTurnedOff {
+                if focused {
                     focused = false
                     onEditingEnded?()
                 }
