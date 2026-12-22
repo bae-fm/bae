@@ -6,9 +6,10 @@ use bae_gpui::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
-    theme::GpuiTheme,
+    theme::{GpuiTheme, GpuiThemeColor},
 };
 use bae_gpui_bae_kit_views::{
+    control::over,
     focus::{self, ToggleWindowMaximized},
     view_work_counter::ViewWorkCounter,
 };
@@ -16,10 +17,10 @@ use bae_gpui_components::{GpuiWindow, WindowFrame, WindowToolbar};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    bounds, div, point, px, size, AppContext, Context, Decorations, EmptyView, Entity, FocusHandle,
-    InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Render,
-    Styled, TestAppContext, Tiling, Window, WindowAppearance, WindowBounds, WindowHandle,
-    WindowOptions,
+    bounds, div, point, px, size, AppContext, Background, Bounds, Context, Decorations, EmptyView,
+    Entity, FocusHandle, InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent,
+    MouseUpEvent, Pixels, Render, Styled, TestAppContext, Tiling, Window, WindowAppearance,
+    WindowBounds, WindowHandle, WindowOptions,
 };
 
 use crate::FakeApp;
@@ -173,6 +174,54 @@ async fn closing_lets_the_window_go(_: &mut TestAppContext) {
     app.finish();
 }
 
+fn paints_caption_fill(
+    window: &mut HarnessWindow,
+    target: Bounds<Pixels>,
+    fill: Background,
+) -> bool {
+    window.visual.update(|window, _| {
+        window.painted_quads().iter().any(|quad| {
+            quad.bounds == target.scale(window.scale_factor()) && quad.background == fill
+        })
+    })
+}
+
+#[gpui::test]
+async fn caption_buttons_paint_hover_and_press_states(_: &mut TestAppContext) {
+    let mut app = framed_app().await;
+    let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+    let transparent = gpui::transparent_black().into();
+    let hover = over(transparent, theme.color(GpuiThemeColor::HOVER)).into();
+    let pressed = over(transparent, theme.color(GpuiThemeColor::PRESSED)).into();
+    let outside = point(px(250.), px(300.));
+    let left = MouseButton::Left;
+    let modifiers = Modifiers::none();
+    for id in ["window-minimize", "window-zoom", "window-close"] {
+        let target = app.window.visual.debug_bounds(id).unwrap();
+        let position = target.center();
+        assert!(!paints_caption_fill(&mut app.window, target, hover), "{id} starts hovered");
+        assert!(!paints_caption_fill(&mut app.window, target, pressed), "{id} starts pressed");
+
+        app.interaction(WorkBudget::discrete("Hover over a caption button"), |window| {
+            window.visual.simulate_mouse_move(position, None, modifiers);
+        });
+        assert!(paints_caption_fill(&mut app.window, target, hover), "{id} hover fill");
+
+        app.interaction(WorkBudget::discrete("Press a caption button"), |window| {
+            window.visual.simulate_mouse_down(position, left, modifiers);
+        });
+        assert!(paints_caption_fill(&mut app.window, target, pressed), "{id} press fill");
+
+        app.interaction(WorkBudget::discrete("Release outside the caption button"), |window| {
+            window.visual.simulate_mouse_move(outside, Some(left), modifiers);
+            window.visual.simulate_mouse_up(outside, left, modifiers);
+        });
+        assert!(!paints_caption_fill(&mut app.window, target, hover), "{id} kept its hover fill");
+        assert!(!paints_caption_fill(&mut app.window, target, pressed), "{id} kept its press fill");
+    }
+    app.finish();
+}
+
 #[gpui::test]
 async fn server_decorations_suppress_the_caption(_: &mut TestAppContext) {
     let mut app = framed_app().await;
@@ -192,9 +241,13 @@ async fn server_decorations_suppress_the_caption(_: &mut TestAppContext) {
             .values()
             .any(|node| { node["aria"]["role"] == "Button" && node["aria"]["label"] == label }));
     }
-    app.cx.simulate_window_decorations_change(window, Decorations::Server);
-    app.settle().unwrap();
-    assert!(app.window.visual.debug_bounds("window-close").is_none());
+    let cx = app.cx.clone();
+    app.interaction(WorkBudget::discrete("Switch to server decorations"), |_| {
+        cx.simulate_window_decorations_change(window, Decorations::Server);
+    });
+    for id in ["window-minimize", "window-zoom", "window-close"] {
+        assert!(app.window.visual.debug_bounds(id).is_none(), "{id} under server decorations");
+    }
     app.finish();
 }
 
@@ -288,12 +341,24 @@ async fn a_pressed_window_takes_its_views_down(_: &mut TestAppContext) {
 #[gpui::test]
 async fn a_window_moved_during_its_test_is_let_go(_: &mut TestAppContext) {
     check_release(|app| {
+        let root = root(app);
+        let observed_scale = Rc::new(Cell::new(None));
+        let scale = observed_scale.clone();
+        let _bounds = app.cx.update(|cx| {
+            root.update(cx, |_, window, cx| {
+                cx.observe_window_bounds(window, move |_, window, _| {
+                    scale.set(Some(window.scale_factor()));
+                })
+            })
+            .unwrap()
+        });
         app.interaction(
             WorkBudget::discrete("Move to a display with a different scale"),
             |window| {
                 window.scale(2.);
             },
         );
+        assert_eq!(observed_scale.get(), Some(2.));
     })
     .await;
 }
