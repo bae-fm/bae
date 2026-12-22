@@ -47,7 +47,9 @@ struct LibraryHeadingTests {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let recorder = run.recorder
             let before = try #require(run.recording.passes().last?.heading)
-            let bodies = try recorder.viewWork.bodies(of: "LibraryModeHeading")
+            let bodies = try recorder.viewWork.bodies(
+                of: "MacLibraryHeadingViewMenu"
+            )
             let inputs = recorder.count(of: .gridInput)
             try await run.scroll(by: 30)
             let after = try #require(run.recording.passes().last?.heading)
@@ -56,7 +58,8 @@ struct LibraryHeadingTests {
                 "the heading did not collapse: it stands at \(after), from \(before)"
             )
             let ran =
-                try recorder.viewWork.bodies(of: "LibraryModeHeading") - bodies
+                try recorder.viewWork.bodies(of: "MacLibraryHeadingViewMenu")
+                - bodies
             #expect(
                 ran == 0,
                 "the heading's view name ran its body \(ran) times while the grid scrolled, and the grid's SwiftUI view gave new input \(recorder.count(of: .gridInput) - inputs) times"

@@ -6,7 +6,7 @@ import SwiftUI
 
 /// The library's heading over its pages other than the album grid, which
 /// collapses as the page's scroll views stand (`LibraryPageScrolls`).
-public struct LibraryPageHeading: NSViewRepresentable {
+public struct MacLibraryHeadingContainer: NSViewRepresentable {
     @Environment(UiStore.self)
     private var uiStore
     @Environment(LibraryBrowseSession.self)
@@ -22,12 +22,15 @@ public struct LibraryPageHeading: NSViewRepresentable {
         self.scrolls = scrolls
     }
 
-    public func makeNSView(context: Context) -> LibraryPageHeadingNSView {
-        LibraryPageHeadingNSView(scrolls: scrolls)
+    public func makeNSView(context: Context) -> MacLibraryHeadingContainerNSView
+    {
+        MacLibraryHeadingContainerNSView(scrolls: scrolls)
     }
 
-    public func updateNSView(_ view: LibraryPageHeadingNSView, context: Context)
-    {
+    public func updateNSView(
+        _ view: MacLibraryHeadingContainerNSView,
+        context: Context
+    ) {
         let mode = uiStore.libraryBrowserMode
         let back = session.backTarget(in: mode)
             .flatMap { target in
@@ -37,7 +40,7 @@ public struct LibraryPageHeading: NSViewRepresentable {
                             target: target,
                             step: step
                         )
-                        return LibraryHeadingContent.Back(
+                        return MacLibraryHeadingContent.Back(
                             id: destination,
                             view: AnyView(
                                 MacLibraryBack(destination: destination)
@@ -45,7 +48,7 @@ public struct LibraryPageHeading: NSViewRepresentable {
                         )
                     }
             }
-        let content: LibraryHeadingContent
+        let content: MacLibraryHeadingContent
         if !uiStore.libraryPages.isEmpty, let back {
             content = .backAlone(back)
         }
@@ -64,7 +67,7 @@ public struct LibraryPageHeading: NSViewRepresentable {
 
     public func sizeThatFits(
         _ proposal: ProposedViewSize,
-        nsView: LibraryPageHeadingNSView,
+        nsView: MacLibraryHeadingContainerNSView,
         context: Context
     ) -> CGSize? {
         // The heading has no width of its own: it spans the width it is
@@ -79,10 +82,10 @@ public struct LibraryPageHeading: NSViewRepresentable {
 /// that leads, and lays the heading out there. A scroll that moves the
 /// collapse changes the heading's height, which the Library lays out again;
 /// it changes no SwiftUI view's input.
-public final class LibraryPageHeadingNSView: NSView {
+public final class MacLibraryHeadingContainerNSView: NSView {
     public override var isFlipped: Bool { true }
 
-    let heading = LibraryHeadingNSView()
+    let heading = MacLibraryHeading()
     private let scrolls: LibraryPageScrolls
 
     init(scrolls: LibraryPageScrolls) {

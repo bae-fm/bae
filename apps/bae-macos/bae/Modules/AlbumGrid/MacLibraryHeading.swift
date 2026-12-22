@@ -9,7 +9,7 @@ import SwiftUI
 /// go back to, then the view's name and the view's controls, which a page
 /// opened in place leaves out. The heading replaces Back when its destination
 /// changes. The controls read what they show from observable stores.
-public enum LibraryHeadingContent {
+public enum MacLibraryHeadingContent {
     case backAlone(Back)
     case full(back: Back?, controls: AnyView)
 
@@ -32,7 +32,7 @@ public enum LibraryHeadingContent {
 /// placed by their frames in a row that lines the name and the controls up on
 /// the name's baseline and centres Back on the row's height, so a scroll that
 /// collapses the heading changes no SwiftUI view.
-public final class LibraryHeadingNSView: NSView {
+public final class MacLibraryHeading: NSView {
     /// The row's inset from each side, which lines it up with the album art:
     /// the container's padding plus the card's inset.
     private static let horizontalPadding =
@@ -74,7 +74,7 @@ public final class LibraryHeadingNSView: NSView {
         case backAlone(AnyHashable)
         case full(back: AnyHashable?)
 
-        init(_ content: LibraryHeadingContent?) {
+        init(_ content: MacLibraryHeadingContent?) {
             switch content {
             case nil: self = .hidden
             case .backAlone(let back): self = .backAlone(back.id)
@@ -130,7 +130,7 @@ public final class LibraryHeadingNSView: NSView {
     /// hosting views take new roots only when the heading shows other parts or
     /// its environment changes.
     public func show(
-        _ content: LibraryHeadingContent?,
+        _ content: MacLibraryHeadingContent?,
         hosted: HostedEnvironment
     ) {
         let shape = Shape(content)
@@ -147,7 +147,7 @@ public final class LibraryHeadingNSView: NSView {
                 contentResized()
             }
         }
-        let backContent: LibraryHeadingContent.Back?
+        let backContent: MacLibraryHeadingContent.Back?
         switch content {
         case .backAlone(let back), .full(let back?, _): backContent = back
         case nil, .full(nil, _): backContent = nil
@@ -169,7 +169,7 @@ public final class LibraryHeadingNSView: NSView {
         titleButton.isHidden = false
         trailing.isHidden = false
         titleButton.rootView = hosted.install(
-            on: AnyView(LibraryModeHeading(words: words))
+            on: AnyView(MacLibraryHeadingViewMenu(words: words))
         )
         trailing.rootView = hosted.install(
             on: AnyView(

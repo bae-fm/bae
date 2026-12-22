@@ -87,7 +87,7 @@ struct LibraryModeScrollTests {
     /// How far the heading over the shown view has collapsed, once the
     /// Library shows it.
     private func headingCollapse(in host: NSView) -> CGFloat? {
-        host.firstDescendant(ofType: LibraryHeadingNSView.self)?.collapse
+        host.firstDescendant(ofType: MacLibraryHeading.self)?.collapse
     }
 
     /// Waits for the heading over the shown view to collapse as far as

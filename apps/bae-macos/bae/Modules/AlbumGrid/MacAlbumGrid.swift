@@ -44,7 +44,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     var state: AlbumGridState?
     /// What the library's heading above the grid shows, which the grid
     /// places with its rows; none by default.
-    var heading: LibraryHeadingContent?
+    var heading: MacLibraryHeadingContent?
     /// The open album's detail. The detail's slot keeps the view this gave
     /// it until the slot shows another album, so
     /// what the view shows that changes, it reads from observable stores.
@@ -59,7 +59,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         onAddNext: @escaping ([String]) -> Void,
         onDeleteAlbum: @escaping (String) -> Void,
         state: AlbumGridState? = nil,
-        heading: LibraryHeadingContent? = nil,
+        heading: MacLibraryHeadingContent? = nil,
         @ViewBuilder expansionContent:
             @escaping (String, AlbumPageReader) -> ExpansionContent
     ) {

@@ -69,7 +69,7 @@ extension ShotScene {
 
     /// The view's name with no Back and no controls.
     @MainActor
-    private static var modeAlone: LibraryHeadingContent {
+    private static var modeAlone: MacLibraryHeadingContent {
         .full(back: nil, controls: AnyView(EmptyView()))
     }
 
@@ -87,7 +87,8 @@ extension ShotScene {
         _ id: String,
         collapse: CGFloat,
         store: @autoclosure @escaping @MainActor () -> UiStore,
-        content: @autoclosure @escaping @MainActor () -> LibraryHeadingContent
+        content:
+            @autoclosure @escaping @MainActor () -> MacLibraryHeadingContent
     ) -> ShotScene {
         component(id, width: 580, height: 110) {
             let store = store()
@@ -100,20 +101,20 @@ extension ShotScene {
 /// The library's heading view at a fixed collapse.
 struct HeadingAtCollapse: NSViewRepresentable {
     let collapse: CGFloat
-    let content: LibraryHeadingContent
+    let content: MacLibraryHeadingContent
 
-    func makeNSView(context: Context) -> LibraryHeadingNSView {
-        LibraryHeadingNSView()
+    func makeNSView(context: Context) -> MacLibraryHeading {
+        MacLibraryHeading()
     }
 
-    func updateNSView(_ view: LibraryHeadingNSView, context: Context) {
+    func updateNSView(_ view: MacLibraryHeading, context: Context) {
         view.show(content, hosted: context.environment.hostedEnvironment)
         view.collapse = collapse
     }
 
     func sizeThatFits(
         _ proposal: ProposedViewSize,
-        nsView: LibraryHeadingNSView,
+        nsView: MacLibraryHeading,
         context: Context
     ) -> CGSize? {
         guard let width = proposal.width else { return nil }

@@ -7,7 +7,7 @@ import os.log
 private let libraryPageScrollsLogger = Logger.bae("LibraryPageScrolls")
 
 /// The scroll views of the Library's page, which the heading over the page
-/// follows (`LibraryPageHeading`): the heading collapses as far as the scroll
+/// follows (`MacLibraryHeadingContainer`): the heading collapses as far as the scroll
 /// view that leads stands from its top, and is expanded over a page with
 /// none, such as a view that shows its empty state. The scroll view the person
 /// moved last leads, and so does a view's list as it appears at the scroll it

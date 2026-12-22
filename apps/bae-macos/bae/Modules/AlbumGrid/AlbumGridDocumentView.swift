@@ -27,7 +27,7 @@ struct AlbumGridInput {
     let fullWidth: Bool
     /// What the library's heading above the grid shows, nil for a grid with
     /// no heading.
-    let heading: LibraryHeadingContent?
+    let heading: MacLibraryHeadingContent?
     /// Where core places the album the grid keeps on top.
     let albumPlace: () -> (card: AlbumGridCard, place: BridgeAlbumPlace)?
     /// What the tile of an album's `cell` shows, but for `hover`, which the

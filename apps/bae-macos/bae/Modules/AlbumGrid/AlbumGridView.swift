@@ -71,7 +71,7 @@ final class AlbumGridNSView: NSView {
     private var registered = false
     /// The heading, which the pass places by its frame and lays out at the
     /// collapse it places it at.
-    let heading = LibraryHeadingNSView()
+    let heading = MacLibraryHeading()
     /// Whether the grid's layout pass runs. AppKit drops a `needsLayout`
     /// that a view sets while it lays out, and the pass sets what asks for
     /// the next one, such as the frame of a row in an album's detail that

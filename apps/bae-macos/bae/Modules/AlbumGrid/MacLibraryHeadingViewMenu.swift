@@ -5,10 +5,10 @@ import SwiftUI
 
 /// The library's page heading: the current browser mode, whose menu switches
 /// modes. Its label draws `words`, which the heading sizes and collapses in
-/// its own layout pass (`LibraryHeadingNSView`); the button fills the frame
+/// its own layout pass (`MacLibraryHeading`); the button fills the frame
 /// the heading gives it.
-struct LibraryModeHeading: View {
-    @CountsBody(LibraryModeHeading.self)
+struct MacLibraryHeadingViewMenu: View {
+    @CountsBody(MacLibraryHeadingViewMenu.self)
     private var countsBody
 
     let words: LibraryModeTitleWords

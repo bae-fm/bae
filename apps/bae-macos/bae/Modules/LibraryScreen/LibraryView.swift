@@ -141,7 +141,7 @@ extension LibraryView {
         HeadingInsetLayout(inset: { width in
             AlbumGridMetrics(width: width, fullWidth: fullWidth).leadingInset
         }) {
-            LibraryPageHeading(
+            MacLibraryHeadingContainer(
                 controls: AnyView(headingControls),
                 scrolls: pageScrolls
             )

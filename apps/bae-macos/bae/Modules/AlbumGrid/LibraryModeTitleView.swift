@@ -6,7 +6,7 @@ import SwiftUI
 /// The words of the library's heading: the view's name with a chevron after
 /// it, at the size the heading's collapse gives, from the display role at
 /// full size to the title role once collapsed. The heading keeps one and sets
-/// its collapse in its own layout pass (`LibraryHeadingNSView`), so a scroll
+/// its collapse in its own layout pass (`MacLibraryHeading`), so a scroll
 /// that collapses the heading changes no SwiftUI view. Each view that draws
 /// the words (`LibraryModeTitleView`) reads the name and the collapse from
 /// here, and redraws when either changes.
