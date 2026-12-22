@@ -139,7 +139,7 @@ extension ShotScene {
             )
         },
         ShotScene(
-            id: "mac.welcome.open-failed",
+            id: "mac.welcome.opening.failed",
             size: WelcomeWindow.size,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {

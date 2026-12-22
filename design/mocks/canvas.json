@@ -3634,7 +3634,7 @@
    "x": 4938,
    "y": 29308
   },
-  "mac.welcome.open-failed.dc.html": {
+  "mac.welcome.opening.failed.dc.html": {
    "h": 600,
    "page": "welcome",
    "title": "MacOS: Welcome: a library failed to open",
@@ -13596,7 +13596,7 @@
   "android.welcome.remove.failed.dc.html",
   "android.welcome.add-library.dc.html",
   "mac.welcome.libraries.dc.html",
-  "mac.welcome.open-failed.dc.html",
+  "mac.welcome.opening.failed.dc.html",
   "mac.welcome.library-menu.dc.html",
   "mac.welcome.library-details.dc.html",
   "mac.welcome.library-details.unsent-changes.dc.html",
