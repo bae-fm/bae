@@ -9,7 +9,7 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Name', h('div', { className: 'bae-m-lightbox', style: { position: 'relative', width: 560 } }, h(B.MacLightboxCaption, { label: 'front.jpg' })))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Name', h('div', { className: 'bae-m-lightbox', style: { position: 'relative' } }, h(B.MacLightboxCaption, { label: 'front.jpg' })))));
 </script>
 </body>
 </html>
