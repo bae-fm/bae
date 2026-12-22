@@ -276,6 +276,10 @@ mod interrupted_open {
             panic!("the seed stops at uploads paused");
         }
 
+        fn register_artwork_analyzer(&self, _: Box<dyn bae_gpui_bae_kit::ArtworkAnalyzerCallback>) {
+            panic!("a rejected session does not register an analyzer");
+        }
+
         async fn get_uploads_paused(&self) -> Result<bool, BridgeError> {
             self.seeds.fetch_add(1, Ordering::SeqCst);
             Err(BridgeError::diagnostic(BridgeErrorCategory::Config, "cannot read uploads state"))

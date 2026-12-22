@@ -280,6 +280,9 @@ hkdf = "0.12"
 if-addrs = "0.15"
 if-watch = { version = "3.2", features = ["tokio"] }
 image = { version = "0.25", default-features = false }
+ocrs = { version = "=0.14.0", default-features = false }
+rten = { version = "=0.28.0", default-features = false, features = ["onnx_format"] }
+rxing = { version = "=0.9.4", default-features = false, features = ["decoders", "multi_barcode_readers", "no_character_set_support", "oned"] }
 jpeg-decoder = { version = "0.3", default-features = false }
 keyring-core = "1.0.1"
 libc = "0.2"

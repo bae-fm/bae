@@ -581,6 +581,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "typeid",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.3",
+)
+
+crate.annotation(
     crate = "wayland-client",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],

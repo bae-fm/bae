@@ -245,6 +245,10 @@ BUILD_SCRIPT_ENV = {
     "bae-gpui-bae-kit": json.dumps({
         "BAE_GPUI_STRINGS": "$(execpath :desktop_strings)",
     }),
+    "bae-gpui-services": json.dumps({
+        "BAE_GPUI_TEXT_DETECTION": "$(execpath @gpui_artwork_text_detection//file)",
+        "BAE_GPUI_TEXT_RECOGNITION": "$(execpath @gpui_artwork_text_recognition//file)",
+    }),
     "bae-pictures": "select({"
     + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
     + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
@@ -255,9 +259,14 @@ BUILD_SCRIPT_ENV = {
 # The branch lint runs on the GPUI build script when its source changes.
 BUILD_SCRIPT_RUSTC_ENV = {
     "bae-gpui-bae-kit": {"RUSTC_BOOTSTRAP": "1"},
+    "bae-gpui-services": {"RUSTC_BOOTSTRAP": "1"},
 }
 BUILD_SCRIPT_DATA = {
     "bae-gpui-bae-kit": json.dumps([":desktop_strings"]),
+    "bae-gpui-services": json.dumps([
+        "@gpui_artwork_text_detection//file",
+        "@gpui_artwork_text_recognition//file",
+    ]),
     "bae-pictures": '["//bazel/deps:libvips"]',
 }
 
@@ -397,6 +406,12 @@ genrule(
     cmd = "$(execpath //tools/bae-theme:theme-gen) emit --target gpui --out-dir $(@D)" +
           " --theme $(location //:design/theme.toml) --tokens $(location //:design/system/tokens.json)",
     tools = ["//tools/bae-theme:theme-gen"],
+)
+""",
+    "bae-gpui-services": """
+filegroup(
+    name = "artwork_model_notices",
+    srcs = ["artwork/NOTICE.md"],
 )
 """,
     "bae-gpui-motion": """

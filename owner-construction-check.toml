@@ -1403,6 +1403,8 @@ task_types = [
 # The root starts the process host and composes each app session.
 "apps/bae-gpui/src/app_runtime.rs" = ["AppRuntime::application", "LibraryLifecycle::new", "RootView::start", "RootView::request"]
 "apps/bae-gpui/src/app_service.rs" = ["AppService::new"]
+# The window root creates the artwork reader and shares it with library sessions.
+"apps/bae-gpui/services/src/artwork.rs" = ["GpuiArtworkAnalyzer::new"]
 "apps/bae-gpui/src/lib.rs" = [
     "open_window",
     "open_window_with_locales",

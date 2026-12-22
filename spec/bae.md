@@ -2501,13 +2501,13 @@ under that mark: an ID3v1 tag's title, artist and album, and the ID3v2 title,
 artist, album artist, album, publisher and copyright frames marked Latin-1.
 Tag text declared UTF-8 or UTF-16 is taken as it is.
 
-Reading the artwork means reading text off images, which bae does on macOS
-only. An image the system can't decode or read is an input bae can't read: bae
-leaves it out, the artwork scan goes on with the other images, and the next
-run reads the image again.
-The reader of the image takes the image file's bytes, which bae reads from the
-person's folder for a candidate and through coven for a library release, with
-no copy of the file kept.
+On macOS, Linux and Windows, bae reads barcodes and text from artwork on the
+device. For a candidate, bae reads the image bytes from the person's folder.
+For a library release, bae reads them through coven. bae keeps no copy of the
+image for recognition and sends no image to a recognition service.
+When bae cannot decode or read an image, it records the cause, leaves the
+image out, and reads the other images. The next run tries the image again.
+When bae reads an image and finds no barcode or text, the image adds no clues.
 
 Ana's folder yields a Disc ID from her CUE sheet, the barcode from her scan of
 the case, LBL-1001 from the folder's text, and eleven ISRCs. The fast clues

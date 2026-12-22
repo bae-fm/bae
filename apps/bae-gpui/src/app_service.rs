@@ -31,6 +31,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
         root: &super::RootView<impl LibraryHost>,
         cx: &mut App,
     ) -> Self {
+        library.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
         let source = library.subscribe_members_view();
         let unanswered = UnansweredCount::default();
         let profile = cx.new(|cx: &mut Context<CurrentProfile>| {

@@ -76,7 +76,7 @@ PACKAGES = {
     "apps/bae-gpui/playlists": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/release-editing": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/search-signals": ["any", "bazel", "cargo", "rs", "toml"],
-    "apps/bae-gpui/services": ["any", "bazel", "cargo", "rs", "toml"],
+    "apps/bae-gpui/services": ["any", "bazel", "cargo", "md", "rs", "toml"],
     "apps/bae-gpui/settings-window": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/shot-staging": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/shots": ["any", "bazel", "cargo", "rs", "toml"],

@@ -151,3 +151,7 @@ mod interaction_harness_tests;
 #[cfg(test)]
 #[path = "library_session_tests.rs"]
 mod library_session_tests;
+
+#[cfg(test)]
+#[path = "artwork_scan_tests.rs"]
+mod artwork_scan;

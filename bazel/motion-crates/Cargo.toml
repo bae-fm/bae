@@ -122,7 +122,8 @@ icu_segmenter_data-2_4_0 = { package = "icu_segmenter_data", version = "=2.4.0",
 icu_time_data-2_4_0 = { package = "icu_time_data", version = "=2.4.0", default-features = false }
 ident_case-1_0_1 = { package = "ident_case", version = "=1.0.1", default-features = false }
 indexmap-2_13_0 = { package = "indexmap", version = "=2.13.0", default-features = true, features = ["std"] }
-itertools-0_13_0 = { package = "itertools", version = "=0.13.0", default-features = true, features = ["use_alloc", "use_std"] }
+itertools-0_13_0 = { package = "itertools", version = "=0.13.0", default-features = false }
+itertools-0_14_0 = { package = "itertools", version = "=0.14.0", default-features = true, features = ["use_alloc", "use_std"] }
 itoa-1_0_17 = { package = "itoa", version = "=1.0.17", default-features = false }
 jobserver-0_1_34 = { package = "jobserver", version = "=0.1.34", default-features = false }
 khronos-egl-6_0_0 = { package = "khronos-egl", version = "=6.0.0", default-features = true, features = ["1_0", "1_1", "1_2", "1_3", "1_4", "1_5", "dynamic", "libloading"] }
@@ -165,13 +166,13 @@ quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true
 rayon-core-1_13_0 = { package = "rayon-core", version = "=1.13.0", default-features = false }
 ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features = false }
 ref-cast-impl-1_0_25 = { package = "ref-cast-impl", version = "=1.0.25", default-features = false }
-regex-1_12_3 = { package = "regex", version = "=1.12.3", default-features = false, features = ["std", "unicode-perl"] }
-regex-automata-0_4_14 = { package = "regex-automata", version = "=0.4.14", default-features = false, features = ["alloc", "meta", "nfa-pikevm", "nfa-thompson", "std", "syntax", "unicode-perl", "unicode-word-boundary"] }
-regex-syntax-0_8_10 = { package = "regex-syntax", version = "=0.8.10", default-features = false, features = ["std", "unicode-perl"] }
+regex-1_13_2 = { package = "regex", version = "=1.13.2", default-features = false, features = ["std", "unicode-perl"] }
+regex-automata-0_4_19 = { package = "regex-automata", version = "=0.4.19", default-features = false, features = ["alloc", "meta", "nfa-pikevm", "nfa-thompson", "std", "syntax", "unicode-perl", "unicode-word-boundary"] }
+regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-features = false, features = ["std", "unicode-perl"] }
 rmcp-3_9_0 = { package = "rmcp", version = "=3.9.0", default-features = true, features = ["base64", "macros", "schemars", "server", "server-side-http", "tower", "transport-async-rw", "transport-streamable-http-server", "transport-streamable-http-server-session", "transport-worker", "uuid"] }
 rmcp-macros-3_9_0 = { package = "rmcp-macros", version = "=3.9.0", default-features = false }
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "ffi-sqlite-wasm-rs", "functions", "hashlink", "modern_sqlite"] }
-rustc-hash-2_1_1 = { package = "rustc-hash", version = "=2.1.1", default-features = true, features = ["std"] }
+rustc-hash-2_1_5 = { package = "rustc-hash", version = "=2.1.5", default-features = true, features = ["std"] }
 rustc_version-0_4_1 = { package = "rustc_version", version = "=0.4.1", default-features = false }
 rustix-1_1_5 = { package = "rustix", version = "=1.1.5", default-features = true, features = ["alloc", "event", "fs", "net", "pipe", "process", "shm", "std", "system", "time"] }
 rustls-0_23_46 = { package = "rustls", version = "=0.23.46", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "log", "logging", "std", "tls12"] }
@@ -615,10 +616,10 @@ rayon-1_12_0 = { package = "rayon", version = "=1.12.0", default-features = fals
 rayon-core-1_13_0 = { package = "rayon-core", version = "=1.13.0", default-features = false }
 read-fonts-0_41_0 = { package = "read-fonts", version = "=0.41.0", default-features = false, features = ["experimental_font_api", "std"] }
 ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features = false }
-regex-1_12_3 = { package = "regex", version = "=1.12.3", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
-regex-automata-0_4_14 = { package = "regex-automata", version = "=0.4.14", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
+regex-1_13_2 = { package = "regex", version = "=1.13.2", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
+regex-automata-0_4_19 = { package = "regex-automata", version = "=0.4.19", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
 regex-lite-0_1_9 = { package = "regex-lite", version = "=0.1.9", default-features = true, features = ["std", "string"] }
-regex-syntax-0_8_10 = { package = "regex-syntax", version = "=0.8.10", default-features = true, features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
+regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-features = true, features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
 resvg-0_49_0 = { package = "resvg", version = "=0.49.0", default-features = false, features = ["gif", "image-webp", "memmap-fonts", "raster-images", "system-fonts", "text"] }
 rgb-0_8_53 = { package = "rgb", version = "=0.8.53", default-features = true, features = ["argb", "as-bytes", "bytemuck", "grb"] }
@@ -629,7 +630,7 @@ rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, fe
 rtrb-0_3_5 = { package = "rtrb", version = "=0.3.5", default-features = true, features = ["std"] }
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "fallible_uint", "ffi-sqlite-wasm-rs", "functions", "hashlink", "hooks", "limits", "modern_sqlite", "preupdate_hook", "session", "vtab", "wal"] }
 rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", default-features = false }
-rustc-hash-2_1_1 = { package = "rustc-hash", version = "=2.1.1", default-features = true, features = ["std"] }
+rustc-hash-2_1_5 = { package = "rustc-hash", version = "=2.1.5", default-features = true, features = ["std"] }
 rustls-0_23_46 = { package = "rustls", version = "=0.23.46", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "log", "logging", "std", "tls12"] }
 rustls-pki-types-1_14_0 = { package = "rustls-pki-types", version = "=1.14.0", default-features = true, features = ["alloc", "std"] }
 rustls-platform-verifier-0_7_1 = { package = "rustls-platform-verifier", version = "=0.7.1", default-features = false }
@@ -1205,10 +1206,10 @@ read-fonts-0_37_0 = { package = "read-fonts", version = "=0.37.0", default-featu
 read-fonts-0_41_0 = { package = "read-fonts", version = "=0.41.0", default-features = false, features = ["experimental_font_api", "std"] }
 read-fonts-0_47_0 = { package = "read-fonts", version = "=0.47.0", default-features = false, features = ["std"] }
 ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features = false }
-regex-1_12_3 = { package = "regex", version = "=1.12.3", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
-regex-automata-0_4_14 = { package = "regex-automata", version = "=0.4.14", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
+regex-1_13_2 = { package = "regex", version = "=1.13.2", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
+regex-automata-0_4_19 = { package = "regex-automata", version = "=0.4.19", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
 regex-lite-0_1_9 = { package = "regex-lite", version = "=0.1.9", default-features = true, features = ["std", "string"] }
-regex-syntax-0_8_10 = { package = "regex-syntax", version = "=0.8.10", default-features = true, features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
+regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-features = true, features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 renderdoc-sys-1_1_0 = { package = "renderdoc-sys", version = "=1.1.0", default-features = false }
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
 resvg-0_49_0 = { package = "resvg", version = "=0.49.0", default-features = false, features = ["gif", "image-webp", "memmap-fonts", "raster-images", "system-fonts", "text"] }
@@ -1222,7 +1223,7 @@ rtrb-0_3_5 = { package = "rtrb", version = "=0.3.5", default-features = true, fe
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "fallible_uint", "ffi-sqlite-wasm-rs", "functions", "hashlink", "hooks", "limits", "modern_sqlite", "preupdate_hook", "session", "vtab", "wal"] }
 rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", default-features = false }
 rustc-hash-1_1_0 = { package = "rustc-hash", version = "=1.1.0", default-features = false }
-rustc-hash-2_1_1 = { package = "rustc-hash", version = "=2.1.1", default-features = true, features = ["std"] }
+rustc-hash-2_1_5 = { package = "rustc-hash", version = "=2.1.5", default-features = true, features = ["std"] }
 rustix-1_1_5 = { package = "rustix", version = "=1.1.5", default-features = true, features = ["alloc", "event", "fs", "net", "pipe", "process", "shm", "std", "system", "time"] }
 rustls-0_23_46 = { package = "rustls", version = "=0.23.46", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "log", "logging", "std", "tls12"] }
 rustls-native-certs-0_8_3 = { package = "rustls-native-certs", version = "=0.8.3", default-features = false }

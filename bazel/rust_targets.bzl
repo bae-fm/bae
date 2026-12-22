@@ -194,6 +194,7 @@ RUST_TARGETS = {
         "apps/bae-gpui/search-signals/src/lib.rs": False,
     },
     "apps/bae-gpui/services": {
+        "apps/bae-gpui/services/build.rs": False,
         "apps/bae-gpui/services/src/lib.rs": False,
     },
     "apps/bae-gpui/settings-window": {

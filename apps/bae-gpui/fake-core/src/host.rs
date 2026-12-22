@@ -134,6 +134,7 @@ pub struct FakeLibrary {
     pub open_steps: Vec<BridgeOpenProgress>,
     pub closing_steps: Vec<BridgeClosingProgress>,
     members: Mutex<Members>,
+    artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
 }
 
 struct Members {
@@ -157,11 +158,16 @@ impl FakeLibrary {
             close: Ok(()),
             open_steps: Vec::new(),
             closing_steps: Vec::new(),
+            artwork_analyzers: Mutex::default(),
             members: Mutex::new(Members {
                 current: Some(Ok(fake_alone(person))),
                 reads: Vec::new(),
             }),
         }
+    }
+
+    pub fn artwork_analyzers(&self) -> Vec<Arc<dyn ArtworkAnalyzerCallback>> {
+        self.artwork_analyzers.lock().unwrap().clone()
     }
 
     pub fn delay_members(&mut self) {
@@ -207,6 +213,10 @@ impl LibrarySessionHandle for FakeAppHandle {
     fn settings(&self) -> Arc<FakeSettings> {
         self.settings.line.record_infallible("settings");
         self.settings.clone()
+    }
+
+    fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>) {
+        self.settings.library.artwork_analyzers.lock().unwrap().push(Arc::from(analyzer));
     }
 
     async fn get_uploads_paused(&self) -> Result<bool, BridgeError> {

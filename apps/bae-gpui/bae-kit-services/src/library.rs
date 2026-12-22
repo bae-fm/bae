@@ -1,6 +1,6 @@
 use std::{future::Future, sync::Arc};
 
-use bae_gpui_bae_kit::{AppHandle, BridgeError};
+use bae_gpui_bae_kit::{AppHandle, ArtworkAnalyzerCallback, BridgeError};
 use gpui::BackgroundExecutor;
 
 use crate::{LibrarySessionHandle, LibrarySessionSeed, LibrarySettings};
@@ -17,6 +17,10 @@ impl<H: LibrarySessionHandle> Library<H> {
         LibrarySessionSeed::read(uploads_paused, settings.clone()).await?;
         settings.clone().get_config().await?;
         Ok(Self { handle: handle.clone(), settings })
+    }
+
+    pub fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>) {
+        self.handle.register_artwork_analyzer(analyzer);
     }
 
     pub fn subscribe_members_view(&self) -> Arc<<H::Settings as LibrarySettings>::Members> {

@@ -922,6 +922,21 @@ use_repo(java_toolchains, "remote_java_tools", "remotejdk17_macos_aarch64")
 
 http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
 
+# The Ocrs 0.14 models, published by Robert Knight under CC BY-SA 4.0.
+_OCRS_MODELS = "https://ocrs-models.s3-accelerate.amazonaws.com/"
+
+http_file(
+    name = "gpui_artwork_text_detection",
+    sha256 = "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+    url = _OCRS_MODELS + "text-detection.onnx",
+)
+
+http_file(
+    name = "gpui_artwork_text_recognition",
+    sha256 = "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5",
+    url = _OCRS_MODELS + "text-recognition.onnx",
+)
+
 # The versions the checks ran before Bazel; the release files, pinned by
 # checksum.
 http_file(

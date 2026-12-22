@@ -1,5 +1,5 @@
 {
-  "checksum": "86705a4075e2188523f6e825ed5836fb3b3c65cba638ea557320d00ae2537461",
+  "checksum": "78be27f639cdf9398579c4840221a1eab6f315e560b9c6bcd8cec3646f431948",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -1281,7 +1281,7 @@
             "target": "ndk_context"
           },
           {
-            "id": "regex 1.12.3",
+            "id": "regex 1.13.2",
             "target": "regex"
           },
           {
@@ -1988,7 +1988,7 @@
             "target": "quote"
           },
           {
-            "id": "rustc-hash 2.1.1",
+            "id": "rustc-hash 2.1.5",
             "target": "rustc_hash"
           },
           {
@@ -2062,7 +2062,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "rustc-hash 2.1.1",
+            "id": "rustc-hash 2.1.5",
             "target": "rustc_hash"
           },
           {
@@ -5108,11 +5108,11 @@
             "target": "quote"
           },
           {
-            "id": "regex 1.12.3",
+            "id": "regex 1.13.2",
             "target": "regex"
           },
           {
-            "id": "rustc-hash 2.1.1",
+            "id": "rustc-hash 2.1.5",
             "target": "rustc_hash"
           },
           {
@@ -5198,11 +5198,11 @@
             "target": "quote"
           },
           {
-            "id": "regex 1.12.3",
+            "id": "regex 1.13.2",
             "target": "regex"
           },
           {
-            "id": "rustc-hash 2.1.1",
+            "id": "rustc-hash 2.1.5",
             "target": "rustc_hash"
           },
           {
@@ -8104,7 +8104,7 @@
             "target": "rangemap"
           },
           {
-            "id": "rustc-hash 2.1.1",
+            "id": "rustc-hash 2.1.5",
             "target": "rustc_hash"
           },
           {
@@ -11205,6 +11205,11 @@
                 "target": "itertools"
               },
               {
+                "alias": "itertools_0_14_0",
+                "id": "itertools 0.14.0",
+                "target": "itertools"
+              },
+              {
                 "alias": "itoa_1_0_17",
                 "id": "itoa 1.0.17",
                 "target": "itoa"
@@ -11360,18 +11365,18 @@
                 "target": "ref_cast"
               },
               {
-                "alias": "regex_1_12_3",
-                "id": "regex 1.12.3",
+                "alias": "regex_1_13_2",
+                "id": "regex 1.13.2",
                 "target": "regex"
               },
               {
-                "alias": "regex_automata_0_4_14",
-                "id": "regex-automata 0.4.14",
+                "alias": "regex_automata_0_4_19",
+                "id": "regex-automata 0.4.19",
                 "target": "regex_automata"
               },
               {
-                "alias": "regex_syntax_0_8_10",
-                "id": "regex-syntax 0.8.10",
+                "alias": "regex_syntax_0_8_12",
+                "id": "regex-syntax 0.8.12",
                 "target": "regex_syntax"
               },
               {
@@ -11385,8 +11390,8 @@
                 "target": "rusqlite"
               },
               {
-                "alias": "rustc_hash_2_1_1",
-                "id": "rustc-hash 2.1.1",
+                "alias": "rustc_hash_2_1_5",
+                "id": "rustc-hash 2.1.5",
                 "target": "rustc_hash"
               },
               {
@@ -13467,13 +13472,13 @@
                 "target": "ref_cast"
               },
               {
-                "alias": "regex_1_12_3",
-                "id": "regex 1.12.3",
+                "alias": "regex_1_13_2",
+                "id": "regex 1.13.2",
                 "target": "regex"
               },
               {
-                "alias": "regex_automata_0_4_14",
-                "id": "regex-automata 0.4.14",
+                "alias": "regex_automata_0_4_19",
+                "id": "regex-automata 0.4.19",
                 "target": "regex_automata"
               },
               {
@@ -13482,8 +13487,8 @@
                 "target": "regex_lite"
               },
               {
-                "alias": "regex_syntax_0_8_10",
-                "id": "regex-syntax 0.8.10",
+                "alias": "regex_syntax_0_8_12",
+                "id": "regex-syntax 0.8.12",
                 "target": "regex_syntax"
               },
               {
@@ -13537,8 +13542,8 @@
                 "target": "rustc_demangle"
               },
               {
-                "alias": "rustc_hash_2_1_1",
-                "id": "rustc-hash 2.1.1",
+                "alias": "rustc_hash_2_1_5",
+                "id": "rustc-hash 2.1.5",
                 "target": "rustc_hash"
               },
               {
@@ -16409,13 +16414,13 @@
                 "target": "ref_cast"
               },
               {
-                "alias": "regex_1_12_3",
-                "id": "regex 1.12.3",
+                "alias": "regex_1_13_2",
+                "id": "regex 1.13.2",
                 "target": "regex"
               },
               {
-                "alias": "regex_automata_0_4_14",
-                "id": "regex-automata 0.4.14",
+                "alias": "regex_automata_0_4_19",
+                "id": "regex-automata 0.4.19",
                 "target": "regex_automata"
               },
               {
@@ -16424,8 +16429,8 @@
                 "target": "regex_lite"
               },
               {
-                "alias": "regex_syntax_0_8_10",
-                "id": "regex-syntax 0.8.10",
+                "alias": "regex_syntax_0_8_12",
+                "id": "regex-syntax 0.8.12",
                 "target": "regex_syntax"
               },
               {
@@ -16494,8 +16499,8 @@
                 "target": "rustc_hash"
               },
               {
-                "alias": "rustc_hash_2_1_1",
-                "id": "rustc-hash 2.1.1",
+                "alias": "rustc_hash_2_1_5",
+                "id": "rustc-hash 2.1.5",
                 "target": "rustc_hash"
               },
               {
@@ -23656,7 +23661,7 @@
               "target": "raw_window_handle"
             },
             {
-              "id": "regex 1.12.3",
+              "id": "regex 1.13.2",
               "target": "regex"
             },
             {
@@ -25377,7 +25382,7 @@
               "target": "log"
             },
             {
-              "id": "rustc-hash 2.1.1",
+              "id": "rustc-hash 2.1.5",
               "target": "rustc_hash"
             }
           ],
@@ -26857,7 +26862,7 @@
             ],
             "cfg(target_os = \"windows\")": [
               {
-                "id": "windows-core 0.57.0",
+                "id": "windows-core 0.62.2",
                 "target": "windows_core"
               }
             ],
@@ -27801,7 +27806,7 @@
             "target": "icu_provider"
           },
           {
-            "id": "regex-automata 0.4.14",
+            "id": "regex-automata 0.4.19",
             "target": "regex_automata"
           },
           {
@@ -29780,11 +29785,6 @@
     },
     "itertools 0.13.0": {
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "use_alloc",
-          "use_std"
-        ],
         "deps": [
           {
             "id": "either 1.15.0",
@@ -32068,7 +32068,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "regex-automata 0.4.14",
+            "id": "regex-automata 0.4.19",
             "target": "regex_automata"
           }
         ],
@@ -38362,7 +38362,7 @@
             "target": "anyhow"
           },
           {
-            "id": "itertools 0.13.0",
+            "id": "itertools 0.14.0",
             "target": "itertools"
           },
           {
@@ -38572,7 +38572,7 @@
               "target": "quinn_udp"
             },
             {
-              "id": "rustc-hash 2.1.1",
+              "id": "rustc-hash 2.1.5",
               "target": "rustc_hash"
             },
             {
@@ -38656,7 +38656,7 @@
               "target": "rand"
             },
             {
-              "id": "rustc-hash 2.1.1",
+              "id": "rustc-hash 2.1.5",
               "target": "rustc_hash"
             },
             {
@@ -40087,7 +40087,7 @@
       ],
       "version": "1.0.25"
     },
-    "regex 1.12.3": {
+    "regex 1.13.2": {
       "common_attrs": {
         "crate_features": [
           "default",
@@ -40118,11 +40118,11 @@
             "target": "memchr"
           },
           {
-            "id": "regex-automata 0.4.14",
+            "id": "regex-automata 0.4.19",
             "target": "regex_automata"
           },
           {
-            "id": "regex-syntax 0.8.10",
+            "id": "regex-syntax 0.8.12",
             "target": "regex_syntax"
           }
         ],
@@ -40139,8 +40139,8 @@
       "package_url": "https://github.com/rust-lang/regex",
       "repository": {
         "Http": {
-          "sha256": "e10754a14b9137dd7b1e3e5b0493cc9171fdd105e0ab477f51b72e7f3ac0e276",
-          "url": "https://static.crates.io/crates/regex/1.12.3/download"
+          "sha256": "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857",
+          "url": "https://static.crates.io/crates/regex/1.13.2/download"
         }
       },
       "targets": [
@@ -40151,9 +40151,9 @@
           }
         }
       ],
-      "version": "1.12.3"
+      "version": "1.13.2"
     },
-    "regex-automata 0.4.14": {
+    "regex-automata 0.4.19": {
       "common_attrs": {
         "crate_features": {
           "common": [
@@ -40201,7 +40201,7 @@
             "target": "memchr"
           },
           {
-            "id": "regex-syntax 0.8.10",
+            "id": "regex-syntax 0.8.12",
             "target": "regex_syntax"
           }
         ],
@@ -40218,8 +40218,8 @@
       "package_url": "https://github.com/rust-lang/regex",
       "repository": {
         "Http": {
-          "sha256": "6e1dd4122fc1595e8162618945476892eefca7b88c52820e74af6262213cae8f",
-          "url": "https://static.crates.io/crates/regex-automata/0.4.14/download"
+          "sha256": "41d60ef07df457506a0a1a2073112eb4aae5733dbd2813c3da77d1b0fd441158",
+          "url": "https://static.crates.io/crates/regex-automata/0.4.19/download"
         }
       },
       "targets": [
@@ -40230,7 +40230,7 @@
           }
         }
       ],
-      "version": "0.4.14"
+      "version": "0.4.19"
     },
     "regex-lite 0.1.9": {
       "common_attrs": {
@@ -40266,7 +40266,7 @@
       ],
       "version": "0.1.9"
     },
-    "regex-syntax 0.8.10": {
+    "regex-syntax 0.8.12": {
       "common_attrs": {
         "crate_features": [
           "default",
@@ -40293,8 +40293,8 @@
       "package_url": "https://github.com/rust-lang/regex",
       "repository": {
         "Http": {
-          "sha256": "dc897dd8d9e8bd1ed8cdad82b5966c3e0ecae09fb1907d58efaa013543185d0a",
-          "url": "https://static.crates.io/crates/regex-syntax/0.8.10/download"
+          "sha256": "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6",
+          "url": "https://static.crates.io/crates/regex-syntax/0.8.12/download"
         }
       },
       "targets": [
@@ -40305,7 +40305,7 @@
           }
         }
       ],
-      "version": "0.8.10"
+      "version": "0.8.12"
     },
     "renderdoc-sys 1.1.0": {
       "common_attrs": {
@@ -41393,7 +41393,7 @@
       ],
       "version": "1.1.0"
     },
-    "rustc-hash 2.1.1": {
+    "rustc-hash 2.1.5": {
       "common_attrs": {
         "crate_features": [
           "default",
@@ -41412,8 +41412,8 @@
       "package_url": "https://github.com/rust-lang/rustc-hash",
       "repository": {
         "Http": {
-          "sha256": "357703d41365b4b27c590e3ed91eabb1b663f07c4c084095e60cbed4362dff0d",
-          "url": "https://static.crates.io/crates/rustc-hash/2.1.1/download"
+          "sha256": "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf",
+          "url": "https://static.crates.io/crates/rustc-hash/2.1.5/download"
         }
       },
       "targets": [
@@ -41424,7 +41424,7 @@
           }
         }
       ],
-      "version": "2.1.1"
+      "version": "2.1.5"
     },
     "rustc_version 0.4.1": {
       "common_attrs": {
@@ -45859,7 +45859,7 @@
         ],
         "deps": [
           {
-            "id": "rustc-hash 2.1.1",
+            "id": "rustc-hash 2.1.5",
             "target": "rustc_hash"
           },
           {
@@ -48264,7 +48264,7 @@
             "target": "once_cell"
           },
           {
-            "id": "regex-automata 0.4.14",
+            "id": "regex-automata 0.4.19",
             "target": "regex_automata"
           },
           {
@@ -53096,7 +53096,7 @@
             "target": "keyring_core"
           },
           {
-            "id": "regex 1.12.3",
+            "id": "regex 1.13.2",
             "target": "regex"
           },
           {
@@ -58719,10 +58719,10 @@
     "read-fonts 0.47.0",
     "ref-cast 1.0.25",
     "ref-cast-impl 1.0.25",
-    "regex 1.12.3",
-    "regex-automata 0.4.14",
+    "regex 1.13.2",
+    "regex-automata 0.4.19",
     "regex-lite 0.1.9",
-    "regex-syntax 0.8.10",
+    "regex-syntax 0.8.12",
     "renderdoc-sys 1.1.0",
     "reqwest 0.13.5",
     "resvg 0.49.0",
@@ -58737,7 +58737,7 @@
     "rusqlite 0.42.0",
     "rustc-demangle 0.1.28",
     "rustc-hash 1.1.0",
-    "rustc-hash 2.1.1",
+    "rustc-hash 2.1.5",
     "rustc_version 0.4.1",
     "rustix 1.1.5",
     "rustls 0.23.46",

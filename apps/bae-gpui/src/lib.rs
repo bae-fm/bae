@@ -39,7 +39,7 @@ use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
     GpuiSpinner,
 };
-use bae_gpui_services::file_panels::FilePanels;
+use bae_gpui_services::{artwork::GpuiArtworkAnalyzer, file_panels::FilePanels};
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
@@ -62,6 +62,7 @@ pub struct RootView<H: LibraryHost = BridgeHost> {
     dismiss_focus: FocusHandle,
     _theme_observer: Subscription,
     file_panels: FilePanels,
+    artwork_analyzer: GpuiArtworkAnalyzer,
 }
 
 impl<H: LibraryHost> RootView<H> {
@@ -313,6 +314,7 @@ fn window_root<H: LibraryHost>(
                 dismiss_focus: cx.focus_handle().tab_stop(true),
                 _theme_observer: observer,
                 file_panels,
+                artwork_analyzer: GpuiArtworkAnalyzer::new(),
             };
             if matches!(root.screen, AppScreen::FindingLibraries) {
                 start(&mut root, cx);
@@ -340,3 +342,6 @@ mod library_session_tests;
 
 #[cfg(all(test, target_os = "linux"))]
 mod desktop_picker_result_tests;
+
+#[cfg(test)]
+mod artwork_scan_tests;

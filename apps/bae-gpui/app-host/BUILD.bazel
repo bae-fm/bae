@@ -163,6 +163,10 @@ rust_library(
 rust_test(
     name = "unit_tests",
     crate = ":bae-gpui-app-host",
+    compile_data = [
+        "//apps/bae-gpui/services:artwork/fixtures/duplicate-codes.png",
+        "//apps/bae-gpui/services:artwork/fixtures/oriented-code.jpg",
+    ],
     crate_features = select({
         "//bazel/config:dev": [
             "test-utils",

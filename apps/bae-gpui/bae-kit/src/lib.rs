@@ -18,11 +18,12 @@ pub use held_while_writing::HeldWhileWriting;
 pub use bae_bridge::BridgeActivityLine;
 pub use bae_bridge::{
     configure_local_logging, configure_rust_diagnostics, format_report_stack, AppHandle,
-    BridgeAppDir, BridgeClosingProgress, BridgeClosingStep, BridgeDiagnostics,
-    BridgeDiagnosticsConfig, BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary,
-    BridgeLibraryClosing, BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening,
-    BridgeLibrarySetup, BridgeLibraryState, BridgeUnfinishedRemoval, BugReporter, CauseChain,
-    FastValueStream, OpenedLibrary, PanicDetails,
+    ArtworkAnalyzerCallback, BridgeAppDir, BridgeArtworkAnalysis, BridgeArtworkUnreadable,
+    BridgeClosingProgress, BridgeClosingStep, BridgeDiagnostics, BridgeDiagnosticsConfig,
+    BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary, BridgeLibraryClosing,
+    BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibrarySetup,
+    BridgeLibraryState, BridgeUnfinishedRemoval, BugReporter, CauseChain, FastValueStream,
+    OpenedLibrary, PanicDetails,
 };
 
 pub use bae_bridge::{picture_extensions, picture_mime_types};

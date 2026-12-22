@@ -38,8 +38,8 @@ use std::future::Future;
 use std::sync::Arc;
 
 use bae_bridge::{
-    AppHandle, BridgeHost, BridgeLibraryClosing, BridgeLibraryListing, BridgeLibraryOpening,
-    BridgeUnfinishedRemoval, FastValueStream, OpenedLibrary,
+    AppHandle, ArtworkAnalyzerCallback, BridgeHost, BridgeLibraryClosing, BridgeLibraryListing,
+    BridgeLibraryOpening, BridgeUnfinishedRemoval, FastValueStream, OpenedLibrary,
 };
 use bae_bridge_shared::{BridgeError, BridgeOpenError};
 use bae_gpui_bae_kit::{
@@ -95,6 +95,7 @@ pub trait LibrarySessionHandle: Send + Sync + 'static {
     type Closing: LibraryClosing;
 
     fn settings(&self) -> Arc<Self::Settings>;
+    fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>);
     fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send;
 
     /// Blocks through shutdown. The handle closes even on failure.
@@ -204,6 +205,10 @@ impl LibrarySessionHandle for AppHandle {
 
     fn settings(&self) -> Arc<Self::Settings> {
         AppHandle::settings(self)
+    }
+
+    fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>) {
+        AppHandle::register_artwork_analyzer(self, analyzer);
     }
 
     fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send {
