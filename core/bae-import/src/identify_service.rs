@@ -10,6 +10,8 @@ use bae_catalogs::rate_limiter::CallClass;
 use bae_catalogs::InternalFailure;
 use bae_identify::state::{step, Effect, IdentifyEvent, IdentifyState, TitleSearch};
 use bae_identify::LookupChoices;
+use bae_store::DbError;
+use bae_util::error_text::CauseChain;
 use std::sync::Arc;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
@@ -453,13 +455,9 @@ impl Driver {
             if let Err(error) =
                 self.inner.tables.publish_release_run(key, run, state, signals).await
             {
-                self.inner.diagnostics.report_failure_as(
+                self.report_run_failure(
                     "Store what a release identification run published",
                     &error,
-                    &format_args!(
-                        "{key}'s run {run:?}: {}",
-                        bae_util::error_text::CauseChain(&error)
-                    ),
                 );
             }
             return;
@@ -469,13 +467,9 @@ impl Driver {
             (RunStanding::Held, IdentifyState::Idle) => {
                 // No caller waits on the driver to hear it: a bug.
                 if let Err(error) = candidates.run_ended(key, run).await {
-                    self.inner.diagnostics.report_failure_as(
+                    self.report_run_failure(
                         "Record that a candidate identification run ended",
                         &error,
-                        &format_args!(
-                            "{key}'s run {run:?}: {}",
-                            bae_util::error_text::CauseChain(&error)
-                        ),
                     );
                 }
             }
@@ -496,13 +490,9 @@ impl Driver {
                 // The run cannot say where it stands, so it breaks: its
                 // answer says why, and the bug is reported.
                 Err(error) => {
-                    self.inner.diagnostics.report_failure_as(
+                    self.report_run_failure(
                         "Record that a candidate identification run started",
                         &error,
-                        &format_args!(
-                            "{key}'s run {run:?}: {}",
-                            bae_util::error_text::CauseChain(&error)
-                        ),
                     );
                     *standing = RunStanding::Unheld;
                     emit_step(
@@ -529,13 +519,9 @@ impl Driver {
                     // No caller waits on the driver to hear it: a bug. The
                     // table still names the run, so its answer, below, still
                     // moves it.
-                    Err(error) => self.inner.diagnostics.report_failure_as(
+                    Err(error) => self.report_run_failure(
                         "Store what a candidate identification run published",
                         &error,
-                        &format_args!(
-                            "{key}'s run {run:?}: {}",
-                            bae_util::error_text::CauseChain(&error)
-                        ),
                     ),
                 }
                 if state.is_terminal() {
@@ -558,12 +544,18 @@ impl Driver {
             // The table still names the run as running, so what it published
             // stays beside it until the write of its answer ends it.
             // No caller waits on the driver to hear it: a bug.
-            Err(error) => self.inner.diagnostics.report_failure_as(
-                "Record that a candidate identification run answered",
-                &error,
-                &format_args!("{key}'s run {run:?}: {}", bae_util::error_text::CauseChain(&error)),
-            ),
+            Err(error) => self
+                .report_run_failure("Record that a candidate identification run answered", &error),
         }
+    }
+
+    fn report_run_failure(&self, operation: &'static str, error: &DbError) {
+        let (key, run) = (&self.key, self.run);
+        self.inner.diagnostics.report_failure_as(
+            operation,
+            error,
+            &format_args!("{key}'s run {run:?}: {}", CauseChain(error)),
+        );
     }
 }
 
