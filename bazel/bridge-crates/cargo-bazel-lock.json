@@ -1,5 +1,5 @@
 {
-  "checksum": "1f21e1599493022a4d0e57e4901d452139cb7a89886ee4d780bd5acf35dfb76b",
+  "checksum": "02708219a0f4c2652b9d286c75e46335b0c299a37b73908ddfe3ff452d381c59",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -6003,7 +6003,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -6087,7 +6087,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/base"
@@ -6179,7 +6179,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/builder"
@@ -6347,7 +6347,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -6394,7 +6394,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -6481,7 +6481,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/base"
@@ -6564,7 +6564,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/domains"
@@ -6659,7 +6659,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/owners"
@@ -6738,7 +6738,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/transactions"
@@ -6805,7 +6805,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -6950,7 +6950,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -7030,7 +7030,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/handle"
@@ -7073,7 +7073,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -7131,7 +7131,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -7306,7 +7306,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -7405,7 +7405,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -7498,7 +7498,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/base"
@@ -7569,7 +7569,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/files"
@@ -7656,7 +7656,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/history"
@@ -7747,7 +7747,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/invites"
@@ -7844,7 +7844,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/keys"
@@ -7947,7 +7947,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/loop"
@@ -8022,7 +8022,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/objects"
@@ -8117,7 +8117,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/operations"
@@ -8208,7 +8208,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/retention"
@@ -8295,7 +8295,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/sequence"
@@ -24220,7 +24220,7 @@
             ],
             "cfg(target_os = \"windows\")": [
               {
-                "id": "windows-core 0.62.2",
+                "id": "windows-core 0.57.0",
                 "target": "windows_core"
               }
             ],
@@ -31114,7 +31114,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -37592,7 +37592,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -37697,7 +37697,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -37744,7 +37744,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -37808,7 +37808,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -42497,6 +42497,55 @@
       ],
       "version": "0.3.2"
     },
+    "windows-core 0.57.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "windows-result 0.1.2",
+            "target": "windows_result"
+          },
+          {
+            "id": "windows-targets 0.52.6",
+            "target": "windows_targets"
+          }
+        ],
+        "edition": "2021",
+        "proc_macro_deps": [
+          {
+            "id": "windows-implement 0.57.0",
+            "target": "windows_implement"
+          },
+          {
+            "id": "windows-interface 0.57.0",
+            "target": "windows_interface"
+          }
+        ]
+      },
+      "library_target_name": "windows_core",
+      "license": "MIT OR Apache-2.0",
+      "license_file": "license-apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "windows-core",
+      "package_url": "https://github.com/microsoft/windows-rs",
+      "repository": {
+        "Http": {
+          "sha256": "d2ed2439a290666cd67ecce2b0ffaad89c2a56b976b736e6ece670297897832d",
+          "url": "https://static.crates.io/crates/windows-core/0.57.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "windows_core",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.57.0"
+    },
     "windows-core 0.62.2": {
       "common_attrs": {
         "deps": [
@@ -42593,6 +42642,49 @@
       ],
       "version": "0.3.2"
     },
+    "windows-implement 0.57.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "proc-macro2 1.0.107",
+            "target": "proc_macro2"
+          },
+          {
+            "id": "quote 1.0.47",
+            "target": "quote"
+          },
+          {
+            "id": "syn 2.0.117",
+            "target": "syn"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "windows_implement",
+      "license": "MIT OR Apache-2.0",
+      "license_file": "license-apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "windows-implement",
+      "package_url": "https://github.com/microsoft/windows-rs",
+      "repository": {
+        "Http": {
+          "sha256": "9107ddc059d5b6fbfbffdfa7a7fe3e22a226def0b2608f72e9d552763d3e1ad7",
+          "url": "https://static.crates.io/crates/windows-implement/0.57.0/download"
+        }
+      },
+      "targets": [
+        {
+          "ProcMacro": {
+            "crate_name": "windows_implement",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.57.0"
+    },
     "windows-implement 0.60.2": {
       "common_attrs": {
         "deps": [
@@ -42635,6 +42727,49 @@
         }
       ],
       "version": "0.60.2"
+    },
+    "windows-interface 0.57.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "proc-macro2 1.0.107",
+            "target": "proc_macro2"
+          },
+          {
+            "id": "quote 1.0.47",
+            "target": "quote"
+          },
+          {
+            "id": "syn 2.0.117",
+            "target": "syn"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "windows_interface",
+      "license": "MIT OR Apache-2.0",
+      "license_file": "license-apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "windows-interface",
+      "package_url": "https://github.com/microsoft/windows-rs",
+      "repository": {
+        "Http": {
+          "sha256": "29bee4b38ea3cde66011baa44dba677c432a78593e202392d1e9070cf2a7fca7",
+          "url": "https://static.crates.io/crates/windows-interface/0.57.0/download"
+        }
+      },
+      "targets": [
+        {
+          "ProcMacro": {
+            "crate_name": "windows_interface",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.57.0"
     },
     "windows-interface 0.59.3": {
       "common_attrs": {
@@ -42808,7 +42943,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "04a21020a99db789cce164550f64f01fc5d5eda8"
+            "Rev": "9048d3bb09243b65a8ec710341aa3722c55a2064"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
@@ -42823,6 +42958,41 @@
         }
       ],
       "version": "0.1.0"
+    },
+    "windows-result 0.1.2": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "windows-targets 0.52.6",
+            "target": "windows_targets"
+          }
+        ],
+        "edition": "2021"
+      },
+      "library_target_name": "windows_result",
+      "license": "MIT OR Apache-2.0",
+      "license_file": "license-apache-2.0",
+      "license_ids": [
+        "Apache-2.0",
+        "MIT"
+      ],
+      "name": "windows-result",
+      "package_url": "https://github.com/microsoft/windows-rs",
+      "repository": {
+        "Http": {
+          "sha256": "5e383302e8ec8515204254685643de10811af0ed97ea37210dc26fb0032647f8",
+          "url": "https://static.crates.io/crates/windows-result/0.1.2/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "windows_result",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.1.2"
     },
     "windows-result 0.4.1": {
       "common_attrs": {

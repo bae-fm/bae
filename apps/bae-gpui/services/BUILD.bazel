@@ -83,7 +83,7 @@ cargo_build_script(
         "//conditions:default": {},
     }),
     use_cc_toolchain = False,
-    rustc_env = {"RUSTC_BOOTSTRAP": "1"},
+    rustc_env = {"CARGO_PKG_NAME": "bae-gpui-services"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],

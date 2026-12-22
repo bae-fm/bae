@@ -256,6 +256,7 @@ cargo_build_script(
         "//conditions:default": {},
     }),
     use_cc_toolchain = False,
+    rustc_env = {"CARGO_PKG_NAME": "bae-import-tables"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
@@ -269,7 +270,7 @@ cargo_build_script(
         "//bazel/config:macos_baeium_release": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
-    }),
+    }) + MEMBER_RUSTC_FLAGS,
     target_compatible_with = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
