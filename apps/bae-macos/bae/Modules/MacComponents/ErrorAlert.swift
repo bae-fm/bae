@@ -175,7 +175,10 @@ enum ErrorAlertContent {
         let message =
             error.detailSummary.map { "\(error.line)\n\n\($0)" }
             ?? error.line
-        return (MacAlertWords(title, message: message), buttons)
+        return (
+            MacAlertWords(title, message: message, statesFailure: true),
+            buttons
+        )
     }
 }
 
@@ -201,7 +204,8 @@ enum CastAlertContent {
         (
             MacAlertWords(
                 String(localized: "Could not play on the receiver"),
-                message: error.line
+                message: error.line,
+                statesFailure: true
             ),
             [
                 MacAlertButton(

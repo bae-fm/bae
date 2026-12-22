@@ -51,7 +51,8 @@ enum LibraryRemovalAlerts {
     ) {
         let words = MacAlertWords(
             String(localized: "Could not remove \(failed.library.title)"),
-            message: failed.error.line
+            message: failed.error.line,
+            statesFailure: true
         )
         guard failed.error.offersRetry else {
             return (words, [MacAlertButton(String(localized: "OK"))])

@@ -81,7 +81,7 @@ enum CutOffAlerts {
             dismiss = String(localized: "Not yet")
         }
         return (
-            MacAlertWords(title, message: message),
+            MacAlertWords(title, message: message, statesFailure: true),
             [
                 MacAlertButton(String(localized: "Try again"), action: onRetry),
                 MacAlertButton(dismiss, role: .cancel),

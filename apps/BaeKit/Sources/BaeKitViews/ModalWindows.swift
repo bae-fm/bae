@@ -562,7 +562,7 @@ import BaeKitServices
     /// attaches the sheet, so the watch starts when AppKit shows the window
     /// attached; a window that never hangs from another never calls it.
     @MainActor
-    private final class SheetEnd: NSObject {
+    final class SheetEnd: NSObject {
         private let ended: @MainActor () -> Void
         private var shown: NSKeyValueObservation?
         nonisolated(unsafe) private var end: NSObjectProtocol?

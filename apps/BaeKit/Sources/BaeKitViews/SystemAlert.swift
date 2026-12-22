@@ -33,17 +33,23 @@ import BaeKit
         public let message: String?
         public let details: Details?
         public let suppression: Suppression?
+        /// Whether the alert states a failure, which the person must see: when
+        /// the sheet under it closes, it shows again on the window or sheet
+        /// below, where another alert answers as cancelled.
+        public let statesFailure: Bool
 
         public init(
             _ title: String,
             message: String? = nil,
             details: Details? = nil,
-            suppression: Suppression? = nil
+            suppression: Suppression? = nil,
+            statesFailure: Bool = false
         ) {
             self.title = title
             self.message = message
             self.details = details
             self.suppression = suppression
+            self.statesFailure = statesFailure
         }
     }
 
@@ -108,9 +114,9 @@ import BaeKit
                 finish: @MainActor () -> Void,
                 showAgain: (@MainActor () -> Void)?
             )
-            /// Off a sheet that ended under it, until that sheet is gone and
-            /// `observer` hears it.
-            case leavingSheet(observer: any NSObjectProtocol)
+            /// Off a sheet that is closing under it, until `end` hears that
+            /// the sheet is gone.
+            case leavingSheet(end: SheetEnd)
             /// Answered, or closed by what showed it.
             case ended
         }
@@ -210,9 +216,9 @@ import BaeKit
             let first = NSApplication.ModalResponse.alertFirstButtonReturn
             let index = response.rawValue - first.rawValue
             if !buttons.indices.contains(index), let showAgain,
-                let below = parent.sheetParent
+                parent.sheetParent != nil
             {
-                leave(sheetOn: below, then: showAgain)
+                leave(parent, then: showAgain)
                 return
             }
             state = .ended
@@ -227,34 +233,27 @@ import BaeKit
             finish()
         }
 
-        /// Takes the alert off the closing sheet on `below`, which AppKit
-        /// still holds attached, and runs `showAgain` once it is gone.
+        /// Takes the alert off the closing `sheet`, which AppKit still holds
+        /// attached, and runs `showAgain` once it is gone.
         private func leave(
-            sheetOn below: NSWindow,
+            _ sheet: NSWindow,
             then showAgain: @escaping @MainActor () -> Void
         ) {
             alert.window.orderOut(nil)
-            let observer = NotificationCenter.default.addObserver(
-                forName: NSWindow.didEndSheetNotification,
-                object: below,
-                queue: nil
-            ) { [weak self] _ in
-                MainActor.assumeIsolated {
+            state = .leavingSheet(
+                end: SheetEnd(of: sheet) { [weak self] in
                     self?.close()
                     showAgain()
                 }
-            }
-            state = .leavingSheet(observer: observer)
+            )
         }
 
         /// Ends the alert with no answer, when what showed it takes it down.
         func close() {
             switch state {
-            case .built, .ended:
+            // A `SheetEnd` stops watching as the state lets go of it.
+            case .built, .ended, .leavingSheet:
                 state = .ended
-            case .leavingSheet(let observer):
-                state = .ended
-                NotificationCenter.default.removeObserver(observer)
             case .showing(let parent, _, _):
                 state = .ended
                 parent.endSheet(alert.window, returnCode: .abort)
@@ -407,15 +406,13 @@ import BaeKit
             shown = alert
             if let group { modals.alertsShown[group] = alert }
             let finish = finish
-            // An alert of a replacement group states a failure, so it shows
-            // again on what is left when the sheet under it closes.
             let again: @MainActor () -> Void = {
                 present(on: modals, from: anchor)
             }
             alert.show(
                 over: parent,
                 animates: modals.animates,
-                showAgain: group == nil ? nil : again
+                showAgain: words.statesFailure ? again : nil
             ) {
                 if let group, modals.alertsShown[group] === alert {
                     modals.alertsShown[group] = nil
