@@ -194,7 +194,7 @@ fn open_themed_window<H: LibraryHost>(
             Some(format!("{:#}", CauseChain(&error)))
         }
     };
-    let (initial, mut last_locale_failure) = match preferences() {
+    let (initial, locale_failure) = match preferences() {
         Ok(preferences) => (preferences, None),
         Err(error) => {
             diagnostics::report_locale(reporter.as_ref(), &error);
@@ -208,7 +208,7 @@ fn open_themed_window<H: LibraryHost>(
     cx.open_window(Default::default(), move |window, cx| {
         window.set_window_title(WINDOW_TITLE);
         let theme = window_theme(window, cx);
-        let opening = match (&font_failure, &last_locale_failure) {
+        let opening = match (&font_failure, &locale_failure) {
             (None, None) => AppScreen::FindingLibraries,
             (fonts, locale) => {
                 let causes = fonts.iter().chain(locale).cloned().collect::<Vec<_>>().join("\n");
@@ -223,18 +223,11 @@ fn open_themed_window<H: LibraryHost>(
                 if window.is_window_active() {
                     match preferences() {
                         Ok(preferences) => {
-                            last_locale_failure = None;
                             view.strings.update(cx, |strings, cx| {
                                 strings.refresh(preferences.resolve(), cx)
                             });
                         }
-                        Err(error) => {
-                            let detail = format!("{:#}", CauseChain(&error));
-                            if last_locale_failure.as_ref() != Some(&detail) {
-                                diagnostics::report_locale(reporter.as_ref(), &error);
-                                last_locale_failure = Some(detail);
-                            }
-                        }
+                        Err(error) => diagnostics::report_locale(reporter.as_ref(), &error),
                     }
                 }
             })
