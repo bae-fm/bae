@@ -9628,7 +9628,8 @@ Progress streams owe no initial answer. The view cancels them synchronously.
 The wait changes its words when the step changes. The track follows the
 latest value for its step or transfer key. Within a step, the fill takes
 250 milliseconds to move from the displayed fraction to the new one. The
-first fraction, a new step and completion appear immediately. The track
+track updates immediately at the start of a step, at completion, when a
+fraction appears or disappears, and on transitions to or from zero. The track
 redraws when the fill reaches a different pixel. A track of unknown length
 moves a pill across it in 1.4 seconds. The pill starts outside the track,
 passes through it and leaves the other end. An empty track stays still.
