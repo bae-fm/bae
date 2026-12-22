@@ -152,9 +152,9 @@ final class ImportListEntryCell: NSTableCellView {
         let imageStore = entry.environment.imageStore
         coverDecoding.replace {
             await imageStore.warm(
-                [cover],
+                [wanted.cover],
                 pointSize: MacImportRow.coverPointSize,
-                displayScale: displayScale
+                displayScale: wanted.displayScale
             )
         }
     }
