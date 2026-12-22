@@ -48,8 +48,8 @@ extension ShotScene {
                 Color.clear
                 MacPopoverInPlace(
                     arrowSide: .top,
-                    arrowOffset: MacTrackCredits.width
-                        + 2 * MacTrackCredits.sidePadding - arrowFromTrailing
+                    arrowShift: MacTrackCredits.width / 2
+                        + MacTrackCredits.sidePadding - arrowFromTrailing
                 ) {
                     MacTrackCredits(
                         reads: reads,

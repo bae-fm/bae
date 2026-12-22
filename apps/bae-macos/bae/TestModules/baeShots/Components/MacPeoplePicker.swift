@@ -55,7 +55,7 @@ extension ShotScene {
             images: coverStore(),
             isDrawn: isDrawn
         ) {
-            hangingFromPreviewControl(width: 360) {
+            hangingFromPreviewControl {
                 artistPicker(example).environment(UiStore())
             }
         }

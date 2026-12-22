@@ -275,7 +275,7 @@ import BaeKit
                 min(face.minY, visible.maxY - size.height - 8)
             )
             model.arrowSide = Self.arrowSide(facing: side)
-            model.arrowOffset = arrowOffset(face: face, anchor: anchorFrame)
+            model.arrowShift = arrowShift(face: face, anchor: anchorFrame)
             let target = face.insetBy(dx: -room, dy: -room)
             if panel.frame != target {
                 panel.setFrame(target, display: true)
@@ -318,23 +318,20 @@ import BaeKit
             }
         }
 
-        /// How far along its side the arrow stands, kept off the corners.
-        private func arrowOffset(face: NSRect, anchor: NSRect) -> CGFloat {
+        /// How far the arrow stands from the middle of its side to point at
+        /// the anchor, kept off the corners.
+        private func arrowShift(face: NSRect, anchor: NSRect) -> CGFloat {
             let margin =
                 MacPopoverMetrics.cornerRadius + MacPopoverMetrics.arrowWidth
                 / 2
                 + 2
             switch model.arrowSide {
             case .top, .bottom:
-                return min(
-                    max(anchor.midX - face.minX, margin),
-                    face.width - margin
-                )
+                let limit = face.width / 2 - margin
+                return min(max(anchor.midX - face.midX, -limit), limit)
             case .leading, .trailing:
-                return min(
-                    max(face.maxY - anchor.midY, margin),
-                    face.height - margin
-                )
+                let limit = face.height / 2 - margin
+                return min(max(face.midY - anchor.midY, -limit), limit)
             }
         }
     }

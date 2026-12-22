@@ -59,14 +59,13 @@ extension ShotScene {
         note: String? = nil,
         add: String? = nil
     ) -> ShotScene {
-        let width = MacPickList<EmptyView, EmptyView, EmptyView>.width
-        return component(
+        component(
             id,
             width: 842,
             height: height,
             images: coverStore()
         ) {
-            hangingFromPreviewControl(width: width) {
+            hangingFromPreviewControl {
                 MacPickList(
                     query: .constant(query),
                     placeholder: "Find a thing, or type a new name",

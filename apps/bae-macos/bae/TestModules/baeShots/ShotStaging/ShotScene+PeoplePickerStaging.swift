@@ -208,13 +208,12 @@ extension ShotScene {
     /// `popover` hanging from the middle of the 140 point control that a
     /// component's preview row draws it under.
     public static func hangingFromPreviewControl(
-        width: CGFloat,
         @ViewBuilder popover: () -> some View
     ) -> some View {
         let gap: CGFloat = 8
         return VStack(spacing: 0) {
             Color.clear.frame(width: 140, height: 22)
-            MacPopoverInPlace(arrowSide: .top, arrowOffset: width / 2) {
+            MacPopoverInPlace(arrowSide: .top) {
                 popover()
             }
             .padding(

@@ -185,7 +185,7 @@ extension ShotScene {
         buttonBottom: CGFloat
     ) -> some View {
         let width: CGFloat = 150 + 2 * 14
-        return MacPopoverInPlace(arrowSide: .top, arrowOffset: width - 75) {
+        return MacPopoverInPlace(arrowSide: .top, arrowShift: width / 2 - 75) {
             MacIdentifierValuesPopover(lines: lines)
         }
         .padding(.leading, buttonCenter + 75 - width - popoverShadowRoom)

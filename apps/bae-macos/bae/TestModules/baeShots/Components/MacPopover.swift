@@ -24,15 +24,11 @@ extension ShotScene {
     /// The popover centred under the preview's 22 point control, with its
     /// face a related space below the control.
     private static func centredPopover(_ id: String) -> ShotScene {
-        let bodyWidth: CGFloat = 280 + 2 * 14
         let bodyTop = 22 + ThemeSpace.related
         return component(id, width: 842, height: 160) {
             ZStack(alignment: .top) {
                 Color.clear
-                MacPopoverInPlace(
-                    arrowSide: .top,
-                    arrowOffset: bodyWidth / 2
-                ) {
+                MacPopoverInPlace(arrowSide: .top) {
                     popoverContent(padded: true)
                 }
                 .padding(
@@ -64,7 +60,7 @@ extension ShotScene {
                 Color.clear
                 MacPopoverInPlace(
                     arrowSide: arrowSide,
-                    arrowOffset: bodyWidth - arrowFromTrailing
+                    arrowShift: bodyWidth / 2 - arrowFromTrailing
                 ) {
                     popoverContent(padded: padded)
                 }

@@ -7,7 +7,9 @@
 extension WorkBudgets {
     static let layoutQuestionTotals: [Interaction: Int] = [
         .releaseEditor(.openLibraryReleaseEditor): 1913,
-        .releaseEditor(.removeLibraryReleaseArtist): 249,
+        // The dropdown's face, its backdrop and its shadow answer again as the
+        // panel shrinks to the artists left.
+        .releaseEditor(.removeLibraryReleaseArtist): 267,
         // The artist field adds the “1 new” badge beside the updated credit line.
         .releaseEditor(.addLibraryReleaseArtist): 145,
         // In the active app, SwiftUI lays the closing sheet's views out once
@@ -211,7 +213,8 @@ extension WorkBudgets {
         .repeatTrack: 0,
         .repeatOff: 0,
         .goToNowPlaying: 0,
-        .openPlayOn: 27,
+        // The picker's words, and the popover's face, backdrop and shadow.
+        .openPlayOn: 47,
         // The cover and play button take their intrinsic sizes on both
         // paths into the queue. The text takes the remaining width.
         .openQueuePane: 118,

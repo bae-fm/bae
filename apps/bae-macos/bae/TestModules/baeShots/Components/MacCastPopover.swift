@@ -88,7 +88,7 @@ extension ShotScene {
             // middle of the lower edge, as the app's popover panel does.
             // Its body ends 10 points above the cell's bottom, flush with
             // the cell's end, which reaches 32 points past the wide column.
-            MacPopoverInPlace(arrowSide: .bottom, arrowOffset: 130) {
+            MacPopoverInPlace(arrowSide: .bottom) {
                 MacCastPopover(
                     receivers: listedReceivers(casting: casting, found: found),
                     listsNothing: casting == nil && found.isEmpty,

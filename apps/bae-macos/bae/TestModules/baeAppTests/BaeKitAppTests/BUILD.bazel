@@ -10,6 +10,7 @@ bae_swift_test_library(
         "LogoTests.swift",
         "MacAlertAccessibilityTests.swift",
         "MacMenuAccessibilityTests.swift",
+        "MacPopoverTests.swift",
         "MacSpinnerTests.swift",
         "MainMenuItemsTests.swift",
         "ThemeAccentHostedTests.swift",

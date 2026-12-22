@@ -320,7 +320,7 @@ private struct PlacedPopover<Content: View>: View {
     var body: some View {
         MacPopoverInPlace(
             arrowSide: arrowSide,
-            arrowOffset: width - arrowFromTrailing
+            arrowShift: width / 2 - arrowFromTrailing
         ) {
             content
                 .fixedSize(horizontal: false, vertical: true)

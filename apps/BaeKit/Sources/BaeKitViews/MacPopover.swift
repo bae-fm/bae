@@ -32,8 +32,10 @@ import BaeKit
     final class MacPopoverModel {
         /// The side of the popover that carries the arrow.
         var arrowSide: Edge
-        /// The arrow's centre, along that side from its top or left end.
-        var arrowOffset: CGFloat = 0
+        /// How far the arrow's centre is from the middle of that side, right
+        /// or down: zero unless a screen edge keeps the popover from
+        /// centring on its anchor.
+        var arrowShift: CGFloat = 0
         /// What the popover shows, drawn again when the view that opened it
         /// has new state to show.
         var content: AnyView
@@ -47,7 +49,7 @@ import BaeKit
     /// The popover's outline: a rounded rectangle with an arrow on one side.
     struct MacPopoverOutline: Shape {
         let arrowSide: Edge
-        let arrowOffset: CGFloat
+        let arrowShift: CGFloat
 
         func path(in rect: CGRect) -> Path {
             let length = MacPopoverMetrics.arrowLength
@@ -71,22 +73,22 @@ import BaeKit
             var arrow = Path()
             switch arrowSide {
             case .top:
-                let x = rect.minX + arrowOffset
+                let x = rect.midX + arrowShift
                 arrow.move(to: CGPoint(x: x - half, y: body.minY + 1))
                 arrow.addLine(to: CGPoint(x: x, y: rect.minY))
                 arrow.addLine(to: CGPoint(x: x + half, y: body.minY + 1))
             case .bottom:
-                let x = rect.minX + arrowOffset
+                let x = rect.midX + arrowShift
                 arrow.move(to: CGPoint(x: x - half, y: body.maxY - 1))
                 arrow.addLine(to: CGPoint(x: x, y: rect.maxY))
                 arrow.addLine(to: CGPoint(x: x + half, y: body.maxY - 1))
             case .leading:
-                let y = rect.minY + arrowOffset
+                let y = rect.midY + arrowShift
                 arrow.move(to: CGPoint(x: body.minX + 1, y: y - half))
                 arrow.addLine(to: CGPoint(x: rect.minX, y: y))
                 arrow.addLine(to: CGPoint(x: body.minX + 1, y: y + half))
             case .trailing:
-                let y = rect.minY + arrowOffset
+                let y = rect.midY + arrowShift
                 arrow.move(to: CGPoint(x: body.maxX - 1, y: y - half))
                 arrow.addLine(to: CGPoint(x: rect.maxX, y: y))
                 arrow.addLine(to: CGPoint(x: body.maxX - 1, y: y + half))
@@ -105,10 +107,7 @@ import BaeKit
         let model: MacPopoverModel
 
         var body: some View {
-            let outline = MacPopoverOutline(
-                arrowSide: model.arrowSide,
-                arrowOffset: model.arrowOffset
-            )
+            let arrowEdges = Edge.Set(model.arrowSide)
             model.content
                 .clipShape(
                     RoundedRectangle(
@@ -117,33 +116,44 @@ import BaeKit
                     )
                 )
                 .padding(arrowEdges, MacPopoverMetrics.arrowLength)
-                .background {
-                    // The body's shadow below it, rasterized with its face
-                    // (`ShadowedFace`), the hairline outside the face as the
-                    // board's `0 0 0 1px` ring is, then the face with its
-                    // arrow over the hairline's inner half.
-                    ZStack {
-                        ShadowedFace(
-                            cornerRadius: MacPopoverMetrics.cornerRadius,
-                            blur: MacPopoverMetrics.shadowBlur,
-                            offset: MacPopoverMetrics.shadowOffset
-                        )
-                        .padding(arrowEdges, MacPopoverMetrics.arrowLength)
-                        outline.stroke(Theme.hairline, lineWidth: 2)
-                        outline.fill(Theme.surfaceElevated)
-                    }
-                }
+                .background { MacPopoverBackdrop(model: model) }
                 .padding(MacPopoverMetrics.shadowRoom)
                 .countsLayout(countsBody)
         }
+    }
 
-        private var arrowEdges: Edge.Set {
-            switch model.arrowSide {
-            case .top: .top
-            case .bottom: .bottom
-            case .leading: .leading
-            case .trailing: .trailing
+    /// What a popover's face draws behind its content. The backdrop alone
+    /// reads where the arrow is, so an arrow that moves runs no body of the
+    /// content's.
+    private struct MacPopoverBackdrop: View {
+        @CountsBody(MacPopoverBackdrop.self)
+        private var countsBody
+
+        let model: MacPopoverModel
+
+        var body: some View {
+            let outline = MacPopoverOutline(
+                arrowSide: model.arrowSide,
+                arrowShift: model.arrowShift
+            )
+            // The body's shadow below it, rasterized with its face
+            // (`ShadowedFace`), the hairline outside the face as the board's
+            // `0 0 0 1px` ring is, then the face with its arrow over the
+            // hairline's inner half.
+            ZStack {
+                ShadowedFace(
+                    cornerRadius: MacPopoverMetrics.cornerRadius,
+                    blur: MacPopoverMetrics.shadowBlur,
+                    offset: MacPopoverMetrics.shadowOffset
+                )
+                .padding(
+                    Edge.Set(model.arrowSide),
+                    MacPopoverMetrics.arrowLength
+                )
+                outline.stroke(Theme.hairline, lineWidth: 2)
+                outline.fill(Theme.surfaceElevated)
             }
+            .countsLayout(countsBody)
         }
     }
 #endif
@@ -156,16 +166,18 @@ import BaeKit
         private var countsBody
 
         let arrowSide: Edge
-        let arrowOffset: CGFloat
+        let arrowShift: CGFloat
         let content: Content
 
+        /// `arrowShift` is how far the arrow's centre is from the middle of
+        /// its side, right or down.
         public init(
             arrowSide: Edge = .top,
-            arrowOffset: CGFloat = 40,
+            arrowShift: CGFloat = 0,
             @ViewBuilder content: () -> Content
         ) {
             self.arrowSide = arrowSide
-            self.arrowOffset = arrowOffset
+            self.arrowShift = arrowShift
             self.content = content()
         }
 
@@ -174,7 +186,7 @@ import BaeKit
                 arrowSide: arrowSide,
                 content: AnyView(content)
             )
-            model.arrowOffset = arrowOffset
+            model.arrowShift = arrowShift
             return MacPopoverFace(model: model).countsLayout(countsBody)
         }
     }
