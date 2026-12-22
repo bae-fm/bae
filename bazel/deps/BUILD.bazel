@@ -4,6 +4,7 @@
 
 load("//bazel:check_srcs.bzl", "check_srcs")
 load(":android_dists.bzl", "android_dist", "android_ffmpeg", "android_libvips")
+load(":gpui_display.bzl", "gpui_display_launcher_test")
 
 exports_files([
     "android_env.sh",
@@ -80,4 +81,17 @@ alias(
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
 
-exports_files(["gpui_shots.sh"])
+exports_files([
+    "gpui_display.sh",
+    "gpui_shots.sh",
+])
+
+gpui_display_launcher_test(
+    name = "gpui_display_test_x11",
+    display = "x11",
+)
+
+gpui_display_launcher_test(
+    name = "gpui_display_test_wayland",
+    display = "wayland",
+)

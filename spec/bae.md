@@ -8920,6 +8920,10 @@ request. The runner reports how long a launch, test or UI run waited and used
 the foreground, including interrupted turns, and a waiting run names the run
 and case that hold the foreground.
 
+The GPUI launch test on Linux runs the app in a private X11 display and a
+private Wayland display. The test brings pinned display tools and sends
+keyboard input through each display.
+
 The build program gives a run's whole test filter to each target the run names. The runner
 reports each name of the filter that a target ran a test for, and each that it
 ran none for, as properties of its report, and no error of the target: builds

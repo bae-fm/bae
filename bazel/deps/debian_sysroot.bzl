@@ -14,6 +14,7 @@ those two name.
 """
 
 # Package URL to its SHA-256, for amd64.
+load(":gpui_display_packages.bzl", "GPUI_DISPLAY_BUILD", "GPUI_DISPLAY_PACKAGES")
 load(":gpui_vulkan.bzl", "GPUI_VULKAN_BUILD", "GPUI_VULKAN_PACKAGES")
 
 AMD64_PACKAGES = {
@@ -103,6 +104,12 @@ _debian_sysroot = repository_rule(
 
 def _debian_sysroots_impl(mctx):
     _debian_sysroot(name = "linux_x86_64_sysroot", packages = AMD64_PACKAGES)
+    _debian_sysroot(
+        name = "gpui_displays",
+        packages = GPUI_DISPLAY_PACKAGES,
+        mirror = "https://deb.debian.org/debian",
+        build_file_content = GPUI_DISPLAY_BUILD,
+    )
     _debian_sysroot(
         name = "gpui_vulkan",
         packages = GPUI_VULKAN_PACKAGES,
