@@ -130,7 +130,7 @@
         }
 
         public override func reconnectSync() async throws {
-            try await line.call("reconnectSync") {}
+            try await line.cancellableCall("reconnectSync") {}
         }
 
         public override func subscribeSyncing() -> SyncingSubscription {

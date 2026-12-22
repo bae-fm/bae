@@ -6522,7 +6522,8 @@ it has. While Android removes a release's download, its control says so.
 
 - **Launching offline.** A failed connect at start-up opens the library with
   sync not running, and the Sync page says why, with *Reconnect* as the fix,
-  which starts sync again. Core offers it while a failed start leaves
+  which starts sync again. A reconnect runs to its end when the person leaves
+  the page. Core offers it while a failed start leaves
   sync stopped with storage set up on this device, and the apps show it
   where core offers it: a running loop retries a failed pass by itself, and
   with no storage set up on this device there is nothing to start, so signing

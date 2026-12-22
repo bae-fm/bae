@@ -47,9 +47,6 @@ struct IosSyncStatusContainer: View {
     /// The reset whose question shows, once Reset from cloud prepared it.
     @State
     private var offered: BridgeDeviceReset?
-    /// The reconnect a fix runs.
-    @State
-    private var reconnecting: Task<Void, Never>?
 
     /// Where bae's iPhone builds come from: bae ships them on GitHub.
     private static let releases = URL(string: "https://github.com/bae-fm/bae/releases")!
@@ -74,10 +71,7 @@ struct IosSyncStatusContainer: View {
                 }
             }
         }
-        .onDisappear {
-            reconnecting?.cancel()
-            signIns.cancel()
-        }
+        .onDisappear { signIns.cancel() }
         .countsLayout(countsBody)
     }
 
@@ -144,10 +138,9 @@ struct IosSyncStatusContainer: View {
         }
     }
 
+    /// Nothing cancels the reconnect: leaving the page leaves it running.
     private func reconnect() {
-        reconnecting?.cancel()
-        reconnecting = UnansweredCommand.task(counting: commandCount) {
-            defer { reconnecting = nil }
+        UnansweredCommand.task(counting: commandCount) {
             do { try await sync.reconnectSync() }
             catch {
                 logger.error("Reconnecting sync failed: \(String(reflecting: error))")

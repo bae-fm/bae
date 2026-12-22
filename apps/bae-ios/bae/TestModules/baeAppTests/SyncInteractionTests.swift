@@ -51,6 +51,28 @@ final class SyncInteractionTests: HostedTestCase {
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
 
+    func testLeavingTheSyncPageLeavesTheReconnectRunning() async throws {
+        let sync = try await SyncFixture.open(
+            for: self,
+            shown: SyncFixture.offline(fix: .reconnect)
+        )
+        let screen = sync.screen
+        sync.library.line.hold(call: "reconnectSync")
+        try await screen.tap(.button("Reconnect"))
+        try await screen.untilSettled("the reconnect to be asked for") {
+            sync.calls.contains("reconnectSync")
+        }
+        try await screen.tap(.button("Library"))
+        try await screen.untilSettled("the Library page to show Sync again") {
+            screen.find(.button(starting: "Sync")) != nil
+                && screen.find(.button("Reconnect")) == nil
+        }
+        XCTAssertTrue(
+            sync.library.line.handOnHeld(call: "reconnectSync"),
+            "Leaving the page ended the reconnect"
+        )
+    }
+
     func testTappingSignInToS3OpensTheKeySheet() async throws {
         let sync = try await SyncFixture.open(
             for: self,
