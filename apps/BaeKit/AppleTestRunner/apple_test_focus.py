@@ -374,7 +374,12 @@ class Foreground:
             # cancellation. No replacement can register or start tests.
             self.listener.close()
             client.sendall(b"L")
-            if self.read(client, exited) != b"P":
+            registration = self.read(client, exited)
+            if registration == b"X":
+                with client.makefile("rb") as stream:
+                    reason = stream.readline().decode("utf-8", errors="replace").strip()
+                raise HostExited(f"The hosted app could not start the tests. {reason}")
+            if registration != b"P":
                 raise HostExited("The app sent an invalid foreground registration.")
             if self.launched is not None:
                 self.launched.touch()

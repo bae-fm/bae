@@ -92,6 +92,11 @@ class ControlledHost:
                 host.sendall(b"E")
                 self.check.assertEqual(host.recv(1), b"E")
 
+    def fail_setup(self):
+        with self.connect() as host:
+            self.check.assertEqual(host.recv(1), b"L")
+            host.sendall("XNo display “4”.\n".encode())
+
     def crash(self):
         with (self.folder / "bae-foreground.lock").open("a") as peer, (
             self.folder / "bae-iphone.lock"
@@ -387,6 +392,13 @@ class ForegroundTests(unittest.TestCase):
         self.assert_available("bae-foreground.lock")
         self.assert_available("bae-iphone.lock")
 
+    def test_a_failed_setup_ends_the_run_with_the_hosts_reason(self):
+        status, output = self.launch("fail_setup", "iphone")
+        self.assertNotEqual(status, 0, output)
+        self.assertIn("could not start the tests. No display “4”.", output)
+        self.assert_available("bae-foreground.lock")
+        self.assert_available("bae-iphone.lock")
+
     def test_a_missing_host_cannot_report_success(self):
         status, output = self.launch("missing")
         self.assertNotEqual(status, 0)
@@ -425,6 +437,8 @@ if __name__ == "__main__":
             host.cases(launch_turn=True)
         elif sys.argv[3] == "mac_cases":
             host.cases(launch_turn=False)
+        elif sys.argv[3] == "fail_setup":
+            host.fail_setup()
         elif sys.argv[3] == "crash":
             host.crash()
     else:

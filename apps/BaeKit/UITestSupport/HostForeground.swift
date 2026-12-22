@@ -19,12 +19,17 @@ public final class HostForeground {
     private let connection: FileHandle?
 
     /// Register before XCTest can start cases, including after a relaunch.
-    /// A setup failure ends the host before it acknowledges registration.
+    /// A setup failure ends the host before it acknowledges registration, once
+    /// the host has told the runner the reason, which the runner prints.
     public init(address: String?, prepare: () throws -> Void = {}) {
         // Get the runner's permission before setting up the test display.
         do {
             connection = try address.map(Self.connect)
-            try prepare()
+            do { try prepare() }
+            catch {
+                try connection?.write(contentsOf: Data("X\(error)\n".utf8))
+                throw error
+            }
             if let connection {
                 try Self.exchange(connection, request: "P", reply: "R")
             }
