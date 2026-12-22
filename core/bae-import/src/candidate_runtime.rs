@@ -34,6 +34,7 @@
 use super::candidate_key::CandidateKey;
 use super::folder_scanner::{FolderCandidate, ReleaseFileScope};
 use super::types::ImportProgress;
+#[cfg(any(test, feature = "test-utils"))]
 use crate::candidate_standing::CandidateRuntimeSnapshot;
 #[cfg(test)]
 use crate::candidate_standing::StoredStanding;

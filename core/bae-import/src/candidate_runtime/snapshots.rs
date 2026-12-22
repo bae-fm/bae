@@ -2,6 +2,7 @@
 //! key's, and the import percents' stream.
 
 use super::CandidateRuntime;
+#[cfg(any(test, feature = "test-utils"))]
 use crate::candidate_standing::{compose, CandidateRuntimeSnapshot};
 use crate::CandidateKey;
 use std::collections::HashMap;
