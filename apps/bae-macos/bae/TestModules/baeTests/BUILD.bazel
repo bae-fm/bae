@@ -5,9 +5,9 @@ bae_swift_test_library(
     srcs = [
         "AppServiceSubscriptionTests.swift",
         "LibraryShutdownCoordinatorTests.swift",
+        "MacLibraryAvatarMenuTests.swift",
         "MacSectionTabsTests.swift",
         "OpenLibraryMenuTests.swift",
-        "PersonMenuItemsTests.swift",
     ],
     module_name = "baeTests",
     deps = [

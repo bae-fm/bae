@@ -3,15 +3,16 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "SettingsWindowAppTests",
     srcs = [
-        "AppearanceSettingsTabTests.swift",
-        "AppearanceSettingsTabTests+Order.swift",
         "CastSettingsInteractionTests.swift",
         "CloudHomeSetupInteractionTests.swift",
         "DiscogsKeyFocusTests.swift",
-        "ImportSettingsTabTests.swift",
         "LibrarySettingsInteractionTests.swift",
         "MacFolderPickerAccessibilityTests.swift",
-        "PeopleAndDevicesPageTests.swift",
+        "MacSettingsAppearanceTests.swift",
+        "MacSettingsAppearanceTests+Order.swift",
+        "MacSettingsImportTests.swift",
+        "MacSettingsPeopleTests.swift",
+        "MacSettingsTransfersTests.swift",
         "PeoplePageChangeTests.swift",
         "PeoplePageInteractionTests.swift",
         "PlaybackSettingsInteractionTests.swift",
@@ -21,7 +22,6 @@ bae_swift_test_library(
         "SettingsWindowButtonsPlacerTests.swift",
         "StorageSettingsInteractionTests.swift",
         "SyncPageInteractionTests.swift",
-        "TransfersSettingsTabTests.swift",
     ],
     module_name = "SettingsWindowAppTests",
     deps = [
