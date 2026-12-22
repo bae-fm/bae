@@ -7,7 +7,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     configure_local_logging, configure_rust_diagnostics, BridgeAppDir, BridgeDiagnosticsConfig,
-    BridgeHost, BridgeLibrarySetup, BugReporter,
+    BridgeError, BridgeFastValueChange, BridgeHost, BridgeLibrarySetup, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
     HostWiring, LibraryOpenFailure, LibrarySessionOpener, PreparedLibrary,
@@ -15,6 +15,103 @@ use bae_gpui_bae_kit_services::{
 use gpui::{TestAppContext, VisualTestContext};
 
 use super::{app_service::CurrentProfile, *};
+
+async fn preview_window(cx: &mut TestAppContext) -> WindowHandle<RootView> {
+    cx.update(|cx| {
+        open_fixed_window(
+            GpuiTheme::resolve(
+                bae_gpui_bae_kit::appearance_preferences::GpuiAppearance::default(),
+                gpui::WindowAppearance::Light,
+            ),
+            cx,
+            || Ok(LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }),
+            MessageBugs::new(|detail| panic!("{detail}")),
+        )
+    })
+    .await
+    .unwrap()
+}
+
+#[gpui::test]
+async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mut TestAppContext) {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    configure_local_logging();
+    let diagnostics =
+        configure_rust_diagnostics(BridgeDiagnosticsConfig::Disabled, Arc::new(BugReports::default()));
+    let window = preview_window(cx).await;
+    let mut visual = VisualTestContext::from_window(window.into(), cx);
+    let root = window.root(&mut visual).unwrap();
+    root.update(cx, |root, cx| {
+        root.start(AppRuntime::application(Ok(file.path().to_path_buf()), diagnostics), cx);
+    });
+    visual.run_until_parked();
+    cx.read(|cx| {
+        let AppScreen::StartupFailure(failure) = &root.read(cx).screen else {
+            panic!("the window should show the startup notice");
+        };
+        assert_eq!(failure.read(cx).category_line(cx), "Something went wrong with your settings.");
+    });
+}
+
+#[gpui::test]
+async fn library_session_rejects_a_switch_before_the_host_is_ready(cx: &mut TestAppContext) {
+    let window = preview_window(cx).await;
+    let mut visual = VisualTestContext::from_window(window.into(), cx);
+    let root = window.root(&mut visual).unwrap();
+    let result = root.update(cx, |root, cx| root.switch_library("library-2".into(), cx));
+    assert!(result.is_err());
+}
+
+#[gpui::test]
+async fn library_session_shows_details_for_a_broken_notice(cx: &mut TestAppContext) {
+    use crate::app_screen::{LibraryFailure, LibraryNotice};
+
+    let window = preview_window(cx).await;
+    let mut visual = VisualTestContext::from_window(window.into(), cx);
+    let root = window.root(&mut visual).unwrap();
+    root.update(cx, |root, cx| {
+        root.screen = AppScreen::Notice(LibraryNotice::new(
+            LibraryFailure::Discovery(BridgeError::Cancelled),
+            None,
+        ));
+        cx.notify();
+    });
+    visual.run_until_parked();
+    assert!(visual.debug_bounds("library-details").is_some());
+}
+
+#[gpui::test]
+async fn library_session_stops_reading_progress_when_the_key_is_missing(cx: &mut TestAppContext) {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use bae_gpui_bae_kit_store::FastStream;
+
+    use crate::library_open_progress::{LibraryOpenProgress, LibraryWork};
+
+    #[derive(Default)]
+    struct MissingKey(AtomicUsize);
+
+    impl FastStream for MissingKey {
+        async fn next(self: Arc<Self>) -> Result<Vec<BridgeFastValueChange>, BridgeError> {
+            match self.0.fetch_add(1, Ordering::Relaxed) {
+                0 => Ok(vec![BridgeFastValueChange { key: vec![1], value: None }]),
+                _ => Err(BridgeError::ShuttingDown),
+            }
+        }
+
+        fn cancel(&self) {}
+    }
+
+    let window = preview_window(cx).await;
+    let mut visual = VisualTestContext::from_window(window.into(), cx);
+    let root = window.root(&mut visual).unwrap();
+    let source = Arc::new(MissingKey::default());
+    let (_view, _read) = root.update(cx, |root, cx| {
+        LibraryOpenProgress::follow(LibraryWork::Opening, source.clone(), root, cx)
+    });
+    visual.run_until_parked();
+    assert_eq!(source.0.load(Ordering::Relaxed), 1);
+}
 
 #[derive(Clone, Default)]
 struct BugReports(Arc<Mutex<Vec<String>>>);
@@ -136,7 +233,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     changed.await;
     expect_profile(&first_profile, "First fixture renamed", &mut visual, cx).await;
 
-    root.update(cx, |root, cx| root.switch_library(second, cx));
+    root.update(cx, |root, cx| root.switch_library(second, cx)).unwrap();
     let second_profile = profile(&root, cx).await;
     expect_profile(&second_profile, "Second fixture", &mut visual, cx).await;
     assert_eq!(*changes.borrow(), ["First fixture renamed"]);

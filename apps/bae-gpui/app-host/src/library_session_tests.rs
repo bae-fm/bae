@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use bae_gpui::{open_window_with_host, RootView};
+use bae_gpui::{open_window_with_host, test_support::assert_render_budget, RootView};
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearance,
     strings::{LocalePreferences, MessageBugs},
@@ -49,28 +49,76 @@ fn click(visual: &mut VisualTestContext, selector: &'static str) {
 }
 
 #[gpui::test]
-async fn library_session_discloses_copies_and_retries_discovery(cx: &mut TestAppContext) {
+async fn library_session_shows_a_failed_close_after_a_cancelled_seed(cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("failed-seed");
+    library.seed = Err(BridgeError::Cancelled);
+    library.close =
+        Err(BridgeError::diagnostic(BridgeErrorCategory::Internal, "The fixture could not close"));
+    let host = Arc::new(FakeBridgeHost::with_library(library));
+    let (mut visual, _) = fake_window(host.clone(), cx).await;
+    settle_fake(&host, &mut visual);
+    assert!(visual.debug_bounds("library-details").is_some());
+}
+
+async fn discovery_failure_window(
+    cx: &mut TestAppContext,
+) -> (Arc<FakeBridgeHost>, VisualTestContext, Entity<RootView<FakeBridgeHost>>) {
     let mut host = FakeBridgeHost::empty_device();
     host.discovery = Err(BridgeError::diagnostic(
         BridgeErrorCategory::Network,
         "The fixture refused the request",
     ));
     let host = Arc::new(host);
-    let (mut visual, _) = fake_window(host.clone(), cx).await;
+    let (mut visual, root) = fake_window(host.clone(), cx).await;
     settle_fake(&host, &mut visual);
+    (host, visual, root)
+}
 
-    click(&mut visual, "library-details");
+#[gpui::test]
+async fn library_session_opens_discovery_details(cx: &mut TestAppContext) {
+    let (_, mut visual, root) = discovery_failure_window(cx).await;
+    let details = visual.debug_bounds("library-details").expect("the notice offers Details");
+    let retry = visual.debug_bounds("retry-library").expect("the notice offers Retry");
+    assert!(visual.debug_bounds("alert-causes").is_none());
+    // Opening the alert also transfers focus from Details to OK.
+    assert_render_budget(cx, &root, 3, || click(&mut visual, "library-details"));
     assert!(visual.debug_bounds("alert-causes").is_some());
-    click(&mut visual, "alert-copy");
+    assert_eq!(visual.debug_bounds("library-details"), Some(details));
+    assert_eq!(visual.debug_bounds("retry-library"), Some(retry));
+}
+
+#[gpui::test]
+async fn library_session_copies_discovery_details(cx: &mut TestAppContext) {
+    let (_, mut visual, root) = discovery_failure_window(cx).await;
+    click(&mut visual, "library-details");
+    assert_render_budget(cx, &root, 2, || click(&mut visual, "alert-copy"));
+    assert!(visual.debug_bounds("alert-causes").is_some());
     assert_eq!(
         visual.read_from_clipboard().and_then(|item| item.text()).as_deref(),
         Some("The fixture refused the request")
     );
-    click(&mut visual, "dismiss-library-details");
-    assert!(visual.debug_bounds("alert-causes").is_none());
+}
 
-    click(&mut visual, "retry-library");
-    settle_fake(&host, &mut visual);
+#[gpui::test]
+async fn library_session_dismisses_discovery_details(cx: &mut TestAppContext) {
+    let (_, mut visual, root) = discovery_failure_window(cx).await;
+    click(&mut visual, "library-details");
+    assert!(visual.debug_bounds("alert-causes").is_some());
+    assert_render_budget(cx, &root, 2, || click(&mut visual, "dismiss-library-details"));
+    assert!(visual.debug_bounds("alert-causes").is_none());
+    assert!(visual.debug_bounds("library-details").is_some());
+    assert!(visual.debug_bounds("retry-library").is_some());
+}
+
+#[gpui::test]
+async fn library_session_retries_discovery(cx: &mut TestAppContext) {
+    let (host, mut visual, root) = discovery_failure_window(cx).await;
+    assert_render_budget(cx, &root, 3, || {
+        click(&mut visual, "retry-library");
+        settle_fake(&host, &mut visual);
+    });
+    assert!(visual.debug_bounds("library-details").is_some());
+    assert!(visual.debug_bounds("retry-library").is_some());
     let calls = host.line.calls();
     let names: Vec<_> = calls.iter().map(|call| call.name.as_str()).collect();
     assert_eq!(
@@ -86,11 +134,16 @@ async fn library_session_retries_a_locked_open_by_id(cx: &mut TestAppContext) {
         error: BridgeError::diagnostic(BridgeErrorCategory::KeyringLocked, "The fixture is locked"),
     });
     let host = Arc::new(FakeBridgeHost::with_library(library));
-    let (mut visual, _) = fake_window(host.clone(), cx).await;
+    let (mut visual, root) = fake_window(host.clone(), cx).await;
     settle_fake(&host, &mut visual);
+    assert!(visual.debug_bounds("library-locked-title").is_some());
+    assert_render_budget(cx, &root, 4, || {
+        click(&mut visual, "retry-library");
+        settle_fake(&host, &mut visual);
+    });
+    assert!(visual.debug_bounds("library-locked-title").is_some());
+    assert!(visual.debug_bounds("retry-library").is_some());
     assert!(visual.debug_bounds("library-details").is_none());
-    click(&mut visual, "retry-library");
-    settle_fake(&host, &mut visual);
     let calls = host.line.calls();
     let opens: Vec<_> = calls.iter().filter(|call| call.name == "open_library").collect();
     assert_eq!(opens.len(), 2);
@@ -114,7 +167,7 @@ async fn library_session_drops_a_picker_request_when_switching(cx: &mut TestAppC
         )
         .expect("the first library has a picker session")
         .unwrap();
-        root.switch_library("library-2".into(), cx);
+        root.switch_library("library-2".into(), cx).unwrap();
     });
     settle_fake(&host, &mut visual);
     visual.simulate_keystrokes("ctrl-w");

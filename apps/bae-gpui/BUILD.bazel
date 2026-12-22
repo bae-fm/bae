@@ -43,11 +43,16 @@ rust_library(
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
-        "//bazel/config:dev": [],
+        "//bazel/config:dev": [
+            "test-support",
+        ],
         "//bazel/config:dev_baeium": [
             "baeium",
+            "test-support",
         ],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_linux": [
+            "test-support",
+        ],
         "//bazel/config:gpui_windows": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
@@ -245,11 +250,16 @@ rust_binary(
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
-        "//bazel/config:dev": [],
+        "//bazel/config:dev": [
+            "test-support",
+        ],
         "//bazel/config:dev_baeium": [
             "baeium",
+            "test-support",
         ],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_linux": [
+            "test-support",
+        ],
         "//bazel/config:gpui_windows": [],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
@@ -439,11 +449,16 @@ rust_test(
     name = "unit_tests",
     crate = ":bae-gpui",
     crate_features = select({
-        "//bazel/config:dev": [],
+        "//bazel/config:dev": [
+            "test-support",
+        ],
         "//bazel/config:dev_baeium": [
             "baeium",
+            "test-support",
         ],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_linux": [
+            "test-support",
+        ],
         "//conditions:default": [],
     }),
     deps = select({

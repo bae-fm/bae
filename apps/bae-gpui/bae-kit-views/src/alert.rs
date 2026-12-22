@@ -92,6 +92,7 @@ impl RenderOnce for GpuiAlert {
                     .w(width)
                     .rounded(ThemeRadius::PANEL)
                     .bg(theme.surfaces().elevated)
+                    .text_left()
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
                     .px(ThemeSpace::EDGE)
                     .pt(ThemeSpace::EDGE + ThemeSpace::INLINE)

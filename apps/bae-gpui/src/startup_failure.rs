@@ -26,7 +26,7 @@ pub(super) struct StartupFailure {
     details_button: FocusHandle,
     copy_button: FocusHandle,
     dismiss_button: FocusHandle,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub(super) render_count: usize,
 }
 
@@ -50,7 +50,7 @@ impl StartupFailure {
             details_button: cx.focus_handle().tab_stop(true),
             copy_button: cx.focus_handle().tab_stop(true),
             dismiss_button: cx.focus_handle().tab_stop(true),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-support"))]
             render_count: 0,
         }
     }
@@ -78,6 +78,14 @@ impl StartupFailure {
             text!(strings, Core, "ui.load_error.secure_storage.title")
         } else {
             text!(strings, Core, "ui.load_error.startup.title")
+        }
+    }
+
+    pub(super) fn category_line(&self, cx: &App) -> String {
+        let strings = self.strings.read(cx);
+        match &self.category {
+            Some(category) => category.text(strings),
+            None => text!(strings, Core, "core.error.category.internal").into_owned(),
         }
     }
 
@@ -118,7 +126,7 @@ impl StartupFailure {
                     .child(label)
                     .into_any_element()
             } else {
-                button("startup-details", label, &self.details_button, theme)
+                button("startup-details", label, Some(&self.details_button), theme)
                     .text_color(theme.accent())
                     .on_click(cx.listener(|view, _, window, cx| view.set_details(true, window, cx)))
                     .into_any_element()
@@ -130,7 +138,7 @@ impl StartupFailure {
         let copy = button(
             "copy-startup-causes",
             text!(strings, Localizable, "Copy"),
-            &self.copy_button,
+            Some(&self.copy_button),
             theme,
         )
         .on_click(cx.listener(|view, _, _, cx| {
@@ -139,7 +147,7 @@ impl StartupFailure {
         let dismiss = button(
             "dismiss-startup-details",
             text!(strings, Localizable, "OK"),
-            &self.dismiss_button,
+            Some(&self.dismiss_button),
             theme,
         )
         .on_click(cx.listener(|view, _, window, cx| view.set_details(false, window, cx)));
@@ -174,10 +182,7 @@ impl StartupFailure {
                         }
                     }))
                     .child(self.text_style(GpuiThemeTextStyle::HEADING).child(self.title(cx)))
-                    .child(match &self.category {
-                        Some(category) => category.text(strings),
-                        None => text!(strings, Core, "core.error.category.internal").into_owned(),
-                    })
+                    .child(self.category_line(cx))
                     .child(
                         div()
                             .flex()
@@ -205,7 +210,7 @@ impl StartupFailure {
 
 impl Render for StartupFailure {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         {
             self.render_count += 1;
         }
@@ -241,15 +246,12 @@ pub(super) fn failure_glyph(theme: GpuiTheme) -> Div {
 pub(super) fn button(
     id: &'static str,
     label: Cow<'static, str>,
-    focus: &FocusHandle,
+    focus: Option<&FocusHandle>,
     theme: GpuiTheme,
 ) -> Stateful<Div> {
     div()
         .id(id)
         .when(cfg!(test), |element| element.debug_selector(|| id.into()))
-        .role(Role::Button)
-        .track_focus(focus)
-        .cursor_pointer()
         .flex_none()
         .h(ThemeSize::HIT_TARGET)
         .px(ThemeSpace::RELATED)
@@ -258,7 +260,13 @@ pub(super) fn button(
         .rounded(ThemeRadius::CONTROL)
         .border_1()
         .border_color(gpui::transparent_black())
-        .hover(|style| style.bg(theme.color(GpuiThemeColor::HOVER)))
-        .focus_visible(|style| style.border_color(theme.accent()))
+        .when_some(focus, |button, focus| {
+            button
+                .role(Role::Button)
+                .track_focus(focus)
+                .cursor_pointer()
+                .hover(|style| style.bg(theme.color(GpuiThemeColor::HOVER)))
+                .focus_visible(|style| style.border_color(theme.accent()))
+        })
         .child(label)
 }

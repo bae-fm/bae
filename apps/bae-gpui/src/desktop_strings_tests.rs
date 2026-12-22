@@ -3,6 +3,7 @@ use std::{cell::Cell, rc::Rc};
 use gpui::{Modifiers, TestAppContext, VisualTestContext};
 
 use super::*;
+use crate::test_support::assert_render_budget;
 
 #[gpui::test]
 async fn startup_locale_failure_refreshes_the_notice_on_activation(cx: &mut TestAppContext) {
@@ -118,33 +119,6 @@ async fn startup_failure_window(cx: &mut TestAppContext) -> (VisualTestContext, 
     visual.run_until_parked();
     let root = window.root(&mut visual).expect("the window has its root view");
     (visual, root)
-}
-
-fn assert_render_budget(
-    cx: &TestAppContext,
-    root: &Entity<RootView>,
-    budget: usize,
-    interaction: impl FnOnce(),
-) {
-    let counts = || {
-        cx.read(|cx| {
-            let root = root.read(cx);
-            let AppScreen::StartupFailure(failure) = &root.screen else {
-                panic!("the window should show the startup notice");
-            };
-            (root.render_count, failure.read(cx).render_count)
-        })
-    };
-    let (root_before, failure_before) = counts();
-    interaction();
-    let (root_after, failure_after) = counts();
-    let root_renders = root_after - root_before;
-    let failure_renders = failure_after - failure_before;
-    assert!(root_renders <= budget, "window root rendered {root_renders} times, budget {budget}");
-    assert!(
-        failure_renders <= budget,
-        "startup failure rendered {failure_renders} times, budget {budget}"
-    );
 }
 
 fn click(visual: &mut VisualTestContext, selector: &'static str) {

@@ -5,7 +5,7 @@ use std::{
 };
 
 use bae_bridge::{BridgeAppDir, BridgeDiagnostics, BridgeHost};
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeLibrary, BridgeUnfinishedRemoval};
+use bae_gpui_bae_kit::{BridgeError, BridgeLibrary, BridgeUnfinishedRemoval};
 use gpui::BackgroundExecutor;
 
 use crate::{LibraryHost, LibrarySessionHandle};
@@ -87,14 +87,9 @@ impl<H: LibraryHost> HostWiring<H> {
             return Ok(LibraryDiscovery::UnfinishedRemoval(removal));
         }
         let listing = self.host().list_libraries().await?;
-        if !listing.has_libraries {
-            return Ok(LibraryDiscovery::Empty);
-        }
-        listing.libraries.into_iter().next().map(LibraryDiscovery::First).ok_or_else(|| {
-            BridgeError::diagnostic(
-                BridgeErrorCategory::Internal,
-                "The device reports libraries without a first entry",
-            )
+        Ok(match listing.libraries.into_iter().next() {
+            Some(first) => LibraryDiscovery::First(first),
+            None => LibraryDiscovery::Empty,
         })
     }
 

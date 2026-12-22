@@ -17,6 +17,7 @@ path = "src/main.rs"
 
 [features]
 baeium = []
+test-support = ["gpui/test-support"]
 
 [dependencies]
 bae-gpui-album-grid = { workspace = true }

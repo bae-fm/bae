@@ -39,7 +39,6 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 &UnansweredCount::default(),
                 cx,
                 |profile, answer| match answer {
-                    Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
                     Err(error) => {
                         super::diagnostics::log_failure("Read the library's members", &error);
                         profile.members = Some(Err(error));

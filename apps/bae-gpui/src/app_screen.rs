@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeError, BridgeLibrary, BridgeLibraryState, BridgeUnfinishedRemoval,
+    BridgeError, BridgeErrorCategory, BridgeLibrary, BridgeLibraryState, BridgeUnfinishedRemoval,
 };
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_views::{GpuiAlert, GpuiButton, GpuiErrorDetails};
@@ -38,6 +38,7 @@ pub(super) enum LibraryFailure {
     Removal(BridgeUnfinishedRemoval),
     Locked(BridgeError),
     Open(BridgeError),
+    Seed { error: BridgeError, cleanup: Option<Box<BridgeError>> },
     Close(BridgeError),
 }
 
@@ -46,6 +47,7 @@ impl LibraryFailure {
         match self {
             Self::Discovery(error)
             | Self::Open(error)
+            | Self::Seed { error, .. }
             | Self::Close(error)
             | Self::Locked(error) => Some(error),
             Self::Removal(removal) => Some(&removal.error),
@@ -64,7 +66,6 @@ impl LibraryFailure {
 pub(super) struct LibraryNotice {
     failure: LibraryFailure,
     retry: Option<LibraryRequest>,
-    cleanup: Option<BridgeError>,
     details: bool,
 }
 
@@ -73,12 +74,8 @@ fn close_title(strings: &Strings) -> Cow<'static, str> {
 }
 
 impl LibraryNotice {
-    pub(super) fn new(
-        failure: LibraryFailure,
-        retry: Option<LibraryRequest>,
-        cleanup: Option<BridgeError>,
-    ) -> Self {
-        Self { failure, retry, cleanup, details: false }
+    pub(super) fn new(failure: LibraryFailure, retry: Option<LibraryRequest>) -> Self {
+        Self { failure, retry, details: false }
     }
 
     fn set_details<H: LibraryHost>(
@@ -103,7 +100,9 @@ impl LibraryNotice {
             LibraryFailure::Unreadable(library) => library.title(strings),
             LibraryFailure::Removal(_) => text!(strings, Core, "ui.load_error.removal.title"),
             LibraryFailure::Locked(_) => text!(strings, Localizable, "Library locked"),
-            LibraryFailure::Open(_) => text!(strings, Core, "ui.load_error.library_open.title"),
+            LibraryFailure::Open(_) | LibraryFailure::Seed { .. } => {
+                text!(strings, Core, "ui.load_error.library_open.title")
+            }
             LibraryFailure::Close(_) => close_title(strings),
         }
     }
@@ -123,8 +122,17 @@ impl LibraryNotice {
         cx: &mut Context<RootView<H>>,
     ) -> AnyElement {
         let strings = view.strings.read(cx);
-        let locked = matches!(self.failure, LibraryFailure::Locked(_));
-        let Some(shown) = self.display(strings) else { return div().into_any_element() };
+        let (shown, locked, retry) = match self.display(strings) {
+            Some(shown) => (shown, matches!(self.failure, LibraryFailure::Locked(_)), &self.retry),
+            None => {
+                let error = BridgeError::diagnostic(
+                    BridgeErrorCategory::Internal,
+                    format!("The library notice {:?} has no explanation", self.title(strings)),
+                );
+                bae_gpui_bae_kit::diagnostics::report_error("Show the library notice", &error);
+                (error.display_error(strings).expect("an internal error has a line"), false, &None)
+            }
+        };
         let excerpt = shown.detail_excerpt();
         let title = self.title(strings).into_owned();
         let details_label = text!(strings, Localizable, "Details");
@@ -137,33 +145,45 @@ impl LibraryNotice {
         let copy_label = text!(strings, Localizable, "Copy").into_owned();
         let mut line = shown.line.clone();
         let mut detail = shown.detail.zip(excerpt);
-        if let Some(cleanup) = self.cleanup.as_ref().and_then(|error| error.display_error(strings))
-        {
+        let cleanup = match &self.failure {
+            LibraryFailure::Seed { cleanup, .. } => cleanup.as_deref(),
+            _ => None,
+        };
+        if let Some(cleanup) = cleanup.and_then(|error| error.display_error(strings)) {
             let title = close_title(strings);
             let excerpt = cleanup.detail_excerpt();
             let section = format!("{title}\n{}", cleanup.line);
-            let (full, short) = detail.unwrap_or_default();
-            detail = Some((
-                [full, section.clone(), cleanup.detail.unwrap_or_default()].join("\n"),
-                [short, section, excerpt.unwrap_or_default()].join("\n"),
-            ));
+            let (mut full, mut short) =
+                detail.map(|(full, short)| (vec![full], vec![short])).unwrap_or_default();
+            full.push(section.clone());
+            short.push(section);
+            full.extend(cleanup.detail);
+            short.extend(excerpt);
+            detail = Some((full.join("\n"), short.join("\n")));
         }
         let mut actions = div().flex().items_center().justify_center().gap(ThemeSpace::RELATED);
         if locked {
             line = text!(strings, Core, "ui.gpui.library_locked.line").into_owned();
             detail = None;
         }
-        if detail.is_some() && !self.details {
+        if detail.is_some() {
             actions =
                 actions.child(
-                    button("library-details", details_label, &view.details_focus, theme)
-                        .debug_selector(|| "library-details".into())
-                        .on_click(cx.listener(|root, _, window, cx| {
+                    button(
+                        "library-details",
+                        details_label,
+                        (!self.details).then_some(&view.details_focus),
+                        theme,
+                    )
+                    .debug_selector(|| "library-details".into())
+                    .when(!self.details, |button| {
+                        button.on_click(cx.listener(|root, _, window, cx| {
                             Self::set_details(root, true, window, cx)
-                        })),
+                        }))
+                    }),
                 );
         }
-        if let Some(retry) = self.retry.clone().filter(|_| !self.details) {
+        if let Some(retry) = retry.clone() {
             let retry_button = if locked {
                 GpuiButton::Primary.element(
                     "retry-library",
@@ -172,14 +192,18 @@ impl LibraryNotice {
                     theme,
                 )
             } else {
-                button("retry-library", retry_label, &view.retry_focus, theme)
-                    .debug_selector(|| "retry-library".into())
-                    .text_color(theme.accent())
+                button(
+                    "retry-library",
+                    retry_label,
+                    (!self.details).then_some(&view.retry_focus),
+                    theme,
+                )
+                .debug_selector(|| "retry-library".into())
+                .text_color(theme.accent())
             };
-            actions = actions.child(
-                retry_button
-                    .on_click(cx.listener(move |root, _, _, cx| root.request(retry.clone(), cx))),
-            );
+            actions = actions.child(retry_button.when(!self.details, |button| {
+                button.on_click(cx.listener(move |root, _, _, cx| root.request(retry.clone(), cx)))
+            }));
         }
         let alert = detail.filter(|_| self.details).map(|(causes, excerpt)| {
             let dismiss = GpuiButton::Primary
@@ -216,6 +240,8 @@ impl LibraryNotice {
                     dimmed: true,
                 })
         });
+        let title_style =
+            if locked { GpuiThemeTextStyle::TITLE } else { GpuiThemeTextStyle::HEADING };
         GpuiThemeTextStyle::BODY
             .styled_div(true)
             .size_full()
@@ -233,7 +259,14 @@ impl LibraryNotice {
                     .items_center()
                     .gap(ThemeSpace::COMPACT)
                     .when(!locked, |title| title.child(failure_glyph(theme)))
-                    .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(title)),
+                    .child(
+                        title_style
+                            .styled_div(true)
+                            .when(locked, |title| {
+                                title.debug_selector(|| "library-locked-title".into())
+                            })
+                            .child(title),
+                    ),
             )
             .child(div().text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY)).child(line))
             .child(actions)

@@ -30,6 +30,10 @@ impl AppRuntime {
     }
 }
 
+#[derive(Debug, thiserror::Error)]
+#[error("The library host has not started")]
+pub struct SwitchLibraryError;
+
 #[derive(Clone)]
 pub(super) enum LibraryRequest {
     Discover,
@@ -81,13 +85,14 @@ impl RootView {
                         let (error, category): (&(dyn std::error::Error + 'static), _) =
                             match &failure {
                                 HostStartError::Home(error) => (error.as_ref(), None),
-                                HostStartError::Directory(error) => (error, None),
-                                HostStartError::Host(error) => match error {
-                                    BridgeError::Diagnostic { category, .. } => {
-                                        (error, Some(category.clone()))
+                                HostStartError::Directory(error) | HostStartError::Host(error) => {
+                                    match error {
+                                        BridgeError::Diagnostic { category, .. } => {
+                                            (error, Some(category.clone()))
+                                        }
+                                        _ => (error, None),
                                     }
-                                    _ => (error, None),
-                                },
+                                }
                             };
                         log_failure("Start the library host", error);
                         if wanted.strong_count() != 0 {
@@ -121,10 +126,16 @@ impl RootView {
 
 impl<H: LibraryHost> RootView<H> {
     /// Closes the current session and opens the requested library.
-    pub fn switch_library(&mut self, id: String, cx: &mut Context<Self>) {
-        if self.lifecycle.host.is_some() {
-            self.request(LibraryRequest::Open(id), cx);
+    pub fn switch_library(
+        &mut self,
+        id: String,
+        cx: &mut Context<Self>,
+    ) -> Result<(), SwitchLibraryError> {
+        if self.lifecycle.host.is_none() {
+            return Err(SwitchLibraryError);
         }
+        self.request(LibraryRequest::Open(id), cx);
+        Ok(())
     }
 
     /// Start a picker for the open library. An action delivered after the library closes has no session.
@@ -163,21 +174,11 @@ impl<H: LibraryHost> RootView<H> {
         retry: Option<LibraryRequest>,
         cx: &mut Context<Self>,
     ) {
-        self.show_notice_with_cleanup(failure, retry, None, cx);
-    }
-
-    fn show_notice_with_cleanup(
-        &mut self,
-        failure: LibraryFailure,
-        retry: Option<LibraryRequest>,
-        cleanup: Option<BridgeError>,
-        cx: &mut Context<Self>,
-    ) {
         self.lifecycle.closing_window = false;
         let screen = if failure.is_silent() {
             AppScreen::Idle
         } else {
-            AppScreen::Notice(LibraryNotice::new(failure, retry, cleanup))
+            AppScreen::Notice(LibraryNotice::new(failure, retry))
         };
         self.set_screen(screen, cx);
     }
@@ -297,11 +298,9 @@ impl<H: LibraryHost> RootView<H> {
                 }
                 Err(failure) => {
                     let notice = Self::notice_for_open_failure(failure, id);
-                    if let Some((failure, retry, cleanup)) =
-                        notice.filter(|_| wanted.strong_count() != 0)
-                    {
+                    if let Some((failure, retry)) = notice.filter(|_| wanted.strong_count() != 0) {
                         drop(weak.update(cx, |root, cx| {
-                            root.show_notice_with_cleanup(failure, retry, cleanup, cx);
+                            root.show_notice(failure, retry, cx);
                         }));
                     }
                 }
@@ -336,7 +335,6 @@ impl<H: LibraryHost> RootView<H> {
                 self.show_notice(LibraryFailure::Removal(removal), retry, cx);
             }
             Err(error) => {
-                log_failure("Find the device's libraries", &error);
                 let retry = error.offers_retry().then_some(LibraryRequest::Discover);
                 self.show_notice(LibraryFailure::Discovery(error), retry, cx);
             }
@@ -347,18 +345,31 @@ impl<H: LibraryHost> RootView<H> {
     fn notice_for_open_failure(
         failure: LibraryOpenFailure,
         id: String,
-    ) -> Option<(LibraryFailure, Option<LibraryRequest>, Option<BridgeError>)> {
-        let (failure, retry, close_error) = match failure {
+    ) -> Option<(LibraryFailure, Option<LibraryRequest>)> {
+        match failure {
             LibraryOpenFailure::Superseded { close_error } => {
                 if let Some(error) = close_error {
                     log_failure("Close the superseded library", &error);
                 }
-                return None;
+                None
             }
             LibraryOpenFailure::SeedFailed { error, close_error } => {
                 log_failure("Read the library's initial settings", &error);
-                let retry = error.offers_retry().then_some(LibraryRequest::Open(id));
-                (LibraryFailure::Open(error), retry, close_error)
+                if let Some(cleanup) = &close_error {
+                    log_failure(
+                        "Close the library after reading its settings failed",
+                        cleanup.as_ref(),
+                    );
+                }
+                match (error, close_error) {
+                    (BridgeError::Cancelled | BridgeError::ShuttingDown, Some(cleanup)) => {
+                        Some((LibraryFailure::Close(*cleanup), None))
+                    }
+                    (error, cleanup) => {
+                        let retry = error.offers_retry().then_some(LibraryRequest::Open(id));
+                        Some((LibraryFailure::Seed { error, cleanup }, retry))
+                    }
+                }
             }
             LibraryOpenFailure::Failed(error) => {
                 log_failure("Open the library", &error);
@@ -379,13 +390,9 @@ impl<H: LibraryHost> RootView<H> {
                     ),
                     other => (LibraryFailure::Open(other.error().clone()), None),
                 };
-                (failure, retry, None)
+                Some((failure, retry))
             }
-        };
-        if let Some(error) = &close_error {
-            log_failure("Close the library after reading its settings failed", error.as_ref());
         }
-        Some((failure, retry, close_error.map(|error| *error)))
     }
 
     pub(super) fn should_close(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) -> bool {

@@ -6,14 +6,14 @@ use std::{
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BridgeFastValue, BridgeMessage,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeMessage,
 };
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_store::FastStream;
 use gpui::{
     canvas, fill, point, px, size, AppContext, Bounds, Context, Entity, IntoElement, ParentElement,
-    Render, Styled, Task, TextAlign, TextRun, Window,
+    Render, ShapedLine, SharedString, Styled, Task, TextAlign, TextRun, Window,
 };
 
 const GLIDE: Duration = Duration::from_millis(250);
@@ -27,9 +27,61 @@ pub(super) enum LibraryWork {
 pub(super) struct LibraryOpenProgress {
     work: LibraryWork,
     key: Option<String>,
+    count: Option<ProgressCount>,
     graphic: Entity<ProgressGraphic>,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
+}
+
+struct ProgressCount {
+    amount: (u64, u64),
+    label: SharedString,
+    line: Option<ShapedLine>,
+}
+
+impl ProgressCount {
+    fn new(amount: (u64, u64), strings: &Strings) -> Self {
+        let (done, total) = amount;
+        let label = text!(strings, Core, "ui.gpui.library_progress.count", done, total);
+        Self { amount, label: label.into_owned().into(), line: None }
+    }
+
+    fn element(&mut self, theme: GpuiTheme, window: &mut Window) -> impl IntoElement {
+        let style = GpuiThemeTextStyle::DETAIL;
+        let line_height = style.line_height.unwrap_or(style.size);
+        let line = self
+            .line
+            .get_or_insert_with(|| {
+                let run = TextRun {
+                    len: self.label.len(),
+                    font: style.font(),
+                    color: theme.color(GpuiThemeColor::TEXT_SECONDARY).into(),
+                    ..TextRun::default()
+                };
+                window.text_system().shape_line(self.label.clone(), style.size, &[run], None)
+            })
+            .clone();
+        canvas(
+            |_, _, _| (),
+            move |bounds, (), window, cx| {
+                if let Err(error) = line.paint(
+                    bounds.origin,
+                    line_height,
+                    TextAlign::Right,
+                    Some(bounds.size.width),
+                    window,
+                    cx,
+                ) {
+                    super::diagnostics::log_failure(
+                        "Draw the library progress count",
+                        error.as_ref(),
+                    );
+                }
+            },
+        )
+        .w_full()
+        .h(line_height)
+    }
 }
 
 pub(super) struct ProgressRead {
@@ -51,20 +103,31 @@ impl LibraryOpenProgress {
         cx: &mut Context<super::RootView<H>>,
     ) -> (Entity<Self>, ProgressRead) {
         let graphic = cx.new(|cx: &mut Context<ProgressGraphic>| {
-            cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
             cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
             ProgressGraphic {
-                strings: root.strings.clone(),
                 theme: root.theme.clone(),
                 step: StepProgress::Sweeping { began: Instant::now() },
             }
         });
         let view = cx.new(|cx: &mut Context<Self>| {
-            cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
-            cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
+            cx.observe(&root.strings, |view, strings, cx| {
+                if let Some(count) = &mut view.count {
+                    *count = ProgressCount::new(count.amount, strings.read(cx));
+                }
+                cx.notify();
+            })
+            .detach();
+            cx.observe(&root.theme, |view, _, cx| {
+                if let Some(count) = &mut view.count {
+                    count.line = None;
+                }
+                cx.notify();
+            })
+            .detach();
             Self {
                 work,
                 key: None,
+                count: None,
                 graphic: graphic.clone(),
                 strings: root.strings.clone(),
                 theme: root.theme.clone(),
@@ -78,7 +141,15 @@ impl LibraryOpenProgress {
                 Ok(changes) => {
                     let Some(change) = changes.into_iter().find(|change| change.key.is_empty())
                     else {
-                        continue;
+                        let error = BridgeError::diagnostic(
+                            BridgeErrorCategory::Internal,
+                            "The library progress batch does not contain its key",
+                        );
+                        bae_gpui_bae_kit::diagnostics::report_error(
+                            "Read library progress",
+                            &error,
+                        );
+                        break;
                     };
                     let (key, count) = match change.value {
                         Some(BridgeFastValue::OpenProgress { progress }) => {
@@ -92,19 +163,29 @@ impl LibraryOpenProgress {
                         }
                         _ => (None, None),
                     };
+                    let amount = count.map(|(done, total, _)| (done, total));
                     let Ok(new_step) = weak.update(cx, |view, cx| {
-                        if view.key == key {
-                            return false;
+                        let new_step = view.key != key;
+                        let new_count = view.count.as_ref().map(|count| count.amount) != amount;
+                        if new_count {
+                            view.count = amount
+                                .map(|amount| ProgressCount::new(amount, view.strings.read(cx)));
                         }
-                        view.key = key;
-                        cx.notify();
-                        true
+                        if new_step || new_count {
+                            view.key = key;
+                            cx.notify();
+                        }
+                        new_step
                     }) else {
                         break;
                     };
                     if graphic
                         .update(cx, |graphic, cx| {
-                            graphic.set_progress(count, new_step, cx);
+                            graphic.set_progress(
+                                count.map(|(_, _, fraction)| fraction),
+                                new_step,
+                                cx,
+                            );
                         })
                         .is_err()
                     {
@@ -123,7 +204,7 @@ impl LibraryOpenProgress {
 }
 
 impl Render for LibraryOpenProgress {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let strings = self.strings.read(cx);
         let theme = self.theme.read(cx).theme();
         let label = match &self.key {
@@ -133,29 +214,37 @@ impl Render for LibraryOpenProgress {
                 LibraryWork::Closing => text!(strings, Localizable, "Closing the library…"),
             },
         };
-        GpuiThemeTextStyle::DETAIL
+        let count = self.count.as_mut().map(|count| count.element(theme, window));
+        GpuiThemeTextStyle::BODY
             .styled_div(true)
             .w_full()
             .max_w(px(360.))
             .flex()
             .flex_col()
-            .gap(ThemeSpace::COMPACT)
-            .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+            .gap(ThemeSpace::RELATED)
+            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(label)
-            .child(self.graphic.clone())
+            .child(
+                gpui::div()
+                    .flex()
+                    .flex_col()
+                    .gap(ThemeSpace::COMPACT)
+                    .child(self.graphic.clone())
+                    .children(count),
+            )
     }
 }
 
 enum StepProgress {
     Sweeping { began: Instant },
-    Counted { done: u64, total: u64, began: Instant, from: f32, to: f32 },
+    Counted { began: Instant, from: f32, to: f32 },
 }
 
 impl StepProgress {
     fn fraction(&self, now: Instant) -> f32 {
         match self {
             Self::Sweeping { .. } => 0.,
-            Self::Counted { began, from, to, .. } => {
+            Self::Counted { began, from, to } => {
                 let phase =
                     (now.duration_since(*began).as_secs_f32() / GLIDE.as_secs_f32()).min(1.);
                 from + (to - from) * phase
@@ -165,23 +254,15 @@ impl StepProgress {
 }
 
 struct ProgressGraphic {
-    strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     step: StepProgress,
 }
 
 impl ProgressGraphic {
-    fn set_progress(
-        &mut self,
-        count: Option<(u64, u64, f32)>,
-        new_step: bool,
-        cx: &mut Context<Self>,
-    ) {
+    fn set_progress(&mut self, fraction: Option<f32>, new_step: bool, cx: &mut Context<Self>) {
         let now = Instant::now();
-        self.step = match count {
-            Some((done, total, fraction)) => StepProgress::Counted {
-                done,
-                total,
+        self.step = match fraction {
+            Some(fraction) => StepProgress::Counted {
                 began: now,
                 from: if new_step { fraction } else { self.step.fraction(now) },
                 to: fraction,
@@ -193,53 +274,30 @@ impl ProgressGraphic {
 }
 
 impl Render for ProgressGraphic {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let now = Instant::now();
         let reduce_motion = cx.reduce_motion();
-        let strings = self.strings.read(cx);
         let theme = self.theme.read(cx).theme();
-        let style = GpuiThemeTextStyle::DETAIL;
-        let line_height = style.line_height.unwrap_or(style.size);
-        let (label, start, end, moving) = match &self.step {
+        let (start, end, moving) = match &self.step {
             StepProgress::Sweeping { began } => {
                 let phase = if reduce_motion {
                     0.
                 } else {
                     (now.duration_since(*began).as_secs_f32() / SWEEP.as_secs_f32()).fract()
                 };
-                (None, phase * 0.7, phase * 0.7 + 0.3, !reduce_motion)
+                (phase * 0.7, phase * 0.7 + 0.3, !reduce_motion)
             }
-            StepProgress::Counted { done, total, began, from, to } => {
-                let label = text!(strings, Core, "ui.gpui.library_progress.count", *done, *total);
-                let run = TextRun {
-                    len: label.len(),
-                    font: style.font(),
-                    color: theme.color(GpuiThemeColor::TEXT_SECONDARY).into(),
-                    ..TextRun::default()
-                };
-                let line = window.text_system().shape_line(
-                    label.into_owned().into(),
-                    style.size,
-                    &[run],
-                    None,
-                );
+            StepProgress::Counted { began, from, to } => {
                 let fraction = if reduce_motion { *to } else { self.step.fraction(now) };
-                (
-                    Some(line),
-                    0.,
-                    fraction,
-                    !reduce_motion && from != to && now.duration_since(*began) < GLIDE,
-                )
+                (0., fraction, !reduce_motion && from != to && now.duration_since(*began) < GLIDE)
             }
         };
-        let track = theme.color(GpuiThemeColor::INSET_PANEL);
+        let track = theme.color(GpuiThemeColor::HAIRLINE);
         let accent = theme.accent();
-        // The bar and its count paint into the same bounds throughout a step.
-        // GPUI exposes scene animation for SVG sprites, with canvas paint for quads and text.
+        // The bar redraws in fixed bounds while its sibling text stays in place.
         canvas(
             |_, _, _| (),
-            move |bounds, (), window, cx| {
-                let bar = Bounds::new(bounds.origin, size(bounds.size.width, ThemeSpace::COMPACT));
+            move |bar, (), window, _| {
                 let radius = ThemeSpace::COMPACT / 2.;
                 window.paint_quad(fill(bar, track).corner_radii(radius));
                 let fill_bounds = Bounds::new(
@@ -249,28 +307,12 @@ impl Render for ProgressGraphic {
                 if end > start {
                     window.paint_quad(fill(fill_bounds, accent).corner_radii(radius));
                 }
-                if let Some(line) = label {
-                    let origin = point(bounds.origin.x, bar.bottom() + ThemeSpace::COMPACT);
-                    if let Err(error) = line.paint(
-                        origin,
-                        line_height,
-                        TextAlign::Right,
-                        Some(bounds.size.width),
-                        window,
-                        cx,
-                    ) {
-                        super::diagnostics::log_failure(
-                            "Draw the library progress count",
-                            error.as_ref(),
-                        );
-                    }
-                }
                 if moving {
                     window.request_animation_frame();
                 }
             },
         )
         .w_full()
-        .h(ThemeSpace::COMPACT * 2. + line_height)
+        .h(ThemeSpace::COMPACT)
     }
 }

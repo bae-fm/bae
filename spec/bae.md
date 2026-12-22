@@ -7804,6 +7804,8 @@ shows *Could not close the library* and stops the switch or window close.
 When reading the initial settings fails, the app closes the opened library
 and shows the settings failure. Details also shows a failure during that
 cleanup, and Retry keeps the original open request when the cause allows it.
+If cancellation or shutdown ends the settings read and the cleanup fails,
+the app shows the close failure.
 
 On Windows and Linux, bae stops the old library's reads when it leaves that
 library. The window shows closing progress before it opens a replacement or
@@ -8106,6 +8108,7 @@ line runs under it.
 GPUI uses the first line of a diagnostic for a compact summary and shows an
 excerpt in Details. GPUI adds an ellipsis when the summary exceeds 180
 characters or the excerpt exceeds 400 characters. Copy uses the full diagnostic.
+GPUI keeps the notice's buttons in place and disables them while Details is open.
 Desktop and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
 "Something went wrong.", asks the person to copy the details and send them
 with a bug report, and an alert that offers *Retry* offers *Cancel* beside it. On a Mac every alert and

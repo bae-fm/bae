@@ -12,7 +12,7 @@ mod library_open_progress;
 pub mod private_directory;
 mod startup_failure;
 
-pub use app_runtime::AppRuntime;
+pub use app_runtime::{AppRuntime, SwitchLibraryError};
 pub use launch_notice::show_launch_error;
 pub use launch_window::run;
 
@@ -29,7 +29,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeHost, CauseChain,
 };
-use bae_gpui_bae_kit_services::{HostWiring, LibraryHost};
+#[cfg(any(test, feature = "test-support"))]
+use bae_gpui_bae_kit_services::HostWiring;
+use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
     GpuiSpinner,
@@ -56,7 +58,7 @@ pub struct RootView<H: LibraryHost = BridgeHost> {
     dismiss_focus: FocusHandle,
     _theme_observer: Subscription,
     file_panels: FilePanels,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     render_count: usize,
 }
 
@@ -68,7 +70,7 @@ impl<H: LibraryHost> RootView<H> {
 
 impl<H: LibraryHost> Render for RootView<H> {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         {
             self.render_count += 1;
         }
@@ -168,6 +170,7 @@ pub fn open_fixed_window(
 }
 
 /// Opens the player over a supplied host and appearance.
+#[cfg(any(test, feature = "test-support"))]
 pub fn open_window_with_host<H: LibraryHost>(
     cx: &mut App,
     theme: GpuiTheme,
@@ -263,7 +266,7 @@ fn open_themed_window<H: LibraryHost>(
                 dismiss_focus: cx.focus_handle().tab_stop(true),
                 _theme_observer: observer,
                 file_panels,
-                #[cfg(test)]
+                #[cfg(any(test, feature = "test-support"))]
                 render_count: 0,
             };
             if matches!(root.screen, AppScreen::FindingLibraries) {
@@ -272,6 +275,46 @@ fn open_themed_window<H: LibraryHost>(
             root
         })
     })
+}
+
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_support {
+    use gpui::TestAppContext;
+
+    use super::*;
+
+    pub fn assert_render_budget<H: LibraryHost>(
+        cx: &TestAppContext,
+        root: &Entity<RootView<H>>,
+        budget: usize,
+        interaction: impl FnOnce(),
+    ) {
+        let counts = || {
+            cx.read(|cx| {
+                let root = root.read(cx);
+                let failure = match &root.screen {
+                    AppScreen::StartupFailure(failure) => Some(failure.read(cx).render_count),
+                    _ => None,
+                };
+                (root.render_count, failure)
+            })
+        };
+        let (root_before, failure_before) = counts();
+        interaction();
+        let (root_after, failure_after) = counts();
+        let root_renders = root_after - root_before;
+        assert!(
+            root_renders <= budget,
+            "window root rendered {root_renders} times, budget {budget}"
+        );
+        if let Some((before, after)) = failure_before.zip(failure_after) {
+            let failure_renders = after - before;
+            assert!(
+                failure_renders <= budget,
+                "startup failure rendered {failure_renders} times, budget {budget}"
+            );
+        }
+    }
 }
 
 #[cfg(test)]
