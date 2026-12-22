@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     assets::GpuiAssets,
     fonts::{load_bundled_fonts, TEXT_FAMILY},
     strings::{LocalePreferences, MessageBugs, Strings},
-    theme::GpuiTheme,
+    theme::{GpuiTheme, SurfaceTone},
 };
 use bae_gpui_bae_kit_views::shot_elements::ShotPaint;
 use gpui::{
@@ -23,10 +23,11 @@ pub struct BaeShotLook {
 }
 
 impl BaeShotLook {
-    pub const COMPONENT: Self = Self { appearance: WindowAppearance::Light, scale: 2. };
+    pub const COMPONENT: Self = Self { appearance: WindowAppearance::Dark, scale: 2. };
 
     pub fn theme(self) -> GpuiTheme {
-        GpuiTheme::resolve(GpuiAppearance::default(), self.appearance)
+        let appearance = GpuiAppearance { tone: SurfaceTone::Midnight, ..Default::default() };
+        GpuiTheme::resolve(appearance, self.appearance)
     }
 
     pub fn strings(self) -> Strings {

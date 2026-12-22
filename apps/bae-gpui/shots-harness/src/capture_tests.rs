@@ -44,6 +44,7 @@ impl Render for Tiles {
             div()
                 .size_full()
                 .bg(rgb(0xffffff))
+                .rounded(px(8.))
                 .p(px(10.))
                 .flex()
                 .gap(px(12.))
@@ -120,6 +121,7 @@ fn gpui_capture_matches_a_fresh_draw_at_two_x() {
     assert_eq!(first.pixels, second.pixels);
     assert_eq!(first.json, second.json);
     assert_eq!(first.pixels.dimensions(), (320, 200));
+    assert_eq!(first.pixels.get_pixel(0, 0).0[3], 0);
     assert_eq!(first.pixels.get_pixel(32, 68).0, [230, 50, 10, 255]);
     assert_ne!(first.pixels.get_pixel(205, 70).0, [255, 255, 255, 255]);
 

@@ -18,8 +18,8 @@ impl GpuiWindow {
             .flex()
             .flex_shrink_0()
             .self_end()
-            .mx(ThemeSpace::EDGE)
-            .my(ThemeSpace::RELATED)
+            .mx(ThemeSpace::EDGE - ThemeSpace::HAIRLINE)
+            .my(ThemeSpace::RELATED - ThemeSpace::HAIRLINE)
             .gap(ThemeSpace::INLINE)
             .child(caption(
                 Caption::Minimize,

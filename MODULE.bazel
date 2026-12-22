@@ -747,6 +747,14 @@ crate.annotation(
     repositories = ["crates"],
 )
 
+# GPUI shots use the alpha that the offscreen scene paints at window corners.
+crate.annotation(
+    crate = "gpui_renderer_wgpu",
+    patch_args = ["-p1"],
+    patches = ["//bazel/patches:gpui-headless-transparent.patch"],
+    repositories = ["crates"],
+)
+
 # zed-xim, GPUI's X11 input method client, turns on ahash's compile-time
 # random seed, which const-random's macro draws while ahash compiles unless
 # CONST_RANDOM_SEED, read when the macro compiles, fixes it. A fresh seed would

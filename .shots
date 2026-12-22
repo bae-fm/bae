@@ -16,7 +16,7 @@ release-settings compilation_mode=opt
 app-plumbing mac bazel/swift.bazelrc bazel/swift.MODULE.bazel bazel/macos/tests.bzl
 app-plumbing ios bazel/swift.bazelrc bazel/swift.MODULE.bazel
 app-plumbing android bazel/android/robolectric.bzl bazel/android/unit_test.bzl
-app-plumbing gpui BUILD.bazel bazel/deps/debian_sysroot.bzl bazel/deps/gpui_vulkan.bzl bazel/deps/gpui_shots.bzl bazel/deps/gpui_shots.sh bazel/gpui_theme_assets.bzl bazel/rust_test.bzl bazel/shots.bzl bazel/shots_environment.bzl
+app-plumbing gpui BUILD.bazel bazel/deps/debian_sysroot.bzl bazel/deps/gpui_vulkan.bzl bazel/deps/gpui_shots.bzl bazel/deps/gpui_shots.sh bazel/gpui_theme_assets.bzl bazel/patches/gpui-headless-transparent.patch bazel/rust_test.bzl bazel/shots.bzl bazel/shots_environment.bzl
 shots-declared gpui apps/bae-gpui
 shots-declared mac apps/bae-macos/bae/TestModules/baeShots
 shots-declared android apps/bae-android/app/src/test/java/fm/bae/app/shots
