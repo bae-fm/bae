@@ -37,13 +37,19 @@ mod gpui_facts_grid;
 #[cfg(target_os = "linux")]
 mod gpui_heart;
 #[cfg(target_os = "linux")]
+mod gpui_help_tag;
+#[cfg(target_os = "linux")]
 mod gpui_icon_button;
 #[cfg(target_os = "linux")]
 mod gpui_item;
 #[cfg(target_os = "linux")]
 mod gpui_logo;
 #[cfg(target_os = "linux")]
+mod gpui_menu;
+#[cfg(target_os = "linux")]
 mod gpui_modal_header;
+#[cfg(target_os = "linux")]
+mod gpui_more_menu;
 #[cfg(target_os = "linux")]
 mod gpui_note;
 #[cfg(target_os = "linux")]
@@ -60,6 +66,8 @@ mod gpui_progress;
 mod gpui_progress_line;
 #[cfg(target_os = "linux")]
 mod gpui_radio;
+#[cfg(target_os = "linux")]
+mod gpui_save_panel_format;
 #[cfg(target_os = "linux")]
 mod gpui_section;
 #[cfg(target_os = "linux")]
@@ -96,7 +104,13 @@ mod gpui_form_field;
 #[cfg(target_os = "linux")]
 mod gpui_pin_field;
 #[cfg(target_os = "linux")]
+mod gpui_pop_up_button;
+#[cfg(target_os = "linux")]
+mod gpui_popover;
+#[cfg(target_os = "linux")]
 mod gpui_port_field;
+#[cfg(target_os = "linux")]
+mod gpui_presentations;
 #[cfg(target_os = "linux")]
 mod gpui_search_field;
 #[cfg(target_os = "linux")]
@@ -149,6 +163,12 @@ mod scenes {
             .chain(super::gpui_divider::SCENES)
             .chain(super::gpui_alert::SCENES)
             .chain(super::gpui_modal_header::SCENES)
+            .chain(super::gpui_menu::SCENES)
+            .chain(super::gpui_popover::SCENES)
+            .chain(super::gpui_help_tag::SCENES)
+            .chain(super::gpui_more_menu::SCENES)
+            .chain(super::gpui_pop_up_button::SCENES)
+            .chain(super::gpui_save_panel_format::SCENES)
             .chain(super::gpui_sheet::SCENES)
             .chain(super::gpui_sheet_footer::SCENES)
             .chain(super::gpui_error_details::SCENES)

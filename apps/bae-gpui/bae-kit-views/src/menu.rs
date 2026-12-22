@@ -1,0 +1,151 @@
+//! The lines of a menu, as the views that open one list them.
+
+use std::rc::Rc;
+
+use gpui::{App, SharedString, Window};
+
+use crate::WindowAction;
+
+/// Builds a menu's lines as it opens, so they name what its control stands
+/// for then.
+pub type MenuLines = Rc<dyn Fn(&mut App) -> Vec<MenuEntry>>;
+
+/// Picks one of a pop-up's values.
+pub type PopUpChoose<V> = Rc<dyn Fn(&V, &mut Window, &mut App)>;
+
+/// One line of a menu.
+#[derive(Clone)]
+pub enum MenuEntry {
+    Item(GpuiMenuItem),
+    Divider,
+    /// A quiet title over the group of items under it.
+    Heading(SharedString),
+    /// A sentence that wraps and chooses nothing.
+    Note(SharedString),
+    /// The line of a menu whose items are still being read.
+    Waiting,
+    Submenu(MenuSubmenu),
+}
+
+/// A line that does something when picked.
+#[derive(Clone)]
+pub struct GpuiMenuItem {
+    pub title: SharedString,
+    pub checked: bool,
+    pub enabled: bool,
+    /// The second line of a two-line item.
+    pub detail: Option<MenuDetail>,
+    pub choose: WindowAction,
+}
+
+impl GpuiMenuItem {
+    pub fn new(
+        title: impl Into<SharedString>,
+        choose: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        Self {
+            title: title.into(),
+            checked: false,
+            enabled: true,
+            detail: None,
+            choose: Rc::new(choose),
+        }
+    }
+
+    pub fn checked(mut self, checked: bool) -> Self {
+        self.checked = checked;
+        self
+    }
+
+    pub fn enabled(mut self, enabled: bool) -> Self {
+        self.enabled = enabled;
+        self
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub enum MenuDetail {
+    Text(SharedString),
+    /// A value that is still being read.
+    Reading,
+}
+
+/// A line that opens more lines beside it.
+#[derive(Clone)]
+pub struct MenuSubmenu {
+    pub title: SharedString,
+    pub entries: Rc<[MenuEntry]>,
+    pub accessory: Option<MenuAccessory>,
+}
+
+/// The state a submenu's line shows before its chevron, with the words the
+/// line shows under a resting pointer.
+#[derive(Clone)]
+pub enum MenuAccessory {
+    Problem(Option<SharedString>),
+    Scanning,
+    Network(Option<SharedString>),
+}
+
+impl MenuEntry {
+    pub fn title(&self) -> Option<&SharedString> {
+        match self {
+            Self::Item(item) => Some(&item.title),
+            Self::Submenu(submenu) => Some(&submenu.title),
+            Self::Divider | Self::Heading(_) | Self::Note(_) | Self::Waiting => None,
+        }
+    }
+
+    /// Whether the highlight can rest on this line.
+    pub fn is_choosable(&self) -> bool {
+        match self {
+            Self::Item(item) => item.enabled,
+            Self::Submenu(_) => true,
+            Self::Divider | Self::Heading(_) | Self::Note(_) | Self::Waiting => false,
+        }
+    }
+}
+
+/// One choice of a pop-up, or a line between its choices.
+pub enum PopUpEntry<V> {
+    Option(PopUpOption<V>),
+    Divider,
+    Note(SharedString),
+    Waiting,
+}
+
+pub struct PopUpOption<V> {
+    pub title: SharedString,
+    pub value: V,
+    pub detail: Option<MenuDetail>,
+}
+
+/// A pop-up's choices as menu lines, the chosen one checked. A choice whose
+/// value is still being read is not checked and cannot be picked.
+pub fn pop_up_entries<V: Clone + PartialEq + 'static>(
+    choices: Vec<PopUpEntry<V>>,
+    selection: &V,
+    choose: PopUpChoose<V>,
+) -> Vec<MenuEntry> {
+    choices
+        .into_iter()
+        .map(|choice| match choice {
+            PopUpEntry::Option(option) => {
+                let reading = option.detail == Some(MenuDetail::Reading);
+                let checked = !reading && option.value == *selection;
+                let choose = choose.clone();
+                let value = option.value;
+                MenuEntry::Item(GpuiMenuItem {
+                    title: option.title,
+                    checked,
+                    enabled: !reading,
+                    detail: option.detail,
+                    choose: Rc::new(move |window, cx| choose(&value, window, cx)),
+                })
+            }
+            PopUpEntry::Divider => MenuEntry::Divider,
+            PopUpEntry::Note(words) => MenuEntry::Note(words),
+            PopUpEntry::Waiting => MenuEntry::Waiting,
+        })
+        .collect()
+}

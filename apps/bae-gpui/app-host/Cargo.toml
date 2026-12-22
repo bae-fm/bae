@@ -36,6 +36,7 @@ bae-gpui-form-fields = { workspace = true }
 async-channel = { workspace = true }
 bae-gpui-fixtures = { workspace = true, features = ["test-utils"] }
 image = { workspace = true }
+serde_json = { workspace = true }
 tempfile = { workspace = true }
 
 [lints]

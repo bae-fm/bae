@@ -1,0 +1,282 @@
+//! One line of a menu's face.
+
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    theme::{
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
+    },
+};
+use gpui::{
+    accesskit::Toggled, div, prelude::FluentBuilder, px, AnyElement, App, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Role, SharedString, Stateful, StatefulInteractiveElement,
+    Styled,
+};
+
+use crate::{
+    control::{help_tip, symbol, ControlElement},
+    shot_elements::{shot_text, Role as ShotRole, Semantics},
+    ButtonSize, GpuiSpinner, MenuAccessory, MenuDetail, MenuEntry, MenuKind,
+};
+
+const MARK_WIDTH: Pixels = px(11.);
+/// The widest a note's or a detail's words make the face.
+const WORDS_WIDTH: Pixels = px(360.);
+const HEADING_HEIGHT: Pixels = px(22.);
+const ACCESSORY_SPINNER: Pixels = px(11.);
+const DETAIL_LINES: usize = 4;
+
+/// From a face's left edge to its lines' words.
+pub(crate) fn words_inset() -> Pixels {
+    ThemeSpace::COMPACT + ThemeSpace::RELATED + MARK_WIDTH + ThemeSpace::COMPACT
+}
+
+/// The height of a one-line entry, which a pop-up uses to put its chosen line
+/// over its button.
+pub(crate) fn line_height(entry: &MenuEntry) -> Pixels {
+    match entry {
+        MenuEntry::Divider => divider_margin() * 2. + ThemeSpace::HAIRLINE,
+        MenuEntry::Heading(_) => HEADING_HEIGHT,
+        MenuEntry::Item(_) | MenuEntry::Submenu(_) | MenuEntry::Note(_) | MenuEntry::Waiting => {
+            ButtonSize::Regular.height()
+        }
+    }
+}
+
+fn divider_margin() -> Pixels {
+    ThemeSpace::INLINE + ThemeSpace::HAIRLINE
+}
+
+pub(crate) struct LineLook<'a> {
+    pub(crate) theme: GpuiTheme,
+    pub(crate) kind: MenuKind,
+    pub(crate) rtl: bool,
+    pub(crate) strings: &'a Strings,
+}
+
+/// A line as its face stacks it. A line that can be chosen or is turned off is
+/// a control the face attaches its pointer handling to.
+pub(crate) enum MenuLine {
+    Control { view: Stateful<gpui::Div>, enabled: bool, submenu: bool, semantics: Semantics },
+    Text(AnyElement),
+}
+
+impl MenuLine {
+    /// Wrap the line's control for accessibility and shots.
+    pub(crate) fn finish(
+        view: Stateful<gpui::Div>,
+        enabled: bool,
+        submenu: bool,
+        semantics: Semantics,
+        cx: &App,
+    ) -> AnyElement {
+        ControlElement::state(view, enabled).menu(submenu).observed(semantics, cx)
+    }
+}
+
+pub(crate) fn menu_line(
+    index: usize,
+    entry: &MenuEntry,
+    highlighted: bool,
+    open: bool,
+    look: &LineLook<'_>,
+    cx: &App,
+) -> MenuLine {
+    let theme = look.theme;
+    let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
+    match entry {
+        MenuEntry::Divider => MenuLine::Text(
+            div()
+                .flex_none()
+                .h(ThemeSpace::HAIRLINE)
+                .my(divider_margin())
+                .mx(ThemeSpace::COMPACT + ThemeSpace::HAIRLINE)
+                .bg(theme.color(GpuiThemeColor::HAIRLINE))
+                .into_any_element(),
+        ),
+        MenuEntry::Heading(title) => MenuLine::Text(
+            GpuiThemeTextStyle::DETAIL
+                .styled_div(true)
+                .flex_none()
+                .h(HEADING_HEIGHT)
+                .flex()
+                .items_center()
+                .when(look.rtl, |view| view.flex_row_reverse())
+                .px(ThemeSpace::RELATED)
+                .text_color(secondary)
+                .child(shot_text(title.clone(), cx))
+                .into_any_element(),
+        ),
+        MenuEntry::Note(words) => MenuLine::Text(
+            div()
+                .flex_none()
+                .max_w(WORDS_WIDTH - ThemeSpace::COMPACT * 2.)
+                .whitespace_normal()
+                .px(ThemeSpace::FIELD_INSET)
+                .py(ThemeSpace::RELATED)
+                .text_color(secondary)
+                .child(shot_text(words.clone(), cx))
+                .into_any_element(),
+        ),
+        MenuEntry::Waiting => MenuLine::Text(
+            div()
+                .flex_none()
+                .h(ButtonSize::Regular.height())
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(GpuiSpinner::unnamed(look.strings, theme))
+                .into_any_element(),
+        ),
+        MenuEntry::Item(item) => {
+            let on = highlighted && item.enabled;
+            let detail = item.detail.as_ref();
+            let reading = detail == Some(&MenuDetail::Reading);
+            let color = if on {
+                theme.color(GpuiThemeColor::ON_FILL)
+            } else if !item.enabled && !reading {
+                theme.color(GpuiThemeColor::TEXT_TERTIARY)
+            } else {
+                theme.color(GpuiThemeColor::TEXT_PRIMARY)
+            };
+            let detail_color = if on {
+                theme.color(GpuiThemeColor::ON_FILL)
+            } else if !item.enabled && !reading {
+                theme.color(GpuiThemeColor::TEXT_TERTIARY)
+            } else {
+                secondary
+            };
+            let words = match detail {
+                None => div().child(shot_text(item.title.clone(), cx)),
+                Some(detail) => {
+                    let under = match detail {
+                        MenuDetail::Text(words) => div()
+                            .max_w(WORDS_WIDTH - words_inset() - ThemeSpace::EDGE)
+                            .whitespace_normal()
+                            .line_clamp(DETAIL_LINES)
+                            .child(shot_text(words.clone(), cx)),
+                        MenuDetail::Reading => div()
+                            .py(ThemeSpace::INLINE)
+                            .child(GpuiSpinner::unnamed(look.strings, theme)),
+                    };
+                    GpuiThemeTextStyle::DETAIL
+                        .styled_div(true)
+                        .flex()
+                        .flex_col()
+                        .gap(ThemeSpace::LINE)
+                        .child(shot_text(item.title.clone(), cx))
+                        .child(under.text_color(detail_color))
+                }
+            };
+            let view = row(index, on, look)
+                .text_color(color)
+                .when(detail.is_some(), |view| view.items_start().py(ThemeSpace::COMPACT))
+                .child(mark(item.checked, color))
+                .child(words)
+                .role(Role::MenuItemRadio)
+                .aria_label(item.title.clone())
+                .aria_toggled(if item.checked { Toggled::True } else { Toggled::False })
+                .when(on, |view| view.aria_active_descendant().aria_selected(true));
+            MenuLine::Control {
+                view,
+                enabled: item.enabled,
+                submenu: false,
+                semantics: semantics(&item.title, item.enabled, item.checked),
+            }
+        }
+        MenuEntry::Submenu(submenu) => {
+            let color = theme.color(if highlighted {
+                GpuiThemeColor::ON_FILL
+            } else {
+                GpuiThemeColor::TEXT_PRIMARY
+            });
+            let quiet = if highlighted { color } else { secondary };
+            let (accessory, help) = match &submenu.accessory {
+                Some(MenuAccessory::Problem(help)) => {
+                    let tint =
+                        if highlighted { color } else { theme.color(GpuiThemeColor::DANGER) };
+                    let side = GpuiThemeIcon::SMALL.circle_symbol_size();
+                    let glyph = symbol("error.svg", side, tint);
+                    (Some(glyph.into_any_element()), help.clone())
+                }
+                Some(MenuAccessory::Scanning) => {
+                    let spinner =
+                        GpuiSpinner::unnamed(look.strings, theme).sized(ACCESSORY_SPINNER);
+                    (Some(spinner.into_any_element()), None)
+                }
+                Some(MenuAccessory::Network(help)) => {
+                    let glyph = symbol("lan.svg", GpuiThemeIcon::SMALL.symbol_size(), quiet);
+                    (Some(glyph.into_any_element()), help.clone())
+                }
+                None => (None, None),
+            };
+            let chevron = if look.rtl { "chevron_left.svg" } else { "chevron_right.svg" };
+            let trail = div()
+                .map(|view| {
+                    if look.rtl {
+                        view.mr_auto().pr(ThemeSpace::EDGE)
+                    } else {
+                        view.ml_auto().pl(ThemeSpace::EDGE)
+                    }
+                })
+                .flex()
+                .items_center()
+                .gap(ThemeSpace::COMPACT)
+                .children(accessory)
+                .child(symbol(chevron, GpuiThemeIcon::BADGE.symbol_size(), color));
+            let view = row(index, highlighted, look)
+                .text_color(color)
+                .child(mark(false, color))
+                .child(div().child(shot_text(submenu.title.clone(), cx)))
+                .child(trail)
+                .role(Role::MenuItem)
+                .aria_label(submenu.title.clone())
+                .aria_expanded(open)
+                .when(highlighted, |view| view.aria_active_descendant().aria_selected(true))
+                .when_some(help, |view, help| {
+                    view.aria_description(help.clone()).tooltip(help_tip(help, theme))
+                });
+            MenuLine::Control {
+                view,
+                enabled: true,
+                submenu: true,
+                semantics: semantics(&submenu.title, true, false),
+            }
+        }
+    }
+}
+
+fn row(index: usize, on: bool, look: &LineLook<'_>) -> Stateful<gpui::Div> {
+    let end = if look.kind == MenuKind::PopUp { ThemeSpace::EDGE } else { ThemeSpace::RELATED };
+    div()
+        .id(("menu-line", index))
+        .debug_selector(move || format!("menu-line-{index}"))
+        .flex_none()
+        .min_h(ButtonSize::Regular.height())
+        .flex()
+        .items_center()
+        .map(|view| {
+            if look.rtl {
+                view.flex_row_reverse().pr(ThemeSpace::RELATED).pl(end)
+            } else {
+                view.pl(ThemeSpace::RELATED).pr(end)
+            }
+        })
+        .gap(ThemeSpace::COMPACT)
+        .py(ThemeSpace::LINE + ThemeSpace::HAIRLINE)
+        .rounded(ThemeRadius::ARTWORK)
+        .when(on, |view| view.bg(look.theme.accent_colors().selection))
+}
+
+fn mark(checked: bool, color: gpui::Rgba) -> gpui::Div {
+    div().w(MARK_WIDTH).flex_none().flex().justify_center().when(checked, |mark| {
+        mark.child(symbol("check.svg", GpuiThemeIcon::CHIP.symbol_size(), color))
+    })
+}
+
+fn semantics(title: &SharedString, enabled: bool, checked: bool) -> Semantics {
+    let mut semantics = Semantics::new(ShotRole::Other, "menuitem");
+    semantics.label = Some(title.to_string());
+    semantics.enabled = enabled;
+    semantics.selected = Some(checked);
+    semantics
+}

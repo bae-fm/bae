@@ -18,6 +18,7 @@ use crate::{
 const CAUSES_GROUP: &str = "alert-causes";
 
 /// The causes as shown in the alert and the complete text for Copy details.
+#[derive(Clone)]
 pub struct GpuiErrorDetailsText {
     original: SharedString,
     excerpt: Option<SharedString>,

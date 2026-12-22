@@ -1,0 +1,571 @@
+use std::{rc::Rc, time::Duration};
+
+use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
+use bae_gpui_bae_kit_views::{
+    control::Control, focus, pop_up_entries, view_work_counter::ViewWorkCounter, GpuiMenuItem,
+    GpuiPopUpButton, MenuDetail, MenuEntry, MenuKind, MenuPlacement, MenuRequest, MenuSubmenu,
+    PopUpChoose, PopUpEntry, PopUpOption, Presentations,
+};
+use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{
+    div, point, px, size, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers,
+    MouseButton, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
+};
+
+use super::stage::{answering, lines, press_space, takes_clicks, Fixture};
+use crate::FakeApp;
+
+fn submenu(title: &str, entries: Vec<MenuEntry>) -> MenuEntry {
+    MenuEntry::Submenu(MenuSubmenu {
+        title: title.to_owned().into(),
+        entries: entries.into(),
+        accessory: None,
+    })
+}
+
+fn choose_value() -> PopUpChoose<u32> {
+    Rc::new(|_, _, _| ())
+}
+
+fn option(title: &str, value: u32, detail: Option<MenuDetail>) -> PopUpEntry<u32> {
+    PopUpEntry::Option(PopUpOption { title: title.to_owned().into(), value, detail })
+}
+
+fn described(entry: &MenuEntry) -> String {
+    match entry {
+        MenuEntry::Item(item) => item.title.to_string(),
+        MenuEntry::Divider => "-".into(),
+        MenuEntry::Heading(title) => format!("#{title}"),
+        MenuEntry::Note(words) => format!("?{words}"),
+        MenuEntry::Waiting => "...".into(),
+        MenuEntry::Submenu(submenu) => format!(">{}", submenu.title),
+    }
+}
+
+#[test]
+fn pop_up_builder_lists_options_and_dividers_in_order() {
+    let choices = vec![
+        option("FLAC", 1, None),
+        PopUpEntry::Divider,
+        option("n2", 2, None),
+        option("n3", 3, None),
+    ];
+    let entries = pop_up_entries(choices, &2, choose_value());
+    assert_eq!(entries.iter().map(described).collect::<Vec<_>>(), ["FLAC", "-", "n2", "n3"]);
+}
+
+#[test]
+fn a_pop_up_option_with_a_detail_becomes_a_two_line_item() {
+    let detail = MenuDetail::Text("Juno Vale".into());
+    let choices = vec![
+        option("Discogs", 1, Some(detail.clone())),
+        PopUpEntry::Note("Offline".into()),
+        PopUpEntry::Waiting,
+    ];
+    let entries = pop_up_entries(choices, &1, choose_value());
+    let MenuEntry::Item(first) = &entries[0] else { panic!("the first line is an item") };
+    assert!(first.detail == Some(detail));
+    assert!(first.checked);
+    assert_eq!(described(&entries[1]), "?Offline");
+    assert!(!entries[2].is_choosable());
+}
+
+#[test]
+fn the_chosen_option_is_checked_only_once_its_value_is_read() {
+    for (detail, checked) in
+        [(MenuDetail::Reading, false), (MenuDetail::Text("Juno Vale".into()), true)]
+    {
+        let entries = pop_up_entries(vec![option("Discogs", 1, Some(detail))], &1, choose_value());
+        let MenuEntry::Item(item) = &entries[0] else { panic!("the line is an item") };
+        assert_eq!(item.checked, checked);
+    }
+}
+
+#[gpui::test]
+async fn builder_keeps_order_across_sections_loops_and_conditions(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let entries = vec![
+        answering("Play", &answers),
+        MenuEntry::Divider,
+        MenuEntry::Heading("Queue".into()),
+        answering("Next", &answers),
+        answering("Last", &answers),
+        submenu("More", vec![answering("Inside", &answers)]),
+    ];
+    stage.menu_under_opener(entries);
+    let tops: Vec<Pixels> = ["menu-line-0", "menu-line-3", "menu-line-4", "menu-line-5"]
+        .into_iter()
+        .map(|line| stage.bounds(line).top())
+        .collect();
+    assert!(tops.windows(2).all(|pair| pair[0] < pair[1]), "{tops:?}");
+    stage.keys("down down down down right enter");
+    assert_eq!(stage.answers(), ["Inside"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn items_keep_their_mark_and_disabled_state(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let checked = GpuiMenuItem::new("A", |_, _| {}).checked(true);
+    let off = GpuiMenuItem::new("B", |_, _| panic!("a disabled line was chosen")).enabled(false);
+    let id = stage.menu_under_opener(vec![MenuEntry::Item(checked), MenuEntry::Item(off)]);
+    let a = stage.node("MenuItemRadio", "A").unwrap();
+    let b = stage.node("MenuItemRadio", "B").unwrap();
+    assert_eq!(a["aria"]["toggled"], "True", "{a}");
+    assert!(takes_clicks(&a), "{a}");
+    assert_eq!(b["aria"]["toggled"], "False", "{b}");
+    assert!(!takes_clicks(&b), "{b}");
+    let middle = stage.bounds("menu-line-1").center();
+    stage.click_at(middle);
+    assert!(stage.is_open(id), "a click on a disabled line leaves the menu open");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn face_height_follows_the_window(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let id = stage.menu_under_opener(lines(5, &answers));
+    // Five lines of a control's height, with the face's padding.
+    assert_eq!(stage.bounds("menu-face-0").size.height, px(5. * 24. + 12.));
+    stage.update(|stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.withdraw(id, window, cx))
+    });
+    stage.menu_under_opener(lines(100, &answers));
+    assert_eq!(stage.bounds("menu-face-0").size.height, px(600. - 8.));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn menu_opens_on_the_anchors_display(_cx: &mut TestAppContext) {
+    let mut first = Fixture::open().await;
+    let mut second = Fixture::open().await;
+    second.window.resize(size(px(500.), px(300.)));
+    second.settle();
+    for (stage, room) in
+        [(&mut first, size(px(800.), px(600.))), (&mut second, size(px(500.), px(300.)))]
+    {
+        let answers = stage.answers.clone();
+        let corner = point(room.width - px(2.), room.height - px(2.));
+        stage.menu(lines(3, &answers), MenuPlacement::At(corner));
+        let face = stage.bounds("menu-face-0");
+        assert!(face.left() >= px(0.) && face.right() <= room.width, "{face:?} in {room:?}");
+        assert!(face.top() >= px(0.) && face.bottom() <= room.height, "{face:?} in {room:?}");
+    }
+    second.finish();
+    first.finish();
+}
+
+#[gpui::test]
+async fn menu_flips_above_on_its_display(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let button = gpui::Bounds::new(point(px(100.), px(560.)), size(px(120.), px(24.)));
+    stage.menu(lines(3, &answers), MenuPlacement::Below(button));
+    let face = stage.bounds("menu-face-0");
+    assert!(face.bottom() <= button.top(), "{face:?}");
+    assert!(face.top() >= px(0.));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn scroll_range_is_what_the_face_hides(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    stage.menu_under_opener(lines(100, &answers));
+    let face = stage.bounds("menu-face-0");
+    let first = stage.bounds("menu-line-0").top();
+    assert_eq!(first - face.top(), px(6.));
+    stage.window.wheel(face.center(), point(0., -10_000.));
+    stage.settle();
+    assert_eq!(face.bottom() - stage.bounds("menu-line-99").bottom(), px(6.));
+    stage.window.wheel(face.center(), point(0., 10_000.));
+    stage.settle();
+    assert_eq!(stage.bounds("menu-line-0").top(), first);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn showing_a_line_moves_least_far(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    stage.menu_under_opener(lines(100, &answers));
+    let face = stage.bounds("menu-face-0");
+    let first = stage.bounds("menu-line-0").top();
+    stage.keys("down");
+    stage.keys("down");
+    assert_eq!(stage.bounds("menu-line-0").top(), first, "a shown line moves nothing");
+    for _ in 0..30 {
+        stage.window.shortcut("down");
+    }
+    stage.settle();
+    assert_eq!(face.bottom() - stage.bounds("menu-line-31").bottom(), px(6.));
+    stage.keys("end");
+    assert_eq!(face.bottom() - stage.bounds("menu-line-99").bottom(), px(6.));
+    stage.keys("home");
+    assert_eq!(stage.bounds("menu-line-0").top(), first);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn panel_fits_and_highlight_scrolls_in(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    stage.menu_under_opener(lines(100, &answers));
+    stage.input("Highlight the last line", |window| window.shortcut("up"));
+    let face = stage.bounds("menu-face-0");
+    let last = stage.bounds("menu-line-99");
+    assert!(face.contains(&last.center()), "{last:?} in {face:?}");
+    assert!(stage.highlighted("Line 99"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn face_is_on_whole_points(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    stage.menu(lines(3, &answers), MenuPlacement::At(point(px(40.3), px(50.7))));
+    let origin = stage.bounds("menu-face-0").origin;
+    assert_eq!(origin, point(origin.x.round(), origin.y.round()));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_point_on_a_line_is_the_line(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let id = stage.menu_under_opener(lines(2, &answers));
+    let line = stage.bounds("menu-line-1");
+    // Over the words, not the space beside them.
+    stage.click_at(point(line.left() + px(30.), line.center().y));
+    assert_eq!(stage.answers(), ["Line 1"]);
+    assert!(!stage.is_open(id));
+    assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn each_line_is_where_the_menu_draws_it(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    stage.menu_under_opener(lines(2, &answers));
+    let face = stage.bounds("menu-face-0");
+    let (first, second) = (stage.bounds("menu-line-0"), stage.bounds("menu-line-1"));
+    assert_eq!(first.left() - face.left(), px(6.));
+    assert_eq!(first.bottom(), second.top());
+    assert!(stage.node("MenuItemRadio", "Line 0").is_some());
+    let line = stage.node("MenuItemRadio", "Line 1").expect("the line is in the tree");
+    let id = gpui::ElementId::from(("menu-line", 1usize));
+    assert_eq!(line["element_id"], format!("{id:?}"), "{line}");
+    stage.click_at(second.center());
+    assert_eq!(stage.answers(), ["Line 1"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_menu_stays_open_while_its_window_takes_the_keys_back(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let id = stage.menu_under_opener(lines(2, &answers));
+    stage.window.visual.update(|window, _| window.activate_window());
+    stage.settle();
+    assert!(stage.is_open(id));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_menu_closes_when_another_window_takes_the_keys(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let id = stage.menu_under_opener(lines(2, &answers));
+    stage.window.visual.deactivate_window();
+    stage.settle();
+    assert!(!stage.is_open(id));
+    assert!(stage.answers().is_empty());
+    stage.finish();
+}
+
+/// A window whose pop-up button opens its choices.
+struct PopUpStage {
+    root: FocusHandle,
+    stack: Entity<Presentations>,
+    focus: FocusHandle,
+}
+
+impl Render for PopUpStage {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let pop_up = GpuiPopUpButton {
+            control: Control::new("share", "Share with", &self.focus),
+            value: "Only me".into(),
+            entries: Rc::new(|_| {
+                let choices = vec![option("Off", 0, None), option("Only me", 1, None)];
+                pop_up_entries(choices, &1, choose_value())
+            }),
+            native: false,
+            width: None,
+            stack: self.stack.clone(),
+            theme: GpuiTheme::resolve(Default::default(), window.appearance()),
+        };
+        let content = div()
+            .size_full()
+            .relative()
+            .pt(px(100.))
+            .pl(px(100.))
+            .flex()
+            .flex_col()
+            .items_start()
+            .child(pop_up)
+            .child(self.stack.clone());
+        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
+    }
+}
+
+async fn open_pop_up() -> (FakeApp, HarnessWindow) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let opening = app.cx.update(|cx| {
+        focus::bind_keys(cx);
+        cx.open_window(Default::default(), |window, cx| {
+            cx.new(|cx| {
+                let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+                let theme = GpuiWindowTheme::fixed(theme, cx);
+                let strings = cx.new(|_| bae_gpui_shots_harness::BaeShotLook::SCREEN.strings());
+                let root = cx.focus_handle();
+                let stack =
+                    cx.new(|cx| Presentations::new(root.clone(), theme, strings, true, window, cx));
+                PopUpStage { root, stack, focus: cx.focus_handle() }
+            })
+        })
+    });
+    app.cx.run_until_parked();
+    let handle = opening.await.unwrap();
+    let mut window = HarnessWindow::new(handle.into(), &app.cx);
+    window.set_viewport();
+    app.settle().unwrap();
+    (app, window)
+}
+
+fn close_pop_up(app: FakeApp, mut window: HarnessWindow) {
+    window.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_menu_button_is_a_pop_up_that_press_opens(_cx: &mut TestAppContext) {
+    let (app, mut window) = open_pop_up().await;
+    let button = window.visual.debug_bounds("share").unwrap();
+    window.click("share");
+    app.settle().unwrap();
+    // The chosen line stands on the button's line.
+    let chosen = window.visual.debug_bounds("menu-line-1").unwrap();
+    assert_eq!(chosen.center().y, button.center().y);
+    window.shortcut("escape");
+    app.settle().unwrap();
+    assert!(window.visual.debug_bounds("menu-face-0").is_none());
+    press_space(&mut window);
+    app.settle().unwrap();
+    assert!(window.visual.debug_bounds("menu-face-0").is_some());
+    close_pop_up(app, window);
+}
+
+#[gpui::test]
+async fn a_hidden_view_in_the_label_leaves_the_pop_up(_cx: &mut TestAppContext) {
+    let (app, mut window) = open_pop_up().await;
+    window.activate_accessibility();
+    app.settle().unwrap();
+    let tree = window.tree();
+    let nodes = tree["nodes"].as_object().unwrap();
+    let pop_up = nodes
+        .values()
+        .find(|node| node["aria"]["label"] == "Share with")
+        .expect("the pop-up is in the tree");
+    assert_eq!(pop_up["aria"]["role"], "ComboBox", "{pop_up}");
+    assert_eq!(pop_up["aria"]["value"], "Only me", "{pop_up}");
+    close_pop_up(app, window);
+}
+
+#[gpui::test]
+async fn keyboard_wraps_skips_and_escape_closes_one_level(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let off = GpuiMenuItem::new("Off", |_, _| {}).enabled(false);
+    let id = stage.menu_under_opener(vec![
+        answering("First", &answers),
+        MenuEntry::Item(off),
+        MenuEntry::Divider,
+        submenu("More", vec![answering("Inside", &answers)]),
+    ]);
+    stage.keys("down");
+    stage.keys("up");
+    stage.keys("right");
+    assert!(stage.window.visual.debug_bounds("menu-face-1").is_some());
+    stage.input("Close the submenu", |window| window.shortcut("escape"));
+    assert!(stage.window.visual.debug_bounds("menu-face-1").is_none());
+    assert!(stage.is_open(id));
+    stage.keys("down");
+    assert!(stage.highlighted("First"), "the highlight wraps past the last line");
+    stage.input("Close the menu", |window| window.shortcut("escape"));
+    assert!(!stage.is_open(id));
+    assert!(stage.opener_is_focused());
+    assert!(stage.answers().is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn type_to_select_forgets_its_prefix_after_a_pause(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let entries = ["Add", "Remove", "Rename"].map(|title| answering(title, &answers));
+    stage.menu_under_opener(entries.to_vec());
+    stage.keys("r");
+    stage.keys("e");
+    stage.keys("n");
+    assert!(stage.highlighted("Rename"));
+    stage.app.cx.background_executor.advance_clock(Duration::from_millis(1001));
+    stage.settle();
+    stage.keys("a");
+    assert!(stage.highlighted("Add"));
+    stage.keys("space");
+    assert!(stage.answers().is_empty(), "a space within a prefix types a space");
+    stage.app.cx.background_executor.advance_clock(Duration::from_millis(1001));
+    stage.settle();
+    stage.keys("space");
+    assert_eq!(stage.answers(), ["Add"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_submenu_opens_after_the_pointer_rests_on_it(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    stage.menu_under_opener(vec![
+        submenu(
+            "Move to the folder with the very long name of a shared library",
+            vec![answering("Inside", &answers)],
+        ),
+        answering("Other", &answers),
+    ]);
+    let (more, other) =
+        (stage.bounds("menu-line-0").center(), stage.bounds("menu-line-1").center());
+    stage.window.visual.simulate_mouse_move(more, None, Modifiers::none());
+    stage.settle();
+    assert!(stage.window.visual.debug_bounds("menu-face-1").is_none());
+    stage.window.visual.simulate_mouse_move(other, None, Modifiers::none());
+    stage.settle();
+    stage.counter.take();
+    stage.app.cx.background_executor.advance_clock(Duration::from_millis(180));
+    stage.settle();
+    WorkBudget::discrete("A submenu's wait that the pointer left")
+        .allow_draws(0, "the cancelled wait opens nothing")
+        .check(&stage.counter.take())
+        .unwrap();
+    assert!(stage.window.visual.debug_bounds("menu-face-1").is_none());
+    stage.window.visual.simulate_mouse_move(more, None, Modifiers::none());
+    stage.settle();
+    stage.app.cx.background_executor.advance_clock(Duration::from_millis(180));
+    stage.settle();
+    let parent = stage.bounds("menu-face-0");
+    let child = stage.bounds("menu-face-1");
+    assert!(child.left() >= parent.right() - px(8.), "{child:?} beside {parent:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_long_submenu_at_a_lower_corner_stays_in_the_window(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let long = (0..40)
+        .map(|line| answering(&format!("Zur Wiedergabeliste hinzufügen {line}"), &answers))
+        .collect();
+    stage.menu(vec![submenu("More", long)], MenuPlacement::At(point(px(798.), px(598.))));
+    stage.keys("down");
+    stage.keys("right");
+    let parent = stage.bounds("menu-face-0");
+    let child = stage.bounds("menu-face-1");
+    assert!(child.right() <= parent.left() + px(8.), "{child:?} beside {parent:?}");
+    assert!(child.top() >= px(0.) && child.bottom() <= px(600.), "{child:?}");
+    stage.keys("end");
+    let last = stage.bounds("menu-line-39");
+    assert!(child.contains(&last.center()), "{last:?} in {child:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn menu_keeps_current_row_visible(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let request = MenuRequest {
+        entries: lines(60, &answers),
+        kind: MenuKind::Menu,
+        placement: MenuPlacement::At(point(px(780.), px(580.))),
+        highlighted: Some(50),
+    };
+    stage
+        .update(|stage, window, cx| {
+            stage.stack.update(cx, |stack, cx| stack.open_menu(request, window, cx))
+        })
+        .expect("the menu opens");
+    let face = stage.bounds("menu-face-0");
+    let row = stage.bounds("menu-line-50");
+    assert!(face.contains(&row.center()), "{row:?} in {face:?}");
+    stage.keys("enter");
+    assert_eq!(stage.answers(), ["Line 50"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn focus_returns_after_nested_menu(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let id = stage.menu_under_opener(vec![submenu("More", vec![answering("Inside", &answers)])]);
+    stage.keys("down");
+    stage.keys("right");
+    stage.keys("enter");
+    assert_eq!(stage.answers(), ["Inside"]);
+    assert!(!stage.is_open(id));
+    assert!(stage.opener_is_focused());
+
+    // With the control gone, the one after it takes the keys.
+    stage.menu_under_opener(lines(1, &answers));
+    stage.update(|stage, _, cx| {
+        stage.has_opener = false;
+        cx.notify();
+    });
+    stage.window.visual.update(|window, cx| {
+        window.simulate_next_frame(cx);
+    });
+    stage.settle();
+    assert!(stage.window.visual.debug_bounds("menu-face-0").is_none());
+    assert!(stage.update(|stage, window, _| stage.next.is_focused(window)));
+    assert_eq!(stage.answers(), ["Inside"], "a menu of a control that left chooses nothing");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn right_click_menu_key_and_shift_f10_open_a_rows_menu(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let row = stage.bounds("row");
+    stage.window.visual.simulate_mouse_down(row.center(), MouseButton::Right, Modifiers::none());
+    stage.settle();
+    assert_eq!(stage.bounds("menu-face-0").origin, row.center());
+    stage.keys("escape");
+    assert!(stage.update(|stage, window, _| stage.row.is_focused(window)));
+    for keys in ["menu", "shift-f10"] {
+        stage.input("Open the row's menu from the keyboard", |window| window.shortcut(keys));
+        assert!(stage.highlighted("Play"), "{keys}");
+        stage.keys("escape");
+    }
+    stage.keys("shift-f10");
+    stage.update(|stage, _, cx| {
+        stage.has_row = false;
+        cx.notify();
+    });
+    stage.window.shortcut("enter");
+    stage.settle();
+    assert!(stage.answers().is_empty(), "a recycled row's command does nothing");
+    stage.finish();
+}

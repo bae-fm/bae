@@ -243,6 +243,7 @@ rust_test(
             "//apps/bae-gpui/form-fields:bae-gpui-form-fields",
             "@crates//:async-channel-2.5.0",
             "@crates//:image-0.25.10",
+            "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_baeium": [
@@ -250,6 +251,7 @@ rust_test(
             "//apps/bae-gpui/form-fields:bae-gpui-form-fields",
             "@crates//:async-channel-2.5.0",
             "@crates//:image-0.25.10",
+            "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_linux": [
@@ -257,6 +259,7 @@ rust_test(
             "//apps/bae-gpui/form-fields:bae-gpui-form-fields",
             "@crates//:async-channel-2.5.0",
             "@crates//:image-0.25.10",
+            "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_windows": [
@@ -264,6 +267,7 @@ rust_test(
             "//apps/bae-gpui/form-fields:bae-gpui-form-fields",
             "@crates//:async-channel-2.5.0",
             "@crates//:image-0.25.10",
+            "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -271,6 +275,7 @@ rust_test(
             "//apps/bae-gpui/form-fields:bae-gpui-form-fields",
             "@crates//:async-channel-2.5.0",
             "@crates//:image-0.25.10",
+            "@crates//:serde_json-1.0.157",
             "@crates//:tempfile-3.27.0",
         ],
         "//conditions:default": [],

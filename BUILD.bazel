@@ -62,6 +62,8 @@ gpui_theme_assets(
         "design/system/assets/Symbols/crop_square.svg",
         "design/system/assets/Symbols/remove.svg",
         "design/system/assets/Symbols/search.svg",
+        "design/system/assets/Symbols/lan.svg",
+        "design/system/assets/Symbols/unfold_more.svg",
     ],
     visibility = ["//apps/bae-gpui/bae-kit:__pkg__"],
 )

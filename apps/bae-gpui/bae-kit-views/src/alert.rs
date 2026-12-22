@@ -11,7 +11,7 @@ use gpui::{
 };
 
 use crate::{
-    control::Control,
+    control::{Control, ControlElement},
     error_details::keep_line_endings_together,
     focus::ConfirmControl,
     modal_overlay::{face_shadow, modal_overlay},
@@ -182,7 +182,8 @@ impl RenderOnce for GpuiAlert {
                     }
                 }
             });
-        modal_overlay(shot_overlay(observed(panel, panel_semantics, cx), cx), theme, self.dimmed)
+        let panel = ControlElement::modal(panel).observed(panel_semantics, cx);
+        modal_overlay(shot_overlay(panel, cx), theme, self.dimmed)
     }
 }
 

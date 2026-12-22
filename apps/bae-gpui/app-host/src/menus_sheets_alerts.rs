@@ -1,3 +1,7 @@
+mod layers;
+mod menus;
+mod stage;
+
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{

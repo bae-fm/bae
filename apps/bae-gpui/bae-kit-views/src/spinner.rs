@@ -10,7 +10,8 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     canvas, div, point, prelude::FluentBuilder, px, App, IntoElement, LineCap, ParentElement,
-    PathBuilder, PathStyle, RenderOnce, Rgba, SharedString, StrokeOptions, Styled, Task, Window,
+    PathBuilder, PathStyle, Pixels, RenderOnce, Rgba, SharedString, StrokeOptions, Styled, Task,
+    Window,
 };
 
 use crate::{progress_indicator, shot_elements::shot_text, MotionSettings};
@@ -18,6 +19,7 @@ use crate::{progress_indicator, shot_elements::shot_text, MotionSettings};
 const SPOKES: usize = 8;
 const STEP: Duration = Duration::from_millis(100);
 const REDUCED_STEP: Duration = Duration::from_millis(300);
+const SIDE: Pixels = px(16.);
 
 /// The indeterminate spinner and the label that says what the app is doing.
 #[derive(IntoElement)]
@@ -26,18 +28,25 @@ pub struct GpuiSpinner {
     shows_label: bool,
     theme: GpuiTheme,
     motion: Option<MotionSettings>,
+    side: Pixels,
 }
 
 impl GpuiSpinner {
     pub fn new(label: impl Into<SharedString>, theme: GpuiTheme) -> Self {
-        Self { label: label.into(), shows_label: true, theme, motion: None }
+        Self { label: label.into(), shows_label: true, theme, motion: None, side: SIDE }
     }
 
     pub fn named_only(label: impl Into<SharedString>, theme: GpuiTheme) -> Self {
-        Self { label: label.into(), shows_label: false, theme, motion: None }
+        Self { label: label.into(), shows_label: false, theme, motion: None, side: SIDE }
     }
     pub fn unnamed(strings: &Strings, theme: GpuiTheme) -> Self {
         Self::named_only(text!(strings, Controls, "Loading"), theme)
+    }
+
+    /// Draw the spokes in a square `side` wide.
+    pub fn sized(mut self, side: Pixels) -> Self {
+        self.side = side;
+        self
     }
 
     pub fn in_motion_scope(mut self, motion: MotionSettings) -> Self {
@@ -95,7 +104,7 @@ impl RenderOnce for GpuiSpinner {
                 "spinner-indicator",
                 self.label,
                 None,
-                Spokes { step, color },
+                Spokes { step, color, side: self.side },
                 cx,
             ))
             .when(self.shows_label, |spinner| spinner.child(label))
@@ -111,6 +120,7 @@ struct Cadence {
 struct Spokes {
     step: usize,
     color: Rgba,
+    side: Pixels,
 }
 
 impl RenderOnce for Spokes {
@@ -122,14 +132,18 @@ impl RenderOnce for Spokes {
                 for spoke in 0..SPOKES {
                     let angle = spoke as f32 * TAU / SPOKES as f32;
                     let direction = point(angle.sin(), -angle.cos());
+                    let scale = bounds.size.width / SIDE;
                     let mut path =
                         PathBuilder::default().with_style(PathStyle::Stroke(StrokeOptions {
-                            line_width: 2.,
+                            line_width: 2. * scale,
                             line_cap: LineCap::Round,
                             ..Default::default()
                         }));
-                    path.move_to(center + point(px(direction.x * 4.), px(direction.y * 4.)));
-                    path.line_to(center + point(px(direction.x * 7.), px(direction.y * 7.)));
+                    let at = |radius: f32| {
+                        center + point(px(direction.x * radius), px(direction.y * radius)) * scale
+                    };
+                    path.move_to(at(4.));
+                    path.line_to(at(7.));
                     let fade = (self.step + SPOKES - spoke) % SPOKES;
                     window.paint_path(
                         path.build().expect("two distinct points form a spoke"),
@@ -138,7 +152,7 @@ impl RenderOnce for Spokes {
                 }
             },
         )
-        .size(px(16.))
+        .size(self.side)
         .flex_shrink_0()
     }
 }

@@ -1,0 +1,496 @@
+//! An open menu: its faces, its highlight and its keys.
+
+use std::{
+    rc::Rc,
+    time::{Duration, Instant},
+};
+
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text_direction::TextDirection,
+    theme::{
+        GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace,
+    },
+};
+use gpui::{
+    anchored, deferred, div, point, prelude::FluentBuilder, px, size, Anchor, AnyElement, App,
+    Bounds, BoxShadow, Context, Div, Entity, EventEmitter, FocusHandle, Focusable,
+    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Point, Render,
+    RenderOnce, Role, ScrollHandle, Stateful, StatefulInteractiveElement, Styled, Subscription,
+    Task, Window,
+};
+
+use crate::{
+    focus::{ConfirmControl, FocusNext, FocusPrevious},
+    menu_line::{line_height, menu_line, words_inset, LineLook, MenuLine},
+    shot_elements::shot_overlay,
+    ButtonSize, MenuEntry, WindowAction,
+};
+
+/// The room a face keeps from the window's edges.
+const WINDOW_MARGIN: Pixels = px(4.);
+const SUBMENU_WAIT: Duration = Duration::from_millis(180);
+const TYPING_PAUSE: Duration = Duration::from_secs(1);
+
+/// What a menu's face is for, which sets how its lines end.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MenuKind {
+    /// A menu of commands.
+    Menu,
+    /// The choices of a pop-up.
+    PopUp,
+}
+
+/// Where a menu opens, in the window's coordinates.
+#[derive(Clone, Copy)]
+pub enum MenuPlacement {
+    /// Under a button, their left edges together.
+    Below(Bounds<Pixels>),
+    /// Under a button, their right edges together.
+    UnderTrailing(Bounds<Pixels>),
+    /// Over a pop-up, the chosen line on the button's line.
+    Over { anchor: Bounds<Pixels>, chosen: Option<usize> },
+    /// At the pointer.
+    At(Point<Pixels>),
+}
+
+/// A menu to open.
+pub struct MenuRequest {
+    pub entries: Vec<MenuEntry>,
+    pub kind: MenuKind,
+    pub placement: MenuPlacement,
+    /// The line the menu opens with the highlight on.
+    pub highlighted: Option<usize>,
+}
+
+/// What a menu asks of the stack that shows it.
+pub enum MenuEvent {
+    Dismissed,
+    /// The person picked a line, whose action runs once the menu has closed.
+    Chosen(WindowAction),
+}
+
+struct Level {
+    entries: Rc<[MenuEntry]>,
+    highlighted: Option<usize>,
+    scroll: ScrollHandle,
+    /// The line of the level before that opened this one.
+    opened_from: usize,
+}
+
+impl Level {
+    fn new(entries: Rc<[MenuEntry]>, highlighted: Option<usize>, opened_from: usize) -> Self {
+        let scroll = ScrollHandle::new();
+        if let Some(row) = highlighted {
+            scroll.scroll_to_item(row);
+        }
+        Self { entries, highlighted, scroll, opened_from }
+    }
+
+    fn highlight(&mut self, row: usize) {
+        self.highlighted = Some(row);
+        self.scroll.scroll_to_item(row);
+    }
+
+    /// Move to the next line that can be chosen, wrapping at either end.
+    fn step(&mut self, forward: bool) {
+        let count = self.entries.len();
+        let mut row = self.highlighted.unwrap_or(if forward { count - 1 } else { 0 });
+        for _ in 0..count {
+            row = if forward { (row + 1) % count } else { (row + count - 1) % count };
+            if self.entries[row].is_choosable() {
+                self.highlight(row);
+                return;
+            }
+        }
+    }
+
+    fn first_choosable(&self) -> Option<usize> {
+        self.entries.iter().position(MenuEntry::is_choosable)
+    }
+
+    fn last_choosable(&self) -> Option<usize> {
+        self.entries.iter().rposition(MenuEntry::is_choosable)
+    }
+
+    fn starting_with(&self, typed: &str) -> Option<usize> {
+        self.entries.iter().position(|entry| {
+            entry.is_choosable()
+                && entry.title().is_some_and(|title| title.to_lowercase().starts_with(typed))
+        })
+    }
+}
+
+/// A menu's face: the raised colour with a hairline edge.
+fn menu_face(depth: usize, theme: GpuiTheme) -> Stateful<Div> {
+    GpuiThemeTextStyle::BODY
+        .styled_div(true)
+        .id(("menu-face", depth))
+        .debug_selector(move || format!("menu-face-{depth}"))
+        .role(Role::Menu)
+        .occlude()
+        .whitespace_nowrap()
+        .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+        .bg(theme.surfaces().elevated)
+        .border_1()
+        .border_color(theme.color(GpuiThemeColor::HAIRLINE_STRONG))
+        .rounded(ThemeRadius::CARD)
+        .shadow(vec![BoxShadow {
+            color: theme.color(GpuiThemeColor::SHADOW).into(),
+            offset: point(px(0.), px(8.)),
+            blur_radius: px(24.),
+            spread_radius: px(0.),
+            inset: false,
+        }])
+        // The border takes a point of the padding around the lines.
+        .p(ThemeSpace::COMPACT - px(1.))
+}
+
+/// A menu's face drawn in place, as it is while open.
+#[derive(IntoElement)]
+pub struct GpuiMenuInPlace {
+    pub entries: Vec<MenuEntry>,
+    pub highlighted: Option<usize>,
+    pub kind: MenuKind,
+    pub theme: GpuiTheme,
+    pub strings: Entity<Strings>,
+}
+
+impl RenderOnce for GpuiMenuInPlace {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let strings = self.strings.read(cx);
+        let rtl = TextDirection::translated(strings).is_rtl();
+        let look = LineLook { theme: self.theme, kind: self.kind, rtl, strings };
+        let lines: Vec<AnyElement> = self
+            .entries
+            .iter()
+            .enumerate()
+            .map(|(row, entry)| {
+                let highlighted = self.highlighted == Some(row);
+                match menu_line(row, entry, highlighted, false, &look, cx) {
+                    MenuLine::Text(element) => element,
+                    MenuLine::Control { view, enabled, submenu, semantics } => {
+                        MenuLine::finish(view, enabled, submenu, semantics, cx)
+                    }
+                }
+            })
+            .collect();
+        shot_overlay(menu_face(0, self.theme).flex().flex_col().children(lines), cx)
+    }
+}
+
+/// An open menu and the submenus open from it.
+pub struct GpuiMenu {
+    levels: Vec<Level>,
+    kind: MenuKind,
+    placement: MenuPlacement,
+    theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
+    focus: FocusHandle,
+    typed: String,
+    typed_at: Option<Instant>,
+    /// The wait before a submenu under the pointer opens.
+    hover: Option<Task<()>>,
+    _theme_changes: Subscription,
+}
+
+impl EventEmitter<MenuEvent> for GpuiMenu {}
+
+impl Focusable for GpuiMenu {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+impl GpuiMenu {
+    pub fn new(
+        request: MenuRequest,
+        theme: Entity<GpuiWindowTheme>,
+        strings: Entity<Strings>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let changes = cx.observe(&theme, |_, _, cx| cx.notify());
+        Self {
+            levels: vec![Level::new(request.entries.into(), request.highlighted, 0)],
+            kind: request.kind,
+            placement: request.placement,
+            theme,
+            strings,
+            focus: cx.focus_handle(),
+            typed: String::new(),
+            typed_at: None,
+            hover: None,
+            _theme_changes: changes,
+        }
+    }
+
+    /// Show new lines in the open menu, as values it was reading arrive.
+    pub fn show(&mut self, entries: Vec<MenuEntry>, cx: &mut Context<Self>) {
+        self.hover = None;
+        self.levels.truncate(1);
+        let level = &mut self.levels[0];
+        level.entries = entries.into();
+        level.highlighted = level
+            .highlighted
+            .filter(|row| level.entries.get(*row).is_some_and(MenuEntry::is_choosable));
+        cx.notify();
+    }
+
+    fn open_submenu(&mut self, depth: usize, row: usize, cx: &mut Context<Self>) {
+        let Some(MenuEntry::Submenu(submenu)) =
+            self.levels.get(depth).and_then(|level| level.entries.get(row))
+        else {
+            return;
+        };
+        let entries = submenu.entries.clone();
+        self.levels.truncate(depth + 1);
+        let first = entries.iter().position(MenuEntry::is_choosable);
+        self.levels.push(Level::new(entries, first, row));
+        cx.notify();
+    }
+
+    fn submenu_is_open(&self, depth: usize, row: usize) -> bool {
+        self.levels.get(depth + 1).is_some_and(|level| level.opened_from == row)
+    }
+
+    fn hovered(&mut self, depth: usize, row: usize, inside: bool, cx: &mut Context<Self>) {
+        let open = self.submenu_is_open(depth, row);
+        let Some(level) = self.levels.get_mut(depth) else {
+            return;
+        };
+        let Some(entry) = level.entries.get(row) else {
+            return;
+        };
+        if !inside {
+            if level.highlighted == Some(row) && !open {
+                level.highlighted = None;
+                self.hover = None;
+                cx.notify();
+            }
+            return;
+        }
+        if !entry.is_choosable() {
+            return;
+        }
+        let submenu = matches!(entry, MenuEntry::Submenu(_));
+        level.highlighted = Some(row);
+        self.hover = None;
+        if !submenu {
+            self.levels.truncate(depth + 1);
+        } else if !open {
+            self.hover = Some(cx.spawn(async move |menu, cx| {
+                cx.background_executor().timer(SUBMENU_WAIT).await;
+                // The menu closed while this waited, so it has no submenu to open.
+                let _closed = menu.update(cx, |menu, cx| menu.open_submenu(depth, row, cx));
+            }));
+        }
+        cx.notify();
+    }
+
+    /// Pick a line, as a click, Return and a screen reader's press do.
+    fn pick(&mut self, depth: usize, row: usize, cx: &mut Context<Self>) {
+        self.hover = None;
+        match self.levels.get(depth).and_then(|level| level.entries.get(row)) {
+            Some(MenuEntry::Item(item)) if item.enabled => {
+                cx.emit(MenuEvent::Chosen(item.choose.clone()))
+            }
+            Some(MenuEntry::Submenu(_)) => self.open_submenu(depth, row, cx),
+            _ => {}
+        }
+    }
+
+    fn activate(&mut self, cx: &mut Context<Self>) {
+        let depth = self.levels.len() - 1;
+        if let Some(row) = self.levels[depth].highlighted {
+            self.pick(depth, row, cx);
+        }
+    }
+
+    fn rtl(&self, cx: &App) -> bool {
+        TextDirection::translated(self.strings.read(cx)).is_rtl()
+    }
+
+    fn key_down(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        cx.stop_propagation();
+        self.hover = None;
+        let now = cx.background_executor().now();
+        if self.typed_at.is_some_and(|at| now.saturating_duration_since(at) > TYPING_PAUSE) {
+            self.typed.clear();
+            self.typed_at = None;
+        }
+        let rtl = self.rtl(cx);
+        let depth = self.levels.len() - 1;
+        let level = &mut self.levels[depth];
+        let (deeper, back) = if rtl { ("left", "right") } else { ("right", "left") };
+        match event.keystroke.key.as_str() {
+            "up" => level.step(false),
+            "down" => level.step(true),
+            "home" => {
+                if let Some(row) = level.first_choosable() {
+                    level.highlight(row);
+                }
+            }
+            "end" => {
+                if let Some(row) = level.last_choosable() {
+                    level.highlight(row);
+                }
+            }
+            "escape" if depth == 0 => cx.emit(MenuEvent::Dismissed),
+            "escape" => {
+                self.levels.pop();
+            }
+            key if key == deeper => {
+                if let Some(row) = level.highlighted {
+                    self.open_submenu(depth, row, cx);
+                }
+            }
+            key if key == back => {
+                if depth > 0 {
+                    self.levels.pop();
+                }
+            }
+            "space" if self.typed.is_empty() => self.activate(cx),
+            _ => {
+                let modifiers = event.keystroke.modifiers;
+                if modifiers.control || modifiers.alt || modifiers.platform {
+                    return;
+                }
+                let Some(characters) = &event.keystroke.key_char else {
+                    return;
+                };
+                self.typed.push_str(&characters.to_lowercase());
+                self.typed_at = Some(now);
+                if let Some(row) = level.starting_with(&self.typed) {
+                    level.highlight(row);
+                }
+            }
+        }
+        cx.notify();
+    }
+
+    fn face(&self, depth: usize, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+        let theme = self.theme.read(cx).theme();
+        let level = &self.levels[depth];
+        let rtl = self.rtl(cx);
+        let strings = self.strings.read(cx);
+        let look = LineLook { theme, kind: self.kind, rtl, strings };
+        let lines: Vec<MenuLine> = level
+            .entries
+            .iter()
+            .enumerate()
+            .map(|(row, entry)| {
+                let highlighted = level.highlighted == Some(row);
+                let open = self.submenu_is_open(depth, row);
+                menu_line(row, entry, highlighted, open, &look, cx)
+            })
+            .collect();
+        let lines: Vec<AnyElement> = lines
+            .into_iter()
+            .enumerate()
+            .map(|(row, line)| match line {
+                MenuLine::Text(element) => element,
+                MenuLine::Control { view, enabled, submenu, semantics } => {
+                    let reader = cx.listener(move |menu, _: &(), _, cx| menu.pick(depth, row, cx));
+                    let view = view.when(enabled, |view| {
+                        view.cursor_pointer()
+                            .on_hover(cx.listener(move |menu, inside, _, cx| {
+                                menu.hovered(depth, row, *inside, cx)
+                            }))
+                            .on_click(cx.listener(move |menu, _, _, cx| {
+                                cx.stop_propagation();
+                                menu.pick(depth, row, cx);
+                            }))
+                            .on_a11y_action(gpui::AccessibleAction::Click, move |_, window, cx| {
+                                reader(&(), window, cx)
+                            })
+                    });
+                    MenuLine::finish(view, enabled, submenu, semantics, cx)
+                }
+            })
+            .collect();
+        let tallest = window.viewport_size().height - WINDOW_MARGIN * 2. - ThemeSpace::COMPACT * 2.;
+        let lines = div()
+            .id(("menu-lines", depth))
+            .flex()
+            .flex_col()
+            .max_h(tallest.max(ButtonSize::Regular.height()))
+            .overflow_y_scroll()
+            .track_scroll(&level.scroll)
+            .children(lines);
+        shot_overlay(menu_face(depth, theme).child(lines), cx)
+    }
+
+    fn placed(&self, depth: usize, rtl: bool, face: AnyElement) -> AnyElement {
+        let anchored = anchored().snap_to_window_with_margin(WINDOW_MARGIN);
+        let anchored = if depth > 0 {
+            let level = &self.levels[depth];
+            let parent = &self.levels[depth - 1];
+            let row = parent.scroll.bounds_for_item(level.opened_from).unwrap_or_default();
+            // The submenu's first line is level with its row, and its face
+            // covers a few points of the face it opened from.
+            let overlap = ThemeSpace::COMPACT - ThemeSpace::INLINE;
+            let target = Bounds::new(
+                row.origin + parent.scroll.offset() - point(overlap, ThemeSpace::COMPACT),
+                size(row.size.width + overlap * 2., row.size.height),
+            );
+            let (beside, corner) = if rtl {
+                (Anchor::TopLeft, Anchor::TopRight)
+            } else {
+                (Anchor::TopRight, Anchor::TopLeft)
+            };
+            anchored.attach(target, beside).anchor(corner)
+        } else {
+            match self.placement {
+                MenuPlacement::Below(button) => anchored
+                    .attach(button, Anchor::BottomLeft)
+                    .anchor(Anchor::TopLeft)
+                    .offset(point(px(0.), ThemeSpace::LINE)),
+                MenuPlacement::UnderTrailing(button) => anchored
+                    .attach(button, Anchor::BottomRight)
+                    .anchor(Anchor::TopRight)
+                    .offset(point(px(0.), ThemeSpace::INLINE)),
+                MenuPlacement::Over { anchor, chosen } => {
+                    let entries = &self.levels[0].entries;
+                    let chosen = chosen.unwrap_or(0).min(entries.len().saturating_sub(1));
+                    let above = entries[..chosen]
+                        .iter()
+                        .fold(ThemeSpace::COMPACT, |height, entry| height + line_height(entry));
+                    let middle = above + ButtonSize::Regular.height() / 2.;
+                    anchored
+                        .position(point(anchor.left() - words_inset(), anchor.center().y - middle))
+                }
+                // The default fit opens the menu upward where it has no room below.
+                MenuPlacement::At(pointer) => gpui::anchored().position(pointer),
+            }
+        };
+        deferred(anchored.child(face)).with_priority(depth + 1).into_any_element()
+    }
+}
+
+impl Render for GpuiMenu {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        crate::view_work_counter::ViewWorkCounter::render(window, cx);
+        let rtl = self.rtl(cx);
+        let faces: Vec<AnyElement> = (0..self.levels.len())
+            .map(|depth| {
+                let face = self.face(depth, window, cx);
+                self.placed(depth, rtl, face)
+            })
+            .collect();
+        div()
+            .id("menu")
+            .absolute()
+            .top_0()
+            .left_0()
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::key_down))
+            .on_action(cx.listener(|menu, _: &ConfirmControl, _, cx| {
+                cx.stop_propagation();
+                menu.activate(cx);
+            }))
+            .on_action(|_: &FocusNext, _, cx| cx.stop_propagation())
+            .on_action(|_: &FocusPrevious, _, cx| cx.stop_propagation())
+            .children(faces)
+    }
+}

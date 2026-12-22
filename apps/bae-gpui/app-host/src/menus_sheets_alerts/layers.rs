@@ -1,0 +1,474 @@
+use std::{rc::Rc, time::Duration};
+
+use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiTheme};
+use bae_gpui_bae_kit_views::{
+    control::Control, view_work_counter::ViewWorkCounter, AlertAnswer, AlertButtonRole,
+    AlertRequest, ButtonAction, GpuiButton, GpuiSpinner, MotionSettings, PopoverPlacement,
+    PopoverRequest, PresentationId, SheetFace, SheetRequest, WindowAction,
+};
+use bae_gpui_components::{GpuiSearchField, GpuiSheet, SearchFieldKind, SheetLayout};
+use bae_gpui_form_fields::{EditorOptions, InputKind};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{
+    div, point, px, size, AnyView, App, AppContext, ClipboardItem, Context, Entity, FocusHandle,
+    Focusable, InteractiveElement, IntoElement, ParentElement, Render, Styled, TestAppContext,
+    Window,
+};
+
+use super::stage::{lines, press_space, takes_clicks, Fixture};
+
+/// Open an alert whose buttons answer into `answers`.
+fn open_alert(stage: &mut Fixture, title: &'static str) -> PresentationId {
+    raise_alert(stage, title, false)
+}
+
+fn raise_alert(stage: &mut Fixture, title: &'static str, states_failure: bool) -> PresentationId {
+    let answers = stage.answers.clone();
+    let answer = |label: &'static str, role: AlertButtonRole| {
+        let answers = answers.clone();
+        let name = label.to_lowercase();
+        AlertAnswer {
+            label: label.into(),
+            role,
+            choose: Rc::new(move |_, _| answers.borrow_mut().push(name.clone())),
+        }
+    };
+    let request = AlertRequest {
+        title: title.into(),
+        message: "The library stays in the cloud.".into(),
+        details: None,
+        suppression: None,
+        answers: vec![
+            answer("Remove", AlertButtonRole::Action),
+            answer("Cancel", AlertButtonRole::Cancel),
+        ],
+        states_failure,
+        scrim: true,
+    };
+    stage
+        .update(|stage, window, cx| {
+            stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx))
+        })
+        .expect("the alert opens")
+}
+
+/// Open a sheet of a fixed height over `content`, noting whether it is covered.
+fn open_sheet(
+    stage: &mut Fixture,
+    content: impl FnOnce(&mut Window, &mut App) -> (AnyView, FocusHandle),
+) -> PresentationId {
+    let answers = stage.answers.clone();
+    stage.update(|stage, window, cx| {
+        let (content, focus) = content(window, cx);
+        let face: SheetFace = Rc::new(move |covered, window, _| {
+            let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+            GpuiSheet {
+                width: px(460.),
+                layout: SheetLayout::Fixed { height: px(700.), name: Some("Set up".into()) },
+                content: div()
+                    .debug_selector(move || {
+                        if covered { "covered-sheet" } else { "open-sheet" }.into()
+                    })
+                    .flex_1()
+                    .child(content.clone())
+                    .into_any_element(),
+                footer: None,
+                theme,
+                dimmed: covered,
+            }
+            .into_any_element()
+        });
+        let weak = stage.stack.downgrade();
+        let shown = Rc::new(std::cell::Cell::new(None::<PresentationId>));
+        let cancelled = shown.clone();
+        let cancel: WindowAction = Rc::new(move |window, cx| {
+            if let (Some(stack), Some(id)) = (weak.upgrade(), cancelled.get()) {
+                stack.update(cx, |stack, cx| stack.withdraw(id, window, cx));
+                answers.borrow_mut().push("closed the sheet".to_owned());
+            }
+        });
+        let id = stage.stack.update(cx, |stack, cx| {
+            let request = SheetRequest { face, focus, cancel: Some(cancel), scrim: true };
+            stack.open_sheet(request, window, cx)
+        });
+        shown.set(Some(id));
+        id
+    })
+}
+
+/// A sheet's content: a field and a button that is off.
+struct SheetContent {
+    field: Entity<GpuiSearchField>,
+    off: FocusHandle,
+    close: FocusHandle,
+}
+
+impl Render for SheetContent {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+        let button = |control: Control| {
+            GpuiButton::default().element(control, theme, ButtonAction::Press, |_, _| {}, cx)
+        };
+        div()
+            .flex()
+            .flex_col()
+            .child(self.field.clone())
+            .child(button(Control::new("off", "Off", &self.off).enabled(false)))
+            .child(button(Control::new("close", "Close", &self.close)))
+    }
+}
+
+fn search_field(window: &mut Window, cx: &mut App) -> Entity<GpuiSearchField> {
+    let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+    cx.new(|cx| {
+        let options = EditorOptions {
+            id: "search".into(),
+            label: "Search".into(),
+            placeholder: "Search".into(),
+            input: InputKind::Text,
+        };
+        GpuiSearchField::new(
+            SearchFieldKind::Search,
+            options,
+            String::new(),
+            theme,
+            TextDirection::LeftToRight,
+            window,
+            cx,
+        )
+    })
+}
+
+fn sheet_content(window: &mut Window, cx: &mut App) -> (AnyView, FocusHandle) {
+    let field = search_field(window, cx);
+    let content =
+        cx.new(|cx| SheetContent { field, off: cx.focus_handle(), close: cx.focus_handle() });
+    let close = content.read(cx).close.clone().tab_stop(true);
+    (content.into(), close)
+}
+
+#[gpui::test]
+async fn an_alert_is_a_sheet_on_its_window(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let next = stage.bounds("next").center();
+    let id = open_alert(&mut stage, "Remove Home music?");
+    let panel = stage.bounds("alert");
+    assert!(panel.center().x == px(400.) && panel.top() > px(0.), "{panel:?}");
+    stage.click_at(next);
+    assert!(stage.answers().is_empty(), "the window behind takes no click");
+    stage.keys("tab");
+    stage.keys("tab");
+    stage.keys("tab");
+    press_space(&mut stage.window);
+    stage.settle();
+    assert_eq!(stage.answers().len(), 1, "Tab stays on the alert's buttons");
+    assert_ne!(stage.answers(), ["next"]);
+    assert!(!stage.is_open(id));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_button_answers_the_alert(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let id = open_alert(&mut stage, "Remove Home music?");
+    stage.input("Press Remove", |window| window.click("alert-answer-0"));
+    assert_eq!(stage.answers(), ["remove"]);
+    assert!(!stage.is_open(id));
+    assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_alert_goes_with_its_sheet(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let sheet = open_sheet(&mut stage, sheet_content);
+    let alert = open_alert(&mut stage, "Remove Home music?");
+    stage.update(|stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.withdraw(sheet, window, cx))
+    });
+    assert!(!stage.is_open(sheet) && !stage.is_open(alert));
+    assert_eq!(stage.answers(), ["cancel"], "a confirmation closes as cancelled");
+    assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failures_alert_stays_when_its_sheet_closes(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let sheet = open_sheet(&mut stage, sheet_content);
+    let failure = raise_alert(&mut stage, "Something went wrong.", true);
+    let confirmation = open_alert(&mut stage, "Remove Home music?");
+    stage.update(|stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.withdraw(sheet, window, cx))
+    });
+    assert!(stage.is_open(failure));
+    assert!(!stage.is_open(sheet) && !stage.is_open(confirmation));
+    assert_eq!(stage.answers(), ["cancel"]);
+    // The alert that stayed has the keys, and gives them to the sheet's opener.
+    stage.keys("enter");
+    assert_eq!(stage.answers(), ["cancel", "remove"]);
+    assert!(!stage.is_open(failure));
+    assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_alert_from_a_layer_shows_on_its_panel(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let sheet = open_sheet(&mut stage, sheet_content);
+    assert!(stage.window.visual.debug_bounds("open-sheet").is_some());
+    let alert = open_alert(&mut stage, "Remove Home music?");
+    assert!(stage.window.visual.debug_bounds("covered-sheet").is_some());
+    stage.keys("escape");
+    assert_eq!(stage.answers(), ["cancel"]);
+    assert!(!stage.is_open(alert) && stage.is_open(sheet));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_error_alert_shows_over_the_sheet(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let sheet = open_sheet(&mut stage, sheet_content);
+    open_alert(&mut stage, "Error");
+    stage.window.click("alert-answer-0");
+    stage.settle();
+    assert_eq!(stage.answers(), ["remove"], "the alert takes the click over the sheet");
+    assert!(stage.is_open(sheet));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_caller_does_not_read_the_binding(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    stage.counter.take();
+    open_alert(&mut stage, "Error");
+    WorkBudget::discrete("Raise an alert").check(&stage.counter.take()).unwrap();
+    stage.input("Answer the alert", |window| window.shortcut("escape"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_alert_asked_for_at_first_build_is_raised(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    // The stack takes a request from the window's first turn, before a draw.
+    let id = open_alert(&mut stage, "Error");
+    assert!(stage.is_open(id));
+    assert!(stage.window.visual.debug_bounds("alert").is_some());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn layer_over_view_in_no_window(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let opened = stage.update(|stage, window, cx| {
+        let content = cx.new(|_| gpui::Empty);
+        let request = PopoverRequest {
+            anchor: Default::default(),
+            placement: PopoverPlacement::Trailing,
+            width: px(200.),
+            flush: false,
+            content: content.into(),
+            focus: cx.focus_handle(),
+        };
+        stage.stack.update(cx, |stack, cx| stack.open_popover(request, window, cx))
+    });
+    assert_eq!(opened, None);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn refresh_of_missing_layer(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let id = stage.menu_under_opener(lines(1, &answers));
+    stage.keys("escape");
+    assert!(stage.update(|stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| {
+            stack.withdraw(id, window, cx);
+            stack.menu(id).is_none()
+        })
+    }));
+    assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_popover_closes_on_escape_and_an_outside_press(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    for escape in [true, false] {
+        let anchor = stage.bounds("opener");
+        let id = stage
+            .update(|stage, window, cx| {
+                let (content, focus) = sheet_content(window, cx);
+                let request = PopoverRequest {
+                    anchor,
+                    placement: PopoverPlacement::Centred,
+                    width: px(280.),
+                    flush: false,
+                    content,
+                    focus,
+                };
+                stage.stack.update(cx, |stack, cx| stack.open_popover(request, window, cx))
+            })
+            .expect("the popover opens");
+        let face = stage.bounds("popover");
+        assert!(face.top() >= anchor.bottom(), "{face:?} under {anchor:?}");
+        stage.click_at(face.center());
+        assert!(stage.is_open(id), "a press inside leaves it open");
+        if escape {
+            stage.keys("escape");
+        } else {
+            stage.click_at(point(px(700.), px(500.)));
+        }
+        assert!(!stage.is_open(id));
+    }
+    assert!(stage.answers().is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn resize_builds_no_content(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    open_sheet(&mut stage, sheet_content);
+    assert_eq!(stage.bounds("sheet").size.height, px(600. - 40.));
+    stage.counter.take();
+    stage.window.resize(size(px(700.), px(500.)));
+    stage.settle();
+    assert_eq!(stage.bounds("sheet").size.height, px(500. - 40.));
+    // A resize draws the window again, and each view in it once.
+    WorkBudget::discrete("Resize under a sheet").check(&stage.counter.take()).unwrap();
+    stage.finish();
+}
+
+/// A sheet's content that waits, in a motion scope that is frozen.
+struct WaitingContent {
+    motion: MotionSettings,
+    focus: FocusHandle,
+}
+
+impl Render for WaitingContent {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+        div()
+            .track_focus(&self.focus)
+            .child(GpuiSpinner::named_only("Loading", theme).in_motion_scope(self.motion.clone()))
+    }
+}
+
+#[gpui::test]
+async fn a_frozen_spinner_over_a_sheet_asks_for_no_draw(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    open_sheet(&mut stage, |window, cx| {
+        let motion = MotionSettings::for_window(window, cx).child(Some(true));
+        let focus = cx.focus_handle();
+        let content = cx.new(|_| WaitingContent { motion, focus: focus.clone() });
+        (content.into(), focus)
+    });
+    stage.counter.take();
+    stage.app.cx.background_executor.advance_clock(Duration::from_secs(1));
+    stage.settle();
+    WorkBudget::discrete("A frozen spinner over a sheet")
+        .allow_draws(0, "frozen motion moves nothing")
+        .check(&stage.counter.take())
+        .unwrap();
+    stage.finish();
+}
+
+#[gpui::test]
+async fn panel_follows_and_keeps_key(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let sheet = open_sheet(&mut stage, sheet_content);
+    stage.window.resize(size(px(700.), px(500.)));
+    stage.settle();
+    assert_eq!(stage.bounds("sheet").center().x, px(350.));
+    stage.keys("escape");
+    assert_eq!(stage.answers(), ["closed the sheet"]);
+    assert!(!stage.is_open(sheet));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn panel_covers_the_presenting_view(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let next = stage.bounds("next").center();
+    open_sheet(&mut stage, sheet_content);
+    stage.click_at(next);
+    assert!(stage.answers().is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn stack_withdraws_top_down(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let sheet = open_sheet(&mut stage, sheet_content);
+    let alert = open_alert(&mut stage, "Remove Home music?");
+    stage.keys("escape");
+    assert!(stage.is_open(sheet) && !stage.is_open(alert));
+    stage.keys("escape");
+    assert!(!stage.is_open(sheet));
+    assert_eq!(stage.answers(), ["cancel", "closed the sheet"]);
+    assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn closing_the_window_withdraws_its_entries(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    open_sheet(&mut stage, sheet_content);
+    let stack = stage.update(|stage, _, _| stage.stack.downgrade());
+    let Fixture { stage: view, mut window, app, .. } = stage;
+    drop(view);
+    window.visual.update(|window, _| window.remove_window());
+    app.cx.run_until_parked();
+    assert!(stack.upgrade().is_none());
+    app.finish();
+}
+
+#[gpui::test]
+async fn layer_tree_holds_what_the_view_sets(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    open_sheet(&mut stage, sheet_content);
+    let sheet = stage.node("Dialog", "Set up").expect("the sheet is in the tree");
+    assert!(!takes_clicks(&sheet), "{sheet}");
+    let off = stage.node("Button", "Off").expect("the button is in the tree");
+    assert!(!takes_clicks(&off), "{off}");
+    let close = stage.node("Button", "Close").expect("the button is in the tree");
+    assert!(takes_clicks(&close), "{close}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn paste_reaches_the_layer(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let field = Rc::new(std::cell::RefCell::new(None));
+    let held = field.clone();
+    open_sheet(&mut stage, move |window, cx| {
+        let entity = search_field(window, cx);
+        *held.borrow_mut() = Some(entity.clone());
+        let focus = entity.read(cx).editor().read(cx).focus_handle(cx);
+        (entity.into(), focus)
+    });
+    stage.app.cx.write_to_clipboard(ClipboardItem::new_string("Low Tide Hours".into()));
+    stage.keys("ctrl-v");
+    let field = field.borrow().clone().expect("the sheet has its field");
+    let text = stage.app.cx.read(|cx| field.read(cx).editor().read(cx).text().to_owned());
+    assert_eq!(text, "Low Tide Hours");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn system_sheet(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    open_sheet(&mut stage, sheet_content);
+    for _ in 0..4 {
+        stage.keys("tab");
+        press_space(&mut stage.window);
+        stage.settle();
+    }
+    assert!(stage.answers().is_empty(), "Tab never leaves the sheet for the window behind");
+    stage.finish();
+}

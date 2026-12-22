@@ -2,9 +2,11 @@
 
 mod accent_picker;
 mod alert;
+mod anchor;
 mod button;
 mod checkbox;
 pub mod choice_group;
+mod context_menu;
 pub mod control;
 mod countdown_timeline;
 mod divider;
@@ -14,12 +16,20 @@ mod eyebrow;
 mod fast_value_glide;
 pub mod focus;
 mod heart;
+mod help_tag;
 mod item;
 mod logo;
 mod logo_motion;
+mod menu;
+mod menu_line;
+mod menu_opener;
+mod menu_view;
 mod modal_overlay;
 mod motion_settings;
 mod pasteboard;
+mod pop_up_button;
+mod popover;
+mod presentations;
 mod progress_indicator;
 mod section;
 pub mod shot_elements;
@@ -33,8 +43,10 @@ mod visible_positions;
 
 pub use accent_picker::GpuiAccentPicker;
 pub use alert::{AlertButtonRole, GpuiAlert, GpuiAlertButton};
+pub use anchor::AnchorBounds;
 pub use button::{ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton};
 pub use checkbox::GpuiCheckbox;
+pub use context_menu::ContextMenu;
 pub use countdown_timeline::CountdownTimeline;
 pub use divider::GpuiDivider;
 pub use error_details::{GpuiErrorDetails, GpuiErrorDetailsText};
@@ -42,12 +54,25 @@ pub use error_line::GpuiErrorLine;
 pub use eyebrow::GpuiEyebrow;
 pub use fast_value_glide::{FastValueGlide, GlideFrames};
 pub use heart::Heart;
+pub use help_tag::GpuiHelpTag;
 pub use item::GpuiItem;
 pub use logo::Logo;
 pub use logo_motion::LogoPose;
+pub use menu::{
+    pop_up_entries, GpuiMenuItem, MenuAccessory, MenuDetail, MenuEntry, MenuLines, MenuSubmenu,
+    PopUpChoose, PopUpEntry, PopUpOption,
+};
+pub use menu_opener::MenuOpener;
+pub use menu_view::{GpuiMenu, GpuiMenuInPlace, MenuEvent, MenuKind, MenuPlacement, MenuRequest};
 pub use modal_overlay::{face_shadow, modal_overlay};
 pub use motion_settings::MotionSettings;
 pub use pasteboard::Pasteboard;
+pub use pop_up_button::GpuiPopUpButton;
+pub use popover::{GpuiPopover, PopoverArrow, PopoverPlacement};
+pub use presentations::{
+    AlertAnswer, AlertRequest, AlertSuppression, PopoverRequest, PresentationId, Presentations,
+    SheetFace, SheetRequest, WindowAction,
+};
 pub use progress_indicator::progress_indicator;
 pub use section::{GpuiSection, SectionFooter};
 pub use spinner::GpuiSpinner;

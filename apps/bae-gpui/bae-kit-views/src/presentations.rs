@@ -1,0 +1,584 @@
+//! The menus, popovers, sheets and alerts open over one window.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    diagnostics, strings::Strings, text, text_direction::TextDirection, theme::GpuiWindowTheme,
+};
+use gpui::{
+    div, AnyElement, AnyView, App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable,
+    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Render, SharedString,
+    Styled, Subscription, Window,
+};
+
+use crate::{
+    control::Control,
+    focus::{FocusNext, FocusPrevious},
+    modal_overlay, popover, AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiCheckbox,
+    GpuiErrorDetails, GpuiErrorDetailsText, GpuiMenu, MenuEvent, MenuRequest, PopoverPlacement,
+};
+
+/// What a menu line, an alert's button or a sheet's Escape does in its window.
+pub type WindowAction = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// One entry of a window's stack.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct PresentationId(u64);
+
+/// A popover to open beside a control.
+pub struct PopoverRequest {
+    pub anchor: Bounds<Pixels>,
+    pub placement: PopoverPlacement,
+    pub width: Pixels,
+    pub flush: bool,
+    pub content: AnyView,
+    /// The control of the content that takes the keys.
+    pub focus: FocusHandle,
+}
+
+/// Builds a sheet's face on each draw of the stack. The face is told whether
+/// another sheet or an alert covers it, so that it dims itself.
+pub type SheetFace = Rc<dyn Fn(bool, &mut Window, &mut App) -> AnyElement>;
+
+/// A sheet to open over the window.
+pub struct SheetRequest {
+    pub face: SheetFace,
+    /// The control that takes the keys first.
+    pub focus: FocusHandle,
+    /// What Escape does, when the sheet has a way to cancel.
+    pub cancel: Option<WindowAction>,
+    /// Whether the sheet dims the window when no sheet is under it.
+    pub scrim: bool,
+}
+
+/// An alert to open over the window.
+pub struct AlertRequest {
+    pub title: SharedString,
+    pub message: SharedString,
+    pub details: Option<GpuiErrorDetailsText>,
+    pub suppression: Option<AlertSuppression>,
+    /// The default first and Cancel last.
+    pub answers: Vec<AlertAnswer>,
+    /// Whether the alert states a failure, which the person must see: when the
+    /// sheet under it closes, it stays, where another alert answers as
+    /// cancelled.
+    pub states_failure: bool,
+    /// Whether the alert dims the window when no sheet is under it.
+    pub scrim: bool,
+}
+
+/// One button of an alert. Choosing it closes the alert and then runs
+/// `choose`.
+pub struct AlertAnswer {
+    pub label: SharedString,
+    pub role: AlertButtonRole,
+    pub choose: WindowAction,
+}
+
+/// The box that stops an alert asking again. The answers read `checked`.
+pub struct AlertSuppression {
+    pub label: SharedString,
+    pub checked: Entity<bool>,
+}
+
+struct OpenAlert {
+    request: AlertRequest,
+    answers: Vec<FocusHandle>,
+    suppression: FocusHandle,
+    copy: FocusHandle,
+}
+
+impl OpenAlert {
+    /// What closing the alert unanswered answers: its Cancel button, or its
+    /// only one.
+    fn cancelled_answer(&self) -> Option<WindowAction> {
+        let answers = &self.request.answers;
+        answers
+            .iter()
+            .find(|answer| answer.role == AlertButtonRole::Cancel)
+            .or_else(|| (answers.len() == 1).then(|| &answers[0]))
+            .map(|answer| answer.choose.clone())
+    }
+}
+
+enum Face {
+    Menu { menu: Entity<GpuiMenu>, _events: Subscription },
+    Popover(PopoverRequest),
+    Sheet(SheetRequest),
+    Alert(Rc<OpenAlert>),
+}
+
+struct Presented {
+    id: PresentationId,
+    /// Holds the focus of the entry's face, so Tab stays inside it.
+    scope: FocusHandle,
+    /// The control of the face that takes the keys first.
+    keys: FocusHandle,
+    invoker: Option<FocusHandle>,
+    /// The control after the invoker, for when the invoker is gone.
+    peer: Option<FocusHandle>,
+    face: Face,
+}
+
+impl Presented {
+    /// A menu or popover, which closes when the person turns elsewhere.
+    fn transient(&self) -> bool {
+        matches!(self.face, Face::Menu { .. } | Face::Popover(_))
+    }
+
+    fn modal(&self) -> bool {
+        !self.transient()
+    }
+}
+
+/// A window's stack of presentations, drawn as the last child of its root.
+/// Menus and popovers are always above the sheets and alerts.
+pub struct Presentations {
+    root: FocusHandle,
+    theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
+    bundled_fonts: bool,
+    open: Vec<Presented>,
+    next: u64,
+    /// Where focus goes if the control it returned to leaves the window.
+    fallback: Option<FocusHandle>,
+    _window: [Subscription; 3],
+}
+
+impl Presentations {
+    /// `root` is the focus handle of the window's root, which holds every
+    /// control that can open a presentation.
+    pub fn new(
+        root: FocusHandle,
+        theme: Entity<GpuiWindowTheme>,
+        strings: Entity<Strings>,
+        bundled_fonts: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let activation = cx.observe_window_activation(window, |stack, window, cx| {
+            if !window.is_window_active() {
+                stack.dismiss_transient(window, cx);
+            }
+        });
+        let bounds = cx.observe_window_bounds(window, Self::dismiss_transient);
+        let lost = cx.on_focus_lost(window, |stack, window, cx| {
+            if let Some(fallback) = stack.fallback.take() {
+                stack.focus_survivor([Some(fallback)], window, cx);
+            }
+        });
+        Self {
+            root,
+            theme,
+            strings,
+            bundled_fonts,
+            open: Vec::new(),
+            next: 0,
+            fallback: None,
+            _window: [activation, bounds, lost],
+        }
+    }
+
+    pub fn is_open(&self, id: PresentationId) -> bool {
+        self.open.iter().any(|presented| presented.id == id)
+    }
+
+    /// The open menu of an entry, for a caller that shows it new lines.
+    pub fn menu(&self, id: PresentationId) -> Option<Entity<GpuiMenu>> {
+        self.open.iter().find(|presented| presented.id == id).and_then(|presented| match &presented
+            .face
+        {
+            Face::Menu { menu, .. } => Some(menu.clone()),
+            Face::Popover(_) | Face::Sheet(_) | Face::Alert(_) => None,
+        })
+    }
+
+    pub fn open_menu(
+        &mut self,
+        request: MenuRequest,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<PresentationId> {
+        if request.entries.is_empty() {
+            diagnostics::warn_presentation("a menu with no lines");
+            return None;
+        }
+        let (theme, strings) = (self.theme.clone(), self.strings.clone());
+        let menu = cx.new(|cx| GpuiMenu::new(request, theme, strings, cx));
+        let id = self.next_id();
+        let events = cx.subscribe_in(&menu, window, move |stack, _, event, window, cx| {
+            stack.menu_event(id, event, window, cx)
+        });
+        let focus = menu.focus_handle(cx);
+        self.push(id, Face::Menu { menu, _events: events }, &focus, window, cx);
+        Some(id)
+    }
+
+    pub fn open_popover(
+        &mut self,
+        request: PopoverRequest,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<PresentationId> {
+        if request.anchor.size.width <= Pixels::ZERO || request.anchor.size.height <= Pixels::ZERO {
+            diagnostics::warn_presentation("a popover with no control to stand beside");
+            return None;
+        }
+        let id = self.next_id();
+        let focus = request.focus.clone();
+        self.push(id, Face::Popover(request), &focus, window, cx);
+        Some(id)
+    }
+
+    pub fn open_sheet(
+        &mut self,
+        request: SheetRequest,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> PresentationId {
+        // A menu or popover closes before a modal opens over its window.
+        self.dismiss_transient(window, cx);
+        let id = self.next_id();
+        let focus = request.focus.clone();
+        self.push(id, Face::Sheet(request), &focus, window, cx);
+        id
+    }
+
+    pub fn open_alert(
+        &mut self,
+        request: AlertRequest,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<PresentationId> {
+        if request.answers.is_empty() {
+            diagnostics::warn_presentation("an alert with no button");
+            return None;
+        }
+        self.dismiss_transient(window, cx);
+        let answers: Vec<_> = request.answers.iter().map(|_| cx.focus_handle()).collect();
+        // Space presses the focused button, so the keys start on one that
+        // removes nothing when the alert has one.
+        let first = request
+            .answers
+            .iter()
+            .position(|answer| answer.role != AlertButtonRole::Destructive)
+            .unwrap_or(0);
+        let focus = answers[first].clone().tab_stop(true);
+        let alert = OpenAlert {
+            request,
+            answers,
+            suppression: cx.focus_handle(),
+            copy: cx.focus_handle().tab_stop(true),
+        };
+        let id = self.next_id();
+        self.push(id, Face::Alert(Rc::new(alert)), &focus, window, cx);
+        Some(id)
+    }
+
+    /// Close an entry, with the menus and popovers over it, and give the keys
+    /// back to the control that opened it. A sheet also takes the sheets and
+    /// alerts over it: an alert that states no failure answers as cancelled,
+    /// and one that states a failure stays.
+    pub fn withdraw(&mut self, id: PresentationId, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(at) = self.open.iter().position(|presented| presented.id == id) else {
+            return;
+        };
+        let top = self.open.last().map(|presented| presented.id);
+        let mut over = self.open.split_off(at);
+        let closing = over.remove(0);
+        let sheet = matches!(closing.face, Face::Sheet(_));
+        let mut kept: Vec<Presented> = Vec::new();
+        let mut cancelled = Vec::new();
+        for presented in over {
+            match &presented.face {
+                // With nothing kept under it, it was opened over what closes.
+                Face::Menu { .. } | Face::Popover(_) if sheet || kept.is_empty() => {}
+                Face::Sheet(_) if sheet => {}
+                Face::Alert(alert) if sheet && !alert.request.states_failure => {
+                    cancelled.extend(alert.cancelled_answer());
+                }
+                _ => kept.push(presented),
+            }
+        }
+        match kept.first_mut() {
+            Some(lowest) => {
+                lowest.invoker = closing.invoker;
+                lowest.peer = closing.peer;
+                self.open.extend(kept);
+                if let Some(presented) = self.open.last().filter(|last| Some(last.id) != top) {
+                    window.focus(&presented.keys, cx);
+                }
+            }
+            None => {
+                self.fallback = closing.peer.clone();
+                self.focus_survivor([closing.invoker, closing.peer], window, cx);
+            }
+        }
+        // The answers run from the top alert down.
+        for choose in cancelled.into_iter().rev() {
+            window.defer(cx, move |window, cx| choose(window, cx));
+        }
+        cx.notify();
+    }
+
+    fn focus_survivor<const N: usize>(
+        &self,
+        candidates: [Option<FocusHandle>; N],
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let survivor =
+            candidates.into_iter().flatten().find(|handle| self.root.contains(handle, window));
+        window.focus(survivor.as_ref().unwrap_or(&self.root), cx);
+    }
+
+    fn dismiss_transient(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(lowest) = self.open.iter().find(|presented| presented.transient()) {
+            self.withdraw(lowest.id, window, cx);
+        }
+    }
+
+    fn next_id(&mut self) -> PresentationId {
+        self.next += 1;
+        PresentationId(self.next)
+    }
+
+    fn push(
+        &mut self,
+        id: PresentationId,
+        face: Face,
+        focus: &FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let invoker = window.focused(cx);
+        let peer = invoker.as_ref().and_then(|invoker| {
+            window.focus_next(cx);
+            let next = window.focused(cx).filter(|next| next != invoker);
+            window.focus(invoker, cx);
+            next
+        });
+        let keys = focus.clone();
+        self.open.push(Presented { id, scope: cx.focus_handle(), keys, invoker, peer, face });
+        window.focus(focus, cx);
+        cx.notify();
+    }
+
+    fn menu_event(
+        &mut self,
+        id: PresentationId,
+        event: &MenuEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(invoker) =
+            self.open.iter().find(|presented| presented.id == id).map(|p| p.invoker.clone())
+        else {
+            return;
+        };
+        // A menu whose control left the window names a target that is gone.
+        let stale = invoker.is_some_and(|invoker| !self.root.contains(&invoker, window));
+        self.withdraw(id, window, cx);
+        if let MenuEvent::Chosen(action) = event {
+            if !stale {
+                let action = action.clone();
+                window.defer(cx, move |window, cx| action(window, cx));
+            }
+        }
+    }
+
+    /// Close an alert and run the answer the person chose, once.
+    fn answer(
+        &mut self,
+        id: PresentationId,
+        choose: &WindowAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.is_open(id) {
+            return;
+        }
+        self.withdraw(id, window, cx);
+        let choose = choose.clone();
+        window.defer(cx, move |window, cx| choose(window, cx));
+    }
+
+    /// Close a menu or popover whose control is no longer in the window.
+    fn check_anchors(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let gone = self.open.iter().find(|presented| {
+            presented.transient()
+                && presented
+                    .invoker
+                    .as_ref()
+                    .is_some_and(|invoker| !self.root.contains(invoker, window))
+        });
+        if let Some(gone) = gone {
+            self.withdraw(gone.id, window, cx);
+        }
+    }
+
+    fn alert_face(
+        &self,
+        id: PresentationId,
+        alert: &OpenAlert,
+        dimmed: bool,
+        cx: &mut Context<Self>,
+    ) -> GpuiAlert {
+        let theme = self.theme.read(cx).theme();
+        let strings = self.strings.read(cx);
+        let rtl = TextDirection::translated(strings).is_rtl();
+        let copy_label = text!(strings, Localizable, "Copy details").into_owned();
+        let request = &alert.request;
+        let details = request.details.clone().map(|text| GpuiErrorDetails {
+            text,
+            copy_label: copy_label.into(),
+            copy_focus: alert.copy.clone(),
+        });
+        let suppression = request.suppression.as_ref().map(|suppression| {
+            let checked = suppression.checked.clone();
+            let on = *checked.read(cx);
+            let change = cx.listener(move |_, on: &bool, _, cx| {
+                checked.update(cx, |checked, cx| {
+                    *checked = *on;
+                    cx.notify();
+                });
+                cx.notify();
+            });
+            GpuiCheckbox {
+                control: Control::new(
+                    "alert-suppression",
+                    suppression.label.clone(),
+                    &alert.suppression,
+                ),
+                checked: on,
+                alert: true,
+                rtl,
+                theme,
+            }
+            .on_change(change, cx)
+        });
+        let actions = request
+            .answers
+            .iter()
+            .zip(&alert.answers)
+            .enumerate()
+            .map(|(index, (answer, focus))| {
+                let choose = answer.choose.clone();
+                let press = cx.listener(move |stack, _: &(), window, cx| {
+                    stack.answer(id, &choose, window, cx)
+                });
+                GpuiAlertButton::new(
+                    Control::new(("alert-answer", index), answer.label.clone(), focus),
+                    answer.role,
+                    move |window, cx| press(&(), window, cx),
+                )
+            })
+            .collect();
+        GpuiAlert {
+            theme,
+            title: request.title.clone(),
+            message: request.message.clone(),
+            details,
+            suppression,
+            actions,
+            bundled_fonts: self.bundled_fonts,
+            dimmed,
+        }
+    }
+
+    fn layer(&self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let presented = &self.open[index];
+        let id = presented.id;
+        let withdraw = cx.listener(move |stack, _: &(), window, cx| stack.withdraw(id, window, cx));
+        // A menu answers Escape itself, one level at a time, and an alert
+        // presses its Cancel button.
+        let escape: Option<WindowAction> = match &presented.face {
+            Face::Menu { .. } | Face::Alert(_) => None,
+            Face::Popover(_) => Some(Rc::new(move |window, cx| withdraw(&(), window, cx))),
+            Face::Sheet(request) => request.cancel.clone(),
+        };
+        let scope = presented.scope.clone();
+        let (next, previous) = (scope.clone(), scope.clone());
+        let layer = div()
+            .id(("presentation", presented.id.0))
+            .absolute()
+            .inset_0()
+            .track_focus(&scope)
+            .on_action(move |_: &FocusNext, window, cx| cycle(&next, true, window, cx))
+            .on_action(move |_: &FocusPrevious, window, cx| cycle(&previous, false, window, cx))
+            .on_key_down(move |event: &KeyDownEvent, window, cx| {
+                if event.keystroke.key == "escape" && !event.keystroke.modifiers.modified() {
+                    if let Some(escape) = &escape {
+                        escape(window, cx);
+                        cx.stop_propagation();
+                    }
+                }
+            });
+        // A press outside a menu or popover closes it and does nothing else.
+        let outside = cx.listener(move |stack, _: &gpui::MouseDownEvent, window, cx| {
+            cx.stop_propagation();
+            stack.withdraw(id, window, cx);
+        });
+        let first = !self.open[..index].iter().any(Presented::modal);
+        match &presented.face {
+            Face::Menu { menu, .. } => {
+                layer.occlude().on_any_mouse_down(outside).child(menu.clone())
+            }
+            Face::Popover(request) => layer
+                .occlude()
+                .on_any_mouse_down(outside)
+                .child(popover::anchored_popover(request, self.theme.read(cx).theme())),
+            Face::Sheet(request) => {
+                let covered = self.open[index + 1..].iter().any(Presented::modal);
+                let theme = self.theme.read(cx).theme();
+                let face = (request.face)(covered, window, cx);
+                layer.child(modal_overlay(face, theme, request.scrim && first))
+            }
+            Face::Alert(alert) => {
+                let dimmed = alert.request.scrim && first;
+                layer.child(self.alert_face(id, alert, dimmed, cx))
+            }
+        }
+    }
+}
+
+/// Move to the next tab stop inside `scope`.
+fn cycle(scope: &FocusHandle, forward: bool, window: &mut Window, cx: &mut App) {
+    let start = window.focused(cx);
+    let mut passed = Vec::new();
+    loop {
+        if forward {
+            window.focus_next(cx);
+        } else {
+            window.focus_prev(cx);
+        }
+        let Some(focused) = window.focused(cx) else {
+            return;
+        };
+        if scope.contains(&focused, window) {
+            return;
+        }
+        if passed.contains(&focused) {
+            break;
+        }
+        passed.push(focused);
+    }
+    if let Some(start) = start {
+        window.focus(&start, cx);
+    }
+}
+
+impl Render for Presentations {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        crate::view_work_counter::ViewWorkCounter::render(window, cx);
+        if self.open.iter().any(Presented::transient) {
+            cx.on_next_frame(window, Self::check_anchors);
+        }
+        let layers: Vec<_> =
+            (0..self.open.len()).map(|index| self.layer(index, window, cx)).collect();
+        // With nothing open the stack takes no part of the window.
+        let stack = if layers.is_empty() { div() } else { div().absolute().inset_0() };
+        stack.children(layers)
+    }
+}

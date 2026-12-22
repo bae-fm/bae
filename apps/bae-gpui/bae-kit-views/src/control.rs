@@ -10,7 +10,7 @@ use gpui::{
     prelude::FluentBuilder,
     px, AccessibleAction, AnyElement, App, AppContext, Bounds, BoxShadow, ClickEvent, Div, Element,
     ElementId, FocusHandle, GlobalElementId, InspectorElementId, InteractiveElement, IntoElement,
-    KeyboardButton, LayoutId, MouseButton, ParentElement, Pixels, Role, SharedString, Stateful,
+    KeyboardButton, LayoutId, MouseButton, Pixels, Role, SharedString, Stateful,
     StatefulInteractiveElement, Styled, Window, WindowControlArea,
 };
 
@@ -142,7 +142,13 @@ impl Control {
                 })
             })
         });
-        ControlElement { view, enabled: self.enabled, press: Some(press), menu: false }
+        ControlElement {
+            view,
+            enabled: self.enabled,
+            press: Some(press),
+            menu: false,
+            modal: false,
+        }
     }
 }
 
@@ -158,11 +164,17 @@ pub struct ControlElement {
     enabled: bool,
     press: Option<Rc<OnceCell<Rc<Press>>>>,
     menu: bool,
+    modal: bool,
 }
 
 impl ControlElement {
     pub fn state(view: Stateful<Div>, enabled: bool) -> Self {
-        Self { view, enabled, press: None, menu: false }
+        Self { view, enabled, press: None, menu: false, modal: false }
+    }
+
+    /// A dialog that keeps assistive technology inside it while it is open.
+    pub fn modal(view: Stateful<Div>) -> Self {
+        Self { modal: true, ..Self::state(view, true) }
     }
 
     pub fn menu(mut self, menu: bool) -> Self {
@@ -195,6 +207,9 @@ impl Element for ControlElement {
         self.view.write_a11y_info(node);
         if self.menu {
             node.set_has_popup(HasPopup::Menu);
+        }
+        if self.modal {
+            node.set_modal();
         }
         if !self.enabled {
             node.set_disabled();
@@ -274,15 +289,15 @@ pub fn help_tip(
     label: SharedString,
     theme: GpuiTheme,
 ) -> impl Fn(&mut Window, &mut App) -> gpui::AnyView {
-    move |_, cx| cx.new(|_| GpuiHelpTag { label: label.clone(), theme }).into()
+    move |_, cx| cx.new(|_| HelpTagView { label: label.clone(), theme }).into()
 }
 
-struct GpuiHelpTag {
+struct HelpTagView {
     label: SharedString,
     theme: GpuiTheme,
 }
 
-impl gpui::Render for GpuiHelpTag {
+impl gpui::Render for HelpTagView {
     fn render(
         &mut self,
         #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
@@ -290,25 +305,6 @@ impl gpui::Render for GpuiHelpTag {
     ) -> impl IntoElement {
         #[cfg(debug_assertions)]
         crate::view_work_counter::ViewWorkCounter::render(window, cx);
-        use bae_gpui_bae_kit::theme::{
-            GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
-        };
-
-        GpuiThemeTextStyle::CELL
-            .styled_div(true)
-            .rounded(ThemeRadius::CHIP)
-            .bg(self.theme.surfaces().elevated)
-            .border_1()
-            .border_color(self.theme.color(GpuiThemeColor::HAIRLINE_STRONG))
-            .shadow(vec![BoxShadow::new(
-                px(0.),
-                px(4.),
-                self.theme.color(GpuiThemeColor::SHADOW).into(),
-            )
-            .blur_radius(px(12.))])
-            .text_color(self.theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .px(ThemeSpace::COMPACT - ThemeSpace::HAIRLINE)
-            .py(ThemeSpace::LINE - ThemeSpace::HAIRLINE)
-            .child(self.label.clone())
+        crate::GpuiHelpTag { text: self.label.clone(), theme: self.theme }
     }
 }

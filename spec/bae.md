@@ -222,6 +222,22 @@ screens with the same layout, colours and controls, with these differences:
   and alerts use opaque panels in bae's colours. A sheet centres in the
   window. When a sheet opens another sheet or an alert, bae dims the covered
   sheet and keeps the window's existing dimming.
+- A menu or popover opens beside the control it belongs to and stays inside
+  the window. It opens above the control when there is no room below. A press
+  outside closes it and does nothing else. It also closes when the window
+  stops being active or changes size, and when the control leaves the window.
+  Escape closes a popover, and closes a menu one submenu at a time. While a
+  sheet or an alert is open, the window behind it takes no click and no key.
+  Closing a menu, popover, sheet or alert returns the keyboard focus to the
+  control that had it before, or to the next control when that one is gone.
+- Up and Down move a menu's highlight past the lines that are off and wrap at
+  its ends, and Home and End move to its first and last line. Typing
+  highlights the first line that starts with the typed letters, and a pause
+  longer than a second starts the letters again. Return chooses the
+  highlighted line, and so does Space when no letters are typed. The Right
+  arrow key opens a submenu, as resting the pointer on its line for 180 ms
+  does; in right-to-left text the Left arrow key opens it. A right click, the
+  Menu key and Shift-F10 open a row's or a card's menu.
 - Windows opens Explorer's file dialogs. Linux opens the desktop portal's
   file chooser. The dialog belongs to the window that opened it. bae asks
   for one folder to import or use as a destination, one existing picture,
@@ -8465,7 +8481,10 @@ On Windows and Linux, an alert appears in the window where the action
 started. Its accessible name and description give its title and message.
 Two buttons share a row when their labels fit. A longer label or a third
 button makes the buttons stack. Return activates the first action when it
-is enabled and safe. Escape activates Cancel when the alert offers it.
+is enabled and safe. Escape activates Cancel when the alert offers it. When
+the sheet under an alert that states a failure closes, the alert stays on the
+window or sheet below. A confirmation closes with its sheet, as if the person
+had pressed Cancel or its only button.
 Desktop and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
 "Something went wrong.", asks the person to copy the details and send them
 with a bug report, and an alert that offers *Retry* offers *Cancel* beside it. On a Mac every alert and
@@ -10515,7 +10534,8 @@ still. A spinner advances in eight steps over 800 milliseconds, or over
 Shots freeze the indicators. A child window or sheet uses the parent's
 fixed motion setting unless it sets its own.
 
-Mac popovers use the theme, tone and accent of the window that opens them.
+Mac popovers use the theme, tone and accent of the window that opens them,
+as do the menus, popovers, sheets and alerts of the Windows and Linux app.
 On desktops, screen readers read the accent swatches as a radio group named
 *Accent*, with one radio button for each accent, and read the chosen one
 as selected.
