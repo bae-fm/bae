@@ -451,10 +451,10 @@ fn a_fixture_reads_its_relative_paths_in_its_own_folder() {
     let json = format!(
         r#"{{"albums": [{{"title": "Album Title", "artists": ["Artist Name"], "tracks": [],
         "cover": "front.jpg"}}, {{"title": "Other Title", "artists": ["Artist Name"],
-        "tracks": [], "cover": "{}"}}], "watched_folders": [], "playlists": [], "works": [],
+        "tracks": [], "cover": {}}}], "watched_folders": [], "playlists": [], "works": [],
         "playing": {{"title": "Playing Title", "artists": ["Artist Name"], "track": 1,
         "position_ms": 0, "track_files": [{{"title": "One", "file": "audio/01.wav"}}]}}}}"#,
-        elsewhere.display()
+        serde_json::to_string(&elsewhere).unwrap()
     );
     let path = folder.write("fixture/library.json", json);
 
