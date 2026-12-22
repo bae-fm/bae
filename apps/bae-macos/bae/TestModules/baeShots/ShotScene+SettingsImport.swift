@@ -62,7 +62,7 @@ extension ShotScene {
     private static func importSettingsWindow() -> some View {
         SettingsWindowShot(
             on: .import,
-            page: ImportSettingsTab()
+            page: MacSettingsImport()
                 .environment(
                     PreviewData.makeConfigStore(
                         libraryFullWidth: false,
@@ -86,7 +86,7 @@ extension ShotScene {
         ShotStage(
             SettingsWindowShot(
                 on: .import,
-                page: ImportSettingsTab()
+                page: MacSettingsImport()
                     .environment(
                         PreviewData.makeConfigStore(
                             libraryFullWidth: false,
@@ -112,7 +112,7 @@ extension ShotScene {
         ShotStage(
             SettingsWindowShot(
                 on: .import,
-                page: ImportSettingsTab()
+                page: MacSettingsImport()
                     .environment(
                         PreviewData.makeConfigStore(
                             libraryFullWidth: false,
@@ -173,7 +173,7 @@ extension ShotScene {
     ) -> some View {
         SettingsWindowShot(
             on: .import,
-            page: ImportSettingsTab()
+            page: MacSettingsImport()
                 .environment(
                     PreviewData.makeConfigStore(
                         libraryFullWidth: false,
@@ -199,7 +199,7 @@ extension ShotScene {
         return ShotStage(
             SettingsWindowShot(
                 on: .import,
-                page: ImportSettingsTab()
+                page: MacSettingsImport()
                     .environment(
                         PreviewData.makeConfigStore(
                             libraryFullWidth: false,

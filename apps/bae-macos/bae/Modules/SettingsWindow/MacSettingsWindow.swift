@@ -99,9 +99,9 @@ public struct MacSettingsWindow: View {
     private func pane(for selectedPage: SettingsPage) -> some View {
         switch selectedPage {
         case .appearance:
-            AppearanceSettingsTab()
+            MacSettingsAppearance()
         case .library:
-            LibrarySettingsTab(
+            MacSettingsLibrary(
                 onResetDevice: onResetDevice,
                 onRestoreFromCode: onRestoreFromCode,
                 onCheckForUpdates: {
@@ -111,21 +111,21 @@ public struct MacSettingsWindow: View {
                 onRemoveLibrary: onRemoveLibrary
             )
         case .playback:
-            PlaybackSettingsTab()
+            MacSettingsPlayback()
         case .import:
-            ImportSettingsTab()
+            MacSettingsImport()
         case .saveAs:
-            FormatsSettingsTab()
+            MacSettingsSaveAs()
         case .transfers:
-            TransfersSettingsTab()
+            MacSettingsTransfers()
         case .storage:
-            StorageSettingsTab()
+            MacSettingsStorage()
         case .subsonic:
-            SubsonicSettingsTab(copyAddress: copySubsonicAddress)
+            MacSettingsSubsonic(copyAddress: copySubsonicAddress)
         case .automation:
-            AutomationSettingsTab()
+            MacSettingsAutomation()
         case .about:
-            AboutSettingsTab(
+            MacSettingsAbout(
                 canCheckForUpdates: checkForUpdatesViewModel.canCheckForUpdates,
                 onCheckForUpdates: {
                     checkForUpdatesViewModel.checkForUpdates()

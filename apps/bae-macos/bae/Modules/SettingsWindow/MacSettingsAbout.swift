@@ -2,8 +2,8 @@ import BaeKit
 import BaeKitViews
 import SwiftUI
 
-struct AboutSettingsTab: View {
-    @CountsBody(AboutSettingsTab.self)
+struct MacSettingsAbout: View {
+    @CountsBody(MacSettingsAbout.self)
     private var countsBody
 
     let canCheckForUpdates: Bool

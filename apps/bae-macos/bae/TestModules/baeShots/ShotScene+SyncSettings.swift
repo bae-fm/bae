@@ -25,7 +25,7 @@ extension ShotScene {
             ) {
                 ShotStage(
                     syncSettingsWindow(
-                        LibrarySettingsTabPreviewFixture(
+                        MacSettingsLibraryPreviewFixture(
                             storage: PreviewData.previewDropboxStorage
                         ),
                         shown: dropboxAskedToWait
@@ -39,7 +39,7 @@ extension ShotScene {
             ) {
                 ShotStage(
                     syncSettingsWindow(
-                        LibrarySettingsTabPreviewFixture(storage: nil),
+                        MacSettingsLibraryPreviewFixture(storage: nil),
                         shown: .fixtureNotSynced,
                         undoneSetup: BridgeUndoneStorageSetup(
                             operation: 1,
@@ -58,7 +58,7 @@ extension ShotScene {
             ) {
                 ShotStage(
                     syncSettingsWindow(
-                        LibrarySettingsTabPreviewFixture(
+                        MacSettingsLibraryPreviewFixture(
                             storage: PreviewData.previewDropboxStorage
                         ),
                         shown: .fixtureSynced,
@@ -129,7 +129,7 @@ extension ShotScene {
     ) -> ShotStage {
         ShotStage(
             syncSettingsWindow(
-                LibrarySettingsTabPreviewFixture(storage: storage),
+                MacSettingsLibraryPreviewFixture(storage: storage),
                 shown: shown
             )
         )
@@ -308,7 +308,7 @@ extension ShotScene {
         keyReplacement: S3KeyReplacement
     ) -> some View {
         syncSettingsWindow(
-            LibrarySettingsTabPreviewFixture(
+            MacSettingsLibraryPreviewFixture(
                 storage: boardS3Storage,
                 storageAccess: .s3AccessKey(accessKeyId: key)
             ),
@@ -360,11 +360,11 @@ extension ShotScene {
 }
 
 /// The Settings window around the Sync page of `fixture`'s library: the
-/// sidebar as `MacSettingsWindow` lists it, and the page `syncSettingsPagePreview`
+/// sidebar as `MacSettingsWindow` lists it, and the page `macSettingsSyncPreview`
 /// builds beside it.
 @MainActor
 private func syncSettingsWindow(
-    _ fixture: LibrarySettingsTabPreviewFixture,
+    _ fixture: MacSettingsLibraryPreviewFixture,
     shown: BridgeSyncShown,
     undoneSetup: BridgeUndoneStorageSetup? = nil,
     restoreCode: RestoreCodeReveal.State = .masked(
@@ -375,7 +375,7 @@ private func syncSettingsWindow(
     SettingsWindowShot(
         shown: shown,
         undoneSetup: undoneSetup,
-        page: syncSettingsPagePreview(
+        page: macSettingsSyncPreview(
             fixture,
             shown: shown,
             undoneSetup: undoneSetup,
@@ -389,7 +389,7 @@ private func syncSettingsWindow(
 /// `subpage` for an admin with `invites` open, with `alert` laid over it.
 @MainActor
 func peopleSettingsWindow(
-    subpage: PeopleAndDevicesPage.Subpage,
+    subpage: MacSettingsPeople.Subpage,
     invites: [BridgeInvite] = [],
     alert: (MacAlertWords, [MacAlertButton])
 ) -> some View {
@@ -407,7 +407,7 @@ func peopleSettingsWindow(
         over: SettingsWindowShot(
             shown: .fixtureSynced,
             undoneSetup: nil,
-            page: PeopleAndDevicesPage(onBack: {}, subpage: subpage)
+            page: MacSettingsPeople(onBack: {}, subpage: subpage)
                 .environment(
                     PreviewData.previewSync()
                 )

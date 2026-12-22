@@ -6,8 +6,8 @@ import MacComponents
 import MacServices
 import SwiftUI
 
-struct SubsonicSettingsTab: View {
-    @CountsBody(SubsonicSettingsTab.self)
+struct MacSettingsSubsonic: View {
+    @CountsBody(MacSettingsSubsonic.self)
     private var countsBody
 
     @Environment(SubsonicServer.self)

@@ -56,7 +56,7 @@ extension ShotScene {
             ShotStage(
                 SettingsWindowShot(
                     on: .about,
-                    page: AboutSettingsTab(
+                    page: MacSettingsAbout(
                         canCheckForUpdates: true,
                         onCheckForUpdates: {},
                         version: "0.0-dev"
@@ -89,7 +89,7 @@ extension ShotScene {
             SettingsWindowShot(
                 on: .appearance,
                 shown: shown,
-                page: AppearanceSettingsTab()
+                page: MacSettingsAppearance()
                     .defaultAppStorage(defaults)
                     .environment(
                         PreviewData.makeConfigStore(

@@ -5,8 +5,8 @@ import MacComponents
 import MacServices
 import SwiftUI
 
-struct LibrarySettingsTab: View {
-    @CountsBody(LibrarySettingsTab.self)
+struct MacSettingsLibrary: View {
+    @CountsBody(MacSettingsLibrary.self)
     private var countsBody
 
     /// Shows the screen that offers resetting this device for the active
@@ -95,7 +95,7 @@ struct LibrarySettingsTab: View {
             .navigationDestination(for: Page.self) { page in
                 switch page {
                 case .sync:
-                    SyncSettingsPage(
+                    MacSettingsSync(
                         restoreCode: restoreCode,
                         onBack: { path.removeLast() },
                         onResetDevice: onResetDevice,
@@ -104,7 +104,7 @@ struct LibrarySettingsTab: View {
                         onRemoveLibrary: onRemoveLibrary
                     )
                 case .people:
-                    PeopleAndDevicesPage(onBack: { path.removeLast() })
+                    MacSettingsPeople(onBack: { path.removeLast() })
                 }
             }
         }
@@ -134,7 +134,7 @@ struct LibrarySettingsTab: View {
         .sheet(isPresented: $showSyncSetup) {
             // Setup ends on the Sync page, which holds the restore code;
             // Cancel leaves the pane as it was.
-            SyncSetupWizard(
+            MacSettingsSyncSetup(
                 onCancel: { showSyncSetup = false },
                 onDone: {
                     showSyncSetup = false
@@ -195,8 +195,8 @@ struct LibrarySettingsTab: View {
 /// The Sync page: the state sync is in, with its cause, its fix and when it
 /// last finished, then where the library is stored and its restore code. On an
 /// S3 library the page replaces the library's key.
-private struct SyncSettingsPage: View {
-    @CountsBody(SyncSettingsPage.self)
+private struct MacSettingsSync: View {
+    @CountsBody(MacSettingsSync.self)
     private var countsBody
 
     let restoreCode: RestoreCodeReveal
@@ -290,11 +290,11 @@ private struct SyncSettingsPage: View {
     /// The Sync page with actions that do nothing, for a shot, its S3 key
     /// sheet and saved line as `keyReplacement` holds them.
     @MainActor
-    func syncSettingsPageWithInertActions(
+    func macSettingsSyncWithInertActions(
         restoreCode: RestoreCodeReveal,
         keyReplacement: S3KeyReplacement = S3KeyReplacement()
     ) -> some View {
-        SyncSettingsPage(
+        MacSettingsSync(
             restoreCode: restoreCode,
             keyReplacement: keyReplacement,
             onBack: {},

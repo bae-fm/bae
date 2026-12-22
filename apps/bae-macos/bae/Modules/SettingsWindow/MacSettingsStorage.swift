@@ -11,8 +11,8 @@ private let logger = Logger.bae("StorageSettings")
 /// What this Mac keeps for the library, and what the person can do about it:
 /// how much is cached and for how long it stays, whether Unpin asks first,
 /// and the data a reset left behind.
-struct StorageSettingsTab: View {
-    @CountsBody(StorageSettingsTab.self)
+struct MacSettingsStorage: View {
+    @CountsBody(MacSettingsStorage.self)
     private var countsBody
 
     @Environment(DeviceStorageStore.self)

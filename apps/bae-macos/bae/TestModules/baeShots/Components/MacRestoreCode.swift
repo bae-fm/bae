@@ -50,7 +50,7 @@ extension ShotScene {
                 )
             }
             .environment(
-                LibrarySettingsTabPreviewFixture(
+                MacSettingsLibraryPreviewFixture(
                     storage: storage ?? PreviewData.previewDropboxStorage
                 )
                 .configStore

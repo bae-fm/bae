@@ -91,12 +91,12 @@ extension ShotScene {
     /// whose storage is Dropbox.
     @MainActor
     public static func libraryPane(
-        _ fixture: LibrarySettingsTabPreviewFixture =
-            LibrarySettingsTabPreviewFixture(
+        _ fixture: MacSettingsLibraryPreviewFixture =
+            MacSettingsLibraryPreviewFixture(
                 storage: PreviewData.previewDropboxStorage
             )
     ) -> some View {
-        LibrarySettingsTab(
+        MacSettingsLibrary(
             onResetDevice: {},
             onRestoreFromCode: {},
             onCheckForUpdates: {},

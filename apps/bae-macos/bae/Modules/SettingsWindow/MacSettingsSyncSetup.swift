@@ -22,14 +22,14 @@ enum WizardStep: Equatable {
 /// The providers this build offers, in the bridge's display order.
 private let providerOptions: [BridgeCloudProvider] = availableCloudProviders()
 
-// MARK: - SyncSetupWizard
+// MARK: - MacSettingsSyncSetup
 
 /// Sets up the library's storage: choose a provider and Continue, then its
 /// short form or sign-in and folder choice, then the restore code, which is
 /// where setup ends for every provider. Success records the location coven
 /// connected.
-public struct SyncSetupWizard: View {
-    @CountsBody(SyncSetupWizard.self)
+public struct MacSettingsSyncSetup: View {
+    @CountsBody(MacSettingsSyncSetup.self)
     private var countsBody
 
     /// Cancel on the list, or on the one provider's screen of a build with
@@ -86,11 +86,11 @@ public struct SyncSetupWizard: View {
     }
 
     #if DEBUG
-        private var staging: SyncSetupWizardStaging?
+        private var staging: MacSettingsSyncSetupStaging?
 
         // periphery:ignore - called by baeShots
         /// The wizard on the screen `staging` names.
-        public init(staging: SyncSetupWizardStaging) {
+        public init(staging: MacSettingsSyncSetupStaging) {
             onCancel = {}
             onDone = {}
             self.staging = staging
@@ -506,9 +506,9 @@ struct SetupStep<Fields: View, Leading: View>: View {
 }
 
 #if DEBUG
-    /// What a shot stages in `SyncSetupWizard` in place of the person's steps.
+    /// What a shot stages in `MacSettingsSyncSetup` in place of the person's steps.
     @MainActor
-    public struct SyncSetupWizardStaging {
+    public struct MacSettingsSyncSetupStaging {
         /// What a provider's own screen holds.
         enum Provider {
             /// Dropbox or OneDrive's sign-in or folder choice, as it stands.

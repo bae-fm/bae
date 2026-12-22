@@ -8,8 +8,8 @@ import SwiftUI
 
 /// Import metadata defaults and the sources Find online asks; every control
 /// writes through core and redraws from config.
-struct ImportSettingsTab: View {
-    @CountsBody(ImportSettingsTab.self)
+struct MacSettingsImport: View {
+    @CountsBody(MacSettingsImport.self)
     private var countsBody
 
     @Environment(ConfigStore.self)

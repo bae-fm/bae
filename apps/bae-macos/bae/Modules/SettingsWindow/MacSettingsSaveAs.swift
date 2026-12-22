@@ -8,8 +8,8 @@ import SwiftUI
 
 /// The Save as pane: the formats, the names and the extras, each written through
 /// `Outputs` and read back from config.
-struct FormatsSettingsTab: View {
-    @CountsBody(FormatsSettingsTab.self)
+struct MacSettingsSaveAs: View {
+    @CountsBody(MacSettingsSaveAs.self)
     private var countsBody
 
     @Environment(ConfigStore.self)

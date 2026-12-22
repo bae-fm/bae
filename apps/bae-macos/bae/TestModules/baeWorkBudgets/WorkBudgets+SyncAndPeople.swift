@@ -110,7 +110,7 @@ extension WorkBudgets {
                     "the navigation inside the page builds the person's page as it replaces the people",
                     [
                         "MacPageHeading": [.body: 2],
-                        "PeopleAndDevicesPage": [.body: 2],
+                        "MacSettingsPeople": [.body: 2],
                     ]
                 )
             ]
@@ -147,7 +147,7 @@ extension WorkBudgets {
                         "MacSheetFooter": [.body: 4],
                         "MacTextField": [.body: 2],
                         "PageLinkRow": [.body: 4],
-                        "PeopleAndDevicesPage": [.body: 2],
+                        "MacSettingsPeople": [.body: 2],
                         "PictureRow": [.body: 2],
                         "RenameProfileSheet": [.body: 2],
                         "SettingsFormSection": [.body: 7],
@@ -170,7 +170,7 @@ extension WorkBudgets {
                         "MacSection": [.body: 10],
                         "MacSheetFooter": [.body: 4],
                         "PageLinkRow": [.body: 8],
-                        "PeopleAndDevicesPage": [.body: 4],
+                        "MacSettingsPeople": [.body: 4],
                         "PictureRow": [.body: 4],
                         "SettingsFormSection": [.body: 11],
                     ]
@@ -205,7 +205,7 @@ extension WorkBudgets {
                         "MacRow": [.body: 5],
                         "MacSection": [.body: 6],
                         "MacSheetFooter": [.body: 4],
-                        "PeopleAndDevicesPage": [.body: 4],
+                        "MacSettingsPeople": [.body: 4],
                         "SettingsFormSection": [.body: 11],
                     ]
                 )
@@ -226,7 +226,7 @@ extension WorkBudgets {
                         "MacPageHeading": [.body: 3],
                         "MacRow": [.body: 15],
                         "MacSection": [.body: 10],
-                        "PeopleAndDevicesPage": [.body: 4],
+                        "MacSettingsPeople": [.body: 4],
                         "SettingsFormSection": [.body: 15],
                     ]
                 )
@@ -259,7 +259,7 @@ extension WorkBudgets {
                         "MacSection": [.body: 12],
                         "MacSheetFooter": [.body: 4],
                         "PageLinkRow": [.body: 7],
-                        "PeopleAndDevicesPage": [.body: 5],
+                        "MacSettingsPeople": [.body: 5],
                         "PictureRow": [.body: 4],
                         "SettingsFormSection": [.body: 13],
                     ]

@@ -9,7 +9,7 @@ import SwiftUI
 /// The Storage pane over `store`, as every board state draws it.
 @MainActor
 func storageSettingsPreview(_ store: DeviceStorageStore) -> some View {
-    StorageSettingsTab()
+    MacSettingsStorage()
         .environment(store)
         .environment(PreviewData.configStore())
         .environment(Downloads.stub())

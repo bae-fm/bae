@@ -7,8 +7,8 @@ import MacServices
 import Observation
 import SwiftUI
 
-struct AppearanceSettingsTab: View {
-    @CountsBody(AppearanceSettingsTab.self)
+struct MacSettingsAppearance: View {
+    @CountsBody(MacSettingsAppearance.self)
     private var countsBody
 
     var body: some View {

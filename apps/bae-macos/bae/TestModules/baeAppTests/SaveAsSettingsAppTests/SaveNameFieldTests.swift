@@ -267,7 +267,7 @@ struct MacFileNameFieldLayoutTests {
     @Test("clicking into a name field leaves the layout at rest")
     func focusingANameFieldSettlesLayout() async throws {
         try await AppHostedWindow.with(
-            FormatsSettingsTab(),
+            MacSettingsSaveAs(),
             in: .stores,
             size: NSSize(width: 690, height: 632)
         ) { window, host in

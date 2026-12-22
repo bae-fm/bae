@@ -10,8 +10,8 @@ import SwiftUI
 /// Loudness, then the Play on group. The group holds the switch Play on other devices and, while
 /// it is on, the receivers bae finds and what a track a receiver can't play
 /// directly is converted to.
-struct PlaybackSettingsTab: View {
-    @CountsBody(PlaybackSettingsTab.self)
+struct MacSettingsPlayback: View {
+    @CountsBody(MacSettingsPlayback.self)
     private var countsBody
 
     @Environment(Playback.self)

@@ -131,14 +131,14 @@ BODY_ONLY = {
     ),
     f"{APP}SettingsWindow/FormerDevicesDisclosure.swift:"
     "FormerDevicesDisclosure": SECTION,
-    f"{APP}SettingsWindow/FormatsSettingsTab.swift:FormatsSection": SECTION,
-    f"{APP}SettingsWindow/LibrarySettingsTab.swift:LibraryRestoreCodeSection": (
+    f"{APP}SettingsWindow/MacSettingsSaveAs.swift:FormatsSection": SECTION,
+    f"{APP}SettingsWindow/MacSettingsLibrary.swift:LibraryRestoreCodeSection": (
         SECTION
     ),
     f"{APP}SettingsWindow/MacCloudHome.swift:MacCloudHome": (
         "its body is the provider's rows or the section that holds them"
     ),
-    f"{APP}SettingsWindow/AutomationSettingsTab.swift:McpStatusRow": OWN_ROW,
+    f"{APP}SettingsWindow/MacSettingsAutomation.swift:McpStatusRow": OWN_ROW,
     f"{APP}SettingsWindow/MacSyncStatus.swift:MacSyncStatus": OWN_ROW,
     f"{APP}SettingsWindow/UndoneSetupLine.swift:UndoneSetupLine": (
         "its body is a notice that the form draws above its box"
@@ -146,9 +146,9 @@ BODY_ONLY = {
     f"{APP}SettingsWindow/MacFieldRow.swift:MacFieldRow": (
         "its body sets the inset of its row in the settings box"
     ),
-    f"{APP}SettingsWindow/PeopleAndDevicesPage.swift:InviteRow": OWN_ROW,
-    f"{APP}SettingsWindow/PeopleAndDevicesPage.swift:PageLinkRow": OWN_ROW,
-    f"{APP}SettingsWindow/PeopleAndDevicesPage.swift:RefusedInviteRow": (
+    f"{APP}SettingsWindow/MacSettingsPeople.swift:InviteRow": OWN_ROW,
+    f"{APP}SettingsWindow/MacSettingsPeople.swift:PageLinkRow": OWN_ROW,
+    f"{APP}SettingsWindow/MacSettingsPeople.swift:RefusedInviteRow": (
         OWN_ROW
     ),
     f"{APP}SettingsWindow/PictureRow.swift:PictureRow": OWN_ROW,
@@ -156,7 +156,7 @@ BODY_ONLY = {
         SECTION
     ),
     f"{APP}SettingsWindow/LoudnessSection.swift:LoudnessSection": SECTION,
-    f"{APP}SettingsWindow/PlaybackSettingsTab.swift:CastReceiversSection": SECTION,
+    f"{APP}SettingsWindow/MacSettingsPlayback.swift:CastReceiversSection": SECTION,
     f"{APP}SettingsWindow/SettingToggleRow.swift:SettingToggleRow": OWN_ROW,
     f"{APP}WelcomeScreen/BootstrapCodeView.swift:AttemptDetailsSection": SECTION,
 }

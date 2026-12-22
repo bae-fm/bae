@@ -51,7 +51,7 @@ extension ShotScene {
                 SettingsWindowShot(
                     shown: .fixtureNotSynced,
                     page: libraryPane(
-                        LibrarySettingsTabPreviewFixture(
+                        MacSettingsLibraryPreviewFixture(
                             storage: nil,
                             libraryName: "Home music",
                             ratingSystems: BridgeRatingSystems(
@@ -153,8 +153,8 @@ extension ShotScene {
         admin: Bool,
         name: String = "Home music",
         changes: [BridgeAdminChange] = []
-    ) -> LibrarySettingsTabPreviewFixture {
-        LibrarySettingsTabPreviewFixture(
+    ) -> MacSettingsLibraryPreviewFixture {
+        MacSettingsLibraryPreviewFixture(
             storage: PreviewData.previewDropboxStorage,
             selfIsAdmin: admin,
             libraryName: name,

@@ -110,7 +110,7 @@ extension ShotScene {
                     TurnOffDiscogsConfirmation.alert {},
                     over: SettingsWindowShot(
                         on: .import,
-                        page: ImportSettingsTab()
+                        page: MacSettingsImport()
                             .environment(
                                 PreviewData.makeConfigStore(
                                     libraryFullWidth: false,
@@ -136,7 +136,7 @@ extension ShotScene {
                     DeleteFormatConfirmation.alert(named: "MP3") {},
                     over: SettingsWindowShot(
                         on: .saveAs,
-                        page: FormatsSettingsTab()
+                        page: MacSettingsSaveAs()
                             .environment(PreviewData.configStore())
                             .environment(Outputs.stub())
                             .environment(UiStore())

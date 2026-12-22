@@ -146,7 +146,7 @@ extension ShotScene {
         defaults.set(true, forKey: "persistPlayback")
         let window = SettingsWindowShot(
             on: .playback,
-            page: PlaybackSettingsTab()
+            page: MacSettingsPlayback()
                 .defaultAppStorage(defaults)
                 .environment(Playback.stub())
                 .environment(Cast.stub())

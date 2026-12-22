@@ -98,7 +98,7 @@ extension ShotScene {
     private static func saveAsPane(_ configStore: ConfigStore) -> some View {
         SettingsWindowShot(
             on: .saveAs,
-            page: FormatsSettingsTab()
+            page: MacSettingsSaveAs()
                 .environment(configStore)
                 .environment(Outputs.stub())
                 .environment(UiStore())

@@ -500,15 +500,15 @@ extension ShotScene {
     /// connected, over the Sync page of that library.
     @MainActor
     private static func sheet(
-        _ staging: SyncSetupWizardStaging,
+        _ staging: MacSettingsSyncSetupStaging,
         connected: BridgeStorageLocation? = nil,
         atRest: Bool = false
     ) -> ShotStage {
-        let fixture = LibrarySettingsTabPreviewFixture(
+        let fixture = MacSettingsLibraryPreviewFixture(
             storage: connected,
             storageAccess: connected.flatMap(access)
         )
-        let wizard = SyncSetupWizard(staging: staging)
+        let wizard = MacSettingsSyncSetup(staging: staging)
             .environment(PreviewData.previewSync())
             .environment(fixture.configStore)
         #if BAE_OAUTH_PROVIDERS
@@ -527,8 +527,8 @@ extension ShotScene {
 
     @MainActor
     private static func libraryWindow() -> AnyView {
-        let fixture = LibrarySettingsTabPreviewFixture(storage: nil)
-        let tab = LibrarySettingsTab(
+        let fixture = MacSettingsLibraryPreviewFixture(storage: nil)
+        let tab = MacSettingsLibrary(
             onResetDevice: {},
             onRestoreFromCode: {},
             onCheckForUpdates: {},
@@ -556,8 +556,8 @@ extension ShotScene {
         AnyView(
             SettingsWindowShot(
                 shown: syncing,
-                page: syncSettingsPagePreview(
-                    LibrarySettingsTabPreviewFixture(
+                page: macSettingsSyncPreview(
+                    MacSettingsLibraryPreviewFixture(
                         storage: storage,
                         storageAccess: access(storage)
                     ),
@@ -577,7 +577,7 @@ extension ShotScene {
     /// The list of providers, with `chosen` selected.
     @MainActor
     private static func providers(_ chosen: BridgeCloudProvider) -> ShotStage {
-        sheet(SyncSetupWizardStaging(screen: .providers(chosen: chosen)))
+        sheet(MacSettingsSyncSetupStaging(screen: .providers(chosen: chosen)))
     }
 
     /// A provider's own screen: the folder choice or sign-in of `browser`,
@@ -588,7 +588,7 @@ extension ShotScene {
         _ browser: StorageFolderBrowser?
     ) -> ShotStage {
         sheet(
-            SyncSetupWizardStaging(
+            MacSettingsSyncSetupStaging(
                 screen: .provider(
                     provider,
                     browser.map { .folders($0) } ?? .iCloud
@@ -606,7 +606,7 @@ extension ShotScene {
         atRest: Bool = false
     ) -> ShotStage {
         let stage = sheet(
-            SyncSetupWizardStaging(
+            MacSettingsSyncSetupStaging(
                 screen: .provider(
                     .s3,
                     .s3(
@@ -634,7 +634,7 @@ extension ShotScene {
         browser: StorageFolderBrowser? = nil,
         s3: Bool = false
     ) -> ShotStage {
-        let fields: SyncSetupWizardStaging.Provider =
+        let fields: MacSettingsSyncSetupStaging.Provider =
             if let browser {
                 .folders(browser)
             }
@@ -644,7 +644,7 @@ extension ShotScene {
             else {
                 .iCloud
             }
-        var staging = SyncSetupWizardStaging(
+        var staging = MacSettingsSyncSetupStaging(
             screen: .provider(provider, fields)
         )
         staging.run = StorageSetupRun(
@@ -682,7 +682,7 @@ extension ShotScene {
         connected: BridgeStorageLocation
     ) -> ShotStage {
         sheet(
-            SyncSetupWizardStaging(
+            MacSettingsSyncSetupStaging(
                 screen: .restoreCode(
                     provider,
                     stored: connected,

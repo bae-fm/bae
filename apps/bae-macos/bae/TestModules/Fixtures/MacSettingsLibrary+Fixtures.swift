@@ -17,7 +17,7 @@ import SwiftUI
 /// an admin unless `selfIsAdmin` says otherwise. The Library pane shows
 /// `changes` as the admin changes this Mac asked for.
 @MainActor
-struct LibrarySettingsTabPreviewFixture {
+struct MacSettingsLibraryPreviewFixture {
     let configStore: ConfigStore
     let libraryName: LibraryNameStore
     let ratingSystems: RatingSystemsStore
@@ -52,11 +52,11 @@ struct LibrarySettingsTabPreviewFixture {
 
 /// The Library tab over `fixture`'s library, its sync as `shown` says.
 @MainActor
-func librarySettingsTabPreview(
-    _ fixture: LibrarySettingsTabPreviewFixture,
+func macSettingsLibraryPreview(
+    _ fixture: MacSettingsLibraryPreviewFixture,
     shown: BridgeSyncShown = .fixtureSynced
 ) -> some View {
-    LibrarySettingsTab(
+    MacSettingsLibrary(
         onResetDevice: {},
         onRestoreFromCode: {},
         onCheckForUpdates: {},
@@ -90,8 +90,8 @@ func librarySettingsTabPreview(
 /// unless `restoreCode` says otherwise, and the S3 key sheet and saved line as
 /// `keyReplacement` holds them.
 @MainActor
-func syncSettingsPagePreview(
-    _ fixture: LibrarySettingsTabPreviewFixture,
+func macSettingsSyncPreview(
+    _ fixture: MacSettingsLibraryPreviewFixture,
     shown: BridgeSyncShown,
     undoneSetup: BridgeUndoneStorageSetup? = nil,
     restoreCode: RestoreCodeReveal.State = .masked(
@@ -117,7 +117,7 @@ func syncSettingsPagePreview(
             .formStyle(.grouped)
             .navigationTitle("Library")
             .navigationDestination(for: Int.self) { _ in
-                syncSettingsPageWithInertActions(
+                macSettingsSyncWithInertActions(
                     restoreCode: RestoreCodeReveal(
                         previewState: restoreCode
                     ),

@@ -34,7 +34,7 @@ struct PeopleAndDevicesPageTests {
             selfIsAdmin: true,
             adminChanges: [.members: [change]]
         )
-        let page = PeopleAndDevicesPage(
+        let page = MacSettingsPeople(
             onBack: {},
             subpage: .person(memberId: removed)
         )

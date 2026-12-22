@@ -19,7 +19,7 @@ extension WorkBudgets {
                     "SettingsPane": [.body: 2],
                     "SubsonicFieldRow": [.body: 8],
                     "SubsonicSettingsContent": [.body: 2],
-                    "SubsonicSettingsTab": [.body: 2],
+                    "MacSettingsSubsonic": [.body: 2],
                 ]
             )
         ]

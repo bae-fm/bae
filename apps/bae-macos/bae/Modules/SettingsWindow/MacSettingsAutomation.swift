@@ -9,10 +9,10 @@ import Observation
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("AutomationSettingsTab")
+private let logger = Logger.bae("MacSettingsAutomation")
 
-struct AutomationSettingsTab: View {
-    @CountsBody(AutomationSettingsTab.self)
+struct MacSettingsAutomation: View {
+    @CountsBody(MacSettingsAutomation.self)
     private var countsBody
 
     @Environment(Automation.self)

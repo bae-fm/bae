@@ -70,7 +70,7 @@ struct PlaybackSettingsTabTests {
         let owner = WindowOwner()
         try autoreleasepool {
             let controller = HostingWindowController(
-                content: PlaybackSettingsTab()
+                content: MacSettingsPlayback()
                     .environment(cast)
                     .environment(Playback.stub())
                     .environment(CastStart.stub())

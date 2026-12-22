@@ -68,7 +68,7 @@ extension ShotScene {
             ShotStage(
                 SettingsWindowShot(
                     on: .transfers,
-                    page: TransfersSettingsTab()
+                    page: MacSettingsTransfers()
                         .environment(PreviewData.configStore())
                         .environment(Downloads.stub())
                         .environment(DownloadStore())
@@ -87,7 +87,7 @@ extension ShotScene {
                 SettingsWindowShot(
                     on: .transfers,
                     uploadsPaused: true,
-                    page: TransfersSettingsTab()
+                    page: MacSettingsTransfers()
                         .environment(PreviewData.configStore())
                         .environment(Downloads.stub())
                         .environment(DownloadStore())

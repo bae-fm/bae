@@ -7,7 +7,7 @@ import MacComponents
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("PeopleAndDevicesPage")
+private let logger = Logger.bae("MacSettingsPeople")
 
 /// The provider step a removed device needs. Its own person, who did the
 /// step, tells the library it is done, when their account holds the
@@ -99,8 +99,8 @@ enum CutOffAlerts {
 /// people; each person adds and removes their own devices, and an admin can
 /// remove anyone's. An invite's request opens a sheet to approve or decline
 /// it.
-struct PeopleAndDevicesPage: View {
-    @CountsBody(PeopleAndDevicesPage.self)
+struct MacSettingsPeople: View {
+    @CountsBody(MacSettingsPeople.self)
     private var countsBody
 
     /// Back to the Library page.
@@ -378,7 +378,7 @@ struct PeopleAndDevicesPage: View {
 
 // MARK: - The pages' sections
 
-extension PeopleAndDevicesPage {
+extension MacSettingsPeople {
     /// The invite sheet showing: the form, or an open invite's code.
     private enum InviteSheet: Identifiable {
         case form

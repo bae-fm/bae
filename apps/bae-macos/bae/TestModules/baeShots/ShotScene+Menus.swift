@@ -84,7 +84,7 @@ extension ShotScene {
             let configStore = PreviewData.configStore()
             let window = SettingsWindowShot(
                 on: .saveAs,
-                page: FormatsSettingsTab()
+                page: MacSettingsSaveAs()
                     .environment(configStore)
                     .environment(Outputs.stub())
                     .environment(UiStore())

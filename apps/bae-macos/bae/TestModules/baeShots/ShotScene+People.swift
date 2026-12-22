@@ -495,7 +495,7 @@ extension ShotScene {
         )
         return ShotStage(
             SettingsWindowShot(
-                page: PeopleAndDevicesPage(
+                page: MacSettingsPeople(
                     onBack: {},
                     subpage: .person(memberId: otherMemberId)
                 )
@@ -575,7 +575,7 @@ extension ShotScene {
     /// `subpage` with `sheet`, when there is one, laid over it as the boards
     /// draw it.
     private static func peopleStage(
-        subpage: PeopleAndDevicesPage.Subpage = .people,
+        subpage: MacSettingsPeople.Subpage = .people,
         asAdmin: Bool = true,
         ownPicture: Bool = false,
         ownRemovedDevices: Bool = false,
@@ -616,7 +616,7 @@ extension ShotScene {
         )
         let window = SettingsWindowShot(
             shown: shown,
-            page: PeopleAndDevicesPage(onBack: {}, subpage: subpage)
+            page: MacSettingsPeople(onBack: {}, subpage: subpage)
                 .environment(PreviewData.previewSync())
                 .environment(
                     PreviewData.connectedConfigStore(storage: storage)
