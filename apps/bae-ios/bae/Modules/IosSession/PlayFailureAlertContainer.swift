@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -36,7 +37,7 @@ struct PlayFailureAlertContainer: View {
     private var isClearing = false
     /// The clear that OK started.
     @State
-    private var clearing: Task<Void, Never>?
+    private var clearing = CancellableTaskSlot()
 
     var body: some View {
         Group {
@@ -72,7 +73,7 @@ struct PlayFailureAlertContainer: View {
         .onChange(of: playbackStore.failure == nil) { _, cleared in
             if cleared { isClearing = false }
         }
-        .onDisappear { clearing?.cancel() }
+        .onDisappear { clearing.cancel() }
         .countsLayout(countsBody)
     }
 
@@ -85,8 +86,7 @@ struct PlayFailureAlertContainer: View {
 
     private func dismiss() {
         isClearing = true
-        clearing?.cancel()
-        clearing = UnansweredCommand.task(counting: commandCount) {
+        clearing.replace(counting: commandCount) {
             do {
                 try await playback.dismissFailure()
             }

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -39,11 +40,11 @@ struct SavePresetEditor: View {
     /// field still holds it.
     @State
     private var refusedName: String?
-    /// The write of the last name the person committed, while it runs. A new
-    /// commit and the sheet's close cancel it, so a reply to an older name
-    /// never marks the name the field holds now.
+    /// The write of the last name the person committed, which a newer name
+    /// replaces, so a reply to an older name never marks the name the field
+    /// holds now. Closing the sheet leaves it running.
     @State
-    private var renaming: Task<Void, Never>?
+    private var renaming = CancellableTaskSlot()
 
     init(
         preset: BridgeSavePreset,
@@ -77,7 +78,6 @@ struct SavePresetEditor: View {
         .onChange(of: preset.name) { _, name in
             nameDraft = name
         }
-        .onDisappear { renaming?.cancel() }
         .countsLayout(countsBody)
     }
 
@@ -178,8 +178,7 @@ struct SavePresetEditor: View {
         guard nameValid, nameDraft != preset.name else { return }
         var changed = preset
         changed.name = nameDraft
-        renaming?.cancel()
-        renaming = UnansweredCommand.task(counting: commandCount) {
+        renaming.replace(counting: commandCount) {
             do {
                 let written = try await rename(changed)
                 try Task.checkCancellation()
