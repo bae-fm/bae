@@ -4353,7 +4353,9 @@ original is missing, the row shows Waiting
 instead, and the inspector says *Waiting for a file*, names the file and offers
 *Restore source file…*, since only restoring it lets the move go on. Its sheet
 says to put the file back where it was imported from, and its *Retry* asks coven
-to retry the upload now. The album page says *Queued to upload* and warns
+to retry the upload now. Cancel is off while it does. The sheet closing, as it
+does once the file no longer waits, leaves the retry running, and a retry that
+fails after it closed shows why in an alert. The album page says *Queued to upload* and warns
 which file is missing. A pause, the network, a metered connection or a
 retry time holds the whole queue. The reason appears once per queue, in
 place of its rate in Storage Manager, on the Activity panel's Uploading

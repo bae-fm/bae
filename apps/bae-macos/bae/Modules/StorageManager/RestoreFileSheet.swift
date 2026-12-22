@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import MacComponents
+import MacServices
 import SwiftUI
 import os.log
 
@@ -10,24 +11,30 @@ private let logger = Logger.bae("RestoreFileSheet")
 
 /// A source file that moved before it uploaded: put it back, then retry.
 /// `heading` says which file and what happened to it; `detail` is the error
-/// behind it, when one is kept.
+/// behind it, when one is kept. A retry runs on after the sheet closes.
 struct RestoreFileSheet: View {
     @CountsBody(RestoreFileSheet.self)
     private var countsBody
 
     let heading: String
     let detail: String?
+    /// Whether the state that presents the sheet still presents it.
+    let isPresented: @MainActor () -> Bool
     let onDismiss: () -> Void
 
     @Environment(\.commandCount)
     private var commandCount
     @Environment(Sync.self)
     private var sync
+    @Environment(UiStore.self)
+    private var uiStore
 
     @State
-    private var task: Task<Void, Never>?
+    private var isRetrying = false
     @State
     private var error: DisplayError?
+    @State
+    private var presence = ScreenPresence()
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.group) {
@@ -49,30 +56,37 @@ struct RestoreFileSheet: View {
             MacSheetFooter {
                 MacButton("Cancel", action: onDismiss)
                     .keyboardShortcut(.cancelAction)
+                    .disabled(isRetrying)
                 MacButton("Retry", kind: .primary) { retry() }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(task != nil)
+                    .disabled(isRetrying)
             }
         }
         .padding()
         .frame(width: 440)
-        .onDisappear { task?.cancel() }
+        .tracksPresence(presence, while: isPresented)
         .countsLayout(countsBody)
     }
 
     private func retry() {
         error = nil
-        task = UnansweredCommand.task(counting: commandCount) {
-            defer { task = nil }
+        isRetrying = true
+        let (sync, presence, uiStore) = (sync, presence, uiStore)
+        let onDismiss = onDismiss
+        UnansweredCommand.task(counting: commandCount) {
+            defer { isRetrying = false }
             do {
                 try await sync.retryOutbox()
-                onDismiss()
-            }
-            catch is CancellationError {
-                logger.debug("upload retry cancelled")
+                if presence.isPresented {
+                    onDismiss()
+                }
             }
             catch {
-                self.error = DisplayError(error)
+                logger.error(
+                    "upload retry failed: \(String(reflecting: error))"
+                )
+                guard let failure = DisplayError(error) else { return }
+                presence.show(failure, orAlertIn: uiStore) { self.error = $0 }
             }
         }
     }

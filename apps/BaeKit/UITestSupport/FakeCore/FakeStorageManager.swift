@@ -27,8 +27,8 @@
         #endif
     }
 
-    /// The desktop Storage Manager's reads over a fixture that stays as the
-    /// test gave it. The list filters as core's does: Local keeps the
+    /// The desktop Storage Manager's reads over a fixture, whose inspector
+    /// values a test can change (`deliverInspector`). The list filters as core's does: Local keeps the
     /// releases not yet in the cloud, Cloud the others, and the filter text
     /// keeps the releases whose album title or artist contains it, ignoring
     /// case. The list sorts by album title, file count, size and when it was
@@ -36,6 +36,12 @@
     final class FakeStorageManager: Sendable {
         private let line: OwedAnswers
         private let fixture: FakeStorageFixture
+        #if os(macOS)
+            private let inspectorReads = CallLog<FakeStorageInspectorRead>()
+            /// The inspector values that have changed since the fixture.
+            private let changedInspectors =
+                Recorded<[String: BridgeStorageInspector]>([:])
+        #endif
 
         init(line: OwedAnswers, fixture: FakeStorageFixture) {
             self.line = line
@@ -188,9 +194,22 @@
 
         #if os(macOS)
             func inspector() -> FakeStorageInspectorRead {
-                FakeStorageInspectorRead(line: line) { id in
-                    self.fixture.inspectors[id]
+                let read = FakeStorageInspectorRead(line: line) { id in
+                    self.changedInspectors.value[id]
+                        ?? self.fixture.inspectors[id]
                 }
+                inspectorReads.record(read)
+                return read
+            }
+
+            /// Core's inspector of the release `id` names changes to
+            /// `inspector`.
+            func deliverInspector(
+                _ inspector: BridgeStorageInspector,
+                of id: String
+            ) {
+                changedInspectors.change { $0[id] = inspector }
+                for read in inspectorReads.all { read.changed(id: id) }
             }
 
             func file() -> FakeStorageFileRead {
@@ -444,6 +463,8 @@
             }
 
             override func setId(id: String) throws { read.setId(id) }
+
+            func changed(id: String) { read.changed(id: id) }
 
             override func next() async throws -> BridgeStorageInspectorSnapshot
             {

@@ -10,6 +10,9 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case askToMoveToCloud
     /// Move to cloud on the question moves the release.
     case confirmMoveToCloud
+    /// Retry on the restore sheet, then the sheet closes once the upload no
+    /// longer waits, and core refuses the retry.
+    case closeRestoreSheetWhileRetrying
     /// Pin in a row's menu queues the release's files to download.
     case pinRelease
     /// Unpin in a row's menu asks before it removes the release's files.
@@ -61,6 +64,19 @@ extension WorkBudgets {
 
     static let storageManagerExceptions: [[Exception]] =
         [
+            exceptions(
+                of: .storageManager(.closeRestoreSheetWhileRetrying),
+                [
+                    (
+                        "Retry turns the sheet's Cancel and Retry off as the retry starts, before the sheet closes",
+                        [
+                            "MacButton": [.body: 2],
+                            "MacSheetFooter": [.body: 2],
+                            "RestoreFileSheet": [.body: 2],
+                        ]
+                    )
+                ]
+            ),
             exceptions(
                 of: .storageManager(.sortBySize),
                 [

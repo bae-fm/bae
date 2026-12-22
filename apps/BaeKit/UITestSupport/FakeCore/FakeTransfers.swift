@@ -338,6 +338,15 @@
                 return storage.inspector()
             }
 
+            /// Core's Storage inspector of the release `id` names changes to
+            /// `inspector`.
+            public func deliverStorageInspector(
+                _ inspector: BridgeStorageInspector,
+                of id: String
+            ) {
+                storage.deliverInspector(inspector, of: id)
+            }
+
             public override func subscribeStorageFile()
                 -> StorageFileSubscription
             {

@@ -139,6 +139,7 @@ extension WorkBudgets {
         .storageManager(.commandClickRelease): 86,
         .storageManager(.askToMoveToCloud): 98,
         .storageManager(.confirmMoveToCloud): 98,
+        .storageManager(.closeRestoreSheetWhileRetrying): 1,
         .storageManager(.pinRelease): 1,
         .storageManager(.askToUnpin): 98,
         .storageManager(.confirmUnpin): 98,

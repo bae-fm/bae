@@ -83,6 +83,7 @@ struct MacFailedTransferRow: View {
                 RestoreFileSheet(
                     heading: Self.absence(of: missing),
                     detail: nil,
+                    isPresented: { restoring },
                     onDismiss: { restoring = false }
                 )
             }

@@ -13,6 +13,8 @@
         public let syncing: FakeSyncing
         /// What a reconnect fails with, when a test sets it.
         public let reconnectError = Recorded<BridgeError?>(nil)
+        /// What a retry of the failed uploads fails with, when a test sets it.
+        public let retryOutboxError = Recorded<BridgeError?>(nil)
         private let uploadsPaused = Recorded<SilentUploadsPaused?>(nil)
         private let line: OwedAnswers
         private let unmeteredState = Recorded<Bool>(false)
@@ -129,6 +131,12 @@
 
         public override func retryNow() async throws -> BridgeSyncRetryOutcome {
             try await line.call("retryNow") { .synced }
+        }
+
+        public override func retryOutbox() async throws {
+            try await line.cancellableCall("retryOutbox") {
+                if let error = retryOutboxError.value { throw error }
+            }
         }
 
         public override func reconnectSync() async throws {
