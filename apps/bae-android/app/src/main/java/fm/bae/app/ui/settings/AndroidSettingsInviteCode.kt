@@ -44,7 +44,7 @@ import uniffi.bae_bridge_settings.BridgeInviteShown
 import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 
-private val logger = BaeLogger("bae.InviteShownDialog")
+private val logger = BaeLogger("bae.AndroidSettingsInviteCode")
 
 /**
  * One of this device's open invites, shown again. While it shows, this device
@@ -53,7 +53,7 @@ private val logger = BaeLogger("bae.InviteShownDialog")
  * the invite shares through.
  */
 @Composable
-internal fun InviteShownDialog(
+internal fun AndroidSettingsInviteCode(
     session: OpenLibrary,
     invite: BridgeInvite,
     storage: BridgeStorageLocation,

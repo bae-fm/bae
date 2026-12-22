@@ -22,7 +22,7 @@ import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.codeInGroups
 
-/** The fixed wording of a [PasteCodeDialog], distinct per code it accepts. */
+/** The fixed wording of a [AndroidWelcomeAddCodeEntering], distinct per code it accepts. */
 class PasteDialogText(
     val title: String,
     val instructions: String,
@@ -31,7 +31,7 @@ class PasteDialogText(
 )
 
 @Composable
-fun PasteCodeDialog(
+fun AndroidWelcomeAddCodeEntering(
     text: PasteDialogText,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -50,7 +50,7 @@ fun PasteCodeDialog(
                 { onConfirm(groupedCode) },
                 onDismiss,
             ),
-        modifier = Modifier.countsLayout("PasteCodeDialog"),
+        modifier = Modifier.countsLayout("AndroidWelcomeAddCodeEntering"),
     )
 }
 

@@ -52,7 +52,7 @@ fun SettingsScreen(
 
     when (page) {
         null -> {
-            SettingsListPage(
+            AndroidSettingsListContainer(
                 session = session,
                 config = config,
                 onBack = onBack,
@@ -67,7 +67,7 @@ fun SettingsScreen(
         }
 
         SettingsPage.Playback -> {
-            SettingsPlaybackSection(
+            AndroidSettingsPlaybackContainer(
                 session = session,
                 config = config.value,
                 onBack = { page = null },
@@ -90,7 +90,7 @@ fun SettingsScreen(
  * its own line, so an answer that arrives after the list shows runs that row only.
  */
 @Composable
-private fun SettingsListPage(
+private fun AndroidSettingsListContainer(
     session: OpenLibrary,
     config: State<BridgeConfig>,
     onBack: () -> Unit,
@@ -109,7 +109,7 @@ private fun SettingsListPage(
         onBack = onBack,
         onOpen = onOpen,
         onPush = onPush,
-        modifier = modifier.countsLayout("SettingsListPage"),
+        modifier = modifier.countsLayout("AndroidSettingsListContainer"),
     )
 }
 

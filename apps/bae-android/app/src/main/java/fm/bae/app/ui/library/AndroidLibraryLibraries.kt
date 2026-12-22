@@ -50,7 +50,7 @@ import uniffi.bae_bridge.BridgeLibrary
  * open library closes it, and the welcome asks.
  */
 @Composable
-fun LibrariesScreen(
+fun AndroidLibraryLibraries(
     libraries: StateFlow<LibraryListing>,
     onBack: () -> Unit,
     backLabel: String,
@@ -79,7 +79,7 @@ fun LibrariesScreen(
         title = stringResource(R.string.libraries_title),
         onBack = onBack,
         backLabel = backLabel,
-        modifier = modifier.fillMaxSize().countsLayout("LibrariesScreen"),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidLibraryLibraries"),
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             LibrariesList(

@@ -35,7 +35,7 @@ import java.time.Instant
  * its storage, when it last synced, and where it is stored.
  */
 @Composable
-internal fun LibraryDetailsSheet(
+internal fun AndroidWelcomeLibraryDetails(
     library: BridgeLibrary,
     standing: () -> StandingRead,
     onDismiss: () -> Unit,
@@ -43,7 +43,7 @@ internal fun LibraryDetailsSheet(
     AndroidSheet(
         heading = AndroidSheetHeading(library.title()),
         onDismiss = onDismiss,
-        modifier = Modifier.countsLayout("LibraryDetailsSheet"),
+        modifier = Modifier.countsLayout("AndroidWelcomeLibraryDetails"),
     ) {
         val storage = (library.state as? BridgeLibraryState.Openable)?.storage
         if (storage == null) {

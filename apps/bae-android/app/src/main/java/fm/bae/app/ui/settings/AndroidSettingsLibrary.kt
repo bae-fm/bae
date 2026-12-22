@@ -52,7 +52,7 @@ import uniffi.bae_bridge_settings.BridgeRatingSystems
  * stand and open their pages. Each row reads the value it shows, so an answer runs that row and not the page.
  */
 @Composable
-fun LibrarySettingsScreen(
+fun AndroidSettingsLibraryContainer(
     session: OpenLibrary,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -97,7 +97,7 @@ fun LibrarySettingsScreen(
         onRename = { renaming.value = true },
         onOpenSync = { onPush(LibraryDestination.Sync) },
         onOpenPeople = { onPush(LibraryDestination.Members()) },
-        modifier = modifier.countsLayout("LibrarySettingsScreen"),
+        modifier = modifier.countsLayout("AndroidSettingsLibraryContainer"),
     ) {
         if (!hasStorage) SomethingWentWrongNotice()
         LibraryReadFailures(libraryName, ratingSystems, members)

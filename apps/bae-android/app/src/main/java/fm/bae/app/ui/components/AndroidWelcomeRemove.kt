@@ -29,7 +29,7 @@ sealed interface RemovalLoss {
  * when this device holds changes it hasn't sent. Cancel changes nothing.
  */
 @Composable
-fun RemoveLibraryDialog(
+fun AndroidWelcomeRemove(
     library: BridgeLibrary,
     loss: RemovalLoss,
     onConfirm: () -> Unit,
@@ -38,7 +38,7 @@ fun RemoveLibraryDialog(
     AndroidDialog(
         onDismissRequest = onDismiss,
         parts = removeLibraryParts(library, loss, onConfirm, onDismiss),
-        modifier = Modifier.countsLayout("RemoveLibraryDialog"),
+        modifier = Modifier.countsLayout("AndroidWelcomeRemove"),
     )
 }
 

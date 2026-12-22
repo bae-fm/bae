@@ -30,13 +30,13 @@ class PlaylistOwnerActions(
  * after a separator, Edit playlist… and Delete playlist….
  */
 @Composable
-fun PlaylistOptionsMenu(
+fun AndroidPlaylistsMenu(
     onShuffle: () -> Unit,
     owner: PlaylistOwnerActions?,
     modifier: Modifier = Modifier,
 ) {
     val expanded = remember { mutableStateOf(false) }
-    Box(modifier = modifier.countsLayout("PlaylistOptionsMenu")) {
+    Box(modifier = modifier.countsLayout("AndroidPlaylistsMenu")) {
         AndroidIconButton(
             SymbolIcons.MoreVert,
             stringResource(R.string.playlist_options),
@@ -48,7 +48,7 @@ fun PlaylistOptionsMenu(
     }
 }
 
-/** The items of [PlaylistOptionsMenu]'s menu; [close] closes the menu. */
+/** The items of [AndroidPlaylistsMenu]'s menu; [close] closes the menu. */
 @Composable
 fun PlaylistOptionsItems(
     onShuffle: () -> Unit,
@@ -68,7 +68,7 @@ fun PlaylistOptionsItems(
  * tracks.
  */
 @Composable
-fun DeletePlaylistDialog(
+fun AndroidPlaylistsDelete(
     name: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -76,7 +76,7 @@ fun DeletePlaylistDialog(
     AndroidDialog(
         onDismissRequest = onDismiss,
         parts = deletePlaylistParts(name, onConfirm, onDismiss),
-        modifier = Modifier.countsLayout("DeletePlaylistDialog"),
+        modifier = Modifier.countsLayout("AndroidPlaylistsDelete"),
     )
 }
 

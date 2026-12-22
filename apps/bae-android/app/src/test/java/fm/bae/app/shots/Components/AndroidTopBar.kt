@@ -6,8 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumpage.AlbumMenuActions
-import fm.bae.app.ui.albumpage.AlbumOptionsMenu
 import fm.bae.app.ui.albumpage.AlbumRatingAction
+import fm.bae.app.ui.albumpage.AndroidAlbumMenu
 import fm.bae.app.ui.albumpage.PlayMenuActions
 import fm.bae.app.ui.components.AndroidTopBar
 import fm.bae.app.ui.components.BarPicture
@@ -76,7 +76,7 @@ class AndroidTopBarShots : BaeBoardShot() {
     fun androidComponentTopBarNoTitleWithMenu() =
         component("android.component.top-bar.no-title-with-menu") {
             AndroidTopBar(onBack = {}, backLabel = "Back to library") {
-                AlbumOptionsMenu(
+                AndroidAlbumMenu(
                     AlbumMenuActions(
                         play = PlayMenuActions(onShuffle = {}, onPlayNext = {}, onAddToQueue = {}),
                         rating = { AlbumRatingAction.Rate {} },

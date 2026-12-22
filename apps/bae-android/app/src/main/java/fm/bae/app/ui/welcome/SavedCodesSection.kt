@@ -90,7 +90,7 @@ private fun ReadSavedCodes(
 @Composable
 private fun PendingDeleteHost(codes: SavedRestoreCodes) {
     codes.pendingDelete?.let { pending ->
-        DeleteSavedCodeDialog(
+        AndroidWelcomeSavedCode(
             entry = pending,
             onConfirm = { codes.delete(pending) },
             onDismiss = codes::dismissDelete,
@@ -206,7 +206,7 @@ private fun SavedCodeRow(
  * and that the library and its storage stay.
  */
 @Composable
-private fun DeleteSavedCodeDialog(
+private fun AndroidWelcomeSavedCode(
     entry: SavedRestoreEntry,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -214,7 +214,7 @@ private fun DeleteSavedCodeDialog(
     AndroidDialog(
         onDismissRequest = onDismiss,
         parts = deleteSavedCodeParts(entry, onConfirm, onDismiss),
-        modifier = Modifier.countsLayout("DeleteSavedCodeDialog"),
+        modifier = Modifier.countsLayout("AndroidWelcomeSavedCode"),
     )
 }
 

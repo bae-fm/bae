@@ -77,7 +77,7 @@ class RestoreText(
 /**
  * The person's own restore code, read, that needs nothing typed in: the
  * account providers sign in as the restore runs, and an S3 code holds its key.
- * An S3 code without one asks in [S3KeyDialog].
+ * An S3 code without one asks in [AndroidWelcomeAddCodeS3Key].
  */
 @Composable
 fun RestoreForm(
@@ -120,7 +120,7 @@ class S3KeyInput(
  * restore returns here, so the dialog shows the error.
  */
 @Composable
-fun S3KeyDialog(
+fun AndroidWelcomeAddCodeS3Key(
     text: RestoreText,
     keys: S3KeyInput,
     error: DisplayError?,
@@ -130,11 +130,11 @@ fun S3KeyDialog(
     AndroidDialog(
         onDismissRequest = onBack,
         parts = s3KeyDialogParts(text, keys, error, onRestore, onBack),
-        modifier = Modifier.countsLayout("S3KeyDialog"),
+        modifier = Modifier.countsLayout("AndroidWelcomeAddCodeS3Key"),
     )
 }
 
-/** The parts of [S3KeyDialog]: the two key fields over [error], with Cancel and the code's action. */
+/** The parts of [AndroidWelcomeAddCodeS3Key]: the two key fields over [error], with Cancel and the code's action. */
 @Composable
 fun s3KeyDialogParts(
     text: RestoreText,

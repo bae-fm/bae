@@ -11,8 +11,8 @@ import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumpage.AlbumMenuActions
-import fm.bae.app.ui.albumpage.AlbumOptionsMenu
 import fm.bae.app.ui.albumpage.AlbumRatingAction
+import fm.bae.app.ui.albumpage.AndroidAlbumMenu
 import fm.bae.app.ui.albumpage.PinMenuItem
 import fm.bae.app.ui.albumpage.PlayMenuActions
 import fm.bae.app.ui.appearance.ThemeText
@@ -30,7 +30,7 @@ class AndroidDetailScreenShots : BaeBoardShot() {
     fun androidComponentDetailScreenMenu() =
         component("android.component.detail-screen.menu") {
             Detail {
-                AlbumOptionsMenu(
+                AndroidAlbumMenu(
                     AlbumMenuActions(
                         play = PlayMenuActions(onShuffle = {}, onPlayNext = {}, onAddToQueue = {}),
                         rating = { AlbumRatingAction.Rate {} },

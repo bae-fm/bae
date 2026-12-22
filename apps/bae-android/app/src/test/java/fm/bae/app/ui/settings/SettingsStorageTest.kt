@@ -205,7 +205,7 @@ class SettingsStorageTest {
             TestTheme {
                 CompositionLocalProvider(
                     LocalBugReports provides session.bugs,
-                ) { StorageScreen(session = session, onBack = {}, onPush = {}) }
+                ) { AndroidSettingsStorageContainer(session = session, onBack = {}, onPush = {}) }
             }
         }
 
@@ -236,7 +236,7 @@ class SettingsStorageTest {
             TestTheme {
                 CompositionLocalProvider(
                     LocalBugReports provides session.bugs,
-                ) { StorageScreen(session = session, onBack = {}, onPush = {}) }
+                ) { AndroidSettingsStorageContainer(session = session, onBack = {}, onPush = {}) }
             }
         }
 

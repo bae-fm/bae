@@ -76,7 +76,7 @@ internal fun rememberTrackPlaylistAdd(session: OpenLibrary): TrackPlaylistAdd {
 
 /** The sheet of the person's playlists for the track [add] holds, with New playlist… first. */
 @Composable
-internal fun TrackPlaylistAddShown(
+internal fun AndroidPlaylistsAddToPlaylist(
     session: OpenLibrary,
     add: TrackPlaylistAdd,
 ) {
@@ -109,7 +109,7 @@ internal fun TrackPlaylistAddShown(
         }
     }
     if (creating) {
-        NewPlaylistDialog(
+        AndroidPlaylistsNewPlaylist(
             session = session,
             trackIds = listOf(trackId),
             onDismiss = { creating = false },

@@ -12,7 +12,7 @@ import fm.bae.app.ui.work.countsLayout
 
 /** The playlists screen: every playlist this device holds, each opening its page, and New playlist. */
 @Composable
-fun PlaylistsScreen(
+fun AndroidPlaylistsList(
     session: OpenLibrary,
     onBack: () -> Unit,
     backLabel: String,
@@ -23,7 +23,7 @@ fun PlaylistsScreen(
         title = stringResource(R.string.library_mode_playlists),
         onBack = onBack,
         backLabel = backLabel,
-        modifier = modifier.fillMaxSize().countsLayout("PlaylistsScreen"),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidPlaylistsList"),
     ) {
         PlaylistListContent(
             session = session,

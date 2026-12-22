@@ -151,7 +151,7 @@ fun AndroidLibraryHeader(
         LibraryViewHeading(state = state, collapse = collapse, modifier = Modifier.weight(1f))
         AndroidIconButton(SymbolIcons.Search, stringResource(R.string.search), onClick = { state.searchOpen = true })
         syncActivity()
-        LibraryMoreMenu(state = state, onShuffleLibrary = onShuffleLibrary, onLibraries = onLibraries)
+        AndroidLibraryMoreMenu(state = state, onShuffleLibrary = onShuffleLibrary, onLibraries = onLibraries)
         person()
     }
 }
@@ -264,7 +264,7 @@ private fun LibraryViewHeading(
             expanded = state.openState(LibraryHeaderMenu.VIEWS),
             onDismissRequest = state::closeMenu,
         ) {
-            LibraryViewMenuItems(state)
+            AndroidLibraryViewMenu(state)
         }
     }
 }
@@ -275,7 +275,7 @@ private fun LibraryViewHeading(
  * layoutlib can't draw in the menu's popup.
  */
 @Composable
-fun LibraryViewMenuItems(state: LibraryBrowserState) {
+fun AndroidLibraryViewMenu(state: LibraryBrowserState) {
     LibraryBrowserMode.entries.forEach { mode ->
         AndroidMenuItem(
             label = stringResource(mode.label),

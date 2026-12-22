@@ -66,12 +66,12 @@ class AlbumMenuActions(
  * and primary release actions when they apply.
  */
 @Composable
-fun AlbumOptionsMenu(
+fun AndroidAlbumMenu(
     actions: AlbumMenuActions,
     modifier: Modifier = Modifier,
 ) {
     val expanded = remember { mutableStateOf(false) }
-    Box(modifier = modifier.countsLayout("AlbumOptionsMenu")) {
+    Box(modifier = modifier.countsLayout("AndroidAlbumMenu")) {
         AndroidIconButton(SymbolIcons.MoreVert, stringResource(R.string.album_options), onClick = {
             expanded.value =
                 true
@@ -132,14 +132,14 @@ private fun RatingMenuItems(
 
 /** Asks before an album is deleted: what goes with it, what stays, and that it can't be undone. */
 @Composable
-internal fun DeleteAlbumDialog(
+internal fun AndroidAlbumDelete(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AndroidDialog(
         onDismissRequest = onDismiss,
         parts = deleteAlbumParts(onConfirm, onDismiss),
-        modifier = Modifier.countsLayout("DeleteAlbumDialog"),
+        modifier = Modifier.countsLayout("AndroidAlbumDelete"),
     )
 }
 

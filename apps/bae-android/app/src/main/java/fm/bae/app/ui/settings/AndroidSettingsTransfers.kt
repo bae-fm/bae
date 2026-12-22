@@ -36,7 +36,7 @@ import fm.bae.app.ui.work.countsLayout
  * uploads release files, so there is no pause.
  */
 @Composable
-fun TransfersScreen(
+fun AndroidSettingsTransfersContainer(
     session: OpenLibrary,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
@@ -52,7 +52,7 @@ fun TransfersScreen(
             session.messages.perform("set Wi-Fi only") { session.appHandle.syncArea.setUnmeteredOnly(unmetered) }
         },
         onSelectConcurrency = { option -> setDownloadConcurrency(session, option) },
-        modifier = modifier.countsLayout("TransfersScreen"),
+        modifier = modifier.countsLayout("AndroidSettingsTransfersContainer"),
     )
 }
 

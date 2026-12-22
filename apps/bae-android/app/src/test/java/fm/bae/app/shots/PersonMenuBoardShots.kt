@@ -22,13 +22,13 @@ import fm.bae.app.ui.components.AndroidContentUnavailable
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AvatarFace
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.library.AndroidLibraryAvatarMenu
 import fm.bae.app.ui.library.HistoryPlays
 import fm.bae.app.ui.library.LibrariesList
 import fm.bae.app.ui.library.LibrariesRowActions
 import fm.bae.app.ui.library.LibraryBrowserState
 import fm.bae.app.ui.library.LibraryMoreMenuItems
 import fm.bae.app.ui.library.ListPlaceholder
-import fm.bae.app.ui.library.PersonButton
 import fm.bae.app.ui.library.PersonMenuItems
 import fm.bae.app.ui.library.PlaylistRows
 import fm.bae.app.ui.library.WhoseMenu
@@ -268,7 +268,7 @@ private fun play(
 /** The signed-in person's menu button in the library boards. */
 @Composable
 internal fun BoardLibraryPerson(state: LibraryBrowserState) {
-    PersonButton(
+    AndroidLibraryAvatarMenu(
         state = state,
         face = AvatarFace(initials = "A", picture = null),
         isAdmin = true,

@@ -36,7 +36,13 @@ internal object LibraryScreenBudgets {
                 ROW_MENU_AND_MENU_AS_QUESTION_SHOWS,
             ),
             WorkBudgets.Exception("AndroidMoreMenu", Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, Work.COMPOSITIONS, 3, REMOVAL_STEPS),
-            WorkBudgets.Exception("LibraryMenu", Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, Work.COMPOSITIONS, 3, REMOVAL_STEPS),
+            WorkBudgets.Exception(
+                "AndroidWelcomeLibraryMenu",
+                Interaction.ASK_TO_REMOVE_OTHER_LIBRARY,
+                Work.COMPOSITIONS,
+                3,
+                REMOVAL_STEPS,
+            ),
             WorkBudgets.Exception("LibraryRow", Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, Work.COMPOSITIONS, 4, REMOVAL_STEPS),
             WorkBudgets.Exception("LibraryRowEnd", Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, Work.COMPOSITIONS, 3, REMOVAL_STEPS),
             WorkBudgets.Exception("AndroidRow", Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, Work.COMPOSITIONS, 4, REMOVAL_STEPS),
@@ -72,7 +78,13 @@ internal object LibraryScreenBudgets {
                 OTHER_LIBRARY_REMOVED,
             ),
             WorkBudgets.Exception("AndroidRow", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 5, OTHER_LIBRARY_REMOVED),
-            WorkBudgets.Exception("LibraryMenu", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 4, OTHER_LIBRARY_REMOVED),
+            WorkBudgets.Exception(
+                "AndroidWelcomeLibraryMenu",
+                Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL,
+                Work.COMPOSITIONS,
+                4,
+                OTHER_LIBRARY_REMOVED,
+            ),
             WorkBudgets.Exception("LibraryRow", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 5, OTHER_LIBRARY_REMOVED),
             WorkBudgets.Exception("LibraryRowEnd", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 4, OTHER_LIBRARY_REMOVED),
             WorkBudgets.Exception(
@@ -91,7 +103,7 @@ internal object LibraryScreenBudgets {
             ),
             WorkBudgets.Exception("AndroidRow", Interaction.FAIL_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 8, OTHER_LIBRARY_REMOVAL_FAILED),
             WorkBudgets.Exception(
-                "LibraryMenu",
+                "AndroidWelcomeLibraryMenu",
                 Interaction.FAIL_OTHER_LIBRARY_REMOVAL,
                 Work.COMPOSITIONS,
                 6,

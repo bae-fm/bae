@@ -93,7 +93,7 @@ private val logger = BaeLogger(TAG)
 
 /** Presents the release gallery over the album page. */
 @Composable
-fun AndroidLightboxDialog(
+fun AndroidAlbumLightbox(
     releaseId: String,
     cover: BridgeImageRef?,
     gallery: GalleryAccess,

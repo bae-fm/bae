@@ -40,7 +40,7 @@ import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "w411dp-h914dp")
-class PlaylistScreenTest {
+class AndroidPlaylistsPlaylistTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -99,7 +99,12 @@ class PlaylistScreenTest {
                     LocalImageStore provides ImageStore.unresolved(),
                     LocalBugReports provides session.bugs,
                 ) {
-                    PlaylistScreen(session = session, playlistId = head.summary.card.id, onBack = {}, backLabel = "Back to library")
+                    AndroidPlaylistsPlaylist(
+                        session = session,
+                        playlistId = head.summary.card.id,
+                        onBack = {},
+                        backLabel = "Back to library",
+                    )
                 }
             }
         }

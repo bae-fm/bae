@@ -30,7 +30,7 @@ private enum class StorageDialog { KeepUpTo, DeleteBeforeReset }
  * Ask before unpinning and, while a reset's data is here, its deletion. It follows core's measurement while it shows.
  */
 @Composable
-fun StorageScreen(
+fun AndroidSettingsStorageContainer(
     session: OpenLibrary,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -44,7 +44,7 @@ fun StorageScreen(
             AndroidScreen(
                 title = title,
                 onBack = onBack,
-                modifier = modifier.fillMaxSize().countsLayout("StorageScreen"),
+                modifier = modifier.fillMaxSize().countsLayout("AndroidSettingsStorageContainer"),
             ) {}
         }
 
@@ -52,7 +52,7 @@ fun StorageScreen(
             AndroidScreen(
                 title = title,
                 onBack = onBack,
-                modifier = modifier.fillMaxSize().countsLayout("StorageScreen"),
+                modifier = modifier.fillMaxSize().countsLayout("AndroidSettingsStorageContainer"),
             ) {
                 AndroidNotice(read.error, modifier = Modifier.padding(ThemeSpace.edge))
             }
@@ -64,7 +64,7 @@ fun StorageScreen(
                 storage = read.value,
                 onBack = onBack,
                 onPush = onPush,
-                modifier = modifier.countsLayout("StorageScreen"),
+                modifier = modifier.countsLayout("AndroidSettingsStorageContainer"),
             )
         }
     }

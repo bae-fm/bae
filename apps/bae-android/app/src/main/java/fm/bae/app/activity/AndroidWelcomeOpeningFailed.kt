@@ -18,7 +18,7 @@ import fm.bae.app.ui.work.countsLayout
  * making the same call again can get past the failure.
  */
 @Composable
-fun FailedScreen(
+fun AndroidWelcomeOpeningFailed(
     failure: ScreenFailure,
     modifier: Modifier = Modifier,
     onRetry: (FailedStep) -> Unit,
@@ -34,7 +34,7 @@ fun FailedScreen(
             }
         }
     Box(
-        modifier = modifier.fillMaxSize().countsLayout("FailedScreen"),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidWelcomeOpeningFailed"),
         contentAlignment = Alignment.Center,
     ) {
         ScreenFailureNotice(failure, action = retry, look = NoticeLook.CENTERED)

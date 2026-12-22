@@ -66,7 +66,7 @@ private val logger = BaeLogger("bae.LibraryLifecycleScreens")
  * reset.
  */
 @Composable
-fun ResetOfferedScreen(
+fun AndroidWelcomeReset(
     libraryId: String,
     error: ScreenFailure?,
     lines: BridgeRecoveryLines,
@@ -102,7 +102,7 @@ fun ResetOfferedScreen(
                 error = reason,
                 look = NoticeLook.CENTERED,
                 action = shown.error.retryAction { prepared { onReset(it.reset) } },
-                modifier = modifier.countsLayout("ResetOfferedScreen"),
+                modifier = modifier.countsLayout("AndroidWelcomeReset"),
             )
         }
 
@@ -114,7 +114,7 @@ fun ResetOfferedScreen(
                 error = reason,
                 look = NoticeLook.CENTERED,
                 action = offer,
-                modifier = modifier.countsLayout("ResetOfferedScreen"),
+                modifier = modifier.countsLayout("AndroidWelcomeReset"),
             )
         }
 
@@ -125,7 +125,7 @@ fun ResetOfferedScreen(
                 error = null,
                 look = NoticeLook.CENTERED,
                 action = offer,
-                modifier = modifier.countsLayout("ResetOfferedScreen"),
+                modifier = modifier.countsLayout("AndroidWelcomeReset"),
             )
         }
     }
@@ -142,7 +142,7 @@ fun ResetOfferedScreen(
 }
 
 /**
- * [ResetOfferedScreen] for [screen], whose reset a failure shows this screen again for, with why. The reset runs in
+ * [AndroidWelcomeReset] for [screen], whose reset a failure shows this screen again for, with why. The reset runs in
  * [scope], which outlives this screen: the reset's progress screen replaces this one while it runs.
  */
 @Composable
@@ -156,7 +156,7 @@ internal fun ResetOfferedRecovery(
     val context = LocalContext.current
     val coreWaits = LocalCoreWaits.current
     val libraryId = screen.libraryId
-    ResetOfferedScreen(
+    AndroidWelcomeReset(
         libraryId = libraryId,
         error = screen.error,
         lines = lines,
@@ -179,7 +179,7 @@ internal fun ResetOfferedRecovery(
  * reset didn't finish. Back leaves, keeping the library waiting for it.
  */
 @Composable
-fun ResetUnfinishedScreen(
+fun AndroidWelcomeResetUnfinished(
     error: ScreenFailure?,
     lines: BridgeRecoveryLines,
     onFinish: () -> Unit,
@@ -197,7 +197,7 @@ fun ResetUnfinishedScreen(
             tone = StatusTone.WARNING,
             look = NoticeLook.CENTERED,
             action = finish,
-            modifier = modifier.countsLayout("ResetUnfinishedScreen"),
+            modifier = modifier.countsLayout("AndroidWelcomeResetUnfinished"),
         )
     } else {
         AndroidNotice(
@@ -206,7 +206,7 @@ fun ResetUnfinishedScreen(
             error = error.error,
             look = NoticeLook.CENTERED,
             action = finish,
-            modifier = modifier.countsLayout("ResetUnfinishedScreen"),
+            modifier = modifier.countsLayout("AndroidWelcomeResetUnfinished"),
         )
     }
 }

@@ -45,7 +45,7 @@ fun BridgeSearchResults.hasNoResults(): Boolean = !found
  * Library search results for a non-blank query, one section per result kind.
  */
 @Composable
-fun SearchResultsScreen(
+fun AndroidSearchResults(
     session: OpenLibrary,
     query: String,
     onSelectAlbum: (String) -> Unit,
@@ -66,7 +66,7 @@ fun SearchResultsScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().countsLayout("SearchResultsScreen")) {
+    Box(modifier = Modifier.fillMaxSize().countsLayout("AndroidSearchResults")) {
         when (val answer = state) {
             is LiveQueryState.Failed -> {
                 val shown = LocalContext.current.displayError(answer.error)

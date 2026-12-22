@@ -27,7 +27,7 @@ private val PERSON_PICTURE = 32.dp
  * with no profile shows a plain tile. It draws nothing until whether they are an admin has been read.
  */
 @Composable
-internal fun PersonMenu(
+internal fun AndroidLibraryAvatarMenuContainer(
     state: LibraryBrowserState,
     person: PersonStore,
     onAddDevice: () -> Unit,
@@ -37,7 +37,7 @@ internal fun PersonMenu(
     onSettings: () -> Unit,
 ) {
     val isAdmin = person.isAdmin ?: return
-    PersonButton(
+    AndroidLibraryAvatarMenu(
         state = state,
         face = person.profile.faceOrTile(),
         isAdmin = isAdmin,
@@ -46,13 +46,13 @@ internal fun PersonMenu(
         onPlaylists = onPlaylists,
         onHistory = onHistory,
         onSettings = onSettings,
-        modifier = Modifier.countsLayout("PersonMenu"),
+        modifier = Modifier.countsLayout("AndroidLibraryAvatarMenuContainer"),
     )
 }
 
 /** The person's picture, which opens their menu. */
 @Composable
-fun PersonButton(
+fun AndroidLibraryAvatarMenu(
     state: LibraryBrowserState,
     face: AvatarFace,
     isAdmin: Boolean,
@@ -71,7 +71,7 @@ fun PersonButton(
         }
     }
     val yourMenu = stringResource(R.string.your_menu)
-    Box(modifier = modifier.countsLayout("PersonButton")) {
+    Box(modifier = modifier.countsLayout("AndroidLibraryAvatarMenu")) {
         // The button names the menu: the picture hides itself from screen readers, since a row beside it names the
         // person.
         AndroidIconButton(

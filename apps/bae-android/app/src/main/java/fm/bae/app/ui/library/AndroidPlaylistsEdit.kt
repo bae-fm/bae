@@ -20,14 +20,14 @@ import kotlinx.coroutines.launch
 import uniffi.bae_bridge_playlists.BridgePlaylistSummary
 import uniffi.bae_bridge_shared.enteredNameIsBlank
 
-private val logger = BaeLogger("bae.EditPlaylistDialog")
+private val logger = BaeLogger("bae.AndroidPlaylistsEdit")
 
 /**
  * Change [playlist]'s name and who sees it. Saving writes both in one write and closes the dialog; a
  * failure shows in the dialog, which stays open. [nameIsBlank] is core's answer to whether a typed name is blank.
  */
 @Composable
-fun EditPlaylistDialog(
+fun AndroidPlaylistsEdit(
     session: OpenLibrary,
     playlist: BridgePlaylistSummary,
     onDismiss: () -> Unit,
@@ -70,6 +70,6 @@ fun EditPlaylistDialog(
                 },
                 onDismiss = onDismiss,
             ),
-        modifier = Modifier.countsLayout("EditPlaylistDialog"),
+        modifier = Modifier.countsLayout("AndroidPlaylistsEdit"),
     )
 }

@@ -14,8 +14,8 @@ import fm.bae.app.openTestLibrary
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.library.AndroidLibraryScreen
+import fm.bae.app.ui.library.AndroidSearchResults
 import fm.bae.app.ui.library.LibraryBrowserState
-import fm.bae.app.ui.library.SearchResultsScreen
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -102,7 +102,7 @@ class SearchBoardShots : BaeBoardShot() {
     }
 }
 
-/** The library screen with the search bar holding [query] over what [SearchResultsScreen] draws for [session]. */
+/** The library screen with the search bar holding [query] over what [AndroidSearchResults] draws for [session]. */
 @Composable
 private fun SearchScene(
     session: OpenLibrary,
@@ -126,7 +126,7 @@ private fun SearchScene(
                 nowPlayingBar = { Bar(playingLowTideHours) },
             ) { modifier ->
                 Box(modifier) {
-                    SearchResultsScreen(
+                    AndroidSearchResults(
                         session = session,
                         query = query,
                         onSelectAlbum = {},

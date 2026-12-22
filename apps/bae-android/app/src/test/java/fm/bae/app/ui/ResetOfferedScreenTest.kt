@@ -12,7 +12,7 @@ import fm.bae.app.ErrorDisplays
 import fm.bae.app.FailedStep
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
-import fm.bae.app.activity.ResetOfferedScreen
+import fm.bae.app.activity.AndroidWelcomeReset
 import fm.bae.app.coreString
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -28,7 +28,7 @@ import uniffi.bae_bridge_sync.BridgeSyncRetryOutcome
 /** A reset whose preparation fails shows the failure on the screen that offered it. */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-class ResetOfferedScreenTest {
+class AndroidWelcomeResetTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
@@ -46,7 +46,7 @@ class ResetOfferedScreenTest {
             )
         compose.setContent {
             TestTheme {
-                ResetOfferedScreen(
+                AndroidWelcomeReset(
                     libraryId = "home",
                     error = why,
                     lines = testRecoveryLines,

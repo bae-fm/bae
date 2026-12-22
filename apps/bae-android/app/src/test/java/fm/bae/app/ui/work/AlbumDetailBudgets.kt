@@ -17,10 +17,10 @@ internal object AlbumDetailBudgets {
             WorkBudgets.Exception("GalleryThumbnail", Interaction.PICK_GALLERY_THUMBNAIL, Work.COMPOSITIONS, 2, RING_MOVES),
             WorkBudgets.Exception("AndroidSheetBody", Interaction.OPEN_TRACK_CREDITS, Work.COMPOSITIONS, 2, RUNS_AS_CREDITS_ANSWER),
             WorkBudgets.Exception("AndroidTrackRow", Interaction.PLAY_TRACK_FROM_MENU, Work.COMPOSITIONS, 2, MEASURED),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.PICK_RELEASE, Work.COMPOSITIONS, 2, PICK_THEN_PAGE_ANSWERS),
-            WorkBudgets.Exception("AlbumDetailPage", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 2, PRIMARY_ANSWERS_ONE_AT_A_TIME),
+            WorkBudgets.Exception("AndroidAlbumPage", Interaction.PICK_RELEASE, Work.COMPOSITIONS, 2, PICK_THEN_PAGE_ANSWERS),
+            WorkBudgets.Exception("AlbumPageColumn", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 2, PRIMARY_ANSWERS_ONE_AT_A_TIME),
             WorkBudgets.Exception(
-                "AlbumDetailScreen",
+                "AndroidAlbumPage",
                 Interaction.SET_PRIMARY_RELEASE,
                 Work.COMPOSITIONS,
                 2,

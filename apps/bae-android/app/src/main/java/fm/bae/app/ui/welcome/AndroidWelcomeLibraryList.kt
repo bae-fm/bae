@@ -219,7 +219,7 @@ fun LibraryRowEnd(
             Text(stringResource(R.string.library_remove_menu))
         }
     } else {
-        LibraryMenu(library, busy, onDetails, Modifier.countsLayout("LibraryRowEnd"), onRemove)
+        AndroidWelcomeLibraryMenu(library, busy, onDetails, Modifier.countsLayout("LibraryRowEnd"), onRemove)
     }
 }
 
@@ -265,14 +265,14 @@ private fun AddLibraryRow(
 
 /** The row's ⋮ menu: its details, for a library that opens, then ending it. */
 @Composable
-private fun LibraryMenu(
+private fun AndroidWelcomeLibraryMenu(
     library: BridgeLibrary,
     busy: Boolean,
     onDetails: (BridgeLibrary) -> Unit,
     modifier: Modifier = Modifier,
     onRemove: (BridgeLibrary) -> Unit,
 ) {
-    AndroidMoreMenu(enabled = !busy, modifier = modifier.countsLayout("LibraryMenu")) { close ->
+    AndroidMoreMenu(enabled = !busy, modifier = modifier.countsLayout("AndroidWelcomeLibraryMenu")) { close ->
         LibraryMenuItems(library, onDetails, onRemove, close)
     }
 }

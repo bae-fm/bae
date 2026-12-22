@@ -17,7 +17,7 @@ import fm.bae.app.ui.work.countsLayout
  * whom to ask for a new invite. OK and Back return to the code screen.
  */
 @Composable
-fun JoinEndedStep(
+fun AndroidWelcomeJoinEnded(
     step: OnboardingStep.JoinEnded,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
@@ -25,7 +25,7 @@ fun JoinEndedStep(
     AndroidScreen(
         title = stringResource(R.string.onboarding_join_library),
         onBack = onBack,
-        modifier = modifier.fillMaxSize().countsLayout("JoinEndedStep"),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidWelcomeJoinEnded"),
     ) {
         AndroidStep(
             title = stringResource(R.string.onboarding_invite_ended_title),

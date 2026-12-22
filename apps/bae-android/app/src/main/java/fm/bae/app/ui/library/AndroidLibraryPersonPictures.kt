@@ -102,7 +102,7 @@ internal fun rememberPictureAdder(
  * picture… is in the bar, and Close returns to the editor.
  */
 @Composable
-internal fun PersonPicturesScreen(
+internal fun AndroidLibraryPersonPictures(
     session: OpenLibrary,
     personId: String,
     onClose: () -> Unit,

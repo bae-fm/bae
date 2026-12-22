@@ -50,7 +50,7 @@ class AlbumTransferRowTest {
         compose.setContent {
             TestTheme {
                 Covers {
-                    AlbumDetailPage(
+                    AlbumPageColumn(
                         detail = detail,
                         cover = null,
                         callbacks = noAlbumCallbacks,

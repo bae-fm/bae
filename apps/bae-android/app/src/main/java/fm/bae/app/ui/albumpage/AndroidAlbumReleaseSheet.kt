@@ -18,7 +18,7 @@ import uniffi.bae_bridge_albums.BridgeAlbumReleaseChoices
 
 /** The sheet that picks which of the album's releases the page shows: tapping one picks it and closes the sheet. */
 @Composable
-internal fun ReleaseSheet(
+internal fun AndroidAlbumReleaseSheet(
     choices: BridgeAlbumReleaseChoices,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -26,7 +26,7 @@ internal fun ReleaseSheet(
     AndroidSheet(
         onDismiss = onDismiss,
         heading = releaseSheetHeading(),
-        modifier = Modifier.countsLayout("ReleaseSheet"),
+        modifier = Modifier.countsLayout("AndroidAlbumReleaseSheet"),
     ) {
         ReleaseSheetChoices(choices, onSelect = {
             onSelect(it)

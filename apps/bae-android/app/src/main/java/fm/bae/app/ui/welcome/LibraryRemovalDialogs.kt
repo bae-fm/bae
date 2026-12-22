@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import fm.bae.app.ui.components.RemoveLibraryDialog
+import fm.bae.app.ui.components.AndroidWelcomeRemove
 
 /** The details sheet, the removal's confirmation and its failure, each while [removals] has one to show. */
 @Composable
@@ -35,7 +35,7 @@ private fun FailedRemovalHost(removals: LibraryRemovals) {
 private fun DetailsSheetHost(removals: LibraryRemovals) {
     val library by remember(removals) { derivedStateOf { removals.details?.library } }
     library?.let { shown ->
-        LibraryDetailsSheet(
+        AndroidWelcomeLibraryDetails(
             library = shown,
             standing = {
                 checkNotNull(
@@ -51,7 +51,7 @@ private fun DetailsSheetHost(removals: LibraryRemovals) {
 @Composable
 private fun PendingRemovalHost(removals: LibraryRemovals) {
     removals.pending?.let { pending ->
-        RemoveLibraryDialog(
+        AndroidWelcomeRemove(
             library = pending.library,
             loss = pending.loss,
             onConfirm = { removals.remove(pending) },

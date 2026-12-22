@@ -12,9 +12,9 @@ internal object HistoryBudgets {
                 3,
                 PERSON_MENU_WHOSE_MENU_AND_ROW_MENU,
             ),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+            WorkBudgets.Exception("AndroidAlbumPage", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_PLAY_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+            WorkBudgets.Exception("AndroidAlbumPage", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_PLAY_ALBUM_FROM_MENU, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception(
                 "AndroidMenu",

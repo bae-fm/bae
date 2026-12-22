@@ -91,7 +91,7 @@ private fun <Value : Any> answered(
 ): Value = checkNotNull((read as LiveQueryState.Answered).value) { "the work page's $name read answered no value" }
 
 @Composable
-fun WorkDetailScreen(
+fun AndroidLibraryWork(
     session: OpenLibrary,
     workId: String,
     onBack: () -> Unit,
@@ -118,7 +118,7 @@ fun WorkDetailScreen(
                     query.value.answer?.let { BarSubject(it.work.title, BarPicture.Cover(it.work.representativeCover)) }
                 }
             },
-        modifier = modifier.countsLayout("WorkDetailScreen"),
+        modifier = modifier.countsLayout("AndroidLibraryWork"),
     ) { listState ->
         DetailAnswer(
             query = query,

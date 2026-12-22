@@ -57,12 +57,12 @@ import uniffi.bae_bridge_playback.BridgeQueueEntry
 import uniffi.bae_bridge_playback.BridgeQueueLane
 import uniffi.bae_bridge_shared.bridgeClock
 
-private const val TAG = "bae.QueueScreen"
+private const val TAG = "bae.AndroidPlaybackQueue"
 private val logger = BaeLogger(TAG)
 
 /** The play queue for a sheet that names it: the playing track, then the drag-reorderable lanes. */
 @Composable
-fun QueueScreen(
+fun AndroidPlaybackQueue(
     session: OpenLibrary,
     onDismiss: () -> Unit,
 ) {
@@ -73,7 +73,7 @@ fun QueueScreen(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxWidth().countsLayout("QueueScreen"),
+        modifier = Modifier.fillMaxWidth().countsLayout("AndroidPlaybackQueue"),
     ) {
         nowPlaying?.let { np ->
             item(key = "nowplaying") {

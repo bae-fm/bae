@@ -108,7 +108,7 @@ fun AndroidLibraryScreenContainer(
         },
         onLibraries = onLibraries,
         person = {
-            PersonMenu(
+            AndroidLibraryAvatarMenuContainer(
                 state = state,
                 person = session.person,
                 onAddDevice = onAddDevice,
@@ -209,7 +209,7 @@ private fun LibraryBrowserContent(
 ) {
     Box(modifier = modifier.countsLayout("LibraryBrowserContent")) {
         if (state.searchQuery.isNotBlank()) {
-            SearchResultsScreen(
+            AndroidSearchResults(
                 session = session,
                 query = state.searchQuery,
                 onSelectAlbum = onSelectAlbum,
@@ -220,7 +220,7 @@ private fun LibraryBrowserContent(
         } else {
             when (state.mode) {
                 LibraryBrowserMode.ALBUMS -> {
-                    AlbumBrowserContent(
+                    AndroidLibraryAlbums(
                         session = session,
                         sortCriterion = state.sortCriterion,
                         groupByArtist = state.groupAlbumsByArtist,
@@ -231,7 +231,7 @@ private fun LibraryBrowserContent(
                 }
 
                 LibraryBrowserMode.ARTISTS -> {
-                    ArtistBrowserContent(
+                    AndroidLibraryArtists(
                         session = session,
                         sortCriterion = state.artistSortCriterion,
                         listState = state.artistListState,
@@ -240,7 +240,7 @@ private fun LibraryBrowserContent(
                 }
 
                 LibraryBrowserMode.COMPOSERS -> {
-                    ComposerBrowserContent(
+                    AndroidLibraryComposers(
                         session = session,
                         sortCriterion = state.composerSortCriterion,
                         listState = state.composerListState,
@@ -253,7 +253,7 @@ private fun LibraryBrowserContent(
 }
 
 @Composable
-private fun AlbumBrowserContent(
+private fun AndroidLibraryAlbums(
     session: OpenLibrary,
     sortCriterion: BridgeSortCriterion,
     groupByArtist: Boolean,
@@ -274,12 +274,12 @@ private fun AlbumBrowserContent(
         gridState = gridState,
         onSelectAlbum = onSelectAlbum,
         onSelectArtist = onSelectArtist,
-        modifier = Modifier.countsLayout("AlbumBrowserContent"),
+        modifier = Modifier.countsLayout("AndroidLibraryAlbums"),
     )
 }
 
 @Composable
-private fun ComposerBrowserContent(
+private fun AndroidLibraryComposers(
     session: OpenLibrary,
     sortCriterion: BridgeComposerSortCriterion,
     listState: LazyListState,
@@ -295,12 +295,12 @@ private fun ComposerBrowserContent(
         page = page,
         listState = listState,
         onSelectComposer = onSelectComposer,
-        modifier = Modifier.countsLayout("ComposerBrowserContent"),
+        modifier = Modifier.countsLayout("AndroidLibraryComposers"),
     )
 }
 
 @Composable
-private fun ArtistBrowserContent(
+private fun AndroidLibraryArtists(
     session: OpenLibrary,
     sortCriterion: BridgeArtistSortCriterion,
     listState: LazyListState,
@@ -316,6 +316,6 @@ private fun ArtistBrowserContent(
         page = page,
         listState = listState,
         onSelectArtist = onSelectArtist,
-        modifier = Modifier.countsLayout("ArtistBrowserContent"),
+        modifier = Modifier.countsLayout("AndroidLibraryArtists"),
     )
 }

@@ -48,7 +48,7 @@ import java.time.Instant
 /** The Sync page runs its status's fix as the library's storage takes it. */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
-class SyncScreenTest {
+class AndroidSettingsSyncContainerTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -59,7 +59,7 @@ class SyncScreenTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides session.bugs) {
-                    SyncScreen(session = session, actions = actions(), onBack = {})
+                    AndroidSettingsSyncContainer(session = session, actions = actions(), onBack = {})
                 }
             }
         }
@@ -149,7 +149,7 @@ class SyncScreenTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides session.bugs) {
-                    SyncScreen(session = session, actions = actions(), onBack = {})
+                    AndroidSettingsSyncContainer(session = session, actions = actions(), onBack = {})
                 }
             }
         }
@@ -244,7 +244,7 @@ class SyncScreenTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides session.bugs) {
-                    SyncScreen(
+                    AndroidSettingsSyncContainer(
                         session = session,
                         actions =
                             actions(onRestoreFromCode = {
@@ -293,7 +293,7 @@ class SyncScreenTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides session.bugs) {
-                    SyncScreen(session = session, actions = actions(), onBack = {})
+                    AndroidSettingsSyncContainer(session = session, actions = actions(), onBack = {})
                 }
             }
         }

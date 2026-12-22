@@ -36,7 +36,7 @@ data class TrackCreditsTarget(
  * performs, then the Musicians and Production credits that cover it. It reads them live while it is open.
  */
 @Composable
-fun TrackCreditsSheet(
+fun AndroidAlbumTrackCredits(
     session: OpenLibrary,
     target: TrackCreditsTarget,
     opens: DetailsOpens,
@@ -61,7 +61,7 @@ fun TrackCreditsSheet(
                 )
             }
         },
-        modifier = Modifier.countsLayout("TrackCreditsSheet"),
+        modifier = Modifier.countsLayout("AndroidAlbumTrackCredits"),
     ) {
         val state = query.value
         val failure = (state as? LiveQueryState.Failed)?.error?.let(context::displayError)

@@ -56,7 +56,7 @@ private val releaseFilters =
  * list around the rows on screen, and the page keeps the last rows on screen while a newly chosen filter reads.
  */
 @Composable
-fun StorageReleasesScreen(
+fun AndroidStorageReleasesContainer(
     session: OpenLibrary,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
@@ -71,7 +71,7 @@ fun StorageReleasesScreen(
     LaunchedEffect(page, selected) { page.activate(releaseFilters[selected]) }
     AndroidStorageReleases(selected = selected, onSelect = {
         selected = it
-    }, onBack = onBack, modifier = modifier.countsLayout("StorageReleasesScreen")) {
+    }, onBack = onBack, modifier = modifier.countsLayout("AndroidStorageReleasesContainer")) {
         ReleasesBody(page)
     }
 }

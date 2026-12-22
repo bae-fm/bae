@@ -141,7 +141,7 @@ internal fun AlbumBarActions(
                 onDelete = onDelete,
             )
         }
-    AlbumOptionsMenu(actions, modifier = Modifier.countsLayout("AlbumBarActions"))
+    AndroidAlbumMenu(actions, modifier = Modifier.countsLayout("AlbumBarActions"))
 }
 
 /**

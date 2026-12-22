@@ -170,7 +170,7 @@ private fun RestoreStep(
             showsError = false,
             modifier = modifier.countsLayout("RestoreStep"),
         )
-        S3KeyDialog(
+        AndroidWelcomeAddCodeS3Key(
             text = RestoreText.of(step.entry),
             keys = remember { S3KeyInput() },
             error = flow.error,
@@ -213,12 +213,12 @@ fun OnboardingSteps(
 
         is OnboardingStep.PairingEnded -> {
             BackHandler { flow.back(step) }
-            PairingEndedStep(onBack = { flow.back(step) }, modifier = root)
+            AndroidWelcomeAddThisDeviceEnded(onBack = { flow.back(step) }, modifier = root)
         }
 
         is OnboardingStep.JoinName -> {
             BackHandler { flow.back(step) }
-            JoinNameStep(
+            AndroidWelcomeJoinName(
                 step = step,
                 error = flow.error,
                 onJoin = { flow.join(step, it) },
@@ -229,7 +229,7 @@ fun OnboardingSteps(
 
         is OnboardingStep.JoinEnded -> {
             BackHandler { flow.back(step) }
-            JoinEndedStep(step = step, onBack = { flow.back(step) }, modifier = root)
+            AndroidWelcomeJoinEnded(step = step, onBack = { flow.back(step) }, modifier = root)
         }
 
         is OnboardingStep.RestoreSaved -> {

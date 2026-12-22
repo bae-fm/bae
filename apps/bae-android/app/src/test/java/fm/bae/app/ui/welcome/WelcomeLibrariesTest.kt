@@ -31,8 +31,8 @@ import fm.bae.app.fakecore.LifecycleCall
 import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.fakecore.unfaked
 import fm.bae.app.ui.TestTheme
+import fm.bae.app.ui.components.AndroidWelcomeRemove
 import fm.bae.app.ui.components.RemovalLoss
-import fm.bae.app.ui.components.RemoveLibraryDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -275,7 +275,7 @@ class WelcomeLibrariesTest {
     fun theConfirmationForALibraryThatCantOpenSaysItsUnsentChangesAreLost() {
         compose.setContent {
             TestTheme {
-                RemoveLibraryDialog(
+                AndroidWelcomeRemove(
                     library = removalStopped,
                     loss = RemovalLoss.Uncounted,
                     onConfirm = {},

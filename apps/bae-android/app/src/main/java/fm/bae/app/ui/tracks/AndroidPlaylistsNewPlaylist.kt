@@ -18,7 +18,7 @@ import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge_shared.enteredNameIsBlank
 
-private val logger = BaeLogger("bae.NewPlaylistDialog")
+private val logger = BaeLogger("bae.AndroidPlaylistsNewPlaylist")
 
 /**
  * Asks for a playlist's name and who sees it, then makes the playlist with [trackIds], which is empty by
@@ -27,7 +27,7 @@ private val logger = BaeLogger("bae.NewPlaylistDialog")
  * [nameIsBlank] is core's answer to whether a typed name is blank.
  */
 @Composable
-fun NewPlaylistDialog(
+fun AndroidPlaylistsNewPlaylist(
     session: OpenLibrary,
     onDismiss: () -> Unit,
     onCreated: (String) -> Unit,
@@ -73,6 +73,6 @@ fun NewPlaylistDialog(
                 },
                 onDismiss = onDismiss,
             ),
-        modifier = Modifier.countsLayout("NewPlaylistDialog"),
+        modifier = Modifier.countsLayout("AndroidPlaylistsNewPlaylist"),
     )
 }

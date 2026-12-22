@@ -136,7 +136,7 @@ private fun CancelPinButton(
  * show this again" was ticked; Cancel and dismissing change nothing, ticked or not.
  */
 @Composable
-internal fun UnpinDialog(
+internal fun AndroidAlbumUnpin(
     onConfirm: (dontShowAgain: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -144,7 +144,7 @@ internal fun UnpinDialog(
     AndroidDialog(
         onDismissRequest = onDismiss,
         parts = unpinParts({ dontShowAgain }, { dontShowAgain = it }, { onConfirm(dontShowAgain) }, onDismiss),
-        modifier = Modifier.countsLayout("UnpinDialog"),
+        modifier = Modifier.countsLayout("AndroidAlbumUnpin"),
     )
 }
 

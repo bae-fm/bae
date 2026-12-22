@@ -7,8 +7,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.albumpage.AlbumOptionsMenu
 import fm.bae.app.ui.albumpage.AlbumPage
+import fm.bae.app.ui.albumpage.AndroidAlbumMenu
 import fm.bae.app.ui.albumpage.AndroidPinControl
 import fm.bae.app.ui.albumpage.unpinParts
 import fm.bae.app.ui.storage.AndroidStoragePinning
@@ -37,7 +37,7 @@ class PinningBoardShots : BaeBoardShot() {
     @Test
     fun androidAlbumUnpin() =
         shot("android.album.unpin") {
-            InPlaceDialogScene(behind = { AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) } }) {
+            InPlaceDialogScene(behind = { AlbumPageContent(boardAlbum(), playingLowTideHours) { AndroidAlbumMenu(boardMenu) } }) {
                 unpinParts(dontShowAgain = { false }, onDontShowAgainChange = {}, onConfirm = {}, onDismiss = {})
             }
         }
@@ -101,7 +101,7 @@ private fun AlbumPinning(
                 onRetry = {},
             )
         },
-    ) { AlbumOptionsMenu(boardMenu) }
+    ) { AndroidAlbumMenu(boardMenu) }
 }
 
 private fun op(

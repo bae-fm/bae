@@ -9,13 +9,13 @@ internal object WorkPageBudgets {
         listOf(
             WorkBudgets.Exception("AndroidPersonPage", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonPageOf", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
-            WorkBudgets.Exception("PersonScreen", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+            WorkBudgets.Exception("AndroidLibraryPerson", Interaction.CLOSE_WORK, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
+            WorkBudgets.Exception("AndroidAlbumPage", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AndroidMenu", Interaction.GO_TO_RECORDING_ALBUM, Work.COMPOSITIONS, 7, CLOSED_PAGE_MENUS_RUN_WITH_PAGE),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+            WorkBudgets.Exception("AndroidAlbumPage", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_ALBUM_FROM_WORK, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
-            WorkBudgets.Exception("AlbumDetailScreen", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+            WorkBudgets.Exception("AndroidAlbumPage", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception("AlbumPageBody", Interaction.OPEN_RECORDING, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             WorkBudgets.Exception(
                 "AndroidTrackRow",

@@ -74,7 +74,7 @@ private fun QueueOverLibrary(
         PlayingLibraryScreen()
         SheetOverScrim(AndroidSheetHeading(stringResource(R.string.queue)), top = 100.dp) {
             Covers {
-                // The app's QueueScreen is a lazy list, which gives the failed tail's notice no height to fill.
+                // The app's AndroidPlaybackQueue is a lazy list, which gives the failed tail's notice no height to fill.
                 LazyColumn(modifier = Modifier.fillMaxWidth()) {
                     item {
                         AndroidEyebrow(

@@ -41,7 +41,7 @@ class SearchFirstReadTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalImageStore provides session.imageStore) {
-                    SearchResultsScreen(
+                    AndroidSearchResults(
                         session = session,
                         query = "found",
                         onSelectAlbum = {},

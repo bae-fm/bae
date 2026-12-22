@@ -90,7 +90,10 @@ private fun AddDeviceShown(
     dialogs: MembersDialogs,
 ) {
     if (dialogs.addingDevice) {
-        AddDeviceDialog(settings = session.appHandle.settingsArea, onDismiss = { dialogs.addingDevice = false })
+        AndroidSettingsAddDevice(
+            settings = session.appHandle.settingsArea,
+            onDismiss = { dialogs.addingDevice = false },
+        )
     }
 }
 
@@ -167,7 +170,7 @@ private fun InviteFormShown(
 ) {
     if (dialogs.inviting) {
         val recorded by session.configStore.recordedStorage.collectAsState()
-        InviteDialog(
+        AndroidSettingsInvite(
             session = session,
             storage = recorded.location,
             onCreated = { id ->
@@ -211,7 +214,7 @@ private fun ShownInviteDialog(
                     dialogs.shownInvite = null
                 }
             } else {
-                InviteShownDialog(
+                AndroidSettingsInviteCode(
                     session = session,
                     invite = invite,
                     storage = storage,

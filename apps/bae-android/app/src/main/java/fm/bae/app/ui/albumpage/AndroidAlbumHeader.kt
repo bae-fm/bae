@@ -164,7 +164,7 @@ private fun ReleaseButton(
         Text(releaseName.text(context))
     }
     if (open) {
-        ReleaseSheet(choices, onSelect, onDismiss = { open = false })
+        AndroidAlbumReleaseSheet(choices, onSelect, onDismiss = { open = false })
     }
 }
 

@@ -56,7 +56,7 @@ class PersonEditShown(
  * person's changes in one edit and leaves.
  */
 @Composable
-internal fun PersonEditScreen(
+internal fun AndroidLibraryPersonEditContainer(
     session: OpenLibrary,
     head: BridgePersonHead,
     modifier: Modifier = Modifier,
@@ -73,7 +73,7 @@ internal fun PersonEditScreen(
         remember(reads) { derivedStateOf { openField?.let { OpenMenu(it, reads.sourcesShown()) } } }
     when (val shown = task) {
         EditTask.BrowsingPictures -> {
-            PersonPicturesScreen(session, id, onClose = { task = EditTask.None })
+            AndroidLibraryPersonPictures(session, id, onClose = { task = EditTask.None })
             return
         }
 
@@ -83,7 +83,7 @@ internal fun PersonEditScreen(
                 head,
                 shown.catalog,
                 onClose = { task = EditTask.None },
-                modifier = modifier.countsLayout("PersonEditScreen"),
+                modifier = modifier.countsLayout("AndroidLibraryPersonEditContainer"),
             )
             return
         }
@@ -111,8 +111,8 @@ internal fun PersonEditScreen(
                     ),
             )
         }
-    PersonEditPage(
-        modifier = modifier.countsLayout("PersonEditScreen"),
+    AndroidLibraryPersonEdit(
+        modifier = modifier.countsLayout("AndroidLibraryPersonEditContainer"),
         shown = PersonEditShown(head = head, text = reads.text, pictures = reads.picturesShown, menu = menu),
         draft = draft,
         failure = reads.failure,
@@ -162,7 +162,7 @@ class PictureActions(
 
 /** The editor's screen: Close, the title and Save in its bar over the body, or the read's failure. */
 @Composable
-fun PersonEditPage(
+fun AndroidLibraryPersonEdit(
     shown: PersonEditShown,
     draft: PersonEditDraft,
     failure: State<DisplayError?>,
@@ -182,7 +182,7 @@ fun PersonEditPage(
                 enabled = draft.savable(shown.head.alsoKnownAs.orEmpty()),
             ) { Text(stringResource(R.string.save)) }
         },
-        modifier = modifier.countsLayout("PersonEditPage"),
+        modifier = modifier.countsLayout("AndroidLibraryPersonEdit"),
     ) {
         PersonEditContent(shown, draft, failure, onRetry, actions)
     }

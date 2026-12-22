@@ -67,7 +67,7 @@ import java.util.TimeZone
  * The end of the top bar names whose plays it shows and opens the choice, which the list's count carries.
  */
 @Composable
-fun HistoryScreen(
+fun AndroidHistoryPage(
     session: OpenLibrary,
     onBack: () -> Unit,
     backLabel: String,
@@ -85,7 +85,7 @@ fun HistoryScreen(
         title = stringResource(R.string.history),
         onBack = onBack,
         backLabel = backLabel,
-        modifier = modifier.fillMaxSize().countsLayout("HistoryScreen"),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidHistoryPage"),
         actions = {
             // The bar's own action reads the count, so only the bar redraws when it changes.
             (page.countExtra as? BridgeListCountExtra.History)?.let { menu ->

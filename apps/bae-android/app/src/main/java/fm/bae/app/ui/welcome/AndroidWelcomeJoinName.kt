@@ -38,7 +38,7 @@ import fm.bae.app.ui.work.countsLayout
  * core refuses shows as the step's [error].
  */
 @Composable
-fun JoinNameStep(
+fun AndroidWelcomeJoinName(
     step: OnboardingStep.JoinName,
     error: DisplayError?,
     onJoin: (String) -> Unit,
@@ -51,7 +51,7 @@ fun JoinNameStep(
     AndroidScreen(
         title = stringResource(R.string.onboarding_join_library),
         onBack = onBack,
-        modifier = modifier.fillMaxSize().imePadding().countsLayout("JoinNameStep"),
+        modifier = modifier.fillMaxSize().imePadding().countsLayout("AndroidWelcomeJoinName"),
     ) {
         AndroidStep(
             title = stringResource(R.string.onboarding_invited_to, step.invite.libraryName),

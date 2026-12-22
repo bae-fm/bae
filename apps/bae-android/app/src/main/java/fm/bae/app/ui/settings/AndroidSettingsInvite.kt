@@ -47,7 +47,7 @@ import uniffi.bae_bridge_settings.BridgeInviteLifetime
 import uniffi.bae_bridge_settings.BridgeMemberRole
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 
-private val logger = BaeLogger("bae.InviteDialog")
+private val logger = BaeLogger("bae.AndroidSettingsInvite")
 
 /**
  * Invite a person: the access they reach the storage with, an S3 access key
@@ -56,7 +56,7 @@ private val logger = BaeLogger("bae.InviteDialog")
  * [onCreated] receives the new invite's id, for the people screen to show it.
  */
 @Composable
-fun InviteDialog(
+fun AndroidSettingsInvite(
     session: OpenLibrary,
     storage: BridgeStorageLocation?,
     onCreated: (String) -> Unit,
@@ -81,7 +81,7 @@ fun InviteDialog(
             }
         },
         onDismiss = onDismiss,
-        modifier = Modifier.countsLayout("InviteDialog"),
+        modifier = Modifier.countsLayout("AndroidSettingsInvite"),
     )
 }
 

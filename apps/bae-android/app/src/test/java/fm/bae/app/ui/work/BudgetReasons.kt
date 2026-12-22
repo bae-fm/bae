@@ -213,7 +213,7 @@ internal const val ACTIVITY_LOOK_CHANGES =
 
 /** Why the library's person menu runs twice as a library opens. */
 internal const val DRAWS_AFTER_ADMIN_READ =
-    "PersonMenu draws nothing until its read of whether the person is an admin answers, so it runs for the " +
+    "AndroidLibraryAvatarMenuContainer draws nothing until its read of whether the person is an admin answers, so it runs for the " +
         "empty read and again for the answer"
 
 /** Why the playlists' page content may run again as the list returns. */

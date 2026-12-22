@@ -18,9 +18,9 @@ import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.library.AlbumGridLayout
 import fm.bae.app.ui.library.AndroidAlbumGrid
 import fm.bae.app.ui.library.AndroidLibraryScreen
+import fm.bae.app.ui.library.AndroidLibraryViewMenu
 import fm.bae.app.ui.library.LibraryBrowserMode
 import fm.bae.app.ui.library.LibraryBrowserState
-import fm.bae.app.ui.library.LibraryViewMenuItems
 import fm.bae.app.ui.library.ListPlaceholder
 import org.junit.Test
 import uniffi.bae_bridge_albums.BridgeLibraryBrowseSection
@@ -163,7 +163,7 @@ class LibraryAlbumShots : BaeBoardShot() {
                 val state = remember { LibraryBrowserState() }
                 Box(modifier = Modifier.fillMaxSize()) {
                     PlayingLibraryScreen(state = state)
-                    OpenMenu(top = VIEW_MENU_TOP, end = VIEW_MENU_END_PADDING) { LibraryViewMenuItems(state) }
+                    OpenMenu(top = VIEW_MENU_TOP, end = VIEW_MENU_END_PADDING) { AndroidLibraryViewMenu(state) }
                 }
             }
         }

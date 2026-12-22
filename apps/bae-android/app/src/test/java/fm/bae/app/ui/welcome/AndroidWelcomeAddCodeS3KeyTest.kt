@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-class S3KeyDialogTest {
+class AndroidWelcomeAddCodeS3KeyTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -22,7 +22,7 @@ class S3KeyDialogTest {
     fun theSecretKeyTakesTheFocusOnceTheIdIsTyped() {
         compose.setContent {
             TestTheme {
-                S3KeyDialog(
+                AndroidWelcomeAddCodeS3Key(
                     text = RestoreText.of(CodeEntry.NewDevice),
                     keys = S3KeyInput(accessKeyId = "AKIA4EXAMPLE"),
                     error = null,

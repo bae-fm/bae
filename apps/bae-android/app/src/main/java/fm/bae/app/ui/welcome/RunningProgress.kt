@@ -38,7 +38,7 @@ fun OnboardingProgress(
 ) {
     val invite = (step.from as? OnboardingStep.Invite)?.invite
     if (invite != null) {
-        JoinProgress(
+        AndroidWelcomeJoinWaiting(
             step = step,
             invite = invite,
             onCancel = onCancel,
@@ -50,7 +50,7 @@ fun OnboardingProgress(
     val approval by step.approvalWait
     val waiting = approval
     if (step.from is OnboardingStep.Pair && waiting != null) {
-        PairingWaitingStep(
+        AndroidWelcomeAddThisDeviceWaiting(
             confirmation = waiting.confirmation,
             onBack = onBack,
             modifier = modifier.countsLayout("OnboardingProgress"),

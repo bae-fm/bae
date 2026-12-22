@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-class AlbumOptionsMenuTest {
+class AndroidAlbumMenuTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -35,7 +35,7 @@ class AlbumOptionsMenuTest {
             }
         compose.setContent {
             TestTheme {
-                AlbumOptionsMenu(
+                AndroidAlbumMenu(
                     AlbumMenuActions(
                         play = play,
                         rating = { AlbumRatingAction.Rate {} },

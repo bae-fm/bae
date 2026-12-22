@@ -24,7 +24,7 @@ private val STAR_ROW_SIZE = 18.dp
 
 /** The sheet that rates the album: tapping a row rates it with that many stars and closes the sheet. */
 @Composable
-internal fun AlbumRatingSheet(
+internal fun AndroidAlbumRate(
     rating: BridgeAlbumRating.Stars,
     onRate: (BridgeStars?) -> Unit,
     onDismiss: () -> Unit,
@@ -32,7 +32,7 @@ internal fun AlbumRatingSheet(
     AndroidSheet(
         onDismiss = onDismiss,
         heading = albumRatingHeading(rating),
-        modifier = Modifier.countsLayout("AlbumRatingSheet"),
+        modifier = Modifier.countsLayout("AndroidAlbumRate"),
     ) {
         AlbumRatingChoices(rating, onRate = {
             onRate(it)

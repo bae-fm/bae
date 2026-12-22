@@ -63,21 +63,21 @@ class SettingsInviteShots : BaeBoardShot() {
     @Test
     fun androidSettingsInviteCode() =
         shot("android.settings.invite.code") {
-            Invite { InviteDialog(danInvite(waitingCode)) }
+            Invite { inviteCodeShot(danInvite(waitingCode)) }
         }
 
     /** The invite's dialog while this device is offline, so nothing is shared with Dan yet. */
     @Test
     fun androidSettingsInviteNoCodeYet() =
         shot("android.settings.invite.no-code-yet") {
-            Invite { InviteDialog(danInvite(BridgeInviteShown.Granting), offline = true) }
+            Invite { inviteCodeShot(danInvite(BridgeInviteShown.Granting), offline = true) }
         }
 
     /** The invite's dialog while sync shares the library with Dan. */
     @Test
     fun androidSettingsInviteSharing() =
         shot("android.settings.invite.sharing") {
-            Invite { InviteDialog(danInvite(BridgeInviteShown.Granting)) }
+            Invite { inviteCodeShot(danInvite(BridgeInviteShown.Granting)) }
         }
 
     /** Dan's request to join, with the number to compare. */
@@ -125,7 +125,7 @@ private fun InviteForm(
 ) = inviteFormParts(storage = storage, error = null, busy = { false }, onCreate = { _, _, _ -> }, onDismiss = {}, input = input)
 
 @Composable
-private fun InviteDialog(
+private fun inviteCodeShot(
     invite: BridgeInvite,
     offline: Boolean = false,
 ) = inviteCodeParts(

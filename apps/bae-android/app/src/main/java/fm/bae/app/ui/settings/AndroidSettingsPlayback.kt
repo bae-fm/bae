@@ -49,7 +49,7 @@ import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 
 /** The Playback page over this library's settings, this device's restore-on-launch choice and the receivers. */
 @Composable
-internal fun SettingsPlaybackSection(
+internal fun AndroidSettingsPlaybackContainer(
     session: OpenLibrary,
     config: BridgeConfig,
     modifier: Modifier = Modifier,
@@ -115,7 +115,7 @@ internal fun SettingsPlaybackSection(
                 session.cast.setTranscodeFormat(format)
             }
         },
-        modifier = modifier.countsLayout("SettingsPlaybackSection"),
+        modifier = modifier.countsLayout("AndroidSettingsPlaybackContainer"),
     )
 }
 

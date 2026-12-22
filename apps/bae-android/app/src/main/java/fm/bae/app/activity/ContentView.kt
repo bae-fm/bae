@@ -156,7 +156,7 @@ private fun AppScreenRouter(
     val root = modifier.countsLayout("AppScreenRouter")
     when (val current = screen) {
         is AppScreen.InProgress -> {
-            InProgressScreen(current, modifier = root)
+            AndroidWelcomeOpening(current, modifier = root)
         }
 
         AppScreen.Onboarding -> {
@@ -201,7 +201,7 @@ private fun AppScreenRouter(
         }
 
         is AppScreen.Failed -> {
-            FailedScreen(
+            AndroidWelcomeOpeningFailed(
                 modifier = root,
                 failure = current.failure,
                 onRetry = { step -> routing.retry(step) },
@@ -243,7 +243,7 @@ private fun RecoveryScreen(
         }
 
         is AppScreen.ResetUnfinished -> {
-            ResetUnfinishedScreen(
+            AndroidWelcomeResetUnfinished(
                 error = current.error,
                 lines = lines,
                 onFinish = { scope.launch { AppSessionHolder.finishReset(context, coreWaits, libraryId, onScreen) } },

@@ -12,7 +12,7 @@ import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.TrackMenuActions
 import fm.bae.app.ui.components.TrackMenuCommands
 import fm.bae.app.ui.components.TrackRemoval
-import fm.bae.app.ui.credits.TrackCreditsSheet
+import fm.bae.app.ui.credits.AndroidAlbumTrackCredits
 import fm.bae.app.ui.credits.TrackCreditsTarget
 import fm.bae.app.ui.credits.rememberDetailsOpens
 import fm.bae.app.ui.navigation.AlbumTarget
@@ -127,7 +127,7 @@ fun rememberTrackActions(
     val opens = LocalCatalogOpens.current
     val latestAfterOpening by rememberUpdatedState(afterOpening)
     val adding = rememberTrackPlaylistAdd(session)
-    TrackPlaylistAddShown(session, adding)
+    AndroidPlaylistsAddToPlaylist(session, adding)
     var creditsFor by remember { mutableStateOf<TrackCreditsTarget?>(null) }
     val creditsOpens =
         rememberDetailsOpens(
@@ -140,7 +140,7 @@ fun rememberTrackActions(
                 latestAfterOpening()
             },
         )
-    creditsFor?.let { TrackCreditsSheet(session, it, creditsOpens, onDismiss = { creditsFor = null }) }
+    creditsFor?.let { AndroidAlbumTrackCredits(session, it, creditsOpens, onDismiss = { creditsFor = null }) }
     return remember(session, adding, opens) {
         TrackActions(
             onPlayNext = { session.runTrackQueueCommand(it, "addNext", session.appHandle.playbackArea::addNext) },

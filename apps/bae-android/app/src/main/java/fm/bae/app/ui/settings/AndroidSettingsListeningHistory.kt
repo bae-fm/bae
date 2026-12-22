@@ -19,7 +19,7 @@ import uniffi.bae_bridge_settings.BridgeHistorySharing
 
 /** Who sees what this person plays, as a choice of radio rows. */
 @Composable
-internal fun ListeningHistoryDialog(
+internal fun AndroidSettingsListeningHistory(
     current: BridgeHistorySharing,
     onChoose: (BridgeHistorySharing) -> Unit,
     onDismiss: () -> Unit,
@@ -27,7 +27,7 @@ internal fun ListeningHistoryDialog(
     AndroidDialog(
         onDismissRequest = onDismiss,
         parts = listeningHistoryParts(current = current, onChoose = onChoose, onDismiss = onDismiss),
-        modifier = Modifier.countsLayout("ListeningHistoryDialog"),
+        modifier = Modifier.countsLayout("AndroidSettingsListeningHistory"),
     )
 }
 

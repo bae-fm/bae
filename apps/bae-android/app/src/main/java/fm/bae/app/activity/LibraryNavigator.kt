@@ -7,26 +7,26 @@ import fm.bae.app.session.LibraryListing
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.ScreenKeeps
 import fm.bae.app.ui.SessionActions
-import fm.bae.app.ui.albumpage.AlbumDetailScreen
+import fm.bae.app.ui.albumpage.AndroidAlbumPage
 import fm.bae.app.ui.credits.rememberDetailsOpens
-import fm.bae.app.ui.library.HistoryScreen
-import fm.bae.app.ui.library.LibrariesScreen
+import fm.bae.app.ui.library.AndroidHistoryPage
+import fm.bae.app.ui.library.AndroidLibraryLibraries
+import fm.bae.app.ui.library.AndroidLibraryPerson
+import fm.bae.app.ui.library.AndroidLibraryWork
+import fm.bae.app.ui.library.AndroidPlaylistsList
+import fm.bae.app.ui.library.AndroidPlaylistsPlaylist
 import fm.bae.app.ui.library.PersonOpens
-import fm.bae.app.ui.library.PersonScreen
 import fm.bae.app.ui.library.PersonSeeAllScreen
-import fm.bae.app.ui.library.PlaylistScreen
-import fm.bae.app.ui.library.PlaylistsScreen
-import fm.bae.app.ui.library.WorkDetailScreen
 import fm.bae.app.ui.navigation.AlbumTarget
 import fm.bae.app.ui.navigation.CatalogOpens
 import fm.bae.app.ui.navigation.LibraryDestination
+import fm.bae.app.ui.settings.AndroidSettingsLibraryContainer
 import fm.bae.app.ui.settings.AndroidSettingsPeopleContainer
-import fm.bae.app.ui.settings.LibrarySettingsScreen
+import fm.bae.app.ui.settings.AndroidSettingsStorageContainer
+import fm.bae.app.ui.settings.AndroidSettingsSyncContainer
+import fm.bae.app.ui.settings.AndroidSettingsTransfersContainer
+import fm.bae.app.ui.settings.AndroidStorageReleasesContainer
 import fm.bae.app.ui.settings.SettingsScreen
-import fm.bae.app.ui.settings.StorageReleasesScreen
-import fm.bae.app.ui.settings.StorageScreen
-import fm.bae.app.ui.settings.SyncScreen
-import fm.bae.app.ui.settings.TransfersScreen
 import fm.bae.app.ui.storage.AndroidStoragePinningContainer
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.StateFlow
@@ -124,7 +124,7 @@ fun LibraryDestinationScreen(
         }
 
         LibraryDestination.Libraries -> {
-            LibrariesScreen(
+            AndroidLibraryLibraries(
                 libraries = libraries,
                 onBack = onBack,
                 backLabel = backLabel,
@@ -153,7 +153,7 @@ private fun CatalogDestinationScreen(
     when (destination) {
         is LibraryDestination.Album -> {
             val target = destination.target
-            AlbumDetailScreen(
+            AndroidAlbumPage(
                 modifier = modifier.countsLayout("CatalogDestinationScreen"),
                 session = session,
                 albumId = target.albumId,
@@ -170,7 +170,7 @@ private fun CatalogDestinationScreen(
         }
 
         is LibraryDestination.Work -> {
-            WorkDetailScreen(
+            AndroidLibraryWork(
                 modifier = modifier.countsLayout("CatalogDestinationScreen"),
                 session = session,
                 workId = destination.workId,
@@ -182,7 +182,7 @@ private fun CatalogDestinationScreen(
         }
 
         is LibraryDestination.Person -> {
-            PersonScreen(
+            AndroidLibraryPerson(
                 modifier = modifier.countsLayout("CatalogDestinationScreen"),
                 session = session,
                 personId = destination.personId,
@@ -241,7 +241,7 @@ private fun PersonalDestinationScreen(
 ) {
     when (destination) {
         is LibraryDestination.Playlist -> {
-            PlaylistScreen(
+            AndroidPlaylistsPlaylist(
                 session,
                 destination.playlistId,
                 onBack,
@@ -251,7 +251,7 @@ private fun PersonalDestinationScreen(
         }
 
         LibraryDestination.Playlists -> {
-            PlaylistsScreen(
+            AndroidPlaylistsList(
                 session = session,
                 onBack = onBack,
                 backLabel = backLabel,
@@ -261,7 +261,7 @@ private fun PersonalDestinationScreen(
         }
 
         LibraryDestination.History -> {
-            HistoryScreen(
+            AndroidHistoryPage(
                 session = session,
                 onBack = onBack,
                 backLabel = backLabel,
@@ -305,7 +305,7 @@ private fun SettingsDestinationScreen(
         }
 
         LibraryDestination.Library -> {
-            LibrarySettingsScreen(
+            AndroidSettingsLibraryContainer(
                 session = session,
                 onBack = onBack,
                 onPush = onPush,
@@ -314,7 +314,7 @@ private fun SettingsDestinationScreen(
         }
 
         LibraryDestination.Sync -> {
-            SyncScreen(
+            AndroidSettingsSyncContainer(
                 session = session,
                 actions = actions,
                 onBack = onBack,
@@ -323,7 +323,7 @@ private fun SettingsDestinationScreen(
         }
 
         LibraryDestination.Transfers -> {
-            TransfersScreen(
+            AndroidSettingsTransfersContainer(
                 session = session,
                 onBack = onBack,
                 modifier = modifier.countsLayout("SettingsDestinationScreen"),
@@ -331,7 +331,7 @@ private fun SettingsDestinationScreen(
         }
 
         LibraryDestination.Storage -> {
-            StorageScreen(
+            AndroidSettingsStorageContainer(
                 session = session,
                 onBack = onBack,
                 onPush = onPush,
@@ -340,7 +340,7 @@ private fun SettingsDestinationScreen(
         }
 
         LibraryDestination.StorageReleases -> {
-            StorageReleasesScreen(
+            AndroidStorageReleasesContainer(
                 session = session,
                 onBack = onBack,
                 modifier = modifier.countsLayout("SettingsDestinationScreen"),

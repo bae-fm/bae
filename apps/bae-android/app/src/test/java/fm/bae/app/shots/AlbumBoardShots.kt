@@ -21,13 +21,13 @@ import fm.bae.app.heartersText
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumpage.AlbumDetailCallbacks
-import fm.bae.app.ui.albumpage.AlbumDetailPage
 import fm.bae.app.ui.albumpage.AlbumMenuActions
 import fm.bae.app.ui.albumpage.AlbumMenuItems
-import fm.bae.app.ui.albumpage.AlbumOptionsMenu
 import fm.bae.app.ui.albumpage.AlbumPage
+import fm.bae.app.ui.albumpage.AlbumPageColumn
 import fm.bae.app.ui.albumpage.AlbumRatingAction
 import fm.bae.app.ui.albumpage.AlbumRatingChoices
+import fm.bae.app.ui.albumpage.AndroidAlbumMenu
 import fm.bae.app.ui.albumpage.DetailsRead
 import fm.bae.app.ui.albumpage.DetailsWording
 import fm.bae.app.ui.albumpage.GalleryAccess
@@ -78,7 +78,7 @@ class AlbumBoardShots : BaeBoardShot() {
     fun androidAlbumTrackMenu() =
         shot("android.album.track-menu", interact = { holdTrack("Tin Roof") }) {
             ScreenScene {
-                AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) }
+                AlbumPageContent(boardAlbum(), playingLowTideHours) { AndroidAlbumMenu(boardMenu) }
             }
         }
 
@@ -192,7 +192,7 @@ class AlbumBoardShots : BaeBoardShot() {
                     detail = boardAlbum(),
                     bar = playingLowTideHours,
                     overlays = { PageDeletionError { DisplayError("Could not delete the album.") } },
-                ) { AlbumOptionsMenu(boardMenu) }
+                ) { AndroidAlbumMenu(boardMenu) }
             }
         }
 
@@ -225,7 +225,7 @@ class AlbumBoardShots : BaeBoardShot() {
                             .copy(trackList = detail.trackList.copy(trackGroups = sides))
                             .playing(playingLowTideHours.track.trackId),
                     bar = playingLowTideHours,
-                ) { AlbumOptionsMenu(boardMenu) }
+                ) { AndroidAlbumMenu(boardMenu) }
             }
         }
 
@@ -238,7 +238,7 @@ class AlbumBoardShots : BaeBoardShot() {
 }
 
 @Composable
-private fun PageBehind() = AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) }
+private fun PageBehind() = AlbumPageContent(boardAlbum(), playingLowTideHours) { AndroidAlbumMenu(boardMenu) }
 
 private const val SIDE_LENGTH = 5
 
@@ -345,7 +345,7 @@ internal val playingNorthbound =
 @Composable
 private fun UnavailableAlbumPage() {
     AlbumPageContent(onAnotherDevice, playingNorthbound) {
-        AlbumOptionsMenu(
+        AndroidAlbumMenu(
             AlbumMenuActions(
                 play = null,
                 rating = { AlbumRatingAction.Rate {} },
@@ -419,7 +419,7 @@ private fun AlbumPageWithMenu(
         )
     ScreenScene {
         Box {
-            AlbumPageContent(detail, playingLowTideHours) { AlbumOptionsMenu(menu) }
+            AlbumPageContent(detail, playingLowTideHours) { AndroidAlbumMenu(menu) }
             OpenMenu(top = ALBUM_MENU_TOP, end = ThemeSpace.related) { AndroidMenuItemStyle { AlbumMenuItems(menu, close = {}) } }
         }
     }
@@ -428,7 +428,7 @@ private fun AlbumPageWithMenu(
 /** The album page as the boards draw it: its detail screen, with [bar]'s track playing in its bar. */
 @Composable
 internal fun AlbumPage(detail: AlbumPage) {
-    ScreenScene { AlbumPageContent(detail, playingLowTideHours) { AlbumOptionsMenu(boardMenu) } }
+    ScreenScene { AlbumPageContent(detail, playingLowTideHours) { AndroidAlbumMenu(boardMenu) } }
 }
 
 /** [this] page with the row of the track [trackId] read as the track playback plays. */
@@ -465,7 +465,7 @@ internal fun AlbumPageAtDetails(
             bar = playingLowTideHours,
             details = details,
             state = state,
-        ) { AlbumOptionsMenu(boardMenu) }
+        ) { AndroidAlbumMenu(boardMenu) }
     }
 }
 
@@ -492,7 +492,7 @@ internal fun AlbumPageContent(
         ) {
             overlays()
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                AlbumDetailPage(
+                AlbumPageColumn(
                     detail = detail,
                     cover = detail.shownRelease.cover,
                     callbacks = noAlbumCallbacks,

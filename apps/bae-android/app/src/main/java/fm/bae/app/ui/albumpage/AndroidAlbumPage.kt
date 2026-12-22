@@ -83,7 +83,7 @@ private fun rememberShownPage(
  * [detailsOpens] opens.
  */
 @Composable
-fun AlbumDetailScreen(
+fun AndroidAlbumPage(
     session: OpenLibrary,
     albumId: String,
     modifier: Modifier = Modifier,
@@ -120,7 +120,7 @@ fun AlbumDetailScreen(
     val loaded = detail?.let { loadedAlbum(session, it, heart, track, selectRelease) }
     val reads = releaseReads(session, detail?.shownRelease?.id)
     AndroidDetailScreen(
-        modifier = modifier.countsLayout("AlbumDetailScreen"),
+        modifier = modifier.countsLayout("AndroidAlbumPage"),
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
@@ -134,7 +134,7 @@ fun AlbumDetailScreen(
     ) { listState ->
         AlbumPageOverlays(deletion, unpin)
         if (rating && stars != null && loaded != null) {
-            AlbumRatingSheet(rating = stars, onRate = loaded.callbacks.onRateAlbum, onDismiss = { rating = false })
+            AndroidAlbumRate(rating = stars, onRate = loaded.callbacks.onRateAlbum, onDismiss = { rating = false })
         }
         AlbumPageBody(session, loaded, reads, detailsOpens, listState, albumDetailPlaceholder(query, loadError))
     }
@@ -228,7 +228,7 @@ private fun AlbumLoaded(
 ) {
     // Taken out of [loaded], so the rating line's read stays the same lambda as the page changes.
     val shownRating = loaded.shownRating
-    AlbumDetailPage(
+    AlbumPageColumn(
         detail = loaded.detail,
         cover = loaded.detail.shownRelease.cover,
         callbacks = loaded.callbacks,
@@ -278,7 +278,7 @@ private fun AlbumPageOverlays(
     deletion: PageDeletion<BridgeAlbum>,
     unpin: ReleaseUnpin,
 ) {
-    PageDeletionShown(deletion) { _, onConfirm, onDismiss -> DeleteAlbumDialog(onConfirm, onDismiss) }
+    PageDeletionShown(deletion) { _, onConfirm, onDismiss -> AndroidAlbumDelete(onConfirm, onDismiss) }
     ReleaseUnpinShown(unpin)
 }
 
@@ -287,7 +287,7 @@ private fun AlbumPageOverlays(
  * [details] across the screen's width. The list scrolls with [state].
  */
 @Composable
-fun AlbumDetailPage(
+fun AlbumPageColumn(
     detail: AlbumPage,
     cover: BridgeImageRef?,
     callbacks: AlbumDetailCallbacks,
@@ -308,12 +308,12 @@ fun AlbumDetailPage(
     val playability = shown.playability
     var showWhere by remember { mutableStateOf(false) }
     if (showWhere && playability is BridgeReleasePlayability.OnOtherDevice) {
-        UnplayableSheet(playability, onDismiss = { showWhere = false })
+        AndroidAlbumOnAnotherDeviceSheet(playability, onDismiss = { showWhere = false })
     }
 
     var showGallery by remember { mutableStateOf(false) }
     if (showGallery && shown.galleryItemCount > 0u) {
-        AndroidLightboxDialog(
+        AndroidAlbumLightbox(
             releaseId = shown.id,
             cover = cover,
             gallery = gallery(shown.id),
@@ -332,7 +332,7 @@ fun AlbumDetailPage(
     LaunchedEffect(shown.id, revealed) {
         if (revealed != null) state.scrollToItem(LEADING_ITEMS + revealed)
     }
-    AndroidAlbumPageContent(state, modifier = modifier.countsLayout("AlbumDetailPage")) {
+    AndroidAlbumPageContent(state, modifier = modifier.countsLayout("AlbumPageColumn")) {
         block {
             AlbumHeaderBlock(
                 detail = detail,

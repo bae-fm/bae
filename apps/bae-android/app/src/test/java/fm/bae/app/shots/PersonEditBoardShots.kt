@@ -7,12 +7,12 @@ import androidx.compose.ui.unit.dp
 import fm.bae.app.data.LiveValue
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.library.AndroidLibraryPersonEdit
 import fm.bae.app.ui.library.AndroidPictureSections
 import fm.bae.app.ui.library.AndroidPictureViewer
 import fm.bae.app.ui.library.EditField
 import fm.bae.app.ui.library.PersonEditActions
 import fm.bae.app.ui.library.PersonEditDraft
-import fm.bae.app.ui.library.PersonEditPage
 import fm.bae.app.ui.library.PersonEditShown
 import fm.bae.app.ui.library.PersonLinkPage
 import fm.bae.app.ui.library.PictureActions
@@ -331,7 +331,7 @@ private fun Editor(
     otherNames: List<String> = emptyList(),
     text: BridgePersonEditText = fm.bae.app.shots.text,
 ) {
-    PersonEditPage(
+    AndroidLibraryPersonEdit(
         shown =
             PersonEditShown(
                 head = head(otherNames),

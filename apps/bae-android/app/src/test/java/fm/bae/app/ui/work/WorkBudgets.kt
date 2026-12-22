@@ -45,7 +45,7 @@ object WorkBudgets {
 
     private val exceptions: List<Exception> =
         listOf(
-            Exception("AlbumDetailScreen", Interaction.OPEN_ALBUM_DETAIL, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
+            Exception("AndroidAlbumPage", Interaction.OPEN_ALBUM_DETAIL, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
             Exception("AlbumPageBody", Interaction.OPEN_ALBUM_DETAIL, Work.COMPOSITIONS, 2, RUNS_AS_PAGE_ANSWERS),
         )
 

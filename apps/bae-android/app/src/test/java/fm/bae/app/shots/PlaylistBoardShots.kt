@@ -15,10 +15,10 @@ import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.AndroidSheetHeading
+import fm.bae.app.ui.library.AndroidPlaylistsMenu
 import fm.bae.app.ui.library.PlaylistContent
 import fm.bae.app.ui.library.PlaylistEntryActions
 import fm.bae.app.ui.library.PlaylistOptionsItems
-import fm.bae.app.ui.library.PlaylistOptionsMenu
 import fm.bae.app.ui.library.PlaylistOwnerActions
 import fm.bae.app.ui.library.deletePlaylistParts
 import fm.bae.app.ui.tracks.PlaylistAddRows
@@ -83,7 +83,7 @@ class PlaylistBoardShots : BaeBoardShot() {
                 backLabel = stringResource(R.string.back_to_library),
                 nowPlayingBar = { Bar(playingLowTideHours) },
                 barSubject = rememberUpdatedState(null),
-                actions = { PlaylistOptionsMenu(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {})) },
+                actions = { AndroidPlaylistsMenu(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {})) },
             ) { listState ->
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     PlaylistContent(

@@ -21,7 +21,7 @@ import uniffi.bae_bridge.BridgeInviteInfo
  * the join is doing, and Cancel while it can be.
  */
 @Composable
-internal fun JoinProgress(
+internal fun AndroidWelcomeJoinWaiting(
     step: OnboardingStep.Running,
     invite: BridgeInviteInfo,
     onCancel: () -> Unit,
@@ -31,7 +31,7 @@ internal fun JoinProgress(
     AndroidScreen(
         title = stringResource(R.string.onboarding_join_library),
         onBack = onBack,
-        modifier = modifier.fillMaxSize().countsLayout("JoinProgress"),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidWelcomeJoinWaiting"),
     ) {
         JoinSteps(step, invite, onCancel)
     }

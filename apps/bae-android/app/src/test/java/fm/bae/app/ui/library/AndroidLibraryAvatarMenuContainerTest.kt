@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-class PersonMenuTest {
+class AndroidLibraryAvatarMenuContainerTest {
     @get:Rule
     val compose = createComposeRule()
 

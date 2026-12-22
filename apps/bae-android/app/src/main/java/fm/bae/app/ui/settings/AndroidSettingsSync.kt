@@ -65,7 +65,7 @@ import uniffi.bae_bridge_sync.BridgeStorageSetup
 import uniffi.bae_bridge_sync.BridgeStorageSetupRun
 import java.time.Instant
 
-private val logger = BaeLogger("bae.SyncScreen")
+private val logger = BaeLogger("bae.AndroidSettingsSyncContainer")
 
 /** The padding of a cause inside the status card: the line under the status, then 10dp before what follows. */
 private val CAUSE_PADDING =
@@ -210,7 +210,7 @@ private class SyncFixRunner(
  * storage and its restore code.
  */
 @Composable
-fun SyncScreen(
+fun AndroidSettingsSyncContainer(
     session: OpenLibrary,
     actions: SessionActions,
     modifier: Modifier = Modifier,
@@ -248,7 +248,7 @@ fun SyncScreen(
         onShowRestoreCode = restoreCode::show,
         onHideRestoreCode = restoreCode::hide,
         onPrintRestoreCode = { code, storage -> printRestoreCode(context, RestoreCodePage.of(context, code, storage)) },
-        modifier = modifier.countsLayout("SyncScreen"),
+        modifier = modifier.countsLayout("AndroidSettingsSyncContainer"),
     )
     SyncDialogs(runner = runner, actions = actions)
 }

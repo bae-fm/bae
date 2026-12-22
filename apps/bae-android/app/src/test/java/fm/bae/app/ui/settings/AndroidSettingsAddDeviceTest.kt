@@ -32,7 +32,7 @@ import uniffi.bae_bridge_settings.BridgeAddDeviceStatus
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-class AddDeviceDialogTest {
+class AndroidSettingsAddDeviceTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -64,7 +64,7 @@ class AddDeviceDialogTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    if (shown) AddDeviceDialog(settings = settings, onDismiss = { shown = false })
+                    if (shown) AndroidSettingsAddDevice(settings = settings, onDismiss = { shown = false })
                 }
             }
         }
@@ -96,7 +96,7 @@ class AddDeviceDialogTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    if (shown) AddDeviceDialog(settings = settings, onDismiss = { shown = false })
+                    if (shown) AndroidSettingsAddDevice(settings = settings, onDismiss = { shown = false })
                 }
             }
         }
@@ -121,7 +121,7 @@ class AddDeviceDialogTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    AddDeviceDialog(settings = settings, onDismiss = {})
+                    AndroidSettingsAddDevice(settings = settings, onDismiss = {})
                 }
             }
         }
@@ -141,7 +141,7 @@ class AddDeviceDialogTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    AddDeviceDialog(settings = settings, onDismiss = {})
+                    AndroidSettingsAddDevice(settings = settings, onDismiss = {})
                 }
             }
         }
@@ -174,7 +174,7 @@ class AddDeviceDialogTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    if (shown) AddDeviceDialog(settings = settings, onDismiss = { shown = false })
+                    if (shown) AndroidSettingsAddDevice(settings = settings, onDismiss = { shown = false })
                 }
             }
         }

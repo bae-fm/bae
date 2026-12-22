@@ -288,7 +288,7 @@ private fun YouDialogs(
     }
     if (choosingHistory()) {
         profile()?.profile?.let { shown ->
-            ListeningHistoryDialog(
+            AndroidSettingsListeningHistory(
                 current = shown.historySharing,
                 onChoose = { chosen ->
                     onClose()

@@ -32,7 +32,7 @@ import uniffi.bae_bridge_shared.BridgeStorageLocation
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
-class InviteDialogTest {
+class AndroidSettingsInviteTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -95,7 +95,7 @@ class InviteDialogTest {
         compose.setContent {
             TestTheme {
                 CompositionLocalProvider(LocalBugReports provides BugReports()) {
-                    InviteDialog(
+                    AndroidSettingsInvite(
                         session = session,
                         storage =
                             BridgeStorageLocation.Dropbox(

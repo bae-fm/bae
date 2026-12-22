@@ -20,7 +20,7 @@ import fm.bae.app.ui.work.countsLayout
  * leaves the screen, which ends the pairing.
  */
 @Composable
-fun PairingWaitingStep(
+fun AndroidWelcomeAddThisDeviceWaiting(
     confirmation: String,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
@@ -28,7 +28,7 @@ fun PairingWaitingStep(
     AndroidScreen(
         title = stringResource(R.string.onboarding_add_device),
         onBack = onBack,
-        modifier = modifier.fillMaxSize().countsLayout("PairingWaitingStep"),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidWelcomeAddThisDeviceWaiting"),
     ) {
         AndroidStep(
             title = stringResource(R.string.pair_check_title),
@@ -45,14 +45,14 @@ fun PairingWaitingStep(
  * and what to do. OK and Back return to the code screen.
  */
 @Composable
-fun PairingEndedStep(
+fun AndroidWelcomeAddThisDeviceEnded(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     AndroidScreen(
         title = stringResource(R.string.onboarding_add_device),
         onBack = onBack,
-        modifier = modifier.fillMaxSize().countsLayout("PairingEndedStep"),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidWelcomeAddThisDeviceEnded"),
     ) {
         AndroidStep(
             title = stringResource(R.string.pair_ended_title),

@@ -56,7 +56,7 @@ fun CastButton(session: OpenLibrary) {
                 session.castStart.clearFailure()
             }
         }
-        CastPickerSheet(
+        AndroidPlaybackCastPicker(
             session = session,
             endedFailure = endedFailure,
             onDismiss = { pickerOpen = false },
@@ -92,7 +92,7 @@ fun CastBarButton(
  * answer, the one cast to first with Disconnect, or a searching line while none have.
  */
 @Composable
-private fun CastPickerSheet(
+private fun AndroidPlaybackCastPicker(
     session: OpenLibrary,
     endedFailure: DisplayError?,
     onDismiss: () -> Unit,
@@ -110,7 +110,7 @@ private fun CastPickerSheet(
     AndroidSheet(
         heading = castPickerHeading(),
         onDismiss = onDismiss,
-        modifier = Modifier.countsLayout("CastPickerSheet"),
+        modifier = Modifier.countsLayout("AndroidPlaybackCastPicker"),
     ) {
         CastPickerContent(
             receivers = receivers,

@@ -143,7 +143,7 @@ internal fun CodeScreen(
 /**
  * A code screen: scan a code or type it. A restore over this device's copy
  * says what it does first and offers Back; a new device's welcome is the
- * [WelcomeColumn].
+ * [AndroidWelcomeLibraries].
  */
 @Composable
 private fun CodeScreenContent(
@@ -172,7 +172,7 @@ private fun CodeScreenContent(
             }
         }
     } else {
-        WelcomeColumn(
+        AndroidWelcomeLibraries(
             listed = { libraries?.listed?.invoke() == true },
             callbacks = callbacks,
             error = error,
@@ -183,7 +183,7 @@ private fun CodeScreenContent(
         }
     }
     if (showCodeDialog) {
-        PasteCodeDialog(
+        AndroidWelcomeAddCodeEntering(
             text =
                 PasteDialogText(
                     title = stringResource(R.string.onboarding_enter_code),
@@ -224,7 +224,7 @@ private fun CodeButtons(callbacks: CodeScreenCallbacks) {
  * as on a phone held sideways.
  */
 @Composable
-private fun WelcomeColumn(
+private fun AndroidWelcomeLibraries(
     listed: () -> Boolean,
     callbacks: CodeScreenCallbacks,
     error: DisplayError?,
@@ -233,9 +233,14 @@ private fun WelcomeColumn(
     libraries: @Composable (onAdd: () -> Unit) -> Unit,
 ) {
     if (listed()) {
-        ListedWelcome(callbacks, error, savedCodes, modifier.countsLayout("WelcomeColumn"), libraries)
+        ListedWelcome(callbacks, error, savedCodes, modifier.countsLayout("AndroidWelcomeLibraries"), libraries)
     } else {
-        EmptyWelcome(callbacks, error, savedCodes, modifier = modifier.countsLayout("WelcomeColumn")) { libraries {} }
+        EmptyWelcome(
+            callbacks,
+            error,
+            savedCodes,
+            modifier = modifier.countsLayout("AndroidWelcomeLibraries"),
+        ) { libraries {} }
     }
 }
 

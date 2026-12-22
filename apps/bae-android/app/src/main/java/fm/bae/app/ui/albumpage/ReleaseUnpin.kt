@@ -107,6 +107,8 @@ fun ReleaseUnpinShown(unpin: ReleaseUnpin) {
         )
     }
     unpin.asking?.let { releaseId ->
-        UnpinDialog(onConfirm = { stopAsking -> unpin.confirm(releaseId, stopAsking) }, onDismiss = unpin::dismiss)
+        AndroidAlbumUnpin(onConfirm = { stopAsking ->
+            unpin.confirm(releaseId, stopAsking)
+        }, onDismiss = unpin::dismiss)
     }
 }

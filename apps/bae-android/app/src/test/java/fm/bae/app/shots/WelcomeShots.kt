@@ -16,10 +16,10 @@ import fm.bae.app.FailedStep
 import fm.bae.app.LocaleErrorDisplays
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
-import fm.bae.app.activity.FailedScreen
-import fm.bae.app.activity.InProgressScreen
-import fm.bae.app.activity.ResetOfferedScreen
-import fm.bae.app.activity.ResetUnfinishedScreen
+import fm.bae.app.activity.AndroidWelcomeOpening
+import fm.bae.app.activity.AndroidWelcomeOpeningFailed
+import fm.bae.app.activity.AndroidWelcomeReset
+import fm.bae.app.activity.AndroidWelcomeResetUnfinished
 import fm.bae.app.coreString
 import fm.bae.app.session.AppScreen
 import fm.bae.app.ui.PreviewData
@@ -30,17 +30,17 @@ import fm.bae.app.ui.components.removeLibraryParts
 import fm.bae.app.ui.settings.deviceResetParts
 import fm.bae.app.ui.testRecoveryLines
 import fm.bae.app.ui.welcome.AndroidWelcomeActions
+import fm.bae.app.ui.welcome.AndroidWelcomeAddThisDeviceEnded
+import fm.bae.app.ui.welcome.AndroidWelcomeAddThisDeviceWaiting
 import fm.bae.app.ui.welcome.AndroidWelcomeHome
+import fm.bae.app.ui.welcome.AndroidWelcomeJoinEnded
+import fm.bae.app.ui.welcome.AndroidWelcomeJoinName
 import fm.bae.app.ui.welcome.CodeEntry
-import fm.bae.app.ui.welcome.JoinEndedStep
-import fm.bae.app.ui.welcome.JoinNameStep
 import fm.bae.app.ui.welcome.JoinStart
 import fm.bae.app.ui.welcome.LibraryDetailsRows
 import fm.bae.app.ui.welcome.LibraryMenuItems
 import fm.bae.app.ui.welcome.OnboardingProgress
 import fm.bae.app.ui.welcome.OnboardingStep
-import fm.bae.app.ui.welcome.PairingEndedStep
-import fm.bae.app.ui.welcome.PairingWaitingStep
 import fm.bae.app.ui.welcome.PasteDialogText
 import fm.bae.app.ui.welcome.RestoreText
 import fm.bae.app.ui.welcome.S3KeyInput
@@ -171,7 +171,7 @@ class WelcomeShots : BaeBoardShot() {
     @Test
     fun androidWelcomeOpeningFindingLibraries() =
         shot("android.welcome.opening.finding-libraries", enterMillis = SPINNER_ARC_MILLIS) {
-            ScreenScene { InProgressScreen(AppScreen.Loading(AppScreen.LoadingWork.FINDING_LIBRARIES)) }
+            ScreenScene { AndroidWelcomeOpening(AppScreen.Loading(AppScreen.LoadingWork.FINDING_LIBRARIES)) }
         }
 
     /** A library that did not open on the network: the centred notice with Details and Retry. */
@@ -179,7 +179,7 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeOpeningFailed() =
         shot("android.welcome.opening.failed") {
             ScreenScene {
-                FailedScreen(
+                AndroidWelcomeOpeningFailed(
                     failure =
                         ScreenFailure(
                             FailedStep.LibraryOpen("home"),
@@ -195,7 +195,7 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeOpeningStartFailed() =
         shot("android.welcome.opening.start-failed") {
             ScreenScene {
-                FailedScreen(
+                AndroidWelcomeOpeningFailed(
                     failure =
                         ScreenFailure(
                             FailedStep.Startup,
@@ -277,7 +277,7 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeOpeningUncounted() =
         shot("android.welcome.opening.uncounted") {
             val progress = BridgeOpenProgress(BridgeOpenStep.MIGRATING, "core.library.open_step.migrating", 0uL, 0uL, null)
-            ScreenScene { InProgressScreen(AppScreen.Opening(LatestStream.openProgress(progress).only)) }
+            ScreenScene { AndroidWelcomeOpening(AppScreen.Opening(LatestStream.openProgress(progress).only)) }
         }
 
     /** The Enter code dialog with a restore code typed in its field. */
@@ -320,7 +320,7 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeOpeningDamaged() =
         shot("android.welcome.opening.damaged") {
             ScreenScene {
-                ResetOfferedScreen(
+                AndroidWelcomeReset(
                     libraryId = "home",
                     error =
                         ScreenFailure(
@@ -341,7 +341,7 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeJoinName() =
         shot("android.welcome.join.name") {
             ScreenScene {
-                JoinNameStep(
+                AndroidWelcomeJoinName(
                     step =
                         OnboardingStep.JoinName(
                             code = "invite-code",
@@ -372,14 +372,14 @@ class WelcomeShots : BaeBoardShot() {
     @Test
     fun androidWelcomeAddThisDeviceWaiting() =
         shot("android.welcome.add-this-device.waiting", enterMillis = SPINNER_ARC_MILLIS) {
-            ScreenScene { PairingWaitingStep(confirmation = "412 778", onBack = {}) }
+            ScreenScene { AndroidWelcomeAddThisDeviceWaiting(confirmation = "412 778", onBack = {}) }
         }
 
     /** A pairing that ended without adding this device: the step that says so and what to do. */
     @Test
     fun androidWelcomeAddThisDeviceEnded() =
         shot("android.welcome.add-this-device.ended") {
-            ScreenScene { PairingEndedStep(onBack = {}) }
+            ScreenScene { AndroidWelcomeAddThisDeviceEnded(onBack = {}) }
         }
 
     /** A join that ended without letting this device in: the step that says so and whom to ask. */
@@ -387,7 +387,7 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeJoinEnded() =
         shot("android.welcome.join.ended") {
             ScreenScene {
-                JoinEndedStep(
+                AndroidWelcomeJoinEnded(
                     step =
                         OnboardingStep.JoinEnded(
                             invite =
@@ -416,7 +416,7 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeOpeningSteps() =
         shot("android.welcome.opening.steps") {
             val progress = BridgeOpenProgress(BridgeOpenStep.REBUILDING, "core.library.open_step.rebuilding", 9uL, 20uL, 0.45)
-            ScreenScene { InProgressScreen(AppScreen.Opening(LatestStream.openProgress(progress).only)) }
+            ScreenScene { AndroidWelcomeOpening(AppScreen.Opening(LatestStream.openProgress(progress).only)) }
         }
 
     /** A device reset loading the library from storage again: the step it runs over its bar. */
@@ -424,7 +424,7 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeOpeningResetting() =
         shot("android.welcome.opening.resetting") {
             ScreenScene {
-                InProgressScreen(
+                AndroidWelcomeOpening(
                     AppScreen.Resetting(mutableStateOf(BridgeBootstrapStatus.Loading), loadingSteps(done = 5uL, fraction = 0.5)),
                 )
             }
@@ -435,7 +435,7 @@ class WelcomeShots : BaeBoardShot() {
     fun androidWelcomeResetUnfinished() =
         shot("android.welcome.reset.unfinished") {
             ScreenScene {
-                ResetUnfinishedScreen(error = null, lines = testRecoveryLines, onFinish = {}, onLeave = {})
+                AndroidWelcomeResetUnfinished(error = null, lines = testRecoveryLines, onFinish = {}, onLeave = {})
             }
         }
 
@@ -550,7 +550,7 @@ private fun loadingSteps(
 /** The reset's offer: the line that this device cannot sync, with Reset from cloud…. */
 @Composable
 private fun ResetOffered() =
-    ResetOfferedScreen(
+    AndroidWelcomeReset(
         libraryId = "home",
         error = null,
         lines = testRecoveryLines,

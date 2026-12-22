@@ -19,13 +19,13 @@ import fm.bae.app.ui.work.countsLayout
  * albums view's with Group by artist), then Shuffle library and Libraries.
  */
 @Composable
-internal fun LibraryMoreMenu(
+internal fun AndroidLibraryMoreMenu(
     state: LibraryBrowserState,
     onShuffleLibrary: () -> Unit,
     onLibraries: () -> Unit,
 ) {
     val close = { state.closeMenu() }
-    Box(modifier = Modifier.countsLayout("LibraryMoreMenu")) {
+    Box(modifier = Modifier.countsLayout("AndroidLibraryMoreMenu")) {
         AndroidIconButton(
             SymbolIcons.MoreVert,
             stringResource(R.string.more_options),

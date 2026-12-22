@@ -63,7 +63,7 @@ fun AndroidNowPlayingBarContainer(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = ThemeSpace.edge, end = ThemeSpace.edge, bottom = ThemeSpace.group),
             )
-            QueueScreen(session = session, onDismiss = { queueOpen = false })
+            AndroidPlaybackQueue(session = session, onDismiss = { queueOpen = false })
         }
     }
 

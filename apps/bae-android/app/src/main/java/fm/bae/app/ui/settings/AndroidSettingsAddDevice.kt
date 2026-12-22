@@ -52,7 +52,7 @@ import uniffi.bae_bridge_settings.BridgeAddDeviceStatus
 import uniffi.bae_bridge_settings.BridgeSettingsInterface
 import uniffi.bae_bridge_shared.BridgeException
 
-private val logger = BaeLogger("bae.AddDeviceDialog")
+private val logger = BaeLogger("bae.AndroidSettingsAddDevice")
 
 /** What Add device shows of a pairing's status, as plain values. */
 sealed interface AddDeviceFace {
@@ -166,7 +166,7 @@ private suspend fun runPairing(
  * is in the dialog says so. Closing it ends the pairing.
  */
 @Composable
-fun AddDeviceDialog(
+fun AndroidSettingsAddDevice(
     settings: BridgeSettingsInterface,
     onDismiss: () -> Unit,
 ) {
@@ -226,7 +226,7 @@ fun AddDeviceDialog(
         onApprove = { request()?.let { decide { settings.approveAddDevice(it) } } },
         onDecline = { request()?.let { decide { settings.declineAddDevice(it) } } },
         onDismiss = onDismiss,
-        modifier = Modifier.countsLayout("AddDeviceDialog"),
+        modifier = Modifier.countsLayout("AndroidSettingsAddDevice"),
     )
 }
 

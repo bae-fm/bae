@@ -27,7 +27,7 @@ import fm.bae.app.shots.noTrackActions
 import fm.bae.app.shots.storageRead
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.TestTheme
-import fm.bae.app.ui.albumpage.AlbumDetailPage
+import fm.bae.app.ui.albumpage.AlbumPageColumn
 import fm.bae.app.ui.albumpage.GalleryAccess
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.BAR_SUBJECT_TAG
@@ -115,7 +115,7 @@ class DetailBarTitleTest {
         val release = BridgeFixtures.release(id = album.primaryReleaseId, albumId = album.id)
         val detail = BridgeFixtures.albumDetail(album, listOf(release), trackGroups = listOf(PreviewData.trackGroup(tracks)))
         show(BarSubject(album.title, BarPicture.Cover(release.cover))) { state ->
-            AlbumDetailPage(
+            AlbumPageColumn(
                 detail = detail,
                 cover = null,
                 callbacks = noAlbumCallbacks,

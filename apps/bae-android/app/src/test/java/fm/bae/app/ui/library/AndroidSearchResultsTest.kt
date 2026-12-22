@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class SearchResultsScreenTest {
+class AndroidSearchResultsTest {
     @Test
     fun emptyStateConsidersEverySearchSection() {
         assertTrue(BridgeFixtures.searchResults().hasNoResults())

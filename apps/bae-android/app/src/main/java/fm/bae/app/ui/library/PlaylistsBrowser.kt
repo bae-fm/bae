@@ -23,7 +23,7 @@ import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.ButtonKind
-import fm.bae.app.ui.tracks.NewPlaylistDialog
+import fm.bae.app.ui.tracks.AndroidPlaylistsNewPlaylist
 import fm.bae.app.ui.tracks.PlaylistCardRow
 import fm.bae.app.ui.tracks.rememberCanCreatePlaylist
 import fm.bae.app.ui.work.countsLayout
@@ -84,7 +84,7 @@ internal fun PlaylistListContent(
         )
     }
     if (creating) {
-        NewPlaylistDialog(session = session, onDismiss = { creating = false }, onCreated = onSelectPlaylist)
+        AndroidPlaylistsNewPlaylist(session = session, onDismiss = { creating = false }, onCreated = onSelectPlaylist)
     }
 }
 

@@ -7,10 +7,10 @@ import fm.bae.app.data.ImageContent
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AvatarFace
+import fm.bae.app.ui.library.AndroidLibraryAvatarMenu
 import fm.bae.app.ui.library.AndroidLibraryHeader
 import fm.bae.app.ui.library.AndroidSearchBar
 import fm.bae.app.ui.library.LibraryBrowserState
-import fm.bae.app.ui.library.PersonButton
 import org.junit.Test
 
 /** The component shots of `AndroidLibraryHeader`, one for each row of its preview. */
@@ -72,7 +72,7 @@ private fun LibraryHeader(
             onLibraries = {},
             syncActivity = { ActivityButton(activity) },
             person = {
-                PersonButton(
+                AndroidLibraryAvatarMenu(
                     state = state,
                     face = face,
                     isAdmin = true,

@@ -124,7 +124,7 @@ fun AndroidActivityButton(
         ActivityButton(moving, held, needsAttention) { listShown = true }
     }
     if (listShown) {
-        ActivitySheet(
+        AndroidActivitySheet(
             app = app,
             dismissed = dismissed,
             store = store,
@@ -184,7 +184,7 @@ private fun ActivityGlyph(
 }
 
 @Composable
-private fun ActivitySheet(
+private fun AndroidActivitySheet(
     app: List<AppProblem>,
     dismissed: Set<ActivityProblemId>,
     store: SyncActivityStore,
@@ -202,7 +202,7 @@ private fun ActivitySheet(
     val syncing by store.syncing.collectAsState()
     val uploads by store.uploads.collectAsState()
     val pins by store.pins.collectAsState()
-    AndroidSheet(onDismiss = onDismiss, modifier = Modifier.countsLayout("ActivitySheet")) {
+    AndroidSheet(onDismiss = onDismiss, modifier = Modifier.countsLayout("AndroidActivitySheet")) {
         AndroidActivity(
             problems = problems,
             app = app,

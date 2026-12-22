@@ -14,14 +14,14 @@ import fm.bae.app.R
 import fm.bae.app.creditLineNamed
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.albumpage.AlbumOptionsMenu
+import fm.bae.app.ui.albumpage.AndroidAlbumMenu
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.BarPicture
 import fm.bae.app.ui.components.BarSubject
 import fm.bae.app.ui.components.barSubject
+import fm.bae.app.ui.library.AndroidPlaylistsMenu
 import fm.bae.app.ui.library.PlaylistContent
 import fm.bae.app.ui.library.PlaylistEntryActions
-import fm.bae.app.ui.library.PlaylistOptionsMenu
 import fm.bae.app.ui.library.PlaylistOwnerActions
 import org.junit.Test
 import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
@@ -58,7 +58,7 @@ class DetailBarBoardShots : BaeBoardShot() {
                 // The release's details under the tracks make the page long enough to scroll as far as the boards draw.
                 details = releaseDetails(),
                 barSubject = BarSubject(detail.album.title, BarPicture.Cover(detail.shownRelease.cover)),
-            ) { AlbumOptionsMenu(boardMenu) }
+            ) { AndroidAlbumMenu(boardMenu) }
         }
     }
 
@@ -120,7 +120,7 @@ class DetailBarBoardShots : BaeBoardShot() {
                     nowPlayingBar = { Bar(bar) },
                     barSubject = rememberUpdatedState(summary.barSubject()),
                     listState = state,
-                    actions = { PlaylistOptionsMenu(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {})) },
+                    actions = { AndroidPlaylistsMenu(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {})) },
                 ) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         PlaylistContent(

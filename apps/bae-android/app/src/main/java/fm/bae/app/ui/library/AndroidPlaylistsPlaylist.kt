@@ -58,7 +58,7 @@ import uniffi.bae_bridge_playlists.BridgePlaylistSummary
 
 /** A playlist's page: its header with Play, then its tracks in order. */
 @Composable
-fun PlaylistScreen(
+fun AndroidPlaylistsPlaylist(
     session: OpenLibrary,
     playlistId: String,
     onBack: () -> Unit,
@@ -90,13 +90,13 @@ fun PlaylistScreen(
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
         barSubject = rememberUpdatedState(head?.summary?.barSubject()),
         actions = { if (head != null) PlaylistBarMenu(session, head.summary, deletion) { editing = true } },
-        modifier = modifier.countsLayout("PlaylistScreen"),
+        modifier = modifier.countsLayout("AndroidPlaylistsPlaylist"),
     ) { listState ->
         PageDeletionShown(deletion) { playlist, onConfirm, onDismiss ->
-            DeletePlaylistDialog(name = playlist.card.name, onConfirm = onConfirm, onDismiss = onDismiss)
+            AndroidPlaylistsDelete(name = playlist.card.name, onConfirm = onConfirm, onDismiss = onDismiss)
         }
         if (editing && head != null) {
-            EditPlaylistDialog(session = session, playlist = head.summary, onDismiss = { editing = false })
+            AndroidPlaylistsEdit(session = session, playlist = head.summary, onDismiss = { editing = false })
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
@@ -136,7 +136,7 @@ private fun PlaylistBarMenu(
     onEdit: () -> Unit,
 ) {
     val owner = if (summary.yours) PlaylistOwnerActions(onEdit, onDelete = { deletion.ask(summary) }) else null
-    PlaylistOptionsMenu(onShuffle = {
+    AndroidPlaylistsMenu(onShuffle = {
         session.playPlaylist(summary.card.id, null, shuffle = true)
     }, owner = owner, modifier = Modifier.countsLayout("PlaylistBarMenu"))
 }

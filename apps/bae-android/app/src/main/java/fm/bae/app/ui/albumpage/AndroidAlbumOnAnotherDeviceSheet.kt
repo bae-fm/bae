@@ -14,7 +14,7 @@ import uniffi.bae_bridge_albums.bridgeReleasePlayabilityLine
 import uniffi.bae_bridge_shared.BridgeMessage
 
 @Composable
-internal fun UnplayableSheet(
+internal fun AndroidAlbumOnAnotherDeviceSheet(
     playability: BridgeReleasePlayability.OnOtherDevice,
     onDismiss: () -> Unit,
 ) {
@@ -25,7 +25,7 @@ internal fun UnplayableSheet(
     AndroidSheet(
         heading = unavailableReleaseHeading(device),
         onDismiss = onDismiss,
-        modifier = Modifier.countsLayout("UnplayableSheet"),
+        modifier = Modifier.countsLayout("AndroidAlbumOnAnotherDeviceSheet"),
     ) {}
 }
 

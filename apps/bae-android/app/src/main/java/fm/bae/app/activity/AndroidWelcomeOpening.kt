@@ -26,7 +26,7 @@ import uniffi.bae_bridge_shared.BridgeSetupProgress
 
 /** The screen of a call in flight, showing how far it has come. */
 @Composable
-fun InProgressScreen(
+fun AndroidWelcomeOpening(
     screen: AppScreen.InProgress,
     modifier: Modifier = Modifier,
 ) {
@@ -35,7 +35,7 @@ fun InProgressScreen(
             LoadingScreen(
                 steps = null,
                 title = screen.work.title(),
-                modifier = modifier.countsLayout("InProgressScreen"),
+                modifier = modifier.countsLayout("AndroidWelcomeOpening"),
             )
         }
 
@@ -43,7 +43,7 @@ fun InProgressScreen(
             LoadingScreen(
                 steps = screen.steps,
                 title = R.string.loading_opening_library,
-                modifier = modifier.countsLayout("InProgressScreen"),
+                modifier = modifier.countsLayout("AndroidWelcomeOpening"),
             )
         }
 
@@ -51,7 +51,7 @@ fun InProgressScreen(
             ClosingScreen(
                 steps = screen.steps,
                 title = screen.work.title(),
-                modifier = modifier.countsLayout("InProgressScreen"),
+                modifier = modifier.countsLayout("AndroidWelcomeOpening"),
             )
         }
 
@@ -59,7 +59,7 @@ fun InProgressScreen(
             SetupStepScreen(
                 steps = screen.steps,
                 title = R.string.loading_removing_library,
-                modifier = modifier.countsLayout("InProgressScreen"),
+                modifier = modifier.countsLayout("AndroidWelcomeOpening"),
             )
         }
 
@@ -67,7 +67,7 @@ fun InProgressScreen(
             ResettingScreen(
                 status = screen.status,
                 steps = screen.steps,
-                modifier = modifier.countsLayout("InProgressScreen"),
+                modifier = modifier.countsLayout("AndroidWelcomeOpening"),
             )
         }
     }

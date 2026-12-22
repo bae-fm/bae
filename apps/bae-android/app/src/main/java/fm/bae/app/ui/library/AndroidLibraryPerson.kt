@@ -51,7 +51,7 @@ import uniffi.bae_bridge_people.BridgeWebLink
  * name as the header scrolls under it; [onSeeAll] opens a section's whole list.
  */
 @Composable
-fun PersonScreen(
+fun AndroidLibraryPerson(
     session: OpenLibrary,
     personId: String,
     onBack: () -> Unit,
@@ -68,11 +68,11 @@ fun PersonScreen(
     val head = query.answer
     var task by remember(personId) { mutableStateOf<ArtistTask>(ArtistTask.None) }
     if (head != null && task == ArtistTask.Editing) {
-        PersonEditScreen(
+        AndroidLibraryPersonEditContainer(
             session = session,
             head = head,
             onClose = { task = ArtistTask.None },
-            modifier = modifier.countsLayout("PersonScreen"),
+            modifier = modifier.countsLayout("AndroidLibraryPerson"),
         )
         return
     }
@@ -82,12 +82,12 @@ fun PersonScreen(
             person = head,
             onPick = { task = ArtistTask.ConfirmingMerge(it) },
             onBack = { task = ArtistTask.None },
-            modifier = modifier.countsLayout("PersonScreen"),
+            modifier = modifier.countsLayout("AndroidLibraryPerson"),
         )
         return
     }
     AndroidDetailScreen(
-        modifier = modifier.countsLayout("PersonScreen"),
+        modifier = modifier.countsLayout("AndroidLibraryPerson"),
         onBack = onBack,
         backLabel = backLabel,
         nowPlayingBar = { AndroidNowPlayingBarContainer(session = session) },
