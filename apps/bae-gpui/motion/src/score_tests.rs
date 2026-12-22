@@ -145,6 +145,21 @@ fn score_motion_frames() {
     assert_eq!(summary.verdict.exit_code(), ExitCode::from(2));
     assert_eq!(summary.actions[0].dropped_changes, 0);
 
+    let mut pending_retry = trace_with_slots(rate, &[1, 2]);
+    let final_attempt = *pending_retry.attempts.last().unwrap();
+    pending_retry.attempts.push(Attempt {
+        id: final_attempt.id + 1,
+        outcome: Submission::Submitted(Feedback::Pending),
+        ..final_attempt
+    });
+    assert_eq!(score(&pending_retry).verdict, Verdict::Incomplete);
+
+    let mut unverified_baseline = trace_with_slots(rate, &[1, 2]);
+    let baseline = receipt(&mut unverified_baseline.attempts[0]);
+    baseline.output = 2;
+    baseline.counter = None;
+    assert_eq!(score(&unverified_baseline).verdict, Verdict::Incomplete);
+
     let mut crossing = trace_with_slots(rate, &[1, 2]);
     crossing.modes.push(OutputMode { output: 2, ..crossing.modes[0] });
     for index in [1, 2] {
@@ -165,6 +180,7 @@ fn score_motion_frames() {
     }
     let summary = score(&software);
     assert_eq!(summary.verdict, Verdict::Incomplete);
+    assert_eq!(summary.verdict.exit_code(), ExitCode::from(2));
     assert_eq!(summary.actions[0].draw.count, 2);
     assert_eq!(summary.actions[0].response.count, 2);
     assert_eq!(summary.actions[0].normalized_gap.count, 0);

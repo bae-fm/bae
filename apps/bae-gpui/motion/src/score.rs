@@ -4,7 +4,8 @@ use std::process::ExitCode;
 use serde::Serialize;
 
 use crate::trace::{
-    Action, Attempt, Delivery, Draw, Feedback, Nanoseconds, RefreshRate, Submission, Trace, VERSION,
+    Action, Attempt, Delivery, Draw, Feedback, Nanoseconds, OutputMode, Pose, RefreshRate,
+    Submission, Trace, VERSION,
 };
 
 const TIMESTAMP_TOLERANCE_NS: f64 = 10_000.0;
@@ -155,12 +156,31 @@ pub fn score(trace: &Trace) -> Summary {
 }
 
 fn delivered(attempts: &[&Attempt]) -> Option<Delivery> {
-    let mut deliveries = attempts.iter().filter_map(|attempt| match attempt.outcome {
-        Submission::Submitted(Feedback::Delivered(delivery)) => Some(delivery),
-        _ => None,
-    });
-    let first = deliveries.next()?;
-    deliveries.next().is_none().then_some(first)
+    let mut delivery = None;
+    for attempt in attempts {
+        match attempt.outcome {
+            Submission::Submitted(Feedback::Delivered(receipt)) if delivery.is_none() => {
+                delivery = Some(receipt);
+            }
+            Submission::Skipped
+            | Submission::Failed
+            | Submission::Submitted(Feedback::Discarded) => {}
+            Submission::Submitted(_) | Submission::Unknown => return None,
+        }
+    }
+    delivery
+}
+
+fn verified_output(
+    modes: &[OutputMode],
+    rate: RefreshRate,
+    pose: Option<Pose>,
+    delivery: Delivery,
+) -> bool {
+    pose.and_then(|pose| pose.output) == Some(delivery.output)
+        && modes.iter().any(|mode| {
+            mode.output == delivery.output && mode.rate == rate && mode.hardware && mode.fixed
+        })
 }
 
 fn score_action(
@@ -187,19 +207,20 @@ fn score_action(
         failures: Vec::new(),
         changes: Vec::with_capacity(action.changes.len()),
     };
+    let mut previous_pose = action.baseline_draw.and_then(|id| draws.get(&id)?.pose);
     let mut previous_delivery = action
         .baseline_draw
         .and_then(|id| attempts.get(&id))
-        .and_then(|attempts| delivered(attempts));
+        .and_then(|attempts| delivered(attempts))
+        .filter(|delivery| verified_output(&trace.modes, action.rate, previous_pose, *delivery));
     if previous_delivery.is_none() {
-        result.missing.push("The baseline display feedback is missing or ambiguous".into());
+        result.missing.push("The baseline lacks display feedback from a verified output".into());
     }
     if action.changes.is_empty() {
         result.missing.push("The action declares no visual changes".into());
     }
 
     let mut previous_slot = 0;
-    let mut previous_pose = action.baseline_draw.and_then(|id| draws.get(&id)?.pose);
     let mut normalized_gaps = Vec::new();
     for change in &action.changes {
         let mut frame = ChangeScore {
@@ -263,22 +284,10 @@ fn score_action(
             result.missing.push(format!("Slot {} lacks paired CPU timing", change.slot));
         }
 
-        let delivery = delivered(submissions);
+        let receipt = delivered(submissions);
+        let delivery = receipt
+            .filter(|delivery| verified_output(&trace.modes, action.rate, change.pose, *delivery));
         if let Some(delivery) = delivery {
-            let matching_mode = trace.modes.iter().any(|mode| {
-                mode.output == delivery.output
-                    && mode.rate == action.rate
-                    && mode.hardware
-                    && mode.fixed
-            });
-            if !matching_mode
-                || change
-                    .pose
-                    .and_then(|pose| pose.output)
-                    .is_some_and(|output| delivery.output != output)
-            {
-                result.missing.push(format!("Slot {} lacks a verified output mode", change.slot));
-            }
             frame.input_to_delivery_ns = delivery
                 .monotonic_ns
                 .zip(change.dispatched_ns)
@@ -310,6 +319,8 @@ fn score_action(
                     .missing
                     .push(format!("Slot {} lacks a comparable display timestamp", change.slot));
             }
+        } else if receipt.is_some() {
+            result.missing.push(format!("Slot {} lacks a verified output mode", change.slot));
         } else if submissions
             .iter()
             .any(|attempt| matches!(attempt.outcome, Submission::Submitted(Feedback::Discarded)))
