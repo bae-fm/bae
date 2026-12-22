@@ -201,7 +201,7 @@ import BaeKit
     /// AppKit objects that follow their presenting view's lifetime.
     @MainActor
     private final class MacPopoverPresentation {
-        let anchor = MacMenuAnchor()
+        let anchor = WindowAnchor()
         var session: MacPopoverSession?
     }
 
@@ -238,7 +238,12 @@ import BaeKit
             }
             return
                 content
-                .background(MacMenuAnchorView(anchor: presentation.anchor))
+                .background(
+                    WindowAnchorView(
+                        anchor: presentation.anchor,
+                        opensMenu: true
+                    )
+                )
                 .onChange(of: isPresented, initial: true) {
                     if let shown {
                         present(shown)

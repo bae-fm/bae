@@ -55,7 +55,7 @@ import BaeKit
     @MainActor
     final class MacPopoverSession {
         private let parent: NSWindow
-        private let anchor: MacMenuAnchor
+        private let anchor: WindowAnchor
         private let edge: Edge
         private let model: MacPopoverModel
         private let panel: MacTransientPanel
@@ -74,7 +74,7 @@ import BaeKit
             content: AnyView,
             environment: HostedEnvironment,
             over parent: NSWindow,
-            anchor: MacMenuAnchor,
+            anchor: WindowAnchor,
             edge: Edge,
             takesKeyboard: Bool,
             onClose: @escaping @MainActor () -> Void

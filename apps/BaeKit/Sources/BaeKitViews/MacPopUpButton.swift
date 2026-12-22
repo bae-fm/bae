@@ -6,40 +6,6 @@ import BaeKit
 
     private let popUpLog = Logger.bae("popup")
 
-    /// The view a menu opens from, which knows where it is on the screen.
-    @MainActor
-    final class MacMenuAnchor {
-        weak var view: NSView?
-
-        var window: NSWindow? { view?.window }
-
-        /// The view's frame in screen coordinates.
-        var screenFrame: NSRect? {
-            guard let view, let window = view.window else { return nil }
-            return window.convertToScreen(view.convert(view.bounds, to: nil))
-        }
-    }
-
-    /// The anchor's own view, which takes no clicks and is the one thing in
-    /// the AppKit tree that marks where a menu control sits.
-    final class MacMenuAnchorNSView: NSView {
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-    }
-
-    struct MacMenuAnchorView: NSViewRepresentable {
-        let anchor: MacMenuAnchor
-
-        func makeNSView(context: Context) -> NSView {
-            let view = MacMenuAnchorNSView()
-            anchor.view = view
-            return view
-        }
-
-        func updateNSView(_ view: NSView, context: Context) {
-            anchor.view = view
-        }
-    }
-
     /// The tone and accent the menu is drawn in, taken from where it opens.
     private struct MenuAppearance: ViewModifier {
         @Binding
@@ -72,18 +38,18 @@ import BaeKit
         /// The view the pop-ups inside it open their menus under, set by
         /// `popUpMenusOpenUnder()`; `nil` opens a pop-up's menu over it.
         @Entry
-        var popUpMenuAnchor: MacMenuAnchor?
+        var popUpMenuAnchor: WindowAnchor?
     }
 
     /// Marks the view as the one its pop-ups open their menus under.
     private struct PopUpMenusOpenUnder: ViewModifier {
         @State
-        private var anchor = MacMenuAnchor()
+        private var anchor = WindowAnchor()
 
         func body(content: Content) -> some View {
             content
                 .environment(\.popUpMenuAnchor, anchor)
-                .background(MacMenuAnchorView(anchor: anchor))
+                .background(WindowAnchorView(anchor: anchor, opensMenu: true))
         }
     }
 
@@ -112,7 +78,7 @@ import BaeKit
         let label: Label
 
         @State
-        private var anchor = MacMenuAnchor()
+        private var anchor = WindowAnchor()
         @State
         private var appearance = HostedAppearance(
             tone: .standard,
@@ -137,7 +103,7 @@ import BaeKit
         var body: some View {
             Button(action: open) { label }
                 .macButtonStyle(kind, tinted: tinted)
-                .background(MacMenuAnchorView(anchor: anchor))
+                .background(WindowAnchorView(anchor: anchor, opensMenu: true))
                 .tracksMenuAppearance($appearance)
                 .accessibilityRepresentation {
                     Menu {
@@ -178,7 +144,7 @@ import BaeKit
 
     @MainActor
     private final class MacPopUpPresentation {
-        let anchor = MacMenuAnchor()
+        let anchor = WindowAnchor()
         var session: MacMenuSession?
     }
 
@@ -336,7 +302,9 @@ import BaeKit
                 .contentShape(Rectangle())
             }
             .buttonStyle(.accentPlain)
-            .background(MacMenuAnchorView(anchor: presentation.anchor))
+            .background(
+                WindowAnchorView(anchor: presentation.anchor, opensMenu: true)
+            )
             .tracksMenuAppearance($appearance)
             .errorDetailsAlert($openFailure)
             .accessibilityRepresentation {

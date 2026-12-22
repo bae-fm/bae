@@ -262,43 +262,6 @@ import BaeKit
         }
     }
 
-    /// The view an alert is raised from, which knows its window.
-    private final class WindowAnchor {
-        weak var view: NSView?
-        /// What to do once the view is in a window, for an alert asked for
-        /// before there is one to raise it over.
-        var arrived: (@MainActor () -> Void)?
-    }
-
-    private final class AnchorNSView: NSView {
-        weak var anchor: WindowAnchor?
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard window != nil, let arrived = anchor?.arrived else { return }
-            anchor?.arrived = nil
-            MainActor.assumeIsolated { arrived() }
-        }
-    }
-
-    private struct WindowAnchorView: NSViewRepresentable {
-        let anchor: WindowAnchor
-
-        func makeNSView(context: Context) -> NSView {
-            let view = AnchorNSView()
-            view.anchor = anchor
-            // Out of the key-view loop and the view tree's drawing: it only
-            // knows its window.
-            view.isHidden = true
-            anchor.view = view
-            return view
-        }
-
-        func updateNSView(_ view: NSView, context: Context) {
-            anchor.view = view
-        }
-    }
-
     /// What presents an alert as a sheet on its window while something is set.
     private struct Presenting: ViewModifier {
         enum Presentation: Equatable {
