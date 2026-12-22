@@ -46,10 +46,9 @@ fn native_app_child() {
     let platform = gpui_platform::current_platform(false);
     load_bundled_fonts(platform.text_system().as_ref()).unwrap();
     let display = GraphicalEnvironment::detect();
-    assert_eq!(
-        display.guess_compositor().to_ascii_lowercase(),
-        env::var("BAE_SMOKE_BACKEND").unwrap()
-    );
+    let backend = env::var("BAE_SMOKE_BACKEND").unwrap();
+    assert_eq!(display.guess_compositor().to_ascii_lowercase(), backend);
+    let wayland = backend == "wayland";
     let (_diagnostics, bridge, reporter) = diagnostics::start(Ok(None));
     let runtime = AppRuntime::application(Ok(private_home), bridge);
     let application = Application::with_platform(platform)
@@ -70,11 +69,11 @@ fn native_app_child() {
                 let window = opening.await?;
                 let root = window.entity(cx)?;
                 cx.update(|cx| {
-                    if !watch_profile(&root, window, &ready_pipe, cx) {
+                    if !watch_profile(&root, window, &ready_pipe, wayland, cx) {
                         let mut ready = Some(ready_pipe);
                         cx.observe(&root, move |root, cx| {
                             if let Some(pipe) = ready.as_ref() {
-                                if watch_profile(&root, window, pipe, cx) {
+                                if watch_profile(&root, window, pipe, wayland, cx) {
                                     ready = None;
                                 }
                             }
@@ -92,13 +91,14 @@ fn watch_profile(
     root: &Entity<RootView>,
     window: WindowHandle<RootView>,
     ready: &std::path::Path,
+    wayland: bool,
     cx: &mut App,
 ) -> bool {
     let mut pending = Some(ready.to_path_buf());
     RootView::smoke_watch_profile(root, cx, move |line, cx| {
         if line == RealLibraryFixture::PROFILE {
             if let Some(pipe) = pending.take() {
-                signal_after_draw(window, pipe, cx);
+                signal_after_draw(window, pipe, wayland, cx);
             }
         }
     })
@@ -106,7 +106,7 @@ fn watch_profile(
 }
 
 #[expect(clippy::disallowed_methods, reason = "Signal the launch runner through its private FIFO")]
-fn signal_after_draw(window: WindowHandle<RootView>, pipe: PathBuf, cx: &mut App) {
+fn signal_after_draw(window: WindowHandle<RootView>, pipe: PathBuf, wayland: bool, cx: &mut App) {
     window
         .update(cx, |_, window, _| {
             window.on_next_frame(move |window, _| {
@@ -117,7 +117,24 @@ fn signal_after_draw(window: WindowHandle<RootView>, pipe: PathBuf, cx: &mut App
                         .smoke_work_counts()
                         .expect("the fixture stays open through the first draw");
                     eprintln!("The profile drew with {core_work} core work and {undelivered} undelivered live query changes.");
-                    fs::write(pipe, "ready\n").unwrap();
+                    fs::write(&pipe, "ready\n").unwrap();
+                    if wayland {
+                        if window.is_window_active() {
+                            fs::write(pipe, "focused\n").unwrap();
+                        } else {
+                            root.update(cx, |_, cx| {
+                                let mut pending = Some(pipe);
+                                cx.observe_window_activation(window, move |_, window, _| {
+                                    if window.is_window_active() {
+                                        if let Some(pipe) = pending.take() {
+                                            fs::write(pipe, "focused\n").unwrap();
+                                        }
+                                    }
+                                })
+                                .detach();
+                            });
+                        }
+                    }
                 });
             });
         })
