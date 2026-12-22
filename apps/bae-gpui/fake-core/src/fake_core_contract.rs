@@ -136,20 +136,25 @@ fn late_settings_reports_the_accessor_and_cancels_the_read() {
 }
 
 #[test]
-fn late_progress_reports_the_constructor_and_cancels_the_stream() {
-    for name in ["opening", "closing"] {
-        let host = Arc::new(FakeBridgeHost::empty_device());
-        host.line.close();
-        let steps = if name == "opening" {
-            host.clone().opening().feed_open_steps()
-        } else {
-            host.clone().closing().feed_closing_steps()
-        };
-        let failure = host.line.check_for_failure().unwrap_err();
-        assert!(failure.contains(&format!("{name}() after close")));
-        assert_eq!(poll(&mut Box::pin(steps.next())), Poll::Ready(Err(BridgeError::Cancelled)));
-        assert_eq!(host.line.snapshot(), FakeSettling::default());
-    }
+fn late_progress_opening_reports_the_constructor_and_cancels_the_stream() {
+    let host = Arc::new(FakeBridgeHost::empty_device());
+    host.line.close();
+    let steps = host.clone().opening().feed_open_steps();
+    let failure = host.line.check_for_failure().unwrap_err();
+    assert!(failure.contains("opening() after close"));
+    assert_eq!(poll(&mut Box::pin(steps.next())), Poll::Ready(Err(BridgeError::Cancelled)));
+    assert_eq!(host.line.snapshot(), FakeSettling::default());
+}
+
+#[test]
+fn late_progress_closing_reports_the_constructor_and_cancels_the_stream() {
+    let host = Arc::new(FakeBridgeHost::empty_device());
+    host.line.close();
+    let steps = host.clone().closing().feed_closing_steps();
+    let failure = host.line.check_for_failure().unwrap_err();
+    assert!(failure.contains("closing() after close"));
+    assert_eq!(poll(&mut Box::pin(steps.next())), Poll::Ready(Err(BridgeError::Cancelled)));
+    assert_eq!(host.line.snapshot(), FakeSettling::default());
 }
 
 #[test]
