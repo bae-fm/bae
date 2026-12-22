@@ -52,55 +52,67 @@ private struct PictureAdding: ViewModifier {
     @Environment(\.commandCount)
     private var commandCount
 
-    /// The read of the photo the person picked last.
-    @State
-    private var loading: Task<Void, Never>?
-
     func body(content: Content) -> some View {
         content
             .photosPicker(isPresented: $isPickerShown, selection: picking, matching: .images)
-            .onDisappear { loading?.cancel() }
     }
 
     /// The photo picker's selection, which holds nothing: each photo the
-    /// person picks is read as they pick it, the same photo again too, and a
-    /// new pick ends the read of the one before.
+    /// person picks is read as they pick it, the same photo again too.
     private var picking: Binding<PhotosPickerItem?> {
         Binding(
             get: { nil },
             set: { item in
                 guard let item else { return }
-                loading?.cancel()
-                loading = UnansweredCommand.task(counting: commandCount) {
-                    await keep(item)
-                }
+                PickedPictures.keep(
+                    of: personId,
+                    reading: { try await item.loadTransferable(type: Data.self) },
+                    writes: writes,
+                    messages: messages,
+                    counting: commandCount
+                )
             }
         )
     }
+}
 
-    private func keep(_ item: PhotosPickerItem) async {
-        do {
-            let bytes = try await item.loadTransferable(type: Data.self)
-            guard !Task.isCancelled else { return }
-            guard let bytes else {
-                logger.error("The photo library handed over no data for the picked photo")
-                messages.show(DisplayError(line: String(localized: "Could not read that picture.")))
-                return
+/// The photos the person picks: each is read and kept. Nothing cancels one,
+/// neither the next pick nor leaving the screen.
+@MainActor
+enum PickedPictures {
+    /// Read the photo `load` gives and keep it as a picture of the person
+    /// `personId`.
+    static func keep(
+        of personId: String,
+        reading load: @escaping @MainActor () async throws -> Data?,
+        writes: PersonWrites,
+        messages: SessionMessages,
+        counting commandCount: UnansweredCount?
+    ) {
+        UnansweredCommand.task(counting: commandCount) {
+            do {
+                let bytes = try await load()
+                guard let bytes else {
+                    logger.error("The photo library handed over no data for the picked photo")
+                    messages.show(
+                        DisplayError(line: String(localized: "Could not read that picture."))
+                    )
+                    return
+                }
+                let keepPicture = writes.keepPicture
+                messages.perform("keep a picture of person \(personId)") {
+                    _ = try await keepPicture(personId, bytes)
+                }
             }
-            let (personId, keepPicture) = (personId, writes.keepPicture)
-            messages.perform("keep a picture of person \(personId)") {
-                _ = try await keepPicture(personId, bytes)
-            }
-        }
-        catch {
-            guard !Task.isCancelled else { return }
-            logger.error("Could not read the picked photo: \(String(reflecting: error))")
-            messages.show(
-                DisplayError(
-                    line: String(localized: "Could not read that picture."),
-                    detail: error.localizedDescription
+            catch {
+                logger.error("Could not read the picked photo: \(String(reflecting: error))")
+                messages.show(
+                    DisplayError(
+                        line: String(localized: "Could not read that picture."),
+                        detail: error.localizedDescription
+                    )
                 )
-            )
+            }
         }
     }
 }

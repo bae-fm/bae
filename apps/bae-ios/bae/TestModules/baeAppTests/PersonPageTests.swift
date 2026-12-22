@@ -1,8 +1,10 @@
 import BaeKit
+import BaeKitServices
 import FakeCore
 import XCTest
 
 @testable import IosLibrary
+@testable import IosServices
 @testable import baeAppTestSupport
 
 @MainActor
@@ -807,5 +809,41 @@ extension PersonPageTests {
         let source = try XCTUnwrap(screen.all(.button("Source")).first)
         try await screen.activate(source)
         try await screen.untilSettled()
+    }
+}
+
+/// The photos the person picks with Add picture….
+final class PickedPicturesTests: XCTestCase {
+    /// A photo picked while the one before it still loads is kept, and so is
+    /// the one before it.
+    @MainActor
+    func testASecondPickKeepsThePhotoPickedBeforeItToo() async {
+        let kept = expectation(description: "both photos are kept")
+        kept.expectedFulfillmentCount = 2
+        let writes = PersonWrites(keepPicture: { _, _ in
+            kept.fulfill()
+            return "picture"
+        })
+        let messages = SessionMessages()
+        let (slow, finishSlow) = AsyncStream.makeStream(of: Data.self)
+        PickedPictures.keep(
+            of: "person",
+            reading: {
+                for await bytes in slow { return bytes }
+                return nil
+            },
+            writes: writes,
+            messages: messages,
+            counting: nil
+        )
+        PickedPictures.keep(
+            of: "person",
+            reading: { Data([2]) },
+            writes: writes,
+            messages: messages,
+            counting: nil
+        )
+        finishSlow.yield(Data([1]))
+        await fulfillment(of: [kept], timeout: 5)
     }
 }

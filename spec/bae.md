@@ -1276,7 +1276,9 @@ On Android, the person can scroll the picture viewer when the picture and
 its controls need more room.
 **Add picture…** opens the system's file or photo picker. In the Windows and
 Linux editor, the inline control says **+ Add**. The picked file joins the kept
-pictures. If bae can't read the image, bae shows "Could not read that picture."
+pictures. On iOS, each photo the person picks joins them, one picked while an
+earlier one still loads included, and leaving the screen drops neither.
+If bae can't read the image, bae shows "Could not read that picture."
 A release's pictures never change.
 
 Two artists are merged into one by any write that finds one catalog id on
