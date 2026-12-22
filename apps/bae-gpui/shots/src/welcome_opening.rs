@@ -20,7 +20,7 @@ pub(super) const SCENES: [Scene<Draw>; 13] = [
     shot("gpui.welcome.opening.library-locked", locked),
     shot("gpui.welcome.opening.failed", failed),
     shot("gpui.welcome.opening.start-failed", start_failed),
-    shot("gpui.welcome.opening.start-failed.details", start_failed_details),
+    shot("gpui.welcome.opening.start-failed-details", start_failed_details),
     shot("gpui.welcome.opening.edition-conflict", edition_conflict),
     shot("gpui.welcome.opening.handoff-failed", handoff_failed),
     shot("gpui.welcome.opening.delivery-uncertain", delivery_uncertain),
