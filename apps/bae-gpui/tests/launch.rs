@@ -23,8 +23,7 @@ use gpui::{
 fn launch_and_quit() {
     let runner =
         PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("tests/launch_display.sh");
-    let status = Command::new("timeout")
-        .args(["--signal=TERM", "45", "bash"])
+    let status = Command::new("bash")
         .arg(runner)
         .arg(env::current_exe().unwrap())
         .status()

@@ -5,6 +5,7 @@ own, so such a target runs its binary through rust_test_shard.sh. The binary is
 the target <name>_binary, which is manual: it builds as the data of the target
 and no run of `bazel test //...` runs it whole."""
 
+load("//bazel/deps:gpui_display.bzl", "gpui_display_test")
 load("//bazel/deps:gpui_shots.bzl", "gpui_renderer_test")
 load("@rules_rust//rust:defs.bzl", _rust_test = "rust_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
@@ -30,15 +31,30 @@ def rust_test(name, **kwargs):
         return
 
     if native.package_name() == "apps/bae-gpui" and name == "test_launch":
-        _rust_test(name = name, **(kwargs | {
+        binary = name + "_binary"
+        compatibility = kwargs["target_compatible_with"] + [
+            "@platforms//os:linux",
+            "@platforms//cpu:x86_64",
+        ]
+        _rust_test(name = binary, **(kwargs | {
             "tags": kwargs.get("tags", []) + ["manual"],
-            "target_compatible_with": kwargs["target_compatible_with"] + [
-                "@platforms//os:linux",
-                "@platforms//cpu:x86_64",
-            ],
-            "env_inherit": ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "SWAYSOCK"],
-            "timeout": "short",
+            "target_compatible_with": compatibility,
         }))
+        tests = []
+        for display in ["x11", "wayland"]:
+            test = name + "_" + display
+            gpui_display_test(
+                name = test,
+                binary = ":" + binary,
+                display = display,
+                env = dict(kwargs.get("env", {}), CARGO_MANIFEST_DIR = native.package_name()),
+                size = kwargs.get("size"),
+                tags = kwargs.get("tags"),
+                target_compatible_with = compatibility,
+                timeout = "short",
+            )
+            tests.append(":" + test)
+        native.test_suite(name = name, tests = tests)
         return
 
     shards = SHARDS.get("%s:%s" % (native.package_name(), name))

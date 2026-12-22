@@ -3,18 +3,12 @@ set -euo pipefail
 
 binary=$1
 case "${DISPLAY:+x11}${WAYLAND_DISPLAY:+wayland}" in
-    x11) export BAE_SMOKE_BACKEND=x11; tools=(xdotool) ;;
-    wayland) export BAE_SMOKE_BACKEND=wayland; tools=(swaymsg wtype jq) ;;
+    x11) export BAE_SMOKE_BACKEND=x11 ;;
+    wayland) export BAE_SMOKE_BACKEND=wayland ;;
     *) echo "Set DISPLAY for X11 or WAYLAND_DISPLAY for Wayland." >&2; exit 2 ;;
 esac
-for tool in "${tools[@]}"; do
-    if ! command -v "$tool" >/dev/null; then
-        echo "The $BAE_SMOKE_BACKEND launch test requires $tool on PATH." >&2
-        exit 127
-    fi
-done
 
-private=$(mktemp -d "${TEST_TMPDIR:-/tmp}/bae-launch.XXXXXXXX")
+private=$(mktemp -d "$TEST_TMPDIR/bae-launch.XXXXXXXX")
 app=
 cleanup() {
     status=$?
@@ -41,14 +35,18 @@ export BAE_SMOKE_READY="$private/ready"
 mkdir -m 700 "$BAE_SMOKE_HOME"
 mkfifo "$BAE_SMOKE_READY"
 
-"$binary" --exact native_app_child --ignored --nocapture >"$private/bae.log" 2>&1 &
+# The child keeps a write end open so an early exit gives the reader EOF.
+"$binary" --exact native_app_child --ignored --nocapture >"$private/bae.log" 2>&1 3>"$BAE_SMOKE_READY" &
 app=$!
-[[ $(timeout 20 head -n 1 "$BAE_SMOKE_READY") == ready ]]
+if ! read -r ready <"$BAE_SMOKE_READY" || [[ $ready != ready ]]; then
+    echo "The app exited before it reported its first draw." >&2
+    exit 1
+fi
 
 case "$BAE_SMOKE_BACKEND" in
 x11)
-    id=$(timeout 6 xdotool search --sync --onlyvisible --pid "$app" --name '^bae$')
-    timeout 5 xdotool windowactivate --sync "$id"
+    id=$(xdotool search --sync --onlyvisible --pid "$app" --name '^bae$')
+    xdotool windowactivate --sync "$id"
     [[ $(xdotool getwindowfocus) == "$id" ]]
     xdotool key --clearmodifiers ctrl+w
     ;;
