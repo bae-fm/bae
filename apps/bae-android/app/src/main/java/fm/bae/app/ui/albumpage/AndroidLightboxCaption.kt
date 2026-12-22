@@ -14,11 +14,11 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
 
 /**
- * The gallery's caption on the dark backdrop: the shown picture's [label] on one line, centred. The strip under it
+ * The lightbox's caption on the dark backdrop: the shown picture's [label] on one line, centred. The strip under it
  * names the picture's source.
  */
 @Composable
-fun AndroidGalleryCaption(
+fun AndroidLightboxCaption(
     label: String,
     modifier: Modifier = Modifier,
 ) {
@@ -39,6 +39,6 @@ fun AndroidGalleryCaption(
                         end = ThemeSpace.edge,
                         bottom = ThemeSpace.compact,
                     ),
-                ).countsLayout("AndroidGalleryCaption"),
+                ).countsLayout("AndroidLightboxCaption"),
     )
 }

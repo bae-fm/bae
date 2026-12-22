@@ -37,11 +37,11 @@
   }
 
   // The gallery's caption, centred on the backdrop: the shown picture's name (`label`) on one line. The strip under it names the picture's source.
-  function AndroidGalleryCaption(props) {
+  function AndroidLightboxCaption(props) {
     return h('div', { className: 'bae-a-gallery-caption' }, props.label);
   }
   // The strip of every picture of the release, grouped by source, under the caption (`groups`, `selected`, `cover` and `album` as AndroidLightbox takes them). Each thumbnail is a button, 44px tall in its picture's own shape.
-  function AndroidGalleryStrip(props) {
+  function AndroidThumbnailStrip(props) {
     return h(GalleryStrip, { platform: 'android', model: galleryModel(props), height: 44 });
   }
 
@@ -57,7 +57,7 @@
       props.state === 'loading' ? h('div', { className: 'bae-a-lightbox-wait' }, h(AndroidSpinner, { onfill: true }), h('span', { className: 'bae-a-lightbox-secondary' }, 'Loading the image…'))
         : props.state === 'failed' ? h(AndroidNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load image', secondary: props.details ? 'Details' : null, action: props.final ? null : 'Retry' })
         : h('div', { style: { width: 412, height: 412 / shown.ratio } }, h(Artwork, { title: shown.image, label: shown.name, className: 'bae-gs-fill', radius: 0 })),
-      h('div', { className: 'bae-a-lightbox-foot' }, h(AndroidGalleryCaption, { label: shown.name }), model.count < 2 ? null : h(GalleryStrip, { platform: 'android', model: model, height: 44 })));
+      h('div', { className: 'bae-a-lightbox-foot' }, h(AndroidLightboxCaption, { label: shown.name }), model.count < 2 ? null : h(GalleryStrip, { platform: 'android', model: model, height: 44 })));
   }
 
   // The dialog when playback pauses at the end of a side or disc, as MacSidePause: `kind` side or disc, `label` its name; `countdown`, the seconds until the next one starts; `unchecked` draws the box cleared, with where to turn the pause back on.

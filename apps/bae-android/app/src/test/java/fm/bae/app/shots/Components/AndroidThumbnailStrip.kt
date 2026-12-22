@@ -10,20 +10,20 @@ import androidx.compose.ui.platform.LocalContext
 import fm.bae.app.BugReports
 import fm.bae.app.data.LocalImageStore
 import fm.bae.app.ui.BaeTheme
-import fm.bae.app.ui.albumpage.AndroidGalleryStrip
+import fm.bae.app.ui.albumpage.AndroidThumbnailStrip
 import fm.bae.app.ui.albumpage.galleryPictures
 import org.junit.Test
 
 private const val FIRST = "Your files:front.jpg"
 
-/** The component shots of `AndroidGalleryStrip`, one for each row of its preview. */
-class AndroidGalleryStripShots : BaeBoardShot() {
+/** The component shots of `AndroidThumbnailStrip`, one for each row of its preview. */
+class AndroidThumbnailStripShots : BaeBoardShot() {
     @Test
-    fun androidComponentGalleryStripFirst() = component("android.component.gallery-strip.first") { Strip(FIRST) }
+    fun androidComponentThumbnailStripFirst() = component("android.component.thumbnail-strip.first") { Strip(FIRST) }
 
     @Test
-    fun androidComponentGalleryStripSpreadShown() =
-        component("android.component.gallery-strip.spread-shown") { Strip("Your files:booklet.jpg") }
+    fun androidComponentThumbnailStripSpreadShown() =
+        component("android.component.thumbnail-strip.spread-shown") { Strip("Your files:booklet.jpg") }
 }
 
 /** The strip of a board's pictures on the gallery's backdrop, with the picture [shown] named as `Source:name`. */
@@ -37,7 +37,7 @@ private fun Strip(
     val pictures = LocalContext.current.galleryPictures(gallery, ::lowercaseTypeKey, BugReports())
     CompositionLocalProvider(LocalImageStore provides galleryStore(shown, downloading)) {
         Box(modifier = Modifier.fillMaxWidth().background(BaeTheme.colors.backdrop)) {
-            AndroidGalleryStrip(
+            AndroidThumbnailStrip(
                 groups = pictures.groups,
                 shown = gallery.shown!!.picture.key,
                 onShow = {},

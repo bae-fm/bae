@@ -1109,8 +1109,8 @@
             "about": "An album's pictures, one at a time, with the caption and the strip of every picture, grouped by source, at the foot.",
             "components": [
               "AndroidLightbox",
-              "AndroidGalleryCaption",
-              "AndroidGalleryStrip"
+              "AndroidLightboxCaption",
+              "AndroidThumbnailStrip"
             ]
           }
         ]

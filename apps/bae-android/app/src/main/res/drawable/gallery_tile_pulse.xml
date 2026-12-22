@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A loading picture's tile in the gallery's strip: a flat square that fades to 45% and back, 650ms each way, eased
-     as Material's fast-out-slow-in. AndroidGalleryStrip stretches it over the tile and tints it. -->
+     as Material's fast-out-slow-in. AndroidThumbnailStrip stretches it over the tile and tints it. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">

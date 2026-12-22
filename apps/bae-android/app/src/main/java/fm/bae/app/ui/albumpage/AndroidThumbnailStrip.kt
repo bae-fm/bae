@@ -72,13 +72,13 @@ private val OUTLINE_WIDTH = 1.dp
 private const val TILE_SHARE = 0.16f
 
 /**
- * The thumbnails of every picture of the release, under the gallery's caption: each source's name over its
+ * The thumbnails of every picture of the release, under the lightbox's caption: each source's name over its
  * thumbnails, the sources apart and the thumbnails close, each thumbnail a button named by its picture and as tall as
  * [THUMBNAIL_HEIGHT] in the picture's own shape. The one [shown] has the accent ring, and the strip scrolls to put it
  * at the centre. A source whose list this device has not stored is its name with the spinner in place of thumbnails.
  */
 @Composable
-fun AndroidGalleryStrip(
+fun AndroidThumbnailStrip(
     groups: List<GalleryGroup>,
     shown: BridgeCoverKey?,
     onShow: (Int) -> Unit,
@@ -92,8 +92,8 @@ fun AndroidGalleryStrip(
     BoxWithConstraints(
         modifier =
             modifier
-                .countsOnGloballyPositioned("AndroidGalleryStrip") { strip.left = it.positionInRoot().x }
-                .countsLayout("AndroidGalleryStrip"),
+                .countsOnGloballyPositioned("AndroidThumbnailStrip") { strip.left = it.positionInRoot().x }
+                .countsLayout("AndroidThumbnailStrip"),
     ) {
         val viewport = with(LocalDensity.current) { maxWidth.toPx() }
         Row(
@@ -129,7 +129,7 @@ fun AndroidGalleryStrip(
                                 on = on,
                                 onClick = { onShow(page) },
                                 modifier =
-                                    Modifier.countsOnGloballyPositioned("AndroidGalleryStrip") { placed ->
+                                    Modifier.countsOnGloballyPositioned("AndroidThumbnailStrip") { placed ->
                                         if (!on) return@countsOnGloballyPositioned
                                         val (target, moved) =
                                             strip.newTarget(picture.key, placed, scroll.value, viewport)

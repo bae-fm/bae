@@ -358,9 +358,9 @@ private fun BoxScope.GalleryFoot(
                 .countsLayout("GalleryFoot"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AndroidGalleryCaption(label = caption)
+        AndroidLightboxCaption(label = caption)
         if (showsStrip) {
-            AndroidGalleryStrip(
+            AndroidThumbnailStrip(
                 groups = pictures.groups,
                 shown = shown,
                 onShow = onShow,
