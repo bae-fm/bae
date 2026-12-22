@@ -37,17 +37,26 @@ enum AlbumPageScreen {
     ) async throws -> Result {
         try await HarnessWindow.open(
             handle: handle(),
-            debounceClock: debounceClock
-        ) {
-            Page(albumId: albumId, shown: shown)
-                .newPlaylistSheet()
-                .sheetStack()
-        } _: { run in
-            // The grid reads the page of the album the person chose.
-            run.target.uiStore.selectAlbum(albumId)
-            try await run.settled()
-            return try await body(run)
-        }
+            debounceClock: debounceClock,
+            configureWindow: Self.setUp,
+            screen: {
+                Page(albumId: albumId, shown: shown)
+                    .newPlaylistSheet()
+                    .sheetStack()
+            },
+            { run in
+                // The grid reads the page of the album the person chose.
+                run.target.uiStore.selectAlbum(albumId)
+                try await run.settled()
+                return try await body(run)
+            }
+        )
+    }
+
+    /// The window as the app's library window, whose alert shows the errors.
+    private static func setUp(_ window: NSWindow) {
+        window.showOnlyWindowButtons()
+        window.identifier = ErrorAlertWindow.main.identifier
     }
 
     /// The album's page over the reads the grid opens for it, and the

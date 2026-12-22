@@ -36,6 +36,7 @@ struct SettingsInteractionWindow {
         restoreCode: BridgeRestoreCodeShare? = nil,
         appearance: AppearanceMode? = nil,
         copySubsonicAddress: @escaping @MainActor (String) -> Void = { _ in },
+        copyMcpToken: @escaping @MainActor (String) -> Void = { _ in },
         withMainWindow: Bool = false,
         prepare: (FakeApp) -> Void = { _ in },
         body: (SettingsInteractionWindow) async throws -> Void
@@ -43,7 +44,8 @@ struct SettingsInteractionWindow {
         let choices = Choices(
             pane: pane,
             appearance: appearance,
-            copySubsonicAddress: copySubsonicAddress
+            copySubsonicAddress: copySubsonicAddress,
+            copyMcpToken: copyMcpToken
         )
         try await GridHost.alone {
             try await FakeApp.with(
@@ -72,6 +74,7 @@ struct SettingsInteractionWindow {
         let pane: SettingsPage
         let appearance: AppearanceMode?
         let copySubsonicAddress: @MainActor (String) -> Void
+        let copyMcpToken: @MainActor (String) -> Void
     }
 
     private struct Surroundings {
@@ -108,7 +111,7 @@ struct SettingsInteractionWindow {
                     defaults: defaults,
                     updates: CheckForUpdatesViewModel(updater: updater.updater)
                 ),
-                copySubsonicAddress: choices.copySubsonicAddress
+                choices: choices
             ),
             on: app,
             size: NSSize(width: 690, height: 600),
@@ -147,7 +150,7 @@ struct SettingsInteractionWindow {
         delegate: AppDelegate?,
         counter: ViewWorkCounter,
         surroundings: Surroundings,
-        copySubsonicAddress: @escaping @MainActor (String) -> Void
+        choices: Choices
     ) -> ModalHosted<some View> {
         let settings: AnyView
         if let delegate {
@@ -168,7 +171,8 @@ struct SettingsInteractionWindow {
                         onRestoreFromCode: {},
                         onRenameLibrary: {},
                         onRemoveLibrary: {},
-                        copySubsonicAddress: copySubsonicAddress
+                        copySubsonicAddress: choices.copySubsonicAddress,
+                        copyMcpToken: choices.copyMcpToken
                     )
                     .environment(surroundings.navigation)
                 )
@@ -254,8 +258,10 @@ extension SettingsInteractionWindow {
         #expect(spoken.contains(words), "Expected \(words) in \(spoken)")
     }
 
-    func expectLabel(containing words: String) throws {
-        let spoken = try nodes()
+    func expectLabel(containing words: String, in window: NSWindow? = nil)
+        throws
+    {
+        let spoken = try nodes(in: window)
             .compactMap { $0.textWords ?? $0.controlName }
         #expect(
             spoken.contains { $0.contains(words) },

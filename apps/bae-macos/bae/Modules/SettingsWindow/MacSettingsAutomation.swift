@@ -51,6 +51,8 @@ struct AutomationSettingsContent: View {
 
     @Environment(\.commandCount)
     private var commandCount
+    @Environment(UiStore.self)
+    private var uiStore
 
     /// The toggle's new value while the save that writes it has not
     /// returned, named by that save. The toggle draws the stored value otherwise.
@@ -72,6 +74,8 @@ struct AutomationSettingsContent: View {
     /// Whether a token button's call runs. Nothing cancels it.
     @State
     private var isActingOnToken = false
+    @State
+    private var presence = ScreenPresence()
     @State
     private var message: AutomationSettingsMessage?
 
@@ -116,6 +120,7 @@ struct AutomationSettingsContent: View {
         }
         .readOnAppear { readStatus() }
         .onDisappear { statusRead.cancel() }
+        .tracksPresence(presence)
         .countsLayout(countsBody)
     }
 
@@ -195,6 +200,7 @@ struct AutomationSettingsContent: View {
         heldEnabled = HeldToggle(value: targetEnabled, save: save)
         let automation = automation
         let portText = portText
+        let (presence, uiStore) = (presence, uiStore)
         configSave.replace(counting: commandCount) {
             do {
                 do {
@@ -227,7 +233,12 @@ struct AutomationSettingsContent: View {
                             )
                         })
                 else { return }
-                message = .error(failure)
+                if presence.isOnScreen {
+                    message = .error(failure)
+                }
+                else {
+                    uiStore.showError(failure)
+                }
             }
         }
     }
@@ -264,6 +275,7 @@ struct AutomationSettingsContent: View {
     ) {
         message = nil
         isActingOnToken = true
+        let (presence, uiStore) = (presence, uiStore)
         UnansweredCommand.task(counting: commandCount) {
             defer { isActingOnToken = false }
             do {
@@ -280,22 +292,28 @@ struct AutomationSettingsContent: View {
                 logger.debug("MCP token task cancelled")
             }
             catch {
+                logger.error(
+                    "MCP token task failed: \(String(reflecting: error))"
+                )
                 guard let shown = DisplayError(error) else { return }
-                switch action {
-                case .copy:
-                    message = .error(
+                let failure =
+                    switch action {
+                    case .copy:
                         shown.rewording {
                             String(localized: "Could not copy MCP token: \($0)")
                         }
-                    )
-                case .rotate:
-                    message = .error(
+                    case .rotate:
                         shown.rewording {
                             String(
                                 localized: "Could not rotate MCP token: \($0)"
                             )
                         }
-                    )
+                    }
+                if presence.isOnScreen {
+                    message = .error(failure)
+                }
+                else {
+                    uiStore.showError(failure)
                 }
             }
         }

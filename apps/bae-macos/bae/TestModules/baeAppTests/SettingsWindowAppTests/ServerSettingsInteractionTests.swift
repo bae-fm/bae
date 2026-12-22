@@ -312,52 +312,107 @@ extension ServerSettingsInteractionTests {
         )
     }
 
-    @Test("The MCP switch is saved after the person leaves the pane")
+    @Test("An MCP save that fails after the pane closes shows on an alert")
     func leavingThePaneLeavesTheMcpSaveRunning() async throws {
-        try await SettingsInteractionWindow.open(.automation) { settings in
-            settings.app.line.hold(call: "setMcpServerConfig")
-            let toggle = try settings.control(
-                "Enable MCP server",
-                role: kAXCheckBoxRole
-            )
-            try settings.click(toggle)
-            try await settings.settled("the save to be asked for") {
-                !settings.screen.calls("setMcpServerConfig").isEmpty
+        try await SettingsInteractionWindow.open(
+            .automation,
+            prepare: { app in
+                app.handle.fakeSettings.mcpWriteError.change {
+                    $0 = .Diagnostic(
+                        category: .config,
+                        detail: "Test configuration refusal"
+                    )
+                }
+            },
+            body: { settings in
+                try await settings.withKeyFocus {
+                    let toggle = try settings.control(
+                        "Enable MCP server",
+                        role: kAXCheckBoxRole
+                    )
+                    settings.app.line.hold(call: "setMcpServerConfig")
+                    try await settings.interact(
+                        .leaving(.leaveAutomationPaneWhileSaving),
+                        calls: [
+                            RecordedCall("setMcpServerConfig", "true, 47777")
+                        ]
+                    ) {
+                        try settings.click(toggle)
+                        try await settings.settled("the save to be asked for") {
+                            !settings.screen.calls("setMcpServerConfig").isEmpty
+                        }
+                        try settings.click(
+                            settings.control("Appearance", role: kAXButtonRole)
+                        )
+                        try await settings.settled("Appearance to show") {
+                            try settings.nodes()
+                                .contains { $0.textWords == "Detail" }
+                        }
+                        #expect(
+                            settings.app.line.handOnHeld(
+                                call: "setMcpServerConfig"
+                            ),
+                            "Leaving the pane ended the save"
+                        )
+                    } check: {
+                        let alert = try #require(
+                            settings.window.attachedSheet,
+                            "The failed save showed no alert"
+                        )
+                        try settings.expectLabel(
+                            containing: "Could not update MCP settings",
+                            in: alert
+                        )
+                    }
+                }
             }
-            try settings.click(
-                settings.control("Appearance", role: kAXButtonRole)
-            )
-            try await settings.settled("the Appearance pane to show") {
-                try settings.nodes().contains { $0.textWords == "Detail" }
-            }
-            #expect(
-                settings.app.line.handOnHeld(call: "setMcpServerConfig"),
-                "Leaving the pane ended the save"
-            )
-        }
+        )
     }
 
-    @Test("A rotated MCP token is stored while the switch saves")
+    @Test("A rotated MCP token is stored and copied while the switch saves")
     func turningTheSwitchLeavesTheTokenRotating() async throws {
-        try await SettingsInteractionWindow.open(.automation) { settings in
-            settings.app.line.hold(call: "setMcpToken")
-            try settings.click(
-                settings.control("Rotate token", role: kAXButtonRole)
-            )
-            try await settings.settled("the new token to be stored") {
-                !settings.screen.calls("setMcpToken").isEmpty
+        var copied: [String] = []
+        try await SettingsInteractionWindow.open(
+            .automation,
+            copyMcpToken: { copied.append($0) },
+            body: { settings in
+                let rotate = try settings.control(
+                    "Rotate token",
+                    role: kAXButtonRole
+                )
+                let toggle = try settings.control(
+                    "Enable MCP server",
+                    role: kAXCheckBoxRole
+                )
+                settings.app.line.hold(call: "setMcpToken")
+                try await settings.interact(
+                    .leaving(.switchMcpWhileRotatingToken),
+                    calls: [
+                        RecordedCall("generateMcpToken"),
+                        RecordedCall("setMcpToken", "fixture-token"),
+                        RecordedCall("setMcpServerConfig", "true, 47777"),
+                        RecordedCall("getMcpServerStatus"),
+                    ]
+                ) {
+                    try settings.click(rotate)
+                    try await settings.settled("the token to be stored") {
+                        !settings.screen.calls("setMcpToken").isEmpty
+                    }
+                    try settings.click(toggle)
+                    try await settings.settled("the switch to be saved") {
+                        !settings.screen.calls("setMcpServerConfig").isEmpty
+                    }
+                    #expect(
+                        settings.app.line.handOnHeld(call: "setMcpToken"),
+                        "The switch's save ended the token's rotation"
+                    )
+                } check: {
+                    try settings.expectSwitch("Enable MCP server", on: true)
+                    try settings.expectText("Token rotated and copied")
+                    #expect(copied == ["fixture-token"])
+                }
             }
-            try settings.click(
-                settings.control("Enable MCP server", role: kAXCheckBoxRole)
-            )
-            try await settings.settled("the switch to be saved") {
-                !settings.screen.calls("setMcpServerConfig").isEmpty
-            }
-            #expect(
-                settings.app.line.handOnHeld(call: "setMcpToken"),
-                "The switch's save ended the token's rotation"
-            )
-        }
+        )
     }
 
     private func expectValue(

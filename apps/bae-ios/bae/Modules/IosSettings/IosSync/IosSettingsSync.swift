@@ -41,6 +41,8 @@ public struct IosSettingsSync: View {
     /// runs.
     @State
     private var failure: DisplayError?
+    @State
+    private var presence = SyncPagePresence()
     /// What the S3 key sheet's fields hold as it opens.
     private var typed = S3KeyReplacementSheet.Typed()
 
@@ -70,6 +72,7 @@ public struct IosSettingsSync: View {
                     IosSyncStatusContainer(
                         keyReplacement: keyReplacement,
                         signIns: signIns,
+                        presence: presence,
                         failure: $failure
                     )
                     SyncNotices(signIns: signIns, failure: failure)
@@ -91,7 +94,11 @@ public struct IosSettingsSync: View {
                 reveal.close()
             }
         }
-        .onDisappear { reveal.close() }
+        .onAppear { presence.isShown = true }
+        .onDisappear {
+            presence.isShown = false
+            reveal.close()
+        }
         .environmentSheet(
             isPresented: Binding(
                 get: { keyReplacement.isOpen },
@@ -128,6 +135,14 @@ public struct IosSettingsSync: View {
         }
         return keyId
     }
+}
+
+/// Whether the Sync page shows, which a reconnect reads as it fails: the page
+/// shows the failure while it shows, and the session's alert shows it once
+/// the person has left.
+@MainActor
+final class SyncPagePresence {
+    var isShown = false
 }
 
 /// The notices under the sync status: a storage setup that ended undone,

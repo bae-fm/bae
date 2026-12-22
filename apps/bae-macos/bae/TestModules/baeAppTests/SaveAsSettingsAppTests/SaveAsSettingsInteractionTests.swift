@@ -282,6 +282,58 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
+    @Test("A name refused after the editor closes shows on an alert")
+    func aNameRefusedAfterDoneShowsOnAnAlert() async throws {
+        try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
+            settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let field = try #require(
+                    settings.nodes(in: sheet)
+                        .first { $0.role == kAXTextFieldRole }
+                )
+                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+                settings.app.line.hold(call: "replaceSavePreset")
+                try await settings.interact(
+                    .leaving(.closeSaveFormatWhileRenaming),
+                    calls: [
+                        RecordedCall("replaceSavePreset", "flac, MP3, \(codec)")
+                    ]
+                ) {
+                    try settings.type("MP3", into: field, in: sheet)
+                    try HostedInput.keyDown(.return, in: sheet)
+                    try await settings.settled("the name to be written") {
+                        !settings.screen.calls("replaceSavePreset").isEmpty
+                    }
+                    try settings.click(
+                        settings.control(
+                            "Done",
+                            role: kAXButtonRole,
+                            in: sheet
+                        ),
+                        in: sheet
+                    )
+                    try await settings.settled("the editor to close") {
+                        settings.window.attachedSheet == nil
+                    }
+                    #expect(
+                        settings.app.line.handOnHeld(call: "replaceSavePreset"),
+                        "Closing the editor ended the rename"
+                    )
+                } check: {
+                    let alert = try #require(
+                        settings.window.attachedSheet,
+                        "The refused name showed no alert"
+                    )
+                    try settings.expectText(
+                        "Another format has this\u{00a0}name.",
+                        in: alert
+                    )
+                }
+            }
+        }
+    }
+
     @Test("Done closes the format editor")
     func doneClosesTheEditor() async throws {
         try await SettingsInteractionWindow.open(.saveAs) { settings in

@@ -40,6 +40,12 @@
             var windowReaders: [FakeTransfersListView] = []
         }
 
+        /// What queueing a pin fails with, when a test sets it.
+        public let pinError = Recorded<BridgeError?>(nil)
+        #if os(macOS)
+            /// What saving a track fails with, when a test sets it.
+            public let saveTrackError = Recorded<BridgeError?>(nil)
+        #endif
         private let storageChanged: @Sendable (String) -> Void
         private let line: OwedAnswers
         private let releases:
@@ -280,6 +286,7 @@
                 "queuePinReleases",
                 String(reflecting: releaseIds)
             ) {
+                if let error = pinError.value { throw error }
                 for id in releaseIds { storageChanged(id) }
             }
         }
@@ -349,7 +356,9 @@
                 outputPath: Data,
                 presetId: String
             ) async throws {
-                try await line.cancellableCall("saveTrack", trackId) {}
+                try await line.cancellableCall("saveTrack", trackId) {
+                    if let error = saveTrackError.value { throw error }
+                }
             }
 
             public override func saveTrackSuggestedName(trackId: String)

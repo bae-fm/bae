@@ -245,25 +245,40 @@ struct AlbumPageStorageActionTests {
 
 /// What the person asked for outlives the page they asked it on.
 extension AlbumPageStorageActionTests {
-    @Test("A pin the person asked for is queued after the page closes")
+    @Test("A pin that fails after the page closes shows Transfer failed")
     func closingThePageLeavesThePinQueuing() async throws {
         let shown = AlbumPageScreen.Shown()
         try await Self.open(
             band(.inStorage(pinned: false), actions: [.pin]),
             shown: shown
         ) { run, _ in
+            run.app.handle.fakeTransfers.pinError.change {
+                $0 = .Diagnostic(category: .config, detail: "Test pin refusal")
+            }
             run.app.line.hold(call: "queuePinReleases")
             let pin = try await run.layerControl(containing: "Pin", "Pin")
-            try run.press(pin)
-            try await run.settled("the pin to be asked for") {
-                !run.calls("queuePinReleases").isEmpty
+            let over = try await run.overBudget(
+                .leaving(.closeAlbumPageWhilePinning)
+            ) {
+                try run.press(pin)
+                try await run.settled("the pin to be asked for") {
+                    !run.calls("queuePinReleases").isEmpty
+                }
+                shown.isShown = false
+                try await run.settled("the page to close") { shown.hasClosed }
+                #expect(
+                    run.app.line.handOnHeld(call: "queuePinReleases"),
+                    "Closing the page ended the pin"
+                )
             }
-            shown.isShown = false
-            try await run.settled("the page to close") { shown.hasClosed }
-            #expect(
-                run.app.line.handOnHeld(call: "queuePinReleases"),
-                "Closing the page ended the pin"
+            #expect(run.calls("queuePinReleases") == [Self.released])
+            let alert = try #require(
+                run.questionPanel,
+                "The failed pin showed no alert"
             )
+            let words = try run.layerWords(in: alert)
+            #expect(words.contains("Transfer failed"), "\(words)")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

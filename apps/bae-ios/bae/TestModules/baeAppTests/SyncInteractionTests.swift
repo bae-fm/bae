@@ -51,26 +51,35 @@ final class SyncInteractionTests: HostedTestCase {
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
 
-    func testLeavingTheSyncPageLeavesTheReconnectRunning() async throws {
+    func testAReconnectThatFailsAfterLeavingTheSyncPageShowsAnAlert() async throws {
         let sync = try await SyncFixture.open(
             for: self,
             shown: SyncFixture.offline(fix: .reconnect)
         )
         let screen = sync.screen
+        let refusal = BridgeError.Diagnostic(category: .config, detail: "Test reconnect refusal")
+        sync.library.handle.fakeSync.reconnectError.change { $0 = refusal }
         sync.library.line.hold(call: "reconnectSync")
-        try await screen.tap(.button("Reconnect"))
-        try await screen.untilSettled("the reconnect to be asked for") {
-            sync.calls.contains("reconnectSync")
+        let reconnect = try await screen.element(.button("Reconnect"))
+        let back = try await screen.element(.button("Library"))
+        let over = try await screen.performing(
+            .leaveSyncPageWhileReconnecting,
+            settling: "the failed reconnect to show"
+        ) {
+            try await screen.activate(reconnect)
+            try await screen.untilSettled("the reconnect to be asked for") {
+                sync.calls.contains("reconnectSync")
+            }
+            try await screen.activate(back)
+            try await screen.untilSettled("the Sync page to close")
+            XCTAssertTrue(
+                sync.library.line.handOnHeld(call: "reconnectSync"),
+                "Leaving the page ended the reconnect"
+            )
         }
-        try await screen.tap(.button("Library"))
-        try await screen.untilSettled("the Library page to show Sync again") {
-            screen.find(.button(starting: "Sync")) != nil
-                && screen.find(.button("Reconnect")) == nil
-        }
-        XCTAssertTrue(
-            sync.library.line.handOnHeld(call: "reconnectSync"),
-            "Leaving the page ended the reconnect"
-        )
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        let line = try XCTUnwrap(DisplayError(refusal)).line
+        _ = try await screen.element(.any(containing: line))
     }
 
     func testTappingSignInToS3OpensTheKeySheet() async throws {

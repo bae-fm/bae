@@ -2623,7 +2623,9 @@ its key is cleared (Settings asks first when one is saved). On the Mac, Import
 settings dims and disables the key field while Search Discogs is off. Saving a
 key, or checking a stored one again, asks Discogs whether it works, and the key's
 setting says so while it asks, with Save off until Discogs answers. On the Mac,
-leaving the pane ends a check of the stored key. When a
+a save goes on when the person leaves the pane, and a key Discogs rejects or a
+save that fails after they left shows in an alert; leaving the pane ends a check
+of the stored key. When a
 check cannot reach Discogs, bae keeps the key and marks it unvalidated. On
 macOS, Windows and Linux, Import settings shows *Key not checked*, says
 “Your key is saved.” and offers *Check now* to ask Discogs again.
@@ -4483,7 +4485,8 @@ rather than after its file, and its release stays queued in its place; resuming
 continues from the bytes the stopped download kept, which coven holds apart
 from the cache, and nothing of it was pinned until every file is whole.
 On the Mac, a storage action the person chooses runs to its end when the album
-page closes and when they choose another action.
+page closes and when they choose another action. One that fails shows why in an
+alert, after the page has closed too.
 Cancelling a pin removes what it downloaded, in the write that takes its entry
 out of the queue: the release's files leave this device, partial downloads
 included. The queue takes no entry while the device has no
@@ -4666,11 +4669,14 @@ Two ways put a release back on disk, from desktop:
   viewer's language ("FLAC (٢)" in Arabic); names are unique, and two
   formats may write the same thing. The settings add, change and delete one
   format at a time, and bae refuses an added or changed format whose name
-  another has. The edit sheet associates that refusal with the name field. Save as… offers every format, for a track
+  another has. The edit sheet associates that refusal with the name field. On the
+  Mac, closing the sheet ends no write of a name, and a refusal that arrives
+  after the sheet closed shows in an alert. Save as… offers every format, for a track
   and for a release, starting with the one last used; its Format menu ends in
   Edit formats…, which opens Settings at Save as and keeps the panel open.
   On the Mac, a track's Save as runs to its end when the screen or window that
-  offered it closes and when another Save as starts.
+  offered it closes and when another Save as starts. A Save as or an export
+  that fails shows why in an alert, after that screen has closed too.
   On Windows and Linux, bae shows the format menu in a *Save as* sheet.
   *Continue…* opens the system dialog to choose where to save. For a track,
   bae suggests a file name with the extension of the format you chose.
@@ -6526,7 +6532,8 @@ it has. While Android removes a release's download, its control says so.
 - **Launching offline.** A failed connect at start-up opens the library with
   sync not running, and the Sync page says why, with *Reconnect* as the fix,
   which starts sync again. A reconnect runs to its end when the person leaves
-  the page. Core offers it while a failed start leaves
+  the page, and on iOS one that fails after they left shows why in an alert.
+  Core offers it while a failed start leaves
   sync stopped with storage set up on this device, and the apps show it
   where core offers it: a running loop retries a failed pass by itself, and
   with no storage set up on this device there is nothing to start, so signing
@@ -7837,7 +7844,10 @@ in the response stream already under way.
 
 On desktop, Settings' Automation page turns the server on or off and sets its port.
 Its switch shows the new setting while bae saves it, and the stored setting once
-the save returns, so a save that fails puts the switch back.
+the save returns, so a save that fails puts the switch back. On the Mac, a save
+and a token rotation run to their end when the person leaves the page, turning
+the switch ends no rotation, and a save or token button that fails after they
+left shows why in an alert.
 On Windows and Linux, Automation offers *Details* and *Retry* if the server
 fails to start while the switch is on. *Retry* asks bae to start the
 server with the saved settings.

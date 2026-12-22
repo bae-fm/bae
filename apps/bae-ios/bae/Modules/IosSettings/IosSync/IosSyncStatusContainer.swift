@@ -23,6 +23,7 @@ struct IosSyncStatusContainer: View {
     let keyReplacement: S3KeyReplacement
     /// The sign-in to Dropbox or OneDrive a fix runs.
     let signIns: StorageReconnection
+    let presence: SyncPagePresence
     /// Why the last fix did nothing, until the next one runs.
     @Binding
     var failure: DisplayError?
@@ -140,11 +141,17 @@ struct IosSyncStatusContainer: View {
 
     /// Nothing cancels the reconnect: leaving the page leaves it running.
     private func reconnect() {
+        let (sync, messages, presence) = (sync, messages, presence)
         UnansweredCommand.task(counting: commandCount) {
             do { try await sync.reconnectSync() }
             catch {
                 logger.error("Reconnecting sync failed: \(String(reflecting: error))")
-                failure = DisplayError(error)
+                if presence.isShown {
+                    failure = DisplayError(error)
+                }
+                else {
+                    messages.show(error)
+                }
             }
         }
     }

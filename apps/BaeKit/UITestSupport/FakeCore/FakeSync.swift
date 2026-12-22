@@ -11,6 +11,8 @@
         public let uploadingLine: FakeUploadingLine
         public let pinningLine: FakePinningLine
         public let syncing: FakeSyncing
+        /// What a reconnect fails with, when a test sets it.
+        public let reconnectError = Recorded<BridgeError?>(nil)
         private let uploadsPaused = Recorded<SilentUploadsPaused?>(nil)
         private let line: OwedAnswers
         private let unmeteredState = Recorded<Bool>(false)
@@ -130,7 +132,9 @@
         }
 
         public override func reconnectSync() async throws {
-            try await line.cancellableCall("reconnectSync") {}
+            try await line.cancellableCall("reconnectSync") {
+                if let error = reconnectError.value { throw error }
+            }
         }
 
         public override func subscribeSyncing() -> SyncingSubscription {

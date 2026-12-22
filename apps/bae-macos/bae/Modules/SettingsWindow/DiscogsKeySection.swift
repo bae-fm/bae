@@ -24,6 +24,8 @@ struct DiscogsKeySection: View {
     private var commandCount
     @Environment(ConfigStore.self)
     var configStore
+    @Environment(UiStore.self)
+    private var uiStore
 
     /// Whether Search Discogs is switched on; off, the field is greyed.
     let isEnabled: Bool
@@ -40,6 +42,8 @@ struct DiscogsKeySection: View {
     /// a save of another key.
     @State
     private var recheck = CancellableTaskSlot()
+    @State
+    private var presence = ScreenPresence()
     /// Whether Discogs turned down the key last saved. A rejected key is not
     /// stored, so core's status does not say so.
     @State
@@ -77,6 +81,7 @@ struct DiscogsKeySection: View {
                     }
                     .onChange(of: draft) { wasRejected = false }
                     .onDisappear { recheck.cancel() }
+                    .tracksPresence(presence)
             }
         }
         .countsLayout(countsBody)
@@ -116,13 +121,25 @@ struct DiscogsKeySection: View {
         wasRejected = false
         let token = draft
         let discogs = discogs
+        let (presence, uiStore) = (presence, uiStore)
         runs += 1
         UnansweredCommand.task(counting: commandCount) {
             defer { runs -= 1 }
             do {
                 switch try await discogs.saveDiscogsToken(token) {
                 case .rejected:
-                    wasRejected = true
+                    if presence.isOnScreen {
+                        wasRejected = true
+                    }
+                    else {
+                        let line = String(localized: "Invalid key")
+                        uiStore.showError(
+                            String(
+                                localized:
+                                    "Could not save the Discogs key: \(line)"
+                            )
+                        )
+                    }
                 case .unvalidated, .valid:
                     // The status reaches the row through the config event.
                     break
@@ -132,12 +149,24 @@ struct DiscogsKeySection: View {
                 logger.debug("saveToken cancelled")
             }
             catch {
-                saveError = DisplayError(error)?
-                    .rewording { line in
-                        String(
-                            localized: "Could not save the Discogs key: \(line)"
-                        )
-                    }
+                logger.error(
+                    "Saving the key failed: \(String(reflecting: error))"
+                )
+                guard
+                    let failure = DisplayError(error)?
+                        .rewording({ line in
+                            String(
+                                localized:
+                                    "Could not save the Discogs key: \(line)"
+                            )
+                        })
+                else { return }
+                if presence.isOnScreen {
+                    saveError = failure
+                }
+                else {
+                    uiStore.showError(failure)
+                }
             }
         }
     }
@@ -154,6 +183,9 @@ struct DiscogsKeySection: View {
                 logger.debug("revalidate cancelled")
             }
             catch {
+                logger.error(
+                    "Re-checking the key failed: \(String(reflecting: error))"
+                )
                 saveError = DisplayError(error)?
                     .rewording { line in
                         String(

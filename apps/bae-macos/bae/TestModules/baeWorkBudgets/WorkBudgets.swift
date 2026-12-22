@@ -601,6 +601,7 @@ enum Interaction: Hashable, Sendable {
     case syncPage(SyncPageInteraction)
     case peoplePage(PeoplePageInteraction)
     case storageAction(StorageActionInteraction)
+    case leaving(LeavingInteraction)
     case storageManager(StorageManagerInteraction)
     case welcomeCode(WelcomeCodeInteraction)
     case cloudHomeSetup(CloudHomeSetupInteraction)
@@ -621,7 +622,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
         settingsTurnExceptions + welcomeTurnExceptions
         + releaseEditorTurnExceptions + importPaneTurnExceptions
         + syncAndPeopleTurnExceptions + storageManagerTurnExceptions
-        + storageActionTurnExceptions
+        + storageActionTurnExceptions + leavingTurnExceptions
         + cloudHomeSetupTurnExceptions
         + menuChoiceTurns + [
             TurnException(
@@ -984,6 +985,10 @@ extension WorkBudgets {
         renameSettingsSaveFormatExceptions,
         saveSettingsDiscogsKeyExceptions,
         toggleSettingsMcpExceptions,
+        leaveImportPaneWhileSavingKeyExceptions,
+        leaveAutomationPaneWhileSavingExceptions,
+        switchMcpWhileRotatingTokenExceptions,
+        closeSaveFormatWhileRenamingExceptions,
         toggleSettingsSubsonicExceptions,
         typeSettingsFilenameExceptions,
         typeSettingsFolderNameExceptions,

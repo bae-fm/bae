@@ -45,6 +45,8 @@ struct SavePresetEditor: View {
     /// holds now. Closing the sheet leaves it running.
     @State
     private var renaming = CancellableTaskSlot()
+    @State
+    private var presence = ScreenPresence()
 
     init(
         preset: BridgeSavePreset,
@@ -78,7 +80,15 @@ struct SavePresetEditor: View {
         .onChange(of: preset.name) { _, name in
             nameDraft = name
         }
+        .tracksPresence(presence)
         .countsLayout(countsBody)
+    }
+
+    private static var nameTakenLine: String {
+        String(
+            localized: "Another format has this name.",
+            comment: "Format editor, under the name field: the name is taken."
+        )
     }
 
     private var nameValid: Bool {
@@ -119,12 +129,7 @@ struct SavePresetEditor: View {
         MacFieldRow("Name", labelWidth: 90) {
             MacTextField(
                 "Name",
-                error: nameTaken
-                    ? String(
-                        localized: "Another format has this name.",
-                        comment:
-                            "Format editor, under the name field: the name is taken."
-                    ) : nil,
+                error: nameTaken ? Self.nameTakenLine : nil,
                 labelHidden: true
             ) {
                 BoxedField(
@@ -178,13 +183,20 @@ struct SavePresetEditor: View {
         guard nameValid, nameDraft != preset.name else { return }
         var changed = preset
         changed.name = nameDraft
+        let (presence, uiStore) = (presence, uiStore)
         renaming.replace(counting: commandCount) {
             do {
                 let written = try await rename(changed)
                 try Task.checkCancellation()
                 switch written {
                 case .saved: refusedName = nil
-                case .nameTaken: refusedName = changed.name
+                case .nameTaken:
+                    if presence.isOnScreen {
+                        refusedName = changed.name
+                    }
+                    else {
+                        uiStore.showError(Self.nameTakenLine)
+                    }
                 }
             }
             catch is CancellationError {

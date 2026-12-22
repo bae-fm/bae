@@ -51,16 +51,12 @@ public struct AlbumDetailView: View, Equatable {
     @Environment(\.commandCount)
     var commandCount
 
-    @State
-    private var transferError: DisplayError?
     /// The release the menu asked to delete, while its confirmation shows.
     @State
     private var releaseIdPendingDelete: String?
     /// The album the menu asked to delete, while its confirmation shows.
     @State
     private var albumIdPendingDelete: String?
-    @State
-    private var exportError: DisplayError?
     /// Edit's read of the release, which another Edit and closing the page
     /// cancel.
     @State
@@ -204,8 +200,6 @@ public struct AlbumDetailView: View, Equatable {
             uiStore.dismissAllSheets()
             editTask.cancel()
         }
-        .errorAlert("Transfer failed", error: $transferError)
-        .errorAlert("Export failed", error: $exportError)
         .macAlert(item: $releaseIdPendingDelete) { releaseId in
             DeleteReleaseConfirmation.alert {
                 let releaseEditor = releaseEditor
@@ -221,7 +215,10 @@ public struct AlbumDetailView: View, Equatable {
                         uiStore.closeAlbumDetail(ifSelected: albumId)
                     }
                     catch {
-                        Self.showDeleteFailure(error, in: uiStore)
+                        uiStore.showError(
+                            error,
+                            title: String(localized: "Delete failed")
+                        )
                     }
                 }
             }
@@ -237,25 +234,14 @@ public struct AlbumDetailView: View, Equatable {
                     try await library.albumWrites.deleteAlbum(albumId)
                 }
                 catch {
-                    Self.showDeleteFailure(error, in: uiStore)
+                    uiStore.showError(
+                        error,
+                        title: String(localized: "Delete failed")
+                    )
                 }
             }
         }
         .countsLayout(countsBody)
-    }
-
-    /// Shows why a delete failed on the app's alert, which also shows after
-    /// the page that asked for the delete has closed.
-    private static func showDeleteFailure(
-        _ error: any Error,
-        in uiStore: UiStore
-    ) {
-        // No line means a cancellation, which raises no alert.
-        guard let displayed = DisplayError(error) else { return }
-        uiStore.showError(
-            displayed,
-            title: String(localized: "Delete failed")
-        )
     }
 
     // MARK: - Data helpers
@@ -418,12 +404,16 @@ extension AlbumDetailView {
         else {
             return
         }
+        let uiStore = uiStore
         UnansweredCommand.task(counting: commandCount) {
             do {
                 try await outputs.enqueueExport(releaseId, targetDir)
             }
             catch {
-                exportError = DisplayError(error)
+                uiStore.showError(
+                    error,
+                    title: String(localized: "Export failed")
+                )
             }
         }
     }
@@ -432,6 +422,7 @@ extension AlbumDetailView {
     /// encode, tags, cover) rather than a verbatim copy. Runs on the same output
     /// queue as export.
     private func saveReleaseAs(releaseId: String) {
+        let uiStore = uiStore
         Task {
             guard
                 let target = await OutputTarget.resolveReleaseSave(
@@ -453,7 +444,10 @@ extension AlbumDetailView {
                     )
                 }
                 catch {
-                    exportError = DisplayError(error)
+                    uiStore.showError(
+                        error,
+                        title: String(localized: "Export failed")
+                    )
                 }
             }
         }
@@ -466,23 +460,27 @@ extension AlbumDetailView {
 
     // MARK: - Actions
 
-    /// Run one storage transition and show its failure. Nothing cancels it:
-    /// the person asked for it, so closing the page or choosing another action
-    /// leaves it running. `transition` is the single bridge call that differs
-    /// per action. The bridge call is async (it descends into the cloud
-    /// future chain on a runtime worker); progress is rendered from the
-    /// subscribed release summary, not from local view state.
+    /// Run one storage transition and show its failure on the app's alert.
+    /// Nothing cancels it: the person asked for it, so closing the page or
+    /// choosing another action leaves it running. `transition` is the single
+    /// bridge call that differs per action. The bridge call is async (it
+    /// descends into the cloud future chain on a runtime worker); progress is
+    /// rendered from the subscribed release summary, not from local view
+    /// state.
     private func runStorageTransition(
         _ transition: @escaping @Sendable () async throws -> Void
     ) {
-        transferError = nil
+        let uiStore = uiStore
         UnansweredCommand.task(counting: commandCount) {
             do {
                 try await transition()
             }
             catch is CancellationError {}
             catch {
-                transferError = DisplayError(error)
+                uiStore.showError(
+                    error,
+                    title: String(localized: "Transfer failed")
+                )
             }
         }
     }
@@ -577,11 +575,15 @@ extension AlbumDetailView {
             outputs: outputs,
             openFormats: openSaveAsSettings
         )
+        let uiStore = uiStore
         saveAs.start(
             trackId: trackId,
             counting: commandCount
         ) { error in
-            exportError = DisplayError(error)
+            uiStore.showError(
+                error,
+                title: String(localized: "Export failed")
+            )
         }
     }
 }

@@ -74,25 +74,44 @@ struct AlbumPageTrackMenuTests {
         }
     }
 
-    @Test("A track's Save as goes on after the page closes")
+    @Test("A track's save that fails after the page closes shows Export failed")
     func closingThePageLeavesTheTrackSaving() async throws {
         let shown = AlbumPageScreen.Shown()
         try await PageAlbum.open(shown: shown) { run in
             try await run.withKeyFocus {
+                run.app.handle.fakeTransfers.saveTrackError.change {
+                    $0 = .Diagnostic(
+                        category: .config,
+                        detail: "Test save refusal"
+                    )
+                }
                 run.app.line.hold(call: "saveTrack")
                 run.panels.answer = .OK
                 let row = try run.textFrame(PageAlbum.track)
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Save as…")
-                try await run.settled("the track to save") {
-                    !run.calls("saveTrack").isEmpty
+                let over = try await run.overBudget(
+                    .leaving(.closeAlbumPageWhileSavingTrack)
+                ) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Save as…")
+                    try await run.settled("the track to save") {
+                        !run.calls("saveTrack").isEmpty
+                    }
+                    shown.isShown = false
+                    try await run.settled("the page to close") {
+                        shown.hasClosed
+                    }
+                    #expect(
+                        run.app.line.handOnHeld(call: "saveTrack"),
+                        "Closing the page ended the save"
+                    )
                 }
-                shown.isShown = false
-                try await run.settled("the page to close") { shown.hasClosed }
-                #expect(
-                    run.app.line.handOnHeld(call: "saveTrack"),
-                    "Closing the page ended the save"
+                let alert = try #require(
+                    run.questionPanel,
+                    "The failed save showed no alert"
                 )
+                let words = try run.layerWords(in: alert)
+                #expect(words.contains("Export failed"), "\(words)")
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }

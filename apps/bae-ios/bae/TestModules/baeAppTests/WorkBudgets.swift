@@ -137,6 +137,9 @@ enum Interaction: Hashable {
     case openSyncPage
     /// A tap on the sync status's fix Retry now asks sync to run now.
     case retrySyncNow
+    /// A tap on Reconnect, then back to the Library page before the
+    /// reconnect fails.
+    case leaveSyncPageWhileReconnecting
     /// A tap on the sync status's fix Sign in to S3 opens the S3 key sheet.
     case openS3KeySheetFromSignIn
     /// A tap on Replace key opens the S3 key sheet.

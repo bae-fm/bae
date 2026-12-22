@@ -284,35 +284,61 @@ extension MacSettingsImportTests {
         )
     }
 
-    @Test("A Discogs key is saved after the person leaves the pane")
+    @Test("A key refused after the person leaves the pane shows on an alert")
     func leavingThePaneLeavesTheKeySaving() async throws {
-        try await SettingsInteractionWindow.open(.import) { settings in
-            try await settings.withKeyFocus {
-                settings.app.line.hold(call: "saveDiscogsToken")
-                let field = try settings.control(
-                    "API key",
-                    role: kAXTextFieldRole
-                )
-                try settings.type("fixture-key", into: field)
-                try await settings.settled()
-                try settings.click(
-                    settings.control("Save", role: kAXButtonRole)
-                )
-                try await settings.settled("the key to be saved") {
-                    !settings.screen.calls("saveDiscogsToken").isEmpty
+        try await SettingsInteractionWindow.open(
+            .import,
+            prepare: { app in
+                app.handle.fakeSettings.discogsSaveOutcome.change {
+                    $0 = .rejected
                 }
-                try settings.click(
-                    settings.control("Appearance", role: kAXButtonRole)
-                )
-                try await settings.settled("the Appearance pane to show") {
-                    try settings.nodes().contains { $0.textWords == "Detail" }
+            },
+            body: { settings in
+                try await settings.withKeyFocus {
+                    let field = try settings.control(
+                        "API key",
+                        role: kAXTextFieldRole
+                    )
+                    try settings.type("refused-key", into: field)
+                    try await settings.settled()
+                    let save = try settings.control("Save", role: kAXButtonRole)
+                    settings.app.line.hold(call: "saveDiscogsToken")
+                    try await settings.interact(
+                        .leaving(.leaveImportPaneWhileSavingKey),
+                        calls: [
+                            RecordedCall("saveDiscogsToken", "refused-key")
+                        ]
+                    ) {
+                        try settings.click(save)
+                        try await settings.settled("the key to be saved") {
+                            !settings.screen.calls("saveDiscogsToken").isEmpty
+                        }
+                        try settings.click(
+                            settings.control("Appearance", role: kAXButtonRole)
+                        )
+                        try await settings.settled("Appearance to show") {
+                            try settings.nodes()
+                                .contains { $0.textWords == "Detail" }
+                        }
+                        #expect(
+                            settings.app.line.handOnHeld(
+                                call: "saveDiscogsToken"
+                            ),
+                            "Leaving the pane ended the save"
+                        )
+                    } check: {
+                        let alert = try #require(
+                            settings.window.attachedSheet,
+                            "The refused key showed no alert"
+                        )
+                        try settings.expectText(
+                            "Could not save the Discogs key: Invalid\u{00a0}key",
+                            in: alert
+                        )
+                    }
                 }
-                #expect(
-                    settings.app.line.handOnHeld(call: "saveDiscogsToken"),
-                    "Leaving the pane ended the save"
-                )
             }
-        }
+        )
     }
 
     @Test("Saving a refused Discogs key shows Invalid key")

@@ -405,6 +405,13 @@ public class UiStore: @unchecked Sendable {
         showError(displayed)
     }
 
+    /// `showError(_:)` under `title`, which says what failed.
+    @MainActor
+    public func showError(_ error: any Error, title: String) {
+        guard let displayed = DisplayError(error) else { return }
+        showError(displayed, title: title)
+    }
+
     @MainActor
     public func showError(_ error: any Error, in window: ErrorAlertWindow) {
         guard let displayed = DisplayError(error) else { return }
