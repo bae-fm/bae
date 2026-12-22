@@ -2,6 +2,12 @@ import BaeKitViews
 
 /// The interactions with People and devices and the screens it opens.
 enum PeopleInteraction {
+    /// A tap on Remove picture, then back to the Library page before core
+    /// refuses the removal.
+    case leavePageWhileRemovingPicture
+    /// A tap on Create invite, then the form's sheet closes before core
+    /// refuses the invite.
+    case closeInviteFormWhileCreating
     /// A tap on People and devices on the Library page opens it.
     case openPeople
     /// Choosing Add device in the person's menu opens Add a device.

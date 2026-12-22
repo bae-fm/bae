@@ -28,7 +28,7 @@ public struct IosNameSheet<Failure: View>: View {
     @State
     private var isSaving = false
     @State
-    private var dismissal = IosNameSheetDismissal()
+    private var dismissal = IosSheetDismissal()
     @Environment(SessionMessages.self)
     private var messages
     @Environment(\.dismiss)
@@ -75,7 +75,7 @@ public struct IosNameSheet<Failure: View>: View {
                 notice
             }
         }
-        .background { IosNameSheetDismissal.Anchor(dismissal: dismissal).allowsHitTesting(false) }
+        .background { IosSheetDismissal.Anchor(dismissal: dismissal).allowsHitTesting(false) }
         .onAppear { isFocused = true }
         .onDisappear { dismissal.finished(closed: true) }
         .countsLayout(countsBody)

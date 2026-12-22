@@ -13,7 +13,8 @@ private let logger = Logger.bae("PictureRows")
 /// The Picture row, which opens the system's photo picker, and, while the
 /// person has a picture, the Remove picture row under it. Both draw the
 /// current picture and do nothing until the write of a chosen picture
-/// returns. A picture the phone cannot read shows its line in an alert.
+/// returns. The write runs on after the rows leave the screen. A picture the
+/// phone cannot read, or a write that fails, shows its line in an alert.
 struct PictureRows: View {
     @CountsBody(PictureRows.self)
     private var countsBody
@@ -27,11 +28,9 @@ struct PictureRows: View {
 
     @Environment(\.commandCount)
     private var commandCount
-    /// The write under way, which the rows leaving the screen cancel.
+    /// Whether a write these rows asked for is under way.
     @State
-    private var saving: Task<Void, Never>?
-
-    private var isSaving: Bool { saving != nil }
+    private var isSaving = false
 
     var body: some View {
         Group {
@@ -44,7 +43,6 @@ struct PictureRows: View {
                 press: .picksPhoto(selection: Binding(get: { nil }, set: pick)),
                 off: isSaving
             )
-            .onDisappear { saving?.cancel() }
             if profile.avatarVersion != nil {
                 IosRow(
                     Text("Remove picture"),
@@ -68,16 +66,17 @@ struct PictureRows: View {
     }
 
     /// Write the picture `read` returns, or clear it with none. `read` is
-    /// sendable, so it runs off the main actor.
+    /// sendable, so it runs off the main actor. Core does not keep the order
+    /// of two picture writes, so they run one at a time.
     private func save(_ read: @escaping @Sendable () async throws -> Data?) {
-        saving = UnansweredCommand.task(counting: commandCount) {
-            defer { saving = nil }
+        isSaving = true
+        let sync = sync
+        let messages = messages
+        sync.pictureWrites.enqueue(counting: commandCount) {
+            defer { isSaving = false }
             let bytes: Data?
             do {
                 bytes = try await read()
-            }
-            catch is CancellationError {
-                return
             }
             catch {
                 // A picked image that can't be read is the person's to hear
@@ -91,8 +90,6 @@ struct PictureRows: View {
                 )
                 return
             }
-            // The rows left the screen while the picture was read.
-            guard !Task.isCancelled else { return }
             do {
                 try await sync.setAvatar(bytes)
             }

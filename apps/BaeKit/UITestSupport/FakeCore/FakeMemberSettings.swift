@@ -20,6 +20,8 @@
         public let cancelInviteError = Recorded<BridgeError?>(nil)
         /// What a rename of the profile fails with, when a test sets it.
         public let renameProfileError = Recorded<BridgeError?>(nil)
+        /// What a write of the picture fails with, when a test sets it.
+        public let avatarError = Recorded<BridgeError?>(nil)
 
         /// The invite a read of it owes as its first value.
         public var openInvite: BridgeInvite?
@@ -169,8 +171,8 @@
         }
 
         public override func setAvatar(bytes: Data?) async throws {
-            try await line.call("setAvatar", bytes == nil ? "none" : "picture")
-            {}
+            let picture = bytes == nil ? "none" : "picture"
+            try await write("setAvatar", picture, failing: avatarError)
             if bytes == nil {
                 changePeople { view in view.own?.profile?.avatarVersion = nil }
             }

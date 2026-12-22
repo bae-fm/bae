@@ -13,8 +13,10 @@ private let logger = Logger.bae("IosSettingsInvite")
 /// email of their account, or on S3 a key made for them or this device's own),
 /// the role they join in and how long the invite lasts. The person types
 /// their own name when they join. Create invite stays off until the access
-/// is whole; it opens the new invite through `onCreated`, and a failure
-/// keeps the form with its notice.
+/// is whole, and Cancel is off while the invite is being made. The sheet
+/// opens the new invite through `onCreated`, and a failure keeps the form
+/// with its notice. The creation runs on after the sheet closes: the invite
+/// then waits in the list, and an alert shows why a creation failed.
 struct IosSettingsInvite: View {
     @CountsBody(IosSettingsInvite.self)
     private var countsBody
@@ -51,7 +53,9 @@ struct IosSettingsInvite: View {
     @FocusState
     private var keyFocus: IosS3KeyField?
     @State
-    private var creating: Task<Void, Never>?
+    private var isCreating = false
+    @State
+    private var dismissal = IosSheetDismissal()
     @State
     private var failure: DisplayError?
     /// The cause of the failure, while its Details show.
@@ -87,7 +91,8 @@ struct IosSettingsInvite: View {
     var body: some View {
         IosSheet(
             Text("Invite a person"),
-            end: .action(Text("Create invite"), off: access == nil || creating != nil, run: create)
+            end: .action(Text("Create invite"), off: access == nil || isCreating, run: create),
+            cancelOff: isCreating
         ) {
             ScrollView {
                 if let storage {
@@ -137,7 +142,8 @@ struct IosSettingsInvite: View {
             )
             dismiss()
         }
-        .onDisappear { creating?.cancel() }
+        .background { IosSheetDismissal.Anchor(dismissal: dismissal).allowsHitTesting(false) }
+        .onDisappear { dismissal.finished(closed: true) }
         .countsLayout(countsBody)
     }
 
@@ -151,17 +157,25 @@ struct IosSettingsInvite: View {
     }
 
     private func create() {
-        guard let access else { return }
+        guard let access, !isCreating else { return }
         failure = nil
-        creating = UnansweredCommand.task(counting: commandCount) {
-            defer { creating = nil }
+        isCreating = true
+        let messages = messages
+        UnansweredCommand.task(counting: commandCount) {
+            defer { isCreating = false }
             do {
-                onCreated(try await sync.inviteMember(role, access, lifetime))
+                let invite = try await sync.inviteMember(role, access, lifetime)
+                if !(await dismissal.waitForOutcome()) { onCreated(invite) }
             }
             catch {
                 logger.error("invite creation failed: \(String(reflecting: error))")
-                // A creation cancelled with its sheet shows nothing.
-                failure = DisplayError(error)
+                guard let failed = DisplayError(error) else { return }
+                if await dismissal.waitForOutcome() {
+                    messages.show(failed.rewording { String(localized: "Could not invite: \($0)") })
+                }
+                else {
+                    failure = failed
+                }
             }
         }
     }

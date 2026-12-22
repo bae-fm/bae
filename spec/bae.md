@@ -5420,7 +5420,9 @@ picker and *Remove* clears a picture. On Android and iOS, tapping *Picture* open
 system's photo picker and *Remove picture* clears a picture. The removal
 control appears only while the person has a picture. When the phone cannot
 read a picked image, it shows "Could not read that picture." in a snackbar on
-Android and in an alert with OK on iOS.
+Android and in an alert with OK on iOS. On iOS, leaving the page leaves a
+change of the picture running, and the app writes the person's picture changes
+one at a time, in the order they made them.
 Next, *Change…* lets the person
 rename themselves. The sheet says everyone in the library sees the name.
 When a rename fails, the sheet keeps the name as typed and offers *Details*
@@ -5666,7 +5668,7 @@ own key to the S3 storage to join. With **Use my key instead**, Dan uses the key
 this device connects with, and the form says that to remove him later Ana makes a new
 key for herself and enters it on each of her devices; **Use their own key
 instead** goes back. A library on iCloud or OneDrive asks for his Apple Account
-or Microsoft account email in the same way. On the Mac, Cancel is off
+or Microsoft account email in the same way. On the Mac and iOS, Cancel is off
 while the invite is created. Closing the sheet another way leaves the creation
 running: the invite then waits in People with no sheet opened for it, and a
 creation that fails shows why in an alert. When sync can't share it, or

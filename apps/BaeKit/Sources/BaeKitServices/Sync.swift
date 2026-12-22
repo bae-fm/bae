@@ -62,6 +62,9 @@ public final class Sync: Sendable, Observable {
     /// Set this device's person's avatar to the image in the bytes, or clear
     /// it with nil. Everyone in the library sees the new avatar.
     public let setAvatar: @Sendable (Data?) async throws -> Void
+    /// Picture writes sent through this run one at a time, so the person's
+    /// later choice is the one that stays: core does not keep their order.
+    public let pictureWrites = SerialCommands()
     public let retryOutbox: @Sendable () async throws -> Void
     public let renameLibrary: @Sendable (String) async throws -> Void
     public let cancelReleaseTransition: @Sendable (String) async throws -> Void

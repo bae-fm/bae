@@ -5,7 +5,6 @@ bae_ios_swift_library(
     srcs = [
         "AdminChangesList.swift",
         "IosNameSheet.swift",
-        "IosNameSheetDismissal.swift",
         "IosSettingsAbout.swift",
         "IosSettingsAppearance.swift",
         "IosSettingsLibrary.swift",

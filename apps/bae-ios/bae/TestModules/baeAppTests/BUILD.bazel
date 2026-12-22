@@ -28,6 +28,7 @@ bae_ios_swift_test_library(
         "PartRowOpensItsPageTests.swift",
         "PeopleFlowFixture.swift",
         "PeopleFlowTests.swift",
+        "PeopleLeavingTests.swift",
         "PeopleScreenTestCase.swift",
         "PersonMenuOpensPlaylistsTests.swift",
         "PersonPageFixture.swift",
