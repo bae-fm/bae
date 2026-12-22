@@ -79,7 +79,7 @@ impl FilePanelError {
 pub type FilePanelResult<T> = Result<Option<T>, FilePanelError>;
 type NativeResult = FilePanelResult<PathBuf>;
 
-/// The open library keeps this token and drops it when its session ends.
+/// The picker discards results after the caller drops this token.
 #[derive(Default)]
 pub struct FilePanelSession(Rc<()>);
 
