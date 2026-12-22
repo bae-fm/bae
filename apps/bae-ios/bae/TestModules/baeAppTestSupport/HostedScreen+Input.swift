@@ -192,6 +192,37 @@ extension HostedScreen {
     /// holds it. Content shorter than the scroll view moves as far, as under
     /// a finger whose drag stretches it.
     func scroll(_ points: CGFloat, step: CGFloat = 8) async throws {
+        let scroll = try scrollViewUnderMiddle()
+        let start = scroll.contentOffset
+        for at in stride(from: step, through: points, by: step) {
+            scroll.setContentOffset(CGPoint(x: start.x, y: start.y + at), animated: false)
+            try await nextFrame()
+        }
+    }
+
+    /// Scrolls the scroll view under the middle of the screen down to the end
+    /// of its content, one step of `step` points at each idle of the main run
+    /// loop. It reads the content's height before each step, because a lazy
+    /// page changes its height as the scroll reaches more of it.
+    func scrollToEnd(step: CGFloat = 8) async throws {
+        let scroll = try scrollViewUnderMiddle()
+        func end() -> CGFloat {
+            scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height
+        }
+        var reached = scroll.contentOffset.y
+        while reached < end() {
+            let next = min(reached + step, end())
+            scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: next), animated: false)
+            // UIKit rounds an offset to a whole pixel, so the last step can
+            // move nothing.
+            guard scroll.contentOffset.y > reached else { return }
+            reached = scroll.contentOffset.y
+            try await nextFrame()
+        }
+    }
+
+    /// The scroll view under the middle of the screen that scrolls down.
+    private func scrollViewUnderMiddle() throws -> UIScrollView {
         window.layoutIfNeeded()
         let middle = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
         var touched = window.hitTest(middle, with: nil)
@@ -205,11 +236,7 @@ extension HostedScreen {
         guard let scroll = touched as? UIScrollView else {
             throw NothingToDrive(description: "nothing under the middle of the screen scrolls down")
         }
-        let start = scroll.contentOffset
-        for at in stride(from: step, through: points, by: step) {
-            scroll.setContentOffset(CGPoint(x: start.x, y: start.y + at), animated: false)
-            try await nextFrame()
-        }
+        return scroll
     }
 
     /// UIKit exposes no touch for a long press. Ask the list whether the row

@@ -6,7 +6,7 @@ import IosServices
 import SwiftUI
 
 /// The details of the release `releaseId` names, read live, as the album page
-/// draws them under its last track. The block stays empty while the read
+/// draws them under its last track. The block is a blank row while the read
 /// answers, and a read that fails says so in a notice with Retry and Details.
 struct AlbumReleaseDetailsContainer: View, Equatable {
     @CountsBody(AlbumReleaseDetailsContainer.self)
@@ -26,7 +26,12 @@ struct AlbumReleaseDetailsContainer: View, Equatable {
     var body: some View {
         DetailReadContainer(id: releaseId, open: reads.releaseDetails) { state, retry in
             switch state {
-            case .reading, .missing:
+            case .reading:
+                // The page's lazy stack draws a change of a block only while
+                // the block is on screen. At the page's end a block with no
+                // height is never on screen, and its details never show.
+                Color.clear.frame(height: ThemeSize.hitTarget)
+            case .missing:
                 EmptyView()
             case .failed(let error):
                 IosNotice(

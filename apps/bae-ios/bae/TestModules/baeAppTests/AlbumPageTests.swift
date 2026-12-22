@@ -240,7 +240,7 @@ final class AlbumPageTests: HostedTestCase {
         let (library, screen) = try await albumScreen(pages: [AlbumPageFixture.page(extended: true)]
         )
         try await screen.checkWork(.showAlbumReleaseDetails) {
-            try await screen.scroll(screen.window.bounds.height)
+            try await screen.scrollToEnd()
         }
         XCTAssertNotNil(screen.find(.any(starting: "Numbered pressing")))
         XCTAssertNotNil(screen.find(.any(starting: AlbumPageFixture.artistName)))
@@ -250,7 +250,7 @@ final class AlbumPageTests: HostedTestCase {
     func testACreditInTheDetailsOpensTheArtistPage() async throws {
         let (library, screen) = try await albumScreen(pages: [AlbumPageFixture.page(extended: true)]
         )
-        try await screen.scroll(screen.window.bounds.height)
+        try await screen.scrollToEnd()
         try await screen.checkWork(.openArtistFromAlbumDetails) {
             try await screen.tap(.any(starting: AlbumPageFixture.artistName))
         }
@@ -261,7 +261,7 @@ final class AlbumPageTests: HostedTestCase {
     func testAPartInTheDetailsOpensTheWorkItIsPartOf() async throws {
         let (library, screen) = try await albumScreen(pages: [AlbumPageFixture.page(extended: true)]
         )
-        try await screen.scroll(screen.window.bounds.height)
+        try await screen.scrollToEnd()
         try await screen.checkWork(.openWorkFromAlbumDetails) {
             try await screen.tap(.any(starting: "Outward Traverse"))
         }
