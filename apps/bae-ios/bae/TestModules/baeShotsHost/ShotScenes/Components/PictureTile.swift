@@ -6,7 +6,7 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `IosPictureTile`, which the kept pictures draw: a square picture, one
+    /// `PictureTile`, which the kept pictures draw: a square picture, one
     /// with a Kept chip, and another picture. The preview's round, main,
     /// selected and button rows draw for the design only.
     static let pictureTileScenes: [ShotScene] = [
@@ -22,7 +22,7 @@ extension ShotScene {
     ]
 
     private static func tile(variant: Int = 1, chip: Text? = nil) -> some View {
-        IosPictureTile(size: 72, chip: chip) {
+        PictureTile(size: 72, chip: chip) {
             Artwork(.libraryImage(BoardArtwork.pictureVariant(of: "Juno Vale", variant: variant)))
         }
     }

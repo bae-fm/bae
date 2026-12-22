@@ -51,7 +51,7 @@ public struct IosPictureSections: View {
                         Button {
                             openKept(picture)
                         } label: {
-                            IosPictureTile(size: Self.tileSize, isMain: picture.isMain) {
+                            PictureTile(size: Self.tileSize, isMain: picture.isMain) {
                                 Artwork(picture.image.map(ImageContent.libraryImage))
                             }
                         }
@@ -96,7 +96,7 @@ public struct IosPictureSections: View {
                     Button {
                         openSource(section.source, picture)
                     } label: {
-                        IosPictureTile(
+                        PictureTile(
                             size: Self.tileSize,
                             chip: picture.kept ? Text("Kept") : nil
                         ) {

@@ -6,8 +6,8 @@ import SwiftUI
 /// foot: Main on the picture the person's page shows, in the accent's fill,
 /// else `chip`, which says where the picture is from, on the scrim. The
 /// picture is `picture`, which draws square.
-struct IosPictureTile<Picture: View>: View {
-    @CountsBody(IosPictureTile.self)
+struct PictureTile<Picture: View>: View {
+    @CountsBody(PictureTile.self)
     private var countsBody
 
     let size: CGFloat

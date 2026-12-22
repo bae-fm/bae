@@ -54,7 +54,7 @@ public struct IosKeptPictures<Add: View>: View {
     }
 
     private func tile(_ picture: BridgePersonPicture) -> some View {
-        IosPictureTile(size: Self.tileSize, isMain: picture.isMain) {
+        PictureTile(size: Self.tileSize, isMain: picture.isMain) {
             Artwork(picture.image.map(ImageContent.libraryImage), round: true)
         }
         .overlay {
