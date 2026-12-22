@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Windows and screens" height=300 -->
+<!-- @dsCard section="Windows and Linux" group="Windows and screens" height=560 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiWindow</title></head>
@@ -7,8 +7,9 @@
 <script>
   var B = window.Bae, h = React.createElement;
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
-  ReactDOM.createRoot(document.getElementById('root')).render(W('Window', h(B.previewWindow, { height: 240 },
-    h('div', { className: 'bae-preview-slot' }, 'The window’s content'))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Window', h(B.previewWindow, { height: 240 })),
+    W('Maximized', h(B.previewWindow, { height: 240, maximized: true }))));
 </script>
 </body>
 </html>

@@ -246,8 +246,8 @@
     }
     // A window without the main app's toolbar, as in sheet and alert previews.
     function Window(props) {
-      return h('div', { className: 'bae-m-window bae-m-window-column', style: { width: props.width ? Number(props.width) : null, height: Number(props.height || 240) } },
-        P.windowControls === 'lights' ? macLights() : windowButtons(P), props.children);
+      return h('div', { className: cx('bae-m-window bae-m-window-column', props.maximized && 'bae-g-window-maximized'), style: { width: props.width ? Number(props.width) : null, height: Number(props.height || 240) } },
+        P.windowControls === 'lights' ? macLights() : windowButtons(P, false, props.maximized), props.children);
     }
     // NSAlert on the Mac and an in-window alert on Windows and Linux. Both centre the panel and put the default action first in a stack or last in a row.
     // A sheet below an alert supplies the dimming itself. The Storage Manager can also present an undimmed alert.

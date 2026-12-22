@@ -3,6 +3,8 @@
 
 /* A window without the library toolbar uses the same caption buttons. */
 .bae-g.bae-m-window { border-radius: var(--radius-gpui-window); corner-shape: round; }
+.bae-g.bae-m-window.bae-g-window-maximized { border-radius: 0; }
+.bae-g.bae-m-window.bae-g-window-maximized::after { box-shadow: none; }
 .bae-g.bae-m-window > .bae-g-window-buttons { align-self: flex-end; margin: var(--space-related) var(--space-edge); }
 .bae-g.bae-m-settingswin { display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); }
 .bae-g.bae-m-settingswin > .bae-g-window-buttons { grid-area: 1 / 1 / 2 / -1; justify-self: end; }

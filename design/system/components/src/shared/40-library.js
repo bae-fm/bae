@@ -125,7 +125,7 @@
     arrowUp: 'arrow_upward', arrowDown: 'arrow_downward', external: 'north_east', network: 'lan', heart: 'favorite_border', heartfill: 'favorite', globe: 'language',
     folder: 'folder', pin: 'keep', sidebar: 'right_panel_open', xcircle: 'cancel', removefill: 'cancel', export: 'ios_share',
     clock: 'schedule', retry: 'refresh', saveAs: 'download',
-    warning: 'error', info: 'info', checkcircle: 'check_circle', minimize: 'remove', maximize: 'crop_square' };
+    warning: 'error', info: 'info', checkcircle: 'check_circle', minimize: 'remove', maximize: 'crop_square', restore: 'content_copy' };
   // The glyphs drawn in a circle, which take icon-gpui-circle-scale.
   var GPUI_CIRCLED = { warning: true, info: true, checkcircle: true, globe: true, xcircle: true, removefill: true, clock: true };
   // A Windows and Linux glyph: the Material Symbol for the Mac glyph `name` (`point` turns `down` as on the Mac), in a square box icon-gpui-scale times the Mac glyph's `size` (an icon role or a number of points), or icon-gpui-circle-scale times it for a glyph in a circle, so it looks as large as the Mac's. `button`, `label`, `turn` and `className` work as on the Mac. `weight`, `frame`, `square` and `text` say how SwiftUI lays an SF Symbol out; the app lays each symbol out in its own box, so they change nothing here.
