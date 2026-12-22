@@ -6,7 +6,7 @@ import fm.bae.app.DisplayError
 import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.sync.AndroidActivityButton
+import fm.bae.app.ui.activity.AndroidActivityButton
 import org.junit.Test
 
 /** The component shots of `AndroidActivityButton`, one for each row of its preview. */

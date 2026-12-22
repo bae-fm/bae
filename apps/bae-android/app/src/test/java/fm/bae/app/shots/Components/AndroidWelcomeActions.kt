@@ -1,6 +1,6 @@
 package fm.bae.app.shots
 
-import fm.bae.app.ui.onboarding.AndroidWelcomeActions
+import fm.bae.app.ui.welcome.AndroidWelcomeActions
 import org.junit.Test
 
 /** The component shots of `AndroidWelcomeActions`, one for each row of its preview. */

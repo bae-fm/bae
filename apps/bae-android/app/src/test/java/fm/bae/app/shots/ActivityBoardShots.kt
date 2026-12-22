@@ -10,11 +10,11 @@ import fm.bae.app.DisplayError
 import fm.bae.app.displayError
 import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.activity.ActivityWords
 import fm.bae.app.ui.components.AndroidErrorDetails
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.signInSettingsProblem
-import fm.bae.app.ui.sync.ActivityWords
 import org.junit.Test
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeErrorCategory

@@ -42,8 +42,8 @@ import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.ScreenFailureNotice
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.components.retryAction
-import fm.bae.app.ui.onboarding.RestoreOver
 import fm.bae.app.ui.settings.DeviceResetDialog
+import fm.bae.app.ui.welcome.RestoreOver
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

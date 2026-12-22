@@ -5,7 +5,7 @@ import builds.shots.ElementList
 import builds.shots.ReadingOrder
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.app.ui.components.removeLibraryParts
-import fm.bae.app.ui.onboarding.WelcomeLibrariesScene
+import fm.bae.app.ui.welcome.WelcomeLibrariesScene
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test

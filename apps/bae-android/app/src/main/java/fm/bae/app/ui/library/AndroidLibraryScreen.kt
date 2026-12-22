@@ -17,8 +17,8 @@ import androidx.compose.ui.Modifier
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.ActivityProblemId
 import fm.bae.app.ui.AppProblem
+import fm.bae.app.ui.activity.AndroidActivityButton
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
-import fm.bae.app.ui.sync.AndroidActivityButton
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_albums.BridgeArtistSortCriterion
 import uniffi.bae_bridge_albums.BridgeArtistSortField

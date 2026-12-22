@@ -1,12 +1,12 @@
 package fm.bae.app.shots
 
 import fm.bae.app.ui.appearance.ThemeText
-import fm.bae.app.ui.onboarding.AndroidWelcomeHome
-import fm.bae.app.ui.onboarding.WelcomeDamagedJoinScene
-import fm.bae.app.ui.onboarding.WelcomeLibrariesScene
-import fm.bae.app.ui.onboarding.WelcomeLibrariesSceneContent
-import fm.bae.app.ui.onboarding.WelcomeLibrariesView
-import fm.bae.app.ui.onboarding.WelcomeRemovingScene
+import fm.bae.app.ui.welcome.AndroidWelcomeHome
+import fm.bae.app.ui.welcome.WelcomeDamagedJoinScene
+import fm.bae.app.ui.welcome.WelcomeLibrariesScene
+import fm.bae.app.ui.welcome.WelcomeLibrariesSceneContent
+import fm.bae.app.ui.welcome.WelcomeLibrariesView
+import fm.bae.app.ui.welcome.WelcomeRemovingScene
 import org.junit.Test
 
 /** The component shots of `AndroidWelcomeHome`, one for each row of its preview. */

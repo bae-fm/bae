@@ -7,10 +7,10 @@ import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.ui.ActivityProblemId
 import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.sync.ActivityWords
-import fm.bae.app.ui.sync.AndroidActivity
-import fm.bae.app.ui.sync.TransferLines
-import fm.bae.app.ui.sync.activityProblems
+import fm.bae.app.ui.activity.ActivityWords
+import fm.bae.app.ui.activity.AndroidActivity
+import fm.bae.app.ui.activity.TransferLines
+import fm.bae.app.ui.activity.activityProblems
 import fm.bae.fastvalues.LatestStream
 import org.junit.Test
 import uniffi.bae_bridge.BridgeActivityLine

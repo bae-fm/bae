@@ -39,12 +39,12 @@ import fm.bae.app.ui.components.AndroidSnackbarOverlay
 import fm.bae.app.ui.components.LaunchProblemBanner
 import fm.bae.app.ui.components.LocalSnackbarLift
 import fm.bae.app.ui.components.SnackbarLift
-import fm.bae.app.ui.onboarding.OnboardingScreen
-import fm.bae.app.ui.onboarding.RestoreOver
-import fm.bae.app.ui.onboarding.WelcomeLibraryActions
 import fm.bae.app.ui.playback.CastCodeDialog
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.signInSettingsProblem
+import fm.bae.app.ui.welcome.OnboardingScreen
+import fm.bae.app.ui.welcome.RestoreOver
+import fm.bae.app.ui.welcome.WelcomeLibraryActions
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel

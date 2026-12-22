@@ -3,9 +3,9 @@ package fm.bae.app.shots
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import fm.bae.app.data.SyncActivityStore
-import fm.bae.app.ui.sync.AndroidTransferLine
-import fm.bae.app.ui.sync.PausePinning
-import fm.bae.app.ui.sync.TransferBatch
+import fm.bae.app.ui.activity.AndroidTransferLine
+import fm.bae.app.ui.activity.PausePinning
+import fm.bae.app.ui.activity.TransferBatch
 import fm.bae.fastvalues.LatestStream
 import org.junit.Test
 import uniffi.bae_bridge.BridgeActivityLine

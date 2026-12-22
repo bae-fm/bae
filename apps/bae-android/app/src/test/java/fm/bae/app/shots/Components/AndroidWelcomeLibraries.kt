@@ -1,8 +1,8 @@
 package fm.bae.app.shots
 
-import fm.bae.app.ui.onboarding.SCENE_UNREADABLE_JOIN
-import fm.bae.app.ui.onboarding.WelcomeLibrariesSceneContent
-import fm.bae.app.ui.onboarding.sceneLeavingRemoval
+import fm.bae.app.ui.welcome.SCENE_UNREADABLE_JOIN
+import fm.bae.app.ui.welcome.WelcomeLibrariesSceneContent
+import fm.bae.app.ui.welcome.sceneLeavingRemoval
 import org.junit.Test
 import uniffi.bae_bridge.BridgeLibrary
 import uniffi.bae_bridge.BridgeLibraryState

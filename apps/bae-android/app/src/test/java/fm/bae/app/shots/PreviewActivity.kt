@@ -1,7 +1,7 @@
 package fm.bae.app.shots
 
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.sync.TransferLines
+import fm.bae.app.ui.activity.TransferLines
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
