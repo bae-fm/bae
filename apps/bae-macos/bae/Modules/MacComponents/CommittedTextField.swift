@@ -338,10 +338,8 @@ private struct CommittedTextEditor: NSViewRepresentable {
         // disabled control. SwiftUI sets `isEnabled` from the environment
         // before this runs, so it is set back on here. The field stays
         // editable so it is still a text field to assistive technology.
-        let enabled = context.environment.isEnabled
         field.isEnabled = true
-        field.refusesFirstResponder = !enabled
-        field.setAccessibilityEnabled(enabled)
+        field.setTakesInput(context.environment.isEnabled)
         field.setAccessibilityLabel(name)
         // The placeholder is the tertiary label colour in both roles; an
         // empty mark is gone while editing, so the caret sits alone at the

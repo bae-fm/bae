@@ -146,9 +146,7 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
         cell.insets = FieldChrome.padding(of: .boxed)
         field.setBoxedPlaceholder(placeholder, font: ThemeText.body.nsFont)
         field.setAccessibilityLabel(placeholder)
-        let enabled = context.environment.isEnabled
-        field.refusesFirstResponder = !enabled
-        field.setAccessibilityEnabled(enabled)
+        field.setTakesInput(context.environment.isEnabled)
         if field.stringValue != text {
             field.stringValue = text
             context.coordinator.userTypedPrefix = text

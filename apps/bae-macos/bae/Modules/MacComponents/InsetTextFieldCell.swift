@@ -72,6 +72,14 @@ extension NSTextField {
         lineBreakMode = .byTruncatingTail
     }
 
+    /// Lets the field take input, or turns it off without AppKit's dimming: a
+    /// field that is off refuses the keyboard and tells assistive technology
+    /// that it is off. The view that turns it off dims it.
+    public func setTakesInput(_ takesInput: Bool) {
+        refusesFirstResponder = !takesInput
+        setAccessibilityEnabled(takesInput)
+    }
+
     /// The placeholder in the tertiary colour, in `font` with its letters
     /// spaced by `tracking`.
     public func setBoxedPlaceholder(

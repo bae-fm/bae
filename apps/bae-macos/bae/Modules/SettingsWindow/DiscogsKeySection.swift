@@ -328,8 +328,7 @@ private struct KeyTextField: NSViewRepresentable {
         context: Context
     ) {
         let enabled = context.environment.isEnabled
-        field.refusesFirstResponder = !enabled
-        field.setAccessibilityEnabled(enabled)
+        field.setTakesInput(enabled)
         if !enabled, field.currentEditor() != nil {
             field.window?.makeFirstResponder(nil)
         }
