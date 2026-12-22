@@ -5,7 +5,7 @@ import Testing
 
 @MainActor
 @Suite("The person's menu")
-struct PersonMenuItemsTests {
+struct MacLibraryAvatarMenuTests {
     /// The menu's lines, a divider as "—".
     private func lines(hasCloudHome: Bool, isAdmin: Bool) -> [String] {
         MacLibraryAvatarMenu(

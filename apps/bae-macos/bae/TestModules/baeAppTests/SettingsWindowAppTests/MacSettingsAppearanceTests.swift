@@ -13,7 +13,7 @@ import Testing
 
 @MainActor
 @Suite("Appearance settings interactions")
-struct AppearanceSettingsTabTests {
+struct MacSettingsAppearanceTests {
     @Test("Choosing Dark shows Dark in the Theme pop-up")
     func choosingDarkShowsTheNewTheme() async throws {
         try await SettingsInteractionWindow.open(appearance: .light) {

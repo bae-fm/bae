@@ -6,7 +6,7 @@ import Testing
 
 @MainActor
 @Suite("LibraryRemovalConfirmation.message")
-struct LibrarySettingsTabForgetMessageTests {
+struct MacSettingsLibraryForgetMessageTests {
     @Test("synced and never-synced messages are distinct and non-empty")
     func variantsDiffer() {
         let synced = LibraryRemovalConfirmation.message(syncs: true)

@@ -120,7 +120,7 @@ private func runtime(
 }
 
 @Suite("Import mapping pane")
-struct ImportMappingPaneTests {
+struct MacImportFolderTests {
     @MainActor
     @Test("candidate mapping remains visible before metadata is affirmed")
     func unseededCandidateKeepsMappingVisible() async throws {
@@ -309,7 +309,7 @@ struct ImportMappingPaneTests {
     }
 }
 
-extension ImportMappingPaneTests {
+extension MacImportFolderTests {
     // Both standalone files and whole containers provide importable audio.
     @MainActor
     @Test("files and containers each give track rows")

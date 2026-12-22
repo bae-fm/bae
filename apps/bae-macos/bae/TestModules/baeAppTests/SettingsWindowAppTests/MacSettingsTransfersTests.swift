@@ -10,7 +10,7 @@ import Testing
 
 @MainActor
 @Suite("The transfer settings")
-struct TransfersSettingsTabTests {
+struct MacSettingsTransfersTests {
     @Test("Pausing uploads marks uploads as paused in the sidebar")
     func pausingUploadsShowsTheUploadsBadge() async throws {
         try await SettingsInteractionWindow.open(.transfers) { settings in

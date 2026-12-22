@@ -5,7 +5,7 @@ import Testing
 @testable import AlbumTracks
 
 @Suite("Add to playlist menu")
-struct AddToPlaylistMenuTests {
+struct MacPlaylistsAddToPlaylistTests {
     private func summary(_ name: String) -> BridgePlaylistCard {
         BridgePlaylistCard(
             id: "id-\(name)",

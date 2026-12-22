@@ -34,7 +34,7 @@ struct SettingsNavigationTests {
 
 @MainActor
 @Suite("MacImportIdentify metadata application")
-struct ImportSearchFlowMetadataApplicationTests {
+struct MacImportIdentifyMetadataTests {
     @Test("the row spins on the pressing being read until the read lands")
     func theRowSpinsWhileTheReadRuns() async throws {
         let store = unsettledStore()
@@ -148,7 +148,7 @@ struct ImportSearchFlowMetadataApplicationTests {
     }
 }
 
-extension ImportSearchFlowMetadataApplicationTests {
+extension MacImportIdentifyMetadataTests {
     @Test(
         "a release failure whose detail adds to its line keeps the detail",
         arguments: [

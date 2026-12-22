@@ -9,7 +9,7 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-extension AppearanceSettingsTabTests {
+extension MacSettingsAppearanceTests {
     @Test("Detail saves both choices in order after leaving Appearance")
     func detailWritesFinishInOrderAfterLeaving() async throws {
         try await SettingsInteractionWindow.open { settings in

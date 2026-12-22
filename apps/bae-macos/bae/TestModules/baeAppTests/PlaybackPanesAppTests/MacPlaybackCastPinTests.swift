@@ -15,7 +15,7 @@ import Testing
 /// typing replaces it.
 @MainActor
 @Suite("The AirPlay pairing sheet")
-struct CastCodeSheetTests {
+struct MacPlaybackCastPinTests {
     @Test("a refused PIN keeps the keyboard with the PIN selected")
     func refusedPinKeepsTheKeyboard() async throws {
         try await expectRefusedCodeSelected(.pin, typed: "4821")

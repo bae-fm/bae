@@ -14,7 +14,7 @@ import Testing
 
 @MainActor
 @Suite("The import settings")
-struct ImportSettingsTabTests {
+struct MacSettingsImportTests {
     @Test(
         "Switching off Identify automatically leaves automatic import available"
     )
@@ -202,7 +202,7 @@ struct ImportSettingsTabTests {
     }
 }
 
-extension ImportSettingsTabTests {
+extension MacSettingsImportTests {
     @Test(
         "Confirming Turn off clears the saved Discogs key and disables Discogs"
     )

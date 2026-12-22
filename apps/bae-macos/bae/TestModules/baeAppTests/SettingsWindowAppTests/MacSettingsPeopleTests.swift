@@ -12,7 +12,7 @@ import Testing
 /// library, as when another device removed them.
 @MainActor
 @Suite("People and devices")
-struct PeopleAndDevicesPageTests {
+struct MacSettingsPeopleTests {
     private static let size = NSSize(width: 520, height: 500)
 
     @Test("the first page shows its changes once the open person has left")

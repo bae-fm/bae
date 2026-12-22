@@ -15,7 +15,7 @@ import os
 
 @MainActor
 @Suite("Play on in the Playback settings")
-struct PlaybackSettingsTabTests {
+struct MacSettingsPlaybackTests {
     @Test("turning Play on other devices on never asks")
     func enablingAppliesDirectly() {
         #expect(

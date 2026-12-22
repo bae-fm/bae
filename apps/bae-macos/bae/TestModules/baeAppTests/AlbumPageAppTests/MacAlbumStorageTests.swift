@@ -13,7 +13,7 @@ import Testing
 @testable import baeTestSupport
 
 @MainActor
-struct ReleaseStorageSheetTests {
+struct MacAlbumStorageTests {
     /// The storage reads are the test's own, since the core cannot be made to
     /// read a release as uploading on demand and the fixture library is never
     /// written to: the other stores are the app's.
