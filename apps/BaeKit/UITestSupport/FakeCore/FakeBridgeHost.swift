@@ -237,12 +237,15 @@
         }
 
         /// Whether removing the closed library holds unsent changes, which
-        /// the fake answers as none.
+        /// the fake answers as none. The read ends as cancelled once the app
+        /// cancels its task, as core's does.
         open override func unsentBeforeRemoval(
             libraryId: String,
             opening: BridgeLibraryOpening
         ) async throws -> Bool {
-            try await line.call("unsentBeforeRemoval", libraryId) { false }
+            try await line.cancellableCall("unsentBeforeRemoval", libraryId) {
+                false
+            }
         }
 
         /// The closing the last `removeUnopenableLibrary` call received.

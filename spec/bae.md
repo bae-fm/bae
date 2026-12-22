@@ -5395,7 +5395,10 @@ code field takes focus, with the keyboard up, when it opens from Add library or
 from the first screen.
 A Mac lists its libraries the same
 way under **Your libraries**: a click on one opens it, and its ⋯ button, or a
-right click, holds **Remove…**, or **Delete…** for one never synced. A
+right click, holds **Remove…**, or **Delete…** for one never synced. Before it
+asks, bae counts what the removal would lose; choosing **Remove…** or
+**Delete…** again, or leaving the first screen, stops that count, and no
+question shows for it. A
 library that can't be read, or whose reset, restore or removal stopped
 partway, says so under its name, and its menu offers to finish it first. A
 store whose name bae cannot read appears in the same list as *Library

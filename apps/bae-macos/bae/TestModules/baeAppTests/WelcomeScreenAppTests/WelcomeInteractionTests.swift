@@ -284,6 +284,28 @@ extension WelcomeInteractionTests {
         }
     }
 
+    @Test("Leaving the welcome screen stops the read that Remove started")
+    func leavingTheScreenStopsTheRemovalRead() async throws {
+        try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {
+            welcome in
+            let line = welcome.host.line
+            line.hold(call: "unsentBeforeRemoval")
+            try await welcome.withKeyFocus {
+                try await welcome.openLibraryMenu()
+                try OpenMenu.press("Remove…")
+                try await welcome.held("unsentBeforeRemoval")
+                try welcome.press("Add library…", role: "AXPopUpButton")
+                try await welcome.settle { !OpenMenu.titles().isEmpty }
+                try OpenMenu.press("Create new library…")
+                try await welcome.settle {
+                    try welcome.control("Create") != nil
+                }
+            }
+            #expect(!line.handOnHeld(call: "unsentBeforeRemoval"))
+            #expect(welcome.window.attachedSheet == nil)
+        }
+    }
+
     @Test("Cancel leaves the library in the list")
     func cancelRemovalKeepsTheLibrary() async throws {
         try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {

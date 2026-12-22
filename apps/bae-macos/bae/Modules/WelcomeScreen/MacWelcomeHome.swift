@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -61,7 +62,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     /// The read of what a removal would lose and the question that follows
     /// it, which another Remove and leaving the screen cancel.
     @State
-    private var removalQuestion: Task<Void, Never>?
+    private var removalQuestion = CancellableTaskSlot()
     /// The removal's confirmation and failure, which the flow waits on.
     @State
     private var asker = AlertAsker()
@@ -111,7 +112,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
         .readTaskUntilComplete { await listings.load(from: setup) }
         .onDisappear {
             listingRetry?.cancel()
-            removalQuestion?.cancel()
+            removalQuestion.cancel()
         }
         .presentsAlerts(of: asker)
         .countsLayout(countsBody)
@@ -269,20 +270,20 @@ extension MacWelcomeHome {
     /// Read what removing `library` would lose and ask about it, in place of
     /// the question an earlier Remove still reads for.
     private func startRemoving(_ library: BridgeLibrary) {
-        removalQuestion?.cancel()
-        let reading = removals.readingLoss(closedLibrary: library)
-        removalQuestion = Task { await askToRemove(library, after: reading) }
+        removalQuestion.replace(counting: removals.unanswered) {
+            await removals.loss(closedLibrary: library)
+        } then: { loss in
+            await askToRemove(library, losing: loss)
+        }
     }
 
-    /// Once `reading` says what removing `library` would lose, ask, and remove
-    /// it. A failure of the count is offered back as an alert.
+    /// Ask about removing `library`, losing `loss`, and remove it. No `loss`
+    /// means its count failed, which is offered back as an alert.
     private func askToRemove(
         _ library: BridgeLibrary,
-        after reading: Task<RemovalLoss?, Never>
+        losing loss: RemovalLoss?
     ) async {
-        let read = await reading.value
-        guard !Task.isCancelled else { return }
-        guard let loss = read else { return await offerRetry() }
+        guard let loss else { return await offerRetry() }
         guard
             await asker.ask(
                 LibraryRemovalAlerts.confirmation(for: library, losing: loss)

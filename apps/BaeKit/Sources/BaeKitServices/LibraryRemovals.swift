@@ -123,19 +123,10 @@ public final class LibraryRemovals {
         self.finishUnfinished = finishUnfinished
     }
 
-    /// Start reading what removing `library` would lose (`loss`), which
-    /// counts from now, and return the read's task.
-    public func readingLoss(
-        closedLibrary library: BridgeLibrary
-    ) -> Task<RemovalLoss?, Never> {
-        UnansweredCommand.task(counting: unanswered) {
-            await self.loss(closedLibrary: library)
-        }
-    }
-
     /// What removing `library`, which isn't open, would lose, for the
-    /// person to confirm first; nil after a failure, kept as `failed`. A
-    /// library that can't open isn't opened to count.
+    /// person to confirm first; nil after a failure, kept as `failed`, and
+    /// once the caller's task is cancelled. A library that can't open isn't
+    /// opened to count.
     public func loss(closedLibrary library: BridgeLibrary) async
         -> RemovalLoss?
     {
@@ -158,6 +149,9 @@ public final class LibraryRemovals {
                     progress.opening
                 )
             )
+        }
+        catch is CancellationError {
+            return nil
         }
         catch {
             logger.error(

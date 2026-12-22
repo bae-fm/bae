@@ -35,8 +35,14 @@ public final class CancellableTaskSlot {
         starting start: TaskStart,
         _ operation: @escaping @MainActor () async -> Void
     ) {
+        replace(task: { start(operation) })
+    }
+
+    /// Cancel the run in flight and keep the task that `start` returns as the
+    /// run in its place.
+    public func replace(task start: () -> Task<Void, Never>) {
         task?.cancel()
-        task = start(operation)
+        task = start()
     }
 
     /// Cancel the run in flight, ship `work` to a detached worker via

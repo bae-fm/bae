@@ -14,6 +14,24 @@ extension CancellableTaskSlot {
         )
     }
 
+    /// Cancel the run in flight and start `command` in its place, as a command
+    /// that counts in `unanswered` until it returns, and then run `rest` in
+    /// the same run, uncounted, with what `command` returned: for a read that
+    /// a question follows. A cancelled run runs no `rest`.
+    public func replace<Value: Sendable>(
+        counting unanswered: UnansweredCount?,
+        _ command: @escaping @MainActor () async -> Value,
+        then rest: @escaping @MainActor (Value) async -> Void
+    ) {
+        replace(task: {
+            UnansweredCommand.task(counting: unanswered, command) { ended in
+                guard !Task.isCancelled, case .success(let value) = ended
+                else { return }
+                await rest(value)
+            }
+        })
+    }
+
     /// Cancel the run in flight, await `work`, and deliver its result on the
     /// main actor, as a command that counts in `unanswered` until the result
     /// is delivered.
