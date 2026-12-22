@@ -124,6 +124,7 @@ final class SettingsComponentTests: HostedTestCase {
             over: host,
             for: self
         )
+        try await screen.untilSettled("the name sheet to show")
         try await screen.tap(.button("Save"))
         try await Wait.until { answers.calls.all.contains { $0.name == "rename" } }
         screen.work.startInteraction()
@@ -188,6 +189,7 @@ private struct DelayedRenameSheet: View {
                     EmptyView()
                 }
                 .environment(messages)
+                .environment(\.commandCount, answers.unanswered)
             }
     }
 }
