@@ -279,9 +279,9 @@ async fn scan_whose_stored_decisions_cannot_be_read_records_the_failure() {
     generate_album_files(&f.temp, &album, &["01 Track.flac"]);
     let root_key = root.to_path_buf();
 
-    let invalid_folder = format!("{}/a/./b", root_key.display());
+    let invalid_folder = root_key.join("a").join(".").join("b");
     bae_import::tables::ImportTables::new(f.library.store().clone())
-        .plant_unscanned_folder_reading_for_test(std::path::Path::new(&invalid_folder))
+        .plant_unscanned_folder_reading_for_test(&invalid_folder)
         .await
         .unwrap();
     f.handle.add_watched_folder(root_key.to_path_buf()).await.unwrap();
@@ -303,7 +303,7 @@ async fn scan_whose_stored_decisions_cannot_be_read_records_the_failure() {
         })
         .expect("the root's scan failed");
     assert!(
-        error.contains(&invalid_folder),
+        error.contains(&invalid_folder.display().to_string()),
         "the failed status carries what went wrong, got {error:?}"
     );
 }
@@ -365,9 +365,8 @@ async fn adding_a_folder_inside_a_watched_one_is_refused_naming_both() {
     assert_eq!(watched.into_iter().map(|folder| folder.path).collect::<Vec<_>>(), [root]);
 }
 
-/// An album folder with one track at `relative` under the fixture's folder.
-fn album_dir(f: &ImportFixture, relative: &str) -> std::path::PathBuf {
-    let dir = f.temp.path().join(relative);
+/// An album folder with one track under a watched folder.
+fn album_dir(f: &ImportFixture, dir: std::path::PathBuf) -> std::path::PathBuf {
     f.temp.create_folder(&dir);
     generate_album_files(&f.temp, &dir, &["01 Track.flac"]);
     dir
@@ -408,10 +407,10 @@ async fn a_folder_holding_watched_folders_takes_them_over_and_keeps_what_was_dec
     let music = f.temp.path().join("Music");
     let artist = music.join("Artist");
     let other = music.join("Other Artist");
-    let skipped = album_dir(&f, "Music/Artist/Album");
-    let picked = album_dir(&f, "Music/Artist/Album 2");
-    album_dir(&f, "Music/Other Artist/Box/Album A");
-    album_dir(&f, "Music/Other Artist/Box/Album B");
+    let skipped = album_dir(&f, artist.join("Album"));
+    let picked = album_dir(&f, artist.join("Album 2"));
+    album_dir(&f, other.join("Box").join("Album A"));
+    album_dir(&f, other.join("Box").join("Album B"));
     f.handle.add_watched_folder(artist.clone()).await.unwrap();
     f.handle.add_watched_folder(other.clone()).await.unwrap();
     wait_for_reads(&f, "the inner folders are read", &[&artist, &other]).await;
@@ -464,8 +463,8 @@ async fn a_folder_holding_watched_folders_takes_them_over_and_keeps_what_was_dec
 async fn removing_a_watched_folder_forgets_what_was_decided_under_it() {
     bae_util::test_logs::install();
     let f = ImportFixture::new().await;
-    let artist = f.temp.path().join("Music/Artist");
-    let album = album_dir(&f, "Music/Artist/Album");
+    let artist = f.temp.path().join("Music").join("Artist");
+    let album = album_dir(&f, artist.join("Album"));
     f.handle.add_watched_folder(artist.clone()).await.unwrap();
     wait_for_reads(&f, "the folder is read", &[&artist]).await;
     f.handle.set_candidate_skipped(bae_import::CandidateKey::folder(&album), true).await.unwrap();

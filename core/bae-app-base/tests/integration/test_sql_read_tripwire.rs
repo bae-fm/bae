@@ -114,10 +114,7 @@ async fn pure_reads_use_the_read_connection() {
         .await
         .unwrap());
     assert!(tables
-        .remove_watched_import_folders(
-            vec![std::path::PathBuf::from("/nothing/watches/this")],
-            None
-        )
+        .remove_watched_import_folders(vec![tmp.path().join("unwatched")], None)
         .await
         .unwrap()
         .is_none());
