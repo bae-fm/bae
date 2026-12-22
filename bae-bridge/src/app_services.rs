@@ -41,4 +41,4 @@ pub fn picture_mime_types() -> impl Iterator<Item = &'static str> {
     COVERS.iter().map(ContentType::as_str)
 }
 
-pub use bae_util::content_type_hint::supported_cover_extensions as picture_extensions;
+pub use bae_util::content_type_hint::picture_extensions;

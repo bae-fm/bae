@@ -122,8 +122,8 @@ fn path_is_raster_image_membership() {
 }
 
 #[test]
-fn supported_cover_extensions_include_jpeg_alias() {
-    assert!(supported_cover_extensions().eq(["jpg", "jpeg", "png", "gif", "webp"]));
+fn picture_extensions_include_jpeg_alias() {
+    assert!(picture_extensions().eq(["jpg", "jpeg", "png", "gif", "webp"]));
 }
 
 #[test]

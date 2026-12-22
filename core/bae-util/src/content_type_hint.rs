@@ -144,7 +144,7 @@ impl ContentTypeHint {
 }
 
 /// File name extensions for formats accepted by the picture writes.
-pub fn supported_cover_extensions() -> impl Iterator<Item = &'static str> {
+pub fn picture_extensions() -> impl Iterator<Item = &'static str> {
     IMAGE_EXTENSIONS
         .iter()
         .filter_map(|(extension, hint)| hint.is_supported_cover().then_some(*extension))
