@@ -282,8 +282,8 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
-    @Test("A name refused after the editor closes shows on an alert")
-    func aNameRefusedAfterDoneShowsOnAnAlert() async throws {
+    @Test("A name refused as the editor closes shows on an alert")
+    func aNameRefusedAsTheEditorClosesShowsOnAnAlert() async throws {
         try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
             settings in
             try await settings.withKeyFocus {
@@ -313,13 +313,15 @@ extension SaveAsSettingsInteractionTests {
                         ),
                         in: sheet
                     )
-                    try await settings.settled("the editor to close") {
-                        settings.window.attachedSheet == nil
-                    }
+                    // Core answers before the editor has left the screen.
+                    #expect(sheet.isVisible)
                     #expect(
                         settings.app.line.handOnHeld(call: "replaceSavePreset"),
                         "Closing the editor ended the rename"
                     )
+                    try await settings.settled("the editor to close") {
+                        !sheet.isVisible
+                    }
                 } check: {
                     let alert = try #require(
                         settings.window.attachedSheet,
