@@ -2,7 +2,7 @@
 
 pub mod diagnostics;
 
-use std::{borrow::Cow, io};
+use std::{borrow::Cow, cell::Cell, io, rc::Rc};
 
 use bae_gpui_bae_kit::{
     diagnostics::{report_error, report_locale},
@@ -17,8 +17,8 @@ use bae_gpui_bae_kit_views::{
     GpuiSpinner,
 };
 use gpui::{
-    div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
+    div, App, AppContext, Application, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
 };
 
 const WINDOW_TITLE: &str = "bae";
@@ -76,6 +76,40 @@ impl Render for RootView {
         )
         .on_action(|_: &CloseWindow, window, _| window.remove_window())
     }
+}
+
+/// Run the app and return the launch status after GPUI shuts down.
+pub fn run(
+    application: Application,
+    open: impl FnOnce(&mut App) -> Task<gpui::Result<WindowHandle<RootView>>> + 'static,
+) -> u8 {
+    let exit_code = Rc::new(Cell::new(0));
+    let launch_exit = exit_code.clone();
+    application.run(move |cx| {
+        cx.on_app_quit(|_| async {
+            tracing::info!(target: "bae_gpui", "Closing bae");
+        })
+        .detach();
+        let opening = open(cx);
+        finish_opening(cx, opening, launch_exit);
+        cx.activate(true);
+    });
+    exit_code.get()
+}
+
+fn finish_opening(
+    cx: &mut App,
+    opening: Task<gpui::Result<WindowHandle<RootView>>>,
+    exit_code: Rc<Cell<u8>>,
+) {
+    cx.spawn(async move |cx| {
+        if let Err(error) = opening.await {
+            diagnostics::window_open_failed(error.as_ref());
+            exit_code.set(1);
+            cx.update(|cx| cx.quit());
+        }
+    })
+    .detach();
 }
 
 pub fn open_window(

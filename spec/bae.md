@@ -8354,6 +8354,8 @@ controller and its server. Nothing in bae-playback depends on a server crate.
   bug and shows “Something went wrong.” in the opening window. bae uses
   English if it cannot read the locale and the platform's font if it cannot
   load the bundled fonts. The person can close the window.
+  If bae cannot open the window, it logs the cause, writes one error line
+  to standard error and exits with status 1.
 - **bae logs bugs and panics.** When bae finds code that broke its own
   guarantee, it logs the bug with its causes. Development builds of the
   Windows and Linux app keep bugs and panics in the local log. When crash

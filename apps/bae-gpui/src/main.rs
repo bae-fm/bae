@@ -2,7 +2,7 @@
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-use std::{env, io, path::PathBuf};
+use std::{env, io, path::PathBuf, process::ExitCode};
 
 use bae_gpui::diagnostics;
 use bae_gpui_bae_kit::{
@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
 #[cfg(windows)]
 mod windows_console;
 
-fn main() -> io::Result<()> {
+fn main() -> io::Result<ExitCode> {
     #[cfg(windows)]
     let console = windows_console::attach_to_parent();
     let _diagnostics = diagnostics::start();
@@ -28,23 +28,11 @@ fn main() -> io::Result<()> {
         .inspect_err(|error| diagnostics::log_failure("Load appearance preferences", error))?;
     let platform = gpui_platform::current_platform(false);
     let fonts = load_bundled_fonts(platform.text_system().as_ref());
-    gpui::Application::with_platform(platform).run(move |cx| {
+    let status = bae_gpui::run(gpui::Application::with_platform(platform), move |cx| {
         cx.set_global(preferences);
-        cx.on_app_quit(|_| async {
-            tracing::info!(target: "bae_gpui", "Closing bae");
-        })
-        .detach();
-        let opening = bae_gpui::open_window(cx, fonts, MessageBugs::new(report_message));
-        cx.spawn(async move |cx| {
-            if let Err(error) = opening.await {
-                diagnostics::log_failure("Open the bae window", error.as_ref());
-                cx.update(|cx| cx.quit());
-            }
-        })
-        .detach();
-        cx.activate(true);
+        bae_gpui::open_window(cx, fonts, MessageBugs::new(report_message))
     });
-    Ok(())
+    Ok(ExitCode::from(status))
 }
 
 fn config_directory(edition: &str) -> io::Result<PathBuf> {

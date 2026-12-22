@@ -1,6 +1,11 @@
 //! Diagnostics for the desktop process.
 
-use std::{backtrace::Backtrace, error::Error, sync::Arc};
+use std::{
+    backtrace::Backtrace,
+    error::Error,
+    io::{self, Write},
+    sync::Arc,
+};
 
 use bae_gpui_bae_kit::{
     configure_diagnostics, BridgeBugReporter, BridgeDiagnostics, BridgeDiagnosticsConfig,
@@ -28,6 +33,13 @@ pub fn log_failure(operation: &str, error: &(dyn Error + 'static)) {
     let detail = CauseChain(error);
     let backtrace = Backtrace::force_capture();
     tracing::error!(target: "bae_gpui", operation, %detail, %backtrace, "Operation failed");
+}
+
+pub(super) fn window_open_failed(error: &(dyn Error + 'static)) {
+    log_failure("Open the bae window", error);
+    let detail = CauseChain(error).to_string().replace(['\r', '\n'], " ");
+    // A desktop launcher can leave stderr closed.
+    drop(writeln!(io::stderr().lock(), "bae could not open its window. {detail}"));
 }
 
 #[cfg(all(test, target_os = "linux"))]

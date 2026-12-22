@@ -1,9 +1,11 @@
 use std::{
+    cell::Cell,
     fs::File,
     io::{self, Read as _},
     os::{fd::FromRawFd as _, unix::net::UnixDatagram},
     process::{Command, Stdio},
     ptr::null_mut,
+    rc::Rc,
 };
 
 const CHILD: &str = "BAE_TEST_STARTUP_LOGS";
@@ -93,6 +95,30 @@ fn startup_panic_reaches_the_terminal_log() {
     let panic_message = format!("work outside every catch panicked: {PANIC}");
     assert_eq!(printed.matches(&panic_message).count(), 1, "{printed}");
     assert!(printed.contains("backtrace"), "{printed}");
+}
+
+#[test]
+fn startup_window_failure_exits_unsuccessfully() {
+    const CAUSE: &str = "The window system refused the request";
+    if std::env::var_os(CHILD).is_some() {
+        let _diagnostics = super::start();
+        let mut app = gpui::TestApp::new();
+        let status = Rc::new(Cell::new(0));
+        app.update(|cx| {
+            let opening = gpui::Task::ready(Err(io::Error::other(CAUSE).into()));
+            crate::finish_opening(cx, opening, status.clone());
+        });
+        std::process::exit(i32::from(status.get()));
+    }
+
+    let output = log_child("diagnostics::tests::startup_window_failure_exits_unsuccessfully")
+        .output()
+        .expect("run the app with a failing window request");
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr),
+        format!("bae could not open its window. {CAUSE}\n")
+    );
 }
 
 #[test]
