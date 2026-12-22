@@ -1,3 +1,3 @@
 /* The app's format row can leave room for the menu's check column beside the label. */
 .bae-g.bae-m-savepanel-format .bae-m-savepanel-format-line { width: max-content; gap: var(--space-section); }
-.bae-g.bae-m-savepanel-format .bae-m-savepanel-format-label { width: max-content; padding-left: 0; }
+.bae-g.bae-m-savepanel-format .bae-m-savepanel-format-label { width: max-content; padding-left: 0; color: var(--text-primary); }

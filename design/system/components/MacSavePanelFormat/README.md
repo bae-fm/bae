@@ -1,6 +1,6 @@
 # MacSavePanelFormat
 
-The Save as panel's Format line: "Format:" and the format pop-up, centred under the panel's fields. The line is the panel's accessory view, 250 by 34 pt, with the pop-up 190 by 24 pt, as the app lays it out; the panel draws any line above it. The pop-up is AppKit's `NSPopUpButton`, which draws itself and the menu it opens: a filled bezel with the format 12 pt in and the up-and-down chevrons at its end.
+The Save as panel's Format line: "Format:" and the format pop-up, centred under the panel's fields. The line is the panel's accessory view, 250 by 34 pt, with the pop-up 190 by 24 pt, as the app lays it out; the panel draws any line above it. The label is in the colour macOS gives its own labels. The pop-up is AppKit's `NSPopUpButton`, which draws itself and the menu it opens: a filled bezel with the format 12 pt in and the up-and-down chevrons at its end.
 
 | Prop | |
 | --- | --- |

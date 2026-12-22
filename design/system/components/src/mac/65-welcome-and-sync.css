@@ -46,7 +46,7 @@
 .bae-m-syncstatus-countdown { margin-top: var(--space-inline); }
 .bae-m-syncstatus-fix { padding: 0 var(--space-group) calc(var(--space-related) + var(--space-line)); }
 
-/* The accessory view as MacSavePanelFormat.swift lays it out, 250 by 34 pt: the label's 50 pt text field, which sets its words 2 pt in, then the 190 by 24 pt pop-up 54 pt from the view's left. */
+/* The accessory view as MacSavePanelFormat.swift lays it out, 250 by 34 pt: the label's 50 pt text field, which sets its words 2 pt in, then the 190 by 24 pt pop-up 54 pt from the view's left. The label is AppKit's, in the colour macOS gives the panel's own labels. */
 .bae-m-savepanel-format { display: flex; justify-content: center; }
 .bae-m-savepanel-format-line { width: 250px; height: 34px; display: flex; align-items: center; gap: var(--space-inline); }
-.bae-m-savepanel-format-label { flex: none; width: 50px; padding-left: var(--space-line); box-sizing: border-box; color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); text-align: start; white-space: nowrap; }
+.bae-m-savepanel-format-label { flex: none; width: 50px; padding-left: var(--space-line); box-sizing: border-box; color: var(--on-glass); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); text-align: start; white-space: nowrap; }
