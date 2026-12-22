@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Combine
 import FakeCore
 import Foundation
@@ -350,5 +351,27 @@ struct UiStoreSidePaneTests {
         store.openSidePane(.history)
         #expect(store.sidePaneTab == .history)
         #expect(store.historyPerson == "member-b")
+    }
+}
+
+@Suite("UiStore documents")
+struct UiStoreDocumentTests {
+    @Test("the document opened last shows when an earlier read ends after it")
+    @MainActor
+    func theDocumentOpenedLastShows() async throws {
+        let store = UiStore()
+        let count = UnansweredCount()
+        let (firstEnds, endFirst) = AsyncStream.makeStream(of: Void.self)
+
+        store.openDocument(name: "first.log", counting: count) {
+            for await _ in firstEnds { break }
+            return "First log"
+        }
+        store.openDocument(name: "second.log", counting: count) { "Second log" }
+        try await Wait.until { store.document?.name == "second.log" }
+        endFirst.yield()
+        try await Wait.until { count.value == 0 }
+
+        #expect(store.document?.name == "second.log")
     }
 }

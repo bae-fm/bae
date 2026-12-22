@@ -58,6 +58,10 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     /// started, which a second tap and leaving the screen cancel.
     @State
     private var listingRetry: Task<Void, Never>?
+    /// The read of what a removal would lose and the question that follows
+    /// it, which another Remove and leaving the screen cancel.
+    @State
+    private var removalQuestion: Task<Void, Never>?
     /// The removal's confirmation and failure, which the flow waits on.
     @State
     private var asker = AlertAsker()
@@ -105,7 +109,10 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .readTaskUntilComplete { await listings.load(from: setup) }
-        .onDisappear { listingRetry?.cancel() }
+        .onDisappear {
+            listingRetry?.cancel()
+            removalQuestion?.cancel()
+        }
         .presentsAlerts(of: asker)
         .countsLayout(countsBody)
     }
@@ -186,14 +193,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                             onOpen: { onOpenLibrary($0.id) },
                             onFinish: { onFinishReplacement($0.id, $1) },
                             onFinishRemoving: { finishRemoving($0) },
-                            onRemove: { library in
-                                let reading = removals.readingLoss(
-                                    closedLibrary: library
-                                )
-                                Task {
-                                    await askToRemove(library, after: reading)
-                                }
-                            },
+                            onRemove: { startRemoving($0) },
                             readStanding: setup.libraryStanding,
                             onCreate: onCreate,
                             onScanCode: onScanCode,
@@ -266,31 +266,48 @@ extension MacWelcomeHome {
         }
     }
 
+    /// Read what removing `library` would lose and ask about it, in place of
+    /// the question an earlier Remove still reads for.
+    private func startRemoving(_ library: BridgeLibrary) {
+        removalQuestion?.cancel()
+        let reading = removals.readingLoss(closedLibrary: library)
+        removalQuestion = Task { await askToRemove(library, after: reading) }
+    }
+
     /// Once `reading` says what removing `library` would lose, ask, and remove
-    /// it. A failure of the count or of the removal is offered back as an
-    /// alert.
+    /// it. A failure of the count is offered back as an alert.
     private func askToRemove(
         _ library: BridgeLibrary,
         after reading: Task<RemovalLoss?, Never>
     ) async {
-        guard let loss = await reading.value else {
-            return await offerRetry()
-        }
+        let read = await reading.value
+        guard !Task.isCancelled else { return }
+        guard let loss = read else { return await offerRetry() }
         guard
             await asker.ask(
                 LibraryRemovalAlerts.confirmation(for: library, losing: loss)
             ) == 0
         else { return }
+        remove(library, losing: loss)
+    }
+
+    /// Remove `library`, losing `loss`, which the person agreed to, so nothing
+    /// cancels the removal. A failure is offered back as an alert.
+    private func remove(
+        _ library: BridgeLibrary,
+        losing loss: RemovalLoss
+    ) {
         // The command counts from the person's answer.
-        await UnansweredCommand.run(counting: setup.unanswered) {
+        UnansweredCommand.task(counting: setup.unanswered) {
             await listings.remove(
                 closedLibrary: library,
                 losing: loss,
                 with: removals,
                 from: setup
             )
+        } then: { _ in
+            await offerRetry()
         }
-        await offerRetry()
     }
 
     /// Finish removing `library`, whose removal stopped partway.
@@ -321,20 +338,9 @@ extension MacWelcomeHome {
         guard failed.error.offersRetry, retry == 0 else { return }
         switch failed.retry {
         case .ask:
-            await askToRemove(
-                failed.library,
-                after: removals.readingLoss(closedLibrary: failed.library)
-            )
+            startRemoving(failed.library)
         case .remove(let loss):
-            await UnansweredCommand.run(counting: setup.unanswered) {
-                await listings.remove(
-                    closedLibrary: failed.library,
-                    losing: loss,
-                    with: removals,
-                    from: setup
-                )
-            }
-            await offerRetry()
+            remove(failed.library, losing: loss)
         case .finish:
             finishRemoving(failed.library)
         }

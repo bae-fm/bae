@@ -55,6 +55,10 @@ public struct MacImportFolderImported: View {
     private var session: ReleaseMetadataEditSession?
     @State
     private var loadError: DisplayError?
+    /// The load Retry started, which another release and leaving the pane
+    /// cancel.
+    @State
+    private var retry: Task<Void, Never>?
 
     public var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.group) {
@@ -79,7 +83,8 @@ public struct MacImportFolderImported: View {
                     error: loadError,
                     look: .centered,
                     action: loadError.retryAction {
-                        UnansweredCommand.task(counting: commandCount) {
+                        retry?.cancel()
+                        retry = UnansweredCommand.task(counting: commandCount) {
                             await load()
                         }
                     }
@@ -103,6 +108,7 @@ public struct MacImportFolderImported: View {
         .padding(.top, ThemeSpace.section)
         .padding(.bottom, ThemeSpace.page)
         .readTask(id: releaseId) { await load() }
+        .onChange(of: releaseId) { retry?.cancel() }
         // When someone deletes the release while its editor is open, the
         // pane drops the editor; the import list then shows the folder as
         // found.
@@ -113,6 +119,7 @@ public struct MacImportFolderImported: View {
             }
         }
         .onDisappear {
+            retry?.cancel()
             session?.cancelTasks()
         }
         .countsLayout(countsBody)
@@ -139,6 +146,7 @@ extension MacImportFolderImported {
         loadError = nil
         do {
             let opened = try await editCommands.open(releaseId)
+            try Task.checkCancellation()
             session = ReleaseMetadataEditSession(
                 releaseId: releaseId,
                 opened: opened,
@@ -147,6 +155,8 @@ extension MacImportFolderImported {
         }
         catch is CancellationError {}
         catch {
+            // A newer load shows its own failure.
+            guard !Task.isCancelled else { return }
             loadError = DisplayError(error)
         }
     }

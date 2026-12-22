@@ -200,6 +200,9 @@ public class UiStore: @unchecked Sendable {
     /// sheets: a document opened from the release editor leaves the editor
     /// open beneath it.
     public private(set) var document: OpenDocument?
+    /// The read of the document to open, which the next open cancels.
+    @ObservationIgnored
+    private var documentRead: Task<Void, Never>?
     public private(set) var isImportFolderPickerPresented = false
 
     // ── Errors ──────────────────────────────────────────────────────────
@@ -448,11 +451,16 @@ public class UiStore: @unchecked Sendable {
         counting commandCount: UnansweredCount?,
         read: @escaping @Sendable () async throws -> String
     ) {
-        UnansweredCommand.task(counting: commandCount) { [self] in
+        documentRead?.cancel()
+        documentRead = UnansweredCommand.task(counting: commandCount) {
+            [self] in
             do {
-                presentDocument(name: name, text: try await read())
+                let text = try await read()
+                try Task.checkCancellation()
+                presentDocument(name: name, text: text)
             }
             catch {
+                guard !Task.isCancelled else { return }
                 // No line means a cancellation, which raises no alert.
                 if let failure = DisplayError(error)?
                     .rewording({

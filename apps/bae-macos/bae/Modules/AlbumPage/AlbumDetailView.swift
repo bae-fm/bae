@@ -66,6 +66,10 @@ public struct AlbumDetailView: View, Equatable {
     private var exportError: DisplayError?
     @State
     private var exportTask: Task<Void, Never>?
+    /// Edit's read of the release, which another Edit and closing the page
+    /// cancel.
+    @State
+    private var editTask: Task<Void, Never>?
     /// The live reads the grid opened when the person chose this album.
     private let pageReader: AlbumPageReader
 
@@ -205,6 +209,7 @@ public struct AlbumDetailView: View, Equatable {
             uiStore.dismissAllSheets()
             exportTask?.cancel()
             storageTask?.cancel()
+            editTask?.cancel()
         }
         .errorAlert("Transfer failed", error: $transferError)
         .errorAlert("Export failed", error: $exportError)
@@ -300,9 +305,11 @@ extension AlbumDetailView {
         let displayName = release.displayName
         let currentAlbumId = albumId
         let releaseEditor = releaseEditor
-        UnansweredCommand.task(counting: commandCount) {
+        editTask?.cancel()
+        editTask = UnansweredCommand.task(counting: commandCount) {
             do {
                 let opened = try await releaseEditor.openReleaseEdit(releaseId)
+                try Task.checkCancellation()
                 uiStore.presentSheet(
                     size: MacAlbumEdit.sheetSize(in:)
                 ) { _ in
@@ -326,6 +333,7 @@ extension AlbumDetailView {
                 }
             }
             catch {
+                guard !Task.isCancelled else { return }
                 uiStore.showError(error)
             }
         }

@@ -39,6 +39,10 @@ public struct LibraryView: View {
     /// shows.
     @State
     private var albumIdPendingDelete: String?
+    /// The read of what the last Play of albums plays, which another such
+    /// Play cancels. Leaving the Library does not: the person asked to play.
+    @State
+    private var playTask: Task<Void, Never>?
 
     /// Draw the open album's help tag of Not on this device, which a shot
     /// cannot get from the system.
@@ -96,13 +100,18 @@ extension LibraryView {
         let library = library
         let playback = playback
         let uiStore = uiStore
-        UnansweredCommand.task(counting: commandCount) {
+        playTask?.cancel()
+        playTask = UnansweredCommand.task(counting: commandCount) {
             do {
-                playback.playReleases(
-                    try await order.releaseIds(albumIds, in: library)
+                let releaseIds = try await order.releaseIds(
+                    albumIds,
+                    in: library
                 )
+                try Task.checkCancellation()
+                playback.playReleases(releaseIds)
             }
             catch {
+                guard !Task.isCancelled else { return }
                 uiStore.showError(error)
             }
         }
