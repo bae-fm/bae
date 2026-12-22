@@ -546,7 +546,7 @@
    "x": 0,
    "y": 260
   },
-  "mac.album.track-menu-rate.dc.html": {
+  "mac.album.track-menu.rate.dc.html": {
    "h": 1020,
    "page": "album",
    "title": "A track\u2019s menu, Rate",
@@ -962,7 +962,7 @@
    "x": 984,
    "y": 15184
   },
-  "mac.library.album-menu.dc.html": {
+  "mac.album.menu.dc.html": {
    "h": 1020,
    "page": "album",
    "title": "MacOS: the album menu",
@@ -4506,7 +4506,7 @@
    "x": 3052,
    "y": 8804
   },
-  "mac.album.track-menu-heart.dc.html": {
+  "mac.album.track-menu.heart.dc.html": {
    "h": 1020,
    "page": "album",
    "title": "A track\u2019s menu under Heart",
@@ -4522,7 +4522,7 @@
    "x": 5612,
    "y": 8804
   },
-  "mac.album.track-menu-none.dc.html": {
+  "mac.album.track-menu.none.dc.html": {
    "h": 1020,
    "page": "album",
    "title": "A track\u2019s menu under None",
@@ -13379,7 +13379,7 @@
   "android.album.page.every-storage-state.dc.html",
   "mac.library.albums.album-two-releases.dc.html",
   "mac.library.albums.album-open-more-detail.dc.html",
-  "mac.library.album-menu.dc.html",
+  "mac.album.menu.dc.html",
   "android.search.typing.dc.html",
   "android.search.results.dc.html",
   "android.search.track-menu.dc.html",
@@ -13556,12 +13556,12 @@
   "mac.import.lightbox.loading.dc.html",
   "mac.import.lightbox.failed.dc.html",
   "mac.album.rating.dc.html",
-  "mac.album.track-menu-rate.dc.html",
+  "mac.album.track-menu.rate.dc.html",
   "android.album.rating.dc.html",
   "mac.album.rating.heart.dc.html",
-  "mac.album.track-menu-heart.dc.html",
+  "mac.album.track-menu.heart.dc.html",
   "mac.album.rating.none.dc.html",
-  "mac.album.track-menu-none.dc.html",
+  "mac.album.track-menu.none.dc.html",
   "android.album.rating.heart.dc.html",
   "android.album.rating.none.dc.html",
   "mac.playlists.playlist.dc.html",

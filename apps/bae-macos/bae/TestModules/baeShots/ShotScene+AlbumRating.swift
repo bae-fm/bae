@@ -17,7 +17,7 @@ extension ShotScene {
     /// under Stars with Rate's submenu open, the person's four stars checked
     /// under "You · Ana rated it 5" (`mac.album.rating`), then under the
     /// Heart and None systems (`mac.album.rating.heart` and `.none`), and a
-    /// track's menu under each (`mac.album.track-menu-heart` and `-none`).
+    /// track's menu under each (`mac.album.track-menu.heart` and `.none`).
     static let albumRatingScenes: [ShotScene] = [
         ShotScene(
             id: "mac.album.rating",
@@ -41,21 +41,21 @@ extension ShotScene {
             ratingSystemStage(system: .hidden, menu: .album(highlighted: nil))
         },
         ShotScene(
-            id: "mac.album.track-menu-heart",
+            id: "mac.album.track-menu.heart",
             size: albumRatingSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             ratingSystemStage(system: .heart, menu: .track(highlighted: 4))
         },
         ShotScene(
-            id: "mac.album.track-menu-none",
+            id: "mac.album.track-menu.none",
             size: albumRatingSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             ratingSystemStage(system: .hidden, menu: .track(highlighted: nil))
         },
         ShotScene(
-            id: "mac.album.track-menu-rate",
+            id: "mac.album.track-menu.rate",
             size: albumRatingSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {

@@ -218,7 +218,7 @@ mac.album.storage
 mac.album.storage.on-another-mac
 mac.album.storage.unpin
 mac.album.storage.uploading
-mac.album.track-menu-rate
+mac.album.track-menu.rate
 mac.errors.alert
 mac.errors.alert.own-titles
 mac.errors.alert.play-outcome
@@ -244,7 +244,7 @@ mac.import.list.failed
 mac.import.list.folder-not-watched
 mac.import.several
 mac.import.several.identifying
-mac.library.album-menu
+mac.album.menu
 mac.library.albums
 mac.library.albums.album-not-on-this-device
 mac.library.albums.album-open
