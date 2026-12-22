@@ -1,4 +1,7 @@
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeStorageFailure};
+use bae_gpui_bae_kit::{
+    strings::{LocalePreferences, MessageBugs, Strings},
+    BridgeError, BridgeErrorCategory, BridgeStorageFailure,
+};
 use bae_gpui_bae_kit_services::{S3SetupField, S3SetupFields, S3SetupKeyRejection};
 
 fn failure(failure: BridgeStorageFailure) -> BridgeError {
@@ -31,13 +34,24 @@ fn leaves_the_rest() {
 
 #[test]
 fn words_refused_keys() {
-    assert_eq!(
-        S3SetupFields::key_rejection(&failure(BridgeStorageFailure::Authentication)),
-        Some(S3SetupKeyRejection::NotAccepted)
-    );
-    assert_eq!(
-        S3SetupFields::key_rejection(&failure(BridgeStorageFailure::PermissionDenied)),
-        Some(S3SetupKeyRejection::CannotUseBucket)
-    );
+    let locales = LocalePreferences { languages: vec!["en-US".into()], ..Default::default() };
+    let strings = Strings::new(locales.resolve(), MessageBugs::new(|detail| panic!("{detail}")));
+    let rejected = S3SetupFields::key_rejection(&failure(BridgeStorageFailure::Authentication));
+    let denied = S3SetupFields::key_rejection(&failure(BridgeStorageFailure::PermissionDenied));
+
+    assert_eq!(rejected, Some(S3SetupKeyRejection::NotAccepted));
+    assert_eq!(denied, Some(S3SetupKeyRejection::CannotUseBucket));
     assert_eq!(S3SetupFields::key_rejection(&failure(BridgeStorageFailure::RegionMismatch)), None);
+    assert_eq!(
+        rejected.unwrap().words(&strings),
+        ("Key rejected".to_owned(), "Check the access key ID and secret access key.".to_owned()),
+    );
+    assert_eq!(
+        denied.unwrap().words(&strings),
+        (
+            "Access denied".to_owned(),
+            "Give this key read and write access to this S3 storage, or use another key."
+                .to_owned(),
+        ),
+    );
 }

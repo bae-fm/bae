@@ -21,11 +21,11 @@ impl S3SetupKeyRejection {
         let (title, detail) = match self {
             Self::NotAccepted => (
                 text!(strings, Core, "ui.gpui.s3.key_rejected"),
-                text!(strings, Localizable, "This key was not accepted. Check the access key ID and secret access key."),
+                text!(strings, Localizable, "Check the access key ID and secret access key."),
             ),
             Self::CannotUseBucket => (
                 text!(strings, Core, "ui.gpui.s3.access_denied"),
-                text!(strings, Localizable, "This key cannot use this S3 storage. Give it read and write access, or use another key."),
+                text!(strings, Core, "ui.gpui.s3.access_denied_detail"),
             ),
         };
         (title.into_owned(), detail.into_owned())
