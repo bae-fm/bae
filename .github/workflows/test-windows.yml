@@ -75,14 +75,14 @@ jobs:
           python bazel/windows_test.py ${{ matrix.cpu }} --stage-app $root $bin "$env:RUNNER_TEMP\bae"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-          # Keep the Rust test targets, including the app and services unit
-          # tests. The generator check needs the Mac's offline Cargo registry.
+          # The check tag identifies the Mac's generator and lint checks.
+          # Keep the Rust tests, including the app and services unit tests.
           $python = (Get-Command python.exe).Source.Replace('\', '/')
           foreach ($edition in 'dev_windows', 'dev_windows_baeium') {
             bae-bazel test @flags "--//bazel/config:bridge=$edition" `
               --keep_going --build_tests_only --enable_runfiles --test_summary=detailed `
               "--run_under=$python bazel/windows_test.py ${{ matrix.cpu }}" `
-              -- //core/... //bae-bridge/... //apps/bae-gpui/... //tools/... -//tools/bazel-gen/...
+              --test_tag_filters=-check //core/... //bae-bridge/... //apps/bae-gpui/... //tools/...
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
 
