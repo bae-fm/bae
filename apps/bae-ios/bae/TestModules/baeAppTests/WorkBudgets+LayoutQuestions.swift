@@ -243,6 +243,7 @@ extension WorkBudgets {
         .clearCache: 0,
         .openSyncPage: 585,
         .retrySyncNow: 0,
+        .failReconnectOnSyncPage: 31,
         .leaveSyncPageWhileReconnecting: 26,
         .openS3KeySheetFromSignIn: 501,
         .openS3KeySheet: 492,
