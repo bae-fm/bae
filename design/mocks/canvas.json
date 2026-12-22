@@ -8498,6 +8498,22 @@
    "x": 1120,
    "y": 7680
   },
+  "gpui.welcome.opening.update-failed.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux update failure",
+   "w": 480,
+   "x": 1680,
+   "y": 7680
+  },
+  "gpui.welcome.opening.update-failed-details.dc.html": {
+   "h": 360,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux update failure details",
+   "w": 480,
+   "x": 2240,
+   "y": 7680
+  },
   "gpui.welcome.opening.steps.dc.html": {
    "h": 600,
    "page": "gpui-welcome",
@@ -14190,6 +14206,8 @@
   "gpui.welcome.opening.setup-failed.dc.html",
   "gpui.welcome.opening.listener-failed.dc.html",
   "gpui.welcome.opening.launch-details.dc.html",
+  "gpui.welcome.opening.update-failed.dc.html",
+  "gpui.welcome.opening.update-failed-details.dc.html",
   "gpui.welcome.opening.steps.dc.html",
   "gpui.welcome.opening.uncounted.dc.html",
   "gpui.welcome.opening.library-locked.dc.html",

@@ -80,13 +80,7 @@ pub(super) fn show_update_failure(
     version: String,
     dismiss: impl Fn() -> bool + 'static,
 ) {
-    let strings = notice_strings(reporter);
-    let copy = NoticeCopy::new(
-        &strings,
-        text!(&strings, Core, "ui.gpui.update.failed.title"),
-        text!(&strings, Core, "ui.gpui.update.failed.recovery"),
-        Some(format!("The installed version did not reach {version}").into()),
-    );
+    let copy = NoticeCopy::from_failed_update(&notice_strings(reporter), &version);
     let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
     let opening = open_notice(cx, edition, copy, appearance, true, Some(Rc::new(dismiss)));
     cx.spawn(async move |_| {
@@ -147,6 +141,7 @@ fn notice_root(
 pub enum ShotLaunchFailure<'a> {
     Launch(&'a LaunchError),
     ListenerStopped(&'a dyn Error),
+    FailedUpdate { version: &'a str },
 }
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
@@ -162,6 +157,9 @@ pub fn launch_notice_for_shot(
         ShotLaunchFailure::Launch(error) => NoticeCopy::from_error(strings, error),
         ShotLaunchFailure::ListenerStopped(error) => {
             NoticeCopy::from_reopen_failure(strings, ReopenFailure::ListenerStopped(error))
+        }
+        ShotLaunchFailure::FailedUpdate { version } => {
+            NoticeCopy::from_failed_update(strings, version)
         }
     };
     let root = notice_root(Edition::Bae, copy, appearance, true, None, window, cx);
@@ -181,6 +179,16 @@ struct NoticeCopy {
 }
 
 impl NoticeCopy {
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    fn from_failed_update(strings: &Strings, version: &str) -> Self {
+        Self::new(
+            strings,
+            text!(strings, Core, "ui.gpui.update.failed.title"),
+            text!(strings, Core, "ui.gpui.update.failed.recovery"),
+            Some(format!("The installed version did not reach {version}").into()),
+        )
+    }
+
     fn from_error(strings: &Strings, error: &LaunchError) -> Self {
         let (title, recovery, causes) = match error {
             LaunchError::OtherEdition(edition) => (

@@ -13,7 +13,7 @@ use bae_gpui_test_support::Settling;
 
 pub(super) type Draw = fn(&ShotRenderer, &str, BoardSize) -> gpui::Result<CapturedShot>;
 
-pub(super) const SCENES: [Scene<Draw>; 12] = [
+pub(super) const SCENES: [Scene<Draw>; 14] = [
     shot("gpui.welcome.opening.finding-libraries", finding),
     shot("gpui.welcome.opening.steps", counted),
     shot("gpui.welcome.opening.uncounted", uncounted),
@@ -26,6 +26,8 @@ pub(super) const SCENES: [Scene<Draw>; 12] = [
     shot("gpui.welcome.opening.setup-failed", setup_failed),
     shot("gpui.welcome.opening.listener-failed", listener_failed),
     shot("gpui.welcome.opening.launch-details", launch_details),
+    shot("gpui.welcome.opening.update-failed", update_failed),
+    shot("gpui.welcome.opening.update-failed-details", update_failed_details),
 ];
 
 const fn shot(name: &'static str, draw: Draw) -> Scene<Draw> {
@@ -187,6 +189,25 @@ fn launch_details(
     let timeout = io::Error::new(io::ErrorKind::TimedOut, "Local launch exchange timed out");
     let failure = LaunchError::Handoff(io::Error::new(timeout.kind(), PlayerDidNotReply(timeout)));
     launch(renderer, name, board, ShotLaunchFailure::Launch(&failure), true)
+}
+
+const FAILED_UPDATE: ShotLaunchFailure<'static> =
+    ShotLaunchFailure::FailedUpdate { version: "0.12.0" };
+
+fn update_failed(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    launch(renderer, name, board, FAILED_UPDATE, false)
+}
+
+fn update_failed_details(
+    renderer: &ShotRenderer,
+    name: &str,
+    board: BoardSize,
+) -> gpui::Result<CapturedShot> {
+    launch(renderer, name, board, FAILED_UPDATE, true)
 }
 
 #[derive(Debug)]
