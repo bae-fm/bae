@@ -42,7 +42,7 @@ extension ShotScene {
             newPlaylistStage(sharing: .household)
         },
         ShotScene(
-            id: "mac.playlists.options",
+            id: "mac.playlists.menu",
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {

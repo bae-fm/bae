@@ -293,7 +293,7 @@ mac.playlists.edit
 mac.playlists.playlist
 mac.playlists.new-playlist
 mac.playlists.new-playlist.everyone
-mac.playlists.options
+mac.playlists.menu
 mac.playlists.track-menu
 mac.search.results
 mac.search.results.none

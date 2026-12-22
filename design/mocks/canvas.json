@@ -3746,7 +3746,7 @@
    "x": 4344,
    "y": 3056
   },
-  "mac.playlists.options.dc.html": {
+  "mac.playlists.menu.dc.html": {
    "h": 760,
    "page": "playlists",
    "title": "A playlist\u2019s options",
@@ -13689,7 +13689,7 @@
   "android.playlists.track-menu.dc.html",
   "android.playlists.reordering.dc.html",
   "android.playlists.add-to-playlist.dc.html",
-  "mac.playlists.options.dc.html",
+  "mac.playlists.menu.dc.html",
   "mac.playlists.edit.dc.html",
   "mac.playlists.delete.dc.html",
   "mac.playlists.track-menu.dc.html",
