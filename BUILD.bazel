@@ -277,6 +277,8 @@ filegroup(
     srcs = glob(["design/**"]) + [
         ".shots",
         "//apps/bae-android/app:shots_declared",
+        "//apps/bae-gpui/component-shots:check_srcs_rs",
+        "//apps/bae-gpui/shots:check_srcs_rs",
         "//apps/bae-ios/bae/TestModules/baeShotsHost/ShotScenes:shots_declared",
         "//apps/bae-macos/bae/TestModules/baeShots:shots_declared",
         "//design/mocks:files",
