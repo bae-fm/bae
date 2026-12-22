@@ -6,7 +6,7 @@ import IosServices
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("InvitationSheet")
+private let logger = Logger.bae("IosSettingsInviteCode")
 
 /// One of this device's open invites, shown: while sync shares the library
 /// with the address, a bar saying so, or what keeps it waiting; while this
@@ -15,8 +15,8 @@ private let logger = Logger.bae("InvitationSheet")
 /// sits under it and asks first (`onCancelInvite`). While the sheet shows,
 /// this device syncs every few seconds, so the invite's request arrives soon
 /// after it is sent. The sheet closes when the invite ends.
-struct InvitationSheet: View {
-    @CountsBody(InvitationSheet.self)
+struct IosSettingsInviteCode: View {
+    @CountsBody(IosSettingsInviteCode.self)
     private var countsBody
 
     let inviteId: String

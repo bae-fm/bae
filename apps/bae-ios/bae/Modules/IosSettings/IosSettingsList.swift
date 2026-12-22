@@ -9,8 +9,8 @@ import SwiftUI
 /// rows that open its pages, each with where its setting stands under its
 /// title. Settings offers no library switch: the More menu's Libraries
 /// switches.
-public struct SettingsScreen: View {
-    @CountsBody(SettingsScreen.self)
+public struct IosSettingsList: View {
+    @CountsBody(IosSettingsList.self)
     private var countsBody
 
     let back: Text

@@ -10,8 +10,8 @@ import SwiftUI
 /// and the changes this iPhone asked for. A read that fails shows why, with
 /// Retry, above the lists. A phone joins a library and never makes one, so
 /// a library with no storage is a bug, reported and said in place.
-struct LibrarySettingsScreen: View {
-    @CountsBody(LibrarySettingsScreen.self)
+struct IosSettingsLibrary: View {
+    @CountsBody(IosSettingsLibrary.self)
     private var countsBody
 
     let back: Text

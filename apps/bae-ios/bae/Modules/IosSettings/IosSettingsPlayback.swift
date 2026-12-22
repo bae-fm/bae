@@ -11,8 +11,8 @@ import SwiftUI
 /// while it is on, the receivers on the network and what a track a receiver
 /// can't play is converted to, then how playback evens out loudness. The page searches for receivers while it
 /// shows with Play on other devices on, and only while the app is active.
-struct PlaybackSettingsScreen: View {
-    @CountsBody(PlaybackSettingsScreen.self)
+struct IosSettingsPlayback: View {
+    @CountsBody(IosSettingsPlayback.self)
     private var countsBody
 
     let back: Text

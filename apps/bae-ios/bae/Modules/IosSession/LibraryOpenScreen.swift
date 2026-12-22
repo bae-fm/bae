@@ -98,14 +98,14 @@ public struct LibraryOpenScreen: View {
         case .history: IosHistory(back: back)
         case .playlists: PlaylistsScreenContainer(back: back)
         case .playlist(let id): PlaylistPageContainer(playlistId: id, back: back)
-        case .sync: SyncScreen(back: back)
-        case .settings: SettingsScreen(back: back)
+        case .sync: IosSettingsSync(back: back)
+        case .settings: IosSettingsList(back: back)
         case .settingsPage(let page): SettingsPageScreen(page: page, back: back)
         case .pinning: IosStoragePinning(back: back)
-        case .people(let inviting): PeopleScreen(back: back, inviting: inviting)
-        case .person(let id): PersonScreen(memberId: id, back: back)
-        case .devices(let adding): DevicesScreen(back: back, adding: adding)
-        case .listeningHistory: ListeningHistoryScreen(back: back)
+        case .people(let inviting): IosSettingsPeople(back: back, inviting: inviting)
+        case .person(let id): IosSettingsPerson(memberId: id, back: back)
+        case .devices(let adding): IosSettingsDevices(back: back, adding: adding)
+        case .listeningHistory: IosSettingsListeningHistory(back: back)
         }
     }
 

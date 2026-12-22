@@ -9,8 +9,8 @@ import SwiftUI
 /// Listening history: Off, Only me and Everyone as rows that choose, the
 /// chosen one checked, and under them who sees what the person plays. A tap
 /// writes the choice and checks it at once.
-public struct ListeningHistoryScreen: View {
-    @CountsBody(ListeningHistoryScreen.self)
+public struct IosSettingsListeningHistory: View {
+    @CountsBody(IosSettingsListeningHistory.self)
     private var countsBody
 
     let back: Text

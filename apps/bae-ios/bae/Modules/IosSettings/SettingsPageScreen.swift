@@ -22,12 +22,12 @@ public struct SettingsPageScreen: View {
     public var body: some View {
         Group {
             switch page {
-            case .appearance: AppearanceSettingsScreen(back: back)
-            case .library: LibrarySettingsScreen(back: back)
-            case .playback: PlaybackSettingsScreen(back: back)
-            case .transfers: TransfersScreen(back: back)
-            case .storage: StorageScreen(back: back)
-            case .about: AboutScreen(back: back)
+            case .appearance: IosSettingsAppearance(back: back)
+            case .library: IosSettingsLibrary(back: back)
+            case .playback: IosSettingsPlayback(back: back)
+            case .transfers: IosSettingsTransfers(back: back)
+            case .storage: IosSettingsStorage(back: back)
+            case .about: IosSettingsAbout(back: back)
             }
         }
         .countsLayout(countsBody)

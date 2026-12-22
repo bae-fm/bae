@@ -16,7 +16,7 @@ extension WorkBudgets {
                     "IosSheet": [.body: 5],
                     "IosSyncStatusContainer": [.body: 2],
                     "S3KeyReplacementSheet": [.body: 4],
-                    "SyncScreen": [.body: 2],
+                    "IosSettingsSync": [.body: 2],
                 ]
             )
         ]

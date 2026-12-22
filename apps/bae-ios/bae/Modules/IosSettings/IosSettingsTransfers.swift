@@ -9,8 +9,8 @@ import SwiftUI
 /// setting, then how many pins run at once, opening its choices from 1 up to
 /// the limit core gives. An iPhone never uploads release files, so there is
 /// no pause.
-struct TransfersScreen: View {
-    @CountsBody(TransfersScreen.self)
+struct IosSettingsTransfers: View {
+    @CountsBody(IosSettingsTransfers.self)
     private var countsBody
 
     let back: Text

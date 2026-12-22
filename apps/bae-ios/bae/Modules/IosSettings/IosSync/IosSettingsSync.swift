@@ -6,15 +6,15 @@ import IosServices
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("SyncScreen")
+private let logger = Logger.bae("IosSettingsSync")
 
 /// The Sync page: the state sync is in, with its cause, its fix and when
 /// sync last finished, and the notices of what a fix runs; then the
 /// library's cloud home, with Replace key on S3, and its restore code. bae
 /// makes the code as the page opens and drops it as the page closes. Replace
 /// key and Sign in to S3 open the S3 key sheet.
-public struct SyncScreen: View {
-    @CountsBody(SyncScreen.self)
+public struct IosSettingsSync: View {
+    @CountsBody(IosSettingsSync.self)
     private var countsBody
 
     let back: Text

@@ -122,7 +122,7 @@ extension WorkBudgets {
             (
                 "the sheet shows a spinner as it is made and the code once the pairing has started",
                 [
-                    "AddDeviceSheet": [.body: 2],
+                    "IosSettingsAddDevice": [.body: 2],
                     "IosSheet": [.body: 3],
                 ]
             ),
@@ -178,7 +178,7 @@ extension WorkBudgets {
                     "IosRow": [.body: 9],
                     "IosScreen": [.body: 3],
                     "IosSection": [.body: 3],
-                    "ListeningHistoryScreen": [.body: 3],
+                    "IosSettingsListeningHistory": [.body: 3],
                     "SettingsChoiceScreen": [.body: 3],
                     "SettingsChoiceSection": [.body: 3],
                 ]
@@ -200,7 +200,7 @@ extension WorkBudgets {
                 "the page is made empty and fills with the person, their name in the bar, as the read answers",
                 [
                     "IosScreen": [.body: 2],
-                    "PersonScreen": [.body: 2],
+                    "IosSettingsPerson": [.body: 2],
                 ]
             ),
         ]
@@ -225,7 +225,7 @@ extension WorkBudgets {
             (
                 "the sheet shows a spinner as it is made and the code once the pairing has started",
                 [
-                    "AddDeviceSheet": [.body: 2],
+                    "IosSettingsAddDevice": [.body: 2],
                     "IosSheet": [.body: 3],
                 ]
             )
@@ -238,7 +238,7 @@ extension WorkBudgets {
             (
                 "the sheet is made empty and fills as the invite's read answers",
                 [
-                    "InvitationSheet": [.body: 2],
+                    "IosSettingsInviteCode": [.body: 2],
                     "IosSheet": [.body: 2],
                 ]
             )
@@ -251,13 +251,13 @@ extension WorkBudgets {
             (
                 "Create invite turns off while core makes the invite",
                 [
-                    "InvitePersonSheet": [.body: 2]
+                    "IosSettingsInvite": [.body: 2]
                 ]
             ),
             (
                 "the new invite's sheet is made empty and fills as the invite's read answers",
                 [
-                    "InvitationSheet": [.body: 2]
+                    "IosSettingsInviteCode": [.body: 2]
                 ]
             ),
             (
@@ -290,7 +290,7 @@ extension WorkBudgets {
                 [
                     "IosNavBar": [.body: 2],
                     "IosScreen": [.body: 2],
-                    "PersonScreen": [.body: 3],
+                    "IosSettingsPerson": [.body: 3],
                 ]
             )
         ]

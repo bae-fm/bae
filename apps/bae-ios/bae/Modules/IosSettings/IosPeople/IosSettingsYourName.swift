@@ -9,8 +9,8 @@ import SwiftUI
 /// everyone in the library sees. Save stays off while the name is blank, and
 /// the sheet closes once core has the new name. A failure keeps the sheet and
 /// the typed name, and says so in a quiet notice with Details for the cause.
-struct YourNameSheet: View {
-    @CountsBody(YourNameSheet.self)
+struct IosSettingsYourName: View {
+    @CountsBody(IosSettingsYourName.self)
     private var countsBody
 
     private let current: String

@@ -6,7 +6,7 @@ import IosServices
 import SwiftUI
 import os.log
 
-private let logger = Logger.bae("InvitePersonSheet")
+private let logger = Logger.bae("IosSettingsInvite")
 
 /// Invite a person: the access they reach the library's storage with (the
 /// email of their account, or on S3 a key made for them or this device's own),
@@ -14,8 +14,8 @@ private let logger = Logger.bae("InvitePersonSheet")
 /// their own name when they join. Create invite stays off until the access
 /// is whole; it opens the new invite through `onCreated`, and a failure
 /// keeps the form with its notice.
-struct InvitePersonSheet: View {
-    @CountsBody(InvitePersonSheet.self)
+struct IosSettingsInvite: View {
+    @CountsBody(IosSettingsInvite.self)
     private var countsBody
 
     let onCreated: (String) -> Void

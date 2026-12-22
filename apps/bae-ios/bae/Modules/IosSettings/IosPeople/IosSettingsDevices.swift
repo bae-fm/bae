@@ -9,8 +9,8 @@ import SwiftUI
 /// other device by name with its menu, which offers Remove…, then Add device;
 /// and the removed devices in their own list. Add device opens the Add a
 /// device sheet over the screen, which also opens at once when `adding`.
-public struct DevicesScreen: View {
-    @CountsBody(DevicesScreen.self)
+public struct IosSettingsDevices: View {
+    @CountsBody(IosSettingsDevices.self)
     private var countsBody
 
     let back: Text

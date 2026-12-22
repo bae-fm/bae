@@ -13,7 +13,7 @@ extension WorkBudgets {
                     "IosScreen": [.body: 3],
                     "IosSection": [.body: 11],
                     "IosSwitch": [.body: 6],
-                    "PlaybackSettingsScreen": [.body: 3],
+                    "IosSettingsPlayback": [.body: 3],
                     "SettingsChoiceSection": [.body: 3],
                 ]
             )

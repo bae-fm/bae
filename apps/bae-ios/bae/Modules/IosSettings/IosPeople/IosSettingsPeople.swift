@@ -14,8 +14,8 @@ import SwiftUI
 /// request opens an alert, and Invite opens the Invite a person sheet. The
 /// invites and admin changes are read while this is the top screen
 /// (`readsPeople(while:)`).
-public struct PeopleScreen: View {
-    @CountsBody(PeopleScreen.self)
+public struct IosSettingsPeople: View {
+    @CountsBody(IosSettingsPeople.self)
     private var countsBody
 
     let back: Text
@@ -64,11 +64,11 @@ public struct PeopleScreen: View {
         .environmentSheet(item: $sheet) { sheet in
             switch sheet {
             case .name(let current):
-                YourNameSheet(current: current)
+                IosSettingsYourName(current: current)
             case .invite:
-                InvitePersonSheet { self.sheet = .invitation($0) }
+                IosSettingsInvite { self.sheet = .invitation($0) }
             case .invitation(let id):
-                InvitationSheet(inviteId: id) { invite in
+                IosSettingsInviteCode(inviteId: id) { invite in
                     cancelling = invite
                     self.sheet = nil
                 }

@@ -132,7 +132,7 @@ extension ShotScene {
             if case .fields = sheet { true }
             else { false }
         return library.stage(
-            SyncScreen(
+            IosSettingsSync(
                 back: Text("Library"),
                 keyReplacement: S3KeyReplacement(sheet: sheet, line: line),
                 typed: typed

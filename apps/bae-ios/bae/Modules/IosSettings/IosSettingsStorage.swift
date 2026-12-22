@@ -12,8 +12,8 @@ import SwiftUI
 /// its deletion. Nothing shows under the
 /// title before the first measurement, and a failed measurement replaces
 /// the lists with why, and Retry.
-struct StorageScreen: View {
-    @CountsBody(StorageScreen.self)
+struct IosSettingsStorage: View {
+    @CountsBody(IosSettingsStorage.self)
     private var countsBody
 
     let back: Text

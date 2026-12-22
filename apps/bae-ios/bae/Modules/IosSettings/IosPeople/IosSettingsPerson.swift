@@ -11,8 +11,8 @@ import SwiftUI
 /// library, which asks first, the id of their S3 access key, and their
 /// devices with the removed ones in a closed list. The page closes once the
 /// person has left the library.
-public struct PersonScreen: View {
-    @CountsBody(PersonScreen.self)
+public struct IosSettingsPerson: View {
+    @CountsBody(IosSettingsPerson.self)
     private var countsBody
 
     let memberId: String

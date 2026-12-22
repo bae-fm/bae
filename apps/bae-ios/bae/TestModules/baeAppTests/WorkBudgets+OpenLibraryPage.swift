@@ -14,7 +14,7 @@ extension WorkBudgets {
                     "IosScreen": [.body: 4],
                     "IosSection": [.body: 5],
                     "IosSwipeBack": [.body: 3],
-                    "LibrarySettingsScreen": [.body: 3],
+                    "IosSettingsLibrary": [.body: 3],
                 ]
             )
         ]

@@ -210,7 +210,7 @@ extension ShotScene {
         invites: [BridgeInvite] = [],
         refusedInvites: [BridgeRefusedInvite] = [],
         sync: BridgeSyncStatusSnapshot = BoardSettings.synced,
-        over overlay: (PeopleScreen) -> AnyView = { AnyView($0) }
+        over overlay: (IosSettingsPeople) -> AnyView = { AnyView($0) }
     ) -> ShotStage {
         let shot = peopleLibrary(
             ana: ana,
@@ -221,7 +221,7 @@ extension ShotScene {
             sync: sync
         )
         shot.membership.showAdminChanges(at: .members)
-        return shot.stage(overlay(PeopleScreen(back: Text("Library"), inviting: false)))
+        return shot.stage(overlay(IosSettingsPeople(back: Text("Library"), inviting: false)))
     }
 
     /// People and devices with the Invite a person sheet over it, holding
@@ -235,9 +235,9 @@ extension ShotScene {
     ) -> ShotStage {
         let shot = peopleLibrary(storage: storage)
         return shot.stage(
-            PeopleScreen(back: Text("Library"), inviting: false)
+            IosSettingsPeople(back: Text("Library"), inviting: false)
                 .sheet(isPresented: .constant(true)) {
-                    InvitePersonSheet(
+                    IosSettingsInvite(
                         email: email,
                         keyId: keyId,
                         secret: secret,
@@ -257,9 +257,9 @@ extension ShotScene {
         let shot = peopleLibrary(invites: [invite], sync: sync)
         let membership = shot.membership
         return shot.stage(
-            PeopleScreen(back: Text("Library"), inviting: false)
+            IosSettingsPeople(back: Text("Library"), inviting: false)
                 .sheet(isPresented: .constant(true)) {
-                    InvitationSheet(inviteId: invite.id) { _ in }
+                    IosSettingsInviteCode(inviteId: invite.id) { _ in }
                 },
             isReady: { membership.invite.shown != nil }
         )
@@ -270,9 +270,9 @@ extension ShotScene {
     private static func namePage(typed: String, failure: DisplayError? = nil) -> ShotStage {
         let shot = peopleLibrary()
         return shot.stage(
-            PeopleScreen(back: Text("Library"), inviting: false)
+            IosSettingsPeople(back: Text("Library"), inviting: false)
                 .sheet(isPresented: .constant(true)) {
-                    YourNameSheet(typed: typed, failure: failure)
+                    IosSettingsYourName(typed: typed, failure: failure)
                 },
             isDrawn: { $0.windowHoldsFocus }
         )
@@ -284,7 +284,9 @@ extension ShotScene {
         step: DeviceRemoval.Step? = nil
     ) -> ShotStage {
         let shot = peopleLibrary(ana: ana)
-        return shot.stage(DevicesScreen(back: Text("Back"), removal: DeviceRemoval(step: step)))
+        return shot.stage(
+            IosSettingsDevices(back: Text("Back"), removal: DeviceRemoval(step: step))
+        )
     }
 
     /// Laptop, removed from the library of a person with Dropbox storage,
@@ -320,13 +322,13 @@ extension ShotScene {
                 start: { BridgeAddDevice(id: "pairing", code: code, qrText: code) }
             )
         )
-        return shot.stage(DevicesScreen(back: Text("Back"), adding: true))
+        return shot.stage(IosSettingsDevices(back: Text("Back"), adding: true))
     }
 
     /// Listening history, as Ana's choice stands at `sharing`.
     private static func historyPage(_ sharing: BridgeHistorySharing) -> ShotStage {
         let shot = peopleLibrary(ana: BoardPeople.ana(sharing: sharing))
-        return shot.stage(ListeningHistoryScreen(back: Text("Back")))
+        return shot.stage(IosSettingsListeningHistory(back: Text("Back")))
     }
 
     /// Ben's page for an admin, with this device's `changes` at his place.
@@ -339,7 +341,7 @@ extension ShotScene {
         membership.showPerson(BoardPeople.benId)
         membership.showAdminChanges(at: .member(member: BoardPeople.benId))
         return shot.stage(
-            PersonScreen(memberId: BoardPeople.benId, back: Text("Back")),
+            IosSettingsPerson(memberId: BoardPeople.benId, back: Text("Back")),
             isReady: { membership.person.shown != nil }
         )
     }

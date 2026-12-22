@@ -36,7 +36,7 @@ private struct AddDeviceSheetModifier: ViewModifier {
                     }
                 )
             ) {
-                AddDeviceSheet(pairing: pairing)
+                IosSettingsAddDevice(pairing: pairing)
             }
             .overlay {
                 if pairing.isOpen, case .request(let deviceName, let confirmation) = face {
@@ -80,8 +80,8 @@ private struct AddDeviceSheetModifier: ViewModifier {
 /// a spinner while bae makes the code; then the code to scan, with Copy code and Share, which hand out the code
 /// to type; "Adding <name>…" once the person added a new device, then that
 /// it was added; or that the code ended or the request was refused.
-struct AddDeviceSheet: View {
-    @CountsBody(AddDeviceSheet.self)
+struct IosSettingsAddDevice: View {
+    @CountsBody(IosSettingsAddDevice.self)
     private var countsBody
 
     let pairing: AddDevicePairing
@@ -96,7 +96,7 @@ struct AddDeviceSheet: View {
         IosSheet(
             Text("Add a device"),
             end: .action(Text("Done"), off: false, run: pairing.close),
-            height: IosSheetHeight(points: AddDeviceSheet.height)
+            height: IosSheetHeight(points: IosSettingsAddDevice.height)
         ) {
             content
         }
@@ -146,7 +146,7 @@ struct AddDeviceSheet: View {
     }
 }
 
-extension AddDeviceSheet {
+extension IosSettingsAddDevice {
     /// A wait in the middle of the sheet, in `words`.
     private func waiting(_ words: Text) -> some View {
         IosSpinner(words)

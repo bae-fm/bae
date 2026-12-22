@@ -6,8 +6,8 @@ import SwiftUI
 /// Appearance: Theme and Tone with their values, each opening its choices,
 /// and the accent's swatches. Each choice writes the appearance preferences,
 /// which the whole app follows at once.
-struct AppearanceSettingsScreen: View {
-    @CountsBody(AppearanceSettingsScreen.self)
+struct IosSettingsAppearance: View {
+    @CountsBody(IosSettingsAppearance.self)
     private var countsBody
 
     let back: Text

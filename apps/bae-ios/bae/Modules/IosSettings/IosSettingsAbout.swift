@@ -4,8 +4,8 @@ import IosComponents
 import SwiftUI
 
 /// About: bae's logo, 96 points wide, over the version installed.
-struct AboutScreen: View {
-    @CountsBody(AboutScreen.self)
+struct IosSettingsAbout: View {
+    @CountsBody(IosSettingsAbout.self)
     private var countsBody
 
     let back: Text

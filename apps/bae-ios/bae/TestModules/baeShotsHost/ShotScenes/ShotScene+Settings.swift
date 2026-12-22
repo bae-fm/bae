@@ -22,15 +22,15 @@ extension ShotScene {
             settingsList(BoardSettings.cloudFull)
         },
         ShotScene(id: "ios.settings.appearance") {
-            ShotLibrary().stage(AppearanceSettingsScreen(back: Text("Settings")))
+            ShotLibrary().stage(IosSettingsAppearance(back: Text("Settings")))
         },
         ShotScene(id: "ios.settings.about") {
-            ShotLibrary().stage(AboutScreen(back: Text("Settings")))
+            ShotLibrary().stage(IosSettingsAbout(back: Text("Settings")))
         },
         ShotScene(id: "ios.settings.transfers") {
             let shot = ShotLibrary()
             shot.settings = BoardSettings.calls(unmeteredOnly: shot.awaited(false))
-            return shot.stage(TransfersScreen(back: Text("Settings")))
+            return shot.stage(IosSettingsTransfers(back: Text("Settings")))
         },
         ShotScene(id: "ios.settings.library") {
             libraryPage()
@@ -135,7 +135,7 @@ extension ShotScene {
         shot.syncStatus.apply(sync)
         shot.settings = BoardSettings.calls(libraryName: shot.awaited("Home music"))
         shot.deviceStorage = BoardSettings.storage(shot.awaited(BoardStorage.usual))
-        return shot.stage(SettingsScreen(back: Text("Albums")))
+        return shot.stage(IosSettingsList(back: Text("Albums")))
     }
 
     /// The Library page of a library named `name`, for an admin or a
@@ -159,7 +159,7 @@ extension ShotScene {
         )
         let membership = shot.membership
         return shot.stage(
-            LibrarySettingsScreen(back: Text("Settings")),
+            IosSettingsLibrary(back: Text("Settings")),
             isReady: { changes.isEmpty || membership.adminChanges(at: .library) != nil }
         )
     }
@@ -183,7 +183,7 @@ extension ShotScene {
             shot.castStart = CastStart.drawn(connecting: connecting)
         }
         return shot.stage(
-            PlaybackSettingsScreen(back: Text("Settings"))
+            IosSettingsPlayback(back: Text("Settings"))
                 .defaultScrollAnchor(scrolled ? .bottom : nil)
         )
     }
@@ -192,7 +192,7 @@ extension ShotScene {
     private static func storagePage(_ storage: BridgeDeviceStorage) -> ShotStage {
         let shot = ShotLibrary()
         shot.deviceStorage = BoardSettings.storage(shot.awaited(storage))
-        return shot.stage(StorageScreen(back: Text("Settings")))
+        return shot.stage(IosSettingsStorage(back: Text("Settings")))
     }
 
     /// The Pinning screen, opened from the library screen's Activity sheet,
