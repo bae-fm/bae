@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     canvas, div, img, point, px, radians, size, AnyElement, App, Bounds, Corners, DevicePixels,
-    ElementId, Global, ParentElement, Pixels, RenderImage, Rgba, Styled, SvgSize,
-    TransformationMatrix, Window,
+    ElementId, Global, ParentElement, Pixels, RenderImage, Rgba, SharedString, Size, Styled,
+    SvgSize, TransformationMatrix, Window,
 };
 
 use crate::{logo_motion::LogoPose, shot_elements::labelled_image};
@@ -27,12 +27,14 @@ impl Global for LogoEpoch {}
 struct LogoRaster {
     key: LogoRasterKey,
     sheep: Arc<RenderImage>,
+    word: WordMask,
     glow: Option<Arc<RenderImage>>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
 struct LogoRasterKey {
     sheep: DevicePixels,
+    word: Size<Pixels>,
     glow: Option<(DevicePixels, GpuiTheme)>,
 }
 
@@ -41,7 +43,30 @@ impl LogoRaster {
         Self {
             key,
             sheep: app_icon(key.sheep, cx),
+            word: WordMask::new(key.word),
             glow: key.glow.map(|(pixels, theme)| rasterize_glow(pixels, theme, cx)),
+        }
+    }
+}
+
+#[derive(Clone)]
+struct WordMask {
+    path: SharedString,
+    svg: SharedString,
+}
+
+impl WordMask {
+    fn new(size: Size<Pixels>) -> Self {
+        let width = f32::from(size.width);
+        let height = f32::from(size.height);
+        let word = std::str::from_utf8(LOGO_WORD).expect("the bundled word is UTF-8");
+        Self {
+            path: format!("logo-word-{width}-{height}").into(),
+            // Keep the SVG's aspect ratio inside the rounded slot.
+            svg: format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">{word}</svg>"#
+            )
+            .into(),
         }
     }
 }
@@ -68,6 +93,7 @@ impl Logo {
         let glow_side = side * GLOW_WIDTH;
         let key = LogoRasterKey {
             sheep: device_pixels(side),
+            word: size(word_width, word_height),
             glow: glow.then(|| (device_pixels(glow_side), theme)),
         };
         let cache = window.use_keyed_state(id, cx, |_, cx| LogoRaster::new(key, cx));
@@ -77,6 +103,7 @@ impl Logo {
             });
         }
         let image = cache.read(cx).sheep.clone();
+        let word_mask = cache.read(cx).word.clone();
         let glow_drawing = cache.read(cx).glow.clone().map(|image| {
             img(image)
                 .absolute()
@@ -130,8 +157,8 @@ impl Logo {
                         window
                             .paint_svg(
                                 word,
-                                "logo-word".into(),
-                                Some(LOGO_WORD),
+                                word_mask.path.clone(),
+                                Some(word_mask.svg.as_bytes()),
                                 edge,
                                 theme.color(GpuiThemeColor::LOGO_WORD_EDGE).into(),
                                 cx,
@@ -141,8 +168,8 @@ impl Logo {
                     window
                         .paint_svg(
                             word,
-                            "logo-word".into(),
-                            Some(LOGO_WORD),
+                            word_mask.path.clone(),
+                            Some(word_mask.svg.as_bytes()),
                             transformation,
                             word_color.into(),
                             cx,

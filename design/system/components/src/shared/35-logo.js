@@ -18,7 +18,7 @@
   function Word(props) {
     var width = Math.round(props.width);
     var mask = 'url("' + WORD_URI + '") center / contain no-repeat';
-    return h('div', { role: 'img', 'aria-label': 'bae', style: { width: width, height: Math.round(width / WORD_ASPECT), background: 'currentColor', WebkitMask: mask, mask: mask } });
+    return h('div', { role: props.decorative ? undefined : 'img', 'aria-label': props.decorative ? undefined : 'bae', style: { width: width, height: Math.round(width / WORD_ASPECT), background: 'currentColor', WebkitMask: mask, mask: mask } });
   }
   // The sheep drawn pixel by pixel for 16 and 32 pixels. `size` is what it's shown at, so a larger size magnifies its pixels.
   function SmallSheep(props) {
@@ -36,7 +36,7 @@
     if (kind === 'sheep') return h(Sheep, { size: size, alt: 'bae' });
     if (kind === 'word') return h(Word, { width: size * FORMS.pair.word });
     if (kind === 'inline') return h('div', { style: { display: 'flex', alignItems: 'center', gap: Math.round(size * FORMS.inline.gap) } }, h(Sheep, { size: size }), h(Word, { width: size * FORMS.inline.word }));
-    return h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: Math.round(size * FORMS.pair.gap) } }, sheep, h('div', { className: cx(props.glow && 'bae-word-lift', props.bob && 'bae-word-bob') }, h(Word, { width: size * FORMS.pair.word })));
+    return h('div', { role: 'img', 'aria-label': 'bae', style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: Math.round(size * FORMS.pair.gap) } }, sheep, h('div', { className: cx(props.glow && 'bae-word-lift', props.bob && 'bae-word-bob') }, h(Word, { width: size * FORMS.pair.word, decorative: true })));
   }
   // An app icon as each platform shows it. macOS, iOS and Android put the sheep on the pale pink tile; Windows and Linux show the sheep with no tile. Android's `mask` is the launcher's shape: circle, squircle or rounded.
   // The macOS AppIcon artwork scales the sheep to 82% of the tile width.
