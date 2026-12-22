@@ -34,6 +34,10 @@ async fn preview_window(cx: &mut TestAppContext) -> WindowHandle<RootView> {
 }
 
 #[gpui::test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test supplies a temporary file in place of the home directory"
+)]
 async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mut TestAppContext) {
     let file = tempfile::NamedTempFile::new().unwrap();
     configure_local_logging();
