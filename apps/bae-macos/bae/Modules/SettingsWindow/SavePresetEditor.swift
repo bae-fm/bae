@@ -191,12 +191,10 @@ struct SavePresetEditor: View {
                 switch written {
                 case .saved: refusedName = nil
                 case .nameTaken:
-                    if presence.isOnScreen {
-                        refusedName = changed.name
-                    }
-                    else {
-                        uiStore.showError(Self.nameTakenLine)
-                    }
+                    presence.show(
+                        DisplayError(line: Self.nameTakenLine),
+                        orAlertIn: uiStore
+                    ) { _ in refusedName = changed.name }
                 }
             }
             catch is CancellationError {

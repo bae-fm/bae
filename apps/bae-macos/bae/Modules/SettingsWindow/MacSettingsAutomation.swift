@@ -230,11 +230,8 @@ struct AutomationSettingsContent: View {
                             )
                         })
                 else { return }
-                if presence.isOnScreen {
-                    message = .error(failure)
-                }
-                else {
-                    uiStore.showError(failure)
+                presence.show(failure, orAlertIn: uiStore) {
+                    message = .error($0)
                 }
             }
         }
@@ -306,11 +303,8 @@ struct AutomationSettingsContent: View {
                             )
                         }
                     }
-                if presence.isOnScreen {
-                    message = .error(failure)
-                }
-                else {
-                    uiStore.showError(failure)
+                presence.show(failure, orAlertIn: uiStore) {
+                    message = .error($0)
                 }
             }
         }

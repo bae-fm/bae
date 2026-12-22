@@ -126,18 +126,16 @@ struct DiscogsKeySection: View {
             do {
                 switch try await discogs.saveDiscogsToken(token) {
                 case .rejected:
-                    if presence.isOnScreen {
-                        wasRejected = true
-                    }
-                    else {
-                        let line = String(localized: "Invalid key")
-                        uiStore.showError(
-                            String(
+                    let line = String(localized: "Invalid key")
+                    presence.show(
+                        DisplayError(
+                            line: String(
                                 localized:
                                     "Could not save the Discogs key: \(line)"
                             )
-                        )
-                    }
+                        ),
+                        orAlertIn: uiStore
+                    ) { _ in wasRejected = true }
                 case .unvalidated, .valid:
                     // The status reaches the row through the config event.
                     break
@@ -159,12 +157,7 @@ struct DiscogsKeySection: View {
                             )
                         })
                 else { return }
-                if presence.isOnScreen {
-                    saveError = failure
-                }
-                else {
-                    uiStore.showError(failure)
-                }
+                presence.show(failure, orAlertIn: uiStore) { saveError = $0 }
             }
         }
     }
