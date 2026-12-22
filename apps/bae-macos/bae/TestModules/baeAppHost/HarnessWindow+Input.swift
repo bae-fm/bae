@@ -55,12 +55,8 @@ extension HarnessWindow {
     func view<Match: NSView>(under location: NSPoint, as type: Match.Type)
         -> Match?
     {
-        var hit = window.contentView?.superview?.hitTest(location)
-        while let found = hit {
-            if let match = found as? Match { return match }
-            hit = found.superview
-        }
-        return nil
+        HostedInput.views(under: location, in: window).lazy
+            .compactMap { $0 as? Match }.first
     }
 
     /// Clicks the middle of the control of `role` that the accessibility tree
@@ -89,7 +85,7 @@ extension HarnessWindow {
         )
         let named = tree.nodes.filter { names($0).contains(name) }
             .map {
-                "\($0.role) at \(CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height))"
+                "\($0.role) at \($0.frame)"
             }
         throw WindowControlMissing(name: name, role: role, named: named)
     }
@@ -344,7 +340,7 @@ extension HarnessWindow {
 
     /// The element's frame, in points from the window's top left.
     func frame(of node: AccessibilityTree.Node) -> CGRect {
-        CGRect(x: node.x, y: node.y, width: node.width, height: node.height)
+        node.frame
     }
 
     /// Whether a static text reads `words` anywhere in the window.

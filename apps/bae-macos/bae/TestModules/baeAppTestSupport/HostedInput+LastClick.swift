@@ -52,15 +52,7 @@ extension HostedInput {
                     y: root.frame.height - onRoot.y
                 )
                 let under = try AccessibilityTree.layerNodes(in: window)
-                    .filter {
-                        CGRect(
-                            x: $0.x,
-                            y: $0.y,
-                            width: $0.width,
-                            height: $0.height
-                        )
-                        .contains(place)
-                    }
+                    .filter { $0.frame.contains(place) }
                     .map {
                         "\($0.role) \($0.controlName ?? $0.textWords ?? "with no name")\($0.enabled ? "" : ", disabled")"
                     }

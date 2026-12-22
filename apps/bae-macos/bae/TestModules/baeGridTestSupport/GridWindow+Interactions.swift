@@ -43,12 +43,9 @@ extension GridWindow {
                     pressure: 1
                 )
             )
-            var view = window.contentView?.superview?.hitTest(location)
-            while let found = view, found.menu(for: event) == nil {
-                view = found.superview
-            }
             let menu = try #require(
-                view?.menu(for: event),
+                HostedInput.views(under: location, in: window).lazy
+                    .compactMap { $0.menu(for: event) }.first,
                 "a right click on \(title) opens no menu"
             )
             let index = menu.indexOfItem(withTitle: line)
