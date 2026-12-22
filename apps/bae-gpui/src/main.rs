@@ -44,7 +44,7 @@ fn main() -> io::Result<ExitCode> {
     } else {
         Ok(None)
     };
-    let (process_diagnostics, reporter) = diagnostics::start(capture);
+    let (_diagnostics, bridge, reporter) = diagnostics::start(capture);
     #[cfg(windows)]
     if let Err(error) = console {
         diagnostics::log_failure("Attach to the parent console", &error);
@@ -64,7 +64,7 @@ fn main() -> io::Result<ExitCode> {
     let preferences = load_appearance(edition)?;
     let platform = gpui_platform::current_platform(false);
     let fonts = load_bundled_fonts(platform.text_system().as_ref());
-    let runtime = AppRuntime::application(home_directory(), process_diagnostics.bridge());
+    let runtime = AppRuntime::application(home_directory(), bridge);
     let status = bae_gpui::run(
         gpui::Application::with_platform(platform),
         primary,

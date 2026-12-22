@@ -235,7 +235,7 @@ fn bug_reports_preserve_operation_and_privacy() {
 
     let (send, receive) = mpsc::channel();
     bae_gpui_bae_kit::configure_local_logging();
-    let (guard, reporter) = super::start(Ok(Some(Box::new(Recording(send)))));
+    let (guard, _, reporter) = super::start(Ok(Some(Box::new(Recording(send)))));
     thread::scope(|threads| {
         threads.spawn(|| reporter.report(BUG, DETAIL));
         threads.spawn(|| reporter.report_private("Read the library", PRIVATE));

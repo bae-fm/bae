@@ -72,13 +72,6 @@ pub struct ProcessDiagnostics {
     capturing: bool,
 }
 
-impl ProcessDiagnostics {
-    /// Supplies the process diagnostics to the library host.
-    pub fn bridge(&self) -> Arc<BridgeDiagnostics> {
-        self.bridge.clone()
-    }
-}
-
 impl Drop for ProcessDiagnostics {
     fn drop(&mut self) {
         if self.capturing {
@@ -93,7 +86,9 @@ impl Drop for ProcessDiagnostics {
 }
 
 /// Install the panic hook after attempting to start native capture.
-pub fn start(capture: io::Result<Option<Box<dyn CrashCapture>>>) -> (ProcessDiagnostics, Reporter) {
+pub fn start(
+    capture: io::Result<Option<Box<dyn CrashCapture>>>,
+) -> (ProcessDiagnostics, Arc<BridgeDiagnostics>, Reporter) {
     let (capture, error) = match capture {
         Ok(capture) => (capture, None),
         Err(error) => (None, Some(error)),
@@ -106,7 +101,9 @@ pub fn start(capture: io::Result<Option<Box<dyn CrashCapture>>>) -> (ProcessDiag
         log_failure("Start crash reporting", &error);
     }
     tracing::info!(target: "bae_gpui", "Starting bae");
-    (ProcessDiagnostics { bridge, reporter: reporter.clone(), capturing }, reporter)
+    let guard =
+        ProcessDiagnostics { bridge: bridge.clone(), reporter: reporter.clone(), capturing };
+    (guard, bridge, reporter)
 }
 
 impl Reporter {
