@@ -138,6 +138,19 @@ impl RootView {
         self.lifecycle.service.as_ref().map(|service| service.library().work_counts())
     }
 
+    #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+    pub fn smoke_first_reads_settled(
+        &self,
+    ) -> Option<impl std::future::Future<Output = ()> + use<>> {
+        let unanswered = self.lifecycle.service.as_ref()?.unanswered_reads().clone();
+        Some(async move {
+            let (mut revision, mut pending) = unanswered.snapshot();
+            while pending != 0 {
+                (revision, pending) = unanswered.changed_since(revision).await;
+            }
+        })
+    }
+
     fn show_host_failure(
         &mut self,
         category: Option<BridgeErrorCategory>,
@@ -164,7 +177,7 @@ impl<H: LibraryHost> RootView<H> {
 
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
     pub fn unanswered_reads(&self) -> usize {
-        self.lifecycle.service.as_ref().map_or(0, AppService::unanswered_reads)
+        self.lifecycle.service.as_ref().map_or(0, |service| service.unanswered_reads().value())
     }
 
     /// Closes the current session and opens the requested library.

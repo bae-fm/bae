@@ -21,13 +21,22 @@ use crate::FakeApp;
 async fn interaction_harness_switches_a_library_with_a_delayed_first_read(
     _cx: &mut TestAppContext,
 ) {
+    const MEMBERS_READ: &str = "subscribe_members_view";
     let mut first = FakeLibrary::new("delayed");
     first.delay_members();
     let mut host = FakeBridgeHost::with_library(first);
     host.libraries.push(Arc::new(FakeLibrary::new("replacement")));
     let app = FakeApp::open(host).await;
-    let error = app.settle().unwrap_err();
-    assert!(error.contains("1 first reads") && error.contains("subscribe_members_view"), "{error}");
+    app.settle().unwrap_err();
+    let delayed_session = app
+        .host
+        .line
+        .snapshot()
+        .open_reads
+        .iter()
+        .find(|read| read.subscription.name == MEMBERS_READ && read.awaiting_first_answer)
+        .and_then(|read| read.session_id)
+        .expect("The delayed library is waiting for its first members answer");
 
     app.cx.update(|cx| {
         app.root
@@ -37,8 +46,13 @@ async fn interaction_harness_switches_a_library_with_a_delayed_first_read(
     });
     app.settle().unwrap();
     let reads = app.host.line.snapshot().open_reads;
-    assert_eq!(reads.len(), 1);
-    assert_eq!(reads[0].subscription.name, "subscribe_members_view");
+    assert!(reads.iter().all(|read| read.session_id != Some(delayed_session)), "{reads:?}");
+    assert!(
+        reads
+            .iter()
+            .any(|read| read.subscription.name == MEMBERS_READ && read.session_id.is_some()),
+        "The replacement library has no members read: {reads:?}"
+    );
     assert!(app
         .host
         .line

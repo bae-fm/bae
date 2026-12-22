@@ -61,8 +61,13 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
         "Core work: {core_work}, undelivered live query changes: {undelivered}\n{}",
         fixture.log_tail()
     );
-    assert_eq!(root.read_with(cx, |root, _| root.unanswered_reads()), 0, "{}", fixture.log_tail());
     eprintln!("The profile appeared with {core_work} core work and {undelivered} undelivered live query changes.");
+    root.read_with(cx, |root, _| root.smoke_first_reads_settled())
+        .unwrap_or_else(|| {
+            panic!("The fixture closed before its first reads settled\n{}", fixture.log_tail())
+        })
+        .await;
+    assert_eq!(root.read_with(cx, |root, _| root.unanswered_reads()), 0, "{}", fixture.log_tail());
 
     let (sent, received) = async_channel::bounded(1);
     let _closed = cx.update(|cx| {

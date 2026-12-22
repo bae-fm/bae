@@ -107,8 +107,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
     }
 
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-    pub(super) fn unanswered_reads(&self) -> usize {
-        self.unanswered.value()
+    pub(super) fn unanswered_reads(&self) -> &UnansweredCount {
+        &self.unanswered
     }
 
     pub(super) fn profile_view(&self) -> AnyElement {

@@ -27,6 +27,8 @@ impl std::fmt::Display for RecordedCall {
 pub struct OpenFakeRead {
     pub id: usize,
     pub subscription: RecordedCall,
+    pub session_id: Option<usize>,
+    pub awaiting_first_answer: bool,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -115,10 +117,14 @@ impl State {
     fn snapshot(&self) -> FakeSettling {
         let mut snapshot = FakeSettling::default();
         for (&id, read) in &self.reads {
-            snapshot.open_reads.push(OpenFakeRead { id, subscription: read.subscription.clone() });
-            if matches!(read.pull, Pull::Waiting(_)) {
-                snapshot.first_answers_awaited += usize::from(read.first);
-            }
+            let awaiting_first_answer = read.first && matches!(read.pull, Pull::Waiting(_));
+            snapshot.open_reads.push(OpenFakeRead {
+                id,
+                subscription: read.subscription.clone(),
+                session_id: read.session,
+                awaiting_first_answer,
+            });
+            snapshot.first_answers_awaited += usize::from(awaiting_first_answer);
             snapshot.owed += usize::from(read.owed());
             snapshot.in_flight += usize::from(read.in_flight());
         }
