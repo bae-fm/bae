@@ -20,7 +20,7 @@ struct ImportSidebarList<Header: View, Content: View>: View {
             header()
                 .background(Theme.surface)
                 .stoppingAlignmentQuestions()
-            MacHairline()
+            MacDivider()
                 .stoppingAlignmentQuestions()
             content()
                 .stoppingAlignmentQuestions()

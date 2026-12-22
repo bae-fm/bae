@@ -33,7 +33,7 @@ public struct DocumentViewerView: View {
             }
             .padding(.horizontal, ThemeSpace.edge)
             .padding(.vertical, ThemeSpace.related)
-            MacHairline()
+            MacDivider()
             ScrollView {
                 Text(text)
                     .themeText(.mono)

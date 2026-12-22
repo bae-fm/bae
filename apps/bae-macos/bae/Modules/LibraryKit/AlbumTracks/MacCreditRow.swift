@@ -27,7 +27,7 @@ struct MacCreditRow<Name: View, Role: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MacHairline()
+            MacDivider()
             HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.group) {
                 name()
                     .foregroundStyle(Theme.textPrimary)

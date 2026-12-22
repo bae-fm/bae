@@ -34,7 +34,7 @@ struct MacReleaseFiles: View {
                     VStack(alignment: .leading, spacing: 0) {
                         // A sheet's caption draws its own hairline.
                         if index > 0, case .file = row {
-                            MacHairline()
+                            MacDivider()
                         }
                         line(row)
                     }

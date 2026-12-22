@@ -148,7 +148,7 @@
   }
   desktopParts(MAC, desktopSearchQueue(MAC));
   var MacSidePause = MAC.SidePause, MacContentUnavailable = MAC.ContentUnavailable;
-  var MacHairline = MAC.Divider;
+  var MacDivider = MAC.Divider;
   var MacSearchCard = MAC.SearchCard;
   var MacSearchSection = MAC.SearchSection;
   var MacLibraryRow = MAC.LibraryRow;

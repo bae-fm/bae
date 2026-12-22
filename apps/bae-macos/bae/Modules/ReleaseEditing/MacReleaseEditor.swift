@@ -348,7 +348,7 @@ private struct RecordsSection: View, @MainActor Equatable {
             .enabled(while: editable)
         }
         .padding(.top, ThemeSpace.related + ThemeSpace.hairline)
-        .overlay(alignment: .top) { MacHairline() }
+        .overlay(alignment: .top) { MacDivider() }
     }
 }
 

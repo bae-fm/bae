@@ -121,7 +121,7 @@ struct ImportCandidateBulkSelectionCard: View {
         return VStack(spacing: 0) {
             ForEach(groups) { group in
                 if group != groups.first {
-                    MacHairline()
+                    MacDivider()
                 }
                 if let title = group.title {
                     MacEyebrow(title)

@@ -53,7 +53,7 @@ struct MacImportSheetCaption: View {
         // The board's rule is a border, so it takes its own height above the
         // caption's padding.
         .padding(.top, ThemeSpace.hairline)
-        .overlay(alignment: .top) { MacHairline() }
+        .overlay(alignment: .top) { MacDivider() }
         .countsLayout(countsBody)
     }
 

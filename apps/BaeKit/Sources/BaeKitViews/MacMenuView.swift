@@ -378,7 +378,7 @@ import BaeKit
         private func line(_ index: Int) -> some View {
             switch level.entries[index] {
             case .divider:
-                MacHairline()
+                MacDivider()
                     .padding(.horizontal, 7)
                     .frame(height: MacMenuMetrics.dividerHeight)
             case .header(let title):

@@ -126,7 +126,7 @@ public struct MacPictureGallery: View {
             }
             .padding(-PictureTile.ring)
             .padding(ThemeSpace.section)
-            MacHairline(axis: .vertical)
+            MacDivider(axis: .vertical)
             // The picked picture's panel: a well the height of the sheet's
             // body, as the board draws it.
             detail

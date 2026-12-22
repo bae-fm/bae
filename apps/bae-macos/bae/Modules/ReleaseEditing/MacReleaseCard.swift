@@ -28,7 +28,7 @@ struct MacReleaseCard: View {
             .layoutPiece(PressingPiece.cover)
             titles
                 .layoutPiece(PressingPiece.cardTitles)
-            MacHairline()
+            MacDivider()
                 .padding(.horizontal, ThemeSpace.related)
                 .padding(.bottom, ThemeSpace.line)
                 .layoutPiece(PressingPiece.cardRule)

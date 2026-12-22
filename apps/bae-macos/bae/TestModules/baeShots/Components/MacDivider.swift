@@ -6,10 +6,10 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `MacHairline`, one shot for each row of its preview.
-    public static let macHairlineScenes: [ShotScene] = [
-        component("mac.component.hairline.default", page: true, height: 60) {
-            MacHairline()
+    /// `MacDivider`, one shot for each row of its preview.
+    public static let macDividerScenes: [ShotScene] = [
+        component("mac.component.divider.default", page: true, height: 60) {
+            MacDivider()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     ]

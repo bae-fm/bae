@@ -44,7 +44,7 @@ struct MacQueuePanel<Lead: View, Content: View>: View {
         // a hairline on the docked edge.
         .background(Theme.surface)
         .overlay(alignment: .leading) {
-            MacHairline(axis: .vertical)
+            MacDivider(axis: .vertical)
         }
         .countsLayout(countsBody)
     }

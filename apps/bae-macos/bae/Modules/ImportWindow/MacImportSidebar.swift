@@ -45,7 +45,7 @@ struct MacImportSidebar<Trailing: View, Content: View>: View {
                 .stoppingAlignmentQuestions()
 
                 // Separates choosing the tab from filtering it.
-                MacHairline()
+                MacDivider()
                     .stoppingAlignmentQuestions()
 
                 MacImportFilterRow(

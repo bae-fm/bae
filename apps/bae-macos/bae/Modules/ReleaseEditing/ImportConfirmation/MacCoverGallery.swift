@@ -53,7 +53,7 @@ struct MacCoverGallery: View {
             }
             HStack(alignment: .top, spacing: 0) {
                 sections
-                MacHairline(axis: .vertical)
+                MacDivider(axis: .vertical)
                 preview
                     .frame(width: 400)
                     .frame(maxHeight: .infinity, alignment: .top)
@@ -315,7 +315,7 @@ private struct MacCoverSectionHeading: View {
         .padding(.bottom, ThemeSpace.related)
         // The rule takes none of the layout.
         .overlay(alignment: .bottom) {
-            MacHairline()
+            MacDivider()
                 .opacity(atTop && scrolled ? 1 : 0)
         }
         .background(Theme.surfaceElevated)

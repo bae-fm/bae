@@ -76,7 +76,7 @@ extension ShotScene {
             macFolderPickerScenes,
             macFormFieldScenes,
             macFormHeadingScenes,
-            macHairlineScenes,
+            macDividerScenes,
             macIconButtonScenes,
             macIdentifierBandScenes,
             macIdentifierChipScenes,

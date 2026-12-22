@@ -34,7 +34,7 @@ public struct FieldBoxDivider: View {
     private var countsBody
 
     public var body: some View {
-        MacHairline(faint: true)
+        MacDivider(faint: true)
             .padding(.horizontal, ThemeSpace.group)
             .countsLayout(countsBody)
     }

@@ -336,7 +336,7 @@ export declare function AndroidCheckbox(props: AndroidCheckboxProps): React.Reac
 export interface MacSectionHeaderProps { title: string; top?: number; bottom?: number }
 export declare function MacSectionHeader(props: MacSectionHeaderProps): React.ReactElement;
 export declare function MacWorkDetail(props: { title: string; children?: React.ReactNode }): React.ReactElement;
-export declare function MacHairline(props: {}): React.ReactElement;
+export declare function MacDivider(props: {}): React.ReactElement;
 export declare function MacContentUnavailable(props: { title: string; description?: string; children?: React.ReactNode }): React.ReactElement;
 export declare function MacStorageWindow(props: { filter?: 'All' | 'Local' | 'Cloud'; search?: string; inspector?: boolean; disabled?: boolean; empty?: boolean; width?: number; height?: number; children?: React.ReactNode }): React.ReactElement;
 export declare function MacTable(props: { columns: string; rows?: string; selected?: number | string; loading?: number }): React.ReactElement;

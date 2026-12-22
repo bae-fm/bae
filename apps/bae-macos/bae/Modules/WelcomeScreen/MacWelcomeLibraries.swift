@@ -63,7 +63,7 @@ struct MacWelcomeLibraries: View {
                     id: \.element.id
                 ) { index, library in
                     if index > 0 {
-                        MacHairline(faint: true)
+                        MacDivider(faint: true)
                             .padding(.horizontal, ThemeSpace.group)
                     }
                     LibraryRow(
@@ -91,7 +91,7 @@ struct MacWelcomeLibraries: View {
                 }
                 if let unreadableInstallation {
                     if !libraries.isEmpty {
-                        MacHairline(faint: true)
+                        MacDivider(faint: true)
                             .padding(.horizontal, ThemeSpace.group)
                     }
                     UnreadableInstallationRow(

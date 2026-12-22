@@ -42,7 +42,7 @@ struct MacTransferSummary: View {
             .padding(.horizontal, ThemeSpace.edge)
             .padding(.vertical, Self.verticalInset)
 
-            MacHairline()
+            MacDivider()
         }
         .countsLayout(countsBody)
     }

@@ -31,7 +31,7 @@ struct ImportListSplit<List: View, Pane: View>: NSViewRepresentable {
         view.take(
             list: AnyView(SplitRoot(hosted: hosted, content: list)),
             hairline: AnyView(
-                SplitRoot(hosted: hosted) { MacHairline(axis: .vertical) }
+                SplitRoot(hosted: hosted) { MacDivider(axis: .vertical) }
             ),
             pane: AnyView(SplitRoot(hosted: hosted, content: pane))
         )

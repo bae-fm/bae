@@ -40,7 +40,7 @@ struct MacImportTrackRow: View {
             row.audition.fileAudition?.previewing == true
                 ? Theme.accentSoft : .clear
         )
-        .overlay(alignment: .top) { MacHairline() }
+        .overlay(alignment: .top) { MacDivider() }
         .countsLayout(countsBody)
     }
 

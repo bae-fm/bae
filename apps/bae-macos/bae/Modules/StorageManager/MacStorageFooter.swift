@@ -43,7 +43,7 @@ struct MacStorageFooter: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            MacHairline()
+            MacDivider()
             HStack(spacing: ThemeSpace.group) {
                 if let summary {
                     summary

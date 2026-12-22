@@ -4,8 +4,8 @@ import SwiftUI
 /// The design system's hairline: a 1pt line in `Theme.hairline`, across a
 /// pane or, with `axis` vertical, down its edge. `faint` draws it at 60
 /// percent, for a divider between rows inside a card.
-public struct MacHairline: View {
-    @CountsBody(MacHairline.self)
+public struct MacDivider: View {
+    @CountsBody(MacDivider.self)
     private var countsBody
 
     private let axis: Axis

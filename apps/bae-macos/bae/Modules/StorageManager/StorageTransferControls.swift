@@ -69,7 +69,7 @@ struct StorageTransferControls: View {
                 ) {
                     run { try await outputs.cancelOutput(operation.releaseId) }
                 }
-                MacHairline()
+                MacDivider()
             }
         case .upload(let release, let upload):
             uploadTransfer(release, upload)

@@ -18,7 +18,7 @@ struct MacFormHeading: View {
                 .foregroundStyle(Theme.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, ThemeSpace.inline)
-            MacHairline()
+            MacDivider()
         }
         .countsLayout(countsBody)
     }

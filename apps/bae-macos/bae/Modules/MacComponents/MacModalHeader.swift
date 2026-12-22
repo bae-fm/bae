@@ -44,7 +44,7 @@ public struct MacModalHeader<Buttons: View>: View {
     public var body: some View {
         VStack(spacing: 0) {
             content
-            MacHairline()
+            MacDivider()
         }
         .countsLayout(countsBody)
     }

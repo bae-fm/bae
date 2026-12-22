@@ -208,7 +208,7 @@ public struct MacBoxRows: View {
                 let join = row.containerValues.rowJoin
                 let joins = join != .none
                 if index > 0, !joins {
-                    MacHairline()
+                    MacDivider()
                         .padding(.horizontal, RowMetrics.inset)
                 }
                 // A row that is a button places itself, in the placement

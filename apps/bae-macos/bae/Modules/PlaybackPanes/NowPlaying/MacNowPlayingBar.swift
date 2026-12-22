@@ -84,7 +84,7 @@ struct MacNowPlayingBar: View {
         // chrome, a hairline along its top edge.
         .background(Theme.surface)
         .overlay(alignment: .top) {
-            MacHairline()
+            MacDivider()
         }
         .accessibilityElement(children: .contain)
         .countsLayout(countsBody)

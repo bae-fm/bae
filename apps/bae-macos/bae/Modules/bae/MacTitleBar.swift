@@ -114,7 +114,7 @@ struct MacTitleBar: View {
         .padding(.trailing, titleBarTrailingPadding)
         .frame(height: Self.height)
         .background { WindowDragArea() }
-        .background(alignment: .bottom) { MacHairline() }
+        .background(alignment: .bottom) { MacDivider() }
         .onChange(of: measuredSearchFieldPlace, initial: true) { _, place in
             if let place { searchFieldPlace = place }
         }

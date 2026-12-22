@@ -53,7 +53,7 @@ struct MacFailedTransferRow: View {
         VStack(spacing: 0) {
             row
             // The line the preview's row draws under itself.
-            MacHairline()
+            MacDivider()
         }
         .countsLayout(countsBody)
     }
