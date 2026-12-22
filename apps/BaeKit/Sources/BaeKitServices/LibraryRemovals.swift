@@ -20,8 +20,7 @@ public final class LibraryRemovals {
     /// A count or removal is using a closed library.
     public var isBusy: Bool { counting != nil || removing != nil }
 
-    private var counting:
-        (libraryId: String, steps: LatestSource<BridgeOpenProgress>)?
+    private var counting: (libraryId: String, progress: LibraryOpenProgress)?
 
     /// The operation's step sources for one library row.
     public func progress(for libraryId: String) -> LibraryRemovalProgress? {
@@ -29,7 +28,7 @@ public final class LibraryRemovals {
             return .removing(removing.sources)
         }
         return counting.flatMap {
-            $0.libraryId == libraryId ? .counting($0.steps) : nil
+            $0.libraryId == libraryId ? .counting($0.progress.steps) : nil
         }
     }
     /// A removal that left the store but not this device's files for it.
@@ -148,8 +147,10 @@ public final class LibraryRemovals {
             return .uncounted
         }
         let progress = makeOpenProgress()
-        counting = (library.id, progress.steps)
-        defer { withExtendedLifetime(progress) { counting = nil } }
+        counting = (library.id, progress)
+        // A read that a newer one replaced can end after the newer one
+        // started, whose progress it leaves.
+        defer { if counting?.progress === progress { counting = nil } }
         do {
             return .counted(
                 holdsUnsent: try await unsentOfClosed(

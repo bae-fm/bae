@@ -438,6 +438,49 @@ private actor UnfinishedRemovalBridge {
     }
 }
 
+extension LibraryRemovalsClosedLibraryTests {
+    @Test("a read that ends late leaves a newer read's progress")
+    func anEarlierReadKeepsTheNewerProgress() async throws {
+        let host = host
+        let (starts, start) = AsyncStream.makeStream(
+            of: CheckedContinuation<Void, Never>.self
+        )
+        let removals = LibraryRemovals(
+            makeOpenProgress: { host.openProgress() },
+            makeRemovalSteps: { host.closingSteps() },
+            makeFinishingSteps: { host.setupSteps() },
+            unsentOfClosed: { _, _ in
+                await withCheckedContinuation { start.yield($0) }
+                return false
+            },
+            removeClosed: { libraryId, _, _ in await bridge.remove(libraryId) },
+            removeUnopenable: { libraryId, _ in
+                await bridge.removeUnopenable(libraryId)
+            },
+            finishDeletion: { libraryId, _ in
+                await bridge.finishDeletion(libraryId)
+            },
+            findUnfinished: { nil },
+            finishUnfinished: { _ in }
+        )
+        var reads = starts.makeAsyncIterator()
+        let first = Task { await removals.loss(closedLibrary: openable) }
+        let endFirst = try #require(await reads.next())
+        let second = Task { await removals.loss(closedLibrary: openable) }
+        let endSecond = try #require(await reads.next())
+
+        endFirst.resume()
+        _ = await first.value
+
+        #expect(removals.progress(for: openable.id) != nil)
+        #expect(removals.isBusy)
+
+        endSecond.resume()
+        _ = await second.value
+        #expect(!removals.isBusy)
+    }
+}
+
 @MainActor
 @Suite("LibraryRemovals unfinished removals")
 struct LibraryRemovalsUnfinishedTests {
