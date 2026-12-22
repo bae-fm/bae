@@ -29,9 +29,13 @@ extension ShotScene {
                     audio: flac1644,
                     size: 34_100_000,
                     contentType: "audio/flac"
-                )
+                ),
+                longWayHomeFile,
+                coverFile,
+                cueFile,
+                logFile,
             ],
-            height: 90
+            height: 190
         ),
     ]
 
