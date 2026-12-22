@@ -8135,11 +8135,12 @@ restart. Appendix C lists the settings.
 On desktop, Settings groups related rows on a surface with a divider between
 adjacent rows. A section can show an eyebrow and heading above its rows and
 a note or a notice below them. Click a disclosure header or activate it with
-the keyboard to show or hide its indented rows. On Windows and Linux, Space
-and Return toggle the focused header. Screen readers get its expanded state.
-When a section closes with keyboard focus inside, focus returns to its
-header. The closed rows take no space and leave keyboard and screen reader
-navigation.
+the keyboard to show or hide its indented rows. The closed rows take no
+space and leave keyboard and screen reader navigation.
+
+On Windows and Linux, Space and Return toggle the focused header. The app
+exposes the header's expanded state to screen readers. When a section closes
+with keyboard focus inside, the app returns focus to the header.
 
 On a Mac, Settings and Storage Manager each reopen where the person left
 them. Settings fits the content it opens with and keeps its previous top-left
