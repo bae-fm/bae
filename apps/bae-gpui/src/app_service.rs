@@ -21,6 +21,8 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
     library: Library<H>,
     profile: Entity<CurrentProfile>,
     file_panel_session: FilePanelSession,
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    unanswered: UnansweredCount,
 }
 
 impl<H: LibrarySessionHandle> AppService<H> {
@@ -30,13 +32,14 @@ impl<H: LibrarySessionHandle> AppService<H> {
         cx: &mut App,
     ) -> Self {
         let source = library.subscribe_members_view();
+        let unanswered = UnansweredCount::default();
         let profile = cx.new(|cx: &mut Context<CurrentProfile>| {
             cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
             cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
             let mut read = ScreenSubscription::default();
             read.start(
                 source,
-                &UnansweredCount::default(),
+                &unanswered,
                 cx,
                 |profile, answer| match answer {
                     Err(error) => {
@@ -54,17 +57,28 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 members: None,
             }
         });
-        Self { library, profile, file_panel_session: FilePanelSession::default() }
+        Self {
+            library,
+            profile,
+            file_panel_session: FilePanelSession::default(),
+            #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+            unanswered,
+        }
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, all(debug_assertions, feature = "test-utils", target_os = "linux")))]
     pub(super) fn library(&self) -> &Library<H> {
         &self.library
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, all(debug_assertions, feature = "test-utils", target_os = "linux")))]
     pub(super) fn profile(&self) -> &Entity<CurrentProfile> {
         &self.profile
+    }
+
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    pub(super) fn unanswered_reads(&self) -> usize {
+        self.unanswered.value()
     }
 
     pub(super) fn profile_view(&self) -> AnyElement {
@@ -96,7 +110,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
     }
 }
 
-pub(super) struct CurrentProfile {
+pub struct CurrentProfile {
     read: ScreenSubscription,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
@@ -104,7 +118,7 @@ pub(super) struct CurrentProfile {
 }
 
 impl CurrentProfile {
-    pub(super) fn line(&self, cx: &App) -> String {
+    pub fn line(&self, cx: &App) -> String {
         let strings = self.strings.read(cx);
         if let Some(answer) = &self.members {
             match answer {
@@ -127,7 +141,13 @@ impl CurrentProfile {
 }
 
 impl Render for CurrentProfile {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(
+        &mut self,
+        #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let style = GpuiThemeTextStyle::BODY;
         div()

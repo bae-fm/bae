@@ -254,6 +254,7 @@ deny = [
         "bae-gpui",
         "bae-gpui-work-budget-table",
         "bae-gpui-work-budgets",
+        "bae-gpui-test-support",
         "bae-gpui-app-test-support",
         "bae-gpui-app-host",
         "bae-gpui-grid-test-support",
@@ -490,7 +491,6 @@ deny = [
         "bae-gpui-shots",
     ] },
     { crate = "bae-gpui", wrappers = [
-        "bae-gpui-fixtures",
         "bae-gpui-app-host",
         "bae-gpui-grid-test-support",
         "bae-gpui-shot-staging",
@@ -523,6 +523,8 @@ deny = [
         "bae-gpui-grid-test-support",
     ] },
     { crate = "bae-gpui-fixtures", wrappers = [
+        "bae-gpui", # The program's launch integration test.
+        "bae-gpui-app-host",
         "bae-gpui-test-support",
         "bae-gpui-shot-staging",
         "bae-gpui-component-shots",

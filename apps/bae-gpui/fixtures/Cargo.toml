@@ -6,8 +6,11 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[features]
+test-utils = ["bae-gpui-bae-kit/test-utils"]
+
 [dependencies]
-bae-gpui = { workspace = true }
+tempfile = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
@@ -29,7 +32,6 @@ workspace = true
 # The crate layout declares the Mac module imports before the Rust port uses them.
 [package.metadata.cargo-machete]
 ignored = [
-    "bae-gpui",
     "bae-gpui-bae-kit",
     "bae-gpui-bae-kit-services",
     "bae-gpui-bae-kit-store",

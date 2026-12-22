@@ -26,8 +26,6 @@ pub(super) struct StartupFailure {
     details_button: FocusHandle,
     copy_button: FocusHandle,
     dismiss_button: FocusHandle,
-    #[cfg(any(test, feature = "test-support"))]
-    pub(super) render_count: usize,
 }
 
 impl StartupFailure {
@@ -50,8 +48,6 @@ impl StartupFailure {
             details_button: cx.focus_handle().tab_stop(true),
             copy_button: cx.focus_handle().tab_stop(true),
             dismiss_button: cx.focus_handle().tab_stop(true),
-            #[cfg(any(test, feature = "test-support"))]
-            render_count: 0,
         }
     }
 
@@ -209,11 +205,13 @@ impl StartupFailure {
 }
 
 impl Render for StartupFailure {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(any(test, feature = "test-support"))]
-        {
-            self.render_count += 1;
-        }
+    fn render(
+        &mut self,
+        #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         self.text_style(GpuiThemeTextStyle::BODY)
             .size_full()

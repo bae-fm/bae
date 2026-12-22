@@ -42,9 +42,15 @@ rust_library(
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -63,8 +69,8 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "//apps/bae-gpui/settings-window:bae-gpui-settings-window",
             "//apps/bae-gpui/shots-harness:bae-gpui-shots-harness",
-            "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -80,8 +86,8 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "//apps/bae-gpui/settings-window:bae-gpui-settings-window",
             "//apps/bae-gpui/shots-harness:bae-gpui-shots-harness",
-            "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -97,8 +103,8 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "//apps/bae-gpui/settings-window:bae-gpui-settings-window",
             "//apps/bae-gpui/shots-harness:bae-gpui-shots-harness",
-            "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:app_lint": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -114,8 +120,8 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "//apps/bae-gpui/settings-window:bae-gpui-settings-window",
             "//apps/bae-gpui/shots-harness:bae-gpui-shots-harness",
-            "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:tempfile-3.27.0",
         ],
         "//conditions:default": [],
     }),
@@ -147,9 +153,15 @@ rust_test(
     name = "unit_tests",
     crate = ":bae-gpui-fixtures",
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = select({
@@ -185,7 +197,6 @@ rust_test(
         "//apps/bae-gpui/services:files",
         "//apps/bae-gpui/settings-window:files",
         "//apps/bae-gpui/shots-harness:files",
-        "//apps/bae-gpui:files",
         "//bazel/deps:ffmpeg",
         "//bazel/deps:libvips",
         ":files",

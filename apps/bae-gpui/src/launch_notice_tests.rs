@@ -1,6 +1,7 @@
 use std::io;
 
 use bae_gpui_bae_kit::strings::MessageBugs;
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use gpui::{Modifiers, QuitMode, TestAppContext, VisualTestContext};
 
 use super::*;
@@ -44,7 +45,8 @@ fn reopen_notice_distinguishes_a_failed_window_from_a_stopped_listener() {
     assert_eq!(listener.cause.as_deref(), Some("The listener stopped"));
 }
 
-async fn open_test_notice(cx: &mut TestAppContext) -> VisualTestContext {
+async fn open_test_notice(cx: &mut TestAppContext) -> (VisualTestContext, ViewWorkCounter) {
+    let counter = cx.update(ViewWorkCounter::install);
     let locales = LocalePreferences::default().resolve();
     let strings = Strings::new(locales, MessageBugs::new(|detail| panic!("{detail}")));
     let error = LaunchError::Handoff(io::Error::other("Reply timed out"));
@@ -57,31 +59,36 @@ async fn open_test_notice(cx: &mut TestAppContext) -> VisualTestContext {
         })
         .await
         .unwrap();
-    VisualTestContext::from_window(window.into(), cx)
+    cx.run_until_parked();
+    (VisualTestContext::from_window(window.into(), cx), counter)
 }
 
-fn click(cx: &mut VisualTestContext, control: &'static str) {
-    cx.update(|window, cx| window.draw(cx).clear(cx));
+fn click(cx: &mut VisualTestContext, counter: &ViewWorkCounter, control: &'static str) {
+    counter.take();
     let position = cx.debug_bounds(control).expect("the control is visible").center();
     cx.simulate_click(position, Modifiers::default());
     cx.run_until_parked();
+    let counts = counter.take();
+    let draws: usize = counts.values().map(|window| window.draws).sum();
+    assert!(draws <= 2, "{control}: {counts:?}");
+    for work in counts.values() {
+        assert!(work.repeated_renders.is_empty(), "{control}: {work:?}");
+    }
 }
 
 #[gpui::test]
 async fn launch_details_reveals_the_causes(cx: &mut TestAppContext) {
-    let mut notice = open_test_notice(cx).await;
-    notice.update(|window, cx| window.draw(cx).clear(cx));
+    let (mut notice, counter) = open_test_notice(cx).await;
     assert!(notice.debug_bounds("alert-causes").is_none());
-    click(&mut notice, "launch-details");
-    notice.update(|window, cx| window.draw(cx).clear(cx));
+    click(&mut notice, &counter, "launch-details");
     assert!(notice.debug_bounds("alert-causes").is_some());
 }
 
 #[gpui::test]
 async fn launch_copy_copies_the_causes(cx: &mut TestAppContext) {
-    let mut notice = open_test_notice(cx).await;
-    click(&mut notice, "launch-details");
-    click(&mut notice, "alert-copy");
+    let (mut notice, counter) = open_test_notice(cx).await;
+    click(&mut notice, &counter, "launch-details");
+    click(&mut notice, &counter, "alert-copy");
     assert_eq!(
         notice.read_from_clipboard().and_then(|item| item.text()).as_deref(),
         Some("Reply timed out")
@@ -90,7 +97,7 @@ async fn launch_copy_copies_the_causes(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn launch_close_dismisses_the_notice(cx: &mut TestAppContext) {
-    let mut notice = open_test_notice(cx).await;
-    click(&mut notice, "launch-close");
+    let (mut notice, counter) = open_test_notice(cx).await;
+    click(&mut notice, &counter, "launch-close");
     assert!(cx.windows().is_empty());
 }

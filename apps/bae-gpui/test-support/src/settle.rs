@@ -1,0 +1,126 @@
+use std::time::{Duration, Instant};
+
+use bae_gpui_bae_kit_views::{
+    test_work::{TestWork, Work},
+    view_work_counter::ViewWorkCounter,
+};
+use bae_gpui_fake_core::{OwedAnswers, SettleStep};
+use gpui::{App, BackgroundExecutor, HeadlessAppContext, TestAppContext};
+
+const FRAME: Duration = Duration::from_nanos(16_666_667);
+const TIMEOUT: Duration = Duration::from_secs(5);
+
+pub struct Settling {
+    pending: TestWork,
+    line: OwedAnswers,
+}
+
+impl Settling {
+    pub fn install(cx: &mut App, line: OwedAnswers) -> Self {
+        Self { pending: TestWork::install(cx), line }
+    }
+
+    pub fn wait(
+        &self,
+        cx: &TestAppContext,
+        unanswered: impl Fn(&App) -> usize,
+    ) -> Result<(), String> {
+        self.pump(&cx.executor(), |frame| cx.update(|cx| self.app_step(cx, &unanswered, frame)))
+    }
+
+    /// Wait in the offscreen context before the shots runner records its frame.
+    pub fn wait_for_shot(
+        &self,
+        cx: &mut HeadlessAppContext,
+        unanswered: impl Fn(&App) -> usize,
+    ) -> Result<(), String> {
+        let executor = cx.background_executor().clone();
+        self.pump(&executor, |frame| cx.update(|cx| self.app_step(cx, &unanswered, frame)))
+    }
+
+    fn app_step(&self, cx: &mut App, unanswered: &impl Fn(&App) -> usize, frame: bool) -> usize {
+        if frame {
+            deliver_frames(cx, &self.pending.pending());
+        }
+        unanswered(cx)
+    }
+
+    fn pump(
+        &self,
+        executor: &BackgroundExecutor,
+        mut app: impl FnMut(bool) -> usize,
+    ) -> Result<(), String> {
+        let started = executor.now();
+        let deadline = Instant::now() + TIMEOUT;
+        loop {
+            while executor.tick() {
+                if Instant::now() >= deadline {
+                    return Err(format!("GPUI did not park; pending {:?}", self.pending.pending()));
+                }
+            }
+
+            let unanswered = app(false);
+            let pending = self.pending.pending();
+            let pictures = pending.iter().filter(|(_, work)| *work == Work::Picture).count();
+            let now = executor.now();
+            let tick = pending
+                .iter()
+                .filter_map(|(_, work)| match work {
+                    Work::Frame(_) => Some(FRAME),
+                    Work::Timer(end) => Some(end.saturating_duration_since(now)),
+                    _ => None,
+                })
+                .min();
+
+            if Instant::now() >= deadline {
+                return Err(format!(
+                    "The app exceeded its settling deadline. {unanswered} first reads, pending {pending:?}, fake {:?}",
+                    self.line.snapshot(),
+                ));
+            }
+
+            match self.line.settle_step(false, unanswered + pictures)? {
+                SettleStep::Delivered => continue,
+                SettleStep::Settled if pending.is_empty() => {
+                    // Test mode flushes its dirty windows at the end of App::update.
+                    if !executor.tick()
+                        && app(false) == 0
+                        && self.pending.pending().is_empty()
+                        && self.line.settle_step(false, 0)? == SettleStep::Settled
+                    {
+                        return Ok(());
+                    }
+                    continue;
+                }
+                _ => {}
+            }
+            if let Some(step) =
+                tick.filter(|_| now - started < TIMEOUT && Instant::now() < deadline)
+            {
+                executor.advance_clock(step);
+                if step == FRAME {
+                    app(true);
+                }
+                continue;
+            }
+            return Err(format!(
+                "The app did not settle. {unanswered} first reads, pending {pending:?}, fake {:?}",
+                self.line.snapshot(),
+            ));
+        }
+    }
+}
+
+fn deliver_frames(cx: &mut App, pending: &[(String, Work)]) {
+    for handle in cx.windows() {
+        if !pending.iter().any(|(_, work)| *work == Work::Frame(handle.window_id())) {
+            continue;
+        }
+        handle
+            .update(cx, |_, window, cx| {
+                let callbacks = window.simulate_next_frame(cx);
+                ViewWorkCounter::callbacks(window, cx, callbacks);
+            })
+            .expect("the pending frame belongs to an open window");
+    }
+}

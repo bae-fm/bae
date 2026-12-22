@@ -16,7 +16,8 @@ bae-gpui-fake-core = { workspace = true }
 bae-gpui-services = { workspace = true }
 bae-gpui-shots-harness = { workspace = true }
 bae-gpui-test-support = { workspace = true }
-gpui = { workspace = true }
+gpui = { workspace = true, features = ["test-support"] }
+serde_json = { workspace = true }
 
 [lints]
 workspace = true

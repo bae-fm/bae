@@ -1,9 +1,9 @@
 use std::{cell::Cell, rc::Rc};
 
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use gpui::{Modifiers, TestAppContext, VisualTestContext};
 
 use super::*;
-use crate::test_support::assert_render_budget;
 
 #[gpui::test]
 async fn startup_locale_failure_refreshes_the_notice_on_activation(cx: &mut TestAppContext) {
@@ -49,21 +49,21 @@ async fn startup_locale_failure_refreshes_the_notice_on_activation(cx: &mut Test
 
 #[gpui::test]
 async fn startup_locale_failure_opens_details(cx: &mut TestAppContext) {
-    let (mut visual, root) = startup_failure_window(cx).await;
+    let (mut visual, counter) = startup_failure_window(cx).await;
     assert!(visual.debug_bounds("startup-details-alert").is_none());
 
     // GPUI redraws on mouse down and again on mouse up.
-    assert_render_budget(cx, &root, 2, || click(&mut visual, "startup-details"));
+    assert_render_budget(cx, &counter, 2, || click(&mut visual, "startup-details"));
 
     assert!(visual.debug_bounds("startup-details-alert").is_some());
 }
 
 #[gpui::test]
 async fn startup_locale_failure_copies_details(cx: &mut TestAppContext) {
-    let (mut visual, root) = startup_failure_window(cx).await;
+    let (mut visual, counter) = startup_failure_window(cx).await;
     click(&mut visual, "startup-details");
 
-    assert_render_budget(cx, &root, 2, || click(&mut visual, "copy-startup-causes"));
+    assert_render_budget(cx, &counter, 2, || click(&mut visual, "copy-startup-causes"));
 
     assert!(visual.debug_bounds("startup-details-alert").is_some());
     assert_eq!(
@@ -74,12 +74,12 @@ async fn startup_locale_failure_copies_details(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn startup_locale_failure_escape_closes_details(cx: &mut TestAppContext) {
-    let (mut visual, root) = startup_failure_window(cx).await;
+    let (mut visual, counter) = startup_failure_window(cx).await;
     click(&mut visual, "startup-details");
     assert!(visual.debug_bounds("startup-details-alert").is_some());
 
     // GPUI redraws for keyboard focus styling before Escape dismisses the alert.
-    assert_render_budget(cx, &root, 2, || visual.simulate_keystrokes("escape"));
+    assert_render_budget(cx, &counter, 2, || visual.simulate_keystrokes("escape"));
 
     assert!(visual.debug_bounds("startup-details-alert").is_none());
     assert!(visual.debug_bounds("startup-details").is_some());
@@ -87,11 +87,11 @@ async fn startup_locale_failure_escape_closes_details(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn startup_locale_failure_closes_the_window(cx: &mut TestAppContext) {
-    let (mut visual, root) = startup_failure_window(cx).await;
+    let (mut visual, counter) = startup_failure_window(cx).await;
     assert!(visual.debug_bounds("startup-details").is_some());
 
     // GPUI applies keyboard focus styling before dispatching the close action.
-    assert_render_budget(cx, &root, 1, || visual.simulate_keystrokes("ctrl-w"));
+    assert_render_budget(cx, &counter, 1, || visual.simulate_keystrokes("ctrl-w"));
 
     assert!(cx.windows().is_empty());
 }
@@ -103,8 +103,9 @@ fn locale_failure() -> Result<LocalePreferences, LocaleReadError> {
     ))
 }
 
-async fn startup_failure_window(cx: &mut TestAppContext) -> (VisualTestContext, Entity<RootView>) {
+async fn startup_failure_window(cx: &mut TestAppContext) -> (VisualTestContext, ViewWorkCounter) {
     tests::install_test_appearance(cx);
+    let counter = cx.update(ViewWorkCounter::install);
     let window = cx
         .update(|cx| {
             open_window_with_locales(
@@ -115,10 +116,31 @@ async fn startup_failure_window(cx: &mut TestAppContext) -> (VisualTestContext, 
         })
         .await
         .expect("the window opens to show the launch failure");
-    let mut visual = VisualTestContext::from_window(window.into(), cx);
+    let visual = VisualTestContext::from_window(window.into(), cx);
     visual.run_until_parked();
-    let root = window.root(&mut visual).expect("the window has its root view");
-    (visual, root)
+    (visual, counter)
+}
+
+fn assert_render_budget(
+    cx: &TestAppContext,
+    counter: &ViewWorkCounter,
+    budget: usize,
+    interaction: impl FnOnce(),
+) {
+    counter.take();
+    interaction();
+    cx.run_until_parked();
+    let windows = counter.take();
+    for work in windows.values() {
+        assert!(work.draws <= budget, "{work:?}, draw limit {budget}");
+        assert!(work.repeated_renders.is_empty(), "{work:?}");
+        for instances in work.renders.values() {
+            assert!(
+                instances.values().all(|&count| count <= budget),
+                "{work:?}, render limit {budget}"
+            );
+        }
+    }
 }
 
 fn click(visual: &mut VisualTestContext, selector: &'static str) {

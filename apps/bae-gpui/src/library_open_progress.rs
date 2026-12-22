@@ -11,6 +11,11 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_store::FastStream;
+#[cfg(debug_assertions)]
+use bae_gpui_bae_kit_views::{
+    test_work::TestWork,
+    view_work_counter::{ElementWork, ViewWorkCounter},
+};
 use gpui::{
     canvas, fill, point, px, size, AppContext, Bounds, Context, Entity, IntoElement, ParentElement,
     Render, Styled, Task, Window,
@@ -54,7 +59,7 @@ impl LibraryOpenProgress {
             cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
             ProgressGraphic {
                 theme: root.theme.clone(),
-                step: StepProgress::Sweeping { began: Instant::now() },
+                step: StepProgress::Sweeping { began: cx.background_executor().now() },
             }
         });
         let view = cx.new(|cx: &mut Context<Self>| {
@@ -126,7 +131,13 @@ impl LibraryOpenProgress {
 }
 
 impl Render for LibraryOpenProgress {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(
+        &mut self,
+        #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
         let strings = self.strings.read(cx);
         let theme = self.theme.read(cx).theme();
         let label = match &self.key {
@@ -174,7 +185,7 @@ struct ProgressGraphic {
 
 impl ProgressGraphic {
     fn set_progress(&mut self, fraction: Option<f32>, new_step: bool, cx: &mut Context<Self>) {
-        let now = Instant::now();
+        let now = cx.background_executor().now();
         self.step = match fraction {
             Some(fraction) => StepProgress::Counted {
                 began: now,
@@ -188,8 +199,14 @@ impl ProgressGraphic {
 }
 
 impl Render for ProgressGraphic {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let now = Instant::now();
+    fn render(
+        &mut self,
+        #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let now = cx.background_executor().now();
         let reduce_motion = cx.reduce_motion();
         let theme = self.theme.read(cx).theme();
         let (start, end, moving) = match &self.step {
@@ -206,12 +223,19 @@ impl Render for ProgressGraphic {
                 (0., fraction, !reduce_motion && from != to && now.duration_since(*began) < GLIDE)
             }
         };
+        #[cfg(debug_assertions)]
+        let (from_counted_step, graphic) =
+            (matches!(self.step, StepProgress::Counted { .. }), cx.entity_id());
         let track = theme.color(GpuiThemeColor::HAIRLINE);
         let accent = theme.accent();
         // The bar redraws in fixed bounds while its sibling text stays in place.
         canvas(
             |_, _, _| (),
-            move |bar, (), window, _| {
+            move |bar, (), window, _cx| {
+                #[cfg(debug_assertions)]
+                let cx = _cx;
+                #[cfg(debug_assertions)]
+                ViewWorkCounter::element(window, cx, "Library progress", ElementWork::Paint);
                 let radius = ThemeSpace::COMPACT / 2.;
                 window.paint_quad(fill(bar, track).corner_radii(radius));
                 let fill_bounds = Bounds::new(
@@ -222,6 +246,18 @@ impl Render for ProgressGraphic {
                     window.paint_quad(fill(fill_bounds, accent).corner_radii(radius));
                 }
                 if moving {
+                    #[cfg(debug_assertions)]
+                    if from_counted_step && cx.has_global::<TestWork>() {
+                        TestWork::next_frame(
+                            window,
+                            cx,
+                            "Settle library progress",
+                            move |_, cx| {
+                                cx.notify(graphic);
+                            },
+                        );
+                        return;
+                    }
                     window.request_animation_frame();
                 }
             },

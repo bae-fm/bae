@@ -8822,6 +8822,24 @@ Import starts the import and the pane shows its progress. Each test checks the
 key and values the pane sends to core and counts the window's work from the
 action until the pane shows its result.
 
+#### Counted GPUI work
+
+A debug GPUI interaction window counts renders by view type and entity and
+counts draws by window. The root counts a draw when its paint marker runs.
+The window reports frame callbacks separately. A test counts from its settled
+setup to the first settled result. A discrete input has a budget of two draws
+across its windows. Each participating entity may render once per draw. A
+test that allows more work names its limit and the visible change that needs
+the work. Budget failures name the interaction, the limit and the views and
+windows that contributed. Custom element work, such as grid layout requests,
+shaping and uploads, has separate counts from view renders.
+
+An ordinary input test locates controls by their identities and measured
+bounds. It finishes counting before it activates accessibility and draws the
+tree. An accessibility case can locate a control by role and label, confirm
+its identity and press it at the bounds from that window. The tests open
+fresh app contexts for the active and inactive cases.
+
 ### 11.7 When the Mac and iOS apps have settled
 
 The Mac and iPhone interaction runners prepare the app, bundle and test library
@@ -9114,6 +9132,24 @@ a control in a sheet or popover, reads every element's attributes. When the API
 refuses an attribute of an element, the read fails with an error that names the
 element and the roles of the elements that contain it. Both reads leave out an
 element of another process, with the elements it contains.
+
+#### When the GPUI app has settled
+
+A GPUI interaction test counts first reads from scheduling through the
+application of their result or cancellation. It counts commands until they
+return to the app and pictures through delivery after decoding. A finite
+timer or frame callback counts until its work ends. An idle read waiting for
+a future value, a repeating indicator and ordinary playback progress leave
+the window free to settle.
+
+The harness drains ready tasks and the resulting draws. It hands on one
+answer when the app's pending first reads and picture fetches have reached
+the fake and the previous answer has reached its reader. A read stays in
+flight until the reader pulls again or ends. Loading screens can receive
+answers. The harness advances the manual clock for a finite timer or
+frame request, then drains the tasks and draws again. The test checks the
+first quiet state. A failed wait reports the pending app work and the fake's
+reads and calls.
 
 ### 11.8 The iOS app's hosted tests
 
@@ -9438,8 +9474,27 @@ waiters. The fake reports requests that arrive after close.
 | LibraryScreen | `bae-gpui-library-screen` |
 | bae | `bae-gpui` |
 
-The test crates can use preceding product and test crates. The program and
-its libraries depend on product crates.
+The program and its libraries depend on product crates. The program's launch
+integration test also uses Fixtures, which prepares libraries through the
+bridge. Fixtures needs no started app. The other test crates use the product
+and test crates their windows or cases exercise.
+
+GPUI's hosted interaction tests open the app over a fake library and use the
+app's services for that library. They fix the dispatcher seed, locale,
+appearance, fonts, viewport and scale before counting. The harness sends
+pointer, keyboard, wheel and resize input through GPUI's test window and
+closes the test windows and their sessions at the end of each case.
+
+A GPUI real-library smoke test opens an empty fixture through the debug bridge
+with an in-memory keyring. It checks the first visible profile and reads the
+core work count and undelivered live query count from the open library.
+The test waits on the library's work notifications until both counts clear.
+The launch test starts the app in a child process on the Linux display
+supplied by its runner. It selects X11 when the runner sets `DISPLAY` and
+Wayland when the runner sets `WAYLAND_DISPLAY`. Each launch has a private
+home, fixture and log. After the first library result draws,
+the runner verifies OS focus, sends Ctrl+W through the display server and
+checks that the process exits. A launch failure prints that launch's log tail.
 
 GPUI shots open an offscreen window at the preview's logical size. They load
 the bundled Inter Variable face and its ordered fallbacks, fix the locale and
@@ -9478,9 +9533,9 @@ receipt supplies delivery evidence.
 |---|---|
 | FakeCore | `bae-gpui-fake-core` |
 | ShotsHarness | `bae-gpui-shots-harness` |
+| Fixtures | `bae-gpui-fixtures` |
 | WorkBudgetTable | `bae-gpui-work-budget-table` |
 | baeWorkBudgets | `bae-gpui-work-budgets` |
-| Fixtures | `bae-gpui-fixtures` |
 | baeTestSupport | `bae-gpui-test-support` |
 | baeAppTestSupport | `bae-gpui-app-test-support` |
 | baeAppHost | `bae-gpui-app-host` |

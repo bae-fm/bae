@@ -17,7 +17,7 @@ path = "src/main.rs"
 
 [features]
 baeium = []
-test-support = ["gpui/test-support"]
+test-utils = ["bae-gpui-bae-kit-services/test-utils"]
 
 [dependencies]
 bae-gpui-album-grid = { workspace = true }
@@ -77,6 +77,7 @@ gpui = { workspace = true, features = ["test-support"] }
 tempfile = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
+bae-gpui-fixtures = { workspace = true, features = ["test-utils"] }
 gpui_renderer_wgpu = { workspace = true }
 
 [lints]

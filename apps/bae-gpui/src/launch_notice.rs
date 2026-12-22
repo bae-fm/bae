@@ -222,6 +222,8 @@ impl LaunchNotice {
 
 impl Render for LaunchNotice {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = GpuiTheme::resolve(self.appearance, window.appearance());
         let details = self.copy.cause.clone().filter(|_| self.details_visible).map(|causes| {
             GpuiErrorDetails {
@@ -255,7 +257,7 @@ impl Render for LaunchNotice {
                 .on_click(|_, window, _| window.remove_window())
                 .into_any_element(),
         );
-        div()
+        let root = div()
             .tab_group()
             .relative()
             .size_full()
@@ -270,7 +272,10 @@ impl Render for LaunchNotice {
                 bundled_fonts: self.bundled_fonts,
                 dimmed: false,
             })
-            .on_action(|_: &CloseWindow, window, _| window.remove_window())
+            .on_action(|_: &CloseWindow, window, _| window.remove_window());
+        #[cfg(debug_assertions)]
+        let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
+        root
     }
 }
 

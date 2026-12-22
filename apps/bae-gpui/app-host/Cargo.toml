@@ -6,8 +6,11 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[features]
+test-utils = []
+
 [dependencies]
-bae-gpui = { workspace = true }
+bae-gpui = { workspace = true, features = ["test-utils"] }
 bae-gpui-app-test-support = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
@@ -23,11 +26,14 @@ bae-gpui-settings-window = { workspace = true }
 bae-gpui-shots-harness = { workspace = true }
 bae-gpui-test-support = { workspace = true }
 bae-gpui-work-budgets = { workspace = true }
-gpui = { workspace = true }
+gpui = { workspace = true, features = ["test-support"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gpui_renderer_wgpu = { workspace = true }
 
 [dev-dependencies]
-bae-gpui = { workspace = true, features = ["test-support"] }
-gpui = { workspace = true, features = ["test-support"] }
+async-channel = { workspace = true }
+bae-gpui-fixtures = { workspace = true, features = ["test-utils"] }
 
 [lints]
 workspace = true

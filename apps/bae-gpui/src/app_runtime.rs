@@ -9,6 +9,8 @@ use bae_gpui_bae_kit_services::{
     BaeHost, HostStartError, HostWiring, LibraryClosing, LibraryDiscovery, LibraryHost,
     LibraryOpenFailure, LibraryOpening, LibrarySessionOpener,
 };
+#[cfg(debug_assertions)]
+use bae_gpui_bae_kit_views::test_work::{TestWork, Work};
 use bae_gpui_services::file_panels::{FilePanel, FilePanelError, FilePanelResult};
 use gpui::{AnyElement, AnyWindowHandle, App, AppContext, Context, Task, Window};
 
@@ -73,8 +75,12 @@ impl RootView {
         let background = cx.background_executor().clone();
         let key = Rc::new(());
         let wanted = Rc::downgrade(&key);
+        #[cfg(debug_assertions)]
+        let pending = TestWork::begin(cx, "Start library host", Work::Command);
         let work =
             cx.spawn(async move |weak, cx| {
+                #[cfg(debug_assertions)]
+                let _pending = pending;
                 let host = host.start(&background).await;
                 match host {
                     Ok(host) if wanted.strong_count() != 0 => {
@@ -107,6 +113,31 @@ impl RootView {
         self.lifecycle.operation = Some(LibraryOperation { key, work });
     }
 
+    #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+    pub fn smoke_profile(
+        &self,
+    ) -> gpui::Result<Option<gpui::Entity<crate::app_service::CurrentProfile>>> {
+        if matches!(
+            self.screen,
+            AppScreen::Notice(_) | AppScreen::StartupFailure(_) | AppScreen::EmptyLibraryList
+        ) {
+            return Err(io::Error::other("The fixture's library did not open").into());
+        }
+        Ok(self.lifecycle.service.as_ref().map(|service| service.profile().clone()))
+    }
+
+    #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+    pub fn smoke_wait_for_screen_work(
+        &self,
+    ) -> Option<impl std::future::Future<Output = ()> + use<>> {
+        self.lifecycle.service.as_ref().map(|service| service.library().wait_for_screen_work())
+    }
+
+    #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+    pub fn smoke_work_counts(&self) -> Option<(u64, u64)> {
+        self.lifecycle.service.as_ref().map(|service| service.library().work_counts())
+    }
+
     fn show_host_failure(
         &mut self,
         category: Option<BridgeErrorCategory>,
@@ -125,6 +156,11 @@ impl RootView {
 }
 
 impl<H: LibraryHost> RootView<H> {
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    pub fn unanswered_reads(&self) -> usize {
+        self.lifecycle.service.as_ref().map_or(0, AppService::unanswered_reads)
+    }
+
     /// Closes the current session and opens the requested library.
     pub fn switch_library(
         &mut self,
@@ -203,7 +239,11 @@ impl<H: LibraryHost> RootView<H> {
             service.close(background.clone(), Some(closing), cx)
         });
         cx.notify();
+        #[cfg(debug_assertions)]
+        let pending = TestWork::begin(cx, "Change library session", Work::Command);
         let work = cx.spawn(async move |weak, cx| {
+            #[cfg(debug_assertions)]
+            let _pending = pending;
             if let Some(prior) = prior {
                 prior.await;
             }

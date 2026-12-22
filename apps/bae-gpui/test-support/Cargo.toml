@@ -11,6 +11,7 @@ bae-gpui-album-grid = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
+bae-gpui-bae-kit-views = { workspace = true }
 bae-gpui-components = { workspace = true }
 bae-gpui-fake-core = { workspace = true }
 bae-gpui-fixtures = { workspace = true }
@@ -18,7 +19,7 @@ bae-gpui-now-playing = { workspace = true }
 bae-gpui-services = { workspace = true }
 bae-gpui-shots-harness = { workspace = true }
 bae-gpui-storage-manager = { workspace = true }
-gpui = { workspace = true }
+gpui = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true

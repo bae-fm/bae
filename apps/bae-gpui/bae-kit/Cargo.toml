@@ -6,6 +6,9 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[features]
+test-utils = ["bae-bridge/test-hooks", "bae-bridge/test-keyring", "bae-bridge/test-screen-work"]
+
 [dependencies]
 bae-bridge = { workspace = true }
 bae-bridge-albums = { workspace = true }

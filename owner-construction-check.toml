@@ -102,12 +102,12 @@ crate_order = [
     "bae-gpui-settings-window",
     "bae-gpui-welcome-screen",
     "bae-gpui-library-screen",
-    "bae-gpui",
     "bae-gpui-fake-core",
     "bae-gpui-shots-harness",
+    "bae-gpui-fixtures",
+    "bae-gpui",
     "bae-gpui-work-budget-table",
     "bae-gpui-work-budgets",
-    "bae-gpui-fixtures",
     "bae-gpui-test-support",
     "bae-gpui-app-test-support",
     "bae-gpui-app-host",
@@ -1389,7 +1389,6 @@ task_types = [
     "open_window",
     "open_window_with_locales",
     "open_fixed_window",
-    "open_window_with_host",
     "open_themed_window",
 ]
 "apps/bae-gpui/src/diagnostics.rs" = ["start"]

@@ -1,1 +1,85 @@
-//! Work limits for each tested interaction.
+//! Work limits for GPUI interactions.
+
+#[cfg(debug_assertions)]
+mod budgets {
+    use std::collections::{BTreeMap, HashMap};
+
+    use bae_gpui_bae_kit_views::view_work_counter::WindowWork;
+    use bae_gpui_work_budget_table::DISCRETE_INPUT_DRAWS;
+
+    pub struct WorkBudget {
+        interaction: &'static str,
+        draws: usize,
+        draw_reason: &'static str,
+        renders: BTreeMap<&'static str, (usize, &'static str)>,
+    }
+
+    impl WorkBudget {
+        pub fn discrete(interaction: &'static str) -> Self {
+            Self {
+                interaction,
+                draws: DISCRETE_INPUT_DRAWS,
+                draw_reason: "GPUI handles the press and the release",
+                renders: BTreeMap::new(),
+            }
+        }
+
+        pub fn allow_draws(mut self, limit: usize, reason: &'static str) -> Self {
+            assert!(!reason.is_empty());
+            self.draws = limit;
+            self.draw_reason = reason;
+            self
+        }
+
+        pub fn allow_renders(
+            mut self,
+            view: &'static str,
+            limit: usize,
+            reason: &'static str,
+        ) -> Self {
+            assert!(!reason.is_empty());
+            assert!(self.renders.insert(view, (limit, reason)).is_none());
+            self
+        }
+
+        pub fn check<K: std::fmt::Debug>(
+            &self,
+            windows: &HashMap<K, WindowWork>,
+        ) -> Result<(), String> {
+            let draws: usize = windows.values().map(|window| window.draws).sum();
+            let mut failures = Vec::new();
+            if draws > self.draws {
+                failures
+                    .push(format!("{draws} draws exceed {} ({})", self.draws, self.draw_reason));
+            }
+            for (window, work) in windows {
+                for (view, instances) in &work.renders {
+                    let (limit, reason) = self
+                        .renders
+                        .get(view)
+                        .copied()
+                        .unwrap_or((work.draws, "each instance renders once per draw"));
+                    let total: usize = instances.values().sum();
+                    if total > limit * instances.len()
+                        || instances.values().any(|&count| count > limit)
+                    {
+                        failures.push(format!("{window:?} {view} rendered {instances:?}, limit {limit} per instance ({reason})"));
+                    }
+                }
+                for (view, count) in &work.repeated_renders {
+                    failures.push(format!(
+                        "{window:?} {view} recorded {count} extra renders within a draw"
+                    ));
+                }
+            }
+            if failures.is_empty() {
+                Ok(())
+            } else {
+                Err(format!("{}: {}\n{windows:#?}", self.interaction, failures.join("\n")))
+            }
+        }
+    }
+}
+
+#[cfg(debug_assertions)]
+pub use budgets::WorkBudget;

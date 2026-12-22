@@ -1,0 +1,254 @@
+use std::{cell::Cell, rc::Rc, sync::Arc, time::Duration};
+
+use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::{theme::GpuiTheme, BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit_views::{
+    test_work::{TestWork, Work},
+    view_work_counter::ViewWorkCounter,
+    GpuiButton, GpuiSpinner,
+};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{
+    div, AppContext, Context, FocusHandle, IntoElement, ParentElement, Render,
+    StatefulInteractiveElement, Styled, TestAppContext, Window, WindowAppearance,
+};
+
+use crate::FakeApp;
+
+#[gpui::test]
+async fn interaction_harness_switches_a_library_with_a_delayed_first_read(
+    _cx: &mut TestAppContext,
+) {
+    let mut first = FakeLibrary::new("delayed");
+    first.delay_members();
+    let mut host = FakeBridgeHost::with_library(first);
+    host.libraries.push(Arc::new(FakeLibrary::new("replacement")));
+    let app = FakeApp::open(host).await;
+    let error = app.settle().unwrap_err();
+    assert!(error.contains("1 first reads") && error.contains("subscribe_members_view"), "{error}");
+
+    app.cx.update(|cx| {
+        app.root
+            .update(cx, |root, _, cx| root.switch_library("replacement".into(), cx))
+            .unwrap()
+            .unwrap();
+    });
+    app.settle().unwrap();
+    let reads = app.host.line.snapshot().open_reads;
+    assert_eq!(reads.len(), 1);
+    assert_eq!(reads[0].subscription.name, "subscribe_members_view");
+    assert!(app
+        .host
+        .line
+        .calls()
+        .iter()
+        .any(|request| request.name == "subscribe_members_view.cancel"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn interaction_harness_applies_a_failed_first_read(_cx: &mut TestAppContext) {
+    let library = FakeLibrary::new("unreadable-profile");
+    library
+        .set_members(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure")));
+    let app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
+    app.settle().unwrap();
+    assert_eq!(app.host.line.snapshot().first_answers_awaited, 0);
+    app.finish();
+}
+
+#[gpui::test]
+async fn interaction_harness_delivers_parked_frames_and_finite_timers(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let ran_frame = Rc::new(Cell::new(false));
+    let ran_timer = Rc::new(Cell::new(false));
+    let frame = ran_frame.clone();
+    let timer = ran_timer.clone();
+    app.cx.update(|cx| {
+        app.root
+            .update(cx, |_, window, cx| {
+                TestWork::next_frame(window, cx, "Finish the test frame", move |_, _| {
+                    frame.set(true)
+                });
+                let (wait, pending) =
+                    TestWork::timer(cx, "Finish the test timer", Duration::from_millis(20));
+                cx.spawn(async move |_, _| {
+                    wait.await;
+                    timer.set(true);
+                    drop(pending);
+                })
+                .detach();
+            })
+            .unwrap();
+    });
+    app.cx.run_until_parked();
+    assert!(!ran_frame.get());
+    app.settle().unwrap();
+    assert!(ran_frame.get());
+    assert!(ran_timer.get());
+    app.finish();
+}
+
+#[gpui::test]
+async fn interaction_harness_waits_for_a_command_and_its_picture(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    app.settle().unwrap();
+    let line = app.host.line.clone();
+    let delivered = Rc::new(Cell::new(None));
+    let result = delivered.clone();
+    app.cx.update(|cx| {
+        let command = TestWork::begin(cx, "Load the preview", Work::Command);
+        cx.spawn(async move |cx| {
+            line.call("preview", "", || Ok(())).await.unwrap();
+            let picture = cx.update(|cx| TestWork::begin(cx, "Preview cover", Work::Picture));
+            let bytes = line.image("preview_cover", "", || Ok([12, 34])).await.unwrap();
+            // The bridge has returned. Keep the picture pending through its app work.
+            let (decode, timer) =
+                cx.update(|cx| TestWork::timer(cx, "Decode cover", Duration::from_millis(1)));
+            decode.await;
+            result.set(Some(bytes[0] + bytes[1]));
+            drop((picture, timer, command));
+        })
+        .detach();
+    });
+    app.settle().unwrap();
+    assert_eq!(delivered.get(), Some(46));
+    app.finish();
+}
+
+struct WorkBudgetBaseline {
+    focus: FocusHandle,
+    other_focus: FocusHandle,
+    pressed: bool,
+    theme: GpuiTheme,
+}
+
+impl Render for WorkBudgetBaseline {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let button = GpuiButton::Primary
+            .element("baseline", "Press".into(), &self.focus, self.theme)
+            .on_click(cx.listener(|view, _, _, cx| {
+                view.pressed = true;
+                cx.notify();
+            }));
+        let other =
+            GpuiButton::Secondary.element("other", "Other".into(), &self.other_focus, self.theme);
+        let root = div().size_full().flex().child(button).child(other);
+        ViewWorkCounter::root(root, cx)
+    }
+}
+
+async fn baseline(active: bool) -> (usize, usize) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    app.settle().unwrap();
+    let counter = app.cx.update(ViewWorkCounter::install);
+    let window = app.cx.update(|cx| {
+        cx.open_window(Default::default(), |window, cx| {
+            cx.new(|cx| {
+                let focus = cx.focus_handle().tab_stop(true);
+                window.focus(&focus, cx);
+                WorkBudgetBaseline {
+                    focus,
+                    other_focus: cx.focus_handle().tab_stop(true),
+                    pressed: false,
+                    theme: GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
+                }
+            })
+        })
+    });
+    app.cx.run_until_parked();
+    let window = window.await.unwrap();
+    let mut input = HarnessWindow::new(window.into(), &app.cx);
+    app.settle().unwrap();
+    if active {
+        input.activate_accessibility();
+        let tree = input.tree();
+        let nodes = &tree["nodes"];
+        let children = nodes[tree["root"].as_str().unwrap()]["children"].as_array().unwrap();
+        assert_eq!(children.len(), 2);
+        let press_id = children[0].as_str().unwrap();
+        assert_eq!(tree["gpui_focus"], press_id);
+        let press = &nodes[press_id]["aria"];
+        assert_eq!(press["role"], "Button");
+        assert_eq!(press["label"], "Press");
+        assert!(press["on_action"].as_array().unwrap().iter().any(|action| action == "Click"));
+        assert_eq!(nodes[children[1].as_str().unwrap()]["aria"]["label"], "Other");
+    } else {
+        assert!(!input.visual.update(|window, _| window.is_a11y_active()));
+    }
+    counter.take();
+    if active {
+        input.click_accessible("Button", "Press", "baseline");
+    } else {
+        input.click("baseline");
+    }
+    app.settle().unwrap();
+    assert!(app.cx.read(|cx| window.read(cx).unwrap().pressed));
+    let work = counter.take();
+    WorkBudget::discrete("Press the baseline button").check(&work).unwrap();
+    let error = WorkBudget::discrete("Press the baseline button")
+        .allow_draws(0, "Budget violation probe")
+        .check(&work)
+        .unwrap_err();
+    assert!(error.contains("WorkBudgetBaseline") && error.contains("Budget violation probe"));
+    let measured = &work[&window.window_id()];
+    let rendered: usize = measured.renders.values().flat_map(|views| views.values()).sum();
+    assert!(rendered > 0 && measured.draws >= rendered, "{measured:?}");
+    let counts = (measured.draws, rendered);
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+    counts
+}
+
+#[gpui::test]
+async fn interaction_harness_counts_with_accessibility_in_a_fresh_context(
+    _cx: &mut TestAppContext,
+) {
+    let first = baseline(false).await;
+    assert_eq!(first, baseline(false).await);
+    let active = baseline(true).await;
+    assert_eq!(active, baseline(true).await);
+}
+
+struct RepeatingIndicator;
+
+impl Render for RepeatingIndicator {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let root = div().child(GpuiSpinner::new(
+            "Fixture activity",
+            GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
+        ));
+        ViewWorkCounter::root(root, cx)
+    }
+}
+
+#[gpui::test]
+async fn interaction_harness_does_not_wait_for_an_indicator_to_stop(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    app.settle().unwrap();
+    let counter = app.cx.update(ViewWorkCounter::install);
+    let opening = app.cx.update(|cx| {
+        cx.set_reduce_motion(false);
+        cx.open_window(Default::default(), |_, cx| cx.new(|_| RepeatingIndicator))
+    });
+    app.cx.run_until_parked();
+    let window = opening.await.unwrap();
+    let clock = app.cx.executor();
+    let before = clock.now();
+    app.settle().unwrap();
+    assert_eq!(clock.now(), before);
+    counter.take();
+
+    // The spinner schedules a timer for its next spoke, which still runs if time advances.
+    clock.advance_clock(Duration::from_millis(100));
+    app.cx.run_until_parked();
+    let work = counter.take();
+    assert!(work.get(&window.window_id()).is_some_and(|work| work.draws > 0), "{work:?}");
+    app.cx.update(|cx| {
+        window.update(cx, |_, window, _| window.remove_window()).unwrap();
+    });
+    app.finish();
+}

@@ -1,0 +1,104 @@
+use std::{collections::HashMap, sync::Arc};
+
+use bae_gpui::{open_window_with_host, RootView};
+use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::{
+    appearance_preferences::GpuiAppearance,
+    fonts::{load_bundled_fonts, TEXT_FAMILY},
+    strings::{LocalePreferences, MessageBugs},
+    theme::GpuiTheme,
+};
+use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
+use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_test_support::Settling;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{
+    QuitMode, TestAppContext, TestDispatcher, VisualTestContext, WindowAppearance, WindowHandle,
+    WindowId,
+};
+use gpui_renderer_wgpu::CosmicTextSystem;
+
+pub struct FakeApp {
+    pub cx: TestAppContext,
+    pub window: HarnessWindow,
+    root: WindowHandle<RootView<FakeBridgeHost>>,
+    pub host: Arc<FakeBridgeHost>,
+    settling: Settling,
+    counter: ViewWorkCounter,
+}
+
+impl FakeApp {
+    pub async fn open(host: FakeBridgeHost) -> Self {
+        let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
+        load_bundled_fonts(fonts.as_ref()).expect("the test uses the shipped fonts");
+        let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, fonts);
+        let host = Arc::new(host);
+        let (counter, settling, opening) = cx.update(|cx| {
+            cx.set_quit_mode(QuitMode::Explicit);
+            cx.set_reduce_motion(true);
+            let counter = ViewWorkCounter::install(cx);
+            let settling = Settling::install(cx, host.line.clone());
+            let theme = GpuiTheme::resolve(GpuiAppearance::default(), WindowAppearance::Light);
+            let opening = open_window_with_host(
+                cx,
+                theme,
+                || Ok(LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }),
+                MessageBugs::new(|detail| panic!("{detail}")),
+                host.clone(),
+            );
+            (counter, settling, opening)
+        });
+        // Opening a test window queues its creation on this context's dispatcher.
+        cx.run_until_parked();
+        let root = opening.await.expect("the test window opened");
+        let mut window = HarnessWindow::new(root.into(), &cx);
+        window.set_viewport();
+        Self { cx, window, root, host, settling, counter }
+    }
+
+    pub fn settle(&self) -> Result<(), String> {
+        self.settling.wait(&self.cx, |cx| self.root.read(cx).map_or(0, RootView::unanswered_reads))
+    }
+
+    pub fn interaction(
+        &mut self,
+        budget: WorkBudget,
+        input: impl FnOnce(&mut HarnessWindow),
+    ) -> HashMap<WindowId, WindowWork> {
+        self.settle().expect("the interaction starts settled");
+        self.counter.take();
+        input(&mut self.window);
+        self.settle().expect("the interaction finishes settled");
+        let counts = self.counter.take();
+        budget.check(&counts).unwrap_or_else(|error| panic!("{error}"));
+        counts
+    }
+
+    pub fn finish(self) {
+        for handle in self.cx.windows().into_iter().rev() {
+            let mut window = VisualTestContext::from_window(handle, &self.cx);
+            if window.simulate_close() {
+                window.update(|window, _| window.remove_window());
+            }
+            self.settle().expect("the app closes the test window's session");
+        }
+        assert!(self.cx.windows().is_empty());
+        assert_eq!(self.host.line.snapshot(), Default::default());
+        self.host.line.check_for_failure().unwrap();
+    }
+}
+
+impl Drop for FakeApp {
+    fn drop(&mut self) {
+        self.host.line.close();
+        self.cx.executor().run_until_parked();
+    }
+}
+
+#[cfg(test)]
+#[path = "interaction_harness_tests.rs"]
+mod interaction_harness_tests;
+
+#[cfg(test)]
+#[path = "library_session_tests.rs"]
+mod library_session_tests;

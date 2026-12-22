@@ -29,6 +29,18 @@ def rust_test(name, **kwargs):
         gpui_renderer_test(name = name, binary = ":" + binary, target_compatible_with = linux)
         return
 
+    if native.package_name() == "apps/bae-gpui" and name == "test_launch":
+        _rust_test(name = name, **(kwargs | {
+            "tags": kwargs.get("tags", []) + ["manual"],
+            "target_compatible_with": kwargs["target_compatible_with"] + [
+                "@platforms//os:linux",
+                "@platforms//cpu:x86_64",
+            ],
+            "env_inherit": ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR", "SWAYSOCK"],
+            "timeout": "short",
+        }))
+        return
+
     shards = SHARDS.get("%s:%s" % (native.package_name(), name))
     if not shards:
         _rust_test(name = name, **kwargs)

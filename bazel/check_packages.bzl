@@ -43,7 +43,7 @@ PACKAGES = {
     "apps/bae-android/fastvalues/src/main/java/fm/bae/fastvalues": ["any", "bazel", "kt"],
     "apps/bae-android/screensubscription": ["any", "bazel", "kt", "kts"],
     "apps/bae-android/screensubscription/src/main/java/fm/bae/screensubscription": ["any", "bazel", "kt"],
-    "apps/bae-gpui": ["any", "bazel", "cargo", "rs", "toml"],
+    "apps/bae-gpui": ["any", "bazel", "cargo", "rs", "sh", "toml"],
     "apps/bae-gpui/album-grid": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/album-page": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/album-tracks": ["any", "bazel", "cargo", "rs", "toml"],

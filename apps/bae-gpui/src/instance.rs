@@ -137,6 +137,13 @@ pub fn launch(edition: Edition, request: OpenRequest) -> Result<Launch, LaunchEr
     launch_in(&home, edition, request, Instant::now() + EXCHANGE_LIMIT)
 }
 
+/// Elect the player in the smoke test's private home.
+#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+pub fn launch_in_test_home(home: &Path, edition: Edition) -> Result<Launch, LaunchError> {
+    let request = OpenRequest::from_launch(home.to_path_buf(), []);
+    launch_in(home, edition, request, Instant::now() + EXCHANGE_LIMIT)
+}
+
 fn launch_in(
     home: &Path,
     edition: Edition,

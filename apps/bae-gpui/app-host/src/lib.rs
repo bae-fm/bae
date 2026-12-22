@@ -1,4 +1,10 @@
 //! The started app and its service over the fake core.
 
-#[cfg(test)]
-mod library_session_tests;
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+mod fake_app;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub use fake_app::FakeApp;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod real_library_tests;
