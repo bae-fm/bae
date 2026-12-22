@@ -386,6 +386,7 @@ async fn detaching_audio_with_a_missing_file_fails_leaving_summary_remote() {
 /// release local is refused before anything downloads, and it stays in the
 /// cloud with no copy left behind.
 #[tokio::test]
+#[cfg_attr(windows, ignore = "Windows forbids ? in the original file name")]
 async fn detaching_audio_whose_names_write_as_one_is_refused() {
     let tmp = TestFolder::new();
     let (mgr, _cloud) = setup_with_cloud(&tmp).await;
