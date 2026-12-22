@@ -198,6 +198,7 @@ The open menu handles arrow keys, Return and Escape.
 
 On Windows and Linux, the opening window starts with the keyboard on the
 window background. Ctrl+W closes the window while its shortcuts are active.
+The window stays open while its file picker is open.
 
 In windows with controls, Tab and Shift-Tab move forward and back through
 visible, enabled controls in visual order. The focused control shows a ring.
