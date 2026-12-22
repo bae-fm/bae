@@ -9503,11 +9503,16 @@ checks that the process exits. A launch failure prints that launch's log tail.
 
 GPUI shots open an offscreen window at the preview's logical size. They load
 the bundled Inter Variable face and its ordered fallbacks, fix the locale and
-appearance, and turn off motion before opening the window. Each scene supplies
-its settle step. A component scene refreshes and draws its window. The harness
-then refreshes the window and records visible elements from the final paint.
-The renderer reads pixels from that same draw. The shot saves the picture
-at 2× and reports element positions and scroll clips in logical window points.
+appearance, and turn off motion before opening the window. The tagged test
+selects component and screen scenes together. A component scene refreshes and
+draws its window. A screen scene opens the app view and uses the hosted test's
+settle wait. The fake core supplies the library answers. For a loading scene,
+the fixture holds the named answer until after capture. The wait requires the
+app to reach that call and finish the other work before the capture proceeds.
+The harness then refreshes the window and records visible elements from the
+final paint. The renderer reads pixels from that same draw. The shot saves
+the picture at 2× and reports element positions and scroll clips in logical
+window points.
 
 The GPUI motion recorder uses the fake core with GPUI and its platform
 interface. A scene declares its fixture, initial pose, expected refresh slots

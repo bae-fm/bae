@@ -9,7 +9,10 @@ use gpui::{
     StatefulInteractiveElement, Styled, TextRun, Window,
 };
 
-use crate::GpuiButton;
+use crate::{
+    shot_elements::{shot_button, shot_overlay, shot_text},
+    GpuiButton,
+};
 
 const PANEL_WIDTH: Pixels = px(260.);
 const ICON_BOX: Pixels = px(66.);
@@ -36,7 +39,7 @@ pub struct GpuiErrorDetails {
 }
 
 impl RenderOnce for GpuiAlert {
-    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = self.theme;
         let body = GpuiThemeTextStyle::BODY;
         let strong = GpuiThemeTextStyle::STRONG;
@@ -66,15 +69,24 @@ impl RenderOnce for GpuiAlert {
                         .min_w_0()
                         .max_h(px(108.))
                         .overflow_y_scroll()
-                        .child(details.excerpt.unwrap_or(details.causes)),
+                        .child(shot_text(details.excerpt.unwrap_or(details.causes), cx)),
                 )
-                .child(
+                .child(shot_button(
                     GpuiButton::CopyIcon
-                        .element("alert-copy", details.copy_label, &details.copy_focus, theme)
+                        .element(
+                            "alert-copy",
+                            details.copy_label.clone(),
+                            &details.copy_focus,
+                            theme,
+                            cx,
+                        )
                         .on_click(move |_, _, cx| {
                             cx.write_to_clipboard(ClipboardItem::new_string(causes.to_string()));
                         }),
-                )
+                    &details.copy_label,
+                    Some(&details.copy_focus),
+                    cx,
+                ))
         });
         div()
             .absolute()
@@ -84,7 +96,7 @@ impl RenderOnce for GpuiAlert {
             .flex()
             .items_center()
             .justify_center()
-            .child(
+            .child(shot_overlay(
                 alert_text(body, self.bundled_fonts)
                     .id("alert")
                     .role(Role::AlertDialog)
@@ -116,8 +128,11 @@ impl RenderOnce for GpuiAlert {
                             .flex_col()
                             .gap(ThemeSpace::FIELD_INSET)
                             .when(centered, |text| text.text_center())
-                            .child(alert_text(strong, self.bundled_fonts).child(self.title))
-                            .child(self.message),
+                            .child(
+                                alert_text(strong, self.bundled_fonts)
+                                    .child(shot_text(self.title, cx)),
+                            )
+                            .child(shot_text(self.message, cx)),
                     )
                     .children(details)
                     .child(
@@ -127,7 +142,8 @@ impl RenderOnce for GpuiAlert {
                             .gap(ThemeSpace::RELATED)
                             .children(self.actions),
                     ),
-            )
+                cx,
+            ))
     }
 }
 

@@ -22,8 +22,16 @@ fn answer<F: Future>(line: &OwedAnswers, future: F) -> F::Output {
     }
 }
 
+fn background() -> gpui::BackgroundExecutor {
+    gpui::BackgroundExecutor::new(Arc::new(gpui::TestDispatcher::new(0)))
+}
+
 fn open(host: &Arc<FakeBridgeHost>, id: &str) -> Arc<FakeAppHandle> {
-    host.clone().open_library(id.into(), false, host.clone().opening()).unwrap()
+    answer(
+        &host.line,
+        host.clone().open_library(id.into(), false, host.clone().opening(), &background()),
+    )
+    .unwrap()
 }
 
 #[test]
@@ -162,7 +170,9 @@ fn late_progress_closing_reports_the_constructor_and_cancels_the_stream() {
 fn refuses_an_unfaked_call() {
     let host = Arc::new(FakeBridgeHost::empty_device());
     let opening = host.clone().opening();
-    drop(host.open_library("unknown".into(), true, opening));
+    let executor = background();
+    let mut open = Box::pin(host.open_library("unknown".into(), true, opening, &executor));
+    drop(poll(&mut open));
 }
 
 #[derive(Default)]
@@ -266,7 +276,10 @@ fn discovery_progress_seed_and_pending_cancel() {
     let mut progress = Box::pin(steps.clone().next());
     assert!(poll(&mut progress).is_pending());
     assert_eq!(line.snapshot().first_answers_awaited, 0);
-    let handle = host.clone().open_library("other".into(), true, opening).unwrap();
+    let executor = background();
+    line.hold("open_library");
+    let mut open = Box::pin(host.clone().open_library("other".into(), true, opening, &executor));
+    assert!(poll(&mut open).is_pending());
     assert!(line.hand_on_next());
     assert_eq!(
         poll(&mut progress),
@@ -275,7 +288,20 @@ fn discovery_progress_seed_and_pending_cancel() {
             value: Some(BridgeFastValue::OpenProgress { progress: opening_step }),
         }]))
     );
-    assert_eq!(answer(line, steps.clone().next()).unwrap()[0].value, None);
+    let mut cleared = Box::pin(steps.clone().next());
+    assert!(poll(&mut cleared).is_pending());
+    assert!(!line.hand_on_next());
+    assert!(poll(&mut open).is_pending());
+    line.release("open_library");
+    assert!(line.hand_on_next());
+    let Poll::Ready(Ok(handle)) = poll(&mut open) else {
+        panic!("The fake did not finish opening the library");
+    };
+    assert!(line.hand_on_next());
+    let Poll::Ready(Ok(cleared)) = poll(&mut cleared) else {
+        panic!("The fake did not clear the open progress");
+    };
+    assert_eq!(cleared[0].value, None);
     steps.cancel();
     assert_eq!(poll(&mut Box::pin(steps.next())), Poll::Ready(Err(BridgeError::Cancelled)));
     let paused = answer(line, handle.get_uploads_paused()).unwrap();
@@ -336,7 +362,10 @@ fn reports_typed_open_and_seed_errors() {
         Ok(Some(BridgeUnfinishedRemoval { error: failure.clone(), files_remain: true }));
     let host = Arc::new(host);
     assert!(answer(&host.line, host.clone().unfinished_removal()).unwrap().unwrap().files_remain);
-    let result = host.clone().open_library("locked".into(), false, host.clone().opening());
+    let result = answer(
+        &host.line,
+        host.clone().open_library("locked".into(), false, host.clone().opening(), &background()),
+    );
     assert_eq!(result.err(), Some(error));
     let mut library = FakeLibrary::new("prepared");
     library.seed = Err(failure.clone());

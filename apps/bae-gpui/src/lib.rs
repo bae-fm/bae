@@ -14,8 +14,11 @@ mod startup_failure;
 
 pub use app_runtime::{AppRuntime, SwitchLibraryError};
 pub use launch_notice::show_launch_error;
+#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+pub use launch_notice::{launch_notice_for_shot, ShotLaunchFailure};
 pub use launch_window::run;
 
+#[cfg(any(test, feature = "test-utils"))]
 use std::sync::Arc;
 use std::{borrow::Cow, io};
 
@@ -62,6 +65,19 @@ pub struct RootView<H: LibraryHost = BridgeHost> {
 }
 
 impl<H: LibraryHost> RootView<H> {
+    #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+    pub fn show_startup_details(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> gpui::Result<()> {
+        let AppScreen::StartupFailure(view) = &self.screen else {
+            return Err(io::Error::other("The player did not show the startup notice").into());
+        };
+        view.update(cx, |view, cx| view.set_details(true, window, cx));
+        Ok(())
+    }
+
     fn finding_libraries_line(&self, cx: &App) -> Cow<'static, str> {
         text!(self.strings.read(cx), Localizable, "Finding your libraries…")
     }
@@ -114,7 +130,7 @@ impl<H: LibraryHost> Render for RootView<H> {
         }));
         #[cfg(debug_assertions)]
         let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
-        root
+        bae_gpui_bae_kit_views::shot_elements::shot_root(root, cx)
     }
 }
 
@@ -182,15 +198,8 @@ pub fn open_window_with_host<H: LibraryHost>(
     bugs: MessageBugs,
     host: Arc<H>,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
-    open_themed_window(
-        cx,
-        preferences,
-        bugs,
-        diagnostics::Reporter::new(None),
-        Ok(()),
-        move |_, cx| GpuiWindowTheme::fixed(theme, cx),
-        move |root, cx| root.load_host(HostWiring::new(host), cx),
-    )
+    let root = player_root_with_host(cx, theme, preferences, bugs, host);
+    cx.open_window(Default::default(), root)
 }
 
 fn open_themed_window<H: LibraryHost>(
@@ -202,6 +211,38 @@ fn open_themed_window<H: LibraryHost>(
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
     start: impl FnOnce(&mut RootView<H>, &mut Context<RootView<H>>) + 'static,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
+    let root = window_root(cx, preferences, bugs, reporter, fonts, window_theme, start);
+    cx.open_window(Default::default(), root)
+}
+
+#[cfg(any(test, feature = "test-utils"))]
+pub fn player_root_with_host<H: LibraryHost>(
+    cx: &mut App,
+    theme: GpuiTheme,
+    preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
+    bugs: MessageBugs,
+    host: Arc<H>,
+) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
+    window_root(
+        cx,
+        preferences,
+        bugs,
+        diagnostics::Reporter::new(None),
+        Ok(()),
+        move |_, cx| GpuiWindowTheme::fixed(theme, cx),
+        move |root, cx| root.load_host(HostWiring::new(host), cx),
+    )
+}
+
+fn window_root<H: LibraryHost>(
+    cx: &mut App,
+    preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
+    bugs: MessageBugs,
+    reporter: diagnostics::Reporter,
+    fonts: io::Result<()>,
+    window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
+    start: impl FnOnce(&mut RootView<H>, &mut Context<RootView<H>>) + 'static,
+) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
     let font_failure = match fonts {
         Ok(()) => None,
         Err(error) => {
@@ -220,7 +261,7 @@ fn open_themed_window<H: LibraryHost>(
     };
     let strings = cx.new(|_| Strings::new(initial.resolve(), bugs));
     focus::bind_keys(cx);
-    cx.open_window(Default::default(), move |window, cx| {
+    move |window, cx| {
         window.set_window_title(WINDOW_TITLE);
         let theme = window_theme(window, cx);
         let opening = match (&font_failure, &locale_failure) {
@@ -278,7 +319,7 @@ fn open_themed_window<H: LibraryHost>(
             }
             root
         })
-    })
+    }
 }
 
 #[cfg(test)]

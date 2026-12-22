@@ -37,13 +37,13 @@ pub trait LibraryHost: Send + Sync + 'static {
     fn opening(self: Arc<Self>) -> Arc<Self::Opening>;
     fn closing(self: Arc<Self>) -> Arc<<Self::Handle as LibrarySessionHandle>::Closing>;
 
-    /// Blocks until the library opens or fails.
     fn open_library(
         self: Arc<Self>,
         library_id: String,
         restore_playback: bool,
         opening: Arc<Self::Opening>,
-    ) -> Result<Arc<Self::Handle>, BridgeOpenError>;
+        background: &gpui::BackgroundExecutor,
+    ) -> impl Future<Output = Result<Arc<Self::Handle>, BridgeOpenError>> + Send;
 }
 
 pub trait LibraryOpening: Send + Sync + 'static {
@@ -141,8 +141,10 @@ impl LibraryHost for BridgeHost {
         library_id: String,
         restore_playback: bool,
         opening: Arc<Self::Opening>,
-    ) -> Result<Arc<Self::Handle>, BridgeOpenError> {
-        bae_bridge::init_app(library_id, restore_playback, self, opening)
+        background: &gpui::BackgroundExecutor,
+    ) -> impl Future<Output = Result<Arc<Self::Handle>, BridgeOpenError>> + Send {
+        background
+            .spawn(async move { bae_bridge::init_app(library_id, restore_playback, self, opening) })
     }
 }
 

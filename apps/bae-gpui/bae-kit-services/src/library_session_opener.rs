@@ -28,7 +28,11 @@ impl LibrarySessionOpener {
         opening: Arc<H::Opening>,
         is_current: impl Fn() -> bool,
     ) -> Result<Library<H::Handle>, LibraryOpenFailure> {
-        self.open_with(move || host.open_library(library_id, false, opening), is_current).await
+        self.finish_open(
+            host.open_library(library_id, false, opening, &self.background),
+            is_current,
+        )
+        .await
     }
 
     /// Start with a current request. The caller keeps the request running through cleanup after superseding it.
@@ -37,8 +41,15 @@ impl LibrarySessionOpener {
         make_handle: impl FnOnce() -> Result<Arc<H>, BridgeOpenError> + Send + 'static,
         is_current: impl Fn() -> bool,
     ) -> Result<Library<H>, LibraryOpenFailure> {
-        let opened = self.background.spawn(async move { make_handle() }).await;
-        let handle = match opened {
+        self.finish_open(self.background.spawn(async move { make_handle() }), is_current).await
+    }
+
+    async fn finish_open<H: LibrarySessionHandle>(
+        &self,
+        opening: impl std::future::Future<Output = Result<Arc<H>, BridgeOpenError>>,
+        is_current: impl Fn() -> bool,
+    ) -> Result<Library<H>, LibraryOpenFailure> {
+        let handle = match opening.await {
             Ok(handle) => handle,
             Err(error) => return Err(LibraryOpenFailure::Failed(error)),
         };

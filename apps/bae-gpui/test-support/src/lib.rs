@@ -4,4 +4,4 @@
 mod settle;
 
 #[cfg(debug_assertions)]
-pub use settle::Settling;
+pub use settle::{HeldCommand, Settling};

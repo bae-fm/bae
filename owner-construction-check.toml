@@ -1374,6 +1374,7 @@ task_types = [
 "apps/bae-gpui/bae-kit-services/src/library_session_opener.rs" = [
     "LibrarySessionOpener::open_by_id",
     "LibrarySessionOpener::open_with",
+    "LibrarySessionOpener::finish_open",
 ]
 # GPUI starts its process host and builds the settings facet as it opens each session.
 "apps/bae-gpui/bae-kit-services/src/host_wiring.rs" = ["BaeHost::new", "BaeHost::start"]
@@ -1390,6 +1391,7 @@ task_types = [
     "open_window_with_locales",
     "open_fixed_window",
     "open_themed_window",
+    "window_root",
 ]
 "apps/bae-gpui/src/diagnostics.rs" = ["start"]
 # Restoring, joining and resetting a device open the library they leave.

@@ -10,6 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
+    shot_elements::{shot_button, shot_root},
     GpuiAlert, GpuiButton, GpuiErrorDetails,
 };
 use gpui::{
@@ -96,9 +97,48 @@ fn open_notice(
         ..WindowOptions::default()
     };
     cx.open_window(options, move |window, cx| {
-        window.set_window_title(edition.name());
-        cx.new(|cx| LaunchNotice::new(copy, appearance, bundled_fonts, window, cx))
+        notice_root(edition, copy, appearance, bundled_fonts, window, cx)
     })
+}
+
+fn notice_root(
+    edition: Edition,
+    copy: NoticeCopy,
+    appearance: GpuiAppearance,
+    bundled_fonts: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> gpui::Entity<LaunchNotice> {
+    window.set_window_title(edition.name());
+    cx.new(|cx| LaunchNotice::new(copy, appearance, bundled_fonts, window, cx))
+}
+
+#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+pub enum ShotLaunchFailure<'a> {
+    Launch(&'a LaunchError),
+    ListenerStopped(&'a dyn Error),
+}
+
+#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
+pub fn launch_notice_for_shot(
+    failure: ShotLaunchFailure<'_>,
+    appearance: GpuiAppearance,
+    strings: &Strings,
+    details: bool,
+    window: &mut Window,
+    cx: &mut App,
+) -> gpui::Entity<impl Render> {
+    let copy = match failure {
+        ShotLaunchFailure::Launch(error) => NoticeCopy::from_error(strings, error),
+        ShotLaunchFailure::ListenerStopped(error) => {
+            NoticeCopy::from_reopen_failure(strings, ReopenFailure::ListenerStopped(error))
+        }
+    };
+    let root = notice_root(Edition::Bae, copy, appearance, true, window, cx);
+    if details {
+        root.update(cx, |view, cx| view.show_details(window, cx));
+    }
+    root
 }
 
 struct NoticeCopy {
@@ -218,6 +258,12 @@ impl LaunchNotice {
             details_visible: false,
         }
     }
+
+    fn show_details(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.details_visible = true;
+        window.focus(&self.copy_focus, cx);
+        cx.notify();
+    }
 }
 
 impl Render for LaunchNotice {
@@ -235,28 +281,31 @@ impl Render for LaunchNotice {
         });
         let mut actions = Vec::new();
         if self.copy.cause.is_some() && !self.details_visible {
-            actions.push(
+            actions.push(shot_button(
                 GpuiButton::Secondary
                     .element(
                         "launch-details",
                         self.copy.details.clone(),
                         &self.details_focus,
                         theme,
+                        cx,
                     )
                     .on_click(cx.listener(|view, _, window, cx| {
-                        view.details_visible = true;
-                        window.focus(&view.copy_focus, cx);
-                        cx.notify();
-                    }))
-                    .into_any_element(),
-            );
+                        view.show_details(window, cx);
+                    })),
+                &self.copy.details,
+                Some(&self.details_focus),
+                cx,
+            ));
         }
-        actions.push(
+        actions.push(shot_button(
             GpuiButton::Primary
-                .element("launch-close", self.copy.close.clone(), &self.close_focus, theme)
-                .on_click(|_, window, _| window.remove_window())
-                .into_any_element(),
-        );
+                .element("launch-close", self.copy.close.clone(), &self.close_focus, theme, cx)
+                .on_click(|_, window, _| window.remove_window()),
+            &self.copy.close,
+            Some(&self.close_focus),
+            cx,
+        ));
         let root = div()
             .tab_group()
             .relative()
@@ -275,7 +324,7 @@ impl Render for LaunchNotice {
             .on_action(|_: &CloseWindow, window, _| window.remove_window());
         #[cfg(debug_assertions)]
         let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
-        root
+        shot_root(root, cx)
     }
 }
 

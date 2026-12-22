@@ -9,7 +9,10 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeLibrary, BridgeLibraryState, BridgeUnfinishedRemoval,
 };
 use bae_gpui_bae_kit_services::LibraryHost;
-use bae_gpui_bae_kit_views::{GpuiAlert, GpuiButton, GpuiErrorDetails};
+use bae_gpui_bae_kit_views::{
+    shot_elements::{shot_button, shot_text},
+    GpuiAlert, GpuiButton, GpuiErrorDetails,
+};
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, Context, Entity, InteractiveElement, IntoElement,
     ParentElement, StatefulInteractiveElement, Styled, Window,
@@ -172,51 +175,54 @@ impl LibraryNotice {
             detail = None;
         }
         if detail.is_some() {
-            actions =
-                actions.child(
-                    button(
-                        "library-details",
-                        details_label,
-                        (!self.details).then_some(&view.details_focus),
-                        theme,
-                    )
+            let focus = (!self.details).then_some(&view.details_focus);
+            actions = actions.child(shot_button(
+                button("library-details", details_label.clone(), focus, theme, cx)
                     .debug_selector(|| "library-details".into())
                     .when(!self.details, |button| {
                         button.on_click(cx.listener(|root, _, window, cx| {
                             Self::set_details(root, true, window, cx)
                         }))
                     }),
-                );
+                &details_label,
+                focus,
+                cx,
+            ));
         }
         if let Some(retry) = retry.clone() {
+            let focus = (!self.details).then_some(&view.retry_focus);
             let retry_button = if locked {
                 GpuiButton::Primary.element(
                     "retry-library",
-                    retry_label.into_owned().into(),
+                    retry_label.clone().into_owned().into(),
                     &view.retry_focus,
                     theme,
+                    cx,
                 )
             } else {
-                button(
-                    "retry-library",
-                    retry_label,
-                    (!self.details).then_some(&view.retry_focus),
-                    theme,
-                )
-                .debug_selector(|| "retry-library".into())
-                .text_color(theme.accent())
+                button("retry-library", retry_label.clone(), focus, theme, cx)
+                    .debug_selector(|| "retry-library".into())
+                    .text_color(theme.accent())
             };
-            actions = actions.child(retry_button.when(!self.details, |button| {
-                button.on_click(cx.listener(move |root, _, _, cx| root.request(retry.clone(), cx)))
-            }));
+            actions = actions.child(shot_button(
+                retry_button.when(!self.details, |button| {
+                    button.on_click(
+                        cx.listener(move |root, _, _, cx| root.request(retry.clone(), cx)),
+                    )
+                }),
+                &retry_label,
+                focus,
+                cx,
+            ));
         }
         let alert = detail.filter(|_| self.details).map(|(causes, excerpt)| {
             let dismiss = GpuiButton::Primary
                 .element(
                     "dismiss-library-details",
-                    dismiss_label.into(),
+                    dismiss_label.clone().into(),
                     &view.dismiss_focus,
                     theme,
+                    cx,
                 )
                 .on_click(
                     cx.listener(|root, _, window, cx| Self::set_details(root, false, window, cx)),
@@ -240,7 +246,12 @@ impl LibraryNotice {
                         copy_label: copy_label.into(),
                         copy_focus: view.copy_focus.clone(),
                     }),
-                    actions: vec![dismiss.into_any_element()],
+                    actions: vec![shot_button(
+                        dismiss,
+                        &dismiss_label,
+                        Some(&view.dismiss_focus),
+                        cx,
+                    )],
                     bundled_fonts: true,
                     dimmed: true,
                 })
@@ -270,10 +281,14 @@ impl LibraryNotice {
                             .when(locked, |title| {
                                 title.debug_selector(|| "library-locked-title".into())
                             })
-                            .child(title),
+                            .child(shot_text(title, cx)),
                     ),
             )
-            .child(div().text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY)).child(line))
+            .child(
+                div()
+                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                    .child(shot_text(line, cx)),
+            )
             .child(actions)
             .children(alert)
             .into_any_element()

@@ -4,7 +4,7 @@
 mod gpui_window;
 
 #[cfg(target_os = "linux")]
-pub use scenes::{capture_component, registry};
+pub use scenes::{capture_component, registry, ComponentDraw};
 
 #[cfg(target_os = "linux")]
 mod scenes {
@@ -14,7 +14,7 @@ mod scenes {
     };
     use gpui::{AnyElement, App, Window};
 
-    pub(super) type ComponentDraw = fn(&mut Window, &mut App) -> AnyElement;
+    pub type ComponentDraw = fn(&mut Window, &mut App) -> AnyElement;
 
     pub(super) const fn component(name: &'static str, draw: ComponentDraw) -> Scene<ComponentDraw> {
         Scene { name, draw }

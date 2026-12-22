@@ -159,13 +159,18 @@ impl Render for WorkBudgetBaseline {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let button = GpuiButton::Primary
-            .element("baseline", "Press".into(), &self.focus, self.theme)
+            .element("baseline", "Press".into(), &self.focus, self.theme, cx)
             .on_click(cx.listener(|view, _, _, cx| {
                 view.pressed = true;
                 cx.notify();
             }));
-        let other =
-            GpuiButton::Secondary.element("other", "Other".into(), &self.other_focus, self.theme);
+        let other = GpuiButton::Secondary.element(
+            "other",
+            "Other".into(),
+            &self.other_focus,
+            self.theme,
+            cx,
+        );
         let root = div().size_full().flex().child(button).child(other);
         ViewWorkCounter::root(root, cx)
     }

@@ -1,7 +1,7 @@
 use std::{cell::RefCell, fs::File, io, path::Path, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    appearance_preferences::GpuiAppearance,
+    appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
     assets::GpuiAssets,
     fonts::{load_bundled_fonts, TEXT_FAMILY},
     strings::{LocalePreferences, MessageBugs, Strings},
@@ -9,7 +9,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::shot_elements::ShotPaint;
 use gpui::{
-    px, size, AnyWindowHandle, App, Entity, HeadlessAppContext, Render, Window, WindowAppearance,
+    px, size, AnyWindowHandle, App, Entity, HeadlessAppContext, QuitMode, Render, Window,
+    WindowAppearance,
 };
 use gpui_renderer_wgpu::{wgpu, CosmicTextSystem, WgpuContext};
 use image::{codecs::png::PngEncoder, ExtendedColorType, ImageEncoder, RgbaImage};
@@ -24,16 +25,26 @@ pub struct BaeShotLook {
 
 impl BaeShotLook {
     pub const COMPONENT: Self = Self { appearance: WindowAppearance::Dark, scale: 2. };
+    pub const SCREEN: Self = Self::COMPONENT;
 
     pub fn theme(self) -> GpuiTheme {
-        let appearance = GpuiAppearance { tone: SurfaceTone::Midnight, ..Default::default() };
-        GpuiTheme::resolve(appearance, self.appearance)
+        GpuiTheme::resolve(self.preferences(), self.appearance)
+    }
+
+    pub fn preferences(self) -> GpuiAppearance {
+        let mode = match self.appearance {
+            WindowAppearance::Dark | WindowAppearance::VibrantDark => GpuiAppearanceMode::Dark,
+            _ => GpuiAppearanceMode::Light,
+        };
+        GpuiAppearance { mode, tone: SurfaceTone::Midnight, ..Default::default() }
+    }
+
+    pub fn locale(self) -> LocalePreferences {
+        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
     }
 
     pub fn strings(self) -> Strings {
-        let locales =
-            LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve();
-        Strings::new(locales, MessageBugs::new(|message| panic!("{message}")))
+        Strings::new(self.locale().resolve(), MessageBugs::new(|message| panic!("{message}")))
     }
 }
 
@@ -102,17 +113,34 @@ impl ShotRenderer {
         build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
         settle: impl FnOnce(&mut HeadlessAppContext, AnyWindowHandle) -> gpui::Result<()>,
     ) -> gpui::Result<CapturedShot> {
+        let mut cx = self.context();
+        let window = cx.open_window(board.viewport(), build)?.into();
+        cx.simulate_window_scale_factor_change(window, look.scale);
+        settle(&mut cx, window)?;
+        Self::capture_settled(&mut cx, window, name, board, look)
+    }
+
+    pub fn context(&self) -> HeadlessAppContext {
         let mut cx = HeadlessAppContext::with_platform(
             self.text.clone(),
             Arc::new(GpuiAssets),
             gpui_platform::current_headless_renderer,
         );
-        cx.update(|cx| cx.set_reduce_motion(true));
-        let size = size(px(board.width), px(board.height));
-        let window = cx.open_window(size, build)?.into();
-        cx.simulate_window_scale_factor_change(window, look.scale);
-        settle(&mut cx, window)?;
+        cx.update(|cx| {
+            cx.set_quit_mode(QuitMode::Explicit);
+            cx.set_reduce_motion(true);
+        });
+        cx
+    }
 
+    pub fn capture_settled(
+        cx: &mut HeadlessAppContext,
+        window: AnyWindowHandle,
+        name: &str,
+        board: BoardSize,
+        look: BaeShotLook,
+    ) -> gpui::Result<CapturedShot> {
+        let size = board.viewport();
         let frame = Rc::new(RefCell::new(Frame::default()));
         let collected = frame.clone();
         let rem_size = cx.update_window(window, |_, window, cx| {
@@ -145,6 +173,12 @@ impl ShotRenderer {
             .into());
         }
         Ok(CapturedShot { pixels, json })
+    }
+}
+
+impl BoardSize {
+    pub fn viewport(self) -> gpui::Size<gpui::Pixels> {
+        size(px(self.width), px(self.height))
     }
 }
 

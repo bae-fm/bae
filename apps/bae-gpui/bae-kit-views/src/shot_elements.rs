@@ -3,8 +3,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui::{
-    AnyElement, App, Bounds, Element, ElementId, Global, GlobalElementId, InspectorElementId,
-    IntoElement, LayoutId, Pixels, TextStyle, Window,
+    AnyElement, App, Bounds, Element, ElementId, FocusHandle, Global, GlobalElementId,
+    InspectorElementId, IntoElement, LayoutId, Pixels, SharedString, TextStyle, Window,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,6 +87,34 @@ pub fn observed(element: impl IntoElement, semantics: Semantics, cx: &App) -> An
     observe(element, Observation::Element(semantics), cx)
 }
 
+pub fn shot_text(text: impl Into<SharedString>, cx: &App) -> AnyElement {
+    let text = text.into();
+    if cx.has_global::<ShotPaint>() {
+        return observe(text.clone(), Observation::Text(text), cx);
+    }
+    text.into_any_element()
+}
+
+pub fn shot_button(
+    element: impl IntoElement,
+    label: &str,
+    focus: Option<&FocusHandle>,
+    cx: &App,
+) -> AnyElement {
+    if cx.has_global::<ShotPaint>() {
+        return observe(
+            element,
+            Observation::Button { label: label.to_owned(), focus: focus.cloned() },
+            cx,
+        );
+    }
+    element.into_any_element()
+}
+
+pub fn shot_overlay(element: impl IntoElement, cx: &App) -> AnyElement {
+    observe(element, Observation::Overlay, cx)
+}
+
 /// Marks the start of a paint of the captured window.
 pub fn shot_root(element: impl IntoElement, cx: &App) -> AnyElement {
     observe(element, Observation::Frame, cx)
@@ -153,6 +181,9 @@ pub fn paint_element(
 
 enum Observation {
     Element(Semantics),
+    Text(SharedString),
+    Button { label: String, focus: Option<FocusHandle> },
+    Overlay,
     Frame,
 }
 
@@ -210,6 +241,26 @@ impl Element for Observed {
                 paint_element(semantics, bounds, window, cx, |window, cx| {
                     self.element.paint(window, cx);
                 });
+            }
+            Observation::Text(text) => {
+                let mut semantics = Semantics::new(Role::Text, "Text");
+                semantics.label = Some(text.to_string());
+                semantics.text = Some(window.text_style());
+                paint_element(semantics, bounds, window, cx, |window, cx| {
+                    self.element.paint(window, cx);
+                });
+            }
+            Observation::Button { label, focus } => {
+                let mut semantics = Semantics::new(Role::Button, "Button");
+                semantics.label = Some(label);
+                semantics.focused = focus.as_ref().map(|focus| focus.is_focused(window));
+                paint_element(semantics, bounds, window, cx, |window, cx| {
+                    self.element.paint(window, cx);
+                });
+            }
+            Observation::Overlay => {
+                opaque_overlay(bounds, window, cx);
+                self.element.paint(window, cx);
             }
             Observation::Frame => {
                 let recorder = cx.global::<ShotPaint>();

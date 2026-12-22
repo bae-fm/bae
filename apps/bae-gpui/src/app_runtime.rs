@@ -155,7 +155,13 @@ impl RootView {
     }
 }
 
+#[cfg(debug_assertions)]
+const CHANGE_LIBRARY_SESSION: &str = "Change library session";
+
 impl<H: LibraryHost> RootView<H> {
+    #[cfg(all(debug_assertions, feature = "test-utils"))]
+    pub const SESSION_CHANGE_WORK: &'static str = CHANGE_LIBRARY_SESSION;
+
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
     pub fn unanswered_reads(&self) -> usize {
         self.lifecycle.service.as_ref().map_or(0, AppService::unanswered_reads)
@@ -240,7 +246,7 @@ impl<H: LibraryHost> RootView<H> {
         });
         cx.notify();
         #[cfg(debug_assertions)]
-        let pending = TestWork::begin(cx, "Change library session", Work::Command);
+        let pending = TestWork::begin(cx, CHANGE_LIBRARY_SESSION, Work::Command);
         let work = cx.spawn(async move |weak, cx| {
             #[cfg(debug_assertions)]
             let _pending = pending;

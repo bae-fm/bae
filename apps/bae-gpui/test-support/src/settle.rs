@@ -10,6 +10,11 @@ use gpui::{App, BackgroundExecutor, HeadlessAppContext, TestAppContext};
 const FRAME: Duration = Duration::from_nanos(16_666_667);
 const TIMEOUT: Duration = Duration::from_secs(5);
 
+pub struct HeldCommand<'a> {
+    pub call: &'a str,
+    pub work: &'a str,
+}
+
 pub struct Settling {
     pending: TestWork,
     line: OwedAnswers,
@@ -26,17 +31,20 @@ impl Settling {
         cx: &TestAppContext,
         unanswered: impl Fn(&App) -> usize,
     ) -> Result<(), String> {
-        self.pump(&cx.executor(), |frame| cx.update(|cx| self.app_step(cx, &unanswered, frame)))
+        self.pump(&cx.executor(), None, |frame| {
+            cx.update(|cx| self.app_step(cx, &unanswered, frame))
+        })
     }
 
     /// Wait in the offscreen context before the shots runner records its frame.
     pub fn wait_for_shot(
         &self,
         cx: &mut HeadlessAppContext,
+        held: Option<&HeldCommand<'_>>,
         unanswered: impl Fn(&App) -> usize,
     ) -> Result<(), String> {
         let executor = cx.background_executor().clone();
-        self.pump(&executor, |frame| cx.update(|cx| self.app_step(cx, &unanswered, frame)))
+        self.pump(&executor, held, |frame| cx.update(|cx| self.app_step(cx, &unanswered, frame)))
     }
 
     fn app_step(&self, cx: &mut App, unanswered: &impl Fn(&App) -> usize, frame: bool) -> usize {
@@ -49,6 +57,7 @@ impl Settling {
     fn pump(
         &self,
         executor: &BackgroundExecutor,
+        held: Option<&HeldCommand<'_>>,
         mut app: impl FnMut(bool) -> usize,
     ) -> Result<(), String> {
         let started = executor.now();
@@ -82,11 +91,11 @@ impl Settling {
 
             match self.line.settle_step(false, unanswered + pictures)? {
                 SettleStep::Delivered => continue,
-                SettleStep::Settled if pending.is_empty() => {
+                SettleStep::Settled if self.work_is_quiet(&pending, held) => {
                     // Test mode flushes its dirty windows at the end of App::update.
                     if !executor.tick()
                         && app(false) == 0
-                        && self.pending.pending().is_empty()
+                        && self.work_is_quiet(&self.pending.pending(), held)
                         && self.line.settle_step(false, 0)? == SettleStep::Settled
                     {
                         return Ok(());
@@ -120,6 +129,13 @@ impl Settling {
             // Waiting here keeps the manual clock under the harness's control.
             std::thread::park_timeout(deadline.saturating_duration_since(Instant::now()));
         }
+    }
+
+    fn work_is_quiet(&self, pending: &[(String, Work)], held: Option<&HeldCommand<'_>>) -> bool {
+        let Some(held) = held else { return pending.is_empty() };
+        matches!(pending, [(name, Work::Command)] if name == held.work)
+            && self.line.is_held(held.call)
+            && matches!(self.line.snapshot().pending_calls.as_slice(), [call] if call.name == held.call)
     }
 }
 

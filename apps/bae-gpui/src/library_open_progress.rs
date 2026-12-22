@@ -11,6 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::LibraryHost;
 use bae_gpui_bae_kit_store::FastStream;
+use bae_gpui_bae_kit_views::shot_elements::{observed, shot_text, Role, Semantics};
 #[cfg(debug_assertions)]
 use bae_gpui_bae_kit_views::{
     test_work::TestWork,
@@ -155,7 +156,7 @@ impl Render for LibraryOpenProgress {
             .flex_col()
             .gap(ThemeSpace::RELATED)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(label)
+            .child(shot_text(label.into_owned(), cx))
             .child(self.graphic.clone())
     }
 }
@@ -209,18 +210,23 @@ impl Render for ProgressGraphic {
         let now = cx.background_executor().now();
         let reduce_motion = cx.reduce_motion();
         let theme = self.theme.read(cx).theme();
-        let (start, end, moving) = match &self.step {
+        let (start, end, progress, moving) = match &self.step {
             StepProgress::Sweeping { began } => {
                 let phase = if reduce_motion {
                     0.
                 } else {
                     (now.duration_since(*began).as_secs_f32() / SWEEP.as_secs_f32()).fract()
                 };
-                (phase * 0.7, phase * 0.7 + 0.3, !reduce_motion)
+                (phase * 0.7, phase * 0.7 + 0.3, None, !reduce_motion)
             }
             StepProgress::Counted { began, from, to } => {
                 let fraction = if reduce_motion { *to } else { self.step.fraction(now) };
-                (0., fraction, !reduce_motion && from != to && now.duration_since(*began) < GLIDE)
+                (
+                    0.,
+                    fraction,
+                    Some(fraction),
+                    !reduce_motion && from != to && now.duration_since(*began) < GLIDE,
+                )
             }
         };
         #[cfg(debug_assertions)]
@@ -229,7 +235,7 @@ impl Render for ProgressGraphic {
         let track = theme.color(GpuiThemeColor::HAIRLINE);
         let accent = theme.accent();
         // The bar redraws in fixed bounds while its sibling text stays in place.
-        canvas(
+        let bar = canvas(
             |_, _, _| (),
             move |bar, (), window, _cx| {
                 #[cfg(debug_assertions)]
@@ -263,6 +269,9 @@ impl Render for ProgressGraphic {
             },
         )
         .w_full()
-        .h(ThemeSpace::COMPACT)
+        .h(ThemeSpace::COMPACT);
+        let mut semantics = Semantics::new(Role::Progress, "ProgressIndicator");
+        semantics.value = progress.map(|fraction| fraction.to_string());
+        observed(bar, semantics, cx)
     }
 }

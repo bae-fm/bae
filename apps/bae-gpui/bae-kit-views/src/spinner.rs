@@ -6,6 +6,8 @@ use gpui::{
     PathBuilder, PathStyle, RenderOnce, Rgba, SharedString, StrokeOptions, Styled, Window,
 };
 
+use crate::shot_elements::shot_text;
+
 const SPOKES: usize = 8;
 const SPINNER_PERIOD: Duration = Duration::from_millis(800);
 
@@ -23,13 +25,13 @@ impl GpuiSpinner {
 }
 
 impl RenderOnce for GpuiSpinner {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let color = self.theme.color(GpuiThemeColor::TEXT_PRIMARY);
         let label = GpuiThemeTextStyle::DETAIL
             .styled_div(true)
             .min_w_0()
             .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(self.label);
+            .child(shot_text(self.label, cx));
 
         div()
             .flex()

@@ -10,6 +10,7 @@ use bae_gpui_bae_kit::{
     },
     BridgeErrorCategory,
 };
+use bae_gpui_bae_kit_views::shot_elements::{shot_button, shot_overlay, shot_text};
 use gpui::{
     div, prelude::FluentBuilder, px, App, ClipboardItem, Context, Div, Entity, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Render, Role, Stateful,
@@ -85,7 +86,7 @@ impl StartupFailure {
         }
     }
 
-    fn set_details(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn set_details(&mut self, open: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.details_open = open;
         let focus = if open { &self.dismiss_button } else { &self.details_button };
         window.focus(focus, cx);
@@ -108,45 +109,68 @@ impl StartupFailure {
                     .items_center()
                     .gap(ThemeSpace::COMPACT)
                     .child(failure_glyph(theme))
-                    .child(self.text_style(GpuiThemeTextStyle::HEADING).child(self.title(cx))),
+                    .child(
+                        self.text_style(GpuiThemeTextStyle::HEADING)
+                            .child(shot_text(self.title(cx).into_owned(), cx)),
+                    ),
             )
-            .child(div().text_color(secondary).child(if self.secure_storage() {
-                text!(strings, Core, "ui.load_error.secure_storage.line")
-            } else {
-                text!(strings, Core, "ui.load_error.startup.line")
-            }))
+            .child(
+                div().text_color(secondary).child(shot_text(
+                    if self.secure_storage() {
+                        text!(strings, Core, "ui.load_error.secure_storage.line")
+                    } else {
+                        text!(strings, Core, "ui.load_error.startup.line")
+                    }
+                    .into_owned(),
+                    cx,
+                )),
+            )
             .child(if self.details_open {
                 div()
                     .h(ThemeSize::HIT_TARGET)
                     .text_color(theme.accent())
-                    .child(label)
+                    .child(shot_text(label.into_owned(), cx))
                     .into_any_element()
             } else {
-                button("startup-details", label, Some(&self.details_button), theme)
-                    .text_color(theme.accent())
-                    .on_click(cx.listener(|view, _, window, cx| view.set_details(true, window, cx)))
-                    .into_any_element()
+                shot_button(
+                    button("startup-details", label.clone(), Some(&self.details_button), theme, cx)
+                        .text_color(theme.accent())
+                        .on_click(
+                            cx.listener(|view, _, window, cx| view.set_details(true, window, cx)),
+                        ),
+                    &label,
+                    Some(&self.details_button),
+                    cx,
+                )
             })
     }
 
     fn details(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> Div {
         let strings = self.strings.read(cx);
-        let copy = button(
-            "copy-startup-causes",
-            text!(strings, Localizable, "Copy"),
+        let copy_label = text!(strings, Localizable, "Copy");
+        let copy = shot_button(
+            button("copy-startup-causes", copy_label.clone(), Some(&self.copy_button), theme, cx)
+                .on_click(cx.listener(|view, _, _, cx| {
+                    cx.write_to_clipboard(ClipboardItem::new_string(view.causes.clone()));
+                })),
+            &copy_label,
             Some(&self.copy_button),
-            theme,
-        )
-        .on_click(cx.listener(|view, _, _, cx| {
-            cx.write_to_clipboard(ClipboardItem::new_string(view.causes.clone()));
-        }));
-        let dismiss = button(
-            "dismiss-startup-details",
-            text!(strings, Localizable, "OK"),
+            cx,
+        );
+        let dismiss_label = text!(strings, Localizable, "OK");
+        let dismiss = shot_button(
+            button(
+                "dismiss-startup-details",
+                dismiss_label.clone(),
+                Some(&self.dismiss_button),
+                theme,
+                cx,
+            )
+            .on_click(cx.listener(|view, _, window, cx| view.set_details(false, window, cx))),
+            &dismiss_label,
             Some(&self.dismiss_button),
-            theme,
-        )
-        .on_click(cx.listener(|view, _, window, cx| view.set_details(false, window, cx)));
+            cx,
+        );
         div()
             .absolute()
             .inset_0()
@@ -156,7 +180,7 @@ impl StartupFailure {
             .items_center()
             .justify_center()
             .p(ThemeSpace::EDGE)
-            .child(
+            .child(shot_overlay(
                 div()
                     .id("startup-details-alert")
                     .when(cfg!(test), |element| {
@@ -177,8 +201,11 @@ impl StartupFailure {
                             view.set_details(false, window, cx);
                         }
                     }))
-                    .child(self.text_style(GpuiThemeTextStyle::HEADING).child(self.title(cx)))
-                    .child(self.category_line(cx))
+                    .child(
+                        self.text_style(GpuiThemeTextStyle::HEADING)
+                            .child(shot_text(self.title(cx).into_owned(), cx)),
+                    )
+                    .child(shot_text(self.category_line(cx), cx))
                     .child(
                         div()
                             .flex()
@@ -191,12 +218,13 @@ impl StartupFailure {
                                 self.text_style(GpuiThemeTextStyle::DETAIL)
                                     .flex_1()
                                     .min_w_0()
-                                    .child(self.causes.clone()),
+                                    .child(shot_text(self.causes.clone(), cx)),
                             )
                             .child(copy),
                     )
                     .child(div().flex().justify_end().child(dismiss)),
-            )
+                cx,
+            ))
     }
 
     fn text_style(&self, style: GpuiThemeTextStyle) -> Div {
@@ -246,6 +274,7 @@ pub(super) fn button(
     label: Cow<'static, str>,
     focus: Option<&FocusHandle>,
     theme: GpuiTheme,
+    cx: &App,
 ) -> Stateful<Div> {
     div()
         .id(id)
@@ -266,5 +295,5 @@ pub(super) fn button(
                 .hover(|style| style.bg(theme.color(GpuiThemeColor::HOVER)))
                 .focus_visible(|style| style.border_color(theme.accent()))
         })
-        .child(label)
+        .child(shot_text(label.into_owned(), cx))
 }

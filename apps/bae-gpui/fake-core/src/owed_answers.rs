@@ -189,6 +189,10 @@ impl OwedAnswers {
         self.state.lock().unwrap().held.remove(name);
     }
 
+    pub fn is_held(&self, name: &str) -> bool {
+        self.state.lock().unwrap().held.contains(name)
+    }
+
     pub fn hand_on_next(&self) -> bool {
         let next = self.state.lock().unwrap().take_next();
         if let Some(waker) = next {
@@ -259,7 +263,8 @@ impl OwedAnswers {
         arguments: &str,
         answer: impl FnOnce() -> Result<T, BridgeError>,
     ) -> Result<T, BridgeError> {
-        self.wait(RecordedCall::new(name, arguments), false, answer).await
+        self.wait_for_answer(RecordedCall::new(name, arguments), false).await?;
+        answer()
     }
 
     pub async fn image<T>(
@@ -268,22 +273,32 @@ impl OwedAnswers {
         arguments: &str,
         answer: impl FnOnce() -> Result<T, BridgeError>,
     ) -> Result<T, BridgeError> {
-        self.wait(RecordedCall::new(name, arguments), true, answer).await
+        self.wait_for_answer(RecordedCall::new(name, arguments), true).await?;
+        answer()
     }
 
-    async fn wait<T>(
+    pub(super) async fn answer_open(&self, request: RecordedCall) -> Result<Self, BridgeError> {
+        let id = self.wait_for_answer(request, false).await?;
+        let mut state = self.state.lock().unwrap();
+        if state.closed {
+            return Err(BridgeError::Cancelled);
+        }
+        state.sessions.insert(id);
+        Ok(Self { state: self.state.clone(), session: Some(id) })
+    }
+
+    async fn wait_for_answer(
         &self,
         request: RecordedCall,
         image: bool,
-        answer: impl FnOnce() -> Result<T, BridgeError>,
-    ) -> Result<T, BridgeError> {
+    ) -> Result<usize, BridgeError> {
         let mut ticket = None;
         poll_fn(|cx| {
             let mut state = self.state.lock().unwrap();
             if let Some(Ticket { id, .. }) = &ticket {
                 match state.calls.get_mut(id) {
                     None => return Poll::Ready(Err(BridgeError::Cancelled)),
-                    Some(Call { waiting: None, .. }) => return Poll::Ready(Ok(())),
+                    Some(Call { waiting: None, .. }) => return Poll::Ready(Ok(*id)),
                     Some(Call { waiting: Some(waker), .. }) => waker.clone_from(cx.waker()),
                 }
             } else {
@@ -301,8 +316,7 @@ impl OwedAnswers {
             }
             Poll::Pending
         })
-        .await?;
-        answer()
+        .await
     }
 
     pub(super) fn subscribe(&self, request: RecordedCall, first: bool) -> usize {

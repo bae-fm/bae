@@ -51,7 +51,9 @@ rust_library(
         "//bazel/config:dev_linux": [
             "test-utils",
         ],
-        "//bazel/config:app_lint": [],
+        "//bazel/config:app_lint": [
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = select({

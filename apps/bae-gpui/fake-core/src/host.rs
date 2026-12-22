@@ -82,11 +82,12 @@ impl LibraryHost for FakeBridgeHost {
         Arc::new(FakeClosing(Progress::new(&self.line, "closing")))
     }
 
-    fn open_library(
+    async fn open_library(
         self: Arc<Self>,
         library_id: String,
         restore_playback: bool,
         opening: Arc<FakeOpening>,
+        _: &gpui::BackgroundExecutor,
     ) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {
         let request =
             RecordedCall::new("open_library", &format!("{library_id}, {restore_playback}"));
@@ -94,14 +95,18 @@ impl LibraryHost for FakeBridgeHost {
         else {
             self.line.unexpected(request);
         };
-        opening.0.send(
+        opening.0.publish(
             library
                 .open_steps
                 .iter()
                 .cloned()
                 .map(|progress| BridgeFastValue::OpenProgress { progress }),
         );
-        library.start(&self.line, request)
+        let session = self.line.answer_open(request).await;
+        if !library.open_steps.is_empty() {
+            opening.0.clear();
+        }
+        library.start(session)
     }
 }
 
@@ -114,7 +119,9 @@ impl PreparedLibrary for FakePreparedLibrary {
     type Handle = FakeAppHandle;
 
     fn open(&self, restore_playback: bool) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {
-        self.library.start(&self.line, RecordedCall::new("open", &restore_playback.to_string()))
+        self.library.start(
+            self.line.begin_session(&RecordedCall::new("open", &restore_playback.to_string())),
+        )
     }
 }
 
@@ -176,11 +183,9 @@ impl FakeLibrary {
 
     fn start(
         self: &Arc<Self>,
-        line: &OwedAnswers,
-        request: RecordedCall,
+        session: Result<OwedAnswers, BridgeError>,
     ) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {
-        let session =
-            line.begin_session(&request).map_err(|error| BridgeOpenError::Failed { error })?;
+        let session = session.map_err(|error| BridgeOpenError::Failed { error })?;
         if let Err(error) = &self.open {
             session.close();
             return Err(error.clone());
@@ -215,7 +220,7 @@ impl LibrarySessionHandle for FakeAppHandle {
         let request = RecordedCall::new("close_library", &closing.is_some().to_string());
         self.settings.line.record(&request)?;
         if let Some(closing) = closing {
-            closing.0.send(
+            closing.0.publish(
                 self.settings
                     .library
                     .closing_steps
@@ -223,6 +228,9 @@ impl LibrarySessionHandle for FakeAppHandle {
                     .cloned()
                     .map(|progress| BridgeFastValue::ClosingStep { progress }),
             );
+            if !self.settings.library.closing_steps.is_empty() {
+                closing.0.clear();
+            }
         }
         self.settings.line.close();
         self.settings.library.close.clone()
@@ -305,11 +313,19 @@ impl Progress {
         stream
     }
 
-    fn send(&self, mut values: impl Iterator<Item = BridgeFastValue>) {
-        let Some(stream) = self.latest.lock().unwrap().upgrade() else { return };
-        let Some(first) = values.next() else { return };
-        for value in std::iter::once(first).chain(values).map(Some).chain([None]) {
-            stream.0.owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value }]));
+    fn publish(&self, values: impl Iterator<Item = BridgeFastValue>) {
+        if let Some(stream) = self.latest.lock().unwrap().upgrade() {
+            for value in values {
+                stream
+                    .0
+                    .owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value: Some(value) }]));
+            }
+        }
+    }
+
+    fn clear(&self) {
+        if let Some(stream) = self.latest.lock().unwrap().upgrade() {
+            stream.0.owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value: None }]));
         }
     }
 }

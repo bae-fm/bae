@@ -8,7 +8,9 @@ publish = false
 
 [dependencies]
 bae-gpui-component-shots = { workspace = true }
-bae-gpui = { workspace = true }
+bae-gpui = { workspace = true, features = ["test-utils"] }
+bae-gpui-app-host = { workspace = true, features = ["test-utils"] }
+bae-gpui-fake-core = { workspace = true }
 bae-gpui-album-grid = { workspace = true }
 bae-gpui-album-page = { workspace = true }
 bae-gpui-album-tracks = { workspace = true }
@@ -45,17 +47,14 @@ workspace = true
 # The crate layout declares the Mac module imports before the Rust port uses them.
 [package.metadata.cargo-machete]
 ignored = [
-    "bae-gpui",
     "bae-gpui-album-grid",
     "bae-gpui-album-page",
     "bae-gpui-album-tracks",
     "bae-gpui-app-test-support",
-    "bae-gpui-bae-kit",
     "bae-gpui-bae-kit-services",
     "bae-gpui-bae-kit-store",
     "bae-gpui-bae-kit-views",
     "bae-gpui-components",
-    "bae-gpui-fixtures",
     "bae-gpui-import-confirmation",
     "bae-gpui-import-window",
     "bae-gpui-library-browse",
@@ -71,6 +70,5 @@ ignored = [
     "bae-gpui-shot-staging",
     "bae-gpui-storage-cells",
     "bae-gpui-storage-manager",
-    "bae-gpui-test-support",
     "bae-gpui-welcome-screen",
 ]

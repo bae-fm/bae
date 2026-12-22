@@ -1,16 +1,17 @@
 use std::{collections::HashMap, sync::Arc};
 
-use bae_gpui::{open_window_with_host, RootView};
+use bae_gpui::{open_window_with_host, player_root_with_host, RootView};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearance,
     fonts::{load_bundled_fonts, TEXT_FAMILY},
-    strings::{LocalePreferences, MessageBugs},
+    strings::{LocalePreferences, LocaleReadError, MessageBugs},
     theme::GpuiTheme,
 };
 use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
 use bae_gpui_fake_core::FakeBridgeHost;
-use bae_gpui_test_support::Settling;
+use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer};
+use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     QuitMode, TestAppContext, TestDispatcher, VisualTestContext, WindowAppearance, WindowHandle,
@@ -54,6 +55,54 @@ impl FakeApp {
         let mut window = HarnessWindow::new(root.into(), &cx);
         window.set_viewport();
         Self { cx, window, root, host, settling, counter }
+    }
+
+    pub fn capture(
+        renderer: &ShotRenderer,
+        name: &str,
+        board: BoardSize,
+        fixture: FakeBridgeHost,
+        held_call: Option<&str>,
+        preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
+        show_startup_details: bool,
+    ) -> gpui::Result<CapturedShot> {
+        let mut cx = renderer.context();
+        let line = fixture.line.clone();
+        let held = held_call.map(|call| {
+            line.hold(call);
+            HeldCommand { call, work: RootView::<FakeBridgeHost>::SESSION_CHANGE_WORK }
+        });
+        let settling = cx.update(|cx| Settling::install(cx, line.clone()));
+        let look = BaeShotLook::SCREEN;
+        let root = cx.update(|cx| {
+            player_root_with_host(
+                cx,
+                look.theme(),
+                preferences,
+                MessageBugs::new(|detail| panic!("{detail}")),
+                Arc::new(fixture),
+            )
+        });
+        let window = cx.open_window(board.viewport(), root)?;
+        cx.simulate_window_scale_factor_change(window.into(), look.scale);
+        let unanswered = |cx: &gpui::App| window.read(cx).map_or(0, RootView::unanswered_reads);
+        let result = (|| {
+            settling
+                .wait_for_shot(&mut cx, held.as_ref(), unanswered)
+                .map_err(std::io::Error::other)?;
+            if show_startup_details {
+                cx.update(|cx| window.update(cx, RootView::show_startup_details))??;
+                settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
+            }
+            ShotRenderer::capture_settled(&mut cx, window.into(), name, board, look)
+        })();
+        cx.update(|cx| window.update(cx, |_, window, _| window.remove_window()))?;
+        if let Some(call) = held_call {
+            line.release(call);
+        }
+        settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
+        line.close();
+        result
     }
 
     pub fn settle(&self) -> Result<(), String> {

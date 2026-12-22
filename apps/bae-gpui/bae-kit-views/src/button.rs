@@ -1,8 +1,10 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeSpace};
 use gpui::{
-    canvas, div, point, px, size, Bounds, Div, FocusHandle, InteractiveElement, IntoElement,
+    canvas, div, point, px, size, App, Bounds, Div, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Role, SharedString, Stateful, StatefulInteractiveElement, Styled,
 };
+
+use crate::shot_elements::shot_text;
 
 /// Button treatments used by alerts.
 pub enum GpuiButton {
@@ -18,6 +20,7 @@ impl GpuiButton {
         label: SharedString,
         focus: &FocusHandle,
         theme: GpuiTheme,
+        cx: &App,
     ) -> Stateful<Div> {
         let accent = theme.accent_colors();
         let (fill, color) = match self {
@@ -49,7 +52,7 @@ impl GpuiButton {
             .focus_visible(|style| style.border_color(theme.accent()));
         match self {
             Self::CopyIcon => button.size(px(20.)).flex_none().child(copy_icon(color)),
-            _ => button.min_h(px(28.)).px(ThemeSpace::EDGE).flex_1().child(label),
+            _ => button.min_h(px(28.)).px(ThemeSpace::EDGE).flex_1().child(shot_text(label, cx)),
         }
     }
 }

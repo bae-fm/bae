@@ -504,6 +504,7 @@ deny = [
         "bae-gpui-app-host",
         "bae-gpui-grid-test-support",
         "bae-gpui-motion",
+        "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-shots-harness", wrappers = [
         "bae-gpui-fixtures",
@@ -547,6 +548,7 @@ deny = [
     ] },
     { crate = "bae-gpui-app-host", wrappers = [
         "bae-gpui-grid-test-support",
+        "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-shot-staging", wrappers = [
         "bae-gpui-component-shots",
