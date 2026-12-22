@@ -248,9 +248,13 @@ fn launch_takes_over_after_the_listener_dies_before_delivery() {
     thread::scope(|threads| {
         threads.spawn(move || {
             let stream = listener.accept().unwrap().unwrap();
+            // Let the next election observe the completed shutdown. On
+            // Windows the stream disconnects the client before it closes
+            // the server handle, which still reserves the pipe name.
+            let _election = scope.election_lock(Instant::now() + EXCHANGE_LIMIT).unwrap();
+            drop(stream);
             drop(listener);
             drop(lifetime);
-            drop(stream);
         });
         let Launch::Primary(primary) =
             start(path, Edition::Bae, request(path, "take over")).unwrap()
