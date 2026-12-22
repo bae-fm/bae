@@ -4,16 +4,18 @@ use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     text,
     text_direction::TextDirection,
-    theme::{AccentChoice, GpuiTheme, SurfaceTone, ThemeOpacity},
+    theme::{AccentChoice, GpuiTheme, GpuiThemeColor, GpuiThemeIcon, SurfaceTone, ThemeOpacity},
 };
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
     control::Control,
     focus,
     view_work_counter::ViewWorkCounter,
-    GpuiButton, GpuiCheckbox, GpuiSwitch,
+    ButtonAction, GpuiButton, GpuiCheckbox, GpuiSwitch,
 };
-use bae_gpui_components::{GpuiSegmentedControl, GpuiStepper, Segment};
+use bae_gpui_components::{
+    GpuiIconButton, GpuiSegmentedControl, GpuiStepper, IconButtonLook, Segment,
+};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -23,6 +25,65 @@ use gpui::{
 };
 
 use crate::FakeApp;
+
+struct BoxedButtonFixture {
+    focus: FocusHandle,
+    theme: GpuiTheme,
+}
+
+impl Render for BoxedButtonFixture {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let button = GpuiIconButton {
+            control: Control::new("shuffle", "Shuffle", &self.focus),
+            icon: "shuffle.svg",
+            icon_size: GpuiThemeIcon::LARGE,
+            help: None,
+            look: IconButtonLook::Boxed { small: false },
+            theme: self.theme,
+        }
+        .element(ButtonAction::Press, |_, _| {}, cx);
+        ViewWorkCounter::root(div().p_4().child(button), cx)
+    }
+}
+
+#[gpui::test]
+async fn boxed_icon_button_mixes_primary_text_into_its_fill_on_hover(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+    let (counter, opening) = app.cx.update(|cx| {
+        let counter = ViewWorkCounter::install(cx);
+        let opening = cx.open_window(Default::default(), move |_, cx| {
+            cx.new(|cx| BoxedButtonFixture { focus: cx.focus_handle(), theme })
+        });
+        (counter, opening)
+    });
+    app.cx.run_until_parked();
+    let window = opening.await.unwrap();
+    let mut input = HarnessWindow::new(window.into(), &app.cx);
+    input.set_viewport();
+    app.settle().unwrap();
+
+    let bounds = input.visual.debug_bounds("shuffle").unwrap();
+    counter.take();
+    input.visual.simulate_mouse_move(bounds.center(), None, Modifiers::none());
+    app.settle().unwrap();
+    WorkBudget::discrete("Hover over the boxed icon button").check(&counter.take()).unwrap();
+
+    let expected: gpui::Background = theme
+        .surfaces()
+        .control
+        .blend(theme.color(GpuiThemeColor::TEXT_PRIMARY).opacity(0.15))
+        .into();
+    input.visual.update(|window, _| {
+        assert!(window.painted_quads().iter().any(|quad| {
+            quad.bounds == bounds.scale(window.scale_factor()) && quad.background == expected
+        }));
+        window.remove_window();
+    });
+    app.finish();
+}
 
 struct CheckboxFixture {
     focus: FocusHandle,

@@ -73,12 +73,17 @@ mod scenes {
         scene: Scene<ComponentDraw>,
         board: BoardSize,
     ) -> gpui::Result<CapturedShot> {
+        let settle = if scene.name == super::gpui_icon_button::BOXED_HOVER.name {
+            super::gpui_icon_button::settle_boxed_hover
+        } else {
+            component_settle
+        };
         renderer.capture(
             scene.name,
             board,
             BaeShotLook::COMPONENT,
             |_, cx| ShotStaging::open_component(cx, scene.draw),
-            component_settle,
+            settle,
         )
     }
 }

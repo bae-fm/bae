@@ -81,6 +81,11 @@ impl GpuiIconButton {
             }
             _ => (ThemeSize::HIT_TARGET, transparent.into(), secondary),
         };
+        let hover = if matches!(look, IconButtonLook::Boxed { .. }) {
+            primary.opacity(0.15)
+        } else {
+            hover
+        };
         let changes_on_hover = control.enabled && !active && !targeted;
         let glyph = symbol(icon, icon_size.symbol_size(), color).when(changes_on_hover, |glyph| {
             glyph.group_hover("icon-button", |style| style.text_color(primary))
