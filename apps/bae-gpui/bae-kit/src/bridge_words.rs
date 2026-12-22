@@ -7,6 +7,7 @@ mod measurements;
 mod metadata;
 mod playback;
 mod status;
+mod subsonic;
 mod transfers;
 
 pub use catalog_labels::{
@@ -30,6 +31,7 @@ pub use status::{
     LibraryStateWords, MemberRoleWords, ProductName, SharingWords, StatusTone, StatusWords,
     StorageAccountWords, SyncWords,
 };
+pub use subsonic::SubsonicNotRunningWords;
 pub use transfers::{
     DownloadWords, MoveFileBytes, StorageActionWords, StorageWords, TransferBytes,
     UploadQueueWaitText,

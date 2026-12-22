@@ -7,7 +7,7 @@ mod bridge_list_queries;
 mod browse_list_slot;
 mod cast_store;
 mod command_answer;
-mod common_subscriptions;
+mod config_store;
 mod detail_reader;
 mod device_storage;
 mod downloads;
@@ -58,7 +58,7 @@ pub use bridge_list_queries::{
 pub use browse_list_slot::BrowseListSlot;
 pub use cast_store::{CastAttempt, CastCodeSheet, CastConnection, CastFailure, CastStore};
 pub use command_answer::{answer_command, CancellableTaskSlot, CommandAnswer, SectionLoad};
-pub use common_subscriptions::{CommonSubscriptions, SettingsApplies, SyncApplies};
+pub use config_store::{ConfigEdit, ConfigStore};
 pub use detail_reader::{
     DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
 };
@@ -127,10 +127,10 @@ use bae_gpui_bae_kit::{
     BridgeRecordedStorage, BridgeSaving, BridgeSettings, BridgeTrackBufferedChange,
     MembersViewSubscription, TrackBufferedStream,
 };
-use bae_gpui_bae_kit_store::{FastStream, PulledSubscription};
+use bae_gpui_bae_kit_store::{FastStream, PulledSubscription, PulledValues};
 
 /// The host makes the progress objects before the opener starts the blocking work.
-pub trait LibraryHost: Send + Sync + 'static {
+pub trait LibraryHost: Send + std::marker::Sync + 'static {
     type Handle: LibrarySessionHandle;
     type Opening: LibraryOpening;
 
@@ -153,25 +153,28 @@ pub trait LibraryHost: Send + Sync + 'static {
     ) -> impl Future<Output = Result<Arc<Self::Handle>, BridgeOpenError>> + Send;
 }
 
-pub trait LibraryOpening: Send + Sync + 'static {
+pub trait LibraryOpening: Send + std::marker::Sync + 'static {
     type Steps: FastStream<Change = BridgeFastValueChange>;
     fn feed_open_steps(&self) -> Arc<Self::Steps>;
 }
 
-pub trait LibraryClosing: Send + Sync + 'static {
+pub trait LibraryClosing: Send + std::marker::Sync + 'static {
     type Steps: FastStream<Change = BridgeFastValueChange>;
     fn feed_closing_steps(&self) -> Arc<Self::Steps>;
 }
 
 /// A create, restore or join has already opened the store.
-pub trait PreparedLibrary: Send + Sync + 'static {
+pub trait PreparedLibrary: Send + std::marker::Sync + 'static {
     type Handle: LibrarySessionHandle;
 
     /// Blocks while the library starts over the prepared store.
     fn open(&self, restore_playback: bool) -> Result<Arc<Self::Handle>, BridgeOpenError>;
 }
 
-pub trait LibrarySessionHandle: Send + Sync + 'static {
+pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
+    type ActivityBars: FastStream<Change = bae_gpui_bae_kit::BridgeFastValueChange>;
+
+    fn sync_subscriptions(&self) -> SyncSubscriptions<Self::ActivityBars>;
     type People: PersonReads + PersonEditorReads + PersonSources + PersonWrites + WorkPageReads;
     type Settings: LibrarySettings;
     type Closing: LibraryClosing;
@@ -191,7 +194,7 @@ pub trait LibrarySessionHandle: Send + Sync + 'static {
     fn close_library(&self, closing: Option<Arc<Self::Closing>>) -> Result<(), BridgeError>;
 }
 
-pub trait LibrarySettings: Send + Sync + 'static {
+pub trait LibrarySettings: Send + std::marker::Sync + 'static {
     type Members: PulledSubscription<Value = BridgeMembersView>;
 
     fn get_saving(
@@ -208,6 +211,15 @@ pub trait LibrarySettings: Send + Sync + 'static {
         tag: String,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send;
     fn subscribe_members_view(&self) -> Arc<Self::Members>;
+    fn subscribe_members(&self) -> Arc<PulledValues<bae_gpui_bae_kit::BridgeMembership>>;
+    fn subscribe_config(&self) -> Arc<PulledValues<BridgeConfig>>;
+    fn subscribe_saving(&self) -> Arc<PulledValues<BridgeSaving>>;
+    fn subscribe_recorded_storage(&self) -> Arc<PulledValues<BridgeRecordedStorage>>;
+    fn subscribe_subsonic(&self) -> Arc<PulledValues<bae_gpui_bae_kit::BridgeSubsonicView>>;
+    fn edit_config(
+        self: Arc<Self>,
+        edit: ConfigEdit,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
 }
 
 pub struct LibrarySessionSeed {
@@ -293,6 +305,12 @@ impl PreparedLibrary for OpenedLibrary {
 }
 
 impl LibrarySessionHandle for AppHandle {
+    type ActivityBars = bae_gpui_bae_kit::FastValueStream;
+
+    fn sync_subscriptions(&self) -> SyncSubscriptions<Self::ActivityBars> {
+        SyncSubscriptions::bridge(self)
+    }
+
     type People = bae_bridge_people::BridgePeople;
 
     fn people(&self) -> Arc<Self::People> {
@@ -368,7 +386,101 @@ impl LibrarySettings for BridgeSettings {
     fn subscribe_members_view(&self) -> Arc<Self::Members> {
         BridgeSettings::subscribe_members_view(self)
     }
+
+    fn subscribe_members(&self) -> Arc<PulledValues<bae_gpui_bae_kit::BridgeMembership>> {
+        let read = BridgeSettings::subscribe_members(self);
+        let cancel = read.clone();
+        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+    }
+    fn subscribe_config(&self) -> Arc<PulledValues<BridgeConfig>> {
+        let read = BridgeSettings::subscribe_config(self);
+        let cancel = read.clone();
+        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+    }
+
+    fn subscribe_saving(&self) -> Arc<PulledValues<BridgeSaving>> {
+        let read = BridgeSettings::subscribe_saving(self);
+        let cancel = read.clone();
+        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+    }
+
+    fn subscribe_recorded_storage(&self) -> Arc<PulledValues<BridgeRecordedStorage>> {
+        let read = BridgeSettings::subscribe_recorded_storage(self);
+        let cancel = read.clone();
+        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+    }
+    fn subscribe_subsonic(&self) -> Arc<PulledValues<bae_gpui_bae_kit::BridgeSubsonicView>> {
+        let read = BridgeSettings::subscribe_subsonic(self);
+        let cancel = read.clone();
+        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+    }
+    async fn edit_config(self: Arc<Self>, edit: ConfigEdit) -> Result<(), BridgeError> {
+        match edit {
+            ConfigEdit::AlbumHeadDetail(detail) => self.set_album_head_detail(detail).await,
+            ConfigEdit::LibraryFullWidth(full_width) => {
+                self.set_library_full_width(full_width).await
+            }
+            ConfigEdit::IdentifyAutomatically(enabled) => {
+                self.set_identify_automatically(enabled).await
+            }
+            ConfigEdit::ImportWhenIdentified(enabled) => {
+                self.set_import_when_identified(enabled).await
+            }
+            ConfigEdit::ImportDestination(destination) => {
+                self.set_import_destination(destination).await
+            }
+            ConfigEdit::MetadataSourceEnabled { source, enabled } => {
+                self.set_metadata_source_enabled(source, enabled).await
+            }
+        }
+    }
 }
 
 #[cfg(test)]
 mod bridge_lifecycle;
+
+mod add_device_pairing;
+mod s3_key_replacement;
+
+pub use add_device_pairing::{AddDeviceCalls, AddDeviceFace, AddDevicePairing, AddDevicePhase};
+pub use s3_key_replacement::{S3KeyCalls, S3KeyFailure, S3KeyFields, S3KeyLine, S3KeyReplacement};
+
+mod restore_code_reveal;
+mod s3_setup_fields;
+mod settings_navigation;
+
+pub use restore_code_reveal::{RestoreCodeCalls, RestoreCodeReveal, RestoreCodeState};
+pub use s3_setup_fields::{S3SetupField, S3SetupFields, S3SetupKeyRejection};
+pub use settings_navigation::{SettingsNavigation, SettingsPage};
+
+mod membership_store;
+mod settings_read;
+
+pub use membership_store::MembershipStore;
+pub use settings_read::SettingsRead;
+
+mod activity_problems;
+
+pub use activity_problems::{ActivityProblemId, ActivityProblems, AppProblem};
+
+mod sync;
+mod sync_subscriptions;
+
+pub use sync::Sync;
+pub use sync_subscriptions::{SyncActivityStore, SyncStatusStore, SyncSubscriptions};
+
+mod automation;
+mod library_name_store;
+mod membership;
+mod rating_systems_store;
+mod subsonic_server;
+
+pub use automation::Automation;
+pub use library_name_store::LibraryNameStore;
+pub use membership::{InviteScreenSync, InviteStorage, Membership, MembershipReads};
+pub use rating_systems_store::{RatingSystemsCalls, RatingSystemsStore};
+pub use subsonic_server::{SubsonicServer, SubsonicStore};
+
+mod cloud_sync_setup;
+
+pub use cloud_sync_setup::CloudSyncSetup;

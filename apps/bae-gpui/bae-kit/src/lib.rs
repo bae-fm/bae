@@ -100,7 +100,7 @@ pub use bae_bridge_import::{
 
 pub use bae_bridge_sync::{
     BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing,
-    BridgeUploadQueueActivity,
+    BridgeTransferBatch, BridgeUploadQueueActivity,
 };
 
 pub use bae_bridge_albums::{
@@ -161,3 +161,23 @@ pub use bae_bridge_sync::{
 };
 
 pub use bae_bridge_shared::BridgeDropboxLocation;
+
+pub use bae_bridge_settings::{
+    BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus,
+    BridgeMembership, BridgeNotRunningTone, BridgeRestoreCodeShare, BridgeSubsonicNotRunning,
+    BridgeSubsonicStatus,
+};
+pub use bae_bridge_shared::BridgeCancellation;
+pub use bae_bridge_shared::{BridgeSyncShown, BridgeSyncStatusWord, BridgeSyncTone};
+pub use bae_bridge_sync::{BridgeAccessKeyOutcome, BridgeSaveSyncConfig, BridgeSyncRetryOutcome};
+
+pub use bae_bridge_settings::{
+    BridgeAdminChangePlace, BridgeAdminChanges, BridgeDeviceCutOff, BridgeDeviceRemoval,
+    BridgeInvite, BridgeInviteAccess, BridgeInviteEntry, BridgeInviteLifetime,
+    BridgeInviteScreenHold, BridgeJoinRequest, BridgeRatedItems, BridgeRatingSystem,
+    BridgeRatingSystems, BridgeServerStatus, BridgeSubsonicView,
+};
+
+mod oauth_linking;
+
+pub use oauth_linking::OAuthLinking;

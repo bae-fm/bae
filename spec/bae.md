@@ -5876,7 +5876,7 @@ about 24 a minute, only while the sheet is open
 The restore code is shown on the Sync page alone: Settings keeps
 the code there in **Restore code**, for the day she loses every device.
 bae makes the code from her keys on this device when Settings opens on a
-Mac, and when the Sync page opens on a phone.
+Mac and when the Sync page opens on Windows, Linux or a phone.
 The pairing sheet says bae is making a code for the new device. The
 Restore code section says bae is making her restore code. It shows masked: its first two groups and its last, the groups
 between as dots, the same groups in every app. On iOS, VoiceOver reads the
@@ -5887,8 +5887,8 @@ groups of four and **Hide** masks it again; **Copy** copies the whole code,
 shown or not; **Print…** on a Mac and **Print** on Android and iOS print one page: the
 QR code, the code in groups of four, where the library is stored, the date, and
 how to use and keep the code. The page names no library and holds no S3 key,
-and its QR code holds the code to type. Closing Settings on a Mac, or the
-Sync page on a phone, drops the code.
+and its QR code holds the code to type. bae drops the code when the person
+closes Settings on a Mac or leaves the Sync page on Windows, Linux or a phone.
 The section says to print the code or keep it in a password manager.
 The section says nothing about iCloud Keychain or a phone's backup because
 bae cannot read the settings that decide whether they hold the code. On S3 the section also says she will need
@@ -5942,6 +5942,9 @@ Dropbox, OneDrive, or iCloud on Apple devices. On macOS, Windows and Linux,
 a library can stay on one computer without a cloud home. Phones join
 existing libraries in the cloud. They do not create libraries, show
 *Not synced* or offer cloud setup. The baeium edition offers S3 only.
+On Windows and Linux, the cloud setup opens on Dropbox when the build
+registers it, then OneDrive if the build registers that provider alone.
+When the build registers neither, cloud setup opens on S3.
 
 Every kind of storage holds the same thing: encrypted objects under random names
 (§4.5). coven's
@@ -8248,6 +8251,12 @@ This device's settings for the library are the `preferences` row. Each change
 edits the stored row in one write, and every screen follows it with no
 restart. Appendix C lists the settings.
 
+The desktop sidebar lists **Appearance**, **Library**, **Playback**,
+**Transfers**, **Storage**, **Import**, **Save as**, **Subsonic**,
+**Automation** and **About**, in that order. Settings opens on Appearance
+when no action names another pane. Keyboard movement stops at the first and
+last panes.
+
 On desktop, Settings groups related rows on a surface with a divider between
 adjacent rows. A section can show an eyebrow and heading above its rows and
 a note or a notice below them. Click a disclosure header or activate it with
@@ -8300,9 +8309,10 @@ home…*. VoiceOver reads the label and the explanation as one button, the
 status as text, and *Set up a cloud home…* as a separate button. The first
 screen's library list offers removal (§6.4).
 
-For an admin, **Ratings** follows with **Albums** and **Tracks** pop-ups,
-each offering *Stars*, *Heart* and *None*. The section says "Applies to
-everyone in this library". A member can read each system and the note without changing the system.
+On desktop, admins can change the systems in **Ratings** through **Albums**
+and **Tracks** pop-ups. Each offers *Stars*, *Heart* and *None*. The section
+says "Applies to everyone in this library". Members can read both systems
+and the note.
 
 On Android and iOS, **Library** in Settings opens the Library page. The page offers
 **Name**, with *Rename* for an admin, **Sync**, with its state, and

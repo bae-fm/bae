@@ -5,12 +5,15 @@ use std::{
 };
 
 use bae_bridge::{BridgeAppDir, BridgeDiagnostics, BridgeHost};
-use bae_gpui_bae_kit::{BridgeError, BridgeLibrary, BridgeUnfinishedRemoval};
+use bae_gpui_bae_kit::{
+    strings::Strings, text, BridgeError, BridgeLibrary, BridgeUnfinishedRemoval, OAuthLinking,
+};
 use gpui::BackgroundExecutor;
 
 use crate::{LibraryHost, LibrarySessionHandle};
 
 pub struct BaeHost {
+    oauth: Option<&'static str>,
     diagnostics: Arc<BridgeDiagnostics>,
     home: Result<String, Arc<io::Error>>,
     host: OnceLock<Result<HostWiring<BridgeHost>, HostStartError>>,
@@ -24,7 +27,11 @@ pub enum HostStartError {
 }
 
 impl BaeHost {
-    pub fn new(diagnostics: Arc<BridgeDiagnostics>, home: io::Result<PathBuf>) -> Self {
+    pub fn new(
+        diagnostics: Arc<BridgeDiagnostics>,
+        home: io::Result<PathBuf>,
+        oauth: Option<&'static str>,
+    ) -> Self {
         let home = home
             .and_then(|home| {
                 home.into_os_string().into_string().map_err(|path| {
@@ -35,7 +42,7 @@ impl BaeHost {
                 })
             })
             .map_err(Arc::new);
-        Self { diagnostics, home, host: OnceLock::new() }
+        Self { diagnostics, home, host: OnceLock::new(), oauth }
     }
 
     pub async fn start(
@@ -51,7 +58,9 @@ impl BaeHost {
                             BridgeAppDir::new(home).map_err(HostStartError::Directory)?;
                         let host = BridgeHost::new(self.diagnostics.clone(), directory)
                             .map_err(HostStartError::Host)?;
-                        Ok(HostWiring::new(host))
+                        let mut wiring = HostWiring::new(host);
+                        wiring.oauth = register_sign_in(wiring.host.as_ref(), self.oauth);
+                        Ok(wiring)
                     })
                     .clone()
             })
@@ -65,21 +74,38 @@ pub enum LibraryDiscovery {
     UnfinishedRemoval(BridgeUnfinishedRemoval),
 }
 
-pub struct HostWiring<H: LibraryHost>(Arc<H>);
+pub struct HostWiring<H: LibraryHost> {
+    host: Arc<H>,
+    oauth: Result<OAuthLinking, BridgeError>,
+}
 
 impl<H: LibraryHost> Clone for HostWiring<H> {
     fn clone(&self) -> Self {
-        Self(self.0.clone())
+        Self { host: self.host.clone(), oauth: self.oauth.clone() }
     }
 }
 
 impl<H: LibraryHost> HostWiring<H> {
     pub fn new(host: Arc<H>) -> Self {
-        Self(host)
+        Self { host, oauth: Ok(OAuthLinking::default()) }
     }
 
     pub fn host(&self) -> Arc<H> {
-        self.0.clone()
+        self.host.clone()
+    }
+
+    pub fn oauth_linking(&self) -> Result<&OAuthLinking, &BridgeError> {
+        self.oauth.as_ref()
+    }
+
+    pub fn sign_in_problem(&self, strings: &Strings) -> Option<crate::AppProblem> {
+        let error = self.oauth.as_ref().err()?.clone();
+        Some(crate::AppProblem {
+            id: crate::ActivityProblemId::SignInSettings,
+            title: text!(strings, Core, "ui.load_error.sign_in_settings.title").into_owned(),
+            advice: Some(text!(strings, Core, "ui.load_error.sign_in_settings.line").into_owned()),
+            error,
+        })
     }
 
     pub async fn discover(&self) -> Result<LibraryDiscovery, BridgeError> {
@@ -104,4 +130,24 @@ impl<H: LibraryHost> HostWiring<H> {
     pub fn closing(&self) -> Arc<<H::Handle as LibrarySessionHandle>::Closing> {
         self.host().closing()
     }
+}
+
+#[cfg(feature = "oauth-providers")]
+fn register_sign_in(host: &BridgeHost, config: Option<&str>) -> Result<OAuthLinking, BridgeError> {
+    let config =
+        config.ok_or_else(|| BridgeError::config("The build supplied no sign-in settings"))?;
+    let linking = OAuthLinking::parse(config.as_bytes())?;
+    host.set_oauth_clients(bae_bridge::BridgeOAuthClients {
+        dropbox_app_key: linking.dropbox_app_key.clone(),
+        onedrive_client_id: linking.onedrive_client_id.clone(),
+    });
+    Ok(linking)
+}
+
+#[cfg(not(feature = "oauth-providers"))]
+fn register_sign_in(
+    _host: &BridgeHost,
+    _config: Option<&str>,
+) -> Result<OAuthLinking, BridgeError> {
+    Ok(OAuthLinking::default())
 }

@@ -21,6 +21,8 @@ mod host;
 #[cfg(any(test, feature = "test-utils"))]
 mod images;
 #[cfg(any(test, feature = "test-utils"))]
+mod membership;
+#[cfg(any(test, feature = "test-utils"))]
 mod owed_answers;
 #[cfg(any(test, feature = "test-utils"))]
 mod people;
@@ -49,6 +51,7 @@ pub use {
     fixtures::*,
     host::*,
     images::FakeImages,
+    membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberSettings},
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
     people::{FakeAnswers, FakePeople, FakePeopleFixtures, FakePersonEditor},
     pull_queue::PullQueue,
@@ -64,3 +67,13 @@ pub use pull_queue::FakeStream;
 
 #[cfg(test)]
 mod fake_core_contract;
+
+#[cfg(any(test, feature = "test-utils"))]
+mod settings_sync;
+#[cfg(any(test, feature = "test-utils"))]
+pub use settings_sync::{FakeAccessKey, FakeAddDevice, FakeRatingSystems, FakeRestoreCode};
+
+#[cfg(any(test, feature = "test-utils"))]
+mod sync;
+#[cfg(any(test, feature = "test-utils"))]
+pub use sync::FakeSync;

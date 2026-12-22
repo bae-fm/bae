@@ -28,7 +28,11 @@ pub struct AppRuntime(Arc<BaeHost>);
 
 impl AppRuntime {
     pub fn application(home: io::Result<PathBuf>, diagnostics: Arc<BridgeDiagnostics>) -> Self {
-        Self(Arc::new(BaeHost::new(diagnostics, home)))
+        #[cfg(not(feature = "baeium"))]
+        let oauth = option_env!("BAE_OAUTH_CONFIG");
+        #[cfg(feature = "baeium")]
+        let oauth = None;
+        Self(Arc::new(BaeHost::new(diagnostics, home, oauth)))
     }
 }
 
@@ -84,6 +88,9 @@ impl RootView {
                 let host = host.start(&background).await;
                 match host {
                     Ok(host) if wanted.strong_count() != 0 => {
+                        if let Err(error) = host.oauth_linking() {
+                            log_failure("Read provider sign-in settings", error);
+                        }
                         drop(weak.update(cx, |root, cx| root.load_host(host, cx)));
                     }
                     Ok(_) => {}

@@ -1,0 +1,82 @@
+use std::{future::Future, sync::Arc};
+
+use bae_gpui_bae_kit::{BridgeError, BridgeRestoreCodeShare};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use gpui::Context;
+
+use crate::CancellableTaskSlot;
+
+pub trait RestoreCodeCalls: Send + Sync + 'static {
+    fn generate_restore_code(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<BridgeRestoreCodeShare, BridgeError>> + Send;
+}
+
+#[derive(Default)]
+pub enum RestoreCodeState {
+    #[default]
+    Closed,
+    Loading,
+    Masked(BridgeRestoreCodeShare),
+    Shown(BridgeRestoreCodeShare),
+    Failed(BridgeError),
+}
+
+#[derive(Default)]
+pub struct RestoreCodeReveal {
+    state: RestoreCodeState,
+    generation: CancellableTaskSlot,
+}
+
+impl RestoreCodeReveal {
+    pub fn state(&self) -> &RestoreCodeState {
+        &self.state
+    }
+
+    pub fn open(
+        &mut self,
+        calls: Arc<impl RestoreCodeCalls>,
+        unanswered: &UnansweredCount,
+        cx: &mut Context<Self>,
+    ) {
+        self.state = RestoreCodeState::Loading;
+        self.generation.replace(|| {
+            let pending = unanswered.begin();
+            cx.spawn(async move |owner, cx| {
+                let state = match calls.generate_restore_code().await {
+                    Ok(share) => RestoreCodeState::Masked(share),
+                    Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
+                        RestoreCodeState::Closed
+                    }
+                    Err(error) => RestoreCodeState::Failed(error),
+                };
+                drop(owner.update(cx, |model, cx| {
+                    model.state = state;
+                    cx.notify();
+                }));
+                drop(pending);
+            })
+        });
+        cx.notify();
+    }
+
+    pub fn show(&mut self, cx: &mut Context<Self>) {
+        if let RestoreCodeState::Masked(share) = &self.state {
+            self.state = RestoreCodeState::Shown(share.clone());
+            cx.notify();
+        }
+    }
+
+    pub fn hide(&mut self, cx: &mut Context<Self>) {
+        if let RestoreCodeState::Shown(share) = &self.state {
+            self.state = RestoreCodeState::Masked(share.clone());
+            cx.notify();
+        }
+    }
+
+    pub fn close(&mut self, cx: &mut Context<Self>) {
+        self.generation.cancel();
+        self.state = RestoreCodeState::Closed;
+        cx.notify();
+    }
+}

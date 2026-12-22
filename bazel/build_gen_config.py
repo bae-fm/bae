@@ -55,6 +55,7 @@ def _dev_feature(name, feature):
     """Select features for development builds and tests."""
     return (
         feature in ("test-utils", "test-instrumentation")
+        or (name == "bae-gpui-bae-kit-services" and feature == "oauth-providers")
         or (name == "bae-cast" and feature == "discovery-test")
         or (name == "bae-bridge" and feature != "default")
     )
@@ -66,6 +67,8 @@ def _baeium_dev_feature(name, feature):
         return feature in ("test-utils", "cast")
     if name == "bae-gpui":
         return feature == "baeium"
+    if name == "bae-gpui-bae-kit-services":
+        return feature == "test-utils"
     return _dev_feature(name, feature)
 
 
@@ -122,7 +125,7 @@ CONFIGS = [
     Config(  # noqa: F821
         "gpui_windows",
         ["x86_64-pc-windows-gnu"],
-        ["-p", "bae-gpui", "-p", "bae-bridge", "--features", "bae-bridge/oauth-providers,bae-bridge/cast"],
+        ["-p", "bae-gpui", "-p", "bae-bridge", "--features", "bae-gpui-bae-kit-services/oauth-providers,bae-bridge/cast"],
         what="the GPUI program and its desktop bridge for Windows",
     ),
     # Frame capture has its own GPUI and renderer crates. The ordinary app

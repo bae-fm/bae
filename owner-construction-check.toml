@@ -880,6 +880,7 @@ task_types = [
     "bae_catalogs::discogs::client::DiscogsClient",
     # The guard that cancels one call the app may stop when the call's future
     # drops.
+    "bae_bridge_shared::cancellation::BridgeCancellation",
     "bae_bridge_shared::cancellation::CancelOnDrop",
     # A screen's live read of the library, for as long as the screen shows it,
     # and the bridge's subscription the app holds over each one.
@@ -918,6 +919,18 @@ task_types = [
     "bae_gpui_bae_kit_services::storage_reads::StorageInspector",
     "bae_gpui_bae_kit_services::storage_folder_browser::StorageFolderBrowser",
     "bae_gpui_bae_kit_services::storage_setup::StorageReconnection",
+    # One session read, one device pairing, and the Sync page's key replacement.
+    "bae_gpui_bae_kit_services::settings_read::FollowedSettings",
+    "bae_gpui_bae_kit_services::add_device_pairing::AddDevicePairing",
+    "bae_gpui_bae_kit_services::s3_key_replacement::S3KeyReplacement",
+    "bae_gpui_bae_kit_services::s3_key_replacement::Sheet",
+    "bae_gpui_bae_kit_services::s3_key_replacement::Checking",
+    # A session opens and consumes one set of sync subscriptions.
+    "bae_gpui_bae_kit_services::sync_subscriptions::SyncSubscriptions",
+    "bae_gpui_bae_kit_services::membership::InviteScreenSync",
+    "bae_bridge_settings::membership::BridgeInviteScreenHold",
+    "bae_gpui_bae_kit_services::rating_systems_store::RatingSystemsStore",
+    "bae_gpui_bae_kit_views::countdown_timeline::CountdownTimeline",
     # The state and reads of one storage setup attempt.
     "bae_gpui_bae_kit_services::storage_setup::StorageSetupFollowing",
     "bae_gpui_bae_kit_services::storage_setup::Reconnecting",
@@ -1437,10 +1450,30 @@ task_types = [
 "apps/bae-gpui/bae-kit-services/src/library.rs" = [
     "Library::read",
     "Library::start_transfer_stores",
+    "Library::start_config",
+    "Library::start_membership",
+    "Library::start_sync",
+    "Library::sync",
+    "Library::cloud_sync_setup",
+    "Library::start_subsonic",
+    "Library::library_name",
+    "Library::automation",
+    "Library::membership",
+    "Library::subsonic",
     "Library::downloads",
     "Library::device_storage",
     "Library::outputs",
 ]
+# The GPUI session composes its preference and membership reads.
+"apps/bae-gpui/bae-kit-services/src/config_store.rs" = ["ConfigStore::new"]
+"apps/bae-gpui/bae-kit-services/src/membership_store.rs" = ["MembershipStore::new"]
+"apps/bae-gpui/bae-kit-services/src/sync_subscriptions.rs" = ["SyncSubscriptions::start"]
+"apps/bae-gpui/bae-kit-services/src/sync.rs" = ["Sync::bridge"]
+"apps/bae-gpui/bae-kit-services/src/cloud_sync_setup.rs" = ["CloudSyncSetup::bridge"]
+"apps/bae-gpui/bae-kit-services/src/subsonic_server.rs" = ["SubsonicStore::new", "SubsonicServer::bridge"]
+"apps/bae-gpui/bae-kit-services/src/automation.rs" = ["Automation::bridge"]
+"apps/bae-gpui/bae-kit-services/src/library_name_store.rs" = ["LibraryNameStore::bridge"]
+"apps/bae-gpui/bae-kit-services/src/membership.rs" = ["Membership::bridge"]
 # The open desktop session assembles its storage commands and transfer feeds.
 "apps/bae-gpui/bae-kit-services/src/downloads.rs" = ["Downloads::bridge"]
 "apps/bae-gpui/bae-kit-services/src/device_storage.rs" = ["DeviceStorage::bridge"]
@@ -1459,8 +1492,6 @@ task_types = [
     "Search::idle",
     "Playlists::unopened",
 ]
-# Each open session creates the group that starts and stops its shared reads.
-"apps/bae-gpui/bae-kit-services/src/common_subscriptions.rs" = ["CommonSubscriptions::new"]
 # The GPUI launcher configures the process diagnostics before opening its window.
 "apps/bae-gpui/src/main.rs" = ["main"]
 # An accepted desktop launch can reopen the player window.

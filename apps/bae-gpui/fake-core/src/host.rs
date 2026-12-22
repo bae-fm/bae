@@ -12,6 +12,8 @@ use crate::{
     PullQueue, RecordedCall,
 };
 
+use bae_gpui_bae_kit_store::PulledValues;
+
 use crate::FakeStream;
 
 pub struct FakeBridgeHost {
@@ -131,6 +133,7 @@ impl PreparedLibrary for FakePreparedLibrary {
 pub struct FakeLibrary {
     pub library: BridgeLibrary,
     pub config: Result<BridgeConfig, BridgeError>,
+    pub config_edit: Result<(), BridgeError>,
     pub seed: Result<LibrarySessionSeed, BridgeError>,
     pub open: Result<(), BridgeOpenError>,
     pub close: Result<(), BridgeError>,
@@ -140,6 +143,7 @@ pub struct FakeLibrary {
     artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
     pub people: Arc<FakePeopleFixtures>,
     pub images: FakeImages,
+    pub membership: Result<BridgeMembership, BridgeError>,
 }
 
 struct Members {
@@ -155,9 +159,11 @@ impl FakeLibrary {
             initials: "F".into(),
             avatar_version: None,
         };
+        let people = fake_alone(person);
         Self {
             library: fake_library(id),
             config: Ok(fake_config(id)),
+            config_edit: Ok(()),
             seed: Ok(fake_seed()),
             open: Ok(()),
             close: Ok(()),
@@ -166,10 +172,16 @@ impl FakeLibrary {
             artwork_analyzers: Mutex::default(),
             people: Arc::default(),
             images: FakeImages::default(),
-            members: Mutex::new(Members {
-                current: Some(Ok(fake_alone(person))),
-                reads: Vec::new(),
+            membership: Ok(BridgeMembership {
+                members: vec![people
+                    .own
+                    .as_ref()
+                    .expect("The fixture has an owner")
+                    .membership
+                    .clone()],
+                self_is_admin: true,
             }),
+            members: Mutex::new(Members { current: Some(Ok(people)), reads: Vec::new() }),
         }
     }
 
@@ -218,6 +230,14 @@ pub struct FakeAppHandle {
 }
 
 impl LibrarySessionHandle for FakeAppHandle {
+    type ActivityBars = FakeStream<BridgeFastValueChange>;
+
+    fn sync_subscriptions(
+        &self,
+    ) -> bae_gpui_bae_kit_services::SyncSubscriptions<Self::ActivityBars> {
+        crate::FakeSync::open(&self.settings.line).subscriptions()
+    }
+
     type People = FakePeople;
 
     fn people(&self) -> Arc<Self::People> {
@@ -378,6 +398,46 @@ impl LibrarySettings for FakeSettings {
         }
         members.reads.push(Arc::downgrade(&read));
         read
+    }
+
+    fn subscribe_members(&self) -> Arc<PulledValues<BridgeMembership>> {
+        let read = PullQueue::new(&self.line, "subscribe_members");
+        read.owe(self.library.membership.clone());
+        PulledValues::map(read, std::convert::identity)
+    }
+    fn subscribe_config(&self) -> Arc<PulledValues<BridgeConfig>> {
+        let read = PullQueue::new(&self.line, "subscribe_config");
+        read.owe(self.library.config.clone());
+        PulledValues::map(read, std::convert::identity)
+    }
+
+    fn subscribe_saving(&self) -> Arc<PulledValues<BridgeSaving>> {
+        let read = PullQueue::new(&self.line, "subscribe_saving");
+        read.owe(self.seed().map(|seed| seed.saving.clone()));
+        PulledValues::map(read, std::convert::identity)
+    }
+
+    fn subscribe_recorded_storage(&self) -> Arc<PulledValues<BridgeRecordedStorage>> {
+        let read = PullQueue::new(&self.line, "subscribe_recorded_storage");
+        read.owe(self.seed().map(|seed| seed.recorded_storage.clone()));
+        PulledValues::map(read, std::convert::identity)
+    }
+    fn subscribe_subsonic(&self) -> Arc<PulledValues<BridgeSubsonicView>> {
+        let read = PullQueue::new(&self.line, "subscribe_subsonic");
+        read.owe(Ok(BridgeSubsonicView {
+            status: BridgeSubsonicStatus::Off,
+            networks: Vec::new(),
+            password_saved: false,
+        }));
+        PulledValues::map(read, std::convert::identity)
+    }
+    async fn edit_config(
+        self: Arc<Self>,
+        edit: bae_gpui_bae_kit_services::ConfigEdit,
+    ) -> Result<(), BridgeError> {
+        self.line
+            .call("edit_config", &format!("{edit:?}"), || self.library.config_edit.clone())
+            .await
     }
 }
 

@@ -64,6 +64,7 @@ pub struct Library<H: LibrarySessionHandle> {
     people: Arc<H::People>,
     settings: Arc<H::Settings>,
     seed: LibrarySessionSeed,
+    config: bae_gpui_bae_kit::BridgeConfig,
     images: ImageStore<H>,
     playback_zone: PlaybackTimeZone,
     zone_error: Option<BridgeError>,
@@ -80,7 +81,7 @@ impl<H: LibrarySessionHandle> Library<H> {
         let uploads_paused = handle.get_uploads_paused().await?;
         let settings = handle.settings();
         let seed = LibrarySessionSeed::read(uploads_paused, settings.clone()).await?;
-        settings.clone().get_config().await?;
+        let config = settings.clone().get_config().await?;
         settings.clone().set_sort_language(sort_language.clone()).await?;
         let playback_zone = PlaybackTimeZone::default();
         let zone_error = match read_device_zone(background).await {
@@ -96,6 +97,7 @@ impl<H: LibrarySessionHandle> Library<H> {
             people: handle.people(),
             settings,
             seed,
+            config,
             images: ImageStore::new(handle.clone(), background.clone()),
             playback_zone,
             zone_error,
@@ -119,8 +121,54 @@ impl<H: LibrarySessionHandle> Library<H> {
         self.handle.register_artwork_analyzer(analyzer);
     }
 
-    pub fn subscribe_members_view(&self) -> Arc<<H::Settings as LibrarySettings>::Members> {
-        self.settings.subscribe_members_view()
+    pub fn edit_config(
+        &self,
+        edit: crate::ConfigEdit,
+    ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
+        self.settings.clone().edit_config(edit)
+    }
+
+    pub fn start_config(
+        &self,
+        unanswered: &UnansweredCount,
+        on_error: impl Fn(BridgeError) + 'static,
+        cx: &mut App,
+    ) -> crate::ConfigStore {
+        crate::ConfigStore::new(
+            self.settings.as_ref(),
+            self.config.clone(),
+            &self.seed,
+            unanswered,
+            on_error,
+            cx,
+        )
+    }
+
+    pub fn start_sync(
+        &self,
+        unanswered: &UnansweredCount,
+        on_error: impl Fn(BridgeError) + 'static,
+        cx: &mut App,
+    ) -> (crate::SyncStatusStore, crate::SyncActivityStore) {
+        self.handle.sync_subscriptions().start(unanswered, on_error, cx)
+    }
+
+    pub fn start_subsonic(
+        &self,
+        unanswered: &UnansweredCount,
+        on_error: impl Fn(BridgeError) + 'static,
+        cx: &mut App,
+    ) -> crate::SubsonicStore {
+        crate::SubsonicStore::new(self.settings.as_ref(), unanswered, on_error, cx)
+    }
+
+    pub fn start_membership(
+        &self,
+        unanswered: &UnansweredCount,
+        on_error: impl Fn(BridgeError) + 'static,
+        cx: &mut App,
+    ) -> crate::MembershipStore {
+        crate::MembershipStore::new(self.settings.as_ref(), unanswered, on_error, cx)
     }
 
     pub fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
@@ -251,6 +299,34 @@ impl Library<AppHandle> {
 
     pub fn album_page_reads(&self) -> Arc<impl crate::AlbumPageReads + crate::AlbumDetailsReads> {
         self.handle.albums()
+    }
+
+    pub fn membership(&self) -> crate::Membership {
+        crate::Membership::bridge(self.settings.clone())
+    }
+
+    pub fn library_name(&self) -> crate::LibraryNameStore {
+        crate::LibraryNameStore::bridge(self.settings.clone())
+    }
+
+    pub fn automation(&self) -> crate::Automation {
+        crate::Automation::bridge(self.settings.clone())
+    }
+
+    pub fn subsonic(&self) -> crate::SubsonicServer {
+        crate::SubsonicServer::bridge(self.settings.clone())
+    }
+
+    pub fn rating_systems_calls(&self) -> Arc<impl crate::RatingSystemsCalls> {
+        self.settings.clone()
+    }
+
+    pub fn cloud_sync_setup(&self) -> crate::CloudSyncSetup {
+        crate::CloudSyncSetup::bridge(self.handle.sync())
+    }
+
+    pub fn sync(&self) -> crate::Sync {
+        crate::Sync::bridge(self.handle.sync(), self.settings.clone())
     }
 
     pub fn storage_manager_reads(&self) -> crate::StorageManagerReads {

@@ -8,8 +8,9 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeMembersView, BridgeTrackBuffered,
 };
 use bae_gpui_bae_kit_services::{
-    read_device_zone, CastStore, Library, LibraryHost, LibraryProjectionStore,
-    LibrarySessionHandle, PlaybackMirrors,
+    read_device_zone, CastStore, ConfigStore, Library, LibraryHost, LibraryProjectionStore,
+    LibrarySessionHandle, MembershipStore, PlaybackMirrors, SettingsRead, SubsonicStore,
+    SyncActivityStore, SyncStatusStore,
 };
 use bae_gpui_bae_kit_store::{
     follow_track_buffered, LatestFeed, LatestStream, ScreenSubscription, UnansweredCount,
@@ -37,6 +38,11 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
     zone_refresh: Option<Task<()>>,
     sort_language: Rc<RefCell<Option<String>>>,
     sort_refresh: Option<Task<()>>,
+    membership: MembershipStore,
+    config: ConfigStore,
+    sync_status: SyncStatusStore,
+    subsonic: SubsonicStore,
+    sync_activity: SyncActivityStore,
     file_panel_session: FilePanelSession,
     ui: Entity<UiStore>,
     projection: Entity<LibraryProjectionStore>,
@@ -52,7 +58,6 @@ impl<H: LibrarySessionHandle> AppService<H> {
         cx: &mut App,
     ) -> Self {
         library.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
-        let source = library.subscribe_members_view();
         let unanswered = UnansweredCount::default();
         if let Some(error) = library.take_playback_zone_error() {
             super::diagnostics::log_failure("Read the playback time zone", &error);
@@ -67,28 +72,34 @@ impl<H: LibrarySessionHandle> AppService<H> {
             |operation, error| super::diagnostics::log_failure(operation, error),
             cx,
         );
+        let membership = library.start_membership(
+            &unanswered,
+            |error| super::diagnostics::log_failure("Follow library membership", &error),
+            cx,
+        );
+        let config = library.start_config(
+            &unanswered,
+            |error| super::diagnostics::log_failure("Follow library settings", &error),
+            cx,
+        );
+        let (sync_status, sync_activity) = library.start_sync(
+            &unanswered,
+            |error| super::diagnostics::log_failure("Follow sync activity", &error),
+            cx,
+        );
+        let subsonic = library.start_subsonic(
+            &unanswered,
+            |error| super::diagnostics::log_failure("Follow Subsonic status", &error),
+            cx,
+        );
         let profile = cx.new(|cx: &mut Context<CurrentProfile>| {
             cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
             cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
-            let mut read = ScreenSubscription::default();
-            read.start(
-                source,
-                &unanswered,
-                cx,
-                |profile, answer| match answer {
-                    Err(error) => {
-                        super::diagnostics::log_failure("Read the library's members", &error);
-                        profile.members = Some(Err(error));
-                    }
-                    Ok(members) => profile.members = Some(Ok(members)),
-                },
-                |error| super::diagnostics::log_failure("Cancel the members read", &error),
-            );
+            cx.observe(membership.people(), |_, _, cx| cx.notify()).detach();
             CurrentProfile {
-                read,
                 strings: root.strings.clone(),
                 theme: root.theme.clone(),
-                members: None,
+                members: membership.people().clone(),
             }
         });
         #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -128,6 +139,11 @@ impl<H: LibrarySessionHandle> AppService<H> {
             zone_refresh: None,
             sort_language,
             sort_refresh: None,
+            membership,
+            config,
+            sync_status,
+            subsonic,
+            sync_activity,
             file_panel_session: FilePanelSession::default(),
             ui: cx.new(UiStore::new),
             projection,
@@ -224,7 +240,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
     }
 
     pub(super) fn close(
-        self,
+        mut self,
         background: BackgroundExecutor,
         progress: Option<Arc<H::Closing>>,
         cx: &mut App,
@@ -239,14 +255,22 @@ impl<H: LibrarySessionHandle> AppService<H> {
         drop(self.zone_refresh);
         drop(self.buffered_read);
         self.casting.update(cx, CastStore::close);
-        let end = self.profile.update(cx, |profile, _| profile.read.stop());
+        let settings_ends = self
+            .membership
+            .stop()
+            .into_iter()
+            .chain(self.config.stop())
+            .chain([self.sync_status.stop(), self.subsonic.stop()])
+            .chain(self.sync_activity.stop());
         let playback_ends = self.playback_reads.map(|mut read| read.stop());
         async move {
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             if let Some(media) = media {
                 media.await;
             }
-            end.wait().await;
+            for end in settings_ends {
+                end.wait().await;
+            }
             if let Some(write) = self.sort_refresh {
                 write.await;
             }
@@ -259,16 +283,15 @@ impl<H: LibrarySessionHandle> AppService<H> {
 }
 
 pub(super) struct CurrentProfile {
-    read: ScreenSubscription,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    members: Option<Result<BridgeMembersView, BridgeError>>,
+    members: Entity<SettingsRead<BridgeMembersView>>,
 }
 
 impl CurrentProfile {
     pub(super) fn line(&self, cx: &App) -> String {
         let strings = self.strings.read(cx);
-        if let Some(answer) = &self.members {
+        if let Some(answer) = self.members.read(cx).answer() {
             match answer {
                 Ok(members) => {
                     if let Some(profile) =

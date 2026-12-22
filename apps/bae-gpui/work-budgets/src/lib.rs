@@ -102,3 +102,15 @@ pub use budgets::{
 pub use bae_gpui_work_budget_table::{
     REUSED_FILE_SLOT_GLIDE_AT_120_HZ_DRAWS, REUSED_FILE_SLOT_GLIDE_AT_60_HZ_DRAWS,
 };
+
+#[cfg(debug_assertions)]
+pub fn activity_bar_glide_at_60_hz() -> WorkBudget {
+    WorkBudget::discrete("activity_bar_glides_at_60_hz")
+        .allow_draws(GLIDE_AT_60_HZ_DRAWS, "A quarter-second glide includes its endpoints")
+}
+
+#[cfg(debug_assertions)]
+pub fn activity_bar_glide_at_120_hz() -> WorkBudget {
+    WorkBudget::discrete("activity_bar_glides_at_120_hz")
+        .allow_draws(GLIDE_AT_120_HZ_DRAWS, "A quarter-second glide includes its endpoints")
+}

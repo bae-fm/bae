@@ -81,6 +81,7 @@ impl SidePauseWords for BridgeSidePausePrompt {
 pub trait CountdownWords {
     fn seconds_left(&self, now: SystemTime) -> u64;
     fn line(&self, now: SystemTime, strings: &Strings) -> String;
+    fn line_with_seconds(&self, seconds: u64, strings: &Strings) -> String;
 }
 
 impl CountdownWords for BridgeCountdown {
@@ -91,8 +92,10 @@ impl CountdownWords for BridgeCountdown {
     }
 
     fn line(&self, now: SystemTime, strings: &Strings) -> String {
-        strings
-            .core(&self.key, &[("seconds", Argument::Number(self.seconds_left(now).into()))])
-            .into_owned()
+        self.line_with_seconds(self.seconds_left(now), strings)
+    }
+
+    fn line_with_seconds(&self, seconds: u64, strings: &Strings) -> String {
+        strings.core(&self.key, &[("seconds", Argument::Number(seconds.into()))]).into_owned()
     }
 }

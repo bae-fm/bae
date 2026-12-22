@@ -1,0 +1,13 @@
+mod activity_problems_tests;
+mod add_device_pairing_tests;
+mod countdown_tests;
+mod invitation_reads_tests;
+mod membership_store_tests;
+mod oauth_linking_tests;
+mod rating_systems_store_tests;
+mod restore_code_reveal_tests;
+mod s3_key_replacement_tests;
+mod s3_setup_fields_tests;
+mod settings_pane_order_tests;
+mod subsonic_not_running_words_tests;
+mod sync_activity_tests;

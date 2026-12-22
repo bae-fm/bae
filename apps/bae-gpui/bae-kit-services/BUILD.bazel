@@ -46,15 +46,19 @@ rust_library(
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
+            "oauth-providers",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "oauth-providers",
             "test-utils",
         ],
-        "//bazel/config:gpui_windows": [],
+        "//bazel/config:gpui_windows": [
+            "oauth-providers",
+        ],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:app_lint": [
@@ -215,12 +219,14 @@ rust_test(
     crate = ":bae-gpui-bae-kit-services",
     crate_features = select({
         "//bazel/config:dev": [
+            "oauth-providers",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "oauth-providers",
             "test-utils",
         ],
         "//conditions:default": [],

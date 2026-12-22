@@ -269,6 +269,14 @@ mod interrupted_open {
     }
 
     impl LibrarySessionHandle for TrackedHandle {
+        type ActivityBars = bae_gpui_bae_kit::FastValueStream;
+
+        fn sync_subscriptions(
+            &self,
+        ) -> bae_gpui_bae_kit_services::SyncSubscriptions<Self::ActivityBars> {
+            panic!("a rejected session opens no sync reads");
+        }
+
         type People = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::People;
 
         fn people(&self) -> Arc<Self::People> {

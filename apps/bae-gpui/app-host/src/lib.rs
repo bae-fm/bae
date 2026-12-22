@@ -31,6 +31,9 @@ mod people_works;
 mod storage_transfers;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod settings_sync;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod window_frame;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
