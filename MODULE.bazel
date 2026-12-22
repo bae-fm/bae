@@ -195,6 +195,8 @@ register_toolchains("@llvm_linux_x86_64//:cc-toolchain-x86_64-linux")
 
 register_toolchains("//bazel/platforms:windows_gnu_check_cc")
 
+register_toolchains("//bazel/platforms:windows_analysis_cc")
+
 # rust-toolchain.toml's channel, pinned by checksum.
 RUST_SHA256S = {
     "cargo-1.100.1-aarch64-apple-darwin.tar.xz": "cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f",
@@ -274,6 +276,30 @@ rust.repository_set(
     target_triple = "x86_64-unknown-linux-gnu",
     versions = ["1.100.1"],
 )
+
+# A Mac can query the Windows graph with its own rustc and the target
+# standard library. The SDK tools and C compiler require a Windows runner.
+[
+    rust.repository_set(
+        name = "rust_macos_aarch64_windows_" + cpu,
+        edition = "2021",
+        exec_compatible_with = [
+            "@platforms//os:macos",
+            "@platforms//cpu:aarch64",
+        ],
+        exec_triple = "aarch64-apple-darwin",
+        sha256s = RUST_SHA256S,
+        target_compatible_with = [
+            "@platforms//os:windows",
+            "@platforms//cpu:" + cpu,
+            "@rules_cc//cc/private/toolchain:msvc",
+        ],
+        target_settings = ["@@//bazel/rust:rust_exec_macos"],
+        target_triple = cpu + "-pc-windows-msvc",
+        versions = ["1.100.1"],
+    )
+    for cpu in ["aarch64", "x86_64"]
+]
 
 # The Windows runners compile the program, proc macros and build scripts
 # on the target CPU. Replace rules_rust's defaults for these two hosts.

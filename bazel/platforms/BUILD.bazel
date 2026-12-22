@@ -2,6 +2,8 @@
 # (apps/bae-android/gradle.properties). The iOS ones are apple_support's
 # (@apple_support//platforms:ios_arm64 and :ios_sim_arm64).
 
+load("@rules_cc//cc/private/toolchain:empty_cc_toolchain_config.bzl", "cc_toolchain_config")
+load("@rules_cc//cc/toolchains:cc_toolchain.bzl", "cc_toolchain")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
 package(default_visibility = ["//visibility:public"])
@@ -100,6 +102,37 @@ toolchain(
         "@rules_cc//cc/private/toolchain:mingw",
     ],
     toolchain = "@llvm_linux_x86_64//:cc-clang-x86_64-linux",
+    toolchain_type = "@bazel_tools//tools/cpp:toolchain_type",
+)
+
+# rules_rust requires a C toolchain to analyze build scripts and links.
+# Mac cquery can inspect the Windows graph without installing an SDK.
+filegroup(name = "empty")
+
+cc_toolchain_config(name = "analysis_config")
+
+cc_toolchain(
+    name = "analysis",
+    all_files = ":empty",
+    ar_files = ":empty",
+    as_files = ":empty",
+    compiler_files = ":empty",
+    dwp_files = ":empty",
+    linker_files = ":empty",
+    objcopy_files = ":empty",
+    strip_files = ":empty",
+    toolchain_config = ":analysis_config",
+    toolchain_identifier = "analysis",
+)
+
+toolchain(
+    name = "windows_analysis_cc",
+    exec_compatible_with = ["@platforms//os:macos"],
+    target_compatible_with = [
+        "@platforms//os:windows",
+        "@rules_cc//cc/private/toolchain:msvc",
+    ],
+    toolchain = ":analysis",
     toolchain_type = "@bazel_tools//tools/cpp:toolchain_type",
 )
 

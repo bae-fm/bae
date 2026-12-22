@@ -1,18 +1,16 @@
 """Windows SDK and LLVM inputs and the native Windows build of libvips."""
 
 def _windows_tools_impl(rctx):
-    # The branch checks query dependencies before Bazel resolves selects,
-    # including the Windows SDK labels on a Mac.
+    # Mac cquery expands the SDK tools' execpaths. Declare their outputs
+    # for analysis but refuse to build them outside a Windows runner.
     if not rctx.os.name.startswith("windows"):
         rctx.file("BUILD.bazel", """\
-[
-    filegroup(
-        name = tool,
-        target_compatible_with = ["@platforms//:incompatible"],
-        visibility = ["//visibility:public"],
-    )
-    for tool in ["fxc.exe", "libclang.dll", "headers"]
-]
+genrule(
+    name = "sdk",
+    outs = ["fxc.exe", "libclang.dll", "headers"],
+    cmd = "echo 'Build MSVC targets on a Windows runner.' >&2 && exit 1",
+    visibility = ["//visibility:public"],
+)
 """)
         return
 
