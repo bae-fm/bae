@@ -3,9 +3,9 @@ import BaeKitServices
 import BaeKitViews
 import SwiftUI
 
-/// A skipped folder's card: why the folder can't be imported, over its cover
-/// and what its tags call the release, or the folder's name when they call
-/// it nothing.
+/// A skipped folder's card: why the folder can't be imported and how to
+/// repair it, over its cover and what its tags call the release, or the
+/// folder's name when they call it nothing.
 struct MacInvalidCandidateCard: View {
     @CountsBody(MacInvalidCandidateCard.self)
     private var countsBody
@@ -19,8 +19,8 @@ struct MacInvalidCandidateCard: View {
                 spacing: ReleaseMetadataLayout.blockSpacing
             ) {
                 MacNotice(
-                    title: invalid.reason.localizedText,
-                    advice: nil,
+                    title: String(localized: "Folder skipped"),
+                    advice: invalid.reason.localizedNotice,
                     error: nil,
                     tone: .warning
                 )

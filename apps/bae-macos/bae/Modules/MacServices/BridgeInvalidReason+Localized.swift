@@ -18,6 +18,15 @@ extension BridgeInvalidReason {
             return localizedCoreString(key)
         }
     }
+
+    /// The failure reason followed by how to repair the folder.
+    public var localizedNotice: String {
+        localizedCoreString(
+            "core.import.invalid.notice",
+            localizedText,
+            localizedCoreString(bridgeInvalidReasonAdviceKey(reason: self))
+        )
+    }
 }
 
 extension BridgeAudioDamage {

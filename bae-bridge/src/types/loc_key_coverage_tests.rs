@@ -132,6 +132,9 @@ const DIRECT_KEYS: &[&str] = &[
     "core.pressing.alternatives_separator",
     // `BridgeReleaseName::Numbered`: the UI words the number through it.
     "core.release.numbered",
+    // A skipped folder's notice: the UI joins the reason and its repair advice
+    // through it.
+    "core.import.invalid.notice",
 ];
 
 /// Every key the `bridge_*_key` functions can emit. The assertions beside the
@@ -265,14 +268,16 @@ fn produced_keys() -> Vec<String> {
         assert!(bridge_cloud_provider_label_key(Some(p)).is_none());
     }
 
-    // bridge_invalid_reason_key — every variant carries a key.
+    // bridge_invalid_reason_key and bridge_invalid_reason_advice_key — every
+    // variant carries both keys.
     for r in [
         BridgeInvalidReason::SameName { name: "Track.flac".to_string() },
         BridgeInvalidReason::DamagedAudio { count: 2 },
         BridgeInvalidReason::DeepAudio { name: "album.wav".to_string(), bits: 64 },
         BridgeInvalidReason::NoValidAudio,
     ] {
-        keys.push(bridge_invalid_reason_key(r));
+        keys.push(bridge_invalid_reason_key(r.clone()));
+        keys.push(bridge_invalid_reason_advice_key(r));
     }
 
     // bridge_audio_damage_key — every variant carries a key.

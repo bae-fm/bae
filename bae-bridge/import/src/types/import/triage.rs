@@ -60,6 +60,15 @@ impl BridgeInvalidReason {
             Self::NoValidAudio => "core.import.invalid.no_valid_audio",
         }
     }
+
+    pub(crate) fn advice_loc_key(&self) -> &'static str {
+        match self {
+            Self::SameName { .. } => "core.import.invalid.same_name.advice",
+            Self::DamagedAudio { .. } => "core.import.invalid.damaged_audio.advice",
+            Self::DeepAudio { .. } => "core.import.invalid.deep_audio.advice",
+            Self::NoValidAudio => "core.import.invalid.no_valid_audio.advice",
+        }
+    }
 }
 
 mirror_enum! {
@@ -78,6 +87,13 @@ mirror_enum! {
 #[uniffi::export]
 pub fn bridge_invalid_reason_key(reason: BridgeInvalidReason) -> String {
     reason.loc_key().to_string()
+}
+
+/// The `Core` string table key for how to repair a folder that failed
+/// validation for `reason`.
+#[uniffi::export]
+pub fn bridge_invalid_reason_advice_key(reason: BridgeInvalidReason) -> String {
+    reason.advice_loc_key().to_string()
 }
 
 /// What a skipped folder's tags call the release. Mirrors
