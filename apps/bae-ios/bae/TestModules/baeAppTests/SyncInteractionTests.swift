@@ -221,8 +221,17 @@ struct SyncFixture {
         try await screen.tap(.button("More"))
         try await screen.tap(.button("Settings"))
         try await screen.tap(.button(starting: "Library"))
-        try await screen.untilSettled("the Library page to show Sync") {
-            screen.find(.button(starting: "Sync")) != nil
+        // The page shows its Sync row before its name and ratings arrive. A
+        // test that left the page then would have their first answers draw it
+        // during the interaction.
+        try await screen.wait(for: "the Library page to ask for its name and ratings") {
+            let asked = library.line.openReads.map(\.subscription.name)
+            return asked.contains("LibraryNameSubscription")
+                && asked.contains("RatingSystemsSubscription")
+        }
+        try await screen.untilSettled("the Library page to show its name and ratings") {
+            screen.find(.any(containing: SettingsFixture.libraryName)) != nil
+                && screen.find(.any(containing: "Applies to everyone in this library")) != nil
         }
         if onSyncPage {
             try await screen.tap(.button(starting: "Sync"))
