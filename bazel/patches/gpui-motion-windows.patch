@@ -1,8 +1,8 @@
 diff --git a/src/events.rs b/src/events.rs
-index b28715e..78f3402 100644
+index b28715e..8619429 100644
 --- a/src/events.rs
 +++ b/src/events.rs
-@@ -301,18 +301,19 @@ impl WindowsWindowInner {
+@@ -301,11 +301,17 @@ impl WindowsWindowInner {
  
      fn handle_timer_msg(&self, handle: HWND, wparam: WPARAM) -> Option<isize> {
          if wparam.0 == SIZE_MOVE_LOOP_TIMER_ID {
@@ -11,68 +11,15 @@ index b28715e..78f3402 100644
              while let Some(Ok(runnable)) = runnables.next() {
                  WindowsDispatcher::execute_runnable(runnable);
              }
--            self.handle_paint_msg(handle)
-+            self.draw_window(handle, false, timer_at)
++            if let Some(timer_at) = timer_at {
++                self.state
++                    .frame_signal
++                    .record(timer_at, FrameRequestSource::LocalSchedule);
++            }
+             self.handle_paint_msg(handle)
          } else {
              None
          }
-     }
- 
-     fn handle_paint_msg(&self, handle: HWND) -> Option<isize> {
--        self.draw_window(handle, false)
-+        self.draw_window(handle, false, None)
-     }
- 
-     fn handle_close_msg(&self) -> Option<isize> {
-@@ -1287,7 +1288,7 @@ impl WindowsWindowInner {
-     ) -> Option<isize> {
-         self.report_visibility();
-         if wparam.0 == 1 {
--            self.draw_window(handle, false);
-+            self.draw_window(handle, false, None);
-         }
-         None
-     }
-@@ -1339,7 +1340,7 @@ impl WindowsWindowInner {
-         }
-         match message {
-             WM_GPUI_CURSOR_STYLE_CHANGED => self.handle_cursor_changed(lparam),
--            WM_GPUI_FORCE_UPDATE_WINDOW => self.draw_window(handle, true),
-+            WM_GPUI_FORCE_UPDATE_WINDOW => self.draw_window(handle, true, None),
-             #[cfg(feature = "d3d11")]
-             WM_GPUI_GPU_DEVICE_LOST => self.handle_device_lost(lparam),
-             _ => unreachable!(),
-@@ -1371,7 +1372,12 @@ impl WindowsWindowInner {
-     }
- 
-     #[inline]
--    fn draw_window(&self, handle: HWND, force_render: bool) -> Option<isize> {
-+    fn draw_window(
-+        &self,
-+        handle: HWND,
-+        force_render: bool,
-+        timer_at: Option<gpui_scheduler::Instant>,
-+    ) -> Option<isize> {
-         let Some(_guard) = self.state.draw_coordinator.try_begin_draw() else {
-             log::debug!("deferring re-entrant draw of window {handle:?}");
-             if force_render {
-@@ -1406,10 +1412,12 @@ impl WindowsWindowInner {
-             // will rebuild the scene with fresh atlas textures.
-             self.state.renderer.borrow_mut().mark_drawable();
-         }
--        let (signal_at, signal_source) = self.state.frame_signal.take().map_or(
--            (None, FrameRequestSource::NativeCallback),
--            |(at, source)| (Some(at), source),
--        );
-+        let native = self.state.frame_signal.take();
-+        let (signal_at, signal_source) = match (native, timer_at) {
-+            (Some((at, source)), timer) if timer.is_none_or(|timer| at <= timer) => (Some(at), source),
-+            (_, Some(at)) => (Some(at), FrameRequestSource::LocalSchedule),
-+            _ => (None, FrameRequestSource::NativeCallback),
-+        };
-         request_frame(RequestFrameOptions {
-             require_presentation: false,
-             force_render,
 diff --git a/src/graphics.rs b/src/graphics.rs
 index 8051572..b4ea5ee 100644
 --- a/src/graphics.rs
