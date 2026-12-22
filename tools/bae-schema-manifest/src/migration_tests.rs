@@ -72,14 +72,14 @@ fn each_crate_is_read_from_the_folder_the_root_manifest_gives_it() {
     let files = library();
     let migration = migration(&|path| read(&files, path), true).unwrap();
     assert_eq!(
-        migration.files.iter().map(|file| file.to_string_lossy().into_owned()).collect::<Vec<_>>()
-            [..4],
+        migration.files[..4],
         [
             "Cargo.toml",
             "apps-root/bae-app-base/schema.toml",
             "core/bae-store/schema.toml",
             "core/bae-a/schema.toml"
         ]
+        .map(PathBuf::from)
     );
 }
 
@@ -98,9 +98,10 @@ fn a_listed_crate_the_root_manifest_gives_no_path_is_refused_by_name() {
 #[test]
 fn a_file_the_migration_names_but_cannot_read_is_refused_by_path() {
     let mut files = library();
-    files.remove(Path::new("core/bae-a/b.sql"));
+    let missing = Path::new("core/bae-a").join("b.sql");
+    files.remove(&missing);
     let error = migration(&|path| read(&files, path), true).unwrap_err().to_string();
-    assert!(error.contains("core/bae-a/b.sql"), "{error}");
+    assert!(error.contains(&missing.display().to_string()), "{error}");
 }
 
 #[test]
