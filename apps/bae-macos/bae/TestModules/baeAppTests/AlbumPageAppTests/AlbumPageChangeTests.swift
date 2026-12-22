@@ -15,11 +15,13 @@ import Testing
 /// The person changes what the library holds from an open album's page, in a
 /// window of the running app: adds tracks to a playlist, changes the primary
 /// release, and deletes a release or the album. Each test checks what the app
-/// then shows, and each view's work against its budget.
+/// then shows. The tests whose change core answers at once also check each
+/// view's work against its budget.
 ///
 /// Spec, §2.1: Set as primary release moves a release before the album's
-/// others, both deletes ask first, and a delete that succeeds closes the
-/// page; §5.3, a track menu's Add to playlist.
+/// others, both deletes ask first, a delete that succeeds closes the page,
+/// and one that fails shows on the app's alert; §5.3, a track menu's Add to
+/// playlist.
 @MainActor
 @Suite("Changing the library from an album's page", .serialized)
 struct AlbumPageChangeTests {
@@ -157,9 +159,83 @@ struct AlbumPageChangeTests {
             #expect(try !run.lists(PageAlbum.title))
         }
     }
+
+    @Test(
+        "A delete that fails after the page closed says so on the app's alert",
+        arguments: [
+            ("Delete release", "deleteRelease"),
+            ("Delete album…", "deleteAlbum"),
+        ]
+    )
+    func failingADeleteAfterThePageClosed(
+        item: String,
+        call: String
+    ) async throws {
+        let failure = BridgeError.Diagnostic(
+            category: .database,
+            detail: "the delete was refused"
+        )
+        try await WindowAlbum.open(change: .refuseDelete(failure)) { run, app in
+            // The app's alert shows in the window that is the main one.
+            run.window.identifier = ErrorAlertWindow.main.identifier
+            app.line.hold(call: call)
+            try await run.openPage(of: PageAlbum.title)
+            try await run.withKeyFocus {
+                try await run.deleteFromPage(item, call: call)
+                try run.click(centerOf: try run.pageControl("Close"))
+                try await run.settled("the page to close") {
+                    run.showsDetail(of: nil)
+                }
+                try #require(app.line.handOnHeld(call: call))
+                try await run.settled("the alert to show") {
+                    run.questionPanel != nil
+                }
+                let alert = try #require(run.questionPanel)
+                let words = try run.layerWords(in: alert)
+                #expect(words.contains("Delete failed"), "\(words)")
+                HostedInput.press(try run.button("OK", of: alert))
+                try await run.settled("the alert to close") {
+                    run.questionPanel == nil
+                }
+            }
+        }
+    }
+
+    @Test(
+        "A release delete that ends after another album opened leaves it open"
+    )
+    func finishingAReleaseDeleteOverAnotherAlbum() async throws {
+        try await WindowAlbum.open(
+            change: .deleteRelease(
+                PageAlbum.releases(order: [PageAlbum.otherReleaseId])
+            )
+        ) { run, app in
+            app.line.hold(call: "deleteRelease")
+            try await run.openPage(of: PageAlbum.title)
+            try await run.withKeyFocus {
+                try await run.deleteFromPage(
+                    "Delete release",
+                    call: "deleteRelease"
+                )
+            }
+            try await run.openPage(of: "Album 39")
+            try #require(app.line.handOnHeld(call: "deleteRelease"))
+            try await run.settled()
+            #expect(run.showsDetail(of: "album-39"), "\(run.detailState())")
+        }
+    }
 }
 
 extension GridWindow {
+    /// Deletes through `item` of the open page's menu, and returns once core
+    /// has the call named `call`.
+    fileprivate func deleteFromPage(_ item: String, call: String) async throws {
+        try click(centerOf: try pageControl("Album options"))
+        try await chooseInMenu(item)
+        try await pressInQuestion("Delete")
+        try await settled("the delete to reach core") { !calls(call).isEmpty }
+    }
+
     /// Whether the side pane, at the window's right, lists `words`.
     fileprivate func sidePaneLists(_ words: String) throws -> Bool {
         let page = try #require(recording.passes().last).visible.maxX

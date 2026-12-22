@@ -624,6 +624,7 @@
         #if os(macOS)
             public override func deleteRelease(releaseId: String) async throws {
                 try await line.call("deleteRelease", releaseId) {
+                    if case .refuseDelete(let error) = change { throw error }
                     guard case .deleteRelease(let updated) = change,
                         let albumId = pages.value.first(where: {
                             $0.release.id == releaseId

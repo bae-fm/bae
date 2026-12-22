@@ -62,8 +62,6 @@ public struct AlbumDetailView: View, Equatable {
     @State
     private var albumIdPendingDelete: String?
     @State
-    private var deleteError: DisplayError?
-    @State
     private var exportError: DisplayError?
     @State
     private var exportTask: Task<Void, Never>?
@@ -214,26 +212,29 @@ public struct AlbumDetailView: View, Equatable {
         }
         .errorAlert("Transfer failed", error: $transferError)
         .errorAlert("Export failed", error: $exportError)
-        .errorAlert("Delete failed", error: $deleteError)
         .macAlert(item: $releaseIdPendingDelete) { releaseId in
             DeleteReleaseConfirmation.alert {
                 let releaseEditor = releaseEditor
+                let albumId = albumId
+                let uiStore = uiStore
                 // Close the detail only once the delete succeeds: a failure keeps
                 // the release in view and surfaces the error, rather than closing
-                // over a release that is still there.
+                // over a release that is still there. The person may have opened
+                // another album by then, which stays open.
                 UnansweredCommand.task(counting: commandCount) {
                     do {
                         try await releaseEditor.deleteRelease(releaseId)
-                        uiStore.closeAlbumDetail()
+                        uiStore.closeAlbumDetail(ifSelected: albumId)
                     }
                     catch {
-                        deleteError = DisplayError(error)
+                        Self.showDeleteFailure(error, in: uiStore)
                     }
                 }
             }
         }
         .deleteAlbumConfirmation(albumId: $albumIdPendingDelete) { albumId in
             let library = library
+            let uiStore = uiStore
             // A failure keeps the album in view with the error; once the
             // delete succeeds, the grid closes the detail as the album
             // leaves its list.
@@ -242,11 +243,25 @@ public struct AlbumDetailView: View, Equatable {
                     try await library.albumWrites.deleteAlbum(albumId)
                 }
                 catch {
-                    deleteError = DisplayError(error)
+                    Self.showDeleteFailure(error, in: uiStore)
                 }
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// Shows why a delete failed on the app's alert, which also shows after
+    /// the page that asked for the delete has closed.
+    private static func showDeleteFailure(
+        _ error: any Error,
+        in uiStore: UiStore
+    ) {
+        // No line means a cancellation, which raises no alert.
+        guard let displayed = DisplayError(error) else { return }
+        uiStore.showError(
+            displayed,
+            title: String(localized: "Delete failed")
+        )
     }
 
     // MARK: - Data helpers
