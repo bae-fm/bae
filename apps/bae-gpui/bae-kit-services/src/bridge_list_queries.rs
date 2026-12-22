@@ -177,31 +177,7 @@ impl<Row: 'static> BridgeListQueries<Row> {
         list: BridgePeopleList,
         rows: impl Fn(BridgePeopleListRows) -> Vec<Row> + Send + Sync + 'static,
     ) -> Self {
-        let count_people = people.clone();
-        let count_list = list.clone();
-        let rows = Arc::new(rows);
-        Self {
-            view: Box::new(move |first, last| {
-                Ok(window!(
-                    people.subscribe_list_view(list.clone(), first, last)?,
-                    bae_bridge_people::BridgePeopleListView,
-                    rows.clone()
-                ))
-            }),
-            count: Box::new(move || {
-                Ok(values!(
-                    count_people.subscribe_list_count(count_list.clone())?,
-                    |count: bae_bridge_people::BridgePeopleListCount| {
-                        LibraryListCount {
-                            rows: count.rows as usize,
-                            items: count.items as usize,
-                            extra: (),
-                        }
-                    }
-                ))
-            }),
-            sections: None,
-        }
+        crate::people_reads::people_list(people, list, move |value| Ok(rows(value)))
     }
 }
 

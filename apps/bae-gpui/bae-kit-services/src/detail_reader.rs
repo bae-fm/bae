@@ -40,6 +40,28 @@ impl<Id: Clone + PartialEq + 'static, V: 'static> KeyedDetailReader<Id, V> {
         mut receive: impl FnMut(&mut T, Id, Result<Option<V>, BridgeError>) + 'static,
         on_cancel_error: impl FnOnce(BridgeError) + 'static,
     ) -> Result<(), BridgeError> {
+        self.show_filtered(
+            id,
+            open,
+            count,
+            cx,
+            move |owner, id, answer| {
+                receive(owner, id, answer);
+                Delivery::Changed
+            },
+            on_cancel_error,
+        )
+    }
+
+    pub(crate) fn show_filtered<T: 'static>(
+        &mut self,
+        id: Id,
+        open: impl FnOnce(&Id) -> Result<KeyedDetailQuery<Id, V>, BridgeError>,
+        count: &UnansweredCount,
+        cx: &Context<T>,
+        mut receive: impl FnMut(&mut T, Id, Result<Option<V>, BridgeError>) -> Delivery + 'static,
+        on_cancel_error: impl FnOnce(BridgeError) + 'static,
+    ) -> Result<(), BridgeError> {
         if let Some(query) = self.query.as_ref().filter(|_| self.read.is_running()) {
             if self.target.borrow().as_ref() != Some(&id) {
                 let moved = (query.set_id)(id.clone());
@@ -66,12 +88,11 @@ impl<Id: Clone + PartialEq + 'static, V: 'static> KeyedDetailReader<Id, V> {
                 let Some(id) = target.borrow().clone() else { return Delivery::Stale };
                 match answer {
                     Ok(delivery) if delivery.id.as_ref() == Some(&id) => {
-                        receive(owner, id, Ok(delivery.value));
+                        receive(owner, id, Ok(delivery.value))
                     }
                     Err(error) => receive(owner, id, Err(error)),
-                    Ok(_) => return Delivery::Stale,
+                    Ok(_) => Delivery::Stale,
                 }
-                Delivery::Changed
             },
             on_cancel_error,
         );
@@ -123,6 +144,10 @@ impl<V> LibraryProjectionState<V> {
 
     pub fn error(&self) -> Option<&DisplayError> {
         self.error.as_ref()
+    }
+
+    pub(crate) fn set_error(&mut self, error: Option<DisplayError>) {
+        self.error = error;
     }
 
     pub fn apply(&mut self, answer: Result<Option<V>, DisplayError>) {

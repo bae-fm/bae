@@ -269,6 +269,12 @@ mod interrupted_open {
     }
 
     impl LibrarySessionHandle for TrackedHandle {
+        type People = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::People;
+
+        fn people(&self) -> Arc<Self::People> {
+            panic!("the seed stops at uploads paused");
+        }
+
         type Settings = BridgeSettings;
         type Closing = BridgeLibraryClosing;
 

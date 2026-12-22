@@ -57,3 +57,15 @@ pub use bae_bridge_sync::{
     BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing,
     BridgeUploadQueueActivity,
 };
+
+pub use bae_bridge_people::{
+    BridgeBioEdit, BridgeCatalogPeopleState, BridgeCatalogSearchState, BridgeKeptName,
+    BridgeLanguageTextEdit, BridgeLinksEdit, BridgeLinksMenu, BridgeLinksRowState,
+    BridgeMergePerson, BridgeMergePreview, BridgeMergedPage, BridgeNameChange, BridgeNameEdit,
+    BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
+    BridgePersonEdit, BridgePersonEditText, BridgePersonEditTextRequest, BridgePersonHead,
+    BridgePersonPicture, BridgePersonPictures, BridgePersonSections, BridgePersonShownText,
+    BridgePersonSource, BridgePersonSourceMenus, BridgePersonSourcePictures, BridgeTextMenu,
+    BridgeTextRowState, BridgeWorkReleaseSummary, BridgeWorkSections,
+};
+pub use bae_bridge_shared::{BridgeTrackRow, BridgeWorkSummary};

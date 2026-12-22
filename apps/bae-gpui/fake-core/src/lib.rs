@@ -7,14 +7,20 @@ mod host;
 #[cfg(any(test, feature = "test-utils"))]
 mod owed_answers;
 #[cfg(any(test, feature = "test-utils"))]
+mod people;
+#[cfg(any(test, feature = "test-utils"))]
 mod pull_queue;
+#[cfg(any(test, feature = "test-utils"))]
+mod works;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use {
     fixtures::*,
     host::*,
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
+    people::{FakeAnswers, FakePeople, FakePeopleFixtures, FakePersonEditor},
     pull_queue::PullQueue,
+    works::FakeWorkReads,
 };
 
 #[cfg(test)]

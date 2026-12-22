@@ -1136,7 +1136,9 @@ Each section heading shows how many tiles or rows the section lists (*Works*
 counts works, not the parts beneath them), and nothing else shows a count but
 the merge preview (below). A section shows two rows of tiles; *Works* shows its
 first five works with the parts beneath them, and *Members* and *Member of*
-their first five rows. On a Mac, a click on a tile of an *Albums* or role
+their first five rows. On Windows and Linux, resizing the page changes how
+many tiles fill its two rows. Changing the device language refreshes the bio
+and links independently of the tiles. On a Mac, a click on a tile of an *Albums* or role
 section opens that album in the Library's album grid, with its detail open.
 When a section lists more, **See all** in its heading
 opens the whole list: on a phone a screen
@@ -1263,7 +1265,9 @@ has no row: the menu says in one line which sources, naming every one of them
 and the field stays as it is. Switching the language asks the sources
 again. The editor has no *Edited* choice and no note that a source has changed.
 The write holds only what the person changed, so a field they left alone stays
-as the library holds it. A bio keeps its source unless the person picks another
+as the library holds it. On Windows and Linux, the editor keeps pending changes
+while the library updates its fields. If saving fails, the editor shows the
+failure and keeps those changes. A bio keeps its source unless the person picks another
 source's, so every bio has the source it came from, and bae refuses a new bio
 from no source.
 The editor first shows the person's kept pictures with **Browse sources…** and
@@ -1684,7 +1688,10 @@ Details, a person's page, search or another page, in the Library in place of
 what it showed, at full width, with Back (§2.1, *Browsing*). A part listed in
 Details or on a person's page opens the page of the work it is part of; on
 its work's page, a part opens its own page. Back on a work's page shows the
-page the work was opened from.
+page the work was opened from. On Windows and Linux, selecting another work
+clears the previous page. The page shows the selected work once its heading,
+parts, releases, recordings and section counts have arrived. If a read fails,
+the page shows the failure and lets the person retry the selected work.
 
 ### 2.5 Catalog records
 
@@ -7873,7 +7880,9 @@ goes on reading.
 
 On Windows and Linux, a screen that leaves view suspends its own reads. When
 it returns, the screen keeps showing its last answers while it reads again.
-The session's shared reads continue while the library is open.
+The session's shared reads continue while the library is open. A person or
+work page uses answers for the current library and selection. Returning to a
+work already shown keeps its last page while its reads restart.
 
 On Android, moving progress bars, the logo on the welcome screen and About, a
 downloading picture's pulsing tile in the gallery's strip and the arc that

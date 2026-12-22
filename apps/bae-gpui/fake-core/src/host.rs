@@ -8,7 +8,8 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::{FastStream, PulledSubscription};
 
 use crate::{
-    fake_alone, fake_config, fake_library, fake_seed, OwedAnswers, PullQueue, RecordedCall,
+    fake_alone, fake_config, fake_library, fake_seed, FakePeople, FakePeopleFixtures, OwedAnswers,
+    PullQueue, RecordedCall,
 };
 
 pub struct FakeBridgeHost {
@@ -135,6 +136,7 @@ pub struct FakeLibrary {
     pub closing_steps: Vec<BridgeClosingProgress>,
     members: Mutex<Members>,
     artwork_analyzers: Mutex<Vec<Arc<dyn ArtworkAnalyzerCallback>>>,
+    pub people: Arc<FakePeopleFixtures>,
 }
 
 struct Members {
@@ -159,6 +161,7 @@ impl FakeLibrary {
             open_steps: Vec::new(),
             closing_steps: Vec::new(),
             artwork_analyzers: Mutex::default(),
+            people: Arc::default(),
             members: Mutex::new(Members {
                 current: Some(Ok(fake_alone(person))),
                 reads: Vec::new(),
@@ -197,16 +200,24 @@ impl FakeLibrary {
             return Err(error.clone());
         }
         Ok(Arc::new(FakeAppHandle {
+            people: Arc::new(FakePeople::new(session.clone(), self.people.clone())),
             settings: Arc::new(FakeSettings { line: session, library: self.clone() }),
         }))
     }
 }
 
 pub struct FakeAppHandle {
+    people: Arc<FakePeople>,
     settings: Arc<FakeSettings>,
 }
 
 impl LibrarySessionHandle for FakeAppHandle {
+    type People = FakePeople;
+
+    fn people(&self) -> Arc<Self::People> {
+        self.people.clone()
+    }
+
     type Settings = FakeSettings;
     type Closing = FakeClosing;
 

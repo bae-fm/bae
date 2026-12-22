@@ -884,6 +884,7 @@ task_types = [
     "bae_gpui_bae_kit_store::screen_subscription::Request",
     "bae_gpui_bae_kit_services::async_subscription_reader::AsyncSubscriptionReader",
     "bae_gpui_bae_kit_services::detail_reader::KeyedDetailReader",
+    "bae_gpui_bae_kit_services::work_page_reader::WorkPageReader",
     "bae_gpui_bae_kit_services::keyed_read::KeyedRead",
     "bae_gpui_bae_kit_services::paginated_list::PaginatedList",
     # The caller creates a fixed query for a shot or test and drops it when its read ends.

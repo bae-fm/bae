@@ -12,7 +12,14 @@ mod keyed_read;
 mod library;
 mod library_session_opener;
 mod paginated_list;
+mod people_reads;
+mod person_edit_draft;
+mod person_editor_reads;
+mod person_sources;
+mod person_writes;
+mod source_menu_model;
 mod waiting;
+mod work_page_reader;
 
 pub use async_subscription_reader::AsyncSubscriptionReader;
 pub use bridge_list_queries::{
@@ -33,6 +40,13 @@ pub use keyed_read::{KeyedRead, Shown};
 pub use library::Library;
 pub use library_session_opener::{LibraryOpenFailure, LibrarySessionOpener};
 pub use paginated_list::{ListAnchor, PaginatedList};
+pub use people_reads::{PeopleLists, PeopleWindow, PersonReads};
+pub use person_edit_draft::PersonEditDraft;
+pub use person_editor_reads::PersonEditorReads;
+pub use person_sources::PersonSources;
+pub use person_writes::PersonWrites;
+pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
+pub use work_page_reader::{WorkPageReader, WorkPageReads, WorkPageValue};
 
 use std::future::Future;
 use std::sync::Arc;
@@ -91,11 +105,13 @@ pub trait PreparedLibrary: Send + Sync + 'static {
 }
 
 pub trait LibrarySessionHandle: Send + Sync + 'static {
+    type People: PersonReads + PersonEditorReads + PersonSources + PersonWrites + WorkPageReads;
     type Settings: LibrarySettings;
     type Closing: LibraryClosing;
 
     fn settings(&self) -> Arc<Self::Settings>;
     fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>);
+    fn people(&self) -> Arc<Self::People>;
     fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send;
 
     fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + Send;
@@ -202,6 +218,12 @@ impl PreparedLibrary for OpenedLibrary {
 }
 
 impl LibrarySessionHandle for AppHandle {
+    type People = bae_bridge_people::BridgePeople;
+
+    fn people(&self) -> Arc<Self::People> {
+        AppHandle::people(self)
+    }
+
     type Settings = BridgeSettings;
     type Closing = BridgeLibraryClosing;
 

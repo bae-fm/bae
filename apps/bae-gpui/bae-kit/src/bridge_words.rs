@@ -9,7 +9,8 @@ mod status;
 mod transfers;
 
 pub use catalog_labels::{
-    CatalogSaysLine, DisplayName, SourceNamed, SourceNames, StarsNumber, Title,
+    person_picture_from_computer, CatalogSaysLine, DisplayName, SourceNamed, SourceNames,
+    StarsNumber, Title,
 };
 pub use credits::{CreditLineText, NameRun, NameSentence};
 pub use errors::{

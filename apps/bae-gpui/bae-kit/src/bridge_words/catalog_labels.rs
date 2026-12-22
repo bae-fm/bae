@@ -218,6 +218,10 @@ impl BridgeText for [BridgeHearter] {
     }
 }
 
+pub fn person_picture_from_computer(strings: &Strings) -> Cow<'static, str> {
+    text!(strings, Core, "ui.gpui.person.picture_from_computer")
+}
+
 pub trait SourceNamed {
     fn name(&self, strings: &Strings) -> Cow<'static, str>;
 }

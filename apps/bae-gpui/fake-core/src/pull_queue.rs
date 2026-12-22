@@ -4,7 +4,8 @@ use std::sync::{Arc, Mutex};
 use std::task::Poll;
 
 use bae_gpui_bae_kit::BridgeError;
-use bae_gpui_bae_kit_store::PulledSubscription;
+use bae_gpui_bae_kit_services::KeyedDetailDelivery;
+use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 
 use crate::owed_answers::Pull;
 use crate::{OwedAnswers, RecordedCall};
@@ -26,7 +27,7 @@ impl<T> PullQueue<T> {
         Self::subscribe(line, RecordedCall::new(name, ""), false)
     }
 
-    fn subscribe(line: &OwedAnswers, request: RecordedCall, first: bool) -> Arc<Self> {
+    pub(super) fn subscribe(line: &OwedAnswers, request: RecordedCall, first: bool) -> Arc<Self> {
         let id = line.subscribe(request, first);
         Arc::new(Self { line: line.clone(), id, buffer: Mutex::default() })
     }
@@ -36,6 +37,10 @@ impl<T> PullQueue<T> {
             self.buffer.lock().unwrap().push_back(answer);
             read.ready = true;
         });
+    }
+
+    pub(super) fn expect_answer(&self) {
+        self.line.read(self.id, |read| read.first = true);
     }
 
     fn end(&self) -> Option<RecordedCall> {
@@ -82,6 +87,38 @@ impl<T> PullQueue<T> {
         })
         .await
     }
+}
+
+/// Count the pending request until the pull delivers its answer, even if an
+/// answer for a prior selection was already queued.
+pub(super) fn detail_values<K, V>(
+    source: Arc<PullQueue<KeyedDetailDelivery<K, V>>>,
+    awaiting: Arc<Mutex<Option<K>>>,
+) -> Arc<PulledValues<KeyedDetailDelivery<K, V>>>
+where
+    K: PartialEq + Send + 'static,
+    V: Send + 'static,
+{
+    let cancel = source.clone();
+    PulledValues::new(
+        move || {
+            let read = source.clone();
+            let awaiting = awaiting.clone();
+            async move {
+                let answer = read.clone().next().await;
+                let mut awaiting = awaiting.lock().unwrap();
+                if let Some(id) = awaiting.as_ref() {
+                    if matches!(&answer, Ok(value) if value.id.as_ref() != Some(id)) {
+                        read.expect_answer();
+                    } else {
+                        awaiting.take();
+                    }
+                }
+                answer
+            }
+        },
+        move || cancel.clone().cancel(),
+    )
 }
 
 struct PendingPull<'a, T> {
