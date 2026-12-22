@@ -535,3 +535,31 @@ extension PaginatedListTests {
         list.cancel()
     }
 }
+
+extension PaginatedListTests {
+    @MainActor
+    @Test(
+        "a command counts nothing while it waits for a list's answers",
+        .timeLimit(.minutes(1))
+    )
+    func aCommandWaitingForAnswersCountsNothing() async throws {
+        let probe = ProbeList(ids(0...29))
+        probe.holdCount()
+        let list = PaginatedList(
+            queries: probe.queries,
+            onError: { Issue.record("List failed: \($0)") }
+        )
+        let unanswered = UnansweredCount(includesInProcessTotal: false)
+        let command = UnansweredCommand.task(counting: unanswered) {
+            list.startInitialLoad()
+            await list.waitForAnswers()
+        }
+        #expect(unanswered.commandsRunning == 1)
+        try await Wait.until { unanswered.commandsRunning == 0 }
+
+        probe.releaseCount()
+        await command.value
+        #expect(unanswered.commandsRunning == 0)
+        list.cancel()
+    }
+}

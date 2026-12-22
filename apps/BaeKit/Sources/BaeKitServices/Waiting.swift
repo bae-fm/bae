@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 
 /// Waiting suspends tasks, each under a key. The owner resumes a task when
@@ -16,9 +17,17 @@ final class Waiting {
     /// Suspend the task under `key`, unless `done` is already true. The wait
     /// ends with
     /// `release(where:)` naming the key, `releaseAll`, or the task's
-    /// cancellation, and never starts for a task already cancelled.
+    /// cancellation, and never starts for a task already cancelled. What a
+    /// task waits for here is a read's answer, so a command that waits does
+    /// not count meanwhile (`UnansweredCommand`): a settle wait hands on no
+    /// answer while a command counts.
     func wait(key: Int = 0, unless done: Bool) async {
         guard !done else { return }
+        #if DEBUG
+            let command = UnansweredCommand.current
+            command?.changeWaits(by: 1)
+            defer { command?.changeWaits(by: -1) }
+        #endif
         let id = UUID()
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
