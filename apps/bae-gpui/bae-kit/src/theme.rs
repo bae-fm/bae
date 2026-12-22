@@ -1,6 +1,6 @@
 //! Visual roles and the appearance each GPUI window draws in.
 
-use gpui::{App, AppContext, Context, Entity, Rgba, Subscription, Window, WindowAppearance};
+use gpui::{rgb, App, AppContext, Context, Entity, Rgba, Subscription, Window, WindowAppearance};
 
 use crate::appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences};
 
@@ -40,6 +40,15 @@ impl GpuiTheme {
 
     pub fn accent(self) -> Rgba {
         self.accent.colors().foreground(self.appearance)
+    }
+
+    pub fn text_selection(self) -> Rgba {
+        // Match --bae-m-text-selection in the design system's shared controls.
+        let base = match self.appearance {
+            WindowAppearance::Dark | WindowAppearance::VibrantDark => rgb(0x5a5a5a),
+            WindowAppearance::Light | WindowAppearance::VibrantLight => rgb(0xffffff),
+        };
+        base.blend(self.accent().opacity(0.298))
     }
 
     pub fn accent_colors(self) -> GpuiThemeAccent {

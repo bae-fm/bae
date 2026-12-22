@@ -9,6 +9,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{pin_cells, text_buffer::InputKind, TextEditor};
 
+const CARET_RADIUS: Pixels = px(1.);
 const SECRET_DOT_SIZE: Pixels = px(6.);
 const SECRET_DOT_STEP: Pixels = px(8.11);
 
@@ -199,6 +200,11 @@ impl EditorLayout {
         self.bounds.origin + point(-self.scroll_x, self.height * row - self.scroll_y)
     }
 
+    fn caret_origin(&self, offset: usize) -> Point<Pixels> {
+        let (index, row) = self.row_at(offset);
+        self.origin(index) + point(row.x_for(offset), px(0.))
+    }
+
     pub(super) fn index_at(&self, position: Point<Pixels>) -> usize {
         if let Some((_, length)) = self.pin {
             return (((position.x - self.bounds.left()) / pin_cells::CELL_STEP).round() as usize)
@@ -222,11 +228,9 @@ impl EditorLayout {
             return vec![Bounds::new(origin, size(pin_cells::CELL_WIDTH, pin_cells::CELL_HEIGHT))];
         }
         if range.is_empty() {
-            let (index, row) = self.row_at(range.start);
-            let origin = self.origin(index);
-            let x = (origin.x + row.x_for(range.start))
-                .clamp(self.viewport.left(), self.viewport.right());
-            return vec![Bounds::new(point(x, origin.y), size(px(1.), self.height))];
+            let mut origin = self.caret_origin(range.start);
+            origin.x = origin.x.clamp(self.viewport.left(), self.viewport.right());
+            return vec![Bounds::new(origin, size(px(1.), self.height))];
         }
         let (first, _) = self.row_at(range.start);
         let (last, _) = self.row_at(range.end);
@@ -252,13 +256,14 @@ impl EditorLayout {
         if self.pin.is_some() {
             return;
         }
+        let focused = editor.is_focused(window);
+        let selection = editor.selection().range();
+        let accent = editor.theme.accent();
         window.with_content_mask(Some(ContentMask { bounds: self.viewport }), |window| {
-            let focused = editor.is_focused(window);
-            let selection = editor.selection().range();
-            let accent = editor.theme.accent();
             if focused && !selection.is_empty() {
+                let color = editor.theme.text_selection();
                 for bounds in self.range_bounds(selection.clone()) {
-                    window.paint_quad(fill(bounds, accent.opacity(0.3)));
+                    window.paint_quad(fill(bounds, color));
                 }
             }
             for (index, row) in self.rows.iter().enumerate() {
@@ -271,11 +276,14 @@ impl EditorLayout {
                     window.paint_quad(fill(bounds, accent));
                 }
             }
-            if focused && selection.is_empty() && editor.shows_caret() {
-                for bounds in self.range_bounds(selection) {
-                    window.paint_quad(fill(bounds, accent));
-                }
-            }
         });
+        if focused && selection.is_empty() && editor.shows_caret() {
+            let origin = self.caret_origin(selection.start) - point(CARET_RADIUS, px(0.5));
+            let bounds = Bounds::new(origin, size(CARET_RADIUS * 2., self.height));
+            let mask = ContentMask { bounds: self.bounds.dilate(CARET_RADIUS) };
+            window.with_content_mask(Some(mask), |window| {
+                window.paint_quad(fill(bounds, accent).corner_radii(CARET_RADIUS));
+            });
+        }
     }
 }

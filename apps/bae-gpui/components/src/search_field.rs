@@ -109,7 +109,7 @@ impl Render for GpuiSearchField {
             .when(is_filter, |view| {
                 view.w(px(160.))
                     .h(px(24.))
-                    .rounded(ThemeRadius::FIELD)
+                    .rounded(ThemeRadius::ARTWORK)
                     .bg(theme.surfaces().field.opacity(opacity))
                     .px(ThemeSpace::RELATED)
             })

@@ -228,12 +228,10 @@ async fn field_editor_takes_the_accent(_cx: &mut TestAppContext) {
         let mut fixture = Fixture::open("Home music".into(), None, accent).await;
         fixture.edit("Focus the name field", |window| window.click("name"));
         fixture.edit("Select the name", |window| window.shortcut("ctrl-a"));
-        let color = fixture.app.cx.read(|cx| fixture.window.read(cx).unwrap().theme.accent());
+        let selection =
+            fixture.app.cx.read(|cx| fixture.window.read(cx).unwrap().theme.text_selection());
         fixture.input.visual.update(|window, _| {
-            assert!(window
-                .painted_quads()
-                .iter()
-                .any(|quad| { quad.background == color.opacity(0.3).into() }));
+            assert!(window.painted_quads().iter().any(|quad| quad.background == selection.into()));
         });
         fixture.finish();
     }
