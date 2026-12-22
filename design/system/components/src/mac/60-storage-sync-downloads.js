@@ -101,7 +101,7 @@
   function tableTemplate(cs) { return cs.map(function (c, i) { return i === 0 ? 'minmax(' + c.w + 'px, 1fr)' : c.w + 'px'; }).join(' '); }
   // The Storage Manager and the Storage sheet use the same layout and states on the desktop platforms.
   function desktopStorageManager(P) {
-    // The Storage sheet's file table shows Name, Audio, Size and Kind. It draws the filename in primary text, audio format and size in secondary text, and kind in tertiary text. The audio column truncates long formats and stays blank for files without audio.
+    // The Storage sheet's file table shows Name, Audio, Size and Kind. It draws the filename in primary text, audio format and size in secondary text, and kind in tertiary text. A filename wider than its column is cut in the middle. The audio column truncates long formats and stays blank for files without audio.
     // Name, Size and Kind sort the table. `sort` marks the column and direction (Name:up by default). `files` supplies semicolon-separated "name|audio|size|kind" entries in display order.
     function ReleaseFileTable(props) {
       var sort = String(props.sort || 'Name:up').split(':');
@@ -109,7 +109,7 @@
       var rows = entries(props.files).map(function (f, i) {
         return h('div', { key: i, className: cx('bae-m-table-tr', i % 2 && 'bae-m-table-alt') },
           h('div', { className: 'bae-m-table-row' },
-            h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-ellipsis' }, f[0])), h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-muted bae-ellipsis' }, f[1] || '')),
+            h('span', { className: 'bae-m-table-td' }, h(StorageFileName, { name: f[0] })), h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-muted bae-ellipsis' }, f[1] || '')),
             h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-muted bae-num' }, f[2])), h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-m-tertiary' }, f[3]))));
       });
       return h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, padding: '0 var(--space-field-inset)' } },
@@ -254,9 +254,9 @@
         observer.observe(fullName.current);
         return function () { observer.disconnect(); };
       }, [line]);
-      return h('div', { ref: row, className: cx('bae-m-filerow-name', props.color), 'aria-hidden': true },
+      return h('div', { ref: row, className: cx('bae-m-filerow-name', props.color), 'aria-hidden': props.hidden },
         h('span', { ref: fullName, className: 'bae-m-filerow-full-name', 'data-cut': 'middle' }, line),
-        shown);
+        h(CutWords, { text: line, cut: shown === line ? null : shown }));
     }
     // One file in the inspector: a mark for queued to upload (`queued`), to pin (`pin-queued`) or to move to This Mac (`move-queued`), all dashed, sending, pinning or moving to This Mac (`moving`, a ring filling), or the file a move stopped on (`error`, in danger) or an upload waits for (`waiting`, in warning); its name and size. The mark is the only thing on the row that says where the file stands, so its words lead the row's name. The inspector's list makes each row one button, named by the mark's words, the file's name and its size; `selected` is the chosen row, in the accent's tint.
     function FileRow(props) {
@@ -272,7 +272,7 @@
       // The button takes its name from the mark's words, the file's name and its size, so the mark is no element of its own.
       return h('div', { role: 'button', 'aria-label': [label, props.name, props.size].filter(Boolean).join(', '), 'aria-selected': props.selected ? 'true' : null, className: cx('bae-m-filerow', props.selected && 'bae-m-filerow-selected') },
         h(P.Item, { lead: mark ? h('span', { 'aria-hidden': true, style: { display: 'contents' } }, mark) : null, trail: h('span', { className: 'bae-muted bae-num' }, props.size) },
-          h(StorageFileName, { name: props.name, color: cx(queued && 'bae-muted', (s === 'sending' || download) && 'bae-accent') })));
+          h(StorageFileName, { name: props.name, hidden: true, color: cx(queued && 'bae-muted', (s === 'sending' || download) && 'bae-accent') })));
     }
     function FileDetails(props) {
       return h('div', { className: 'bae-m-filedet' },
