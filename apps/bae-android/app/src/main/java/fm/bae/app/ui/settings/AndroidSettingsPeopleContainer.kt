@@ -58,7 +58,7 @@ import uniffi.bae_bridge_settings.BridgeRefusedInvite
 import uniffi.bae_bridge_settings.BridgeSettingsInterface
 import uniffi.bae_bridge_shared.BridgeException
 
-private const val TAG = "bae.MembersScreen"
+private const val TAG = "bae.AndroidSettingsPeopleContainer"
 private val logger = BaeLogger(TAG)
 
 /** The read of the library's people: running, answered, or failed with what to show. */
@@ -242,7 +242,7 @@ class MembersModel(
  * devices, and an admin removes anyone's.
  */
 @Composable
-fun MembersScreen(
+fun AndroidSettingsPeopleContainer(
     session: OpenLibrary,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -291,7 +291,7 @@ fun MembersScreen(
         page = page,
         onOpen = { pageKey = it.key() },
         onBack = goBack,
-        modifier = modifier.countsLayout("MembersScreen"),
+        modifier = modifier.countsLayout("AndroidSettingsPeopleContainer"),
     )
     MembersDialogsShown(session = session, model = model, dialogs = dialogs)
 }

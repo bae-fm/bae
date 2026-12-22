@@ -16,8 +16,8 @@ import fm.bae.app.data.SessionMessage
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.playback.CastBarButton
 import fm.bae.app.ui.playback.CastPickerContent
-import fm.bae.app.ui.playback.castCodeDialogParts
 import fm.bae.app.ui.playback.castPickerHeading
+import fm.bae.app.ui.playback.castPinDialogParts
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
 import uniffi.bae_bridge_playback.BridgeAirPlayCode
@@ -198,7 +198,7 @@ class CastPinBoardShots : BaeBoardShot() {
         pairing: Boolean = false,
         lastTry: BridgeAirPlayCodeRefused? = null,
     ): DialogParts =
-        castCodeDialogParts(
+        castPinDialogParts(
             receiver = "Kitchen",
             request = BridgeAirPlayCodeRequest(kind, BridgeAirPlayCodeAsked.FIRST_PAIRING, lastTry),
             pairing = pairing,

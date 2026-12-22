@@ -20,8 +20,8 @@ import fm.bae.app.ui.library.WorkDetailScreen
 import fm.bae.app.ui.navigation.AlbumTarget
 import fm.bae.app.ui.navigation.CatalogOpens
 import fm.bae.app.ui.navigation.LibraryDestination
+import fm.bae.app.ui.settings.AndroidSettingsPeopleContainer
 import fm.bae.app.ui.settings.LibrarySettingsScreen
-import fm.bae.app.ui.settings.MembersScreen
 import fm.bae.app.ui.settings.SettingsScreen
 import fm.bae.app.ui.settings.StorageReleasesScreen
 import fm.bae.app.ui.settings.StorageScreen
@@ -296,7 +296,7 @@ private fun SettingsDestinationScreen(
         }
 
         is LibraryDestination.Members -> {
-            MembersScreen(
+            AndroidSettingsPeopleContainer(
                 session = session,
                 onBack = onBack,
                 opening = destination.opening,

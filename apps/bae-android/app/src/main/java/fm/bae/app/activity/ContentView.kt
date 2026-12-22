@@ -39,7 +39,7 @@ import fm.bae.app.ui.components.AndroidSnackbarOverlay
 import fm.bae.app.ui.components.LaunchProblemBanner
 import fm.bae.app.ui.components.LocalSnackbarLift
 import fm.bae.app.ui.components.SnackbarLift
-import fm.bae.app.ui.playback.CastCodeDialog
+import fm.bae.app.ui.playback.AndroidPlaybackCastPin
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.signInSettingsProblem
 import fm.bae.app.ui.welcome.OnboardingScreen
@@ -427,7 +427,7 @@ private fun LibraryOpenScreen(
     // An AirPlay receiver's request for its PIN or password, over whatever is on screen.
     val codeSheet by session.castStart.codeSheet.collectAsState()
     codeSheet?.let { sheet ->
-        CastCodeDialog(
+        AndroidPlaybackCastPin(
             sheet = sheet,
             onPair = session.castStart::pair,
             onCancel = session.castStart::cancelCode,

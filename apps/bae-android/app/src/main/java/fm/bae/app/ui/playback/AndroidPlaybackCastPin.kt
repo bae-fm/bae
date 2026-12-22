@@ -36,7 +36,7 @@ import uniffi.bae_bridge_playback.bridgeAirplayCodeMessageKey
  * whatever is on screen. The person's code goes to [onPair]; Cancel, Back and a tap outside go to [onCancel].
  */
 @Composable
-fun CastCodeDialog(
+fun AndroidPlaybackCastPin(
     sheet: CastStart.CodeSheet,
     onPair: (String) -> Unit,
     onCancel: () -> Unit,
@@ -49,7 +49,7 @@ fun CastCodeDialog(
     AndroidDialog(
         onDismissRequest = onCancel,
         parts =
-            castCodeDialogParts(
+            castPinDialogParts(
                 receiver = sheet.receiver.name,
                 request = sheet.request,
                 pairing = sheet.pairing,
@@ -62,7 +62,7 @@ fun CastCodeDialog(
                 onPair = { onPair(code) },
                 onCancel = onCancel,
             ),
-        modifier = Modifier.countsLayout("CastCodeDialog"),
+        modifier = Modifier.countsLayout("AndroidPlaybackCastPin"),
     )
 }
 
@@ -72,7 +72,7 @@ fun CastCodeDialog(
  * Pair is on once the PIN has all its digits, or the password has any text.
  */
 @Composable
-fun castCodeDialogParts(
+fun castPinDialogParts(
     receiver: String,
     request: BridgeAirPlayCodeRequest,
     pairing: Boolean,
