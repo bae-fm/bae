@@ -27,7 +27,7 @@ import fm.bae.app.ui.settings.StorageReleasesScreen
 import fm.bae.app.ui.settings.StorageScreen
 import fm.bae.app.ui.settings.SyncScreen
 import fm.bae.app.ui.settings.TransfersScreen
-import fm.bae.app.ui.storage.DownloadsScreen
+import fm.bae.app.ui.storage.AndroidStoragePinningContainer
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.bae_bridge_shared.BridgePersonLink
@@ -116,7 +116,7 @@ fun LibraryDestinationScreen(
         }
 
         LibraryDestination.Downloads -> {
-            DownloadsScreen(
+            AndroidStoragePinningContainer(
                 session = session,
                 onBack = onBack,
                 modifier = modifier.countsLayout("LibraryDestinationScreen"),

@@ -52,7 +52,7 @@ import uniffi.bae_bridge_transfers.bridgePinSummaryParts
  * core's answers itself: the bar, the pins-at-once picker, the body and the summary line each read what they show.
  */
 @Composable
-fun DownloadsScreen(
+fun AndroidStoragePinningContainer(
     session: OpenLibrary,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
@@ -92,7 +92,7 @@ fun DownloadsScreen(
         },
         onRetry = { session.messages.perform("retry downloads") { session.appHandle.transfersArea.retryDownloads() } },
         onSelectConcurrency = { option -> setDownloadConcurrency(session, option) },
-        modifier = modifier.countsLayout("DownloadsScreen"),
+        modifier = modifier.countsLayout("AndroidStoragePinningContainer"),
     ) {
         DownloadsBody(
             session = session,
