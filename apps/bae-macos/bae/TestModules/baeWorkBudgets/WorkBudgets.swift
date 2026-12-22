@@ -604,6 +604,7 @@ enum Interaction: Hashable, Sendable {
     case storageManager(StorageManagerInteraction)
     case welcomeCode(WelcomeCodeInteraction)
     case cloudHomeSetup(CloudHomeSetupInteraction)
+    case lateDelete(LateDeleteInteraction)
 }
 
 // swiftlint:enable type_body_length
@@ -755,7 +756,7 @@ extension WorkBudgets {
         + libraryExceptions + releaseEditorExceptions + importPaneExceptions
         + syncAndPeopleExceptions
         + storageManagerExceptions + welcomeCodeExceptions
-        + cloudHomeSetupExceptions)
+        + cloudHomeSetupExceptions + lateDeleteExceptions)
         .flatMap { $0 }
 
     private static let librarySessionExceptions: [[Exception]] = [

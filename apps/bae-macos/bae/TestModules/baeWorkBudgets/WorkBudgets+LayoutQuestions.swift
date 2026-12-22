@@ -156,6 +156,9 @@ extension WorkBudgets {
         // Three repeats of the case give this count each time.
         .cloudHomeSetup(.setUpS3): 311,
         .cloudHomeSetup(.finishSetup): 60,
+        .lateDelete(.refuseReleaseAfterClose): 59,
+        .lateDelete(.refuseAlbumAfterClose): 59,
+        .lateDelete(.finishReleaseOverAnotherAlbum): 328,
         // The case runs in a launch of its own (WelcomeNameStepTests).
         .startNewLibrary: 215,
         .typeCreatorName: 90,

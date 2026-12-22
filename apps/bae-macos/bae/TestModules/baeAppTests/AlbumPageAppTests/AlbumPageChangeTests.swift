@@ -15,8 +15,7 @@ import Testing
 /// The person changes what the library holds from an open album's page, in a
 /// window of the running app: adds tracks to a playlist, changes the primary
 /// release, and deletes a release or the album. Each test checks what the app
-/// then shows. The tests whose change core answers at once also check each
-/// view's work against its budget.
+/// then shows, and each view's work against its budget.
 ///
 /// Spec, §2.1: Set as primary release moves a release before the album's
 /// others, both deletes ask first, a delete that succeeds closes the page,
@@ -123,9 +122,10 @@ struct AlbumPageChangeTests {
                     .deleteRelease,
                     call: RecordedCall("deleteRelease", PageAlbum.releaseId)
                 ) {
-                    try run.click(centerOf: options)
-                    try await run.chooseInMenu("Delete release")
-                    try await run.pressInQuestion("Delete")
+                    try await run.deleteFromPage(
+                        "Delete release",
+                        options: options
+                    )
                 }
             }
             let closed = run.showsDetail(of: nil)
@@ -148,9 +148,10 @@ struct AlbumPageChangeTests {
                     .deleteAlbumFromPage,
                     call: RecordedCall("deleteAlbum", PageAlbum.albumId)
                 ) {
-                    try run.click(centerOf: options)
-                    try await run.chooseInMenu("Delete album…")
-                    try await run.pressInQuestion("Delete")
+                    try await run.deleteFromPage(
+                        "Delete album…",
+                        options: options
+                    )
                 }
             }
             let closed = run.showsDetail(of: nil)
@@ -163,13 +164,22 @@ struct AlbumPageChangeTests {
     @Test(
         "A delete that fails after the page closed says so on the app's alert",
         arguments: [
-            ("Delete release", "deleteRelease"),
-            ("Delete album…", "deleteAlbum"),
+            (
+                "Delete release",
+                RecordedCall("deleteRelease", PageAlbum.releaseId),
+                LateDeleteInteraction.refuseReleaseAfterClose
+            ),
+            (
+                "Delete album…",
+                RecordedCall("deleteAlbum", PageAlbum.albumId),
+                LateDeleteInteraction.refuseAlbumAfterClose
+            ),
         ]
     )
     func failingADeleteAfterThePageClosed(
         item: String,
-        call: String
+        call: RecordedCall,
+        interaction: LateDeleteInteraction
     ) async throws {
         let failure = BridgeError.Diagnostic(
             category: .database,
@@ -178,17 +188,26 @@ struct AlbumPageChangeTests {
         try await WindowAlbum.open(change: .refuseDelete(failure)) { run, app in
             // The app's alert shows in the window that is the main one.
             run.window.identifier = ErrorAlertWindow.main.identifier
-            app.line.hold(call: call)
+            app.line.hold(call: call.name)
             try await run.openPage(of: PageAlbum.title)
+            let options = try run.pageControl("Album options")
+            let close = try run.pageControl("Close")
             try await run.withKeyFocus {
-                try await run.deleteFromPage(item, call: call)
-                try run.click(centerOf: try run.pageControl("Close"))
-                try await run.settled("the page to close") {
-                    run.showsDetail(of: nil)
-                }
-                try #require(app.line.handOnHeld(call: call))
-                try await run.settled("the alert to show") {
-                    run.questionPanel != nil
+                try await run.checkAlbumInteraction(
+                    .lateDelete(interaction),
+                    call: call,
+                    answer: {
+                        try run.click(centerOf: close)
+                        try await run.settled("the page to close") {
+                            run.showsDetail(of: nil)
+                        }
+                        try #require(app.line.handOnHeld(call: call.name))
+                        try await run.settled("the alert to show") {
+                            run.questionPanel != nil
+                        }
+                    }
+                ) {
+                    try await run.deleteFromPage(item, options: options)
                 }
                 let alert = try #require(run.questionPanel)
                 let words = try run.layerWords(in: alert)
@@ -212,28 +231,39 @@ struct AlbumPageChangeTests {
         ) { run, app in
             app.line.hold(call: "deleteRelease")
             try await run.openPage(of: PageAlbum.title)
+            let options = try run.pageControl("Album options")
             try await run.withKeyFocus {
-                try await run.deleteFromPage(
-                    "Delete release",
-                    call: "deleteRelease"
-                )
+                try await run.checkAlbumInteraction(
+                    .lateDelete(.finishReleaseOverAnotherAlbum),
+                    call: RecordedCall("deleteRelease", PageAlbum.releaseId),
+                    answer: {
+                        try await run.openPage(of: "Album 39")
+                        try #require(
+                            app.line.handOnHeld(call: "deleteRelease")
+                        )
+                    }
+                ) {
+                    try await run.deleteFromPage(
+                        "Delete release",
+                        options: options
+                    )
+                }
             }
-            try await run.openPage(of: "Album 39")
-            try #require(app.line.handOnHeld(call: "deleteRelease"))
-            try await run.settled()
             #expect(run.showsDetail(of: "album-39"), "\(run.detailState())")
         }
     }
 }
 
 extension GridWindow {
-    /// Deletes through `item` of the open page's menu, and returns once core
-    /// has the call named `call`.
-    fileprivate func deleteFromPage(_ item: String, call: String) async throws {
-        try click(centerOf: try pageControl("Album options"))
+    /// Deletes through `item` of the menu that the open page's `options`
+    /// button opens, and confirms the delete.
+    fileprivate func deleteFromPage(
+        _ item: String,
+        options: AccessibilityTree.Node
+    ) async throws {
+        try click(centerOf: options)
         try await chooseInMenu(item)
         try await pressInQuestion("Delete")
-        try await settled("the delete to reach core") { !calls(call).isEmpty }
     }
 
     /// Whether the side pane, at the window's right, lists `words`.

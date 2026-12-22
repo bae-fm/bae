@@ -74,6 +74,7 @@ bae_swift_test_library(
         "WorkBudgets+ImportList.swift",
         "WorkBudgets+ImportPane.swift",
         "WorkBudgets+JoinLibrary.swift",
+        "WorkBudgets+LateDelete.swift",
         "WorkBudgets+LayoutQuestions.swift",
         "WorkBudgets+LeaveSettingsSubsonicName.swift",
         "WorkBudgets+LibraryModeScroll.swift",
