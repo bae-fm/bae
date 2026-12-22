@@ -65,8 +65,16 @@ struct AutomationSettingsContent: View {
     /// redraws that row alone.
     @State
     private var statusRead: McpStatusRead
+    /// The save of the switch and the port, which the next save replaces.
+    /// Closing the pane leaves it running.
     @State
-    private var mutationTask: Task<Void, Never>?
+    private var configSave = CancellableTaskSlot()
+    /// The number of the save that runs.
+    @State
+    private var runningSave: Int?
+    /// How many token buttons' writes run. Nothing cancels one.
+    @State
+    private var tokenActions = 0
     @State
     private var message: AutomationSettingsMessage?
 
@@ -100,7 +108,7 @@ struct AutomationSettingsContent: View {
         )
     }
 
-    private var isWorking: Bool { mutationTask != nil }
+    private var isWorking: Bool { runningSave != nil || tokenActions > 0 }
 
     var body: some View {
         SettingsPane(.automation) {
@@ -110,10 +118,7 @@ struct AutomationSettingsContent: View {
             portText = String(port)
         }
         .readOnAppear { readStatus() }
-        .onDisappear {
-            statusRead.cancel()
-            mutationTask?.cancel()
-        }
+        .onDisappear { statusRead.cancel() }
         .countsLayout(countsBody)
     }
 
@@ -186,17 +191,17 @@ struct AutomationSettingsContent: View {
     /// `targetEnabled` until this save returns, then the stored value, which
     /// is the old one when the save failed.
     private func save(enabled targetEnabled: Bool) {
-        let replacesTask = mutationTask != nil
-        mutationTask?.cancel()
+        let replacesTask = runningSave != nil
         message = nil
         saves += 1
         let save = saves
         heldEnabled = HeldToggle(value: targetEnabled, save: save)
         let automation = automation
         let portText = portText
-        mutationTask = UnansweredCommand.task(counting: commandCount) {
+        runningSave = save
+        configSave.replace(counting: commandCount) {
             defer {
-                if saves == save { mutationTask = nil }
+                if saves == save { runningSave = nil }
             }
             do {
                 do {
@@ -264,10 +269,10 @@ struct AutomationSettingsContent: View {
         action: TokenAction,
         tokenProvider: @escaping @Sendable () async throws -> String
     ) {
-        mutationTask?.cancel()
         message = nil
-        mutationTask = UnansweredCommand.task(counting: commandCount) {
-            defer { mutationTask = nil }
+        tokenActions += 1
+        UnansweredCommand.task(counting: commandCount) {
+            defer { tokenActions -= 1 }
             do {
                 let token = try await tokenProvider()
                 copyToPasteboard(token)

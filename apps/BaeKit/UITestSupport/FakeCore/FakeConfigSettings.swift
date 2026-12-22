@@ -115,12 +115,23 @@
             public override func setMcpServerConfig(enabled: Bool, port: UInt16)
                 async throws
             {
-                try await line.call("setMcpServerConfig", "\(enabled), \(port)")
-                {
+                try await line.cancellableCall(
+                    "setMcpServerConfig",
+                    "\(enabled), \(port)"
+                ) {
                     if let error = mcpWriteError.value { throw error }
                     let config = BridgeMcpConfig(enabled: enabled, port: port)
                     updateConfig { $0.mcp = config }
                 }
+            }
+
+            public override func generateMcpToken() -> String {
+                line.record("generateMcpToken")
+                return "fixture-token"
+            }
+
+            public override func setMcpToken(token: String) async throws {
+                try await line.cancellableCall("setMcpToken", token) {}
             }
 
             public override func getDiscogsToken() async throws -> String? {

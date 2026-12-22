@@ -312,6 +312,54 @@ extension ServerSettingsInteractionTests {
         )
     }
 
+    @Test("The MCP switch is saved after the person leaves the pane")
+    func leavingThePaneLeavesTheMcpSaveRunning() async throws {
+        try await SettingsInteractionWindow.open(.automation) { settings in
+            settings.app.line.hold(call: "setMcpServerConfig")
+            let toggle = try settings.control(
+                "Enable MCP server",
+                role: kAXCheckBoxRole
+            )
+            try settings.click(toggle)
+            try await settings.settled("the save to be asked for") {
+                !settings.screen.calls("setMcpServerConfig").isEmpty
+            }
+            try settings.click(
+                settings.control("Appearance", role: kAXButtonRole)
+            )
+            try await settings.settled("the Appearance pane to show") {
+                try settings.nodes().contains { $0.textWords == "Detail" }
+            }
+            #expect(
+                settings.app.line.handOnHeld(call: "setMcpServerConfig"),
+                "Leaving the pane ended the save"
+            )
+        }
+    }
+
+    @Test("A rotated MCP token is stored while the switch saves")
+    func turningTheSwitchLeavesTheTokenRotating() async throws {
+        try await SettingsInteractionWindow.open(.automation) { settings in
+            settings.app.line.hold(call: "setMcpToken")
+            try settings.click(
+                settings.control("Rotate token", role: kAXButtonRole)
+            )
+            try await settings.settled("the new token to be stored") {
+                !settings.screen.calls("setMcpToken").isEmpty
+            }
+            try settings.click(
+                settings.control("Enable MCP server", role: kAXCheckBoxRole)
+            )
+            try await settings.settled("the switch to be saved") {
+                !settings.screen.calls("setMcpServerConfig").isEmpty
+            }
+            #expect(
+                settings.app.line.handOnHeld(call: "setMcpToken"),
+                "The switch's save ended the token's rotation"
+            )
+        }
+    }
+
     private func expectValue(
         _ text: String,
         field name: String,
