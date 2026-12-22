@@ -78,6 +78,24 @@ fn terminal_logs_follow_stdout_when_it_is_a_pipe() {
 }
 
 #[test]
+fn startup_panic_reaches_the_terminal_log() {
+    const PANIC: &str = "startup panic marker";
+
+    if std::env::var_os(CHILD).is_some() {
+        let _diagnostics = super::start();
+        let result = std::panic::catch_unwind(|| panic!("{PANIC}"));
+        assert!(result.is_err());
+        return;
+    }
+
+    let printed =
+        read_terminal(&mut log_child("diagnostics::tests::startup_panic_reaches_the_terminal_log"));
+    let panic_message = format!("work outside every catch panicked: {PANIC}");
+    assert_eq!(printed.matches(&panic_message).count(), 1, "{printed}");
+    assert!(printed.contains("backtrace"), "{printed}");
+}
+
+#[test]
 #[ignore = "requires Linux user and mount namespaces for the private journal socket"]
 #[expect(clippy::disallowed_methods, reason = "the temporary directory serves the journal socket")]
 fn startup_reaches_the_linux_journal() {

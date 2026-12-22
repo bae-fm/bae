@@ -175,7 +175,7 @@ pub fn configure_diagnostics(
     config: BridgeDiagnosticsConfig,
     bug_reporter: Box<dyn BridgeBugReporter>,
 ) -> Arc<BridgeDiagnostics> {
-    configure_app_logging();
+    configure_logging();
     let (clock, ids) = system_sources();
     let bugs: Arc<dyn bae_diagnostics::BugReporter> = Arc::new(PlatformBugReporter(bug_reporter));
     if let Err(error) = bae_diagnostics::report_panics(bugs.clone()) {
@@ -254,11 +254,6 @@ fn terminal_log_sink() -> Option<LogSink> {
             LevelFilter::DEBUG,
         )
     })
-}
-
-/// Installs the process's platform logging before the host opens a library.
-pub fn configure_app_logging() {
-    configure_logging();
 }
 
 /// The unified log, read back from a Debug build with
