@@ -50,10 +50,13 @@ jobs:
 
       - name: Build the Windows app
         shell: pwsh
+        # Bazel also registers a host platform without a compiler constraint.
+        # Prefer the MSVC platform for tools that run during the build.
         run: |
           $platform = '//bazel/platforms:windows_${{ matrix.cpu }}'
           bae-bazel build --//bazel/config:bridge=windows `
             "--host_platform=$platform" "--platforms=$platform" `
+            "--extra_execution_platforms=$platform" `
             "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos" `
             "--disk_cache=$env:RUNNER_TEMP/bazel-cache/disk" `
             //apps/bae-gpui:bae
