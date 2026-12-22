@@ -158,9 +158,8 @@ screens with the same layout, colours and controls, with these differences:
   translation's CJK face among the CJK fallbacks.
 - The app draws its glyphs from Material Symbols, because Apple licenses SF
   Symbols for Apple's platforms only.
-- The app draws its own title bar, which ends with the Minimize, Maximize and
-  Close buttons at the top right, and draws no traffic lights. The title bar
-  keeps the section tabs centred and narrows the search field to fit the buttons.
+- The app keeps the section tabs centred and narrows the search field to fit
+  the caption buttons when it draws them at the top right.
 - Shortcuts use Ctrl where the macOS app's use ⌘.
 - Storage move labels say *This computer* on Windows and Linux and *This Mac*
   on macOS.
