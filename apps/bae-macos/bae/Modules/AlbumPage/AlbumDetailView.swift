@@ -215,10 +215,7 @@ public struct AlbumDetailView: View, Equatable {
                         uiStore.closeAlbumDetail(ifSelected: albumId)
                     }
                     catch {
-                        uiStore.showError(
-                            error,
-                            title: String(localized: "Delete failed")
-                        )
+                        uiStore.showDeleteFailure(error)
                     }
                 }
             }
@@ -234,10 +231,7 @@ public struct AlbumDetailView: View, Equatable {
                     try await library.albumWrites.deleteAlbum(albumId)
                 }
                 catch {
-                    uiStore.showError(
-                        error,
-                        title: String(localized: "Delete failed")
-                    )
+                    uiStore.showDeleteFailure(error)
                 }
             }
         }

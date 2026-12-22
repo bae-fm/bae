@@ -127,7 +127,7 @@ extension LibraryView {
                 try await library.albumWrites.deleteAlbum(albumId)
             }
             catch {
-                uiStore.showError(error)
+                uiStore.showDeleteFailure(error)
             }
         }
     }

@@ -526,9 +526,10 @@ confirmation dialog. A delete that succeeds closes the page. One that fails
 leaves the page open. On Android and iOS the page shows the error under its
 bar, which on iOS says *Album not deleted* and that its releases are still on
 the person's devices and in the cloud, with Details and Retry. On macOS, when a
-delete from the album's page fails, an alert titled *Delete failed* shows the
-error, also after the person closed the page. A release delete that succeeds
-after the person opened another album leaves that album's page open.
+delete from the album's page or from a grid card's menu fails, an alert titled
+*Delete failed* shows the error, also after the person closed the page. A
+release delete that succeeds after the person opened another album leaves that
+album's page open.
 
 An album credited to the various-artists artist alone is a *compilation*, and
 its tracks show their own artists. The flag is decided from the album's

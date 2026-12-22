@@ -418,6 +418,12 @@ public class UiStore: @unchecked Sendable {
         showError(displayed, in: window)
     }
 
+    /// `showError(_:title:)` under the title of a failed delete.
+    @MainActor
+    public func showDeleteFailure(_ error: any Error) {
+        showError(error, title: String(localized: "Delete failed"))
+    }
+
     @MainActor
     public func error(in window: ErrorAlertWindow) -> WindowError? {
         guard let windowError, windowError.window == window else { return nil }

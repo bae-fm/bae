@@ -257,6 +257,8 @@ enum Interaction: Hashable, Sendable {
     case askToDeleteAlbumFromCardMenu
     /// Delete on that question deletes the album.
     case deleteAlbum
+    /// Delete on that question, which core refuses.
+    case failDeleteAlbum
     /// *Search* in the View menu gives the search field the keyboard.
     case focusSearchFromViewMenu
     /// A click on the search field gives it the keyboard.
