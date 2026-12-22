@@ -66,6 +66,12 @@ cargo_build_script(
         "//bazel/config:windows_baeium": [
             "default",
         ],
+        "//bazel/config:gpui_motion_linux": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "default",
+        ],
         "//bazel/config:macos": [
             "cloudkit",
             "default",
@@ -143,6 +149,8 @@ cargo_build_script(
         "//bazel/config:dev_windows_baeium": {},
         "//bazel/config:windows": {},
         "//bazel/config:windows_baeium": {},
+        "//bazel/config:gpui_motion_linux": {},
+        "//bazel/config:gpui_motion_windows": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
         "//bazel/config:macos_release": {},
@@ -167,6 +175,8 @@ cargo_build_script(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_motion_linux": [],
+        "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -208,6 +218,8 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_motion_linux": [],
+        "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -258,6 +270,12 @@ rust_library(
             "oauth-providers",
         ],
         "//bazel/config:windows_baeium": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_windows": [
             "default",
         ],
         "//bazel/config:macos": [
@@ -423,6 +441,34 @@ rust_library(
             "@crates_bridge//:coven-0.1.0",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:uniffi-0.32.2",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "//bae-bridge/shared:bae-bridge-shared",
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-mirror:bae-mirror",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-sync-status:bae-sync-status",
+            "//core/bae-transfers:bae-transfers",
+            "//core/bae-views:bae-views",
+            "@crates_motion//:coven-0.1.0",
+            "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:uniffi-0.32.2",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "//bae-bridge/shared:bae-bridge-shared",
+            "//core/bae-app-base:bae-app-base",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-mirror:bae-mirror",
+            "//core/bae-records:bae-records",
+            "//core/bae-store:bae-store",
+            "//core/bae-sync-status:bae-sync-status",
+            "//core/bae-transfers:bae-transfers",
+            "//core/bae-views:bae-views",
+            "@crates_motion//:coven-0.1.0",
+            "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:uniffi-0.32.2",
         ],
         "//bazel/config:macos": [
             "//bae-bridge/shared:bae-bridge-shared",

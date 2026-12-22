@@ -36,6 +36,7 @@
 /apps/bae-gpui/library-browse/BUILD.bazel linguist-generated
 /apps/bae-gpui/library-kit/BUILD.bazel linguist-generated
 /apps/bae-gpui/library-screen/BUILD.bazel linguist-generated
+/apps/bae-gpui/motion/BUILD.bazel linguist-generated
 /apps/bae-gpui/now-playing/BUILD.bazel linguist-generated
 /apps/bae-gpui/page-heading/BUILD.bazel linguist-generated
 /apps/bae-gpui/picture-gallery/BUILD.bazel linguist-generated
@@ -107,6 +108,7 @@
 /bazel/dev-crates/BUILD.bazel linguist-generated
 /bazel/bridge-crates/Cargo.toml linguist-generated
 /bazel/dev-crates/Cargo.toml linguist-generated
+/bazel/motion-crates/Cargo.toml linguist-generated
 /bazel/check_packages.bzl linguist-generated
 /bazel/config/BUILD.bazel linguist-generated
 /bazel/config/features.bzl linguist-generated
@@ -120,6 +122,7 @@
 # The Bazel repin (CARGO_BAZEL_REPIN=true) writes these locks.
 /bazel/bridge-crates/cargo-bazel-lock.json linguist-generated
 /bazel/dev-crates/cargo-bazel-lock.json linguist-generated
+/bazel/motion-crates/cargo-bazel-lock.json linguist-generated
 # The Gradle wrapper task writes these.
 /apps/bae-android/gradlew linguist-generated
 /apps/bae-android/gradlew.bat linguist-generated

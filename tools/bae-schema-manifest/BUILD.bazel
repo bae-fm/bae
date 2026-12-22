@@ -43,6 +43,8 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_motion_linux": [],
+        "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -95,6 +97,14 @@ rust_library(
         "//bazel/config:windows_baeium": [
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "@crates_motion//:serde-1.0.230",
+            "@crates_motion//:toml-1.1.8+spec-1.1.0",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "@crates_motion//:serde-1.0.230",
+            "@crates_motion//:toml-1.1.8+spec-1.1.0",
         ],
         "//bazel/config:macos": [
             "@crates//:serde-1.0.230",

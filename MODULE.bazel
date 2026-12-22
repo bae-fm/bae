@@ -731,19 +731,14 @@ THIRD_PARTY_C = {
         build_script_data = [WINDOWS_HEADERS] if mingw else [],
         build_script_env = THIRD_PARTY_C[triple] | (WINDOWS_C if mingw else {}),
         crate = name,
+        repositories = ["crates", "crates_bridge"] if name == "tracing-oslog" else [],
         triples = [triple],
     )
-    for name in ["aws-lc-sys", "ring", "zstd-sys"]
+    for name in ["aws-lc-sys", "ring", "tracing-oslog", "zstd-sys"]
     for triple in BINDGEN_TRIPLES
     if (name, triple) != ("aws-lc-sys", "aarch64-pc-windows-msvc")
     for mingw in [triple.endswith("-windows-gnu") and name in ["aws-lc-sys", "zstd-sys"]]
 ]
-
-crate.annotation(
-    build_script_env = THIRD_PARTY_C,
-    crate = "tracing-oslog",
-    repositories = ["crates", "crates_bridge"],
-)
 
 # AWS-LC needs clang-cl's integrated assembler for Windows ARM64 .S files.
 # The build script skips compiler discovery when Bazel supplies CC.

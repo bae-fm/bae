@@ -63,6 +63,12 @@ cargo_build_script(
         "//bazel/config:windows_baeium": [
             "default",
         ],
+        "//bazel/config:gpui_motion_linux": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "default",
+        ],
         "//bazel/config:macos": [
             "default",
         ],
@@ -116,6 +122,8 @@ cargo_build_script(
         "//bazel/config:dev_windows_baeium": {},
         "//bazel/config:windows": {},
         "//bazel/config:windows_baeium": {},
+        "//bazel/config:gpui_motion_linux": {},
+        "//bazel/config:gpui_motion_windows": {},
         "//bazel/config:macos": {},
         "//bazel/config:macos_opt": {},
         "//bazel/config:macos_release": {},
@@ -140,6 +148,8 @@ cargo_build_script(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_motion_linux": [],
+        "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -178,6 +188,8 @@ rust_library(
         "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
+        "//bazel/config:gpui_motion_linux": [],
+        "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:macos": [],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
@@ -225,6 +237,12 @@ rust_library(
             "default",
         ],
         "//bazel/config:windows_baeium": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "default",
+        ],
+        "//bazel/config:gpui_motion_windows": [
             "default",
         ],
         "//bazel/config:macos": [
@@ -351,6 +369,28 @@ rust_library(
             "@crates_bridge//:thiserror-2.0.21",
             "@crates_bridge//:tokio-1.53.3",
             "@crates_bridge//:tracing-0.1.44",
+        ],
+        "//bazel/config:gpui_motion_linux": [
+            "//core/bae-audio:bae-audio",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_motion//:coven-0.1.0",
+            "@crates_motion//:thiserror-2.0.21",
+            "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:tracing-0.1.44",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "//core/bae-audio:bae-audio",
+            "//core/bae-diagnostics:bae-diagnostics",
+            "//core/bae-store:bae-store",
+            "//core/bae-types:bae-types",
+            "//core/bae-util:bae-util",
+            "@crates_motion//:coven-0.1.0",
+            "@crates_motion//:thiserror-2.0.21",
+            "@crates_motion//:tokio-1.53.3",
+            "@crates_motion//:tracing-0.1.44",
         ],
         "//bazel/config:macos": [
             "//core/bae-audio:bae-audio",
