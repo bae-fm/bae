@@ -1,6 +1,6 @@
 # AndroidTrackRow
 
-The row every Android track list draws: an album's tracks, a playlist's, the queue's, History's, search's and a work's recordings. A place sets what it shows; the actions are the same everywhere (`TrackOptionsMenu`).
+The row every Android track list draws: an album's tracks, a playlist's, the queue's, History's, search's and a work's recordings. A place sets what it shows; the actions are the same everywhere.
 
 - **Lead:** the track's number on the album page (`position`), when it played in History (`time`), none elsewhere. On the album page the current track's title is accent with a speaker (playing) or play (paused) in place of its number, which a screen reader names Now playing or Paused; in a list with covers it is the accent title alone.
 - **Cover** (`cover`, the album's title): every list but the album page, whose header shows it; `noCover` draws the empty picture of an album with no cover.
@@ -13,4 +13,4 @@ TalkBack offers the menu's actions on the row. The menu offers Play, Play next, 
 
 The row draws its lead with `AndroidTrackLead`.
 
-**In the code:** Android: `AndroidTrackRow` (`ui/components/AndroidTrackRow.kt`), with `TrackOptionsMenu`.
+**In the code:** Android: `AndroidTrackRow` (`ui/components/AndroidTrackRow.kt`), with `TrackMenuItems` (`ui/components/TrackMenu.kt`).

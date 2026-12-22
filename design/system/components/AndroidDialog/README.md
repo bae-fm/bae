@@ -7,3 +7,5 @@ For a decision: changing a value, confirming an action, a choice that has to be 
 On a board, a dialog is a child of the screen it opens over (`AndroidScreen`, `AndroidLibraryScreen`, `AndroidDetailScreen`), which draws it last over everything, bars included. Never put a dialog beside the screen in a box of its own, because the scrim then fills that box instead of the screen.
 
 Android's `AndroidDialog` uses Material's `BasicAlertDialog` to open the window. `AndroidDialogContent` puts the message under the title and draws the same surface, content and actions in the app and its shots.
+
+**In the code:** Android: `AndroidDialog` (`ui/components/AndroidDialog.kt`).

@@ -5,3 +5,5 @@ A bottom sheet over its screen, for something secondary to the screen that asks 
 `note`: one sentence of secondary text under the title, such as who rated an album on the Rate sheet, or which device holds a release on the Not on this device sheet.
 
 `AndroidSheet` and the full player use the same sheet window over Material's `ModalBottomSheet`. The full player's chevron closes the sheet with the same animation as the drag handle. `AndroidSheet` draws the note below the title when the caller supplies one. The queue opens without a title.
+
+**In the code:** Android: `AndroidSheet` (`ui/components/AndroidSheet.kt`).
