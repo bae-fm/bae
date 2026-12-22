@@ -198,7 +198,8 @@ impl PlaybackService {
             self.telemetry_playback_failed(PlaybackOperation::DeviceRebuild);
             let reason = output_start_failed(
                 &self.diagnostics,
-                "rebuild the audio output on the current default device",
+                "Rebuild the audio output on the current default device",
+                None,
                 &error,
             );
             emit_progress(&self.progress_tx, PlaybackProgress::PlaybackError { reason });
@@ -213,10 +214,15 @@ impl PlaybackService {
 /// error with its causes.
 pub(super) fn output_start_failed(
     diagnostics: &Diagnostics,
-    operation: &str,
+    operation: &'static str,
+    track_id: Option<&str>,
     error: &PlaybackError,
 ) -> crate::PlaybackErrorReason {
-    let detail = bae_util::error_text::CauseChain(error);
+    let cause = bae_util::error_text::CauseChain(error);
+    let detail = match track_id {
+        Some(track_id) => format!("Track {track_id}: {cause}"),
+        None => cause.to_string(),
+    };
     if error.is_bug() {
         diagnostics.report_bug(operation, &detail);
     } else {

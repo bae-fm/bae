@@ -106,7 +106,7 @@ fn install(bugs: Arc<dyn BugReporter>) -> std::io::Result<PanicReports> {
                     }
                 };
                 if let Err(failed) = caught_sync("report a panic", || {
-                    let stack = report_stack(&format!("{backtrace:#}"));
+                    let stack = format_report_stack(&backtrace);
                     let location = location
                         .as_ref()
                         .map(|(file, line, column)| (file.as_str(), *line, *column));
@@ -174,6 +174,11 @@ fn report(panic: &PanicHookInfo<'_>, reports: &mpsc::Sender<PendingReport>) {
             "the panic reporting thread has stopped: this panic goes unreported"
         );
     }
+}
+
+/// Format a captured stack without source paths from the build machine.
+pub fn format_report_stack(stack: &Backtrace) -> String {
+    report_stack(&format!("{stack:#}"))
 }
 
 fn report_stack(stack: &str) -> String {

@@ -8,6 +8,8 @@ pub mod instance;
 mod launch_notice;
 mod launch_window;
 mod library_open_progress;
+#[cfg(unix)]
+pub mod private_directory;
 mod startup_failure;
 
 pub use app_runtime::AppRuntime;
@@ -114,13 +116,15 @@ impl<H: LibraryHost> Render for RootView<H> {
 pub fn open_window(
     cx: &mut App,
     fonts: io::Result<()>,
-    bugs: MessageBugs,
+    reporter: diagnostics::Reporter,
     runtime: AppRuntime,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
+    let bugs = reporter.message_bugs();
     open_themed_window(
         cx,
         system_locale_preferences,
         bugs,
+        Some(reporter),
         fonts,
         GpuiWindowTheme::observe,
         move |root, cx| root.start(runtime, cx),
@@ -134,7 +138,7 @@ pub fn open_window_with_locales(
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
-    open_themed_window(cx, preferences, bugs, Ok(()), GpuiWindowTheme::observe, |_, _| {})
+    open_themed_window(cx, preferences, bugs, None, Ok(()), GpuiWindowTheme::observe, |_, _| {})
 }
 
 /// Opens a window in the theme supplied by a shot or test.
@@ -148,6 +152,7 @@ pub fn open_fixed_window(
         cx,
         preferences,
         bugs,
+        None,
         Ok(()),
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
         |_, _| {},
@@ -166,6 +171,7 @@ pub fn open_window_with_host<H: LibraryHost>(
         cx,
         preferences,
         bugs,
+        None,
         Ok(()),
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
         move |root, cx| root.load_host(HostWiring::new(host), cx),
@@ -176,6 +182,7 @@ fn open_themed_window<H: LibraryHost>(
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
+    reporter: Option<diagnostics::Reporter>,
     fonts: io::Result<()>,
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
     start: impl FnOnce(&mut RootView<H>, &mut Context<RootView<H>>) + 'static,
@@ -183,14 +190,14 @@ fn open_themed_window<H: LibraryHost>(
     let font_failure = match fonts {
         Ok(()) => None,
         Err(error) => {
-            diagnostics::report_font(&error);
+            diagnostics::report_font(reporter.as_ref(), &error);
             Some(format!("{:#}", CauseChain(&error)))
         }
     };
     let (initial, mut last_locale_failure) = match preferences() {
         Ok(preferences) => (preferences, None),
         Err(error) => {
-            diagnostics::report_locale(&error);
+            diagnostics::report_locale(reporter.as_ref(), &error);
             let english =
                 LocalePreferences { languages: vec!["en-US".into()], ..Default::default() };
             (english, Some(format!("{:#}", CauseChain(&error))))
@@ -224,7 +231,7 @@ fn open_themed_window<H: LibraryHost>(
                         Err(error) => {
                             let detail = format!("{:#}", CauseChain(&error));
                             if last_locale_failure.as_ref() != Some(&detail) {
-                                diagnostics::report_locale(&error);
+                                diagnostics::report_locale(reporter.as_ref(), &error);
                                 last_locale_failure = Some(detail);
                             }
                         }

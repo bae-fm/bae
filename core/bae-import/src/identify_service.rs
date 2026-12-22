@@ -453,9 +453,14 @@ impl Driver {
             if let Err(error) =
                 self.inner.tables.publish_release_run(key, run, state, signals).await
             {
-                self.inner
-                    .diagnostics
-                    .report_failure(&format!("store what {key}'s run {run:?} published"), &error);
+                self.inner.diagnostics.report_failure_as(
+                    "Store what a release identification run published",
+                    &error,
+                    &format_args!(
+                        "{key}'s run {run:?}: {}",
+                        bae_util::error_text::CauseChain(&error)
+                    ),
+                );
             }
             return;
         };
@@ -464,9 +469,14 @@ impl Driver {
             (RunStanding::Held, IdentifyState::Idle) => {
                 // No caller waits on the driver to hear it: a bug.
                 if let Err(error) = candidates.run_ended(key, run).await {
-                    self.inner
-                        .diagnostics
-                        .report_failure(&format!("record that {key}'s run {run:?} ended"), &error);
+                    self.inner.diagnostics.report_failure_as(
+                        "Record that a candidate identification run ended",
+                        &error,
+                        &format_args!(
+                            "{key}'s run {run:?}: {}",
+                            bae_util::error_text::CauseChain(&error)
+                        ),
+                    );
                 }
             }
             (RunStanding::NotStarted, _) => match candidates
@@ -486,9 +496,13 @@ impl Driver {
                 // The run cannot say where it stands, so it breaks: its
                 // answer says why, and the bug is reported.
                 Err(error) => {
-                    self.inner.diagnostics.report_failure(
-                        &format!("record that {key}'s run {run:?} started"),
+                    self.inner.diagnostics.report_failure_as(
+                        "Record that a candidate identification run started",
                         &error,
+                        &format_args!(
+                            "{key}'s run {run:?}: {}",
+                            bae_util::error_text::CauseChain(&error)
+                        ),
                     );
                     *standing = RunStanding::Unheld;
                     emit_step(
@@ -515,9 +529,13 @@ impl Driver {
                     // No caller waits on the driver to hear it: a bug. The
                     // table still names the run, so its answer, below, still
                     // moves it.
-                    Err(error) => self.inner.diagnostics.report_failure(
-                        &format!("store what {key}'s run {run:?} published"),
+                    Err(error) => self.inner.diagnostics.report_failure_as(
+                        "Store what a candidate identification run published",
                         &error,
+                        &format_args!(
+                            "{key}'s run {run:?}: {}",
+                            bae_util::error_text::CauseChain(&error)
+                        ),
                     ),
                 }
                 if state.is_terminal() {
@@ -540,10 +558,11 @@ impl Driver {
             // The table still names the run as running, so what it published
             // stays beside it until the write of its answer ends it.
             // No caller waits on the driver to hear it: a bug.
-            Err(error) => self
-                .inner
-                .diagnostics
-                .report_failure(&format!("record that {key}'s run {run:?} answered"), &error),
+            Err(error) => self.inner.diagnostics.report_failure_as(
+                "Record that a candidate identification run answered",
+                &error,
+                &format_args!("{key}'s run {run:?}: {}", bae_util::error_text::CauseChain(&error)),
+            ),
         }
     }
 }

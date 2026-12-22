@@ -17,6 +17,7 @@ fn log_in_child() -> bool {
     if std::env::var_os(CHILD).is_none() {
         return false;
     }
+    bae_gpui_bae_kit::configure_local_logging();
     let _diagnostics = super::start(Ok(None));
     tracing::debug!(target: "bae_gpui", "{APP_DEBUG}");
     tracing::debug!(target: "dependency", "{DEPENDENCY_DEBUG}");
@@ -84,6 +85,7 @@ fn startup_panic_reaches_the_terminal_log() {
     const PANIC: &str = "startup panic marker";
 
     if std::env::var_os(CHILD).is_some() {
+        bae_gpui_bae_kit::configure_local_logging();
         let _diagnostics = super::start(Ok(None));
         let result = std::panic::catch_unwind(|| panic!("{PANIC}"));
         assert!(result.is_err());
@@ -101,6 +103,7 @@ fn startup_panic_reaches_the_terminal_log() {
 fn startup_window_failure_exits_unsuccessfully() {
     const CAUSE: &str = "The window system refused the request";
     if std::env::var_os(CHILD).is_some() {
+        bae_gpui_bae_kit::configure_local_logging();
         let _diagnostics = super::start(Ok(None));
         let mut app = gpui::TestApp::new();
         let status = Rc::new(Cell::new(0));
@@ -185,6 +188,7 @@ fn startup_reaches_the_linux_journal() {
 fn crash_initialization_failure_leaves_local_logging_available() {
     const CAUSE: &str = "The test crash handler is missing";
     if std::env::var_os(CHILD).is_some() {
+        bae_gpui_bae_kit::configure_local_logging();
         let _diagnostics = super::start(Err(io::Error::other(CAUSE)));
         return;
     }
@@ -230,12 +234,18 @@ fn bug_reports_preserve_operation_and_privacy() {
     }
 
     let (send, receive) = mpsc::channel();
-    let guard = super::start(Ok(Some(Box::new(Recording(send)))));
+    bae_gpui_bae_kit::configure_local_logging();
+    let (guard, reporter) = super::start(Ok(Some(Box::new(Recording(send)))));
     thread::scope(|threads| {
-        threads.spawn(|| guard.reporter.report(BUG, DETAIL));
-        threads.spawn(|| guard.reporter.report_private("Read the library", PRIVATE));
+        threads.spawn(|| reporter.report(BUG, DETAIL));
+        threads.spawn(|| reporter.report_private("Read the library", PRIVATE));
     });
-    super::report_message(PRIVATE);
+    super::report_app_bug(
+        Some(&reporter),
+        APP,
+        PRIVATE,
+        "The desktop message could not be resolved",
+    );
     assert!(std::panic::catch_unwind(|| panic!("{PRIVATE}")).is_err());
     drop(guard);
 
@@ -253,7 +263,8 @@ fn bug_reports_preserve_operation_and_privacy() {
         !reports[3].2.contains("Reporter as bae_diagnostics::BugReporter>::report_panic"),
         "{reports:?}"
     );
-    for (_, detail, stack) in reports {
+    for (operation, detail, stack) in reports {
+        assert!(!operation.contains(PRIVATE));
         assert!(!detail.contains(PRIVATE));
         assert!(!stack.contains(PRIVATE));
     }
@@ -290,11 +301,11 @@ fn crash_close_waits_for_the_active_callback() {
     let (entered, callback_running) = mpsc::channel();
     let (finish, callback_finish) = mpsc::channel();
     let actions = Arc::new(Mutex::new(Vec::new()));
-    let reporter = Reporter(Mutex::new(Some(Box::new(BlockingCapture {
+    let reporter = Reporter(Arc::new(Mutex::new(Some(Box::new(BlockingCapture {
         entered,
         finish: callback_finish,
         actions: actions.clone(),
-    }))));
+    })))));
     thread::scope(|threads| {
         threads.spawn(|| {
             reporter.capture(BugEvent { operation: "Read", detail: "Fixture", stack: "" })

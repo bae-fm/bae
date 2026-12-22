@@ -120,7 +120,8 @@ pub(super) async fn settle_answer(
     };
     super::queue::record(
         &context,
-        &format!("end {representative_key}'s answer, which no verdict write ended"),
+        "End a representative candidate's identification after a failed verdict write",
+        Some(&representative_key),
         ended,
     );
     Finished { identity, representative_key, run, settled }

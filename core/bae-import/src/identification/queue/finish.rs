@@ -46,7 +46,8 @@ pub(super) async fn finish(context: &Context, queue: &mut Queue, done: Finished)
             for (key, files) in &marks {
                 super::record(
                     context,
-                    &format!("record that {key}'s answer was not written"),
+                    "Record that a candidate's answer could not be written",
+                    Some(key),
                     context
                         .import
                         .fail_identification(
@@ -63,7 +64,8 @@ pub(super) async fn finish(context: &Context, queue: &mut Queue, done: Finished)
             for (key, files) in &marks {
                 super::record(
                     context,
-                    &format!("record that {key}'s answer could not be read into its draft"),
+                    "Record that a candidate's answer could not be read into its draft",
+                    Some(key),
                     context
                         .import
                         .fail_identification(

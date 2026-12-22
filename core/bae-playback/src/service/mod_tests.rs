@@ -281,8 +281,13 @@ pub(super) fn playback_service_and_commands_over(
         coven::FileBudget::for_test(),
     );
     let playback_queue = PlaybackQueue::new(crate::tables::PlaybackQueueTables::new(db.clone()));
-    let staged_sides = advance::track_infos_follow(db, "the staged crossing's sides", &diagnostics);
-    let held_tracks = advance::track_infos_follow(db, "the tracks playback holds", &diagnostics);
+    let staged_sides = advance::track_infos_follow(
+        db,
+        "read the staged crossing's sides for playback",
+        &diagnostics,
+    );
+    let held_tracks =
+        advance::track_infos_follow(db, "read the tracks playback holds", &diagnostics);
     let service = PlaybackService {
         runtime: tokio::runtime::Handle::current(),
         store: db.clone(),

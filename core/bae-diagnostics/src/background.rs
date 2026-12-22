@@ -123,7 +123,7 @@ impl Diagnostics {
     /// Report `bug` as `operation`'s, naming where in the code it showed
     /// itself, if code found it; log it if it was a panic, which the panic
     /// hook reported (`report_panics`).
-    fn report_found(&self, operation: &str, bug: &Bug) {
+    fn report_found(&self, operation: &'static str, bug: &Bug) {
         match bug.kind {
             BugKind::Panic => {
                 tracing::error!(operation, "{}, reported as it began", Located(bug));

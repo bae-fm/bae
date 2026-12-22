@@ -107,7 +107,8 @@ impl Job {
     async fn mark_waiting(&self, context: &Context) {
         record(
             context,
-            "mark a job's candidates waiting",
+            "Mark a job's candidates waiting",
+            None,
             context.import.admit_identification(self.marks(), self.admission()).await,
         );
     }
@@ -253,7 +254,8 @@ impl Queue {
         }
         record(
             context,
-            "mark the admitted candidates waiting",
+            "Mark the admitted candidates waiting",
+            None,
             context.import.admit_identification(marked, admission).await,
         );
     }
@@ -355,7 +357,8 @@ impl Queue {
         for (key, files) in job.marks() {
             record(
                 context,
-                &format!("record that {key}'s run could not start"),
+                "Record that an identification run could not start",
+                Some(&key),
                 context
                     .import
                     .fail_identification_start(
@@ -425,9 +428,22 @@ impl Queue {
 /// What became of a standing write the queue made. The queue runs on its
 /// own, so no caller waits on it to hear a failure: one is a bug, reported as
 /// one, and the candidate reads as the table last held it.
-pub(super) fn record(context: &Context, doing: &str, written: Result<(), crate::ImportError>) {
+pub(super) fn record(
+    context: &Context,
+    operation: &'static str,
+    candidate: Option<&crate::CandidateKey>,
+    written: Result<(), crate::ImportError>,
+) {
     if let Err(error) = written {
-        context.diagnostics.report_failure(&format!("identification: {doing}"), &error);
+        let cause = bae_util::error_text::CauseChain(&error);
+        match candidate {
+            Some(key) => context.diagnostics.report_failure_as(
+                operation,
+                &error,
+                &format_args!("{key}: {cause}"),
+            ),
+            None => context.diagnostics.report_failure(operation, &error),
+        }
     }
 }
 
@@ -442,7 +458,8 @@ fn first_failure(kept: &mut Result<(), crate::ImportError>, next: Result<(), cra
 async fn cancel(context: &Context, key: &crate::CandidateKey) {
     record(
         context,
-        &format!("end {key}'s identification"),
+        "End a candidate's identification",
+        Some(key),
         context.import.cancel_identification(key).await,
     );
 }
@@ -451,7 +468,8 @@ async fn cancel(context: &Context, key: &crate::CandidateKey) {
 pub(super) async fn withdraw(context: &Context, key: &crate::CandidateKey) {
     record(
         context,
-        &format!("take {key} off the identification queue"),
+        "Take a candidate off the identification queue",
+        Some(key),
         context.import.withdraw_identification(key).await,
     );
 }

@@ -1,17 +1,17 @@
 use super::*;
 
 /// A follow of the facts of the tracks it is pointed at, which the library
-/// still holds, reading nothing until it is pointed at some. `what` names the
-/// tracks in the log of a failed read.
+/// still holds, reading nothing until it is pointed at some. `operation` names the read
+/// in the log and the bug report.
 pub(super) fn track_infos_follow(
     store: &bae_store::Store,
-    what: &'static str,
+    operation: &'static str,
     diagnostics: &Diagnostics,
 ) -> LibraryFollow<Vec<String>, Vec<PlaybackTrackInfo>> {
     LibraryFollow::new(
         crate::tables::subscribe_playback_track_infos(store, Vec::new()),
         Vec::new(),
-        what,
+        operation,
         diagnostics,
         store.undelivered_changes(),
     )
@@ -807,7 +807,8 @@ impl PlaybackService {
             drop(decoder_handle);
             let reason = output::output_start_failed(
                 &self.diagnostics,
-                &format!("start the audio output for track {}", next_prepared.track_id),
+                "Start the audio output for the next track",
+                Some(&next_prepared.track_id),
                 &error,
             );
             self.fail_playback(PlaybackOperation::AudioOutputInit, reason);

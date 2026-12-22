@@ -27,7 +27,7 @@ where
     Value: Clone + PartialEq + Send + 'static,
 {
     /// Follow `query` on a task of its own. A read that fails is reported
-    /// through `diagnostics` under `what`, as `failed_read` says: playback
+    /// through `diagnostics` under `operation`, as `failed_read` says: playback
     /// learns that a track it holds was deleted only from these reads. While
     /// the store is open the follow keeps running, and the next change reads
     /// again. A failure because the store closed or because its handle failed
@@ -42,7 +42,7 @@ where
     pub(super) fn new(
         query: coven::ReconfigurableLiveQuery<Request, Value, bae_store::DbError>,
         request: Request,
-        what: &'static str,
+        operation: &'static str,
         diagnostics: &bae_diagnostics::Diagnostics,
         undelivered: bae_store::live_results::UndeliveredChanges,
     ) -> Self {
@@ -51,7 +51,6 @@ where
             bae_store::live_results::LiveResults::new(query, diagnostics.bug_sink(), undelivered);
         let (tx, reads) = tokio::sync::mpsc::unbounded_channel();
         let bugs = diagnostics.clone();
-        let operation = format!("read {what} for playback");
         let task = diagnostics.spawn_reported(
             &tokio::runtime::Handle::current(),
             "follow a library read for playback",
@@ -64,7 +63,7 @@ where
                                 return;
                             }
                         }
-                        Err(error) => failed_read(&bugs, &operation, what, &request, &error),
+                        Err(error) => failed_read(&bugs, operation, &request, &error),
                     }
                 }
             },
@@ -102,7 +101,7 @@ where
     }
 }
 
-/// Say that the read for `request` of `what` failed with `error`. A failed
+/// Say that the read for `request` failed with `error`. A failed
 /// read is a bug, reported under `operation`, but for two failures that are
 /// not this read's: the store closing, which ends the follow and playback
 /// with it, and the store failing on an earlier bug, which coven reported as
@@ -110,8 +109,7 @@ where
 /// panicked carries its bug, which is reported as the panic it is.
 fn failed_read(
     bugs: &bae_diagnostics::Diagnostics,
-    operation: &str,
-    what: &str,
+    operation: &'static str,
     request: &impl std::fmt::Debug,
     error: &bae_store::DbError,
 ) {
@@ -124,10 +122,10 @@ fn failed_read(
     };
     match coven_database_error {
         Some(coven::DbError::StoreClosed) => {
-            debug!("the store closed, so {what} is read no more");
+            debug!(operation, "The store closed and ended the playback query");
         }
         Some(coven::DbError::StoreFailed(bug)) => {
-            warn!("the store failed on a bug, so {what} is read no more: {bug}");
+            warn!(operation, "The store failed and ended the playback query: {bug}");
         }
         _ => match coven::task::CarriesBug::bug(error) {
             Some(bug) => {

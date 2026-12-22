@@ -18,7 +18,7 @@ pub(super) async fn request(
             return;
         }
         Err(error) => {
-            record(context, &format!("read {candidate_key} to identify it"), Err(error));
+            record(context, "Read a candidate to identify it", Some(&candidate_key), Err(error));
             return;
         }
     };

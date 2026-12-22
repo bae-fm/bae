@@ -19,7 +19,8 @@ pub(super) async fn admit_found(
             Err(error) => {
                 super::queue::record(
                     context,
-                    &format!("read {key} to admit it once found"),
+                    "Read a candidate to admit it once found",
+                    Some(&key),
                     Err(error),
                 );
             }
@@ -61,7 +62,8 @@ async fn fail_unchecked(
     let key = candidate.key();
     super::queue::record(
         context,
-        &format!("record that {key} could not be checked for a stored answer"),
+        "Record that a candidate could not be checked for a stored answer",
+        Some(&key),
         context
             .import
             .fail_identification_start(

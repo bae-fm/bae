@@ -1379,7 +1379,7 @@ task_types = [
     "open_window_with_host",
     "open_themed_window",
 ]
-"apps/bae-gpui/src/diagnostics.rs" = ["APP_REPORTER", "start"]
+"apps/bae-gpui/src/diagnostics.rs" = ["start"]
 # Restoring, joining and resetting a device open the library they leave.
 "bae-bridge/src/host/bootstrap.rs" = [
     "BridgeHost::restore_from_code",

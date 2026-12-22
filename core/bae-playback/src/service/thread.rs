@@ -209,7 +209,8 @@ impl PlaybackThread {
                         PlaybackOperation::AudioOutputInit,
                         super::output::output_start_failed(
                             &self.diagnostics,
-                            "open the audio output",
+                            "Open the audio output",
+                            None,
                             &PlaybackError::AudioOutput(error),
                         ),
                     ),
@@ -339,12 +340,12 @@ impl PlaybackThread {
             load_under_way: None,
             staged_sides: advance::track_infos_follow(
                 &self.store,
-                "the staged crossing's sides",
+                "read the staged crossing's sides for playback",
                 &self.diagnostics,
             ),
             held_tracks: advance::track_infos_follow(
                 &self.store,
-                "the tracks playback holds",
+                "read the tracks playback holds",
                 &self.diagnostics,
             ),
         }

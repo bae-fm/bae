@@ -2,7 +2,7 @@ use std::{
     env, fs,
     io::{self, BufRead, BufReader, Read, Write},
     net::TcpListener,
-    path::{Path, PathBuf},
+    path::Path,
     process::{Child, Command},
     time::Duration,
 };
@@ -65,17 +65,10 @@ fn native_report_flushes_once() {
 
 fn child_session() -> Option<native_capture::Session> {
     let dsn = env::var(CHILD_TEST).ok()?;
-    let library = env::var_os("BAE_TEST_CRASH_LIBRARY").unwrap();
     let database = env::var_os("BAE_TEST_CRASH_DATABASE").unwrap();
     Some(
-        native_capture::Session::start(
-            Path::new(&library).parent().unwrap(),
-            Path::new(&database),
-            &dsn,
-            "0.0.0",
-            "test",
-        )
-        .expect("start Sentry Native and Crashpad"),
+        native_capture::Session::start(Path::new(&database), &dsn, "0.0.0", "test")
+            .expect("start Sentry Native and Crashpad"),
     )
 }
 
@@ -84,7 +77,6 @@ fn test_child(test: &str, database: &Path, receiver: &TcpListener) -> Child {
     Command::new(env::current_exe().unwrap())
         .args(["--exact", test, "--nocapture"])
         .env(CHILD_TEST, dsn)
-        .env("BAE_TEST_CRASH_LIBRARY", crash_library())
         .env("BAE_TEST_CRASH_DATABASE", database)
         .env("BAE_TEST_CRASH_CONTENT", ENVIRONMENT)
         .env_remove("http_proxy")
@@ -97,21 +89,6 @@ fn test_child(test: &str, database: &Path, receiver: &TcpListener) -> Child {
         .arg(ARGUMENT)
         .spawn()
         .unwrap()
-}
-
-#[expect(clippy::disallowed_methods, reason = "the test reads the Bazel runfiles manifest")]
-fn crash_library() -> PathBuf {
-    let path = env!("BAE_CRASH_LIBRARY");
-    if let Some(manifest) = env::var_os("RUNFILES_MANIFEST_FILE") {
-        let manifest = fs::read_to_string(manifest).unwrap();
-        return manifest
-            .lines()
-            .find_map(|line| line.strip_prefix(path)?.strip_prefix(' '))
-            .map(PathBuf::from)
-            .expect("find the native capture library in the runfiles manifest");
-    }
-    let runfiles = env::var_os("RUNFILES_DIR").or_else(|| env::var_os("TEST_SRCDIR")).unwrap();
-    PathBuf::from(runfiles).join(path)
 }
 
 #[cfg(unix)]

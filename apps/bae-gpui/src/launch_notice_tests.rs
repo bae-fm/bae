@@ -1,5 +1,6 @@
 use std::io;
 
+use bae_gpui_bae_kit::strings::MessageBugs;
 use gpui::{Modifiers, QuitMode, TestAppContext, VisualTestContext};
 
 use super::*;

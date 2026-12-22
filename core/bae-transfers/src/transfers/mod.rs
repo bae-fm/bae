@@ -197,7 +197,11 @@ impl Transfers {
     /// A transfer queue's own table failed to read or write in its worker,
     /// which has nobody to tell: the worker waits for the next command.
     fn report_queue_store_failure(&self, queue: &str, error: &bae_store::DbError) {
-        self.diagnostics.report_failure(&format!("read or write the {queue} queue's table"), error);
+        self.diagnostics.report_failure_as(
+            "Read or write a transfer queue's table",
+            error,
+            &format_args!("{queue}: {}", bae_util::error_text::CauseChain(error)),
+        );
     }
 
     /// Every entry of the download queue now, for a test that reads the

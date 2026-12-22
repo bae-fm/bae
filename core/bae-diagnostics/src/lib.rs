@@ -41,7 +41,7 @@ pub use error_category::{
     store_list_category, sync_category, use_access_key_category,
 };
 pub use owned_tasks::{OwnedTasks, TasksClosed, TrackedRunError};
-pub use panic_reports::{report_panics, PanicReports};
+pub use panic_reports::{format_report_stack, report_panics, PanicReports};
 pub use resized_image::ResizeError;
 pub use telemetry::*;
 pub use ui_error::{CategorizedError, GroupingBlockReason, UiError, UiErrorCategory, UiErrorClass};
@@ -190,7 +190,7 @@ pub trait BugReporter: Send + Sync {
     fn report(&self, operation: &str, detail: &str);
 
     /// An error chain that the caller has not prepared for upload.
-    fn report_private(&self, operation: &str, detail: &str) {
+    fn report_private(&self, operation: &'static str, detail: &str) {
         self.report(operation, detail);
     }
 
@@ -312,7 +312,7 @@ impl Diagnostics {
     /// level and to the platform's crash reporter as a non-fatal event. The
     /// operation names what broke; `error` is written out in full, causes and
     /// all.
-    pub fn report_bug(&self, operation: &str, error: &dyn fmt::Display) {
+    pub fn report_bug(&self, operation: &'static str, error: &dyn fmt::Display) {
         tracing::error!(operation, "bug: {error}");
         if let Some(bugs) = &self.bugs {
             bugs.report_private(operation, &error.to_string());
@@ -324,7 +324,7 @@ impl Diagnostics {
     /// `reported`.
     pub fn report_bug_logged_as(
         &self,
-        operation: &str,
+        operation: &'static str,
         logged: &dyn fmt::Display,
         reported: &dyn fmt::Display,
     ) {
@@ -338,7 +338,7 @@ impl Diagnostics {
     /// fail, as a bug, unless it holds a bug that has reached the crash
     /// reporter already (`ReportedBug`): that one is only logged, so the
     /// reporter hears each bug once.
-    pub fn report_failure<E>(&self, operation: &str, error: &E)
+    pub fn report_failure<E>(&self, operation: &'static str, error: &E)
     where
         E: std::error::Error + bae_util::task_failure::ReportedBug + 'static,
     {
@@ -349,7 +349,7 @@ impl Diagnostics {
     /// named beside the failure that led to it.
     pub fn report_failure_as(
         &self,
-        operation: &str,
+        operation: &'static str,
         failure: &dyn bae_util::task_failure::ReportedBug,
         detail: &dyn fmt::Display,
     ) {

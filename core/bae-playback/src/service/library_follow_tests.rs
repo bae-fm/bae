@@ -16,7 +16,7 @@ async fn a_follow_ends_once_its_store_closes() {
     let mut follow = LibraryFollow::new(
         crate::tables::subscribe_playback_track_infos(&db, Vec::new()),
         Vec::new(),
-        "the tracks' sides",
+        "read the tracks' sides for playback",
         &bae_diagnostics::Diagnostics::noop()
             .reporting_bugs_to(std::sync::Arc::new(HeardBugs(heard))),
         db.undelivered_changes(),
@@ -52,7 +52,7 @@ async fn an_ended_follow_takes_a_new_request() {
     let mut follow = LibraryFollow::new(
         crate::tables::subscribe_playback_track_infos(&db, Vec::new()),
         Vec::new(),
-        "the tracks' sides",
+        "read the tracks' sides for playback",
         &bae_diagnostics::Diagnostics::noop(),
         db.undelivered_changes(),
     );
@@ -97,7 +97,7 @@ async fn a_failed_read_is_reported_as_a_bug() {
     let _follow = LibraryFollow::new(
         query,
         Vec::new(),
-        "the missing table",
+        "read the missing table for playback",
         &diagnostics,
         db.undelivered_changes(),
     );
@@ -123,7 +123,6 @@ fn a_store_failed_on_an_earlier_bug_is_not_reported_again() {
     failed_read(
         &diagnostics,
         "read the tracks for playback",
-        "the tracks",
         &Vec::<String>::new(),
         &bae_store::DbError::from(coven::DbError::StoreFailed(bug)),
     );
@@ -132,7 +131,6 @@ fn a_store_failed_on_an_earlier_bug_is_not_reported_again() {
     failed_read(
         &diagnostics,
         "read the tracks for playback",
-        "the tracks",
         &Vec::<String>::new(),
         &bae_store::DbError::from(coven::DbError::StatementFailed),
     );
@@ -151,7 +149,6 @@ fn a_run_s_bug_is_reported_once() {
         failed_read(
             &diagnostics,
             "read the tracks for playback",
-            "the tracks",
             &Vec::<String>::new(),
             &bae_store::DbError::from(coven::DbError::Bug(bug)),
         )

@@ -8456,8 +8456,9 @@ controller and its server. Nothing in bae-playback depends on a server crate.
 - **Windows and Linux crash reports.** The primary process of the full
   release sends native crash dumps and non-fatal bug reports to the same
   crash reporter. A bug report includes the operation, shareable detail
-  and the original stack. bae keeps private error and panic text in the local
-  log and excludes command-line and environment data from crash collection.
+  and the original stack. bae names operations using text from its code.
+  The local log keeps details such as music paths and private error and panic
+  text. Native crash collection omits command-line and environment data.
   Development builds, tests, screenshot builds and baeium keep diagnostics
   on the device. A second launch and a launch that cannot determine its role
   log locally. If the crash reporter cannot start, bae logs why and continues.

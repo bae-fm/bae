@@ -4,13 +4,14 @@ use std::{
     backtrace::Backtrace,
     error::Error,
     io::{self, Write},
-    sync::{Arc, Mutex, OnceLock},
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
 use bae_gpui_bae_kit::{
-    configure_rust_diagnostics, strings::LocaleReadError, BridgeDiagnostics,
-    BridgeDiagnosticsConfig, BugReporter, CauseChain, PanicDetails,
+    configure_rust_diagnostics, format_report_stack,
+    strings::{LocaleReadError, MessageBugs},
+    BridgeDiagnostics, BridgeDiagnosticsConfig, BugReporter, CauseChain, PanicDetails,
 };
 
 /// The fields a GPUI bug report may send off the device.
@@ -25,7 +26,9 @@ pub trait CrashCapture: Send {
     fn close(self: Box<Self>) -> io::Result<()>;
 }
 
-struct Reporter(Mutex<Option<Box<dyn CrashCapture>>>);
+/// Reports GPUI bugs to the local log and the process crash reporter.
+#[derive(Clone)]
+pub struct Reporter(Arc<Mutex<Option<Box<dyn CrashCapture>>>>);
 
 impl Reporter {
     fn capture(&self, event: BugEvent<'_>) {
@@ -44,10 +47,10 @@ impl Reporter {
 impl BugReporter for Reporter {
     fn report(&self, operation: &str, detail: &str) {
         let stack = Backtrace::force_capture();
-        self.capture(BugEvent { operation, detail, stack: &report_stack(&stack) });
+        self.capture(BugEvent { operation, detail, stack: &format_report_stack(&stack) });
     }
 
-    fn report_private(&self, operation: &str, _: &str) {
+    fn report_private(&self, operation: &'static str, _: &str) {
         self.report(operation, "An internal operation failed");
     }
 
@@ -62,12 +65,10 @@ impl BugReporter for Reporter {
     }
 }
 
-static APP_REPORTER: OnceLock<Arc<Reporter>> = OnceLock::new();
-
 /// Keeps diagnostics active through application shutdown.
 pub struct ProcessDiagnostics {
     bridge: Arc<BridgeDiagnostics>,
-    reporter: Arc<Reporter>,
+    reporter: Reporter,
     capturing: bool,
 }
 
@@ -91,57 +92,66 @@ impl Drop for ProcessDiagnostics {
     }
 }
 
-/// Install bridge logging and the panic hook after attempting to start native capture.
-pub fn start(capture: io::Result<Option<Box<dyn CrashCapture>>>) -> ProcessDiagnostics {
+/// Install the panic hook after attempting to start native capture.
+pub fn start(capture: io::Result<Option<Box<dyn CrashCapture>>>) -> (ProcessDiagnostics, Reporter) {
     let (capture, error) = match capture {
         Ok(capture) => (capture, None),
         Err(error) => (None, Some(error)),
     };
     let capturing = capture.is_some();
-    let reporter = Arc::new(Reporter(Mutex::new(capture)));
-    let bridge = configure_rust_diagnostics(BridgeDiagnosticsConfig::Disabled, reporter.clone());
-    assert!(APP_REPORTER.set(reporter.clone()).is_ok(), "GPUI diagnostics already started");
+    let reporter = Reporter(Arc::new(Mutex::new(capture)));
+    let bridge =
+        configure_rust_diagnostics(BridgeDiagnosticsConfig::Disabled, Arc::new(reporter.clone()));
     if let Some(error) = error {
         log_failure("Start crash reporting", &error);
     }
     tracing::info!(target: "bae_gpui", "Starting bae");
-    ProcessDiagnostics { bridge, reporter, capturing }
+    (ProcessDiagnostics { bridge, reporter: reporter.clone(), capturing }, reporter)
 }
 
-pub fn report_message(detail: &str) {
-    report_app_bug(
-        "Resolve a desktop message",
-        detail,
-        "The desktop message could not be resolved",
-    );
+impl Reporter {
+    pub(crate) fn message_bugs(&self) -> MessageBugs {
+        let reporter = self.clone();
+        MessageBugs::new(move |detail| {
+            report_app_bug(
+                Some(&reporter),
+                "Resolve a desktop message",
+                detail,
+                "The desktop message could not be resolved",
+            );
+        })
+    }
 }
 
-pub(crate) fn report_locale(error: &LocaleReadError) {
+pub(crate) fn report_locale(reporter: Option<&Reporter>, error: &LocaleReadError) {
     report_app_bug(
+        reporter,
         "Read desktop locale preferences",
         CauseChain(error),
         "The locale preferences could not be read",
     );
 }
 
-pub(crate) fn report_font(error: &io::Error) {
-    report_app_bug("Load bundled fonts", CauseChain(error), "A bundled font could not be loaded");
+pub(crate) fn report_font(reporter: Option<&Reporter>, error: &io::Error) {
+    report_app_bug(
+        reporter,
+        "Load bundled fonts",
+        CauseChain(error),
+        "A bundled font could not be loaded",
+    );
 }
 
-fn report_app_bug(operation: &str, local_detail: impl std::fmt::Display, detail: &str) {
+fn report_app_bug(
+    reporter: Option<&Reporter>,
+    operation: &'static str,
+    local_detail: impl std::fmt::Display,
+    detail: &str,
+) {
     let backtrace = Backtrace::force_capture();
     tracing::error!(target: "bae_gpui", operation, detail = %local_detail, %backtrace, "The GPUI app reported a bug");
-    if let Some(reporter) = APP_REPORTER.get() {
-        reporter.capture(BugEvent { operation, detail, stack: &report_stack(&backtrace) });
+    if let Some(reporter) = reporter {
+        reporter.capture(BugEvent { operation, detail, stack: &format_report_stack(&backtrace) });
     }
-}
-
-fn report_stack(stack: &Backtrace) -> String {
-    format!("{stack:#}")
-        .lines()
-        .filter(|line| !line.trim_start().starts_with("at "))
-        .collect::<Vec<_>>()
-        .join("\n")
 }
 
 /// Log a desktop operation's failure with its causes and stack.

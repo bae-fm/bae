@@ -201,7 +201,7 @@ async fn follow(context: &Context, queue: &mut Queue, key: &crate::CandidateKey)
         // What the candidate stands at is unknown, so the queue keeps it as
         // it is and the failure is reported.
         Err(error) => {
-            record(context, &format!("read {key} to follow it"), Err(error));
+            record(context, "Read a candidate to follow it", Some(key), Err(error));
             return;
         }
     };

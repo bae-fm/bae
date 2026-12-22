@@ -34,15 +34,15 @@ pub(crate) struct Session {
 impl Session {
     #[expect(clippy::disallowed_methods, reason = "the handler is an installed executable")]
     pub(crate) fn start(
-        installed: &Path,
         database: &Path,
         dsn: &str,
         version: &str,
         commit: &str,
     ) -> io::Result<Self> {
-        if !installed.is_absolute() || !database.is_absolute() {
-            return Err(io::Error::other("Crash reporting requires absolute paths"));
-        }
+        let executable = std::env::current_exe()?;
+        let installed = executable
+            .parent()
+            .ok_or_else(|| io::Error::other("The executable has no installation directory"))?;
         let dsn = CString::new(dsn)?;
         let release = CString::new(format!("bae@{version}+{commit}"))?;
         let dist = CString::new(format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH))?;
@@ -54,8 +54,8 @@ impl Session {
         let handler = encode_path(&handler)?;
         let database = encode_path(database)?;
 
-        // SAFETY: The release installs this library beside the executable.
-        // The isolated test uses the same library from Bazel's runfiles.
+        // SAFETY: Bazel places the capture library beside the release and test
+        // executables. Load it by absolute path.
         let library = unsafe { libloading::Library::new(installed.join(LIBRARY)) }
             .map_err(io::Error::other)?;
         // SAFETY: The symbols and signatures match the pinned build of sentry.c.

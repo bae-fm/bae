@@ -166,7 +166,7 @@ impl LibraryManager {
     }
 
     /// Report a bug to the log and the platform's crash reporter.
-    pub fn report_bug(&self, operation: &str, error: &dyn std::fmt::Display) {
+    pub fn report_bug(&self, operation: &'static str, error: &dyn std::fmt::Display) {
         self.diagnostics.report_bug(operation, error);
     }
 

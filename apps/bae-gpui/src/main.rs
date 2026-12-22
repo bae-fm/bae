@@ -10,8 +10,8 @@ use bae_gpui::{
     AppRuntime,
 };
 use bae_gpui_bae_kit::{
-    appearance_preferences::GpuiAppearancePreferences, fonts::load_bundled_fonts,
-    strings::MessageBugs,
+    appearance_preferences::GpuiAppearancePreferences, configure_local_logging,
+    fonts::load_bundled_fonts,
 };
 
 #[cfg(windows)]
@@ -33,6 +33,7 @@ fn start_capture() -> io::Result<Option<Box<dyn diagnostics::CrashCapture>>> {
 fn main() -> io::Result<ExitCode> {
     #[cfg(windows)]
     let console = windows_console::attach_to_parent();
+    configure_local_logging();
     let edition = if cfg!(feature = "baeium") { Edition::Baeium } else { Edition::Bae };
     let arguments = env::args_os().skip(1);
     let launch = env::current_dir()
@@ -43,7 +44,7 @@ fn main() -> io::Result<ExitCode> {
     } else {
         Ok(None)
     };
-    let diagnostics = diagnostics::start(capture);
+    let (process_diagnostics, reporter) = diagnostics::start(capture);
     #[cfg(windows)]
     if let Err(error) = console {
         diagnostics::log_failure("Attach to the parent console", &error);
@@ -56,22 +57,23 @@ fn main() -> io::Result<ExitCode> {
             let appearance = load_appearance(edition)
                 .map(|preferences| preferences.appearance())
                 .unwrap_or_default();
-            bae_gpui::show_launch_error(edition, &error, appearance);
+            bae_gpui::show_launch_error(edition, &error, appearance, &reporter);
             return Err(io::Error::other(error));
         }
     };
     let preferences = load_appearance(edition)?;
     let platform = gpui_platform::current_platform(false);
     let fonts = load_bundled_fonts(platform.text_system().as_ref());
-    let runtime = AppRuntime::application(home_directory(), diagnostics.bridge());
+    let runtime = AppRuntime::application(home_directory(), process_diagnostics.bridge());
     let status = bae_gpui::run(
         gpui::Application::with_platform(platform),
         primary,
         edition,
         runtime,
-        move |cx, runtime| {
+        reporter,
+        move |cx, runtime, reporter| {
             cx.set_global(preferences);
-            bae_gpui::open_window(cx, fonts, MessageBugs::new(diagnostics::report_message), runtime)
+            bae_gpui::open_window(cx, fonts, reporter, runtime)
         },
     );
     Ok(ExitCode::from(status))

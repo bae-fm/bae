@@ -1,5 +1,5 @@
 use std::ffi::{CStr, OsStr};
-use std::fs::{self, DirBuilder, File, OpenOptions};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 #[cfg(target_os = "linux")]
 use std::mem;
@@ -8,7 +8,7 @@ use std::os::fd::AsRawFd;
 #[cfg(target_os = "linux")]
 use std::os::fd::FromRawFd;
 use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt};
+use std::os::unix::fs::{FileTypeExt, MetadataExt, OpenOptionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::ptr;
@@ -20,6 +20,8 @@ use super::{
     exchange_timeout, permission, remaining, try_exclusive_lock, wait_for_exclusive_lock,
     EXCHANGE_LIMIT,
 };
+
+use crate::private_directory::{self, effective_uid};
 
 const DIRECTORY: &str = ".bae-instance";
 const SOCKET: &str = "launch.sock";
@@ -33,25 +35,11 @@ pub(super) struct Scope {
 }
 
 impl Scope {
-    #[expect(clippy::disallowed_methods, reason = "the instance directory is outside the library")]
     pub(super) fn open(home: &Path) -> io::Result<Self> {
         let path = home.join(DIRECTORY);
-        match DirBuilder::new().mode(0o700).create(&path) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-            Err(error) => return Err(error),
-        }
-        let directory = OpenOptions::new()
-            .read(true)
-            .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
-            .open(&path)?;
-        let owner = effective_uid();
-        let metadata = directory.metadata()?;
-        if metadata.uid() != owner || metadata.mode() & 0o777 != 0o700 {
-            return Err(permission(
-                "the local launch directory must be private and owned by this user",
-            ));
-        }
+        let (directory, owner) = private_directory::open(&path)?;
+        #[cfg(not(target_os = "linux"))]
+        drop(directory);
         Ok(Self {
             #[cfg(target_os = "linux")]
             directory,
@@ -345,11 +333,6 @@ fn peer_uid(stream: &UnixStream) -> io::Result<libc::uid_t> {
         return Err(io::Error::last_os_error());
     }
     Ok(uid)
-}
-
-fn effective_uid() -> libc::uid_t {
-    // geteuid has no pointer arguments and cannot fail.
-    unsafe { libc::geteuid() }
 }
 
 pub(super) fn account_home() -> io::Result<PathBuf> {

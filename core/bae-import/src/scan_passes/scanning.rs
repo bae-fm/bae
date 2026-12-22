@@ -42,7 +42,7 @@ pub(super) async fn record_scan_unwatched(
 /// as a whole fails every later read too.
 pub(super) fn report_refused_scan_write(
     root: &Path,
-    operation: &str,
+    operation: &'static str,
     error: &bae_store::DbError,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) {

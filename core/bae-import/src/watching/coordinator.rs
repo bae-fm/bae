@@ -343,9 +343,14 @@ impl Coordinator {
                     Ok(true) => {}
                     Ok(false) => return Ok(()),
                     Err(error) => {
-                        self.diagnostics.report_failure(
-                            &format!("check whether {} is watched before a rescan", path.display()),
+                        self.diagnostics.report_failure_as(
+                            "Check whether a folder is watched before a rescan",
                             &error,
+                            &format_args!(
+                                "{}: {}",
+                                path.display(),
+                                bae_util::error_text::CauseChain(&error)
+                            ),
                         );
                         return Ok(());
                     }
@@ -517,9 +522,10 @@ async fn check_network_folder(
     let recorded = match tables.load_folder_scan_directories(root).await {
         Ok(recorded) => recorded,
         Err(error) => {
-            diagnostics.report_failure(
-                &format!("read what the last scan of {} saw", root.display()),
+            diagnostics.report_failure_as(
+                "Read what the last scan of a network folder saw",
                 &error,
+                &format_args!("{}: {}", root.display(), bae_util::error_text::CauseChain(&error)),
             );
             return NetworkCheck::Unfinished;
         }

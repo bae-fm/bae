@@ -159,7 +159,8 @@ impl PlaybackService {
             self.telemetry_playback_failed(bae_diagnostics::PlaybackOperation::AudioOutputInit);
             let reason = output::output_start_failed(
                 &self.diagnostics,
-                &format!("start the audio output for track {track_id}"),
+                "Start the audio output",
+                Some(track_id),
                 &error,
             );
             emit_progress(&self.progress_tx, PlaybackProgress::PlaybackError { reason });

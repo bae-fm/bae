@@ -109,9 +109,13 @@ impl ImportServiceHandle {
                     error,
                     crate::ImportError::Internal { .. } | crate::ImportError::Database(_)
                 ) {
-                    self.services.diagnostics.report_failure(
-                        &format!("start the automatic import of {candidate_key}"),
+                    self.services.diagnostics.report_failure_as(
+                        "Start an automatic import",
                         error,
+                        &format_args!(
+                            "{candidate_key}: {}",
+                            bae_util::error_text::CauseChain(error)
+                        ),
                     );
                 }
                 self.record_failed_start(candidate_key, error).await
@@ -136,9 +140,9 @@ impl ImportServiceHandle {
             }
             Err(read) => {
                 self.services.diagnostics.report_failure_as(
-                    &format!("read {candidate_key} to record its refused import"),
+                    "Read a candidate to record its refused import",
                     &read,
-                    &format!("the import was refused: {error}; reading it failed: {read}"),
+                    &format_args!("bae refused to import {candidate_key}: {error}. Reading the candidate failed: {}", bae_util::error_text::CauseChain(&read)),
                 );
                 return;
             }
@@ -174,9 +178,9 @@ impl ImportServiceHandle {
                 "{candidate_key} changed meanwhile; its refused import ({error}) has no failure to record: {refusal}"
             ),
             Err(write) => self.services.diagnostics.report_failure_as(
-                &format!("record the refused import of {candidate_key}"),
+                "Record a refused import",
                 &write,
-                &format!("the import was refused: {error}; recording that failed: {write}"),
+                &format_args!("bae refused to import {candidate_key}: {error}. Recording that failure failed: {}", bae_util::error_text::CauseChain(&write)),
             ),
         }
     }

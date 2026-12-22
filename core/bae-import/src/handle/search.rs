@@ -191,13 +191,21 @@ async fn land_source_search(
         // Retry asks again.
         Err(error) => {
             let what = format!("land {}'s {} search", candidate_key, source.as_str());
-            diagnostics.report_failure(&what, &error);
+            diagnostics.report_failure_as(
+                "Store the answer to a candidate search",
+                &error,
+                &format_args!("{what}: {}", bae_util::error_text::CauseChain(&error)),
+            );
             let failed = Err(bae_catalogs::Failure::Internal(bae_catalogs::InternalFailure {
                 detail: format!("{what}: {error}"),
             }));
             match tables.land_candidate_search(run, source, failed).await {
                 Ok(_) => {}
-                Err(error) => diagnostics.report_failure(&format!("{what} as failed"), &error),
+                Err(error) => diagnostics.report_failure_as(
+                    "Record the failed candidate search",
+                    &error,
+                    &format_args!("{what} as failed: {}", bae_util::error_text::CauseChain(&error)),
+                ),
             }
         }
     }

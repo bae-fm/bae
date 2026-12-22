@@ -1,6 +1,5 @@
 use std::{cell::Cell, future, rc::Rc};
 
-use bae_gpui_bae_kit::strings::MessageBugs;
 use gpui::{App, Application, AsyncApp, Task, WindowHandle};
 
 use crate::{
@@ -16,7 +15,13 @@ pub fn run(
     primary: Primary,
     edition: Edition,
     runtime: AppRuntime,
-    open: impl FnOnce(&mut App, AppRuntime) -> Task<gpui::Result<WindowHandle<RootView>>> + 'static,
+    reporter: diagnostics::Reporter,
+    open: impl FnOnce(
+            &mut App,
+            AppRuntime,
+            diagnostics::Reporter,
+        ) -> Task<gpui::Result<WindowHandle<RootView>>>
+        + 'static,
 ) -> u8 {
     let primary = Rc::new(primary);
     let status = Rc::new(Cell::new(0));
@@ -33,16 +38,21 @@ pub fn run(
             }
         })
         .detach();
-        let opening = open(cx, runtime.clone());
+        let opening = open(cx, runtime.clone(), reporter.clone());
         let opened = finish_opening(cx, opening, launch_status);
         cx.spawn(async move |cx| {
             if !opened.await {
                 return;
             }
-            if let Err(error) = receive_launches(cx, &primary, edition, runtime).await {
+            if let Err(error) = receive_launches(cx, &primary, edition, runtime, &reporter).await {
                 diagnostics::log_failure("Handle the desktop launch request", error.as_ref());
                 cx.update(|cx| {
-                    show_reopen_error(cx, edition, ReopenFailure::ListenerStopped(error.as_ref()))
+                    show_reopen_error(
+                        cx,
+                        edition,
+                        ReopenFailure::ListenerStopped(error.as_ref()),
+                        &reporter,
+                    )
                 });
             }
         })
@@ -74,16 +84,19 @@ async fn receive_launches(
     primary: &Primary,
     edition: Edition,
     runtime: AppRuntime,
+    reporter: &diagnostics::Reporter,
 ) -> gpui::Result<()> {
     loop {
         primary.next_request().await?;
         if let Err(error) = activate_main_window(cx, edition, |cx| {
-            open_window(cx, Ok(()), MessageBugs::new(diagnostics::report_message), runtime.clone())
+            open_window(cx, Ok(()), reporter.clone(), runtime.clone())
         })
         .await
         {
             diagnostics::window_open_failed(error.as_ref());
-            cx.update(|cx| show_reopen_error(cx, edition, ReopenFailure::Window(error.as_ref())));
+            cx.update(|cx| {
+                show_reopen_error(cx, edition, ReopenFailure::Window(error.as_ref()), reporter)
+            });
         }
     }
 }
@@ -112,7 +125,7 @@ async fn activate_main_window(
 
 #[cfg(test)]
 mod tests {
-    use bae_gpui_bae_kit::strings::LocalePreferences;
+    use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs};
     use gpui::{QuitMode, TestAppContext};
 
     use super::*;

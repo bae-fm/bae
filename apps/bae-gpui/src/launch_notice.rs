@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     app_icon::app_icon,
     appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
     fonts::load_bundled_fonts,
-    strings::{system_locale_preferences, LocalePreferences, MessageBugs, Strings},
+    strings::{system_locale_preferences, LocalePreferences, Strings},
     text,
     theme::GpuiTheme,
 };
@@ -23,8 +23,13 @@ use crate::{
     instance::{Edition, LaunchError},
 };
 
-pub fn show_launch_error(edition: Edition, error: &LaunchError, appearance: GpuiAppearance) {
-    let copy = NoticeCopy::from_error(&notice_strings(), error);
+pub fn show_launch_error(
+    edition: Edition,
+    error: &LaunchError,
+    appearance: GpuiAppearance,
+    reporter: &diagnostics::Reporter,
+) {
+    let copy = NoticeCopy::from_error(&notice_strings(reporter), error);
     let platform = gpui_platform::current_platform(false);
     let bundled_fonts = load_bundled_fonts(platform.text_system().as_ref())
         .inspect_err(|error| diagnostics::log_failure("Load the launch alert fonts", error))
@@ -49,8 +54,13 @@ pub(super) enum ReopenFailure<'a> {
     Window(&'a dyn Error),
 }
 
-pub(super) fn show_reopen_error(cx: &mut App, edition: Edition, failure: ReopenFailure<'_>) {
-    let copy = NoticeCopy::from_reopen_failure(&notice_strings(), failure);
+pub(super) fn show_reopen_error(
+    cx: &mut App,
+    edition: Edition,
+    failure: ReopenFailure<'_>,
+    reporter: &diagnostics::Reporter,
+) {
+    let copy = NoticeCopy::from_reopen_failure(&notice_strings(reporter), failure);
     let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
     let opening = open_notice(cx, edition, copy, appearance, true);
     cx.spawn(async move |_| {
@@ -61,15 +71,15 @@ pub(super) fn show_reopen_error(cx: &mut App, edition: Edition, failure: ReopenF
     .detach();
 }
 
-fn notice_strings() -> Strings {
+fn notice_strings(reporter: &diagnostics::Reporter) -> Strings {
     let preferences = match system_locale_preferences() {
         Ok(preferences) => preferences,
         Err(error) => {
-            diagnostics::report_locale(&error);
+            diagnostics::report_locale(Some(reporter), &error);
             LocalePreferences::default()
         }
     };
-    Strings::new(preferences.resolve(), MessageBugs::new(diagnostics::report_message))
+    Strings::new(preferences.resolve(), reporter.message_bugs())
 }
 
 fn open_notice(

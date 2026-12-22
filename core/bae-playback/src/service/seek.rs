@@ -157,7 +157,8 @@ impl PlaybackService {
             Err(error) => {
                 let reason = output::output_start_failed(
                     &self.diagnostics,
-                    &format!("restart the audio output for track {track_id} after a seek"),
+                    "Restart the audio output after a seek",
+                    Some(&track_id),
                     &error,
                 );
                 self.fail_playback(PlaybackOperation::AudioOutputInit, reason);

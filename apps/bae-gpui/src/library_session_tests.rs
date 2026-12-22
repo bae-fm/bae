@@ -6,8 +6,8 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    configure_diagnostics, BridgeAppDir, BridgeBugReporter, BridgeDiagnosticsConfig, BridgeHost,
-    BridgeLibrarySetup,
+    configure_local_logging, configure_rust_diagnostics, BridgeAppDir, BridgeDiagnosticsConfig,
+    BridgeHost, BridgeLibrarySetup, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
     HostWiring, LibraryOpenFailure, LibrarySessionOpener, PreparedLibrary,
@@ -19,8 +19,8 @@ use super::{app_service::CurrentProfile, *};
 #[derive(Clone, Default)]
 struct BugReports(Arc<Mutex<Vec<String>>>);
 
-impl BridgeBugReporter for BugReports {
-    fn report(&self, operation: String, detail: String) {
+impl BugReporter for BugReports {
+    fn report(&self, operation: &str, detail: &str) {
         self.0.lock().unwrap().push(format!("{operation}: {detail}"));
     }
 }
@@ -88,8 +88,9 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     cx.executor().allow_parking();
     tests::install_test_appearance(cx);
     let bugs = BugReports::default();
+    configure_local_logging();
     let diagnostics =
-        configure_diagnostics(BridgeDiagnosticsConfig::Disabled, Box::new(bugs.clone()));
+        configure_rust_diagnostics(BridgeDiagnosticsConfig::Disabled, Arc::new(bugs.clone()));
     let host = cx
         .executor()
         .spawn(async move {

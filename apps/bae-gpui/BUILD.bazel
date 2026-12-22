@@ -517,6 +517,72 @@ alias(
     actual = "//apps/bae-gpui/mac:run",
 )
 
+_CAPTURE_INPUTS = [
+    "//apps/bae-gpui/native:CMakeLists.txt",
+    "//apps/bae-gpui/native:sentry.c",
+    "@sentry_native//:CMakeLists.txt",
+    "@sentry_native//:sources",
+]
+
+_BUILD_CAPTURE = (
+    '"$(execpath //apps/bae-gpui/native:build_capture)" "$(execpath //apps/bae-gpui/native:CMakeLists.txt)" ' +
+    '"$(execpath @sentry_native//:CMakeLists.txt)" "$(@D)"'
+)
+
+_CMAKE_LINUX = "@gpui_crash_cmake_linux//:bin/cmake"
+_LLVM_CLANG = "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:bin/clang"
+_CURL_HEADER = "@gpui_crash_curl_headers//:include/curl/curl.h"
+_NINJA = "@gpui_crash_ninja_linux//:ninja"
+
+genrule(
+    name = "crash_runtime_linux",
+    srcs = _CAPTURE_INPUTS + [
+        _CURL_HEADER,
+        "@gpui_crash_curl_headers//:headers",
+        "@linux_x86_64_sysroot//:sysroot",
+    ],
+    outs = ["libbae_crash_capture.so", "crashpad_handler"],
+    cmd = _BUILD_CAPTURE + ' linux "$(execpath %s)" "$(execpath %s)" "external/+debian_sysroots+linux_x86_64_sysroot" "$(execpath %s)" "$(execpath %s)"' % (
+        _CMAKE_LINUX,
+        _LLVM_CLANG,
+        _CURL_HEADER,
+        _NINJA,
+    ),
+    exec_compatible_with = ["@platforms//os:linux", "@platforms//cpu:x86_64"],
+    target_compatible_with = ["@platforms//os:linux", "@platforms//cpu:x86_64"],
+    tools = [
+        "//apps/bae-gpui/native:build_capture",
+        _CMAKE_LINUX,
+        _LLVM_CLANG,
+        _NINJA,
+        "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ranlib",
+        "@gpui_crash_cmake_linux//:share",
+        "@llvm_linux_x86_64//:all-files-x86_64-linux",
+    ],
+)
+
+genrule(
+    name = "crash_runtime_windows",
+    srcs = _CAPTURE_INPUTS,
+    outs = ["bae_crash_capture.dll", "crashpad_handler.exe"],
+    cmd_bat = _BUILD_CAPTURE + select({
+        "//apps/bae-gpui/native:windows_arm64": " windows ARM64",
+        "//conditions:default": " windows x64",
+    }),
+    exec_compatible_with = ["@platforms//os:windows"],
+    target_compatible_with = ["@platforms//os:windows"],
+    tools = ["//apps/bae-gpui/native:build_capture"],
+)
+
+filegroup(
+    name = "crash_runtime",
+    srcs = select({
+        "//apps/bae-gpui/native:is_windows": [":crash_runtime_windows"],
+        "//bazel/platforms:is_linux_x86_64": [":crash_runtime_linux"],
+        "//conditions:default": [],
+    }),
+)
+
 rust_binary(
     name = "bae_release",
     srcs = glob(["src/**/*.rs"]),
@@ -526,7 +592,7 @@ rust_binary(
     rustc_env = MEMBER_RUSTC_ENV,
     rustc_env_files = ["//apps/bae-gpui/native:release.env"],
     rustc_flags = ["--cfg=bae_native_crashes"] + MEMBER_RUSTC_FLAGS,
-    data = ["//apps/bae-gpui/native:runtime"],
+    data = [":crash_runtime"],
     deps = [
         ":bae-gpui",
         "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
@@ -534,7 +600,6 @@ rust_binary(
         "@crates//:gpui_platform-0.3.0",
         "@crates//:libloading-0.8.9",
     ] + select({
-        "//bazel/platforms:is_linux_x86_64": ["@crates//:libc-0.2.191"],
         "//apps/bae-gpui/native:is_windows": ["@crates//:windows-sys-0.61.2"],
         "//conditions:default": [],
     }),
@@ -551,8 +616,8 @@ rust_test(
     srcs = ["src/native_capture.rs", "src/native_crash_tests.rs"],
     crate_root = "src/native_crash_tests.rs",
     edition = "2021",
-    data = ["//apps/bae-gpui/native:runtime", "//apps/bae-gpui/native:library"],
-    rustc_env = {"BAE_CRASH_LIBRARY": "$(rlocationpath //apps/bae-gpui/native:library)"} | MEMBER_RUSTC_ENV,
+    data = [":crash_runtime"],
+    rustc_env = MEMBER_RUSTC_ENV,
     rustc_flags = ["-Cdebuginfo=2"] + select({
         "//bazel/platforms:is_linux_x86_64": ["-Clink-arg=-Wl,--build-id"],
         "//conditions:default": [],

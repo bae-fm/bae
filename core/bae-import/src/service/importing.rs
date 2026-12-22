@@ -38,9 +38,13 @@ impl ImportService {
                 // No caller waits on the worker to hear it: a bug.
                 if let Err(error) = self.runtime.move_import(&candidate_key, &import_id, None).await
                 {
-                    self.diagnostics.report_failure(
-                        &format!("end the cancelled import of {candidate_key}"),
+                    self.diagnostics.report_failure_as(
+                        "End a cancelled import",
                         &error,
+                        &format_args!(
+                            "{candidate_key}: {}",
+                            bae_util::error_text::CauseChain(&error)
+                        ),
                     );
                 }
                 self.event_tx.send(crate::ImportEvent::ImportProgress {
@@ -86,9 +90,9 @@ impl ImportService {
                     "{candidate_key} changed meanwhile; its failed import ({error}) has no failure to record: {refusal}"
                 ),
                 Err(write) => self.diagnostics.report_failure_as(
-                    &format!("record the failed import of {candidate_key}"),
+                    "Record a failed import",
                     &write,
-                    &format!("the import failed: {error}; recording that failed: {write}"),
+                    &format_args!("Import of {candidate_key} failed: {error}. Recording that failure failed: {}", bae_util::error_text::CauseChain(&write)),
                 ),
             }
 

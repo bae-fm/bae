@@ -1,10 +1,10 @@
 use std::{sync::Arc, time::Duration};
 
+pub use bae_diagnostics::{format_report_stack, BugReporter, PanicDetails};
 use bae_diagnostics::{
     AppDiagnosticMetadata, DatadogDiagnosticsConfig, Diagnostics, DiagnosticsConfig, PanicReports,
     Screen, TelemetryEvent,
 };
-pub use bae_diagnostics::{BugReporter, PanicDetails};
 pub use bae_util::error_text::CauseChain;
 use bae_util::logging::LogSink;
 
@@ -183,16 +183,16 @@ pub fn configure_diagnostics(
     config: BridgeDiagnosticsConfig,
     bug_reporter: Box<dyn BridgeBugReporter>,
 ) -> Arc<BridgeDiagnostics> {
+    configure_local_logging();
     configure_rust_diagnostics(config, Arc::new(PlatformBugReporter(bug_reporter)))
 }
 
-/// Configure a Rust host with a reporter that can distinguish private detail
-/// from shareable detail and receive a panic's stack separately.
+/// Configure a Rust host after it installs local logging. The reporter can
+/// distinguish private detail and receive a panic's stack separately.
 pub fn configure_rust_diagnostics(
     config: BridgeDiagnosticsConfig,
     bugs: Arc<dyn BugReporter>,
 ) -> Arc<BridgeDiagnostics> {
-    configure_logging();
     let (clock, ids) = system_sources();
     let panic_reports = match bae_diagnostics::report_panics(bugs.clone()) {
         Ok(queue) => queue,
@@ -253,6 +253,11 @@ impl BridgeDatadogDiagnosticsConfig {
 
         DiagnosticsConfig::Enabled(config)
     }
+}
+
+/// Install the platform and terminal sinks before app startup.
+pub fn configure_local_logging() {
+    configure_logging();
 }
 
 /// The terminal sink of the desktop apps: every line printed to stdout, down
