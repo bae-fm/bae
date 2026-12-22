@@ -112,7 +112,7 @@
             h('span', { className: 'bae-m-table-td' }, h(StorageFileName, { name: f[0] })), h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-muted bae-ellipsis' }, f[1] || '')),
             h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-muted bae-num' }, f[2])), h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-m-tertiary' }, f[3]))));
       });
-      return h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, padding: '0 var(--space-field-inset)' } },
+      return h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, padding: '0 var(--space-field-inset)' } },
         h('div', { className: 'bae-m-table', style: { '--bae-cols': tableTemplate(cs) } }, tableHead(cs, P.glyphs), h('div', { className: 'bae-m-table-body' }, rows)));
     }
     // The title and filters share a toolbar with the platform's window controls.
