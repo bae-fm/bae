@@ -7,12 +7,13 @@ target, and changes no action where the two are the same platform:
   or with rust/settings:record_links, rustc's linker records the link command
   (rust/private/record_link.sh) and a RustLink action in cpp_link runs it
   (rust/private/replay_link.sh).
-- cargo_build_script runs in the exec group run, whose C toolchain is
-  mandatory, with the rustc and cargo of cargo/settings:run_rust_toolchain
-  where set.
+- cargo_build_script selects a run exec group without a C toolchain when
+  the caller disables it explicitly. Otherwise the group requires a C
+  toolchain for the target. Both groups use the rustc and cargo of
+  cargo/settings:run_rust_toolchain where set.
 
 diff --git a/cargo/private/cargo_build_script.bzl b/cargo/private/cargo_build_script.bzl
-index 724a7c1..e879945 100644
+index 39cb85e..da17622 100644
 --- a/cargo/private/cargo_build_script.bzl
 +++ b/cargo/private/cargo_build_script.bzl
 @@ -409,6 +409,13 @@ def _cargo_build_script_impl(ctx):
@@ -75,7 +76,7 @@ index 724a7c1..e879945 100644
      env.update(**linker_env)
      env["LD"] = linker
      env["LDFLAGS"] = " ".join(_pwd_flags(link_args))
-@@ -732,7 +744,7 @@ def _cargo_build_script_impl(ctx):
+@@ -718,7 +730,7 @@ def _cargo_build_script_impl(ctx):
          mnemonic = "CargoBuildScriptRun",
          progress_message = "Running Cargo build script {}".format(pkg_name),
          env = env,
@@ -84,7 +85,16 @@ index 724a7c1..e879945 100644
          use_default_shell_env = use_default_shell_env,
      )
  
-@@ -854,13 +866,13 @@ cargo_build_script = rule(
+@@ -743,7 +755,7 @@ def _cargo_build_script_impl(ctx):
+         ),
+     ]
+ 
+-cargo_build_script = rule(
++_CARGO_BUILD_SCRIPT_RULE_ARGS = dict(
+     doc = (
+         "A rule for running a crate's `build.rs` files to generate build information " +
+         "which is then used to determine how to compile said crate."
+@@ -835,13 +847,13 @@ cargo_build_script = rule(
              doc = "The binary script to run, generally a `rust_binary` target.",
              executable = True,
              mandatory = True,
@@ -100,7 +110,7 @@ index 724a7c1..e879945 100644
          ),
          "use_cc_toolchain": attr.int(
              doc = dedent("""\
-@@ -903,7 +915,7 @@ cargo_build_script = rule(
+@@ -884,7 +896,7 @@ cargo_build_script = rule(
              executable = True,
              allow_files = True,
              default = Label("//cargo/private/cargo_build_script_runner:runner"),
@@ -109,7 +119,7 @@ index 724a7c1..e879945 100644
          ),
          "_cargo_manifest_dir_filename_suffixes_to_retain": attr.label(
              default = Label("//cargo/settings:cargo_manifest_dir_filename_suffixes_to_retain"),
-@@ -911,6 +923,10 @@ cargo_build_script = rule(
+@@ -892,6 +904,10 @@ cargo_build_script = rule(
          "_debug_std_streams_output_group": attr.label(
              default = Label("//cargo/settings:debug_std_streams_output_group"),
          ),
@@ -120,7 +130,7 @@ index 724a7c1..e879945 100644
          "_default_use_cc_toolchain": attr.label(
              default = Label("//cargo/settings:use_cc_toolchain"),
          ),
-@@ -924,19 +940,19 @@ cargo_build_script = rule(
+@@ -905,19 +921,19 @@ cargo_build_script = rule(
              default = Label("//cargo/settings:experimental_symlink_execroot"),
          ),
          "_fallback_ar": attr.label(
@@ -143,20 +153,54 @@ index 724a7c1..e879945 100644
              executable = True,
              allow_files = True,
              default = Label("//cargo/private:no_cxx"),
-@@ -949,7 +965,12 @@ cargo_build_script = rule(
+@@ -930,9 +946,21 @@ cargo_build_script = rule(
      toolchains = [
          config_common.toolchain_type(rust_common.toolchain_type, mandatory = True),
          config_common.toolchain_type(rust_common.cargo_toolchain_type, mandatory = False),
 -    ] + use_cc_toolchain(mandatory = False),
 +    ],
-+    # The script runs, and compiles its C, on the first platform that has a C
-+    # toolchain for the target, whichever platform compiles the crate.
-+    exec_groups = {
-+        "run": exec_group(toolchains = use_cc_toolchain(mandatory = True)),
-+    },
  )
  
++def _cargo_build_script_rule(cc_toolchains):
++    return rule(
++        exec_groups = {"run": exec_group(toolchains = cc_toolchains)},
++        **_CARGO_BUILD_SCRIPT_RULE_ARGS
++    )
++
++# A script runs on the first platform its exec group `run` resolves to,
++# whichever platform compiles the crate. One that compiles C needs a C
++# toolchain for its target there.
++cargo_build_script = _cargo_build_script_rule(use_cc_toolchain(mandatory = True))
++cargo_build_script_without_cc = _cargo_build_script_rule([])
++
  def _merge_env_dict(prefix_dict, suffix_dict):
+     """Merges suffix_dict into prefix_dict, appending rather than replacing certain env vars."""
+     for key in ["CFLAGS", "CXXFLAGS", "LDFLAGS"]:
+diff --git a/cargo/private/cargo_build_script_wrapper.bzl b/cargo/private/cargo_build_script_wrapper.bzl
+index d49e5a9..6dfcc9d 100644
+--- a/cargo/private/cargo_build_script_wrapper.bzl
++++ b/cargo/private/cargo_build_script_wrapper.bzl
+@@ -6,6 +6,7 @@ load(
+     "name_to_crate_name",
+     "name_to_pkg_name",
+     _build_script_run = "cargo_build_script",
++    _build_script_run_without_cc = "cargo_build_script_without_cc",
+ )
+ load("//rust:defs.bzl", "rust_binary")
+ 
+@@ -246,8 +247,10 @@ def cargo_build_script(
+     sanitized_use_default_shell_env = _sanitize_tristate(use_default_shell_env)
+     sanitized_use_cc_toolchain = _sanitize_tristate(use_cc_toolchain)
+ 
+-    # This target executes the build script.
+-    _build_script_run(
++    # Exec groups resolve before analysis, so only an explicit opt-out can
++    # select the rule that does not require a C toolchain.
++    run = _build_script_run_without_cc if sanitized_use_cc_toolchain == 0 else _build_script_run
++    run(
+         name = name,
+         exec_compatible_with = exec_compatible_with,
+         script = ":{}_".format(name),
 diff --git a/cargo/settings/BUILD.bazel b/cargo/settings/BUILD.bazel
 index d8d5ac1..6b29a8e 100644
 --- a/cargo/settings/BUILD.bazel
@@ -176,7 +220,7 @@ index d8d5ac1..6b29a8e 100644
 +
 +run_rust_toolchain()
 diff --git a/cargo/settings/settings.bzl b/cargo/settings/settings.bzl
-index 951adda..a2b5371 100644
+index 951adda..11ecbfd 100644
 --- a/cargo/settings/settings.bzl
 +++ b/cargo/settings/settings.bzl
 @@ -66,6 +66,21 @@ def use_cc_toolchain():
@@ -466,10 +510,10 @@ index ed3c5d2..7f26ef1 100644
      cfg = _rust_test_transition,
      test = True,
 diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
-index bf3299b..3bb9366 100644
+index 6a1b0ec..3bc79a6 100644
 --- a/rust/private/rustc.bzl
 +++ b/rust/private/rustc.bzl
-@@ -1057,7 +1057,8 @@ def construct_arguments(
+@@ -1058,7 +1058,8 @@ def construct_arguments(
          error_format = None,
          allowed_unstable_rust_features = None,
          link_std_dylib = False,
@@ -479,7 +523,7 @@ index bf3299b..3bb9366 100644
      """Builds an Args object containing common rustc flags
  
      Args:
-@@ -1397,6 +1398,11 @@ def construct_arguments(
+@@ -1398,6 +1399,11 @@ def construct_arguments(
      # If linker_type is not explicitly set, infer from which linker is actually being used
      ld_is_direct_driver = False
  
@@ -491,7 +535,7 @@ index bf3299b..3bb9366 100644
      # gcc runs dlltool internally when acting as the linker, but rustc drives the linker directly so
      # it needs dlltool's path: apply outside the link-emit gate below since rlib compiles need it too.
      if toolchain.target_os == "windows" and toolchain.target_abi != "msvc":
-@@ -1449,7 +1455,7 @@ def construct_arguments(
+@@ -1450,7 +1456,7 @@ def construct_arguments(
                  if key not in ctx.configuration.default_shell_env:
                      env[key] = value
  
@@ -500,7 +544,7 @@ index bf3299b..3bb9366 100644
  
              # Split link args into individual "--codegen=link-arg=" flags to handle nested spaces.
              # Additional context: https://github.com/rust-lang/rust/pull/36574
-@@ -1643,6 +1649,12 @@ def construct_arguments(
+@@ -1644,6 +1650,12 @@ def construct_arguments(
          map_each = map_flag,
      )
  
@@ -513,7 +557,7 @@ index bf3299b..3bb9366 100644
      # Needed for bzlmod-aware runfiles resolution.
      env["REPOSITORY_NAME"] = ctx.label.workspace_name
  
-@@ -1676,6 +1688,9 @@ def construct_arguments(
+@@ -1677,6 +1689,9 @@ def construct_arguments(
          extra_rustc_flags = rust_flags_args,
          supports_path_mapping = not target_has_location_expansion,
          all = all_args,
@@ -523,7 +567,7 @@ index bf3299b..3bb9366 100644
      )
  
      return args, env
-@@ -1758,6 +1773,50 @@ def setup_zself_profile(ctx, crate_info):
+@@ -1759,6 +1774,50 @@ def setup_zself_profile(ctx, crate_info):
  
      return profiling_dir, profiling_flags
  
@@ -574,7 +618,7 @@ index bf3299b..3bb9366 100644
  def rustc_compile_action(
          *,
          ctx,
-@@ -1836,7 +1895,25 @@ def rustc_compile_action(
+@@ -1837,7 +1896,25 @@ def rustc_compile_action(
      if crate_info.type in ["bin", "cdylib"] and dep_info.transitive_noncrates.to_list():
          # One or more of the transitive deps is a cc_library / cc_import
          extra_disabled_features = []
@@ -601,7 +645,7 @@ index bf3299b..3bb9366 100644
      if not cc_toolchain or not _are_linkstamps_supported(feature_configuration = feature_configuration):
          linkstamps = depset([])
  
-@@ -1887,8 +1964,9 @@ def rustc_compile_action(
+@@ -1888,8 +1965,9 @@ def rustc_compile_action(
  
      # Declares the outputs of the rustc compile action.
      # By default this is the binary output; if cc_common.link is used, this is
@@ -613,7 +657,7 @@ index bf3299b..3bb9366 100644
  
      # The `.o` output file, only used for linking via cc_common.link.
      # When output_hash is set (e.g. for rust_test targets), include it in the
-@@ -1970,6 +2048,7 @@ def rustc_compile_action(
+@@ -1971,6 +2049,7 @@ def rustc_compile_action(
          require_explicit_unstable_features = require_explicit_unstable_features,
          allowed_unstable_rust_features = allowed_unstable_rust_features,
          link_std_dylib = link_std_dylib,
@@ -621,7 +665,7 @@ index bf3299b..3bb9366 100644
      )
  
      args_metadata = None
-@@ -2034,7 +2113,7 @@ def rustc_compile_action(
+@@ -2035,7 +2114,7 @@ def rustc_compile_action(
      # types that benefit from having debug information in a separate file.
      pdb_file = None
      dsym_folder = None
@@ -630,7 +674,7 @@ index bf3299b..3bb9366 100644
          if toolchain.target_abi == "msvc" and compilation_mode.strip_level == "none":
              pdb_file = ctx.actions.declare_file(crate_info.output.basename[:-len(crate_info.output.extension)] + "pdb", sibling = crate_info.output)
              action_outputs.append(pdb_file)
-@@ -2045,6 +2124,10 @@ def rustc_compile_action(
+@@ -2046,6 +2125,10 @@ def rustc_compile_action(
      if use_split_debuginfo:
          action_outputs.append(dwo_outputs)  # buildifier: disable=uninitialized
  
@@ -641,7 +685,7 @@ index bf3299b..3bb9366 100644
      if ctx.executable._process_wrapper:
          # Run as normal
          ctx.actions.run(
-@@ -2063,7 +2146,7 @@ def rustc_compile_action(
+@@ -2064,7 +2147,7 @@ def rustc_compile_action(
              ),
              toolchain = "@rules_rust//rust:toolchain_type",
              resource_set = get_rustc_resource_set(toolchain),
@@ -650,7 +694,7 @@ index bf3299b..3bb9366 100644
          )
          if args_metadata:
              ctx.actions.run(
-@@ -2103,7 +2186,7 @@ def rustc_compile_action(
+@@ -2104,7 +2187,7 @@ def rustc_compile_action(
              ),
              toolchain = "@rules_rust//rust:toolchain_type",
              resource_set = get_rustc_resource_set(toolchain),
@@ -659,7 +703,7 @@ index bf3299b..3bb9366 100644
          )
      else:
          fail("No process wrapper was defined for {}".format(ctx.label))
-@@ -2195,6 +2278,18 @@ def rustc_compile_action(
+@@ -2196,6 +2279,18 @@ def rustc_compile_action(
  
          outputs = [crate_info.output]
  

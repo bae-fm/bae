@@ -1,5 +1,5 @@
 {
-  "checksum": "7cd87c516d523aa5582003622d6ce22df34f20637a9a13fb9bfa9cb883890970",
+  "checksum": "b6b5fd52baf83271dd08cdc3dde98f06f1826df127c559fc831168a154159de3",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -29523,8 +29523,7 @@
         },
         "tools": [
           "@@//bazel/rust:gpui-metadata.sh"
-        ],
-        "use_cc_toolchain": 0
+        ]
       },
       "common_attrs": {
         "crate_features": [

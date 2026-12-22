@@ -238,13 +238,6 @@ crate.annotation(
 )
 
 crate.annotation(
-    crate = "gpui_platform_apple",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates"],
-    version = "0.3.0",
-)
-
-crate.annotation(
     crate = "gpui_renderer_d3d11",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],

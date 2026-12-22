@@ -259,6 +259,10 @@ BUILD_SCRIPT_ENV = {
     + '"//bazel/platforms:is_windows_x86_64": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
     + '"//conditions:default": {"LIBVIPS_DIR": "%smacos"}})' % _LIBVIPS,
 }
+# gpui_platform_apple's build script compiles GPUI's Metal shaders with xcrun,
+# which no build dependency of it shows: it runs on a Mac. On Linux its main is
+# compiled out, and it would exit with no shaders.
+BUILD_SCRIPTS_WITH_C_TOOLS = ["gpui_platform_apple"]
 BUILD_SCRIPT_DATA = {
     "bae-gpui-bae-kit": json.dumps([":desktop_strings"]),
     "bae-gpui-services": json.dumps([
