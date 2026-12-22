@@ -2,35 +2,44 @@ use super::*;
 
 use ContentType as C;
 
-/// The canonical variant/string mapping. Every variant's `as_str` MIME must
-/// round-trip through `from_mime` — if that breaks, stored DB rows read back
-/// as `Other(...)` and lose the codec.
-#[test]
-fn mime_and_display_name() {
-    for (ct, mime, display_name) in [
-        (C::Flac, "audio/flac", "FLAC"),
-        (C::Mp3, "audio/mpeg", "MP3"),
-        (C::Ape, "audio/x-ape", "APE"),
-        (C::Alac, "audio/alac", "ALAC"),
-        (C::Aac, "audio/aac", "AAC"),
-        (C::Pcm, "audio/pcm", "PCM"),
-        (C::Opus, "audio/opus", "Opus"),
-        (C::Vorbis, "audio/vorbis", "Vorbis"),
-        (C::WavPack, "audio/wavpack", "WavPack"),
-        (C::Dsd, "audio/dsd", "DSD"),
-        (C::Jpeg, "image/jpeg", "JPEG"),
-        (C::Png, "image/png", "PNG"),
-        (C::Gif, "image/gif", "GIF"),
-        (C::Webp, "image/webp", "WebP"),
-        (C::Bmp, "image/bmp", "BMP"),
-        (C::Svg, "image/svg+xml", "SVG"),
-        (C::PlainText, "text/plain", "Text"),
-        (C::Pdf, "application/pdf", "PDF"),
-        (C::OctetStream, "application/octet-stream", "Binary"),
-    ] {
-        assert_eq!(ct.as_str(), mime, "{ct:?}");
-        assert_eq!(C::from_mime(mime), ct, "round trip failed for {ct:?}");
-        assert_eq!(ct.display_name(), display_name, "{ct:?}");
+/// Stored MIME strings must parse back to their original content types.
+mod mime_and_display_name {
+    use super::C;
+
+    macro_rules! cases {
+        ($($name:ident: $variant:ident, $mime:literal, $display_name:literal;)*) => {
+            $(
+                #[test]
+                fn $name() {
+                    let content_type = C::$variant;
+                    assert_eq!(content_type.as_str(), $mime);
+                    assert_eq!(C::from_mime($mime), content_type);
+                    assert_eq!(content_type.display_name(), $display_name);
+                }
+            )*
+        };
+    }
+
+    cases! {
+        flac: Flac, "audio/flac", "FLAC";
+        mp3: Mp3, "audio/mpeg", "MP3";
+        ape: Ape, "audio/x-ape", "APE";
+        alac: Alac, "audio/alac", "ALAC";
+        aac: Aac, "audio/aac", "AAC";
+        pcm: Pcm, "audio/pcm", "PCM";
+        opus: Opus, "audio/opus", "Opus";
+        vorbis: Vorbis, "audio/vorbis", "Vorbis";
+        wav_pack: WavPack, "audio/wavpack", "WavPack";
+        dsd: Dsd, "audio/dsd", "DSD";
+        jpeg: Jpeg, "image/jpeg", "JPEG";
+        png: Png, "image/png", "PNG";
+        gif: Gif, "image/gif", "GIF";
+        webp: Webp, "image/webp", "WebP";
+        bmp: Bmp, "image/bmp", "BMP";
+        svg: Svg, "image/svg+xml", "SVG";
+        plain_text: PlainText, "text/plain", "Text";
+        pdf: Pdf, "application/pdf", "PDF";
+        octet_stream: OctetStream, "application/octet-stream", "Binary";
     }
 }
 
