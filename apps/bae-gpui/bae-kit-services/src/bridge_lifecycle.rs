@@ -83,7 +83,10 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
     assert_eq!(listing.libraries[0].id, id);
     let opening = host.clone().opening();
     let steps = LibraryOpening::feed_open_steps(opening.as_ref());
-    let handle = host.clone().open_library(id.clone(), false, opening).unwrap();
+    let handle = cx
+        .foreground_executor()
+        .block_test(host.clone().open_library(id.clone(), false, opening, &cx.executor()))
+        .unwrap();
     FastStream::cancel(steps.as_ref());
     assert_eq!(block_on(FastStream::next(steps)), Err(BridgeError::Cancelled));
 
