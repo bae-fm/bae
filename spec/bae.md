@@ -10562,9 +10562,7 @@ A *dev build*, including an optimized dev build, accepts
 *Check for updates…* in the app menu and in About. Sync's *Update…* (§6.4)
 opens no updater in a dev build. The release workflow strips the shipped
 executables' symbol tables and uploads the full edition's dSYM to the crash
-reporter. baeium sends no crash reports. A dev build compiles its Rust with no
-debug information. A local release, which uploads no symbols, installs a
-stripped executable; the other dev builds keep their symbols.
+reporter. baeium sends no crash reports.
 
 ---
 
