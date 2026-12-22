@@ -27,9 +27,6 @@ build:linux --//bazel/android:android_exec=linux
 # include paths. Keep the diagnostic when Bazel prints the failed action.
 build:windows --experimental_ui_max_stdouterr_bytes=16777216
 build:windows --//bazel/rust:rust_exec=windows
-# fastbuild keeps Cargo's debug profile and selects /MT for C code.
-# dbg selects /MTd and links libcmtd against Rust's static libcmt.
-build:windows --compilation_mode=fastbuild
 build:windows --features=static_link_msvcrt
 build:windows --host_features=static_link_msvcrt
 build:windows --action_env=BAZEL_VC

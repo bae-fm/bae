@@ -57,6 +57,9 @@ jobs:
         run: |
           $platform = '//bazel/platforms:windows_${{ matrix.cpu }}'
           $flags = @(
+            # Override shared.bazelrc's dbg. fastbuild keeps Cargo's debug
+            # profile and selects /MT to match Rust's static C runtime.
+            '--compilation_mode=fastbuild',
             "--host_platform=$platform", "--platforms=$platform",
             "--extra_execution_platforms=$platform",
             "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos",
