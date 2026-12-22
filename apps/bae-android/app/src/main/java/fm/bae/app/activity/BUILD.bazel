@@ -4,9 +4,9 @@ kt_jvm_library(
     name = "activity",
     srcs = [
         "ActivityAppearance.kt",
+        "AndroidWelcomeOpening.kt",
+        "AndroidWelcomeOpeningFailed.kt",
         "ContentView.kt",
-        "FailedScreen.kt",
-        "InProgressScreen.kt",
         "LibraryLifecycleScreens.kt",
         "LibraryNavigator.kt",
         "LibraryScreen.kt",
