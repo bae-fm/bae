@@ -69,3 +69,37 @@ pub use bae_bridge_people::{
     BridgeTextRowState, BridgeWorkReleaseSummary, BridgeWorkSections,
 };
 pub use bae_bridge_shared::{BridgeTrackRow, BridgeWorkSummary};
+pub use bae_bridge_albums::{BridgeReleaseFilesRequest, BridgeReleaseStorageBand};
+pub use bae_bridge_shared::{BridgeAlbum, BridgeCreditLine, BridgeFile, BridgeSortDirection};
+pub use bae_bridge_transfers::{
+    BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeReleaseSummary, BridgeStorageFilter,
+    BridgeStorageInspector, BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection,
+    BridgeStorageSoleRelease, BridgeStorageSort, BridgeStorageSortField,
+    BridgeTransfersListCountExtra, BridgeUploadQueueRun,
+};
+
+pub use bae_bridge_transfers::{
+    BridgeDownloadCounts, BridgeDownloadProgress, BridgeDownloadTransferProgress,
+    BridgeMoveToThisDeviceFeeds, BridgeMoveToThisDeviceProgress, BridgeOutboxFeeds,
+    BridgeReleaseUploadTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadBar, BridgeUploadTransfer, TransfersFastValueStream,
+};
+
+mod storage_usage;
+pub use bae_bridge_settings::{
+    BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeSaveChoiceRow,
+    BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePresetWrite,
+    BridgeStorageKind, BridgeStoragePart,
+};
+pub use bae_bridge_transfers::BridgeUploadReleasesOutcome;
+pub use storage_usage::{StorageSegment, StorageUsage};
+
+pub use bae_bridge_shared::{
+    BridgeCloudProvider, BridgeStorageFailure, BridgeStorageSetupProgress, BridgeStorageSetupStep,
+};
+pub use bae_bridge_sync::{
+    BridgeSetupCancellation, BridgeStorageFolder, BridgeStorageSetup, BridgeStorageSetupChange,
+    BridgeStorageSetupRun, BridgeStorageSetupStream, BridgeSync,
+};
+
+pub use bae_bridge_shared::BridgeDropboxLocation;

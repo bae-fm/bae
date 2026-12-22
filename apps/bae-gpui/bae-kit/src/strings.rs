@@ -248,6 +248,10 @@ impl Strings {
         self.ungrouped.format(&Decimal::from(value)).to_string()
     }
 
+    pub fn zero_digit(&self) -> String {
+        self.ungrouped_integer(0)
+    }
+
     pub(crate) fn percent(&self, points: &Decimal) -> String {
         self.percent.format(points).to_string()
     }

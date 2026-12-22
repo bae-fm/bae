@@ -1,19 +1,26 @@
 //! Live query subscriptions, fast values and the records the stores read.
 
+mod download_store;
 mod latest_values;
+mod outbox_store;
 mod recorded;
 mod screen_subscription;
+mod transfer_stream;
 
+pub use download_store::{DownloadFeeds, DownloadStore};
 pub use latest_values::{LatestFeed, LatestStream, ValueFollowing};
+pub use outbox_store::{OutboxFeeds, OutboxStore};
 pub use recorded::{PendingAnswer, Recorded, UnansweredCount};
 pub use screen_subscription::{Delivery, ScreenSubscription, SubscriptionEnd};
+pub use transfer_stream::follow_transfer;
 
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeFastValueChange, BridgeMembersView, FastValueStream, MembersViewSubscription,
+    BridgeError, BridgeFastValueChange, BridgeMembersView, BridgeStorageSetupChange,
+    BridgeStorageSetupStream, FastValueStream, MembersViewSubscription,
 };
 
 pub trait PulledSubscription: Send + Sync + 'static {
@@ -108,5 +115,17 @@ impl FastStream for FastValueStream {
 
     fn cancel(&self) {
         FastValueStream::cancel(self);
+    }
+}
+
+impl FastStream for BridgeStorageSetupStream {
+    type Change = BridgeStorageSetupChange;
+
+    async fn next(self: Arc<Self>) -> Result<Vec<Self::Change>, BridgeError> {
+        BridgeStorageSetupStream::next(self).await
+    }
+
+    fn cancel(&self) {
+        BridgeStorageSetupStream::cancel(self);
     }
 }

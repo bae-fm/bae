@@ -17,6 +17,13 @@ pub struct KeyedDetailQuery<Id, V> {
     pub values: Arc<PulledValues<KeyedDetailDelivery<Id, V>>>,
 }
 
+impl<Id, V> KeyedDetailQuery<Id, V> {
+    pub fn start_at(self, id: Id) -> Result<Self, BridgeError> {
+        (self.set_id)(id)?;
+        Ok(self)
+    }
+}
+
 /// A pane retains its subscription while moving between items and replaces it on retry.
 pub struct KeyedDetailReader<Id, V> {
     target: Rc<RefCell<Option<Id>>>,

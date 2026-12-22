@@ -1,0 +1,258 @@
+use std::{future::Future, pin::Pin, rc::Rc};
+
+use bae_gpui_bae_kit::{
+    BridgeCloudProvider, BridgeError, BridgeErrorCategory, BridgeStorageFailure,
+    BridgeStorageFolder, BridgeStorageLocation,
+};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use gpui::{Context, Task};
+
+type ProviderAnswer<V> = Pin<Box<dyn Future<Output = Result<V, BridgeError>>>>;
+
+pub enum StorageFolderProvider {
+    Dropbox,
+    OneDrive {
+        children: Rc<dyn Fn(BridgeStorageFolder) -> ProviderAnswer<Vec<BridgeStorageFolder>>>,
+    },
+}
+
+impl StorageFolderProvider {
+    fn cloud(&self) -> BridgeCloudProvider {
+        match self {
+            Self::Dropbox => BridgeCloudProvider::Dropbox,
+            Self::OneDrive { .. } => BridgeCloudProvider::OneDrive,
+        }
+    }
+}
+
+pub struct StorageFolderOperations {
+    pub provider: StorageFolderProvider,
+    pub sign_in: Box<dyn Fn(BridgeCloudProvider) -> ProviderAnswer<()>>,
+    pub top: Box<dyn Fn() -> ProviderAnswer<StorageFolderListing>>,
+    pub make:
+        Box<dyn Fn(Option<BridgeStorageFolder>, String) -> ProviderAnswer<BridgeStorageFolder>>,
+}
+
+pub struct StorageFolderListing {
+    pub path: Vec<BridgeStorageFolder>,
+    pub folders: Vec<BridgeStorageFolder>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum StorageFolderWork {
+    SigningIn,
+    Listing,
+    MakingFolder(String),
+}
+
+pub struct StorageFolderBrowser {
+    operations: StorageFolderOperations,
+    count: UnansweredCount,
+    task: Option<(StorageFolderWork, Task<()>)>,
+    listing: Option<StorageFolderListing>,
+    selected: Option<BridgeStorageFolder>,
+    not_empty: Option<BridgeStorageLocation>,
+    error: Option<BridgeError>,
+    name_taken: bool,
+}
+
+impl StorageFolderBrowser {
+    pub fn new(operations: StorageFolderOperations, count: UnansweredCount) -> Self {
+        Self {
+            operations,
+            count,
+            task: None,
+            listing: None,
+            selected: None,
+            not_empty: None,
+            error: None,
+            name_taken: false,
+        }
+    }
+
+    pub fn listing(&self) -> Option<&StorageFolderListing> {
+        self.listing.as_ref()
+    }
+
+    pub fn selected(&self) -> Option<&BridgeStorageFolder> {
+        self.selected.as_ref()
+    }
+
+    pub fn target(&self) -> Option<&BridgeStorageFolder> {
+        self.selected().filter(|folder| self.not_empty.as_ref() != Some(&folder.location))
+    }
+
+    pub fn working(&self) -> Option<&StorageFolderWork> {
+        self.task.as_ref().map(|(work, _)| work)
+    }
+
+    pub fn error(&self) -> Option<&BridgeError> {
+        self.error.as_ref()
+    }
+
+    pub fn name_taken(&self) -> bool {
+        self.name_taken
+    }
+
+    pub fn select(&mut self, folder: BridgeStorageFolder, cx: &mut Context<Self>) {
+        self.selected = Some(folder);
+        cx.notify();
+    }
+
+    pub fn sign_in(&mut self, cx: &mut Context<Self>) {
+        let sign_in = (self.operations.sign_in)(self.operations.provider.cloud());
+        self.run(
+            StorageFolderWork::SigningIn,
+            sign_in,
+            |browser, (), cx| browser.look_again(cx),
+            cx,
+        );
+    }
+
+    pub fn look_again(&mut self, cx: &mut Context<Self>) {
+        self.list(StorageFolderWork::Listing, (self.operations.top)(), cx);
+    }
+
+    pub fn open(&mut self, folder: BridgeStorageFolder, cx: &mut Context<Self>) {
+        if let Some(listing) = &self.listing {
+            let mut path = listing.path.clone();
+            path.push(folder);
+            self.open_path(path, cx);
+        }
+    }
+
+    pub fn open_parent(&mut self, cx: &mut Context<Self>) {
+        if let Some(listing) = &self.listing {
+            if listing.path.len() > 1 {
+                self.open_path(listing.path[..listing.path.len() - 1].to_vec(), cx);
+            }
+        }
+    }
+
+    fn open_path(&mut self, path: Vec<BridgeStorageFolder>, cx: &mut Context<Self>) {
+        let StorageFolderProvider::OneDrive { children } = &self.operations.provider else {
+            return;
+        };
+        let inside = children(path.last().expect("The browsed path names a folder").clone());
+        self.list(
+            StorageFolderWork::Listing,
+            Box::pin(async move { Ok(StorageFolderListing { path, folders: inside.await? }) }),
+            cx,
+        );
+    }
+
+    fn list(
+        &mut self,
+        work: StorageFolderWork,
+        operation: ProviderAnswer<StorageFolderListing>,
+        cx: &mut Context<Self>,
+    ) {
+        self.run(
+            work,
+            operation,
+            |browser, listing, _| {
+                browser.selected = None;
+                browser.listing = Some(listing);
+            },
+            cx,
+        );
+    }
+
+    pub fn create_folder(&mut self, name: &str, cx: &mut Context<Self>) {
+        let Some(listing) = &self.listing else { return };
+        let name = name.trim();
+        if name.is_empty() || self.task.is_some() {
+            return;
+        }
+        let parent = match &self.operations.provider {
+            StorageFolderProvider::Dropbox => None,
+            StorageFolderProvider::OneDrive { .. } => listing.path.last().cloned(),
+        };
+        let create = (self.operations.make)(parent, name.to_owned());
+        self.run(
+            StorageFolderWork::MakingFolder(name.to_owned()),
+            create,
+            |browser, created, _| {
+                browser
+                    .listing
+                    .as_mut()
+                    .expect("Making a folder requires a listing")
+                    .folders
+                    .push(created.clone());
+                browser.selected = Some(created);
+            },
+            cx,
+        );
+    }
+
+    pub fn place(&mut self, error: &BridgeError, cx: &mut Context<Self>) -> bool {
+        if matches!(
+            error,
+            BridgeError::Diagnostic {
+                category: BridgeErrorCategory::Storage {
+                    failure: BridgeStorageFailure::OwnLocationRequired
+                },
+                ..
+            }
+        ) {
+            if let Some(folder) = self.selected() {
+                self.not_empty = Some(folder.location.clone());
+                cx.notify();
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn cancel(&mut self, cx: &mut Context<Self>) {
+        if self.task.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    fn run<V: 'static>(
+        &mut self,
+        work: StorageFolderWork,
+        command: ProviderAnswer<V>,
+        apply: impl FnOnce(&mut Self, V, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        if self.task.is_some() {
+            return;
+        }
+        self.error = None;
+        self.name_taken = false;
+        self.not_empty = None;
+        let pending = self.count.begin();
+        let task = cx.spawn(async move |owner, cx| {
+            let answer = command.await;
+            drop(owner.update(cx, |browser, cx| {
+                let making = matches!(browser.working(), Some(StorageFolderWork::MakingFolder(_)));
+                browser.task = None;
+                match answer {
+                    Ok(value) => apply(browser, value, cx),
+                    Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
+                    Err(error)
+                        if making
+                            && matches!(
+                                error,
+                                BridgeError::Diagnostic {
+                                    category: BridgeErrorCategory::Storage {
+                                        failure: BridgeStorageFailure::AlreadyExists
+                                    },
+                                    ..
+                                }
+                            ) =>
+                    {
+                        browser.name_taken = true
+                    }
+                    Err(error) => browser.error = Some(error),
+                }
+                cx.notify();
+            }));
+            drop(pending);
+        });
+        self.task = Some((work, task));
+        cx.notify();
+    }
+}

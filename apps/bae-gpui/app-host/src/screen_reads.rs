@@ -27,18 +27,22 @@ use gpui::{
 type Reports = Rc<RefCell<Vec<(Range<usize>, usize)>>>;
 
 #[derive(Default)]
-struct Progress {
+pub(super) struct Progress {
     model: FastValueGlide,
     frames: GlideFrames,
 }
 
 impl Progress {
     fn deliver(&mut self, fraction: f32, cx: &mut Context<Self>) {
-        self.model.set(Some(fraction), cx.reduce_motion(), cx.background_executor().now());
+        self.present(Some(fraction), cx);
+    }
+
+    pub(super) fn present(&mut self, fraction: Option<f32>, cx: &mut Context<Self>) {
+        self.model.set(fraction, cx.reduce_motion(), cx.background_executor().now());
         cx.notify();
     }
 
-    fn model(&self) -> Option<&FastValueGlide> {
+    pub(super) fn model(&self) -> Option<&FastValueGlide> {
         Some(&self.model)
     }
 }

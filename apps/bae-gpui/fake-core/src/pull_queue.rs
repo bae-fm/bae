@@ -5,6 +5,7 @@ use std::task::Poll;
 
 use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
+use bae_gpui_bae_kit_store::FastStream;
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 
 use crate::owed_answers::Pull;
@@ -21,6 +22,10 @@ pub struct PullQueue<T> {
 impl<T> PullQueue<T> {
     pub fn new(line: &OwedAnswers, name: &str) -> Arc<Self> {
         Self::subscribe(line, RecordedCall::new(name, ""), true)
+    }
+
+    pub(super) fn with_arguments(line: &OwedAnswers, name: &str, arguments: &str) -> Arc<Self> {
+        Self::subscribe(line, RecordedCall::new(name, arguments), true)
     }
 
     pub(super) fn stream(line: &OwedAnswers, name: &str) -> Arc<Self> {
@@ -158,5 +163,29 @@ impl<T: Send + 'static> PulledSubscription for PullQueue<T> {
         self.line
             .call(&format!("{}.cancel", subscription.name), &subscription.arguments, || Ok(()))
             .await
+    }
+}
+
+pub struct FakeStream<C>(Arc<PullQueue<Vec<C>>>);
+
+impl<C> FakeStream<C> {
+    pub fn new(line: &OwedAnswers, name: &str) -> Arc<Self> {
+        Arc::new(Self(PullQueue::stream(line, name)))
+    }
+
+    pub fn owe(&self, answer: Result<Vec<C>, BridgeError>) {
+        self.0.owe(answer);
+    }
+}
+
+impl<C: Send + 'static> FastStream for FakeStream<C> {
+    type Change = C;
+
+    async fn next(self: Arc<Self>) -> Result<Vec<C>, BridgeError> {
+        self.0.clone().next().await
+    }
+
+    fn cancel(&self) {
+        self.0.cancel_stream();
     }
 }

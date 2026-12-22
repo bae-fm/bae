@@ -1,0 +1,175 @@
+use std::{rc::Rc, sync::Arc};
+
+use bae_bridge_albums::BridgeAlbums;
+use bae_bridge_transfers::BridgeTransfers;
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeFile, BridgeReleaseFilesRequest, BridgeReleaseStorageBand,
+    BridgeStorageInspector,
+};
+use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
+use gpui::{Context, Entity, Subscription};
+
+use crate::{
+    DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, StorageManagerStore,
+};
+
+pub type ReleaseFilesReader = KeyedDetailReader<BridgeReleaseFilesRequest, Vec<BridgeFile>>;
+
+pub struct StorageReads {
+    pub inspector: Box<dyn Fn() -> KeyedDetailQuery<String, BridgeStorageInspector>>,
+    pub file: Box<dyn Fn() -> KeyedDetailQuery<String, BridgeFile>>,
+    pub release_band: Box<dyn Fn() -> KeyedDetailQuery<String, BridgeReleaseStorageBand>>,
+    pub release_files:
+        Box<dyn Fn() -> KeyedDetailQuery<BridgeReleaseFilesRequest, Vec<BridgeFile>>>,
+}
+
+macro_rules! detail_query {
+    ($source:expr, $set:ident, $request:expr, $map:expr) => {{
+        let source = $source;
+        let target = source.clone();
+        let cancel = source.clone();
+        KeyedDetailQuery {
+            set_id: Box::new(move |id| target.$set(($request)(id))),
+            values: PulledValues::new(
+                move || {
+                    let pull = source.clone().next();
+                    async move { pull.await.map($map) }
+                },
+                move || cancel.clone().cancel(),
+            ),
+        }
+    }};
+}
+
+macro_rules! detail {
+    ($source:expr) => {
+        detail_query!($source, set_id, std::convert::identity, |answer| KeyedDetailDelivery {
+            id: answer.id,
+            value: answer.value
+        })
+    };
+}
+
+impl StorageReads {
+    pub(crate) fn bridge(transfers: Arc<BridgeTransfers>, albums: Arc<BridgeAlbums>) -> Self {
+        let inspector = transfers.clone();
+        let band = albums.clone();
+        Self {
+            inspector: Box::new(move || detail!(inspector.subscribe_storage_inspector())),
+            file: Box::new(move || detail!(transfers.subscribe_storage_file())),
+            release_band: Box::new(move || detail!(band.subscribe_release_storage_band())),
+            release_files: Box::new(move || {
+                detail_query!(albums.subscribe_release_files(), set_request, Some, |answer| {
+                    KeyedDetailDelivery { id: answer.request, value: answer.files }
+                })
+            }),
+        }
+    }
+}
+
+/// The inspector exists while the pane shows. It follows the release core names.
+pub struct StorageInspector {
+    reads: StorageReads,
+    count: UnansweredCount,
+    on_error: Rc<dyn Fn(BridgeError)>,
+    release_read: DetailReader<BridgeStorageInspector>,
+    file_read: DetailReader<BridgeFile>,
+    release_id: Option<String>,
+    release: Option<BridgeStorageInspector>,
+    file_id: Option<String>,
+    file: Option<BridgeFile>,
+    _selection: Subscription,
+}
+
+impl StorageInspector {
+    pub fn new(
+        manager: &Entity<StorageManagerStore>,
+        reads: StorageReads,
+        count: UnansweredCount,
+        on_error: impl Fn(BridgeError) + 'static,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let selection = cx.observe(manager, |inspector, manager, cx| {
+            let release = manager.read(cx).sole_release().map(str::to_owned);
+            inspector.show_release(release, cx);
+        });
+        let mut inspector = Self {
+            reads,
+            count,
+            on_error: Rc::new(on_error),
+            release_read: DetailReader::default(),
+            file_read: DetailReader::default(),
+            release_id: None,
+            release: None,
+            file_id: None,
+            file: None,
+            _selection: selection,
+        };
+        inspector.show_release(manager.read(cx).sole_release().map(str::to_owned), cx);
+        inspector
+    }
+
+    pub fn release(&self) -> Option<&BridgeStorageInspector> {
+        self.release.as_ref()
+    }
+
+    pub fn file(&self) -> Option<&BridgeFile> {
+        self.file.as_ref()
+    }
+
+    fn show_release(&mut self, release_id: Option<String>, cx: &mut Context<Self>) {
+        if self.release_id == release_id {
+            return;
+        }
+        self.release_id = release_id.clone();
+        self.release = None;
+        self.select_file(None, cx);
+        if let Some(id) = release_id {
+            let on_cancel = self.on_error.clone();
+            if let Err(error) = self.release_read.show(
+                id,
+                |id| (self.reads.inspector)().start_at(id.clone()),
+                &self.count,
+                cx,
+                |inspector, _, answer| match answer {
+                    Ok(value) => inspector.release = value,
+                    Err(error) => (inspector.on_error)(error),
+                },
+                move |error| on_cancel(error),
+            ) {
+                (self.on_error)(error);
+            }
+        } else {
+            drop(self.release_read.close());
+        }
+        cx.notify();
+    }
+
+    pub fn select_file(&mut self, file_id: Option<String>, cx: &mut Context<Self>) {
+        let file_id = self.release_id.as_ref().and(file_id);
+        if self.file_id == file_id {
+            return;
+        }
+        self.file_id = file_id.clone();
+        self.file = None;
+        if let Some(id) = file_id {
+            let on_cancel = self.on_error.clone();
+            if let Err(error) = self.file_read.show(
+                id,
+                |id| (self.reads.file)().start_at(id.clone()),
+                &self.count,
+                cx,
+                |inspector, _, answer| match answer {
+                    Ok(value) => inspector.file = value,
+                    Err(error) => (inspector.on_error)(error),
+                },
+                move |error| on_cancel(error),
+            ) {
+                (self.on_error)(error);
+            }
+        } else {
+            drop(self.file_read.close());
+        }
+        cx.notify();
+    }
+}

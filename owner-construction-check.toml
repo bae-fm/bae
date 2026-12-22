@@ -887,6 +887,16 @@ task_types = [
     "bae_gpui_bae_kit_services::work_page_reader::WorkPageReader",
     "bae_gpui_bae_kit_services::keyed_read::KeyedRead",
     "bae_gpui_bae_kit_services::paginated_list::PaginatedList",
+    # The Settings Storage pane, Storage Manager and cloud home screens keep
+    # these reads and commands while those screens show.
+    "bae_gpui_bae_kit_services::device_storage::DeviceStorageStore",
+    "bae_gpui_bae_kit_services::storage_manager::StorageManagerStore",
+    "bae_gpui_bae_kit_services::storage_reads::StorageInspector",
+    "bae_gpui_bae_kit_services::storage_folder_browser::StorageFolderBrowser",
+    "bae_gpui_bae_kit_services::storage_setup::StorageReconnection",
+    # The state and reads of one storage setup attempt.
+    "bae_gpui_bae_kit_services::storage_setup::StorageSetupFollowing",
+    "bae_gpui_bae_kit_services::storage_setup::Reconnecting",
     # The caller creates a fixed query for a shot or test and drops it when its read ends.
     "bae_gpui_bae_kit_services::fixed_queries::Requests",
     "bae_bridge_shared::lists::values::LiveListPosition",
@@ -1397,7 +1407,20 @@ task_types = [
 ]
 # GPUI starts its process host and builds the settings facet as it opens each session.
 "apps/bae-gpui/bae-kit-services/src/host_wiring.rs" = ["BaeHost::new", "BaeHost::start"]
-"apps/bae-gpui/bae-kit-services/src/library.rs" = ["Library::read"]
+"apps/bae-gpui/bae-kit-services/src/library.rs" = [
+    "Library::read",
+    "Library::start_transfer_stores",
+    "Library::downloads",
+    "Library::device_storage",
+    "Library::outputs",
+]
+# The open desktop session assembles its storage commands and transfer feeds.
+"apps/bae-gpui/bae-kit-services/src/downloads.rs" = ["Downloads::bridge"]
+"apps/bae-gpui/bae-kit-services/src/device_storage.rs" = ["DeviceStorage::bridge"]
+"apps/bae-gpui/bae-kit-services/src/transfer_stores.rs" = ["start"]
+"apps/bae-gpui/bae-kit-store/src/download_store.rs" = ["DownloadStore::new"]
+"apps/bae-gpui/bae-kit-store/src/outbox_store.rs" = ["OutboxStore::new"]
+"apps/bae-gpui/bae-kit-services/src/outputs.rs" = ["OutputStore::new", "Outputs::bridge"]
 # Each open session creates the group that starts and stops its shared reads.
 "apps/bae-gpui/bae-kit-services/src/common_subscriptions.rs" = ["CommonSubscriptions::new"]
 # The GPUI launcher configures the process diagnostics before opening its window.

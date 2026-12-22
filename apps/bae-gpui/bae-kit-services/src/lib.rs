@@ -5,12 +5,15 @@ mod bridge_list_queries;
 mod command_answer;
 mod common_subscriptions;
 mod detail_reader;
+mod device_storage;
+mod downloads;
 #[cfg(debug_assertions)]
 mod fixed_queries;
 mod host_wiring;
 mod keyed_read;
 mod library;
 mod library_session_opener;
+mod outputs;
 mod paginated_list;
 mod people_reads;
 mod person_edit_draft;
@@ -18,6 +21,12 @@ mod person_editor_reads;
 mod person_sources;
 mod person_writes;
 mod source_menu_model;
+mod storage_folder_browser;
+mod storage_manager;
+mod storage_reads;
+mod storage_setup;
+mod transfer_stores;
+mod unpin_ask;
 mod waiting;
 mod work_page_reader;
 
@@ -28,17 +37,19 @@ pub use bridge_list_queries::{
 pub use command_answer::{answer_command, CancellableTaskSlot, CommandAnswer, SectionLoad};
 pub use common_subscriptions::{
     CastApplies, CommonSubscriptions, PlaybackApplies, SettingsApplies, SyncApplies,
-    TransfersApplies,
 };
 pub use detail_reader::{
     DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
 };
+pub use device_storage::{DeviceStorage, DeviceStorageStore};
+pub use downloads::Downloads;
 #[cfg(debug_assertions)]
 pub use fixed_queries::fixed_value;
 pub use host_wiring::{BaeHost, HostStartError, HostWiring, LibraryDiscovery};
 pub use keyed_read::{KeyedRead, Shown};
 pub use library::Library;
 pub use library_session_opener::{LibraryOpenFailure, LibrarySessionOpener};
+pub use outputs::{AddedSavePreset, OutputStore, Outputs, SaveChoiceRead};
 pub use paginated_list::{ListAnchor, PaginatedList};
 pub use people_reads::{PeopleLists, PeopleWindow, PersonReads};
 pub use person_edit_draft::PersonEditDraft;
@@ -47,6 +58,17 @@ pub use person_sources::PersonSources;
 pub use person_writes::PersonWrites;
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
 pub use work_page_reader::{WorkPageReader, WorkPageReads, WorkPageValue};
+pub use storage_folder_browser::{
+    StorageFolderBrowser, StorageFolderListing, StorageFolderOperations, StorageFolderProvider,
+    StorageFolderWork,
+};
+pub use storage_manager::{
+    PendingStorageAction, StorageListRequest, StorageManagerReads, StorageManagerStore,
+    StorageQueues, StorageSelectionQuery,
+};
+pub use storage_reads::{ReleaseFilesReader, StorageInspector, StorageReads};
+pub use storage_setup::{StorageReconnection, StorageSetupFollowing, StorageSetupRun};
+pub use unpin_ask::{UnpinAnswer, UnpinAsk, UnpinStep};
 
 use std::future::Future;
 use std::sync::Arc;

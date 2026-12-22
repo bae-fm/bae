@@ -12,6 +12,10 @@ mod people;
 mod pull_queue;
 #[cfg(any(test, feature = "test-utils"))]
 mod works;
+#[cfg(any(test, feature = "test-utils"))]
+mod storage;
+#[cfg(any(test, feature = "test-utils"))]
+mod transfers;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use {
@@ -21,7 +25,12 @@ pub use {
     people::{FakeAnswers, FakePeople, FakePeopleFixtures, FakePersonEditor},
     pull_queue::PullQueue,
     works::FakeWorkReads,
+    storage::{FakeDeviceStorage, FakeStorage, FakeStorageSetupRun},
+    transfers::{FakeDownloads, FakeOutbox},
 };
+
+#[cfg(any(test, feature = "test-utils"))]
+pub use pull_queue::FakeStream;
 
 #[cfg(test)]
 mod fake_core_contract;

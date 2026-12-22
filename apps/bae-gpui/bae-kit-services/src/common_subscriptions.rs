@@ -5,7 +5,6 @@ use bae_bridge_playback::{
     BridgeListedCastReceiver, BridgeMediaControlPlayback, BridgePlaybackTimeline,
     BridgePlaybackValues, BridgePreviewState, BridgeQueueEntry, BridgeQueueStatus,
 };
-use bae_bridge_transfers::BridgeDownloadCounts;
 use bae_gpui_bae_kit::{
     BridgeConfig, BridgeDownloadQueueActivity, BridgeError, BridgeRecordedStorage, BridgeSaving,
     BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing, BridgeUploadQueueActivity,
@@ -86,9 +85,5 @@ common_reads! {
         uploads: Option<BridgeUploadQueueActivity> => sync.subscribe_uploading_line,
         pins: Option<BridgeDownloadQueueActivity> => sync.subscribe_pinning_line,
         moves: Option<BridgeDownloadQueueActivity> => sync.subscribe_moving_to_this_device_line,
-        uploads_paused: bool => sync.subscribe_uploads_paused,
-    },
-    transfers: TransfersApplies, start_transfers, stop_transfers {
-        downloads: BridgeDownloadCounts => transfers.subscribe_download_counts,
     },
 }

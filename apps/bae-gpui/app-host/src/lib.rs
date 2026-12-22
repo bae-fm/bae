@@ -17,3 +17,6 @@ mod screen_reads;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod people_works;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod storage_transfers;

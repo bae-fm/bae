@@ -5,12 +5,13 @@ use bae_gpui_bae_kit_services::{
     LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle, LibrarySessionSeed,
     LibrarySettings, PreparedLibrary,
 };
-use bae_gpui_bae_kit_store::{FastStream, PulledSubscription};
 
 use crate::{
     fake_alone, fake_config, fake_library, fake_seed, FakePeople, FakePeopleFixtures, OwedAnswers,
     PullQueue, RecordedCall,
 };
+
+use crate::FakeStream;
 
 pub struct FakeBridgeHost {
     pub line: OwedAnswers,
@@ -303,7 +304,7 @@ impl LibrarySettings for FakeSettings {
 
 pub struct FakeOpening(Progress);
 pub struct FakeClosing(Progress);
-pub struct FakeSteps(Arc<PullQueue<Vec<BridgeFastValueChange>>>);
+pub type FakeSteps = FakeStream<BridgeFastValueChange>;
 
 impl LibraryOpening for FakeOpening {
     type Steps = FakeSteps;
@@ -333,7 +334,7 @@ impl Progress {
     }
 
     fn feed(&self, name: &str) -> Arc<FakeSteps> {
-        let stream = Arc::new(FakeSteps(PullQueue::stream(&self.line, name)));
+        let stream = FakeStream::new(&self.line, name);
         *self.latest.lock().unwrap() = Arc::downgrade(&stream);
         stream
     }
@@ -341,28 +342,14 @@ impl Progress {
     fn publish(&self, values: impl Iterator<Item = BridgeFastValue>) {
         if let Some(stream) = self.latest.lock().unwrap().upgrade() {
             for value in values {
-                stream
-                    .0
-                    .owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value: Some(value) }]));
+                stream.owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value: Some(value) }]));
             }
         }
     }
 
     fn clear(&self) {
         if let Some(stream) = self.latest.lock().unwrap().upgrade() {
-            stream.0.owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value: None }]));
+            stream.owe(Ok(vec![BridgeFastValueChange { key: Vec::new(), value: None }]));
         }
-    }
-}
-
-impl FastStream for FakeSteps {
-    type Change = BridgeFastValueChange;
-
-    async fn next(self: Arc<Self>) -> Result<Vec<BridgeFastValueChange>, BridgeError> {
-        self.0.clone().next().await
-    }
-
-    fn cancel(&self) {
-        self.0.cancel_stream();
     }
 }

@@ -12,7 +12,9 @@ use bae_bridge_shared::{
 };
 use bae_gpui_bae_kit::{AppHandle, ArtworkAnalyzerCallback, BridgeError};
 use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use gpui::BackgroundExecutor;
+use gpui::{App, Entity};
 
 use crate::{
     BridgeListQueries, KeyedDetailQuery, LibrarySessionHandle, LibrarySessionSeed, LibrarySettings,
@@ -23,15 +25,16 @@ pub struct Library<H: LibrarySessionHandle> {
     handle: Arc<H>,
     people: Arc<H::People>,
     settings: Arc<H::Settings>,
+    seed: LibrarySessionSeed,
 }
 
 impl<H: LibrarySessionHandle> Library<H> {
     pub(crate) async fn read(handle: &Arc<H>) -> Result<Self, BridgeError> {
         let uploads_paused = handle.get_uploads_paused().await?;
         let settings = handle.settings();
-        LibrarySessionSeed::read(uploads_paused, settings.clone()).await?;
+        let seed = LibrarySessionSeed::read(uploads_paused, settings.clone()).await?;
         settings.clone().get_config().await?;
-        Ok(Self { handle: handle.clone(), people: handle.people(), settings })
+        Ok(Self { handle: handle.clone(), people: handle.people(), settings, seed })
     }
 
     pub fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>) {
@@ -65,6 +68,41 @@ impl<H: LibrarySessionHandle> Library<H> {
 }
 
 impl Library<AppHandle> {
+    pub fn storage_manager_reads(&self) -> crate::StorageManagerReads {
+        crate::StorageManagerReads::bridge(self.handle.transfers())
+    }
+
+    pub fn storage_reads(&self) -> crate::StorageReads {
+        crate::StorageReads::bridge(self.handle.transfers(), self.handle.albums())
+    }
+
+    pub fn downloads(&self) -> crate::Downloads {
+        crate::Downloads::bridge(self.handle.transfers(), self.settings.clone())
+    }
+
+    pub fn device_storage(&self) -> crate::DeviceStorage {
+        crate::DeviceStorage::bridge(self.settings.clone())
+    }
+
+    pub fn outputs(&self, host: Arc<bae_gpui_bae_kit::BridgeHost>) -> crate::Outputs {
+        crate::Outputs::bridge(self.handle.transfers(), self.settings.clone(), host)
+    }
+
+    pub fn start_transfer_stores(
+        &self,
+        unanswered: &UnansweredCount,
+        on_error: impl Fn(BridgeError) + 'static,
+        cx: &mut App,
+    ) -> (Entity<DownloadStore>, Entity<OutboxStore>, crate::OutputStore) {
+        crate::transfer_stores::start(
+            &self.handle,
+            self.seed.uploads_paused,
+            unanswered,
+            on_error,
+            cx,
+        )
+    }
+
     pub fn rename_profile(
         &self,
         name: String,

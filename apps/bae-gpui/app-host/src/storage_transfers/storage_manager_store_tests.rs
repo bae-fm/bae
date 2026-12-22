@@ -1,0 +1,350 @@
+use std::collections::BTreeSet;
+
+use bae_gpui_bae_kit::{
+    BridgeAlbum, BridgeCreditLine, BridgeHeldStorageSelection, BridgeReleaseQueueRun,
+    BridgeReleaseStorageAction, BridgeReleaseSummary, BridgeSortDirection, BridgeStorageFilter,
+    BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
+    BridgeStorageSort, BridgeStorageSortField, BridgeUploadQueueRun,
+};
+use bae_gpui_bae_kit_services::{StorageInspector, StorageListRequest, StorageManagerStore};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_fake_core::{FakeStorage, OwedAnswers};
+use bae_gpui_test_support::Settling;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{AppContext, TestAppContext};
+
+#[gpui::test]
+fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let storage = FakeStorage::new(line.clone());
+    let count = UnansweredCount::default();
+    let (settling, work) =
+        cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
+    let manager = cx.new(|_| {
+        StorageManagerStore::new(storage.manager_reads(), count.clone(), |error| panic!("{error}"))
+    });
+    let inspector = cx.new(|cx| {
+        StorageInspector::new(
+            &manager,
+            storage.reads(),
+            count.clone(),
+            |error| panic!("{error}"),
+            cx,
+        )
+    });
+    manager.update(cx, |store, cx| {
+        store.select(BTreeSet::from(["rel-1".into()]), cx);
+        store.update(request(BridgeStorageFilter::Local), cx);
+    });
+    storage.selection_read().owe(Ok(selection(&["rel-1"], &["rel-1"])));
+    settling.wait(cx, |_| 0).unwrap();
+    let prompt = manager
+        .read_with(cx, |store, _| store.begin_action(BridgeReleaseStorageAction::Upload).unwrap());
+    let old_inspector = storage.inspector_read();
+    line.hold("storage_ids");
+    manager.update(cx, |store, cx| store.select_all(cx));
+    cx.run_until_parked();
+
+    manager.update(cx, |store, cx| store.update(request(BridgeStorageFilter::Remote), cx));
+    storage.selection_read().owe(Ok(selection(&["rel-1"], &[])));
+    old_inspector.owe(Ok(bae_gpui_bae_kit_services::KeyedDetailDelivery {
+        id: Some("rel-1".into()),
+        value: Some(bae_gpui_bae_kit::BridgeStorageInspector {
+            transfers: Vec::new(),
+            has_files: false,
+            files: Vec::new(),
+        }),
+    }));
+    line.release("storage_ids");
+    settling.wait(cx, |_| count.value()).unwrap();
+    manager.update(cx, |store, cx| {
+        store.confirm_action(prompt, |_| panic!("An obsolete prompt dispatched an upload"), cx)
+    });
+    assert!(inspector.read_with(cx, |store, _| store.release().is_none()));
+    let active = line.snapshot();
+    assert_eq!(
+        active
+            .open_reads
+            .iter()
+            .filter(|r| r.subscription.name == "subscribe_storage_selection")
+            .count(),
+        1
+    );
+    assert_eq!(line.calls().iter().filter(|call| call.name.ends_with("_queue")).count(), 3);
+    assert!(!line.calls().iter().any(|call| call.name == "upload_releases"));
+
+    WorkBudget::discrete("Change the storage filter with a prompt open")
+        .allow_draws(0, "The model opens no window")
+        .check(&work.take())
+        .unwrap();
+}
+
+fn request(filter: BridgeStorageFilter) -> StorageListRequest {
+    StorageListRequest {
+        filter,
+        sort: BridgeStorageSort {
+            field: BridgeStorageSortField::AlbumTitle,
+            direction: BridgeSortDirection::Ascending,
+        },
+        search: String::new(),
+    }
+}
+
+fn selection(asked: &[&str], held: &[&str]) -> BridgeStorageSelection {
+    let held = (!held.is_empty()).then(|| BridgeHeldStorageSelection {
+        release_ids: held.iter().map(|id| (*id).into()).collect(),
+        sole: (held.len() == 1).then(|| BridgeStorageSoleRelease {
+            release_id: held[0].into(),
+            album_title: "Album".into(),
+        }),
+        actions: vec![BridgeReleaseStorageAction::Upload],
+        cancel_only: false,
+    });
+    BridgeStorageSelection { asked: asked.iter().map(|id| (*id).into()).collect(), held }
+}
+
+fn storage_row(id: &str) -> BridgeStorageRow {
+    let album_id = format!("album-{id}");
+    BridgeStorageRow {
+        release: BridgeReleaseSummary {
+            id: id.into(),
+            album_id: album_id.clone(),
+            media: Vec::new(),
+            media_terms: Vec::new(),
+            storage_actions: vec![BridgeReleaseStorageAction::Upload],
+            upload: None,
+            file_count: 1,
+            total_size: 2,
+            cover: None,
+        },
+        album: BridgeAlbum {
+            id: album_id,
+            title: "Album".into(),
+            year: None,
+            is_compilation: false,
+            artist_line: BridgeCreditLine { names: Vec::new() },
+            primary_release_id: id.into(),
+            cover: None,
+        },
+        status: BridgeStorageRowStatus::OnOneDevice,
+        cancel_only: false,
+        date_added: std::time::UNIX_EPOCH,
+    }
+}
+
+struct ManagerTest {
+    line: OwedAnswers,
+    storage: FakeStorage,
+    settling: Settling,
+    count: UnansweredCount,
+    manager: gpui::Entity<StorageManagerStore>,
+    work: ViewWorkCounter,
+}
+
+impl ManagerTest {
+    fn new(cx: &mut TestAppContext) -> Self {
+        let line = OwedAnswers::default();
+        let mut storage = FakeStorage::new(line.clone());
+        storage.rows = ["rel-1", "rel-2", "rel-3"].into_iter().map(storage_row).collect();
+        storage.total_size = 7;
+        storage.upload_queue = Some(BridgeUploadQueueRun { wait: None });
+        storage.download_queue =
+            Some(BridgeReleaseQueueRun { wait: None, active: Some("rel-1".into()) });
+        let count = UnansweredCount::default();
+        let (settling, work) =
+            cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
+        let manager = cx.new(|_| {
+            StorageManagerStore::new(storage.manager_reads(), count.clone(), |error| {
+                panic!("{error}")
+            })
+        });
+        Self { line, storage, settling, count, manager, work }
+    }
+
+    fn open(&self, cx: &mut TestAppContext, request: StorageListRequest) {
+        self.manager.update(cx, |store, cx| store.update(request, cx));
+    }
+
+    fn select(&self, cx: &mut TestAppContext, ids: &[&str]) {
+        self.manager
+            .update(cx, |store, cx| store.select(ids.iter().map(|id| (*id).into()).collect(), cx));
+    }
+
+    fn answer(&self, cx: &TestAppContext, asked: &[&str], held: &[&str]) {
+        self.storage.selection_read().owe(Ok(selection(asked, held)));
+        self.settling.wait(cx, |_| self.count.value()).unwrap();
+    }
+
+    fn answer_retarget(&self, cx: &TestAppContext, asked: &[&str], held: &[&str]) {
+        self.storage.selection_read().owe(Ok(selection(asked, held)));
+        cx.run_until_parked();
+        assert!(self.line.hand_on_next());
+        self.settling.wait(cx, |_| self.count.value()).unwrap();
+    }
+
+    fn check(&self, interaction: &'static str) {
+        WorkBudget::discrete(interaction)
+            .allow_draws(0, "The model opens no window")
+            .check(&self.work.take())
+            .unwrap();
+    }
+
+    fn calls(&self, name: &str) -> Vec<String> {
+        self.line
+            .calls()
+            .into_iter()
+            .filter(|call| call.name == name)
+            .map(|call| call.arguments)
+            .collect()
+    }
+}
+
+fn by_size(filter: BridgeStorageFilter, search: &str) -> StorageListRequest {
+    StorageListRequest {
+        filter,
+        search: search.into(),
+        sort: BridgeStorageSort {
+            field: BridgeStorageSortField::TotalSize,
+            direction: BridgeSortDirection::Descending,
+        },
+    }
+}
+
+#[gpui::test]
+fn each_view_opens_its_own_reads(cx: &mut TestAppContext) {
+    use bae_gpui_bae_kit::BridgeTransfersListCountExtra;
+    let test = ManagerTest::new(cx);
+    test.open(cx, request(BridgeStorageFilter::All));
+    test.answer(cx, &[], &[]);
+    test.manager.read_with(cx, |store, cx| {
+        assert_eq!(store.count(cx).unwrap().rows, 3);
+        assert_eq!(store.row(0, cx).unwrap().release.id, "rel-1");
+        assert!(store.row(2, cx).is_none());
+    });
+    assert_eq!(
+        test.manager.read_with(cx, |store, cx| store.count(cx).unwrap().extra.clone()),
+        BridgeTransfersListCountExtra::Storage { total_size: 7, searching: false }
+    );
+    test.open(cx, by_size(BridgeStorageFilter::All, ""));
+    test.open(cx, by_size(BridgeStorageFilter::Local, "Album"));
+    test.answer(cx, &[], &[]);
+    assert_eq!(
+        test.manager.read_with(cx, |store, cx| store.count(cx).unwrap().extra.clone()),
+        BridgeTransfersListCountExtra::Storage { total_size: 7, searching: true }
+    );
+    let views = test.calls("subscribe_list_view");
+    assert_eq!(views.len(), 3);
+    assert!(views[0].contains("AlbumTitle"));
+    assert!(views[1].contains("TotalSize"));
+    assert!(views[2].contains("Local"));
+    assert!(views[2].contains("Album"));
+    assert_eq!(test.calls("subscribe_list_count").len(), 3);
+    test.check("Change the storage sort, filter and search");
+}
+
+#[gpui::test]
+fn queues_are_read_once(cx: &mut TestAppContext) {
+    let test = ManagerTest::new(cx);
+    test.open(cx, request(BridgeStorageFilter::All));
+    test.answer(cx, &[], &[]);
+    test.open(cx, by_size(BridgeStorageFilter::All, ""));
+    test.answer(cx, &[], &[]);
+    let queues = test.manager.read_with(cx, |store, _| store.queues().unwrap().clone());
+    queues.read_with(cx, |queues, _| {
+        assert_eq!(queues.uploads, Some(BridgeUploadQueueRun { wait: None }));
+        assert_eq!(
+            queues.downloads,
+            Some(BridgeReleaseQueueRun { wait: None, active: Some("rel-1".into()) })
+        );
+        assert_eq!(queues.outputs, None);
+    });
+    for queue in ["upload", "download", "output"] {
+        assert_eq!(test.calls(&format!("subscribe_storage_{queue}_queue")).len(), 1);
+    }
+    test.check("Read the storage queues across a sort change");
+}
+
+#[gpui::test]
+fn selection_actions_are_cores_answer(cx: &mut TestAppContext) {
+    let test = ManagerTest::new(cx);
+    test.select(cx, &["rel-1", "rel-2"]);
+    test.open(cx, request(BridgeStorageFilter::All));
+    assert!(test.manager.read_with(cx, |store, _| store.held_selection().is_none()));
+    test.answer(cx, &["rel-1", "rel-2"], &["rel-1", "rel-2"]);
+    test.manager.read_with(cx, |store, _| {
+        assert_eq!(store.held_selection().unwrap().actions, [BridgeReleaseStorageAction::Upload]);
+        assert_eq!(store.sole_release(), None);
+    });
+    assert_eq!(test.calls("storage_selection.set_selected"), [r#"["rel-1", "rel-2"]"#]);
+    test.select(cx, &["rel-1", "rel-2", "rel-3"]);
+    assert!(test.manager.read_with(cx, |store, _| store.held_selection().is_none()));
+    test.check("Read the actions for a storage selection");
+}
+
+#[gpui::test]
+fn sole_release_is_cores_answer(cx: &mut TestAppContext) {
+    let test = ManagerTest::new(cx);
+    test.open(cx, request(BridgeStorageFilter::All));
+    test.select(cx, &["rel-1"]);
+    test.answer(cx, &["rel-1"], &["rel-1"]);
+    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), Some("rel-1")));
+    test.select(cx, &["rel-1", "rel-2"]);
+    test.answer_retarget(cx, &["rel-1", "rel-2"], &["rel-1", "rel-2"]);
+    test.manager.read_with(cx, |store, _| assert_eq!(store.sole_release(), None));
+    test.check("Read the release for the storage inspector");
+}
+
+#[gpui::test]
+fn run_and_select_all_ask_core(cx: &mut TestAppContext) {
+    let test = ManagerTest::new(cx);
+    test.manager.update(cx, |store, cx| store.select_between("rel-1".into(), "rel-3".into(), cx));
+    assert!(test.calls("storage_ids_between").is_empty());
+    test.open(cx, by_size(BridgeStorageFilter::Local, "tide"));
+    test.answer(cx, &[], &[]);
+    test.manager.update(cx, |store, cx| store.select_between("rel-1".into(), "rel-3".into(), cx));
+    cx.run_until_parked();
+    assert!(test.line.hand_on_next());
+    cx.run_until_parked();
+    test.answer_retarget(cx, &["rel-1", "rel-3"], &["rel-1", "rel-3"]);
+    test.manager.read_with(cx, |store, _| {
+        assert_eq!(store.selected(), &BTreeSet::from(["rel-1".into(), "rel-3".into()]));
+    });
+    test.manager.update(cx, |store, cx| store.select_all(cx));
+    cx.run_until_parked();
+    assert!(test.line.hand_on_next());
+    cx.run_until_parked();
+    test.answer_retarget(cx, &["rel-1", "rel-2", "rel-3"], &["rel-1", "rel-2", "rel-3"]);
+    test.manager.read_with(cx, |store, _| {
+        assert_eq!(
+            store.selected(),
+            &BTreeSet::from(["rel-1".into(), "rel-2".into(), "rel-3".into()])
+        );
+    });
+    assert_eq!(test.calls("storage_ids"), [r#"Local, "tide""#]);
+    let runs = test.calls("storage_ids_between");
+    assert_eq!(runs.len(), 1);
+    assert!(runs[0].contains("TotalSize"));
+    assert!(runs[0].contains(r#""rel-1", "rel-3""#));
+    test.check("Read a storage range and select across the list");
+}
+
+#[gpui::test]
+fn confirmation_waits_for_current_membership(cx: &mut TestAppContext) {
+    let test = ManagerTest::new(cx);
+    test.open(cx, request(BridgeStorageFilter::Local));
+    test.select(cx, &["rel-1", "rel-2"]);
+    test.answer(cx, &["rel-1", "rel-2"], &["rel-1", "rel-2"]);
+    let prompt = test
+        .manager
+        .read_with(cx, |store, _| store.begin_action(BridgeReleaseStorageAction::Upload).unwrap());
+    let writes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let targets = writes.clone();
+    test.manager.update(cx, |store, cx| {
+        store.confirm_action(prompt, move |ids| *targets.borrow_mut() = ids, cx);
+    });
+    assert!(writes.borrow().is_empty());
+    test.answer(cx, &["rel-1", "rel-2"], &["rel-2"]);
+    assert_eq!(*writes.borrow(), ["rel-2"]);
+    test.check("Read the storage selection again after confirmation");
+}

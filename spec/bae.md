@@ -4176,10 +4176,9 @@ Other devices go on showing the release without playing it.
 **The Storage manager** lists every release with its album's title and
 credits, its media, its files' count and total size, whether it is uploaded,
 whether this device keeps all its files pinned (§4.3), and when it was
-added. On the Mac it shows every
-release, or only the local ones, or only the uploaded ones (the phones' releases list is
-described below and has its own filters); text typed in its
-filter field narrows that to the releases whose album library search finds
+added. On desktop, the person chooses between the full library, local releases
+and uploaded releases. Text typed in the filter field narrows the list to the
+releases whose album library search finds
 (§2.3), as each character is typed, and blank text narrows nothing. It shows
 the shown list's count and total size, and says there are no matches when the
 text narrows it to none. It sorts by album title (ignoring ASCII
@@ -4248,8 +4247,7 @@ unpin, move to this device), and when coven refuses one, the app shows coven's
 reason. Upload alone also waits for storage to be connected, since coven
 queues a move with no storage rather than refusing it. The Storage Manager's
 selection offers an action when every selected release does, and only
-cancelling when a selected release is moving or its move failed. The Mac's
-menu offers nothing until it has the actions of the selection it shows. When
+cancelling when a selected release is moving or its move failed. The desktop menu waits for the current selection's actions before offering them. When
 the selection holds exactly one release the list shows, the inspector shows it
 and the Unpin alert names its album's title. An action on the selection acts on
 each release the person picked, refusing one it can't act on (a release that
@@ -4456,8 +4454,8 @@ unpinning a local release leaves its files here and refuses nothing.
 
 Unpin asks first while the device's `ask_before_unpinning` setting is on, in
 both apps and everywhere Unpin is offered: the Mac's Storage sheet for a
-release, the Storage Manager's row menu (one alert for the whole selection,
-naming the release when it is one and counting them when several), the
+release, the desktop Storage Manager's row menu (one alert for the selection,
+naming one release by its album title and counting several), the
 Android album's ⋮ menu and the iOS album's More. The alert says the files
 leave this device now and the release stays in the cloud and plays from there
 while online. Unpin in the alert unpins; with "Do not show this again" ticked
@@ -4485,8 +4483,9 @@ The move names the local destination as the import picker does. The action
 reads *Move to This Mac…* on macOS and *Move to This computer…* on Windows
 and Linux.
 
-Carol wants her box set out of storage. She picks a folder on her drive. Each
-release she selects goes in a folder of its own below it, named for the
+Carol wants her box set out of storage. She picks one folder on her drive for
+the selection. Cancel closes the folder picker and leaves the queue as it was.
+Each release she selects goes in a folder of its own below it, named for the
 release's source folder, so two releases that both hold `01.flac` do not
 collide; a release with no source folder name fails its entry. One request
 queues the whole selection in the download queue (§4.3), in one write: a
@@ -7919,16 +7918,21 @@ and id. Until the rows for new text arrive, the picker shows the rows the
 previous text found; when the new text's first read fails, the picker shows
 that failure instead of a list.
 
-**The Storage manager's selection.** A click, a Command-click or an arrow key
-changes the selection. Shift-click selects every release from one release to
-another in the list's order, and Select All every release the list shows,
-loaded or not. The app offers only the storage actions every selected release
+**The Storage manager's selection.** A click or an arrow key changes the
+selection. Command-click on macOS and Ctrl-click on Windows and Linux toggle
+a release in the selection. Shift-click selects the range between two
+releases in the list's order, including both ends. Select All selects the
+full list. Both include releases beyond the visible rows. The app offers only the storage actions every selected release
 allows. A row's menu acts on the row the person clicked, or on the selection
 when that row is in it. The inspector shows, and the storage actions act on, a
 selected release only while the list holds it: a release that finishes
 uploading out of the Local list, no longer matches the filter, or is deleted
 leaves the inspector and the actions' targets as it leaves the list, including
-while an action's confirmation or folder prompt is open.
+while an action's confirmation or folder prompt is open. On Windows and Linux,
+bae reads the list's selection again when the person accepts a prompt. A
+different list or selection ends the pending action. Otherwise bae acts on
+the confirmed releases that the list still shows, while their current
+selection permits the action.
 
 **The Storage manager's inspector** shows the release's files and its entries
 in the download, export and upload queues as they stand together. With no
