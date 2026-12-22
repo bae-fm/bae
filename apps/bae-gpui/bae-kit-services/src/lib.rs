@@ -42,7 +42,7 @@ pub use detail_reader::{
     DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
 };
 pub use device_storage::{DeviceStorage, DeviceStorageStore};
-pub use downloads::Downloads;
+pub use downloads::{DownloadCommands, Downloads};
 #[cfg(debug_assertions)]
 pub use fixed_queries::fixed_value;
 pub use host_wiring::{BaeHost, HostStartError, HostWiring, LibraryDiscovery};

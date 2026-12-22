@@ -91,7 +91,7 @@ pub use bae_bridge_settings::{
     BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePresetWrite,
     BridgeStorageKind, BridgeStoragePart,
 };
-pub use bae_bridge_transfers::BridgeUploadReleasesOutcome;
+pub use bae_bridge_transfers::{BridgeUploadReceipt, BridgeUploadReleasesOutcome};
 pub use storage_usage::{StorageSegment, StorageUsage};
 
 pub use bae_bridge_shared::{

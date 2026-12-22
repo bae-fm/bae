@@ -26,7 +26,7 @@ pub use {
     pull_queue::PullQueue,
     works::FakeWorkReads,
     storage::{FakeDeviceStorage, FakeStorage, FakeStorageSetupRun},
-    transfers::{FakeDownloads, FakeOutbox},
+    transfers::{FakeDownloads, FakeOutbox, FakeTransferCommands},
 };
 
 #[cfg(any(test, feature = "test-utils"))]

@@ -6,13 +6,15 @@ use bae_gpui_bae_kit::{
     BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
     BridgeStorageSort, BridgeStorageSortField, BridgeUploadQueueRun,
 };
-use bae_gpui_bae_kit_services::{StorageInspector, StorageListRequest, StorageManagerStore};
+use bae_gpui_bae_kit_services::{
+    DownloadCommands, StorageInspector, StorageListRequest, StorageManagerStore,
+};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeStorage, OwedAnswers};
+use bae_gpui_fake_core::{FakeStorage, FakeTransferCommands, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AppContext, TestAppContext};
+use gpui::{AppContext, ForegroundExecutor, TestAppContext};
 
 #[gpui::test]
 fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContext) {
@@ -58,9 +60,9 @@ fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContex
     }));
     line.release("storage_ids");
     settling.wait(cx, |_| count.value()).unwrap();
-    manager.update(cx, |store, cx| {
-        store.confirm_action(prompt, |_| panic!("An obsolete prompt dispatched an upload"), cx)
-    });
+    let upload = enqueue_upload(line.clone(), cx.update(|cx| cx.foreground_executor().clone()));
+    manager.update(cx, |store, cx| store.confirm_action(prompt, upload, cx));
+    settling.wait(cx, |_| count.value()).unwrap();
     assert!(inspector.read_with(cx, |store, _| store.release().is_none()));
     let active = line.snapshot();
     assert_eq!(
@@ -338,13 +340,22 @@ fn confirmation_waits_for_current_membership(cx: &mut TestAppContext) {
     let prompt = test
         .manager
         .read_with(cx, |store, _| store.begin_action(BridgeReleaseStorageAction::Upload).unwrap());
-    let writes = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
-    let targets = writes.clone();
-    test.manager.update(cx, |store, cx| {
-        store.confirm_action(prompt, move |ids| *targets.borrow_mut() = ids, cx);
-    });
-    assert!(writes.borrow().is_empty());
+    let upload =
+        enqueue_upload(test.line.clone(), cx.update(|cx| cx.foreground_executor().clone()));
+    test.manager.update(cx, |store, cx| store.confirm_action(prompt, upload, cx));
+    assert!(test.calls("upload_releases").is_empty());
     test.answer(cx, &["rel-1", "rel-2"], &["rel-2"]);
-    assert_eq!(*writes.borrow(), ["rel-2"]);
+    assert_eq!(test.calls("upload_releases"), [r#"["rel-2"]"#]);
     test.check("Read the storage selection again after confirmation");
+}
+
+fn enqueue_upload(line: OwedAnswers, foreground: ForegroundExecutor) -> impl FnOnce(Vec<String>) {
+    let commands = FakeTransferCommands::new(line);
+    move |ids| {
+        foreground
+            .spawn(async move {
+                commands.upload_releases(ids).await.unwrap();
+            })
+            .detach()
+    }
 }

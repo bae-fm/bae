@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use bae_gpui_bae_kit::{
     BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeSetupCancellation,
     BridgeStorageLocation, BridgeStorageSetup, BridgeStorageSetupChange,
@@ -28,7 +30,11 @@ impl ReconnectionTest {
         Self { model, line, settling, count: UnansweredCount::default(), work }
     }
 
-    fn run(&self, answer: Result<BridgeStorageSetup, BridgeError>, cx: &mut TestAppContext) {
+    fn run(
+        &self,
+        answer: Result<BridgeStorageSetup, BridgeError>,
+        cx: &mut TestAppContext,
+    ) -> Arc<FakeStorageSetupRun> {
         self.line.hold("sign_in_again");
         let fake = FakeStorageSetupRun::new(&self.line);
         fake.finishing.owe(Ok(false));
@@ -37,7 +43,7 @@ impl ReconnectionTest {
         let line = self.line.clone();
         self.model.update(cx, |model, cx| {
             model.run(
-                || fake,
+                || fake.clone(),
                 move |_| async move { line.call("sign_in_again", "", || answer).await },
                 || BridgeSetupCancellation::NoSetup,
                 &self.count,
@@ -45,6 +51,7 @@ impl ReconnectionTest {
                 cx,
             )
         });
+        fake
     }
 
     fn finish_sign_in(&self, cx: &TestAppContext) {
@@ -76,7 +83,7 @@ fn connecting() -> BridgeStorageSetupProgress {
 #[gpui::test]
 fn steps_while_running(cx: &mut TestAppContext) {
     let test = ReconnectionTest::new(cx);
-    test.run(
+    let setup = test.run(
         Ok(BridgeStorageSetup {
             location: BridgeStorageLocation::Dropbox {
                 location: BridgeDropboxLocation::AppFolder,
@@ -88,11 +95,35 @@ fn steps_while_running(cx: &mut TestAppContext) {
         cx,
     );
     test.settling.wait(cx, |_| 0).unwrap();
-    test.model.read_with(cx, |model, cx| {
+    let received = std::rc::Rc::new(std::cell::RefCell::new(None));
+    let steps = received.clone();
+    let following = test.model.read_with(cx, |model, cx| {
         assert!(model.is_running());
-        let (step, _following) = model.follow_steps(|_, _| {}, cx).unwrap();
+        let (step, following) = model
+            .follow_steps(
+                move |step, _| {
+                    *steps.borrow_mut() = step.cloned();
+                },
+                cx,
+            )
+            .unwrap();
         assert_eq!(step, Some(connecting()));
+        following
     });
+    let recording = BridgeStorageSetupProgress {
+        step: BridgeStorageSetupStep::RecordingAccess,
+        key: "core.library.storage_setup_step.recording_access".into(),
+        done: 0,
+        total: 1,
+        fraction: None,
+    };
+    setup.steps.owe(Ok(vec![BridgeStorageSetupChange {
+        key: Vec::new(),
+        value: Some(recording.clone()),
+    }]));
+    test.settling.wait(cx, |_| 0).unwrap();
+    assert_eq!(received.borrow().as_ref(), Some(&recording));
+    drop(following);
     test.finish_sign_in(cx);
     test.model.read_with(cx, |model, _| {
         assert!(!model.is_running());
