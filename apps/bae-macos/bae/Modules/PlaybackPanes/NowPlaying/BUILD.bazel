@@ -4,12 +4,12 @@ bae_swift_library(
     name = "NowPlaying",
     srcs = [
         "CastButton.swift",
-        "CastCodeSheet.swift",
         "CastReceiverDetails.swift",
         "MacCastRow.swift",
         "MacNowPlayingBar.swift",
         "MacNowPlayingBarContainer.swift",
         "MacPlayPause.swift",
+        "MacPlaybackCastPin.swift",
         "MacTransport.swift",
         "MacVolumeSlider.swift",
         "PlaybackProgressView.swift",
