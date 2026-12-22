@@ -7018,7 +7018,7 @@
    "x": 7400,
    "y": 3000
   },
-  "android.library.album.scrolled-half.dc.html": {
+  "android.album.page.scrolled-half.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Album, scrolled halfway through the header",
@@ -7026,7 +7026,7 @@
    "x": 2460,
    "y": 240
   },
-  "android.library.album.scrolled-long-name.dc.html": {
+  "android.album.page.scrolled-long-name.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Album, a long name",
@@ -7034,7 +7034,7 @@
    "x": 2952,
    "y": 240
   },
-  "android.library.album.scrolled.dc.html": {
+  "android.album.page.scrolled.dc.html": {
    "h": 916,
    "page": "home",
    "title": "Album, the header under the bar",
@@ -7098,7 +7098,7 @@
    "x": 4824,
    "y": 260
   },
-  "ios.library.album.scrolled-half.dc.html": {
+  "ios.album.page.scrolled-half.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Album, scrolled halfway through the header",
@@ -7106,7 +7106,7 @@
    "x": 2440,
    "y": 1636
   },
-  "ios.library.album.scrolled-long-name.dc.html": {
+  "ios.album.page.scrolled-long-name.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Album, a long name",
@@ -7114,7 +7114,7 @@
    "x": 2922,
    "y": 1636
   },
-  "ios.library.album.scrolled.dc.html": {
+  "ios.album.page.scrolled.dc.html": {
    "h": 874,
    "page": "home",
    "title": "Album, the header under the bar",
@@ -13344,9 +13344,9 @@
   "android.library.albums.dc.html",
   "android.library.albums.not-on-this-device.dc.html",
   "android.album.page.dc.html",
-  "android.library.album.scrolled.dc.html",
-  "android.library.album.scrolled-half.dc.html",
-  "android.library.album.scrolled-long-name.dc.html",
+  "android.album.page.scrolled.dc.html",
+  "android.album.page.scrolled-half.dc.html",
+  "android.album.page.scrolled-long-name.dc.html",
   "mac.library.albums.dc.html",
   "mac.playback.bar.track-menu.dc.html",
   "mac.library.albums.album-open.dc.html",
@@ -13772,9 +13772,9 @@
   "ios.activity.sheet.launch-problem.dc.html",
   "ios.activity.sheet.problem-open.dc.html",
   "ios.album.page.dc.html",
-  "ios.library.album.scrolled.dc.html",
-  "ios.library.album.scrolled-half.dc.html",
-  "ios.library.album.scrolled-long-name.dc.html",
+  "ios.album.page.scrolled.dc.html",
+  "ios.album.page.scrolled-half.dc.html",
+  "ios.album.page.scrolled-long-name.dc.html",
   "ios.album.record-sides.dc.html",
   "ios.errors.alert.bug.dc.html",
   "ios.errors.alert.play-failed.dc.html",

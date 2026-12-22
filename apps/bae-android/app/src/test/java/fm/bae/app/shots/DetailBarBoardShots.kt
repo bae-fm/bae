@@ -63,14 +63,14 @@ class DetailBarBoardShots : BaeBoardShot() {
     }
 
     @Test
-    fun androidLibraryAlbumScrolledHalf() = shot("android.library.album.scrolled-half") { Album(boardAlbum(), scrolled = 200) }
+    fun androidAlbumPageScrolledHalf() = shot("android.album.page.scrolled-half") { Album(boardAlbum(), scrolled = 200) }
 
     @Test
-    fun androidLibraryAlbumScrolled() = shot("android.library.album.scrolled") { Album(boardAlbum(), scrolled = 400) }
+    fun androidAlbumPageScrolled() = shot("android.album.page.scrolled") { Album(boardAlbum(), scrolled = 400) }
 
     @Test
-    fun androidLibraryAlbumScrolledLongName() =
-        shot("android.library.album.scrolled-long-name") {
+    fun androidAlbumPageScrolledLongName() =
+        shot("android.album.page.scrolled-long-name") {
             Album(boardAlbum(title = "Songs for the Long Way Round the Harbor"), scrolled = 400)
         }
 

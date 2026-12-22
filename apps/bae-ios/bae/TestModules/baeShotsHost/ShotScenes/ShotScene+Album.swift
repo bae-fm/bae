@@ -16,13 +16,13 @@ extension ShotScene {
         },
         // The head half gone, wholly gone, and wholly gone under a title too
         // long for the bar: the bar's title at half and full strength.
-        ShotScene(id: "ios.library.album.scrolled-half") {
+        ShotScene(id: "ios.album.page.scrolled-half") {
             albumPage(BoardAlbum.lowTideHours, scrolledBy: 210)
         },
-        ShotScene(id: "ios.library.album.scrolled") {
+        ShotScene(id: "ios.album.page.scrolled") {
             albumPage(BoardAlbum.lowTideHours, scrolledBy: 420)
         },
-        ShotScene(id: "ios.library.album.scrolled-long-name") {
+        ShotScene(id: "ios.album.page.scrolled-long-name") {
             albumPage(
                 BoardAlbum.longName,
                 in: ShotLibrary(track: .onLongNameAlbum),
