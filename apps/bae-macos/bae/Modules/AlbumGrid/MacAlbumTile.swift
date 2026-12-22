@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import MacComponents
 
@@ -105,8 +106,8 @@ final class MacAlbumTile: NSView {
             needsLayout = true
         }
     }
-    /// The cover's load, while it runs, and what it loads.
-    var load: Task<Void, Never>?
+    /// The cover's load, and what it loads.
+    let load = CancellableTaskSlot()
     var loading: AlbumCardCoverRequest?
     /// How many times the person asked again for a cover that failed to
     /// load.

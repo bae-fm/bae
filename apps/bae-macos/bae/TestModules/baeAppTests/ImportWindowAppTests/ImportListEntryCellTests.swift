@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import BaeKit
+@testable import BaeKitConcurrency
 @testable import BaeKitServices
 @testable import BaeKitStore
 @testable import BaeKitViews
@@ -28,25 +29,26 @@ struct ImportListEntryCellTests {
         let first = Self.entry(cover: "cover-1", images: images)
 
         cell.show(first, displayScale: 2)
-        let load = try #require(cell.coverDecode?.task)
+        let load = try #require(cell.coverDecoding.latest)
         try await Wait.until { fetches.count == 1 }
         cell.show(first, displayScale: 2)
         cell.show(Self.entry(cover: "cover-1", images: images), displayScale: 2)
         #expect(
-            cell.coverDecode?.task == load,
+            cell.coverDecoding.latest == load,
             "the redraws left the load alone"
         )
 
         cell.show(Self.entry(cover: "cover-2", images: images), displayScale: 2)
         #expect(
-            cell.coverDecode?.task != load,
+            cell.coverDecoding.latest != load,
             "another cover starts its own load"
         )
         try await Wait.until { fetches.count == 2 }
 
         // No scale ends the cell's load.
         cell.show(first, displayScale: nil)
-        #expect(cell.coverDecode?.task == nil)
+        #expect(cell.coverDecode == nil)
+        #expect(cell.coverDecoding.latest?.isCancelled == true)
     }
 
     @Test("a row's spinner holds still in a window that holds spinners still")

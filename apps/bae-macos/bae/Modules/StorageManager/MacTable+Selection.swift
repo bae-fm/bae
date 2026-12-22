@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
+import BaeKitServices
 import BaeKitStore
 import MacServices
 import OSLog
@@ -72,7 +74,7 @@ extension MacTable.Coordinator {
         let from = anchorId ?? to
         anchorId = from
         select(kept.union(ids(at: proposed)))
-        selectionRead = UnansweredCommand.task(counting: commandCount) {
+        selectionRead.replace(counting: commandCount) {
             [weak self, storageManagerStore] in
             guard
                 let run = await storageManagerStore.idsBetween(
@@ -88,8 +90,7 @@ extension MacTable.Coordinator {
     /// Select every release the list shows, loaded or not: core's ids, not
     /// the table's Select All, which knows only the rows it has loaded.
     func selectAllShown() {
-        cancelSelectionRead()
-        selectionRead = UnansweredCommand.task(counting: commandCount) {
+        selectionRead.replace(counting: commandCount) {
             [weak self, storageManagerStore] in
             guard let ids = await storageManagerStore.allIds(),
                 !Task.isCancelled, let self
@@ -109,8 +110,7 @@ extension MacTable.Coordinator {
     /// Cancel the read of core's ids that a Shift gesture or Select All
     /// started, if it has not answered.
     func cancelSelectionRead() {
-        selectionRead?.cancel()
-        selectionRead = nil
+        selectionRead.cancel()
     }
 
     /// Highlight the rows in view whose releases `kept` names, each from the

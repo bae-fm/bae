@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -235,9 +236,9 @@ extension MacTable {
         /// True while the coordinator sets the table's highlight, which is
         /// no person's change to the selection.
         var applyingSelection = false
-        /// The read of core's ids that the last Shift gesture or Select All
-        /// started. A later gesture or a new list cancels it.
-        var selectionRead: Task<Void, Never>?
+        /// Runs the read of core's ids that the last Shift gesture or Select
+        /// All started. A later gesture or a new list cancels it.
+        let selectionRead = CancellableTaskSlot()
 
         init(
             list: StorageList,

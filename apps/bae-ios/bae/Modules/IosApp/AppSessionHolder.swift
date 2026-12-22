@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import Foundation
@@ -49,7 +50,7 @@ public final class AppSessionHolder {
     private var unlockObserver: (any NSObjectProtocol)?
     /// The wait for core to decide the open library's copy is behind.
     @ObservationIgnored
-    private var copyResetWait: Task<Void, Never>?
+    private let copyResetWait = CancellableTaskSlot()
     /// The library the welcome asks to remove once it lists it, after the
     /// open library closed for that; the welcome takes it as it shows.
     @ObservationIgnored
@@ -480,8 +481,7 @@ extension AppSessionHolder {
     /// closing failed, for the caller to show over the screen that follows.
     /// The library is closed whether or not closing it fails.
     func closeShowing(_ open: IosServices.AppService) async -> DisplayError? {
-        copyResetWait?.cancel()
-        copyResetWait = nil
+        copyResetWait.cancel()
         let steps = wiring.closingSteps()
         screen = .closing(steps, .closing)
         do {
@@ -502,7 +502,7 @@ extension AppSessionHolder {
     /// show; any other failure of the wait is a bug.
     private func waitForCopyReset(_ service: IosServices.AppService) {
         let libraryId = service.libraryId
-        copyResetWait = Task { [weak self] in
+        copyResetWait.replace { [weak self] in
             let reset: BridgeCopyReset
             do {
                 reset = try await service.copyReset()

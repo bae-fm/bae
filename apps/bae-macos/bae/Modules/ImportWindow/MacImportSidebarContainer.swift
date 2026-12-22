@@ -1,4 +1,6 @@
 import BaeKit
+import BaeKitConcurrency
+import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import Combine
@@ -62,15 +64,6 @@ extension View {
     }
 }
 
-@MainActor
-private final class ImportCandidateRevealOperation {
-    var task: Task<Void, Never>?
-
-    func cancel() {
-        task?.cancel()
-    }
-}
-
 // MARK: - MacImportSidebarContainer
 
 /// Reads the stores for `MacImportSidebar`: one paged list over the tab the
@@ -104,10 +97,12 @@ struct MacImportSidebarContainer: View {
     private var commandCount
     @Environment(UiStore.self)
     private var uiStore
-    /// The reveal on its way: from a navigation's request, or from the
+    /// Runs the reveal on its way: from a navigation's request, or from the
     /// identification progress line.
     @State
-    private var revealOperation: ImportCandidateRevealOperation?
+    private var revealRun = CancellableTaskSlot()
+    @State
+    private var isRevealing = false
     /// The positions reveals land on, which the table scrolls to.
     @State
     private var reveals = PassthroughSubject<Int, Never>()
@@ -185,7 +180,7 @@ struct MacImportSidebarContainer: View {
                 listSlot: listSlot,
                 actions: entryActions,
                 reveals: reveals.eraseToAnyPublisher(),
-                revealInProgress: revealOperation != nil,
+                revealInProgress: isRevealing,
                 onPersonSelected: cancelReveal
             )
             .background(Theme.surface)
@@ -232,8 +227,8 @@ extension MacImportSidebarContainer {
     }
 
     private func cancelReveal() {
-        revealOperation?.cancel()
-        revealOperation = nil
+        revealRun.cancel()
+        isRevealing = false
     }
 }
 
@@ -256,14 +251,11 @@ extension MacImportSidebarContainer {
     private func startReveal(
         locate: @escaping @MainActor () async throws -> Int?
     ) {
-        revealOperation?.cancel()
-        let operation = ImportCandidateRevealOperation()
-        revealOperation = operation
-        operation.task = UnansweredCommand.task(counting: commandCount) {
+        isRevealing = true
+        revealRun.replace(counting: commandCount) {
+            // What cancels a reveal sets `isRevealing` itself.
             defer {
-                if revealOperation === operation {
-                    revealOperation = nil
-                }
+                if !Task.isCancelled { isRevealing = false }
             }
             do {
                 guard let position = try await locate(), !Task.isCancelled

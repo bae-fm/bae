@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import MacComponents
 import OSLog
@@ -91,7 +92,7 @@ extension MacAlbumTile {
             face = .missing
         }
         let images = images
-        load = Task { [weak self] in
+        load.replace { [weak self] in
             await images.presentImage(
                 image,
                 pointSize: request.side,
@@ -116,8 +117,7 @@ extension MacAlbumTile {
 
     /// Cancels the cover's load; the next `loadCover` starts it again.
     func stopLoading() {
-        load?.cancel()
-        load = nil
+        load.cancel()
         loading = nil
     }
 
