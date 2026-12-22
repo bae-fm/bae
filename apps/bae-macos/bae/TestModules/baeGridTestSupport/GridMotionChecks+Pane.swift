@@ -3,67 +3,140 @@ import Foundation
 /// The rules the grid's samples and the window's pictures keep while the
 /// side pane opens or closes (`GridMotionChecks`).
 extension GridMotionChecks {
-    /// Every card in view before and after the side pane's toggle stands,
-    /// on every frame, on the straight path from its place before to its
-    /// place after, as far along it as the pane has come: as far as the
-    /// grid's visible width has come from its width before to its width
-    /// after. Spec: "Every card moves and resizes to its final place on the
-    /// pane's own animation".
-    static func followsPane(
-        _ samples: [MotionRecording.Sample],
-        before: MotionRecording.Pass,
-        after: MotionRecording.Pass
-    ) -> [String] {
-        let widthChange = after.visible.width - before.visible.width
-        guard abs(widthChange) > 1 else {
-            return ["the grid's width did not change with the side pane"]
-        }
-        var found: [String] = []
-        var judged = 0
-        for (key, start) in cards(before) {
-            guard let end = after.slots[key],
-                distance(start, end) > 2
-            else { continue }
-            for sample in samples {
-                guard let seen = sample.slots[key] else { continue }
-                let share =
-                    (sample.visible.width - before.visible.width) / widthChange
-                if share > 0.05, share < 0.95 { judged += 1 }
-                let expected = Self.between(start, end, share)
-                let missed = distance(seen, expected)
-                if missed > 3 {
-                    found.append(
-                        "\(at(sample)): \(key) stands \(Int(missed)) off its place with the pane at \(Int(share * 100))%"
-                    )
-                }
-            }
-        }
-        // A motion drawn on few frames, which a loaded machine makes, has too
-        // few readings to tell a card that moves with the pane from one that
-        // jumps. The window's compositor plays the slide whether or not the
-        // main thread draws frames, so a stretch of the main thread with no
-        // sample, from a sample before the slide to one after it, shows
-        // nothing of the slide.
-        let drawn = samples.filter(\.motion).count
-        let stalled = zip(samples, samples.dropFirst())
-            .contains { a, b in
-                let from =
-                    (a.visible.width - before.visible.width) / widthChange
-                let to = (b.visible.width - before.visible.width) / widthChange
-                return from <= 0.05 && to >= 0.95
-                    && b.time - a.time > Self.stalledSampling
-            }
-        if judged < 3, drawn >= 8, !stalled {
-            found.append(
-                "only \(judged) samples of a moving card fell while the pane moved, of \(drawn) samples of the motion"
-            )
-        }
-        return found
+    /// A card that a slide of the side pane moves, with its place before and
+    /// after.
+    struct MovingCard {
+        let key: String
+        let start: CGRect
+        let end: CGRect
     }
 
-    /// The time between two samples that no frame of a moving pane could
-    /// fall in without the main thread having stalled: six frames at 60 Hz.
-    static let stalledSampling: TimeInterval = 0.1
+    /// One slide of the side pane: the grid at rest before and after it, and
+    /// the pane's spring.
+    struct PaneSlide {
+        let before: MotionRecording.Pass
+        let after: MotionRecording.Pass
+        let spring: ChangeSpring
+
+        /// How much wider the slide leaves the grid's visible area.
+        var widthChange: Double {
+            after.visible.width - before.visible.width
+        }
+
+        /// The cards that have a slot before and after the slide and that it
+        /// moves more than 2 points.
+        var movingCards: [MovingCard] {
+            cards(before)
+                .compactMap { key, start in
+                    guard let end = after.slots[key],
+                        distance(start, end) > 2
+                    else { return nil }
+                    return MovingCard(key: key, start: start, end: end)
+                }
+        }
+
+        /// How far along its way `sample` shows the pane: as far as the
+        /// grid's visible width has come.
+        func share(in sample: MotionRecording.Sample) -> Double {
+            (sample.visible.width - before.visible.width) / widthChange
+        }
+
+        /// Each sample of the motion: its time after the spring began, how
+        /// far along it shows the pane, and how far the spring has come.
+        func timeline(_ samples: [MotionRecording.Sample]) -> String {
+            samples.filter(\.motion)
+                .map { sample in
+                    String(
+                        format: "%+.0f ms %.0f%% (spring %.0f%%)",
+                        (sample.time - spring.begin) * 1000,
+                        share(in: sample) * 100,
+                        spring.share(at: sample.time) * 100
+                    )
+                }
+                .joined(separator: ", ")
+        }
+    }
+
+    /// Every card in view before and after the side pane's toggle stands,
+    /// on every frame, on the straight path from its place before to its
+    /// place after, as far along it as the pane has come. Spec: "Every card
+    /// moves and resizes to its final place on the pane's own animation".
+    static func followsPane(
+        _ step: String,
+        _ samples: [MotionRecording.Sample],
+        slide: PaneSlide
+    ) -> [String] {
+        guard abs(slide.widthChange) > 1 else {
+            return ["the grid's width did not change with the side pane"]
+        }
+        let moving = slide.movingCards
+        guard !moving.isEmpty else {
+            return [
+                "the side pane moved no card that has a slot before and after"
+            ]
+        }
+        let offPath = moving.flatMap { card in
+            samples.compactMap { sample -> String? in
+                guard let seen = sample.slots[card.key] else { return nil }
+                let share = slide.share(in: sample)
+                let missed = distance(
+                    seen,
+                    between(card.start, card.end, share)
+                )
+                return missed > 3
+                    ? "\(at(sample)): \(card.key) stands \(Int(missed)) off its place with the pane at \(Int(share * 100))%"
+                    : nil
+            }
+        }
+        return offPath + showsSlide(step, samples, slide, moving.map(\.key))
+    }
+
+    /// The samples show the pane on its way, not only at its ends. The
+    /// compositor plays the slide whether or not the main thread takes
+    /// samples, so a main thread that stalls through the slide leaves no
+    /// sample that tells a card that moves with the pane from one that jumps
+    /// to its end. The pane's spring says which samples were taken while the
+    /// pane slid. The check judges the slide with at least `readingsNeeded`
+    /// readings of the cards `moving` at those times, and fails when fewer
+    /// than that show the pane on its way. Without them, it prints that it
+    /// did not judge the slide.
+    private static func showsSlide(
+        _ step: String,
+        _ samples: [MotionRecording.Sample],
+        _ slide: PaneSlide,
+        _ moving: [String]
+    ) -> [String] {
+        func readings(
+            where holds: (MotionRecording.Sample) -> Bool
+        ) -> Int {
+            samples.filter(holds)
+                .map { sample in
+                    moving.filter { sample.slots[$0] != nil }.count
+                }
+                .reduce(0, +)
+        }
+        // The spring's range is the narrower, so that a pane on its spring
+        // shows on its way in each reading that the spring's range counts.
+        let due = readings {
+            (0.1...0.9).contains(slide.spring.share(at: $0.time))
+        }
+        guard due >= readingsNeeded else {
+            print(
+                "PANE \(step): not judged, \(due) readings of a moving card while the pane's spring moved; samples of the motion: \(slide.timeline(samples))"
+            )
+            return []
+        }
+        let onWay = readings { (0.05...0.95).contains(slide.share(in: $0)) }
+        return onWay >= readingsNeeded
+            ? []
+            : [
+                "\(onWay) readings of a moving card show the pane on its way, of \(due) taken while its spring moved; samples of the motion: \(slide.timeline(samples))"
+            ]
+    }
+
+    /// The fewest readings of a moving card, one card in one sample each,
+    /// that tell a card that moves with the pane from one that jumps.
+    private static let readingsNeeded = 3
 
     /// The frame `share` of the way from `from` to `to`.
     static func between(_ from: CGRect, _ to: CGRect, _ share: CGFloat)

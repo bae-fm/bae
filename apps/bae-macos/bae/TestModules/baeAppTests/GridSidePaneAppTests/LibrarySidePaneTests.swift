@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 
+@testable import MacComponents
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -182,41 +183,66 @@ struct LibrarySidePaneTests {
             // The pane opens and closes once: a picture that shows a card
             // blank is rare.
             for opening in [true, false] {
-                let step = opening ? "open" : "close"
-                let before = try #require(recording.passes().last)
-                let change = try await run.toggleSidePane(
+                found += try await Self.toggle(
+                    run,
                     opening: opening,
-                    pictures: true
+                    start: start,
+                    measuresCovers: measuresCovers
                 )
-                let after = try #require(change.passes.last)
-                found +=
-                    (GridMotionChecks.scroll(change.samples)
-                    + GridMotionChecks.stacking(change.samples)
-                    + GridMotionChecks.followsPane(
-                        change.samples,
-                        before: before,
-                        after: after
-                    )
-                    + GridMotionChecks.headingFollowsCards(
-                        change.samples,
-                        before: before,
-                        after: after
-                    )
-                    + GridMotionChecks.blankCards(change)
-                    + (measuresCovers
-                        ? GridMotionChecks.coverProblems(
-                            change,
-                            titles: run.recorder.titles,
-                            sizes: true
-                        ) : [])
-                    + (opening
-                        ? [] : GridMotionChecks.cardsBack(after, to: start)))
-                    .map { "\(step) \($0)" }
             }
             #expect(
                 found.isEmpty,
                 "\(place): \(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
             )
         }
+    }
+
+    /// Opens or closes the side pane, and returns what the checks find in the
+    /// change. `start` is the grid before the pane opened, which the close
+    /// brings back.
+    private static func toggle(
+        _ run: GridWindow,
+        opening: Bool,
+        start: MotionRecording.Pass,
+        measuresCovers: Bool
+    ) async throws -> [String] {
+        let step = opening ? "open" : "close"
+        let before = try #require(run.recording.passes().last)
+        let begins = run.recorder.paneBegins.count
+        let change = try await run.toggleSidePane(
+            opening: opening,
+            pictures: true
+        )
+        let after = try #require(change.passes.last)
+        let begin = try #require(
+            run.recorder.paneBegins.dropFirst(begins).first,
+            "the pane's toggle began no spring"
+        )
+        let slide = GridMotionChecks.PaneSlide(
+            before: before,
+            after: after,
+            spring: GridMotionChecks.ChangeSpring(
+                spring: QueuePanelMotion.spring,
+                begin: begin
+            )
+        )
+        let found =
+            GridMotionChecks.scroll(change.samples)
+            + GridMotionChecks.stacking(change.samples)
+            + GridMotionChecks.followsPane(step, change.samples, slide: slide)
+            + GridMotionChecks.headingFollowsCards(
+                change.samples,
+                before: before,
+                after: after
+            )
+            + GridMotionChecks.blankCards(change)
+            + (measuresCovers
+                ? GridMotionChecks.coverProblems(
+                    change,
+                    titles: run.recorder.titles,
+                    sizes: true
+                ) : [])
+            + (opening ? [] : GridMotionChecks.cardsBack(after, to: start))
+        return found.map { "\(step) \($0)" }
     }
 }

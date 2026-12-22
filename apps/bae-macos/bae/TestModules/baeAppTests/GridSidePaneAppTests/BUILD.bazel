@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "LibrarySidePaneSpringTests.swift",
         "LibrarySidePaneTests.swift",
+        "SidePaneCheckTests.swift",
     ],
     module_name = "GridSidePaneAppTests",
     deps = [
