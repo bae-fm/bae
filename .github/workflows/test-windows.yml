@@ -50,18 +50,38 @@ jobs:
           key: windows-${{ matrix.cpu }}-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock', 'Cargo.lock', 'bazel/*-crates/cargo-bazel-lock.json') }}
           restore-keys: windows-${{ matrix.cpu }}-
 
-      - name: Build the Windows app
+      - name: Build the app and test the Rust crates for bae and baeium
         shell: pwsh
         # Bazel also registers a host platform without a compiler constraint.
         # Prefer the MSVC platform for tools that run during the build.
         run: |
           $platform = '//bazel/platforms:windows_${{ matrix.cpu }}'
-          bae-bazel build --keep_going --//bazel/config:bridge=windows `
-            "--host_platform=$platform" "--platforms=$platform" `
-            "--extra_execution_platforms=$platform" `
-            "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos" `
-            "--disk_cache=$env:RUNNER_TEMP/bazel-cache/disk" `
-            //apps/bae-gpui:bae
+          $flags = @(
+            "--host_platform=$platform", "--platforms=$platform",
+            "--extra_execution_platforms=$platform",
+            "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos",
+            "--disk_cache=$env:RUNNER_TEMP/bazel-cache/disk"
+          )
+          $app = $flags + '--//bazel/config:bridge=windows'
+          bae-bazel build @app --keep_going //apps/bae-gpui:bae //bazel/deps:ffmpeg_dlls //bazel/deps:libvips
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $root = bae-bazel info @app execution_root
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $bin = bae-bazel info @app bazel-bin
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python bazel/windows_test.py ${{ matrix.cpu }} --stage-app $root $bin "$env:RUNNER_TEMP\bae"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+          # Keep the Rust test targets, including the app and services unit
+          # tests. The generator check needs the Mac's offline Cargo registry.
+          $python = (Get-Command python.exe).Source.Replace('\', '/')
+          foreach ($edition in 'dev_windows', 'dev_windows_baeium') {
+            bae-bazel test @flags "--//bazel/config:bridge=$edition" `
+              --keep_going --build_tests_only --enable_runfiles --test_summary=detailed `
+              "--run_under=$python bazel/windows_test.py ${{ matrix.cpu }}" `
+              -- //core/... //bae-bridge/... //apps/bae-gpui/... //tools/... -//tools/bazel-gen/...
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
 
       # Preserve the successful actions when an independent action fails.
       # A partial cache gets a suffix so a passing job can save the full key.

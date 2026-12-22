@@ -94,6 +94,16 @@ alias(
     visibility = ["//visibility:public"],
 )
 
+alias(
+    name = "ffmpeg_dlls",
+    actual = select({
+        "@platforms//cpu:x86_64": "@ffmpeg_windows_x86_64//:dlls",
+        "@platforms//cpu:aarch64": "@ffmpeg_windows_aarch64//:dlls",
+    }),
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)
+
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
 

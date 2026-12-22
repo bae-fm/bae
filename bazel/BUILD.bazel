@@ -8,6 +8,7 @@ exports_files([
     "gazelle_check.sh",
     "rust_test_shard.sh",
     "swift.MODULE.bazel",
+    "windows_test.py",
 ])
 
 # An optimized build (`-c opt`), whose Rust has no debug assertions and whose

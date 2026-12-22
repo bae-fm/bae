@@ -76,6 +76,16 @@ def rust_test(name, **kwargs):
 
     shards = SHARDS.get("%s:%s" % (native.package_name(), name))
     binary = name + "_binary" if shards else name
+    # The Windows test launcher copies the DLLs beside the executable in
+    # TEST_TMPDIR. The libvips directory already includes its DLLs.
+    kwargs["data"] = kwargs.get("data", []) + select({
+        "@rules_cc//cc/private/toolchain:msvc": [
+            "//bazel:windows_test.py",
+            "//bazel/deps:ffmpeg_dlls",
+            "//scripts:check-bundled-libraries.py",
+        ],
+        "//conditions:default": [],
+    })
     kwargs["rustc_flags"] = _test_rpaths(binary) + kwargs.get("rustc_flags", [])
     if not shards:
         _rust_test(name = name, **kwargs)
