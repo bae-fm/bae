@@ -103,7 +103,14 @@ import BaeKit
             /// Built, and not shown yet.
             case built
             /// Up as a sheet on `parent`; `finish` runs once it is answered.
-            case showing(parent: NSWindow, finish: @MainActor () -> Void)
+            case showing(
+                parent: NSWindow,
+                finish: @MainActor () -> Void,
+                showAgain: (@MainActor () -> Void)?
+            )
+            /// Off a sheet that ended under it, until that sheet is gone and
+            /// `observer` hears it.
+            case leavingSheet(observer: any NSObjectProtocol)
             /// Answered, or closed by what showed it.
             case ended
         }
@@ -171,13 +178,21 @@ import BaeKit
 
         /// Presents the alert as a sheet on `window`. When the alert is
         /// answered, the suppression box's binding takes the box's state, the
-        /// button's action runs, and then `finish`.
+        /// button's action runs, and then `finish`. An alert that must be
+        /// seen gives `showAgain`: when `window` is a sheet that ends with no
+        /// button pressed, the alert is not answered, and `showAgain` runs
+        /// once the sheet is gone.
         func show(
             over window: NSWindow,
             animates: Bool,
+            showAgain: (@MainActor () -> Void)?,
             then finish: @escaping @MainActor () -> Void
         ) {
-            state = .showing(parent: window, finish: finish)
+            state = .showing(
+                parent: window,
+                finish: finish,
+                showAgain: showAgain
+            )
             if !animates { alert.window.animationBehavior = .none }
             alert.beginSheetModal(for: window) { [weak self] response in
                 MainActor.assumeIsolated { self?.answer(response) }
@@ -187,12 +202,20 @@ import BaeKit
         /// Answers with the button `response` names. A sheet that ends with
         /// no button pressed, as when the window or layer it is on closes,
         /// answers as its cancel button would, or its one button, so a caller
-        /// that waits for the answer hears one.
+        /// that waits for the answer hears one; an alert that must be seen
+        /// leaves a closing sheet unanswered instead (`show`).
         private func answer(_ response: NSApplication.ModalResponse) {
-            guard case .showing(_, let finish) = state else { return }
-            state = .ended
+            guard case .showing(let parent, let finish, let showAgain) = state
+            else { return }
             let first = NSApplication.ModalResponse.alertFirstButtonReturn
             let index = response.rawValue - first.rawValue
+            if !buttons.indices.contains(index), let showAgain,
+                let below = parent.sheetParent
+            {
+                leave(sheetOn: below, then: showAgain)
+                return
+            }
+            state = .ended
             let pressed =
                 buttons.indices.contains(index)
                 ? index
@@ -204,15 +227,39 @@ import BaeKit
             finish()
         }
 
+        /// Takes the alert off the closing sheet on `below`, which AppKit
+        /// still holds attached, and runs `showAgain` once it is gone.
+        private func leave(
+            sheetOn below: NSWindow,
+            then showAgain: @escaping @MainActor () -> Void
+        ) {
+            alert.window.orderOut(nil)
+            let observer = NotificationCenter.default.addObserver(
+                forName: NSWindow.didEndSheetNotification,
+                object: below,
+                queue: nil
+            ) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.close()
+                    showAgain()
+                }
+            }
+            state = .leavingSheet(observer: observer)
+        }
+
         /// Ends the alert with no answer, when what showed it takes it down.
         func close() {
-            guard case .showing(let parent, _) = state else {
+            switch state {
+            case .built, .ended:
                 state = .ended
-                return
+            case .leavingSheet(let observer):
+                state = .ended
+                NotificationCenter.default.removeObserver(observer)
+            case .showing(let parent, _, _):
+                state = .ended
+                parent.endSheet(alert.window, returnCode: .abort)
+                alert.window.orderOut(nil)
             }
-            state = .ended
-            parent.endSheet(alert.window, returnCode: .abort)
-            alert.window.orderOut(nil)
         }
     }
 
@@ -360,7 +407,16 @@ import BaeKit
             shown = alert
             if let group { modals.alertsShown[group] = alert }
             let finish = finish
-            alert.show(over: parent, animates: modals.animates) {
+            // An alert of a replacement group states a failure, so it shows
+            // again on what is left when the sheet under it closes.
+            let again: @MainActor () -> Void = {
+                present(on: modals, from: anchor)
+            }
+            alert.show(
+                over: parent,
+                animates: modals.animates,
+                showAgain: group == nil ? nil : again
+            ) {
                 if let group, modals.alertsShown[group] === alert {
                     modals.alertsShown[group] = nil
                 }
