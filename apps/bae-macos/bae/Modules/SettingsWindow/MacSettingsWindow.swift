@@ -88,7 +88,7 @@ public struct MacSettingsWindow: View {
 
     public var body: some View {
         SettingsWindowLayout(navigation: navigation) {
-            pane(for: navigation.selectedTab)
+            pane(for: navigation.selectedPage)
         }
         .frame(width: 690, height: 600)
         .errorAlert(uiStore, in: .settings)
@@ -96,8 +96,8 @@ public struct MacSettingsWindow: View {
     }
 
     @ViewBuilder
-    private func pane(for selectedTab: SettingsTab) -> some View {
-        switch selectedTab {
+    private func pane(for selectedPage: SettingsPage) -> some View {
+        switch selectedPage {
         case .appearance:
             AppearanceSettingsTab()
         case .library:
@@ -112,9 +112,9 @@ public struct MacSettingsWindow: View {
             )
         case .playback:
             PlaybackSettingsTab()
-        case .importing:
+        case .import:
             ImportSettingsTab()
-        case .formats:
+        case .saveAs:
             FormatsSettingsTab()
         case .transfers:
             TransfersSettingsTab()

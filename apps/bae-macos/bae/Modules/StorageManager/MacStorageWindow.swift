@@ -152,7 +152,7 @@ public struct MacStorageWindow<Inspector: View>: View {
                     panels: filePanels,
                     openSaveAsSettings: {
                         settingsNavigation.open(
-                            .formats,
+                            .saveAs,
                             present: { openSettings() }
                         )
                     }

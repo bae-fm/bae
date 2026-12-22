@@ -436,7 +436,7 @@ extension AlbumDetailView {
 
     /// Settings at the Save as pane, in front of whichever save panel asked.
     private func openSaveAsSettings() {
-        settingsNavigation.open(.formats, present: { openSettings() })
+        settingsNavigation.open(.saveAs, present: { openSettings() })
     }
 
     // MARK: - Actions

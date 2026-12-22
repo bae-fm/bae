@@ -79,8 +79,8 @@ struct MacSettingsSidebar: View {
     var body: some View {
         ScrollView {
             VStack(spacing: ThemeSpace.line) {
-                ForEach(SettingsTab.allCases, id: \.self) { tab in
-                    row(tab)
+                ForEach(SettingsPage.allCases, id: \.self) { page in
+                    row(page)
                 }
             }
             .padding(.horizontal, ThemeSpace.related)
@@ -111,15 +111,15 @@ struct MacSettingsSidebar: View {
         .countsLayout(countsBody)
     }
 
-    private func row(_ tab: SettingsTab) -> some View {
-        let chosen = tab == navigation.selectedTab
+    private func row(_ page: SettingsPage) -> some View {
+        let chosen = page == navigation.selectedPage
         return Button {
-            navigation.selectedTab = tab
+            navigation.selectedPage = page
         } label: {
             HStack(spacing: ThemeSpace.related) {
-                Text(tab.title)
+                Text(page.title)
                 Spacer(minLength: 0)
-                if tab == .transfers,
+                if page == .transfers,
                     let paused = PausedTransfers(
                         uploads: outboxStore.uploadsPaused,
                         downloads: downloadStore.downloadsPaused
@@ -127,10 +127,10 @@ struct MacSettingsSidebar: View {
                 {
                     PausedBadge(paused: paused)
                 }
-                if tab == .library, let shown = troubledSync {
+                if page == .library, let shown = troubledSync {
                     SyncBadge(shown: shown)
                 }
-                if tab == .subsonic,
+                if page == .subsonic,
                     case .notRunning(_, let tone) = subsonicStore.view.status
                 {
                     SubsonicBadge(tone: tone.statusTone)

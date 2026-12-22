@@ -22,13 +22,13 @@ struct SettingsNavigationTests {
     @Test("opening the Discogs key selects the Import pane before presentation")
     func openingTheDiscogsKeySelectsTheImportPaneBeforePresentation() {
         let navigation = SettingsNavigation()
-        var selectionAtPresentation: SettingsTab?
+        var selectionAtPresentation: SettingsPage?
 
-        navigation.open(.importing) {
-            selectionAtPresentation = navigation.selectedTab
+        navigation.open(.import) {
+            selectionAtPresentation = navigation.selectedPage
         }
 
-        #expect(selectionAtPresentation == .importing)
+        #expect(selectionAtPresentation == .import)
     }
 }
 

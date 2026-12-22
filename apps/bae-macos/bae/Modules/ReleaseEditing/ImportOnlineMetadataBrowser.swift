@@ -59,7 +59,7 @@ struct ImportOnlineMetadataBrowser: View {
                         ),
                         openSettings: {
                             settingsNavigation.open(
-                                .importing,
+                                .import,
                                 present: { openSettings() }
                             )
                         },

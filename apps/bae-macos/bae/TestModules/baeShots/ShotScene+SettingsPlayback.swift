@@ -145,7 +145,7 @@ extension ShotScene {
         let defaults = ScratchDefaults()
         defaults.set(true, forKey: "persistPlayback")
         let window = SettingsWindowShot(
-            tab: .playback,
+            on: .playback,
             page: PlaybackSettingsTab()
                 .defaultAppStorage(defaults)
                 .environment(Playback.stub())

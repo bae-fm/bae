@@ -20,7 +20,7 @@ struct ImportSettingsTabTests {
     )
     func turningOffIdentificationLeavesImportAvailable() async throws {
         try await SettingsInteractionWindow.open(
-            .importing,
+            .import,
             config: configWithSavedKey,
             prepare: seedSavedKey
         ) { settings in
@@ -47,7 +47,7 @@ struct ImportSettingsTabTests {
         var config = configWithSavedKey
         config.identifyAutomatically = false
         try await SettingsInteractionWindow.open(
-            .importing,
+            .import,
             config: config,
             prepare: seedSavedKey
         ) { settings in
@@ -72,7 +72,7 @@ struct ImportSettingsTabTests {
     @Test("Turning off MusicBrainz keeps Discogs enabled")
     func disablingMusicBrainzKeepsDiscogsEnabled() async throws {
         try await SettingsInteractionWindow.open(
-            .importing,
+            .import,
             config: configWithSavedKey,
             prepare: seedSavedKey
         ) { settings in
@@ -98,7 +98,7 @@ struct ImportSettingsTabTests {
 
     @Test("Turning off Discogs with no key keeps MusicBrainz enabled")
     func disablingDiscogsWithoutAKeyKeepsMusicBrainzEnabled() async throws {
-        try await SettingsInteractionWindow.open(.importing) { settings in
+        try await SettingsInteractionWindow.open(.import) { settings in
             try await settings.changeSwitch(
                 "Search Discogs",
                 to: false,
@@ -116,7 +116,7 @@ struct ImportSettingsTabTests {
     @Test("Turning off Discogs with a saved key asks before deleting it")
     func disablingDiscogsWithAKeyAsksFirst() async throws {
         try await SettingsInteractionWindow.open(
-            .importing,
+            .import,
             config: configWithSavedKey,
             prepare: { app in
                 app.handle.fakeSettings.discogsToken.change {
@@ -146,7 +146,7 @@ struct ImportSettingsTabTests {
 
     @Test("Saving a valid Discogs key shows Key saved")
     func savingAValidKeyShowsItWasSaved() async throws {
-        try await SettingsInteractionWindow.open(.importing) { settings in
+        try await SettingsInteractionWindow.open(.import) { settings in
             try await saveKey(
                 "fixture-key",
                 .saveSettingsDiscogsKey,
@@ -161,7 +161,7 @@ struct ImportSettingsTabTests {
         var config = configWithSavedKey
         config.importWhenIdentified = true
         try await SettingsInteractionWindow.open(
-            .importing,
+            .import,
             config: config,
             seed: cloudSeed,
             prepare: seedSavedKey
@@ -183,7 +183,7 @@ struct ImportSettingsTabTests {
         var config = BridgeConfig.fake()
         config.importWhenIdentified = true
         try await SettingsInteractionWindow.open(
-            .importing,
+            .import,
             config: config,
             seed: cloudSeed
         ) { settings in
@@ -208,7 +208,7 @@ extension ImportSettingsTabTests {
     )
     func confirmingDiscogsOffClearsTheSavedKey() async throws {
         try await SettingsInteractionWindow.open(
-            .importing,
+            .import,
             config: configWithSavedKey,
             prepare: { app in
                 app.handle.fakeSettings.discogsToken.change {
@@ -256,7 +256,7 @@ extension ImportSettingsTabTests {
         var config = configWithSavedKey
         config.discogsTokenStatus = .unvalidated
         try await SettingsInteractionWindow.open(
-            .importing,
+            .import,
             config: config,
             prepare: { app in
                 app.handle.fakeSettings.discogsToken.change {
@@ -287,7 +287,7 @@ extension ImportSettingsTabTests {
     @Test("Saving a refused Discogs key shows Invalid key")
     func savingARefusedKeyShowsInvalidKey() async throws {
         try await SettingsInteractionWindow.open(
-            .importing,
+            .import,
             prepare: { app in
                 app.handle.fakeSettings.discogsSaveOutcome.change {
                     $0 = .rejected

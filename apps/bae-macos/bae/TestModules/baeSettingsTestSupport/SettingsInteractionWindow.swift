@@ -30,7 +30,7 @@ struct SettingsInteractionWindow {
     var app: FakeApp { screen.app }
 
     static func open(
-        _ pane: SettingsTab = .appearance,
+        _ pane: SettingsPage = .appearance,
         config: BridgeConfig = .fake(),
         seed: LibrarySessionSeed = .fake,
         restoreCode: BridgeRestoreCodeShare? = nil,
@@ -69,7 +69,7 @@ struct SettingsInteractionWindow {
     }
 
     private struct Choices {
-        let pane: SettingsTab
+        let pane: SettingsPage
         let appearance: AppearanceMode?
         let copySubsonicAddress: @MainActor (String) -> Void
     }
@@ -87,7 +87,7 @@ struct SettingsInteractionWindow {
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
         let navigation = SettingsNavigation()
-        navigation.selectedTab = choices.pane
+        navigation.selectedPage = choices.pane
         let defaults = ScratchDefaults()
         if let appearance = choices.appearance {
             defaults.set(appearance.rawValue, forKey: "appearance.mode")

@@ -19,7 +19,7 @@ import Testing
 struct SaveAsSettingsInteractionTests {
     @Test("Turning off Embed cover art clears its switch")
     func disablingEmbeddedCoverClearsItsSwitch() async throws {
-        try await SettingsInteractionWindow.open(.formats) { settings in
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
             try await settings.changeSwitch(
                 "Embed cover art",
                 to: false,
@@ -31,7 +31,7 @@ struct SaveAsSettingsInteractionTests {
 
     @Test("Turning off Cover image in the folder clears its switch")
     func disablingCoverFileClearsItsSwitch() async throws {
-        try await SettingsInteractionWindow.open(.formats) { settings in
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
             try await settings.changeSwitch(
                 "Cover image in the folder",
                 to: false,
@@ -43,7 +43,7 @@ struct SaveAsSettingsInteractionTests {
 
     @Test("Turning off Loudness tags clears its switch")
     func disablingLoudnessTagsClearsItsSwitch() async throws {
-        try await SettingsInteractionWindow.open(.formats) { settings in
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
             try await settings.reveal("Loudness tags", role: kAXCheckBoxRole)
             try await settings.changeSwitch(
                 "Loudness tags",
@@ -62,7 +62,7 @@ struct SaveAsSettingsInteractionTests {
             codec: .flac(bitDepth: .sameAsSource)
         )
         try await SettingsInteractionWindow.open(
-            .formats,
+            .saveAs,
             prepare: { app in
                 app.host.newFormat.change { $0 = preset }
                 app.handle.fakeSettings.holdFirstPreset(id: preset.id)
@@ -110,7 +110,7 @@ struct SaveAsSettingsInteractionTests {
 
     @Test("Clicking a format shows its codec and bit depth")
     func clickingAFormatShowsItsSettings() async throws {
-        try await SettingsInteractionWindow.open(.formats) { settings in
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
             try await settings.withKeyFocus {
                 let label = try formatLabel("FLAC", in: settings)
                 try await settings.interact(
@@ -133,7 +133,7 @@ struct SaveAsSettingsInteractionTests {
 
     @Test("Choosing WAV renames the default format and shows WAV")
     func choosingWavChangesTheCodecAndName() async throws {
-        try await SettingsInteractionWindow.open(.formats) { settings in
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("FLAC", in: settings)
                 settings.app.handle.fakeSettings.answerFormatChange(
@@ -165,7 +165,7 @@ struct SaveAsSettingsInteractionTests {
 
     @Test("Choosing 16 bits shows it in the Bit depth pop-up")
     func choosingSixteenBitsShowsTheNewDepth() async throws {
-        try await SettingsInteractionWindow.open(.formats) { settings in
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("FLAC", in: settings)
                 let codec = BridgeSaveCodec.flac(bitDepth: .bits16)
@@ -187,7 +187,7 @@ struct SaveAsSettingsInteractionTests {
 
     @Test("Choosing 192 kbps shows it in the Bitrate pop-up")
     func choosingBitrateShowsTheNewRate() async throws {
-        try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
+        try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
             settings in
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("MP3", in: settings)
@@ -210,7 +210,7 @@ struct SaveAsSettingsInteractionTests {
 extension SaveAsSettingsInteractionTests {
     @Test("Submitting a format name shows it in the list")
     func renamingAFormatShowsTheNewName() async throws {
-        try await SettingsInteractionWindow.open(.formats) { settings in
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("FLAC", in: settings)
                 let field = try #require(
@@ -238,7 +238,7 @@ extension SaveAsSettingsInteractionTests {
 
     @Test("A format name in use shows an error under Name and disables Done")
     func renamingToATakenNameShowsTheFieldError() async throws {
-        try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
+        try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
             settings in
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("FLAC", in: settings)
@@ -284,7 +284,7 @@ extension SaveAsSettingsInteractionTests {
 
     @Test("Done closes the format editor")
     func doneClosesTheEditor() async throws {
-        try await SettingsInteractionWindow.open(.formats) { settings in
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("FLAC", in: settings)
                 let done = try settings.control(
@@ -305,7 +305,7 @@ extension SaveAsSettingsInteractionTests {
 extension SaveAsSettingsInteractionTests {
     @Test("Delete in the format menu asks which format to delete")
     func requestingDeletionNamesTheFormat() async throws {
-        try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
+        try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
             settings in
             try await settings.withKeyFocus {
                 let more = try firstFormatMenu(in: settings)
@@ -332,7 +332,7 @@ extension SaveAsSettingsInteractionTests {
             .trackTitle, .text(text: ".mp3"),
         ])
         try await SettingsInteractionWindow.open(
-            .formats,
+            .saveAs,
             seed: twoFormats,
             prepare: { app in
                 app.handle.fakeSettings.answerFilenamePreview(

@@ -109,7 +109,7 @@ extension ShotScene {
                 OverWindow.alert(
                     TurnOffDiscogsConfirmation.alert {},
                     over: SettingsWindowShot(
-                        tab: .importing,
+                        on: .import,
                         page: ImportSettingsTab()
                             .environment(
                                 PreviewData.makeConfigStore(
@@ -135,7 +135,7 @@ extension ShotScene {
                 OverWindow.alert(
                     DeleteFormatConfirmation.alert(named: "MP3") {},
                     over: SettingsWindowShot(
-                        tab: .formats,
+                        on: .saveAs,
                         page: FormatsSettingsTab()
                             .environment(PreviewData.configStore())
                             .environment(Outputs.stub())

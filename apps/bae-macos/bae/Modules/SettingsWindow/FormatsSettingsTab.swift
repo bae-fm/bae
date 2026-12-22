@@ -31,7 +31,7 @@ struct FormatsSettingsTab: View {
     private var editingPreset: EditingPreset?
 
     var body: some View {
-        SettingsPane(.formats) {
+        SettingsPane(.saveAs) {
             Form {
                 FormatsSection(
                     edit: { editingPreset = EditingPreset(id: $0) },

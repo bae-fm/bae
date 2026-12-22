@@ -131,7 +131,7 @@ private struct InstallsListedTrackActions: ViewModifier {
             configStore: configStore,
             outputs: outputs,
             openFormats: { [settingsNavigation, openSettings] in
-                settingsNavigation.open(.formats, present: { openSettings() })
+                settingsNavigation.open(.saveAs, present: { openSettings() })
             }
         )
         return ListedTrackActions(

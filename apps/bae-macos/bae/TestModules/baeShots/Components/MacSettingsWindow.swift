@@ -48,7 +48,7 @@ extension ShotScene {
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             ShotStage(
-                SettingsWindowShot(tab: .formats, page: pane("Save as"))
+                SettingsWindowShot(on: .saveAs, page: pane("Save as"))
             )
         },
         ShotScene(

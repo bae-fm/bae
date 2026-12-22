@@ -16,7 +16,7 @@ struct SettingsPaneSelectionTests {
         let name: String
         let content: String
         let interaction: Interaction
-        var start: SettingsTab { name == "Appearance" ? .about : .appearance }
+        var start: SettingsPage { name == "Appearance" ? .about : .appearance }
     }
 
     @Test(

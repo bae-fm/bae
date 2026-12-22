@@ -48,6 +48,6 @@ public struct AddDiscogsKeyButton: View {
         navigation: SettingsNavigation,
         openSettings: OpenSettingsWindowAction
     ) {
-        navigation.open(.importing, present: { openSettings() })
+        navigation.open(.import, present: { openSettings() })
     }
 }

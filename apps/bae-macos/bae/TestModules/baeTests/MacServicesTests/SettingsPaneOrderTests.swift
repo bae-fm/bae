@@ -14,14 +14,14 @@ struct SettingsPaneOrderTests {
     @Test("the sidebar reads in the order the panes are declared")
     func theSidebarReadsInDeclaredOrder() {
         #expect(
-            SettingsTab.allCases == [
+            SettingsPage.allCases == [
                 .appearance,
                 .library,
                 .playback,
                 .transfers,
                 .storage,
-                .importing,
-                .formats,
+                .import,
+                .saveAs,
                 .subsonic,
                 .automation,
                 .about,
@@ -34,7 +34,7 @@ struct SettingsPaneOrderTests {
     @Test("settings open on the first pane")
     func settingsOpenOnTheFirstPane() {
         #expect(
-            SettingsNavigation().selectedTab == SettingsTab.allCases.first
+            SettingsNavigation().selectedPage == SettingsPage.allCases.first
         )
     }
 }

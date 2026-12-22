@@ -19,7 +19,7 @@ struct AddDiscogsKeyButtonTests {
     @MainActor
     private final class SettingsRequests {
         var count = 0
-        var tabWhenOpened: SettingsTab?
+        var pageWhenOpened: SettingsPage?
     }
 
     /// The button runs `openKeySettings`; where it sits is no longer tested.
@@ -31,10 +31,10 @@ struct AddDiscogsKeyButtonTests {
             navigation: navigation,
             openSettings: OpenSettingsWindowAction {
                 requests.count += 1
-                requests.tabWhenOpened = navigation.selectedTab
+                requests.pageWhenOpened = navigation.selectedPage
             }
         )
         #expect(requests.count == 1)
-        #expect(requests.tabWhenOpened == .importing)
+        #expect(requests.pageWhenOpened == .import)
     }
 }

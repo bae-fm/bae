@@ -61,7 +61,7 @@ extension ShotScene {
     /// The Import pane with no Discogs key and automatic import off.
     private static func importSettingsWindow() -> some View {
         SettingsWindowShot(
-            tab: .importing,
+            on: .import,
             page: ImportSettingsTab()
                 .environment(
                     PreviewData.makeConfigStore(
@@ -85,7 +85,7 @@ extension ShotScene {
     ) {
         ShotStage(
             SettingsWindowShot(
-                tab: .importing,
+                on: .import,
                 page: ImportSettingsTab()
                     .environment(
                         PreviewData.makeConfigStore(
@@ -111,7 +111,7 @@ extension ShotScene {
     ) {
         ShotStage(
             SettingsWindowShot(
-                tab: .importing,
+                on: .import,
                 page: ImportSettingsTab()
                     .environment(
                         PreviewData.makeConfigStore(
@@ -172,7 +172,7 @@ extension ShotScene {
         discogs: Discogs
     ) -> some View {
         SettingsWindowShot(
-            tab: .importing,
+            on: .import,
             page: ImportSettingsTab()
                 .environment(
                     PreviewData.makeConfigStore(
@@ -198,7 +198,7 @@ extension ShotScene {
         let key = TypedKey("3f9c0d1e7a2b45c8")
         return ShotStage(
             SettingsWindowShot(
-                tab: .importing,
+                on: .import,
                 page: ImportSettingsTab()
                     .environment(
                         PreviewData.makeConfigStore(

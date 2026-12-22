@@ -88,7 +88,7 @@ struct LibrarySettingsTab: View {
             // The pane's title over the first page; the pages inside it have
             // their own.
             .safeAreaInset(edge: .top, spacing: 0) {
-                MacPageHeading(title: Text(SettingsTab.library.title))
+                MacPageHeading(title: Text(SettingsPage.library.title))
                     .placedInPane()
                     .windowBackground()
             }

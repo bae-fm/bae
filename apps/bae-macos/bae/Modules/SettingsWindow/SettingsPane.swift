@@ -9,18 +9,18 @@ struct SettingsPane<Content: View>: View {
     @CountsBody(SettingsPane.self)
     private var countsBody
 
-    let tab: SettingsTab
+    let page: SettingsPage
     @ViewBuilder
     let content: Content
 
-    init(_ tab: SettingsTab, @ViewBuilder content: () -> Content) {
-        self.tab = tab
+    init(_ page: SettingsPage, @ViewBuilder content: () -> Content) {
+        self.page = page
         self.content = content()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MacPageHeading(title: Text(tab.title))
+            MacPageHeading(title: Text(page.title))
                 .placedInPane()
             content
                 .frame(

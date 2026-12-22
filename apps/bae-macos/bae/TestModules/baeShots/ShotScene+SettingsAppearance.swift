@@ -55,7 +55,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 SettingsWindowShot(
-                    tab: .about,
+                    on: .about,
                     page: AboutSettingsTab(
                         canCheckForUpdates: true,
                         onCheckForUpdates: {},
@@ -87,7 +87,7 @@ extension ShotScene {
         )
         return ShotStage(
             SettingsWindowShot(
-                tab: .appearance,
+                on: .appearance,
                 shown: shown,
                 page: AppearanceSettingsTab()
                     .defaultAppStorage(defaults)

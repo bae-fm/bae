@@ -14,22 +14,22 @@ extension ShotScene {
     public static let macSettingsSidebarScenes: [ShotScene] = [
         sidebar(
             "mac.component.settings-sidebar.open-pane",
-            tab: .library,
+            on: .library,
             shown: .fixtureSynced
         ),
         sidebar(
             "mac.component.settings-sidebar.with-a-status",
-            tab: .library,
+            on: .library,
             shown: .fixtureOffline
         ),
         sidebar(
             "mac.component.settings-sidebar.status-on-another-pane",
-            tab: .appearance,
+            on: .appearance,
             shown: .fixtureOffline
         ),
         sidebar(
             "mac.component.settings-sidebar.status-tone-danger",
-            tab: .library,
+            on: .library,
             shown: BridgeSyncShown(
                 status: .offline,
                 statusKey: "core.sync.offline",
@@ -44,16 +44,16 @@ extension ShotScene {
 
     private static func sidebar(
         _ id: String,
-        tab: SettingsTab,
+        on page: SettingsPage,
         shown: BridgeSyncShown
     ) -> ShotScene {
         component(id, width: 220, height: 400) {
-            SettingsSidebarShot(tab: tab, shown: shown)
+            SettingsSidebarShot(on: page, shown: shown)
         }
     }
 }
 
-/// The Settings window's sidebar on `tab`, with the sync state its Library
+/// The Settings window's sidebar on `page`, with the sync state its Library
 /// row's chip reads.
 private struct SettingsSidebarShot: View {
     let shown: BridgeSyncShown
@@ -61,10 +61,10 @@ private struct SettingsSidebarShot: View {
     @State
     private var navigation = SettingsNavigation()
 
-    init(tab: SettingsTab, shown: BridgeSyncShown) {
+    init(on page: SettingsPage, shown: BridgeSyncShown) {
         self.shown = shown
         let navigation = SettingsNavigation()
-        navigation.selectedTab = tab
+        navigation.selectedPage = page
         _navigation = State(initialValue: navigation)
     }
 

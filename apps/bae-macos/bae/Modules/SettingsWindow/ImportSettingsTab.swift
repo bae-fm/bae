@@ -27,7 +27,7 @@ struct ImportSettingsTab: View {
     private var confirmsTurningDiscogsOff = false
 
     var body: some View {
-        SettingsPane(.importing) {
+        SettingsPane(.import) {
             Form {
                 MacSection {
                     SettingToggleRow(

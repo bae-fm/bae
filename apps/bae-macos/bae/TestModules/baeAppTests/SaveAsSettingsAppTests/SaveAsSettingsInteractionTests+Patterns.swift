@@ -15,7 +15,7 @@ import Testing
 extension SaveAsSettingsInteractionTests {
     @Test("Adding Track № puts the number in the file name preview")
     func addingATrackNumberUpdatesTheFileNamePreview() async throws {
-        try await SettingsInteractionWindow.open(.formats, seed: namePatterns) {
+        try await SettingsInteractionWindow.open(.saveAs, seed: namePatterns) {
             settings in
             #expect(settings.window.makeFirstResponder(nil))
             let add = try settings.control("Track №", role: kAXButtonRole)
@@ -38,7 +38,7 @@ extension SaveAsSettingsInteractionTests {
 
     @Test("Adding Catalog number puts it in the folder name preview")
     func addingACatalogNumberUpdatesTheFolderNamePreview() async throws {
-        try await SettingsInteractionWindow.open(.formats, seed: namePatterns) {
+        try await SettingsInteractionWindow.open(.saveAs, seed: namePatterns) {
             settings in
             try await settings.reveal("Catalog number", role: kAXButtonRole)
             let add = try settings.control(
@@ -68,7 +68,7 @@ extension SaveAsSettingsInteractionTests {
 
     @Test("Typing in the file name pattern changes the file name preview")
     func editingFilenameUpdatesItsPreview() async throws {
-        try await SettingsInteractionWindow.open(.formats, seed: namePatterns) {
+        try await SettingsInteractionWindow.open(.saveAs, seed: namePatterns) {
             settings in
             try await settings.withKeyFocus {
                 let field = try settings.control(
@@ -98,7 +98,7 @@ extension SaveAsSettingsInteractionTests {
 
     @Test("Typing in the folder name pattern changes the folder name preview")
     func editingFolderNameUpdatesItsPreview() async throws {
-        try await SettingsInteractionWindow.open(.formats, seed: namePatterns) {
+        try await SettingsInteractionWindow.open(.saveAs, seed: namePatterns) {
             settings in
             try await settings.reveal("Folder name", role: kAXTextAreaRole)
             let field = try settings.control(
@@ -130,7 +130,7 @@ extension SaveAsSettingsInteractionTests {
     @Test("Delete after a chip removes its value from the file name preview")
     func deletingAfterAChipRemovesTheValue() async throws {
         try await SettingsInteractionWindow.open(
-            .formats,
+            .saveAs,
             seed: filenameWithChip
         ) { settings in
             try await settings.withKeyFocus {
@@ -150,7 +150,7 @@ extension SaveAsSettingsInteractionTests {
     )
     func deletingBeforeAChipRemovesTheValue() async throws {
         try await SettingsInteractionWindow.open(
-            .formats,
+            .saveAs,
             seed: filenameWithChip
         ) { settings in
             try await settings.withKeyFocus {

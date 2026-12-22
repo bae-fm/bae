@@ -173,7 +173,7 @@ extension ShotScene {
     ) -> ShotStage {
         ShotStage(
             SettingsWindowShot(
-                tab: .automation,
+                on: .automation,
                 page: AutomationSettingsContent(
                     automation: Automation(
                         setMcpServerConfig: { _, _ in },
@@ -218,7 +218,7 @@ extension ShotScene {
     ) -> ShotStage {
         let content = shot.content
         let window = SettingsWindowShot(
-            tab: .subsonic,
+            on: .subsonic,
             subsonic: SubsonicStore(view: content.view),
             page: content
         )

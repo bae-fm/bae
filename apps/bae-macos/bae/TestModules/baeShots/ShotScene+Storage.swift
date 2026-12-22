@@ -23,7 +23,7 @@ extension ShotScene {
             let store = DeviceStorageStore.staging(.previewUsual)
             return ShotStage(
                 SettingsWindowShot(
-                    tab: .storage,
+                    on: .storage,
                     page: storageSettingsPreview(store)
                 )
             ) { store.storage != nil }
@@ -36,7 +36,7 @@ extension ShotScene {
             let store = DeviceStorageStore.staging(.previewBeforeReset)
             return ShotStage(
                 SettingsWindowShot(
-                    tab: .storage,
+                    on: .storage,
                     page: storageSettingsPreview(store)
                 )
             ) { store.storage != nil }
@@ -53,7 +53,7 @@ extension ShotScene {
                         size: UInt64(960_000_000).fileSizeText
                     ),
                     over: SettingsWindowShot(
-                        tab: .storage,
+                        on: .storage,
                         page: storageSettingsPreview(store)
                     )
                 )
@@ -67,7 +67,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 SettingsWindowShot(
-                    tab: .transfers,
+                    on: .transfers,
                     page: TransfersSettingsTab()
                         .environment(PreviewData.configStore())
                         .environment(Downloads.stub())
@@ -85,7 +85,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 SettingsWindowShot(
-                    tab: .transfers,
+                    on: .transfers,
                     uploadsPaused: true,
                     page: TransfersSettingsTab()
                         .environment(PreviewData.configStore())

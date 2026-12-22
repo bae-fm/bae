@@ -83,7 +83,7 @@ extension ShotScene {
         ) {
             let configStore = PreviewData.configStore()
             let window = SettingsWindowShot(
-                tab: .formats,
+                on: .saveAs,
                 page: FormatsSettingsTab()
                     .environment(configStore)
                     .environment(Outputs.stub())
