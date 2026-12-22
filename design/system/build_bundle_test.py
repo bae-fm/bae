@@ -25,7 +25,10 @@ class BundleTest(unittest.TestCase):
             css = (components / "bundle.css").read_text(encoding="utf-8")
 
         # Android's monospaced face, and the face the Windows and Linux app draws its text in.
-        for family, file in [("Droid Sans Mono", "DroidSansMono.ttf"), ("Inter", "InterVariable.ttf")]:
+        for family, file in [
+            ("Droid Sans Mono", "DroidSansMono.ttf"),
+            ("Inter Variable", "InterVariable.ttf"),
+        ]:
             with self.subTest(family=family):
                 faces = [
                     face
