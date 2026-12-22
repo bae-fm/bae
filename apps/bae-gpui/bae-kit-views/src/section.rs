@@ -1,11 +1,15 @@
-use gpui::{div, prelude::FluentBuilder, AnyElement, Div, ParentElement, Styled};
+use gpui::{
+    div, prelude::FluentBuilder, AnyElement, App, Div, ParentElement, SharedString, Styled,
+};
 
-use bae_gpui_bae_kit::theme::ThemeSpace;
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
+
+use crate::shot_elements::shot_text;
 
 /// A settings section in reading order.
 pub struct GpuiSection {
     pub eyebrow: Option<AnyElement>,
-    pub header: Option<AnyElement>,
+    pub title: Option<SharedString>,
     pub content: AnyElement,
     pub footer: Option<SectionFooter>,
 }
@@ -16,13 +20,20 @@ pub enum SectionFooter {
 }
 
 impl GpuiSection {
-    pub fn element(self) -> Div {
+    pub fn element(self, theme: GpuiTheme, cx: &App) -> Div {
         div()
             .flex()
             .flex_col()
             .children(self.eyebrow)
-            .when_some(self.header, |section, header| {
-                section.child(div().mb(ThemeSpace::COMPACT).child(header))
+            .when_some(self.title, |section, title| {
+                section.child(
+                    GpuiThemeTextStyle::STRONG
+                        .styled_div(true)
+                        .px(ThemeSpace::INLINE)
+                        .mb(ThemeSpace::COMPACT)
+                        .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                        .child(shot_text(title, cx)),
+                )
             })
             .child(self.content)
             .when_some(self.footer, |section, footer| {
