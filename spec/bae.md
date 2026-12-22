@@ -4696,7 +4696,8 @@ Two ways put a release back on disk, from desktop:
   format at a time, and bae refuses an added or changed format whose name
   another has. The edit sheet associates that refusal with the name field. On the
   Mac, closing the sheet ends no write of a name, and a refusal that arrives
-  after the sheet closed shows in an alert. Save as… offers every format, for a track
+  once the sheet has started to close, whether the person closed it or another
+  window changed the Settings page, shows in an alert. Save as… offers every format, for a track
   and for a release, starting with the one last used; its Format menu ends in
   Edit formats…, which opens Settings at Save as and keeps the panel open.
   On the Mac, a track's Save as runs to its end when the screen or window that

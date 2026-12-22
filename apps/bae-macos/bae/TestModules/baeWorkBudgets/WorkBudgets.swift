@@ -991,6 +991,8 @@ extension WorkBudgets {
         leaveAutomationPaneWhileSavingExceptions,
         switchMcpWhileRotatingTokenExceptions,
         closeSaveFormatWhileRenamingExceptions,
+        closeSaveFormatAsTheNameIsRefusedExceptions,
+        openSettingsPageWhileRenamingExceptions,
         toggleSettingsSubsonicExceptions,
         typeSettingsFilenameExceptions,
         typeSettingsFolderNameExceptions,

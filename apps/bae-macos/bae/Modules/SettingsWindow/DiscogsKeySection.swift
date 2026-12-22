@@ -43,8 +43,6 @@ struct DiscogsKeySection: View {
     private var recheck = CancellableTaskSlot()
     @State
     private var presence = ScreenPresence()
-    @Environment(SettingsNavigation.self)
-    private var navigation
     /// Whether Discogs turned down the key last saved. A rejected key is not
     /// stored, so core's status does not say so.
     @State
@@ -82,9 +80,7 @@ struct DiscogsKeySection: View {
                     }
                     .onChange(of: draft) { wasRejected = false }
                     .onDisappear { recheck.cancel() }
-                    .tracksPresence(presence) {
-                        navigation.selectedPage == .import
-                    }
+                    .tracksPresence(presence)
             }
         }
         .countsLayout(countsBody)

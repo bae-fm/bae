@@ -73,8 +73,6 @@ struct AutomationSettingsContent: View {
     private var isActingOnToken = false
     @State
     private var presence = ScreenPresence()
-    @Environment(SettingsNavigation.self)
-    private var navigation
     @State
     private var message: AutomationSettingsMessage?
 
@@ -113,15 +111,13 @@ struct AutomationSettingsContent: View {
     var body: some View {
         SettingsPane(.automation) {
             form
+                .tracksPresence(presence)
         }
         .onChange(of: configStore.config.mcp.port) { _, port in
             portText = String(port)
         }
         .readOnAppear { readStatus() }
         .onDisappear { statusRead.cancel() }
-        .tracksPresence(presence) {
-            navigation.selectedPage == .automation
-        }
         .countsLayout(countsBody)
     }
 

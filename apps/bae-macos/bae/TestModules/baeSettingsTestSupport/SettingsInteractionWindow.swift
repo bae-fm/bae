@@ -25,6 +25,8 @@ struct SettingsInteractionWindow {
     let host: NSView
     /// The library's own window, when the test opens it beside Settings.
     let main: NSWindow?
+    /// The page the Settings window is on, which another window can change.
+    let navigation: SettingsNavigation
 
     var window: NSWindow { screen.window }
     var app: FakeApp { screen.app }
@@ -38,6 +40,7 @@ struct SettingsInteractionWindow {
         copySubsonicAddress: @escaping @MainActor (String) -> Void = { _ in },
         copyMcpToken: @escaping @MainActor (String) -> Void = { _ in },
         withMainWindow: Bool = false,
+        outputs: (@MainActor (FakeApp) -> Outputs)? = nil,
         prepare: (FakeApp) -> Void = { _ in },
         body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
@@ -45,7 +48,8 @@ struct SettingsInteractionWindow {
             pane: pane,
             appearance: appearance,
             copySubsonicAddress: copySubsonicAddress,
-            copyMcpToken: copyMcpToken
+            copyMcpToken: copyMcpToken,
+            outputs: outputs
         )
         try await GridHost.alone {
             try await FakeApp.with(
@@ -75,6 +79,8 @@ struct SettingsInteractionWindow {
         let appearance: AppearanceMode?
         let copySubsonicAddress: @MainActor (String) -> Void
         let copyMcpToken: @MainActor (String) -> Void
+        /// Gives the panes these outputs in place of the app's.
+        let outputs: (@MainActor (FakeApp) -> Outputs)?
     }
 
     private struct Surroundings {
@@ -124,7 +130,8 @@ struct SettingsInteractionWindow {
             let settings = Self(
                 screen: screen,
                 host: try #require(screen.window.contentView),
-                main: main?.window
+                main: main?.window,
+                navigation: navigation
             )
             if main != nil {
                 // The app's service keeps the chosen pane.
@@ -163,20 +170,22 @@ struct SettingsInteractionWindow {
             )
         }
         else {
-            settings = AnyView(
-                app.service.installEnvironment(
-                    MacSettingsWindow(
-                        checkForUpdatesViewModel: surroundings.updates,
-                        onResetDevice: {},
-                        onRestoreFromCode: {},
-                        onRenameLibrary: {},
-                        onRemoveLibrary: {},
-                        copySubsonicAddress: choices.copySubsonicAddress,
-                        copyMcpToken: choices.copyMcpToken
-                    )
-                    .environment(surroundings.navigation)
+            var panes = AnyView(
+                MacSettingsWindow(
+                    checkForUpdatesViewModel: surroundings.updates,
+                    onResetDevice: {},
+                    onRestoreFromCode: {},
+                    onRenameLibrary: {},
+                    onRemoveLibrary: {},
+                    copySubsonicAddress: choices.copySubsonicAddress,
+                    copyMcpToken: choices.copyMcpToken
                 )
+                .environment(surroundings.navigation)
             )
+            if let outputs = choices.outputs?(app) {
+                panes = AnyView(panes.environment(outputs))
+            }
+            settings = AnyView(app.service.installEnvironment(panes))
         }
         return
             settings

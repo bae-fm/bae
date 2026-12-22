@@ -16,6 +16,12 @@ enum LeavingInteraction: Hashable, Sendable {
     case switchMcpWhileRotatingToken
     /// A format's new name, then Done, then core refuses the name.
     case closeSaveFormatWhileRenaming
+    /// A format's new name, then Done in the turn of the main thread that
+    /// takes core's refusal of the name.
+    case closeSaveFormatAsTheNameIsRefused
+    /// A format's new name, then another window changes the Settings page,
+    /// then core refuses the name.
+    case openSettingsPageWhileRenaming
 }
 
 extension WorkBudgets {
@@ -90,6 +96,56 @@ extension WorkBudgets {
                     "MacTextField": [.body: 2],
                     "SavePresetEditor": [.body: 2],
                     "SettingToggleRow": [.body: 12],
+                ]
+            )
+        ]
+    )
+
+    static let closeSaveFormatAsTheNameIsRefusedExceptions = exceptions(
+        of: .leaving(.closeSaveFormatAsTheNameIsRefused),
+        [
+            (
+                "Typing the name and pressing Return redraws the editor, and Done closes its sheet while the alert shows on it and then again on the window, so the window under them takes and loses the keys each time.",
+                [
+                    "BoxedField": [.body: 2],
+                    "MacBox": [.body: 2],
+                    "MacBoxRows": [.body: 2],
+                    "MacButton": [.body: 2],
+                    "MacFieldRow": [.body: 2],
+                    "MacPopUpButton": [.body: 2],
+                    "MacRow": [.body: 2],
+                    "MacSheet": [.body: 2],
+                    "MacSheetFooter": [.body: 2],
+                    "MacSwitch": [.body: 18],
+                    "MacTextField": [.body: 2],
+                    "SavePresetEditor": [.body: 2],
+                    "SettingToggleRow": [.body: 18],
+                ]
+            )
+        ]
+    )
+
+    static let openSettingsPageWhileRenamingExceptions = exceptions(
+        of: .leaving(.openSettingsPageWhileRenaming),
+        [
+            (
+                "Typing the name and pressing Return redraws the editor, and the Library page that opens draws its rows again as its reads answer and as the editor's sheet and the alert take and leave the window's keys.",
+                [
+                    "BoxedField": [.body: 2],
+                    "MacBox": [.body: 2],
+                    "MacBoxRows": [.body: 7],
+                    "MacButton": [.body: 5],
+                    "MacFieldRow": [.body: 2],
+                    "MacPopUpButton": [.body: 2],
+                    "MacRow": [.body: 7],
+                    "MacSheet": [.body: 2],
+                    "MacSheetFooter": [.body: 2],
+                    "MacSwitch": [.body: 6],
+                    "MacTextField": [.body: 2],
+                    "RatingSystemsSection": [.body: 2],
+                    "SavePresetEditor": [.body: 2],
+                    "SettingToggleRow": [.body: 6],
+                    "SettingsFormSection": [.body: 5],
                 ]
             )
         ]

@@ -335,58 +335,25 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
-    /// The rename here answers in the turn of the main thread that presses
-    /// Done, so the refusal arrives while the editor has started to close
-    /// and its sheet is still on screen.
-    @Test(
-        "A name refused as the editor starts to close shows on an alert",
-        AppHost.foreground
-    )
+    @Test("A name refused as the editor starts to close shows on an alert")
     func aNameRefusedAsTheEditorStartsToCloseShowsOnAnAlert() async throws {
-        let uiStore = UiStore()
-        let hosted = HostedEditor()
-        let (answers, answer) = AsyncStream.makeStream(of: Void.self)
-        let editor = FormatEditorOnASheet { _ in
-            let sheet = try #require(hosted.sheet)
-            try HostedInput.keyDown(.return, in: sheet)
-            #expect(sheet.isVisible)
-            answer.yield()
-            return .nameTaken
-        }
-        try await AppHostedWindow.with(
-            editor.environment(uiStore),
-            in: .stores,
-            size: NSSize(width: 690, height: 600)
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-            // Swift Testing drains no autorelease pool, which would keep
-            // the window past its test.
-            try autoreleasepool {
-                let sheet = try #require(window.attachedSheet)
-                hosted.sheet = sheet
-                let content = try #require(sheet.contentView)
-                let fields = SnapshotTestSupport.descendants(of: content)
-                    .compactMap { $0 as? NSTextField }
-                let field = try #require(fields.first { $0.isEditable })
-                #expect(sheet.makeFirstResponder(field))
-                let typing = try #require(field.currentEditor() as? NSTextView)
-                typing.insertText(
-                    "MP3",
-                    replacementRange: NSRange(
-                        location: 0,
-                        length: typing.string.utf16.count
-                    )
-                )
-                // Leaving the field stores the name.
-                sheet.makeFirstResponder(nil)
-            }
-            var answered = answers.makeAsyncIterator()
-            await answered.next()
-            #expect(uiStore.lastError?.line == "Another format has this name.")
-            try await SnapshotTestSupport.untilSheet(
-                on: window,
-                attached: false
+        try await expectRefusalOnAnAlert(
+            .closeSaveFormatAsTheNameIsRefused
+        ) { settings, sheet in
+            try settings.click(
+                settings.control("Done", role: kAXButtonRole, in: sheet),
+                in: sheet
             )
+        }
+    }
+
+    @Test("A name refused as another window changes the page shows on an alert")
+    func aNameRefusedAsThePageChangesShowsOnAnAlert() async throws {
+        try await expectRefusalOnAnAlert(
+            .openSettingsPageWhileRenaming
+        ) { settings, _ in
+            // As the main window's activity button opens a page.
+            settings.navigation.open(.library) {}
         }
     }
 
@@ -475,6 +442,59 @@ extension SaveAsSettingsInteractionTests {
         )
     }
 
+    /// Writes a taken name from the Save as pane's editor, and runs `close` in
+    /// the turn of the main thread that hands the editor core's refusal, so
+    /// the refusal arrives while the editor has started to close and its sheet
+    /// is still on screen.
+    private func expectRefusalOnAnAlert(
+        _ interaction: LeavingInteraction,
+        closing close:
+            @escaping @MainActor (SettingsInteractionWindow, NSWindow) throws
+            -> Void
+    ) async throws {
+        let answer = RenameAnswer()
+        try await SettingsInteractionWindow.open(
+            .saveAs,
+            seed: twoFormats,
+            outputs: answer.outputs(over:)
+        ) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let field = try #require(
+                    settings.nodes(in: sheet)
+                        .first { $0.role == kAXTextFieldRole }
+                )
+                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+                answer.beforeTheEditorTakesIt = {
+                    try close(settings, sheet)
+                    #expect(sheet.isVisible)
+                }
+                try await settings.interact(
+                    .leaving(interaction),
+                    calls: [
+                        RecordedCall("replaceSavePreset", "flac, MP3, \(codec)")
+                    ]
+                ) {
+                    try settings.type("MP3", into: field, in: sheet)
+                    try HostedInput.keyDown(.return, in: sheet)
+                    try await settings.settled("an alert after the editor") {
+                        settings.window.attachedSheet.map { $0 !== sheet }
+                            == true
+                    }
+                } check: {
+                    let alert = try #require(
+                        settings.window.attachedSheet,
+                        "The refused name showed no alert"
+                    )
+                    try settings.expectText(
+                        "Another format has this\u{00a0}name.",
+                        in: alert
+                    )
+                }
+            }
+        }
+    }
+
     private func firstFormatMenu(in settings: SettingsInteractionWindow) throws
         -> AccessibilityTree.Node
     {
@@ -536,34 +556,28 @@ extension SaveAsSettingsInteractionTests {
     }
 }
 
-/// The sheet a test's rename presses Done in.
+/// Runs `beforeTheEditorTakesIt` once core answers a rename of a format, in
+/// the turn of the main thread that hands the editor the answer.
 @MainActor
-private final class HostedEditor {
-    weak var sheet: NSWindow?
-}
+private final class RenameAnswer {
+    var beforeTheEditorTakesIt: (@MainActor () throws -> Void)?
 
-/// The format editor on a sheet, presented as the Save As pane presents it.
-private struct FormatEditorOnASheet: View {
-    let rename:
-        @MainActor (BridgeSavePreset) async throws -> BridgeSavePresetWrite
-
-    @State
-    private var isPresented = true
-
-    var body: some View {
-        Color.clear
-            .sheet(isPresented: $isPresented) {
-                SavePresetEditor(
-                    preset: BridgeSavePreset(
-                        id: "flac",
-                        name: "FLAC",
-                        codec: .flac(bitDepth: .sameAsSource)
-                    ),
-                    isPresented: { isPresented },
-                    changeFormat: { _ in },
-                    update: { _ in },
-                    rename: rename
-                )
+    /// The outputs of `app`'s core, with a step before the editor takes a
+    /// rename's answer.
+    func outputs(over app: FakeApp) -> Outputs {
+        let core = Outputs(
+            handle: app.handle,
+            unanswered: app.line.unanswered,
+            host: app.host
+        )
+        return Outputs(
+            newSavePreset: core.newSavePreset,
+            subscribeSavePreset: core.subscribeSavePreset,
+            replaceSavePreset: { @MainActor preset in
+                let written = try await core.replaceSavePreset(preset)
+                try self.beforeTheEditorTakesIt?()
+                return written
             }
+        )
     }
 }

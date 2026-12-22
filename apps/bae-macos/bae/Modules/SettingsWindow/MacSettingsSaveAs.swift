@@ -44,14 +44,15 @@ struct MacSettingsSaveAs: View {
                 extrasSection
             }
             .formStyle(.settings)
-        }
-        .sheet(item: $editingPreset) { editing in
-            SavePresetSheet(
-                presetId: editing.id,
-                isPresented: { editingPreset?.id == editing.id },
-                update: replacePreset,
-                onEnded: { editingPreset = nil }
-            )
+            // Inside the pane, so that the sheet reads the pane's page.
+            .sheet(item: $editingPreset) { editing in
+                SavePresetSheet(
+                    presetId: editing.id,
+                    isPresented: { editingPreset?.id == editing.id },
+                    update: replacePreset,
+                    onEnded: { editingPreset = nil }
+                )
+            }
         }
         .countsLayout(countsBody)
     }
