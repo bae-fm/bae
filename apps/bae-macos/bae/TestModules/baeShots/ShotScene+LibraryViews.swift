@@ -149,14 +149,14 @@ extension ShotScene {
 
     private static let creditViewScenes: [ShotScene] = [
         ShotScene(
-            id: "mac.library.artists.none",
+            id: "mac.library.artists.empty",
             size: libraryViewSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             creditsStage(.artists)
         },
         ShotScene(
-            id: "mac.library.composers.none",
+            id: "mac.library.composers.empty",
             size: libraryViewSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {

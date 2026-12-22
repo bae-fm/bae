@@ -256,14 +256,14 @@ mac.library.albums.no-covers
 mac.library.albums.scrolled
 mac.library.albums.sorted-two-fields
 mac.library.artists
-mac.library.artists.none
+mac.library.artists.empty
 mac.library.avatar-menu
 mac.library.avatar-menu.no-cloud-home-asks
 mac.library.avatar-menu.no-cloud-home-sheet
 mac.library.composers
 mac.library.person.band
 mac.library.person.composer
-mac.library.composers.none
+mac.library.composers.empty
 mac.library.view-failed
 mac.library.view-menu
 mac.library.work

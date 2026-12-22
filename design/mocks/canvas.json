@@ -1018,7 +1018,7 @@
    "x": 0,
    "y": 17976
   },
-  "mac.library.composers.none.dc.html": {
+  "mac.library.composers.empty.dc.html": {
    "h": 760,
    "page": "home",
    "title": "MacOS: Composers, nobody credited",
@@ -1066,7 +1066,7 @@
    "x": 3840,
    "y": 11252
   },
-  "mac.library.artists.none.dc.html": {
+  "mac.library.artists.empty.dc.html": {
    "h": 760,
    "page": "home",
    "title": "MacOS: Artists, nobody credited",
@@ -13367,7 +13367,7 @@
   "android.library.albums.failed.dc.html",
   "android.library.albums.no-covers.dc.html",
   "mac.library.albums.empty.dc.html",
-  "mac.library.artists.none.dc.html",
+  "mac.library.artists.empty.dc.html",
   "mac.library.artists.reading.dc.html",
   "mac.library.albums.failed.dc.html",
   "mac.library.albums.no-covers.dc.html",
@@ -13420,7 +13420,7 @@
   "mac.library.composers.dc.html",
   "mac.library.work.dc.html",
   "mac.library.work.track-menu.dc.html",
-  "mac.library.composers.none.dc.html",
+  "mac.library.composers.empty.dc.html",
   "mac.storage.window.dc.html",
   "mac.storage.window.uploading-inspector.dc.html",
   "mac.storage.window.release-selected.dc.html",
