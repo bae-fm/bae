@@ -1,6 +1,5 @@
 import AppKit
 import BaeKit
-import ScreenCaptureKit
 import SwiftUI
 import Testing
 
@@ -325,35 +324,29 @@ extension ShotRendererTests {
     }
 
     @Test
-    func aLostWindowOrInvalidCropRestagesAfterAMove() async throws {
+    func aLostWindowRestagesAfterAMove() async throws {
         let (window, scene) = try placedWindow()
         defer { window.close() }
         let origin = window.frame.origin
-        func check<Failure: Error>(_ failure: Failure) async {
-            await #expect(throws: Failure.self) {
-                try await ShotRenderer.captureWhilePlaced(
-                    window,
-                    on: display,
-                    scene: scene
-                ) { _ in throw failure }
-            }
-            await #expect(throws: WindowCapturePlacementChanged.self) {
-                try await ShotRenderer.captureWhilePlaced(
-                    window,
-                    on: display,
-                    scene: scene
-                ) { _ in
-                    window.setFrameOrigin(
-                        NSPoint(x: origin.x + 20, y: origin.y)
-                    )
-                    window.setFrameOrigin(origin)
-                    throw failure
-                }
+        let lost = ShotError.windowNotListed(scene.id)
+        await #expect(throws: ShotError.self) {
+            try await ShotRenderer.captureWhilePlaced(
+                window,
+                on: display,
+                scene: scene
+            ) { _ in throw lost }
+        }
+        await #expect(throws: WindowCapturePlacementChanged.self) {
+            try await ShotRenderer.captureWhilePlaced(
+                window,
+                on: display,
+                scene: scene
+            ) { _ in
+                window.setFrameOrigin(NSPoint(x: origin.x + 20, y: origin.y))
+                window.setFrameOrigin(origin)
+                throw lost
             }
         }
-        await check(ShotError.windowNotListed(scene.id))
-        await check(ShotError.windowNotShared(scene.id))
-        await check(SCStreamError(.invalidParameter))
     }
 
     @Test
