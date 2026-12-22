@@ -208,12 +208,15 @@ fn action_group(
         .enumerate()
         .map(|(index, button)| button.element(index == 0, theme, cx))
         .collect::<Vec<_>>();
-    let group = div().mt(ThemeSpace::EDGE).flex().gap(ThemeSpace::RELATED);
+    let group = div().mt(ThemeSpace::EDGE).flex();
     if side_by_side {
         buttons.reverse();
-        group.children(buttons)
+        group.gap(ThemeSpace::RELATED).children(buttons)
     } else {
-        group.flex_col().children(buttons.into_iter().map(|button| div().flex().child(button)))
+        group
+            .flex_col()
+            .gap(ThemeSpace::COMPACT)
+            .children(buttons.into_iter().map(|button| div().flex().child(button)))
     }
 }
 
