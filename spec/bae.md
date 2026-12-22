@@ -159,8 +159,9 @@ their respective categories, and each category defaults to `LANG`.
 `LANGUAGE` adds earlier translation preferences unless the effective message
 setting is C or POSIX. C and POSIX use US English in their categories. The app
 rereads preferences when its window becomes active and refreshes text when they
-change. When a Windows locale query fails, the app logs the failed operation.
-The app stops at startup or keeps the last successful preferences on activation.
+change. When a Windows locale query fails on activation, the app logs the
+failed operation and keeps the last successful preferences. Section 11.2
+describes what the app shows when the first query fails.
 Linux environment changes normally take effect at the next launch.
 
 On macOS, when a menu opens in the focused window, the window keeps focus.
@@ -8348,6 +8349,11 @@ controller and its server. Nothing in bae-playback depends on a server crate.
 - **Errors keep their cause.** A failure reaches the person who can act on it
   with its reason, and bae never puts a default in place of an error. A logged
   error keeps its whole chain of causes and its stack.
+- **Windows and Linux startup failures.** If bae cannot read the initial
+  locale preferences or load a bundled font, it reports the failure as a
+  bug and shows “Something went wrong.” in the opening window. bae uses
+  English if it cannot read the locale and the platform's font if it cannot
+  load the bundled fonts. The person can close the window.
 - **bae logs bugs and panics.** When bae finds code that broke its own
   guarantee, it logs the bug with its causes. Development builds of the
   Windows and Linux app keep bugs and panics in the local log. When crash

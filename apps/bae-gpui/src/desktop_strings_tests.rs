@@ -5,6 +5,33 @@ use gpui::{TestAppContext, VisualTestContext};
 use super::*;
 
 #[gpui::test]
+async fn startup_locale_failure_keeps_the_window_open(cx: &mut TestAppContext) {
+    tests::install_test_appearance(cx);
+    let window = cx
+        .update(|cx| {
+            open_window_with_locales(
+                cx,
+                || {
+                    Err(LocaleReadError::new(
+                        "GetUserPreferredUILanguages",
+                        std::io::Error::other("locale query failed"),
+                    ))
+                },
+                MessageBugs::new(|detail| panic!("{detail}")),
+            )
+        })
+        .await
+        .expect("the window opens to show the launch failure");
+
+    cx.update(|cx| {
+        let root = window.root(cx).unwrap();
+        assert_eq!(root.read(cx).opening_line(cx), "Something went wrong.");
+    });
+    cx.simulate_keystrokes(window.into(), "ctrl-w");
+    assert!(cx.windows().is_empty());
+}
+
+#[gpui::test]
 async fn desktop_strings_refreshes_the_opening_view_once_on_activation(cx: &mut TestAppContext) {
     tests::install_test_appearance(cx);
     let preference = Rc::new(Cell::new("en-US"));

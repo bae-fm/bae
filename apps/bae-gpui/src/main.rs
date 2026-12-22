@@ -27,15 +27,14 @@ fn main() -> io::Result<()> {
         .and_then(|directory| GpuiAppearancePreferences::open(&directory))
         .inspect_err(|error| diagnostics::log_failure("Load appearance preferences", error))?;
     let platform = gpui_platform::current_platform(false);
-    load_bundled_fonts(platform.text_system().as_ref())
-        .inspect_err(|error| diagnostics::log_failure("Load bundled fonts", error))?;
-    gpui::Application::with_platform(platform).run(|cx| {
+    let fonts = load_bundled_fonts(platform.text_system().as_ref());
+    gpui::Application::with_platform(platform).run(move |cx| {
         cx.set_global(preferences);
         cx.on_app_quit(|_| async {
             tracing::info!(target: "bae_gpui", "Closing bae");
         })
         .detach();
-        let opening = bae_gpui::open_window(cx, MessageBugs::new(report_message));
+        let opening = bae_gpui::open_window(cx, fonts, MessageBugs::new(report_message));
         cx.spawn(async move |cx| {
             if let Err(error) = opening.await {
                 diagnostics::log_failure("Open the bae window", error.as_ref());

@@ -7,9 +7,15 @@ pub struct LocaleReadError {
     source: std::io::Error,
 }
 
+impl LocaleReadError {
+    pub fn new(operation: &'static str, source: std::io::Error) -> Self {
+        Self { operation, source }
+    }
+}
+
 impl std::fmt::Display for LocaleReadError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} failed: {}", self.operation, self.source)
+        write!(f, "{} failed", self.operation)
     }
 }
 
@@ -90,9 +96,9 @@ pub fn system_locale_preferences() -> Result<LocalePreferences, LocaleReadError>
 #[cfg(target_os = "windows")]
 pub fn system_locale_preferences() -> Result<LocalePreferences, LocaleReadError> {
     let languages = preferred_languages()
-        .map_err(|source| LocaleReadError { operation: "GetUserPreferredUILanguages", source })?;
+        .map_err(|source| LocaleReadError::new("GetUserPreferredUILanguages", source))?;
     let regional = regional_locale()
-        .map_err(|source| LocaleReadError { operation: "GetUserDefaultLocaleName", source })?;
+        .map_err(|source| LocaleReadError::new("GetUserDefaultLocaleName", source))?;
     Ok(LocalePreferences { languages, numbers: Some(regional) })
 }
 
