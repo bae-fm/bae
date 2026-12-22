@@ -74,6 +74,10 @@ fn request(directory: &Path, first: &str) -> OpenRequest {
     }
 }
 
+fn start(home: &Path, edition: Edition, request: OpenRequest) -> Result<Launch, LaunchError> {
+    launch_in(home, edition, request, Instant::now() + Duration::from_secs(10))
+}
+
 #[test]
 fn player_process() {
     let Some(home) = std::env::var_os("BAE_TEST_INSTANCE_HOME").map(PathBuf::from) else {
@@ -83,7 +87,7 @@ fn player_process() {
     let mut commands = io::stdin().lock().lines();
     println!("\ninstance:ready");
     assert_eq!(commands.next().unwrap().unwrap(), "start");
-    match launch_in(&home, Edition::Bae, request(&home, &name)).unwrap() {
+    match start(&home, Edition::Bae, request(&home, &name)).unwrap() {
         Launch::Forwarded => println!("instance:forwarded"),
         Launch::Primary(primary) => {
             println!("instance:primary");
@@ -131,7 +135,7 @@ fn second_launch_waits_for_the_window() {
     assert!(follower.child.wait().unwrap().success());
 
     let Launch::Primary(next) =
-        launch_in(home.path(), Edition::Bae, request(home.path(), "next")).unwrap()
+        start(home.path(), Edition::Bae, request(home.path(), "next")).unwrap()
     else {
         panic!("a launch after exit starts the player");
     };
@@ -142,17 +146,17 @@ fn second_launch_waits_for_the_window() {
 fn handoff_failure_respects_the_lifetime_lock() {
     let home = temporary_home();
     let path = home.path();
-    let Launch::Primary(primary) = launch_in(path, Edition::Bae, request(path, "first")).unwrap()
+    let Launch::Primary(primary) = start(path, Edition::Bae, request(path, "first")).unwrap()
     else {
         panic!("the first launch starts the player");
     };
     assert!(matches!(
-        launch_in(path, Edition::Baeium, request(path, "edition")),
+        start(path, Edition::Baeium, request(path, "edition")),
         Err(LaunchError::OtherEdition(Edition::Bae))
     ));
     primary.set_accepting(false);
     assert!(matches!(
-        launch_in(path, Edition::Bae, request(path, "closing")),
+        start(path, Edition::Bae, request(path, "closing")),
         Err(LaunchError::Rejected("the player is closing"))
     ));
     primary.set_accepting(true);
@@ -162,10 +166,7 @@ fn handoff_failure_respects_the_lifetime_lock() {
     malformed.write_all(&9_u32.to_le_bytes()).unwrap();
     malformed.write_all(&[1, 255, 255, 255, 255, 0, 0, 0, 0]).unwrap();
     assert!(matches!(Reply::read(&mut malformed).unwrap(), Reply::Invalid));
-    assert!(matches!(
-        launch_in(path, Edition::Bae, request(path, "resumed")),
-        Ok(Launch::Forwarded)
-    ));
+    assert!(matches!(start(path, Edition::Bae, request(path, "resumed")), Ok(Launch::Forwarded)));
     assert_eq!(primary.requests.try_recv().unwrap(), request(path, "first"));
     assert_eq!(primary.requests.try_recv().unwrap(), request(path, "resumed"));
     assert!(primary.requests.is_empty());
@@ -183,12 +184,25 @@ fn handoff_failure_respects_the_lifetime_lock() {
             // Closing after the complete frame makes delivery uncertain.
         });
         assert!(matches!(
-            launch_in(path, Edition::Bae, request(path, "no acknowledgement")),
+            start(path, Edition::Bae, request(path, "no acknowledgement")),
             Err(LaunchError::Uncertain(_))
         ));
     });
     drop(stop);
     drop(lifetime);
+}
+
+#[test]
+fn a_closed_peer_leaves_its_acknowledgement_readable() {
+    let home = temporary_home();
+    let scope = Scope::open(home.path()).unwrap();
+    let (listener, _stop) = scope.listen().unwrap();
+    let mut client = scope.connect(Instant::now() + EXCHANGE_LIMIT).unwrap();
+    let mut server = listener.accept().unwrap().unwrap();
+    Reply::Accepted.write(&mut server).unwrap();
+    drop(server);
+
+    assert!(matches!(Reply::read(&mut client).unwrap(), Reply::Accepted));
 }
 
 #[test]
@@ -198,8 +212,13 @@ fn an_unresponsive_player_keeps_the_right_to_open_its_library() {
     let lifetime = scope.lifetime_lock().unwrap().unwrap();
     let (_listener, _stop) = scope.listen().unwrap();
     assert!(matches!(
-        launch_in(home.path(), Edition::Bae, request(home.path(), "waiting")),
-        Err(LaunchError::Handoff(_))
+        launch_in(
+            home.path(),
+            Edition::Bae,
+            request(home.path(), "waiting"),
+            Instant::now() + Duration::from_millis(100),
+        ),
+        Err(LaunchError::Handoff(error)) if error.kind() == io::ErrorKind::TimedOut
     ));
     assert!(scope.lifetime_lock().unwrap().is_none());
     drop(lifetime);
@@ -220,7 +239,7 @@ fn launch_takes_over_after_the_listener_dies_before_delivery() {
             drop(stream);
         });
         let Launch::Primary(primary) =
-            launch_in(path, Edition::Bae, request(path, "take over")).unwrap()
+            start(path, Edition::Bae, request(path, "take over")).unwrap()
         else {
             panic!("the second launch takes over before it sends the request");
         };
@@ -232,19 +251,16 @@ fn launch_takes_over_after_the_listener_dies_before_delivery() {
 fn a_full_launch_queue_rejects_requests_without_changing_order() {
     let home = temporary_home();
     let path = home.path();
-    let Launch::Primary(primary) = launch_in(path, Edition::Bae, request(path, "first")).unwrap()
+    let Launch::Primary(primary) = start(path, Edition::Bae, request(path, "first")).unwrap()
     else {
         panic!("the first launch starts the player");
     };
     for index in 1..QUEUE_CAPACITY {
         let name = index.to_string();
-        assert!(matches!(
-            launch_in(path, Edition::Bae, request(path, &name)),
-            Ok(Launch::Forwarded)
-        ));
+        assert!(matches!(start(path, Edition::Bae, request(path, &name)), Ok(Launch::Forwarded)));
     }
     assert!(matches!(
-        launch_in(path, Edition::Bae, request(path, "overflow")),
+        start(path, Edition::Bae, request(path, "overflow")),
         Err(LaunchError::Rejected("the open request queue is full"))
     ));
     assert_eq!(primary.requests.try_recv().unwrap(), request(path, "first"));
@@ -265,7 +281,7 @@ fn launch_rejects_a_directory_other_users_can_enter() {
     std::fs::create_dir(&directory).unwrap();
     std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o755)).unwrap();
     assert!(matches!(
-        launch_in(path, Edition::Bae, request(path, "shared")),
+        start(path, Edition::Bae, request(path, "shared")),
         Err(LaunchError::Setup(error)) if error.kind() == io::ErrorKind::PermissionDenied
     ));
 }

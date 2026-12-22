@@ -6,13 +6,14 @@ mod tests;
 mod unix;
 
 use std::ffi::OsString;
-use std::fs::File;
+use std::fs::{File, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use coven::{FileLock, LockMode};
 use protocol::{Frame, Reply};
 use unix::{Listener, Scope, Stop};
 
@@ -58,15 +59,22 @@ pub enum Launch {
 /// The local listener and lifetime lock, retained through library shutdown.
 pub struct Primary {
     requests: async_channel::Receiver<OpenRequest>,
+    listener_error: async_channel::Receiver<io::Error>,
     accepting: Arc<Mutex<bool>>,
     worker: Option<(Stop, JoinHandle<()>)>,
-    _lifetime: File,
+    _lifetime: FileLock,
 }
 
 impl Primary {
     /// Receive the first and later open requests in the order they entered.
-    pub async fn next_request(&self) -> Result<OpenRequest, async_channel::RecvError> {
-        self.requests.recv().await
+    pub async fn next_request(&self) -> io::Result<OpenRequest> {
+        match self.requests.recv().await {
+            Ok(request) => Ok(request),
+            Err(_) => Err(match self.listener_error.try_recv() {
+                Ok(error) => error,
+                Err(closed) => io::Error::other(closed),
+            }),
+        }
     }
 
     /// Refuse new requests while the library closes, or resume after a cancelled quit.
@@ -89,13 +97,17 @@ impl Drop for Primary {
 /// Elect the player for the current account's home directory.
 pub fn launch(edition: Edition, request: OpenRequest) -> Result<Launch, LaunchError> {
     let home = unix::account_home().map_err(LaunchError::Setup)?;
-    launch_in(&home, edition, request)
+    launch_in(&home, edition, request, Instant::now() + EXCHANGE_LIMIT)
 }
 
-fn launch_in(home: &Path, edition: Edition, request: OpenRequest) -> Result<Launch, LaunchError> {
+fn launch_in(
+    home: &Path,
+    edition: Edition,
+    request: OpenRequest,
+    deadline: Instant,
+) -> Result<Launch, LaunchError> {
     let scope = Scope::open(home).map_err(LaunchError::Setup)?;
     let frame = Frame::encode(&request).map_err(LaunchError::Setup)?;
-    let deadline = Instant::now() + EXCHANGE_LIMIT;
     let mut request = Some(request);
 
     let failure = match elect(&scope, edition, deadline, &mut request)? {
@@ -107,14 +119,54 @@ fn launch_in(home: &Path, edition: Edition, request: OpenRequest) -> Result<Laun
         },
     };
 
-    match elect(&scope, edition, deadline, &mut request)? {
-        Some(primary) => Ok(Launch::Primary(primary)),
-        None if Instant::now() < deadline => {
+    tracing::warn!(%failure, "retrying local launch election");
+    match elect(&scope, edition, deadline, &mut request) {
+        Ok(Some(primary)) => Ok(Launch::Primary(primary)),
+        Ok(None) if Instant::now() < deadline => {
             forward(&scope, edition, deadline, &frame)?;
             Ok(Launch::Forwarded)
         }
-        None => Err(failure),
+        Ok(None) => Err(failure),
+        Err(LaunchError::Setup(error)) if error.kind() == io::ErrorKind::TimedOut => {
+            tracing::debug!(%error, "local launch election reached its deadline");
+            Err(failure)
+        }
+        Err(error) => Err(error),
     }
+}
+
+fn try_exclusive_lock(file: File) -> io::Result<Option<FileLock>> {
+    match FileLock::try_lock(file, LockMode::Exclusive) {
+        Ok(lock) => Ok(Some(lock)),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        Err(TryLockError::Error(error)) => Err(error),
+    }
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the launch waits for the lock result or for the worker to drop its sender"
+)]
+fn wait_for_exclusive_lock(file: File, deadline: Instant) -> io::Result<FileLock> {
+    if let Some(lock) = try_exclusive_lock(file.try_clone()?)? {
+        return Ok(lock);
+    }
+    remaining(deadline)?;
+    let (sender, receiver) = mpsc::sync_channel(1);
+    let worker = thread::Builder::new().name("launch-election".into()).spawn(move || {
+        let result = FileLock::lock(file, LockMode::Exclusive);
+        if let Err(expired) = sender.send(result) {
+            // The launch stopped waiting. Release the lock when the OS grants it.
+            drop(expired);
+        }
+    })?;
+    let result = match receiver.recv_timeout(remaining(deadline)?) {
+        Ok(result) => result,
+        Err(mpsc::RecvTimeoutError::Timeout) => Err(exchange_timeout()),
+        Err(error) => Err(io::Error::other(error)),
+    };
+    drop(worker);
+    result
 }
 
 #[expect(
@@ -137,15 +189,29 @@ fn elect(
         .try_send(request.take().expect("election consumes the request when it wins"))
         .expect("the new request queue has room for the first launch");
     let accepting = Arc::new(Mutex::new(true));
+    let (report_error, listener_error) = async_channel::bounded(1);
     let (listener, stop) = scope.listen().map_err(LaunchError::Setup)?;
     let worker = thread::Builder::new()
         .name("launch-listener".into())
         .spawn({
             let accepting = Arc::clone(&accepting);
-            move || serve(listener, edition, &sender, &accepting)
+            move || {
+                if let Err(error) = serve(listener, edition, &sender, &accepting) {
+                    tracing::error!(%error, "local launch listener stopped");
+                    if let Err(undelivered) = report_error.try_send(error) {
+                        tracing::debug!(error = %undelivered.into_inner(), "the app dropped the launch listener");
+                    }
+                }
+            }
         })
         .map_err(LaunchError::Setup)?;
-    Ok(Some(Primary { requests, accepting, worker: Some((stop, worker)), _lifetime: lifetime }))
+    Ok(Some(Primary {
+        requests,
+        listener_error,
+        accepting,
+        worker: Some((stop, worker)),
+        _lifetime: lifetime,
+    }))
 }
 
 fn serve(
@@ -153,15 +219,10 @@ fn serve(
     edition: Edition,
     sender: &async_channel::Sender<OpenRequest>,
     accepting: &Mutex<bool>,
-) {
+) -> io::Result<()> {
     loop {
-        let mut stream = match listener.accept() {
-            Ok(Some(stream)) => stream,
-            Ok(None) => return,
-            Err(error) => {
-                tracing::error!(%error, "local launch listener stopped");
-                return;
-            }
+        let Some(mut stream) = listener.accept()? else {
+            return Ok(());
         };
         let request = protocol::greet(&mut stream, edition)
             .and_then(|()| Frame::read(&mut stream))
@@ -175,9 +236,7 @@ fn serve(
             Err(error) => Err(error),
         };
         if let Err(error) = result {
-            if error.kind() != io::ErrorKind::UnexpectedEof {
-                tracing::warn!(%error, "local launch exchange failed");
-            }
+            tracing::warn!(%error, "local launch exchange failed");
         }
     }
 }
@@ -222,7 +281,11 @@ fn forward(
 fn remaining(deadline: Instant) -> io::Result<Duration> {
     let duration = deadline.saturating_duration_since(Instant::now());
     if duration.is_zero() {
-        return Err(io::Error::new(io::ErrorKind::TimedOut, "local launch exchange timed out"));
+        return Err(exchange_timeout());
     }
     Ok(duration)
+}
+
+fn exchange_timeout() -> io::Error {
+    io::Error::new(io::ErrorKind::TimedOut, "local launch exchange timed out")
 }

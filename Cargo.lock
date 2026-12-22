@@ -1753,6 +1753,7 @@ dependencies = [
  "bae-gpui-settings-window",
  "bae-gpui-storage-manager",
  "bae-gpui-welcome-screen",
+ "coven",
  "gpui",
  "gpui_platform",
  "gpui_renderer_wgpu",

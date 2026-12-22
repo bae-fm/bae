@@ -1,5 +1,5 @@
 use std::ffi::{CStr, OsStr};
-use std::fs::{self, DirBuilder, File, OpenOptions, TryLockError};
+use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Read, Write};
 #[cfg(target_os = "linux")]
 use std::mem;
@@ -12,10 +12,13 @@ use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt}
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::ptr;
-use std::thread;
 use std::time::{Duration, Instant};
 
-use super::{remaining, EXCHANGE_LIMIT};
+use coven::FileLock;
+
+use super::{
+    exchange_timeout, remaining, try_exclusive_lock, wait_for_exclusive_lock, EXCHANGE_LIMIT,
+};
 
 const DIRECTORY: &str = ".bae-instance";
 const SOCKET: &str = "launch.sock";
@@ -43,7 +46,7 @@ impl Scope {
             .open(&path)?;
         let owner = effective_uid();
         let metadata = directory.metadata()?;
-        if metadata.uid() != owner || metadata.mode() & 0o7777 != 0o700 {
+        if metadata.uid() != owner || metadata.mode() & 0o777 != 0o700 {
             return Err(permission(
                 "the local launch directory must be private and owned by this user",
             ));
@@ -92,34 +95,12 @@ impl Scope {
         Ok(file)
     }
 
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the desktop instance lock runs on Linux and macOS"
-    )]
-    pub(super) fn election_lock(&self, deadline: Instant) -> io::Result<File> {
-        let file = self.lock_file("election.lock")?;
-        loop {
-            match file.try_lock() {
-                Ok(()) => return Ok(file),
-                Err(TryLockError::WouldBlock) => {
-                    thread::sleep(remaining(deadline)?.min(Duration::from_millis(5)));
-                }
-                Err(TryLockError::Error(error)) => return Err(error),
-            }
-        }
+    pub(super) fn election_lock(&self, deadline: Instant) -> io::Result<FileLock> {
+        wait_for_exclusive_lock(self.lock_file("election.lock")?, deadline)
     }
 
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the desktop instance lock runs on Linux and macOS"
-    )]
-    pub(super) fn lifetime_lock(&self) -> io::Result<Option<File>> {
-        let file = self.lock_file("player.lock")?;
-        match file.try_lock() {
-            Ok(()) => Ok(Some(file)),
-            Err(TryLockError::WouldBlock) => Ok(None),
-            Err(TryLockError::Error(error)) => Err(error),
-        }
+    pub(super) fn lifetime_lock(&self) -> io::Result<Option<FileLock>> {
+        try_exclusive_lock(self.lock_file("player.lock")?)
     }
 
     #[expect(clippy::disallowed_methods, reason = "the launch socket is outside the library")]
@@ -143,7 +124,7 @@ impl Scope {
         remaining(deadline)?;
         let stream = connect(&self.path(SOCKET))?;
         authenticate(&stream, self.owner)?;
-        Ok(Stream { stream, deadline })
+        Stream::new(stream, deadline)
     }
 }
 
@@ -164,9 +145,7 @@ impl Listener {
                 libc::pollfd { fd: self.stopped.as_raw_fd(), events: libc::POLLIN, revents: 0 },
                 libc::pollfd { fd: self.socket.as_raw_fd(), events: libc::POLLIN, revents: 0 },
             ];
-            // poll borrows the two initialized descriptors until it returns.
-            if unsafe { libc::poll(ready.as_mut_ptr(), ready.len() as libc::nfds_t, -1) } < 0 {
-                let error = io::Error::last_os_error();
+            if let Err(error) = poll(&mut ready, -1) {
                 if error.kind() == io::ErrorKind::Interrupted {
                     continue;
                 }
@@ -177,21 +156,44 @@ impl Listener {
             }
             let (stream, _) = match self.socket.accept() {
                 Ok(connection) => connection,
-                Err(error)
-                    if matches!(
-                        error.kind(),
-                        io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
-                    ) =>
-                {
-                    continue
-                }
-                Err(error) => return Err(error),
+                Err(error) => match error.raw_os_error() {
+                    Some(libc::EAGAIN | libc::EINTR) => continue,
+                    Some(libc::ECONNABORTED | libc::EPROTO) => {
+                        tracing::debug!(%error, "local launch peer disconnected during accept");
+                        continue;
+                    }
+                    Some(libc::EMFILE | libc::ENFILE | libc::ENOBUFS | libc::ENOMEM) => {
+                        tracing::warn!(%error, "local launch accept ran out of resources");
+                        if self.wait_to_retry()? {
+                            return Ok(None);
+                        }
+                        continue;
+                    }
+                    _ => return Err(error),
+                },
             };
             if let Err(error) = authenticate(&stream, self.owner) {
                 tracing::warn!(%error, "refused local launch peer");
                 continue;
             }
-            return Ok(Some(Stream { stream, deadline: Instant::now() + EXCHANGE_LIMIT }));
+            match Stream::new(stream, Instant::now() + EXCHANGE_LIMIT) {
+                Ok(stream) => return Ok(Some(stream)),
+                Err(error) => tracing::warn!(%error, "could not configure local launch peer"),
+            }
+        }
+    }
+
+    fn wait_to_retry(&self) -> io::Result<bool> {
+        let deadline = Instant::now() + Duration::from_millis(100);
+        let mut stop =
+            [libc::pollfd { fd: self.stopped.as_raw_fd(), events: libc::POLLIN, revents: 0 }];
+        loop {
+            match poll_until(&mut stop, deadline) {
+                Ok(()) => return Ok(true),
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) if error.kind() == io::ErrorKind::TimedOut => return Ok(false),
+                Err(error) => return Err(error),
+            }
         }
     }
 }
@@ -201,22 +203,64 @@ pub(super) struct Stream {
     deadline: Instant,
 }
 
+impl Stream {
+    fn new(stream: UnixStream, deadline: Instant) -> io::Result<Self> {
+        stream.set_nonblocking(true)?;
+        Ok(Self { stream, deadline })
+    }
+
+    fn exchange(
+        &mut self,
+        events: libc::c_short,
+        mut operation: impl FnMut(&mut UnixStream) -> io::Result<usize>,
+    ) -> io::Result<usize> {
+        let mut ready = [libc::pollfd { fd: self.stream.as_raw_fd(), events, revents: 0 }];
+        loop {
+            remaining(self.deadline)?;
+            match operation(&mut self.stream) {
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    poll_until(&mut ready, self.deadline)?;
+                }
+                result => return result,
+            }
+        }
+    }
+}
+
 impl Read for Stream {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        self.stream.set_read_timeout(Some(remaining(self.deadline)?))?;
-        self.stream.read(buffer)
+        self.exchange(libc::POLLIN, |stream| stream.read(buffer))
     }
 }
 
 impl Write for Stream {
     fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
-        self.stream.set_write_timeout(Some(remaining(self.deadline)?))?;
-        self.stream.write(buffer)
+        self.exchange(libc::POLLOUT, |stream| stream.write(buffer))
     }
 
     fn flush(&mut self) -> io::Result<()> {
         self.stream.flush()
     }
+}
+
+fn poll(descriptors: &mut [libc::pollfd], timeout_ms: libc::c_int) -> io::Result<libc::c_int> {
+    // poll borrows the initialized descriptors until it returns.
+    let ready = unsafe {
+        libc::poll(descriptors.as_mut_ptr(), descriptors.len() as libc::nfds_t, timeout_ms)
+    };
+    if ready < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(ready)
+}
+
+fn poll_until(descriptors: &mut [libc::pollfd], deadline: Instant) -> io::Result<()> {
+    let nanos = remaining(deadline)?.as_nanos();
+    let millis = nanos.div_ceil(1_000_000).min(libc::c_int::MAX as u128) as libc::c_int;
+    if poll(descriptors, millis)? == 0 {
+        return Err(exchange_timeout());
+    }
+    Ok(())
 }
 
 #[cfg(target_os = "linux")]
@@ -248,7 +292,6 @@ fn connect(path: &Path) -> io::Result<UnixStream> {
     if unsafe { libc::connect(fd, ptr::from_ref(&address).cast(), length as libc::socklen_t) } < 0 {
         return Err(io::Error::last_os_error());
     }
-    stream.set_nonblocking(false)?;
     Ok(stream)
 }
 

@@ -54,6 +54,7 @@ windows-sys = { workspace = true, features = ["Win32_System_Console"] }
 
 [target.'cfg(unix)'.dependencies]
 async-channel = { workspace = true }
+coven = { workspace = true }
 libc = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
