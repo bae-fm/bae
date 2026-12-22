@@ -82,7 +82,6 @@ ignored = [
     "bae-gpui-now-playing",
     "bae-gpui-playback-panes",
     "bae-gpui-release-editing",
-    "bae-gpui-services",
     "bae-gpui-settings-window",
     "bae-gpui-storage-manager",
     "bae-gpui-welcome-screen",

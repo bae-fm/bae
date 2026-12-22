@@ -394,9 +394,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b60a01f4fbcba6a522ec4d285893bd0ce36f5987a8b3bf636e6aeb2d2acdf8ac"
 dependencies = [
  "bitflags 2.13.2",
+ "futures-channel",
  "futures-util",
  "getrandom 0.4.3",
+ "raw-window-handle",
  "serde",
+ "serde_repr",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
  "zbus 6.3.0",
 ]
 
@@ -2223,10 +2229,14 @@ dependencies = [
 name = "bae-gpui-services"
 version = "0.0.0-dev"
 dependencies = [
+ "ashpd 0.14.3",
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",
  "gpui",
+ "percent-encoding",
+ "raw-window-handle",
+ "windows 0.62.2",
 ]
 
 [[package]]

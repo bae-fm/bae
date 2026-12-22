@@ -1,5 +1,5 @@
 {
-  "checksum": "a7768d00115fe7799c03ebe8739b5a2d3b33c06ebbff6e38f6d3734b64891bbc",
+  "checksum": "1ff55d0383033d5c6c8b98164850a4ea0f810141ce89ae72388ff6666cf91263",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -1997,12 +1997,23 @@
       "common_attrs": {
         "crate_features": [
           "async-io",
-          "secret"
+          "file_chooser",
+          "raw-window-handle",
+          "raw_handle",
+          "secret",
+          "wayland",
+          "wayland-backend",
+          "wayland-client",
+          "wayland-protocols"
         ],
         "deps": [
           {
             "id": "bitflags 2.13.2",
             "target": "bitflags"
+          },
+          {
+            "id": "futures-channel 0.3.34",
+            "target": "futures_channel"
           },
           {
             "id": "futures-util 0.3.34",
@@ -2013,15 +2024,37 @@
             "target": "getrandom"
           },
           {
+            "id": "raw-window-handle 0.6.2",
+            "target": "raw_window_handle"
+          },
+          {
             "id": "serde 1.0.230",
             "target": "serde"
+          },
+          {
+            "id": "wayland-backend 0.3.17",
+            "target": "wayland_backend"
+          },
+          {
+            "id": "wayland-client 0.31.15",
+            "target": "wayland_client"
+          },
+          {
+            "id": "wayland-protocols 0.32.13",
+            "target": "wayland_protocols"
           },
           {
             "id": "zbus 6.3.0",
             "target": "zbus"
           }
         ],
-        "edition": "2024"
+        "edition": "2024",
+        "proc_macro_deps": [
+          {
+            "id": "serde_repr 0.1.21",
+            "target": "serde_repr"
+          }
+        ]
       },
       "library_target_name": "ashpd",
       "license": "MIT",

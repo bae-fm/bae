@@ -144,6 +144,16 @@ screens with the same layout, colours and controls, with these differences:
   offers *Share…* (§5.6).
 - The app draws menus, popovers, sheets and alerts inside the window. Sheets
   and alerts use opaque panels in bae's colours.
+- Windows opens Explorer's file dialogs. Linux opens the desktop portal's
+  file chooser. The dialog belongs to the window that opened it. bae asks
+  for one folder to import or use as a destination, one existing picture,
+  or one output file. The picker filters for images when bae asks for a
+  picture. When bae supplies a starting folder or a suggested file name,
+  the picker uses it. Cancelling leaves the library unchanged. bae ignores a
+  result if its window has closed or its library session has ended. bae
+  reports a failed picker, an invalid selection or an unreadable picture
+  in the originating window. When Linux cannot reach the file chooser, bae
+  asks the person to check their desktop portal and try again.
 - The import picker labels the local destination *This computer* on Windows
   and Linux and *This Mac* on macOS.
 - The import pane names the folder button *Show in file manager* on Windows
@@ -4596,6 +4606,12 @@ Two ways put a release back on disk, from desktop:
   loudness tags, each file's ReplayGain track and album gain and peak from
   the loudness measured at import (§3.7). FLAC and MP3 formats come built in
   (Appendix C).
+
+On Windows and Linux, export and release save ask for a destination folder.
+bae remembers the accepted folder on this computer for the next export or
+release save. Each queue entry receives the chosen folder. Export names its
+own subfolder from the source folder, and release save names its subfolder
+from the folder pattern.
 
 Both run from a queue that can be paused and cancelled, kept and emptied as
 the pin queue is (§4.3), but running again after a restart; pausing stops the

@@ -7,6 +7,8 @@
 use crate::BridgeError;
 use std::path::PathBuf;
 
+pub use coven::path_bytes;
+
 /// The path the app sent as `bytes`. Only bytes no path on this device has,
 /// which neither core nor the file system gives the app, fail.
 pub fn path(bytes: Vec<u8>) -> Result<PathBuf, BridgeError> {

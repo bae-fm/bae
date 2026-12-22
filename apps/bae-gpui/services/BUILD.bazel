@@ -67,13 +67,18 @@ rust_library(
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
+            "@crates//:ashpd-0.14.3",
             "@crates//:gpui-0.3.0",
+            "@crates//:percent-encoding-2.3.2",
+            "@crates//:raw-window-handle-0.6.2",
         ],
         "//bazel/config:gpui_windows": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "@crates//:gpui-0.3.0",
+            "@crates//:raw-window-handle-0.6.2",
+            "@crates//:windows-0.62.2",
         ],
         "//bazel/config:app_lint": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",

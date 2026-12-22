@@ -213,3 +213,6 @@ mod focus_tests;
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+
+#[cfg(all(test, target_os = "linux"))]
+mod desktop_picker_result_tests;

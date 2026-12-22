@@ -12,14 +12,21 @@ bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
 gpui = { workspace = true }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+ashpd = { workspace = true, features = ["async-io", "file_chooser", "raw_handle", "wayland"] }
+percent-encoding = { workspace = true }
+raw-window-handle = { workspace = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+raw-window-handle = { workspace = true }
+windows = { workspace = true, features = ["Win32_System_Com", "Win32_UI_Shell_Common"] }
+
 [lints]
 workspace = true
 
 # The crate layout declares the Mac module imports before the Rust port uses them.
 [package.metadata.cargo-machete]
 ignored = [
-    "bae-gpui-bae-kit",
     "bae-gpui-bae-kit-services",
     "bae-gpui-bae-kit-store",
-    "gpui",
 ]

@@ -261,6 +261,7 @@ ed25519-dalek = { version = "3.0.0", default-features = false }
 encoding_rs = "0.8"
 ffmpeg-next = { version = "8.1", default-features = false }
 ffmpeg-sys-next = { version = "8.1", default-features = false }
+ashpd = { version = "=0.14.3", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = "0.2"
 # The GPUI app's UI framework and its platforms, pinned exactly: a release
@@ -343,8 +344,11 @@ tracing-subscriber = "0.3.18"
 unicode-normalization = "0.1"
 uniffi = "0.32"
 uniffi_bindgen = "0.32"
+percent-encoding = "=2.3.2"
+raw-window-handle = "=0.6.2"
 url = "2.5"
 uuid = "1.0"
+windows = "=0.62.2"
 windows-sys = "0.61"
 x25519-dalek = { version = "3.0.0", default-features = false }
 

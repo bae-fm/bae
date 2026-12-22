@@ -27,6 +27,7 @@ pub use bae_bridge_settings::{
     BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSavePreset, BridgeSaving, BridgeSettings,
     BridgeSourceAvailability, BridgeSubsonicConfig, BridgeSubsonicNetwork, MembersViewSubscription,
 };
+pub use bae_bridge_shared::from_app::path_bytes;
 pub use bae_bridge_shared::{
     BridgeCastTranscodeFormat, BridgeError, BridgeErrorCategory, BridgeImportDestination,
     BridgeLookupCatalog, BridgeMemberRef, BridgeOpenError, BridgeOpenProgress, BridgeOpenStep,
