@@ -62,7 +62,7 @@ public struct MacSettingsInviteCode: View {
         // its appearance starts the read.
         ZStack {
             if let invite, let storage = configStore.storage {
-                InviteCodeSheetContent(
+                MacInvite(
                     invite: invite,
                     providerName: storage.displayName,
                     offline: syncStatus.offline,

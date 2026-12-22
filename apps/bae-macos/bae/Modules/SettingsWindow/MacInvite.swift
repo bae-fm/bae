@@ -8,8 +8,8 @@ import SwiftUI
 /// a bar saying so, or what holds it; while this Mac is offline, that the code
 /// shows once it is online and the library is shared; then the code to scan or
 /// enter on their device. Cancel invite sits beside Done.
-struct InviteCodeSheetContent: View {
-    @CountsBody(InviteCodeSheetContent.self)
+struct MacInvite: View {
+    @CountsBody(MacInvite.self)
     private var countsBody
 
     let invite: BridgeInvite

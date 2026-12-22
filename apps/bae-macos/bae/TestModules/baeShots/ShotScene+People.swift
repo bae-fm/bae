@@ -695,7 +695,7 @@ extension ShotScene {
         offline: Bool
     ) -> AnyView {
         AnyView(
-            InviteCodeSheetContent(
+            MacInvite(
                 invite: invite,
                 providerName: "Dropbox",
                 offline: offline,
