@@ -6,17 +6,17 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// The gallery the album page's cover opens (`ios.album.gallery`): on the
+    /// The gallery the album page's cover opens (`ios.album.lightbox`): on the
     /// release's cover with the strip of every picture, while the picture
     /// loads, and after its tiles failed.
     static let galleryScenes: [ShotScene] = [
-        ShotScene(id: "ios.album.gallery") {
+        ShotScene(id: "ios.album.lightbox") {
             galleryStage()
         },
-        ShotScene(id: "ios.album.gallery.loading") {
+        ShotScene(id: "ios.album.lightbox.loading") {
             galleryStage(fullSize: .stalls)
         },
-        ShotScene(id: "ios.album.gallery.zoom-failed") {
+        ShotScene(id: "ios.album.lightbox.zoom-failed") {
             galleryStage(fullSize: .failsToRead)
         },
     ]

@@ -74,7 +74,7 @@
    "x": 984,
    "y": 4532
   },
-  "android.album.gallery.dc.html": {
+  "android.album.lightbox.dc.html": {
    "h": 916,
    "page": "album",
    "title": "The gallery",
@@ -82,7 +82,7 @@
    "x": 1476,
    "y": 4532
   },
-  "android.album.gallery.loading.dc.html": {
+  "android.album.lightbox.loading.dc.html": {
    "h": 916,
    "page": "album",
    "title": "The gallery, loading",
@@ -90,7 +90,7 @@
    "x": 1968,
    "y": 4532
   },
-  "android.album.gallery.zoom-failed.dc.html": {
+  "android.album.lightbox.zoom-failed.dc.html": {
    "h": 916,
    "page": "album",
    "title": "The gallery, zoom failed",
@@ -6026,7 +6026,7 @@
    "x": 984,
    "y": 5928
   },
-  "ios.album.gallery.dc.html": {
+  "ios.album.lightbox.dc.html": {
    "h": 874,
    "page": "album",
    "title": "The gallery",
@@ -6034,7 +6034,7 @@
    "x": 1476,
    "y": 5928
   },
-  "ios.album.gallery.loading.dc.html": {
+  "ios.album.lightbox.loading.dc.html": {
    "h": 874,
    "page": "album",
    "title": "The gallery, loading",
@@ -6042,7 +6042,7 @@
    "x": 1968,
    "y": 5928
   },
-  "ios.album.gallery.zoom-failed.dc.html": {
+  "ios.album.lightbox.zoom-failed.dc.html": {
    "h": 874,
    "page": "album",
    "title": "The gallery, zoom failed",
@@ -13496,9 +13496,9 @@
   "android.album.delete.dc.html",
   "android.album.unpin.dc.html",
   "android.album.delete.failed.dc.html",
-  "android.album.gallery.dc.html",
-  "android.album.gallery.loading.dc.html",
-  "android.album.gallery.zoom-failed.dc.html",
+  "android.album.lightbox.dc.html",
+  "android.album.lightbox.loading.dc.html",
+  "android.album.lightbox.zoom-failed.dc.html",
   "mac.album.edit.dc.html",
   "mac.album.storage.dc.html",
   "mac.album.storage.uploading.dc.html",
@@ -13916,9 +13916,9 @@
   "ios.album.track-menu.dc.html",
   "ios.album.delete.dc.html",
   "ios.album.delete.failed.dc.html",
-  "ios.album.gallery.dc.html",
-  "ios.album.gallery.loading.dc.html",
-  "ios.album.gallery.zoom-failed.dc.html",
+  "ios.album.lightbox.dc.html",
+  "ios.album.lightbox.loading.dc.html",
+  "ios.album.lightbox.zoom-failed.dc.html",
   "ios.album.menu.dc.html",
   "ios.album.on-another-device-sheet.dc.html",
   "ios.album.page.on-another-device.dc.html",

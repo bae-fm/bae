@@ -6,9 +6,9 @@ android.activity.sheet.problem-open
 android.activity.sheet.status-failed
 android.album.delete
 android.album.delete.failed
-android.album.gallery
-android.album.gallery.loading
-android.album.gallery.zoom-failed
+android.album.lightbox
+android.album.lightbox.loading
+android.album.lightbox.zoom-failed
 android.album.menu
 android.album.on-another-device-sheet
 android.album.page
