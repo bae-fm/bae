@@ -109,8 +109,13 @@ public struct IosTrackRow: View {
                 .padding(.horizontal, ThemeSpace.related)
                 .opacity(isOpen ? 1 : 0)
         }
-        .background(isDragging ? Theme.surfaceElevated : Theme.background)
-        .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 8)
+        .background {
+            // The lifted row's box casts its one shadow: a shadow on the row
+            // itself would give each thing in it a shadow of its own.
+            Rectangle()
+                .fill(isDragging ? Theme.surfaceElevated : Theme.background)
+                .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 8)
+        }
         .background {
             if let menu {
                 IosRowLongPress { frame in
