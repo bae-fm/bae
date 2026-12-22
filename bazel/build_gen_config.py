@@ -259,10 +259,11 @@ BUILD_SCRIPT_ENV = {
     + '"//bazel/platforms:is_windows_x86_64": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
     + '"//conditions:default": {"LIBVIPS_DIR": "%smacos"}})' % _LIBVIPS,
 }
-# The branch lint runs on the GPUI build script when its source changes.
+# The branch lint runs on these build scripts when their source changes.
 BUILD_SCRIPT_RUSTC_ENV = {
     "bae-gpui-bae-kit": {"RUSTC_BOOTSTRAP": "1"},
     "bae-gpui-services": {"RUSTC_BOOTSTRAP": "1"},
+    "bae-store": {"RUSTC_BOOTSTRAP": "1"},
 }
 BUILD_SCRIPT_DATA = {
     "bae-gpui-bae-kit": json.dumps([":desktop_strings"]),

@@ -94,7 +94,8 @@ exports_files([
 
 # What bae-fragments-build and bae-schema-manifest read from every crate: the
 # workspace's Cargo.toml, which places each crate, the library's schema files
-# and the domains' homes and tables.
+# and the domains' homes and tables. bae-store's build script reads the coven
+# pin from the same Cargo.toml.
 filegroup(
     name = "schema_inputs",
     srcs = ["owner-construction-check.toml", "Cargo.toml"] + [

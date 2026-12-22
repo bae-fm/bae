@@ -95,16 +95,9 @@ impl KeptSeeds {
         for size in self.sizes {
             key.update(size.to_le_bytes());
         }
-        let mut pin: Vec<&str> = include_str!("../../../../Cargo.lock")
-            .lines()
-            .filter(|line| line.contains("bae-fm/coven"))
-            .collect();
-        pin.sort_unstable();
-        pin.dedup();
-        assert!(!pin.is_empty(), "Cargo.lock names no coven pin");
-        for line in pin {
-            key.update(line);
-        }
+        // The workspace manifest's lines that pin coven, which the build
+        // script writes.
+        key.update(include_str!(concat!(env!("OUT_DIR"), "/coven_pin.txt")));
         let key: String = key.finalize().iter().take(8).map(|byte| format!("{byte:02x}")).collect();
         bae_util::test_files::repo_root().join("target/bench-seed").join(key)
     }

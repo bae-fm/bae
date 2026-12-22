@@ -135,6 +135,7 @@ cargo_build_script(
         "//conditions:default": {},
     }),
     use_cc_toolchain = False,
+    rustc_env = {"RUSTC_BOOTSTRAP": "1"},
     rustc_flags = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
@@ -160,7 +161,7 @@ cargo_build_script(
         ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
-    }),
+    }) + MEMBER_RUSTC_FLAGS,
 )
 
 rust_library(
@@ -172,7 +173,6 @@ rust_library(
     version = "0.0.0-dev",
     compile_data = [
         ":schema_files",
-        "//:Cargo.lock",
     ],
     rustc_env = {"CARGO_PKG_NAME": "bae-store"} | MEMBER_RUSTC_ENV,
     rustc_flags = select({
