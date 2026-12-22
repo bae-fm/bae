@@ -12,11 +12,11 @@ import fm.bae.app.ui.library.AndroidEditSection
 import fm.bae.app.ui.library.AndroidSourceField
 import org.junit.Test
 
-/** The component shots of `AndroidEditBody`, one for each row of its preview: the editor's column of fields. */
-class AndroidEditBodyShots : BaeBoardShot() {
+/** The component shots of `AndroidEditForm`, one for each row of its preview: the editor's column of fields. */
+class AndroidEditFormShots : BaeBoardShot() {
     @Test
-    fun androidComponentEditBodyFields() =
-        component("android.component.edit-body.fields") {
+    fun androidComponentEditFormFields() =
+        component("android.component.edit-form.fields") {
             Column(
                 modifier = Modifier.width(412.dp).padding(horizontal = ThemeSpace.section).padding(top = ThemeSpace.group),
                 verticalArrangement = Arrangement.spacedBy(ThemeSpace.section),

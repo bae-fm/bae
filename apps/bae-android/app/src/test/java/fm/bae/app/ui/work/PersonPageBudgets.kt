@@ -78,7 +78,7 @@ internal object PersonPageBudgets {
             WorkBudgets.Exception("NameField", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, LINKED_TEXT_ARRIVES),
             WorkBudgets.Exception("SourceButton", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 5, LINKED_TEXT_ARRIVES),
             WorkBudgets.Exception("LinkedRecords", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, LINKED_RECORD_ARRIVES),
-            WorkBudgets.Exception("PersonEditBody", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, EDITOR_RETURNS_FROM_LINK),
+            WorkBudgets.Exception("AndroidEditForm", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, EDITOR_RETURNS_FROM_LINK),
             WorkBudgets.Exception("PersonEditPage", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, EDITOR_RETURNS_FROM_LINK),
             WorkBudgets.Exception("PersonEditScreen", Interaction.PICK_PERSON_LINK, Work.COMPOSITIONS, 2, EDITOR_RETURNS_FROM_LINK),
             WorkBudgets.Exception("PersonHeader", Interaction.SAVE_PERSON_EDIT, Work.COMPOSITIONS, 2, PERSON_SAVED),

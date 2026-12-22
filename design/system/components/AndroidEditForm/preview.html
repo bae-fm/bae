@@ -1,7 +1,7 @@
 <!-- @dsCard section="Android" group="Library" height=340 -->
 <!doctype html>
 <html>
-<head><meta charset="utf-8"><title>AndroidEditBody</title></head>
+<head><meta charset="utf-8"><title>AndroidEditForm</title></head>
 <body class="bae-preview" style="">
 <div id="root" style="display: contents"></div>
 <script>
@@ -10,7 +10,7 @@
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Fields', h('div', { style: { width: 412 } }, h(B.AndroidEditBody, null, h(B.AndroidSourceField, { label: 'Name', value: 'Juno Vale', source: 'Discogs' }), h(B.AndroidEditSection, { language: true }, h(B.AndroidSegmentedControl, { options: 'English,Svenska', selected: 'English' })), h(B.AndroidSourceField, { label: 'Bio', value: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano.', source: 'Wikipedia' }))))));
+    W('Fields', h('div', { style: { width: 412 } }, h(B.AndroidEditForm, null, h(B.AndroidSourceField, { label: 'Name', value: 'Juno Vale', source: 'Discogs' }), h(B.AndroidEditSection, { language: true }, h(B.AndroidSegmentedControl, { options: 'English,Svenska', selected: 'English' })), h(B.AndroidSourceField, { label: 'Bio', value: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano.', source: 'Wikipedia' }))))));
 </script>
 </body>
 </html>

@@ -201,13 +201,13 @@ private fun PersonEditContent(
     if (failed != null) {
         AndroidNotice(failed, look = NoticeLook.CENTERED, action = failed.retryAction(onClick = onRetry))
     } else {
-        PersonEditBody(shown, draft, actions)
+        AndroidEditForm(shown, draft, actions)
     }
 }
 
 /** The editor's fields and sections in a column the screen scrolls. */
 @Composable
-private fun PersonEditBody(
+private fun AndroidEditForm(
     shown: PersonEditShown,
     draft: PersonEditDraft,
     actions: PersonEditActions,
@@ -220,7 +220,7 @@ private fun PersonEditBody(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = ThemeSpace.section)
                 .padding(top = ThemeSpace.group, bottom = ThemeSpace.page)
-                .countsLayout("PersonEditBody"),
+                .countsLayout("AndroidEditForm"),
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.section),
     ) {
         Section(stringResource(R.string.person_pictures)) {

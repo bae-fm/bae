@@ -14,4 +14,4 @@
   // A section label in the editor screen; `language` holds the language control.
   function AndroidEditSection(props) { return editSectionPhone(androidPersonParts, props); }
   // The editor sheet's body: its fields and sections in a column, with room for a source menu to open over it.
-  function AndroidEditBody(props) { return editBodyPhone(androidPersonParts, props); }
+  function AndroidEditForm(props) { return editBodyPhone(androidPersonParts, props); }
