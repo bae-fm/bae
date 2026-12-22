@@ -23,6 +23,9 @@ build:linux --//bazel/rust:rust_exec=linux
 build:linux --//bazel/android:android_exec=linux
 
 # The Windows jobs set the host and target to the same MSVC platform.
+# MSVC's /showIncludes can bury a build script's error under 5 MiB of
+# include paths. Keep the diagnostic when Bazel prints the failed action.
+build:windows --experimental_ui_max_stdouterr_bytes=16777216
 build:windows --//bazel/rust:rust_exec=windows
 build:windows --features=static_link_msvcrt
 build:windows --host_features=static_link_msvcrt
