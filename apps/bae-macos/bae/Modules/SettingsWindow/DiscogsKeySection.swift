@@ -31,9 +31,10 @@ struct DiscogsKeySection: View {
     /// save so a typo can be fixed.
     @State
     private var draft: String = ""
-    /// The in-flight save or re-check.
+    /// How many saves and re-checks of the key run. Nothing cancels one:
+    /// closing the pane leaves it running.
     @State
-    private var saveTask: Task<Void, Never>?
+    private var runs = 0
     /// Whether Discogs turned down the key last saved. A rejected key is not
     /// stored, so core's status does not say so.
     @State
@@ -51,7 +52,7 @@ struct DiscogsKeySection: View {
                 draft: $draft,
                 status: configStore.config.discogsTokenStatus,
                 isEnabled: isEnabled,
-                isValidating: saveTask != nil,
+                isValidating: runs > 0,
                 wasRejected: wasRejected,
                 saveError: saveError,
                 readError: readError,
@@ -68,7 +69,6 @@ struct DiscogsKeySection: View {
                         revalidate()
                     }
                     .onChange(of: draft) { wasRejected = false }
-                    .onDisappear { saveTask?.cancel() }
             }
         }
         .countsLayout(countsBody)
@@ -102,14 +102,14 @@ struct DiscogsKeySection: View {
     }
 
     private func saveToken() {
-        saveTask?.cancel()
         saveError = nil
         readError = nil
         wasRejected = false
         let token = draft
         let discogs = discogs
-        saveTask = UnansweredCommand.task(counting: commandCount) {
-            defer { saveTask = nil }
+        runs += 1
+        UnansweredCommand.task(counting: commandCount) {
+            defer { runs -= 1 }
             do {
                 switch try await discogs.saveDiscogsToken(token) {
                 case .rejected:
@@ -134,10 +134,10 @@ struct DiscogsKeySection: View {
     }
 
     private func revalidate() {
-        saveTask?.cancel()
         let discogs = discogs
-        saveTask = UnansweredCommand.task(counting: commandCount) {
-            defer { saveTask = nil }
+        runs += 1
+        UnansweredCommand.task(counting: commandCount) {
+            defer { runs -= 1 }
             do {
                 try await discogs.revalidateDiscogsToken()
             }

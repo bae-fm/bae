@@ -284,6 +284,37 @@ extension MacSettingsImportTests {
         )
     }
 
+    @Test("A Discogs key is saved after the person leaves the pane")
+    func leavingThePaneLeavesTheKeySaving() async throws {
+        try await SettingsInteractionWindow.open(.import) { settings in
+            try await settings.withKeyFocus {
+                settings.app.line.hold(call: "saveDiscogsToken")
+                let field = try settings.control(
+                    "API key",
+                    role: kAXTextFieldRole
+                )
+                try settings.type("fixture-key", into: field)
+                try await settings.settled()
+                try settings.click(
+                    settings.control("Save", role: kAXButtonRole)
+                )
+                try await settings.settled("the key to be saved") {
+                    !settings.screen.calls("saveDiscogsToken").isEmpty
+                }
+                try settings.click(
+                    settings.control("Appearance", role: kAXButtonRole)
+                )
+                try await settings.settled("the Appearance pane to show") {
+                    try settings.nodes().contains { $0.textWords == "Detail" }
+                }
+                #expect(
+                    settings.app.line.handOnHeld(call: "saveDiscogsToken"),
+                    "Leaving the pane ended the save"
+                )
+            }
+        }
+    }
+
     @Test("Saving a refused Discogs key shows Invalid key")
     func savingARefusedKeyShowsInvalidKey() async throws {
         try await SettingsInteractionWindow.open(

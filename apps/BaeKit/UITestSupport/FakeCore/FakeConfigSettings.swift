@@ -141,7 +141,7 @@
             public override func saveDiscogsToken(token: String) async throws
                 -> BridgeDiscogsSaveOutcome
             {
-                try await line.call("saveDiscogsToken", token) {
+                try await line.cancellableCall("saveDiscogsToken", token) {
                     let outcome = discogsSaveOutcome.value
                     switch outcome {
                     case .rejected:
