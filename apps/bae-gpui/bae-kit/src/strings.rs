@@ -248,7 +248,7 @@ impl Strings {
         self.numbers.format(&value).to_string()
     }
 
-    pub(crate) fn ungrouped_integer(&self, value: i128) -> String {
+    pub fn ungrouped_integer(&self, value: i128) -> String {
         self.ungrouped.format(&Decimal::from(value)).to_string()
     }
 

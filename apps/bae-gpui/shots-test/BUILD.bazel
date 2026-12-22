@@ -20,6 +20,7 @@ rust_test(
 gpui_renderer_test(
     name = "capture",
     binary = ":capture_binary",
+    data = ["//:artwork"],
     env_inherit = shots_env_inherit("gpui"),
     exec_properties = shots_properties("gpui", {}),
     tags = shots_tags("gpui"),

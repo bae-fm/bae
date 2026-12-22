@@ -25,7 +25,12 @@ static SYMBOLS: &[(&str, &[u8])] = symbols!(
     "info.svg",
     "keyboard_arrow_down.svg",
     "remove.svg",
-    "shuffle.svg"
+    "shuffle.svg",
+    "check_circle.svg",
+    "favorite.svg",
+    "favorite_border.svg",
+    "language.svg",
+    "refresh.svg"
 );
 
 pub fn symbol_bytes(path: &str) -> Option<&'static [u8]> {
@@ -48,3 +53,53 @@ impl AssetSource for GpuiAssets {
             .collect())
     }
 }
+
+pub fn site_mark_bytes(kind: crate::SiteMarkKind) -> Option<&'static [u8]> {
+    use crate::SiteMarkKind::*;
+
+    macro_rules! site_mark {
+        ($name:literal) => {
+            Some(include_bytes!(concat!(
+                "../../../../generated/gpui/assets/",
+                $name,
+                ".imageset/",
+                $name,
+                ".svg"
+            )))
+        };
+    }
+
+    match kind {
+        Wikipedia => site_mark!("wikipedia"),
+        Wikidata => site_mark!("wikidata"),
+        Discogs => site_mark!("discogs"),
+        AllMusic => site_mark!("allmusic"),
+        AppleMusic => site_mark!("applemusic"),
+        Bandcamp => site_mark!("bandcamp"),
+        Deezer => site_mark!("deezer"),
+        Facebook => site_mark!("facebook"),
+        Genius => site_mark!("genius"),
+        Instagram => site_mark!("instagram"),
+        MusikSammler => site_mark!("musiksammler"),
+        SoundCloud => site_mark!("soundcloud"),
+        Spotify => site_mark!("spotify"),
+        YouTube => site_mark!("youtube"),
+        RateYourMusic => Some(RATE_YOUR_MUSIC),
+        Website => None,
+    }
+}
+
+const RATE_YOUR_MUSIC: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <defs>
+    <mask id="marks" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+      <circle cx="12" cy="12" r="11" fill="white"/>
+      <path d="M.5 10C5 6.5 9 9.5 12 8.5S18 4.5 23.5 6.5M.5 15.5C6 11.5 10 14.5 14 13S19.5 10 23.5 12"
+        fill="none" stroke="black" stroke-width="1.6"/>
+      <circle cx="16.5" cy="16" r="2" fill="black"/>
+    </mask>
+  </defs>
+  <rect transform="translate(.364 .364) scale(.6364)" width="24" height="24" mask="url(#marks)"/>
+</svg>"#;
+
+pub const LOGO_WORD: &[u8] =
+    include_bytes!(concat!("../../../../generated/gpui/assets/Logos/", "bae-word.svg"));

@@ -157,7 +157,13 @@ screens with the same layout, colours and controls, with these differences:
   Chinese, Traditional Chinese, Japanese and Korean. The app prefers the
   translation's CJK face among the CJK fallbacks.
 - The app draws its glyphs from Material Symbols, because Apple licenses SF
-  Symbols for Apple's platforms only.
+  Symbols for Apple's platforms only. A status glyph takes its name from the
+  state it represents when it appears without a label.
+- The desktop logo shows the sheep and word above and below one another.
+  The logo exposes one image named bae. The word's width rounds to a whole
+  point. In the floating variant the sheep and word rise and fall over six
+  seconds, with the word two seconds behind the sheep. The glow stays in
+  place. The logo rests with reduced motion or a fixed clock.
 - The app keeps the section tabs centred and narrows the search field to fit
   the caption buttons when it draws them at the top right.
 - Shortcuts use Ctrl where the macOS app's use ⌘. The Windows and Linux
@@ -1174,12 +1180,12 @@ over them. On iOS and Android a tap anywhere on the row opens the link. bae
 tells the site by the link's host: Wikipedia, Wikidata, Discogs, MusicBrainz,
 AllMusic, Bandcamp,
 YouTube, Instagram, SoundCloud or Facebook, and any other address is a website.
-Every site but MusicBrainz draws its own mark, the same visual size for all, on
-every platform. MusicBrainz draws the globe, since its logo is a music note. A
-release's catalog link draws its catalog's mark where the catalog is Discogs,
-AllMusic, Bandcamp or Wikidata, and the globe for MusicBrainz, Apple Music,
-Deezer, Genius, Musik-Sammler, RateYourMusic and Spotify. An address of any
-other site also draws the globe.
+Known sites use their own marks at the same visual size. MusicBrainz and
+unknown sites use the globe. On desktops, release catalog links use the marks
+for AllMusic, Apple Music, Bandcamp, Deezer, Discogs, Genius, Musik-Sammler,
+Rate Your Music, Spotify and Wikidata. Phones use the catalog's mark for
+Discogs, AllMusic, Bandcamp and Wikidata and use the globe for the other
+catalogs.
 Wikipedia, Wikidata, Discogs and MusicBrainz links open at once; a link to any other site first asks "Open
 link?" and says "The link goes to" the address, with **Open**, the default, and **Cancel**. On
 Android, when no app on the device opens a link, a notice under the link's row
@@ -3333,6 +3339,17 @@ the release editor's cover opens the *Change cover*
 sheet. While the sheet waits for the gallery, it shows *Fetching pictures…*.
 The sheet shows the preview or opens the requested lightbox once the gallery
 arrives. An empty gallery shows *No cover art available*.
+
+On Windows and Linux, a square or round picture clips the image to its
+shape. The selection ring and shadow extend beyond the picture. A selected
+cover leaves a 4.5-point gap inside its three-point ring. A cover keeps the
+same click area while it loads and when the request succeeds or fails. A
+cover with no image uses that area too. The containing button receives an
+ordinary click. The failed cover's retry control starts one new request
+without activating the containing button. A downloading tile pulses between
+full opacity and 45 percent, taking 650 milliseconds each way. Reduced motion
+and a fixed clock hold the tile still.
+
 The sheet lists each source's pictures in a section of its own, under a
 heading that shows the section's count and stays at the top of the list, on the
 sheet's background with a hairline rule under it, while the section's pictures
@@ -4890,6 +4907,10 @@ A click rates the album with that many stars. A rated album shows its
 read-only rating as a number and one star, "4 ★". An unrated album shows
 no rating.
 
+On Windows and Linux, screen readers announce the five-star view as one
+rating and say *Not rated* for an empty scale. They announce the number and
+star as one rating and a filled heart as *Hearted*.
+
 On macOS a track's row shows the person's stars for it. Its *Rate* submenu
 offers five stars down to one, marks the person's own as selected, and ends
 with *Clear rating*.
@@ -5013,7 +5034,9 @@ own and the household ones others made, never another person's private ones
 (those are not on this device). Each shows its picture, name, track count
 and who sees it. The picture uses the covers of the first four different
 releases its entries are on. A playlist on fewer than four releases uses
-its first entry's cover. A playlist with no entries has no cover. A
+its first entry's cover. A playlist with no entries has no cover. The Windows
+and Linux apps draw four covers in two rows of two, with each cell exactly
+half the picture's side. A missing cover uses the plain tile in its place. A
 playlist's page shows its owner, count, length and who sees it (on a Mac,
 only on the person's own playlist), then its tracks in order, each with
 its credit line (§2.3) and release cover, and on Android, iOS and macOS its
@@ -10132,6 +10155,11 @@ transfer queues (A.9), so they never sync.
 ---
 
 ## Appendix C. Settings
+
+On Windows and Linux, a profile shows its round avatar or its initials while
+the picture is unavailable. A picture beside the profile name needs no
+separate spoken name. Status chips show the state's words and use the state's
+tone. A status glyph beside those words adds no spoken repeat.
 
 This device's settings for a library are one row of the library's
 device-local `preferences` table, with its save formats as rows of

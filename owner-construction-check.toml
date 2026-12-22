@@ -896,6 +896,11 @@ task_types = [
     "bae_gpui_bae_kit_services::image_store::Demand",
     "bae_gpui_bae_kit_services::image_store::ImageRequest",
     "bae_gpui_bae_kit_services::image_store::Answer",
+    # A mounted picture keeps its rendering and its current delivery, and
+    # drops both when its position leaves the window.
+    "bae_gpui_components::artwork_picture::ArtworkPicture",
+    "bae_gpui_components::artwork_picture::Binding",
+    "bae_gpui_components::artwork_picture::PictureState",
     # A viewer closes the source and its reads when it leaves the picture.
     "bae_gpui_bae_kit_services::picture_tile_source::PictureTileSource",
     "bae_gpui_bae_kit_services::picture_tile_source::Read",
@@ -1306,6 +1311,9 @@ task_types = [
 # Facets (Appendix F.3): each exposes part of its owner's methods and keeps
 # only what that owner keeps.
 [facets]
+
+# A picture view asks the open library's existing image store for its bytes.
+"bae_gpui_bae_kit_services::library::LibraryImages" = "bae_gpui_bae_kit_services::library::Library"
 # The open library's calls, one object for each area of the apps.
 "bae_bridge_albums::BridgeAlbums" = "bae_bridge::handle::AppHandle"
 "bae_bridge_editing::BridgeEditing" = "bae_bridge::handle::AppHandle"

@@ -39,6 +39,13 @@ gpui_theme_assets(
     name = "gpui_theme_assets",
     app_icon = "icon-source.svg",
     assets = glob(["design/system/assets/Fonts/*.ttf"]) + [
+        "//apps/BaeKit:site_mark_drawings",
+        "design/system/assets/Logos/bae-word.svg",
+        "design/system/assets/Symbols/check_circle.svg",
+        "design/system/assets/Symbols/favorite.svg",
+        "design/system/assets/Symbols/favorite_border.svg",
+        "design/system/assets/Symbols/language.svg",
+        "design/system/assets/Symbols/refresh.svg",
         "design/system/assets/Symbols/check.svg",
         "design/system/assets/Symbols/chevron_left.svg",
         "design/system/assets/Symbols/chevron_right.svg",
@@ -132,6 +139,7 @@ filegroup(
     name = "artwork",
     srcs = glob(["design/system/assets/Artwork/**"]),
     visibility = [
+        "//apps/bae-gpui/shots-test:__pkg__",
         "//apps/bae-ios/bae:__pkg__",
         "//apps/bae-macos/bae:__pkg__",
     ],

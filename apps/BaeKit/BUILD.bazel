@@ -26,6 +26,12 @@ filegroup(
     ],
 )
 
+filegroup(
+    name = "site_mark_drawings",
+    srcs = glob(["SiteMarks.xcassets/SiteMarks/*.imageset/*.svg"]),
+    visibility = ["//:__pkg__"],
+)
+
 edition_independent_swift_package(
     name = "Sentry",
     target_compatible_with = APPLE_ONLY,

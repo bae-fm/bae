@@ -65,9 +65,9 @@ pub use image_core::ImageCore;
 pub use image_store::{ImageFailure, ImageRequest, ImageResult, ImageStore};
 pub use keyed_read::{KeyedRead, Shown};
 pub use library::{
-    read_device_zone, Library, PlayRequest, PlaybackCommands, PlaybackWrite, PlaylistCommands,
-    PlaylistCreate, PlaylistEdit, PlaylistReads, PreviewCommand, QueueAdd, QueueCommands,
-    QueueEdit, TransportCommand,
+    read_device_zone, Library, LibraryImages, PlayRequest, PlaybackCommands, PlaybackWrite,
+    PlaylistCommands, PlaylistCreate, PlaylistEdit, PlaylistReads, PreviewCommand, QueueAdd,
+    QueueCommands, QueueEdit, TransportCommand,
 };
 pub use library_session_opener::{LibraryOpenFailure, LibrarySessionOpener};
 pub use lightbox_failure::LightboxFailure;

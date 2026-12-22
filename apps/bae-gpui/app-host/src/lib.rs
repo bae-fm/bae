@@ -16,6 +16,9 @@ mod real_library_tests;
 mod buttons_choices;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod pictures_marks;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod sections_boxes;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

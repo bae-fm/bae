@@ -81,6 +81,10 @@ impl<H> ImageStore<H> {
         }))
     }
 
+    pub(super) fn same_store(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+
     pub fn unanswered_images(&self) -> usize {
         self.0.unanswered.value()
     }
@@ -165,8 +169,19 @@ impl<H: ImageCore> ImageStore<H> {
                     .get(&load_key)
                     .is_some_and(|load| Arc::ptr_eq(&load.admission, &load_admission))
                 {
-                    if let Ok(Some(image)) = &image {
-                        state.cache.insert(load_key.clone(), image.clone());
+                    match &image {
+                        Ok(Some(image)) => state.cache.insert(load_key.clone(), image.clone()),
+                        Err(error)
+                            if !matches!(
+                                error,
+                                ImageFailure::Read(
+                                    BridgeError::Cancelled | BridgeError::ShuttingDown
+                                )
+                            ) =>
+                        {
+                            tracing::warn!(?load_key, ?error, "Could not load picture");
+                        }
+                        Ok(None) | Err(_) => {}
                     }
                     let completed =
                         state.loads.remove(&load_key).expect("complete registered load");
@@ -193,7 +208,7 @@ impl<H: ImageCore> ImageStore<H> {
 
         ImageRequest {
             answer: Answer::InFlight(load.result.clone()),
-            demand: Some(Demand { store: self.0.clone(), key, id, _pending: pending }),
+            demand: Some(Arc::new(Demand { store: self.0.clone(), key, id, _pending: pending })),
         }
     }
 
@@ -260,6 +275,7 @@ async fn fetch<H: ImageCore>(
     }
 }
 
+#[derive(Clone)]
 enum Answer {
     Cached(Arc<RenderImage>),
     InFlight(watch::Receiver<Option<ImageResult>>),
@@ -267,29 +283,30 @@ enum Answer {
 
 pub struct ImageRequest<H> {
     answer: Answer,
-    demand: Option<Demand<H>>,
+    demand: Option<Arc<Demand<H>>>,
 }
 
 impl<H> ImageRequest<H> {
     /// Keep the task in the leaf's task slot so changing content cancels
     /// the previous presentation, including a ready cache answer.
     pub fn present<T: 'static>(
-        self,
+        &self,
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
     ) -> Task<()>
     where
         H: 'static,
     {
+        let request = Self { answer: self.answer.clone(), demand: self.demand.clone() };
         cx.spawn(async move |leaf, cx| {
-            let result = self.result().await;
+            let result = request.result().await;
             if !matches!(
                 result,
                 Err(ImageFailure::Read(BridgeError::Cancelled | BridgeError::ShuttingDown))
             ) {
                 drop(leaf.update(cx, |leaf, cx| receive(leaf, result, cx)));
             }
-            drop(self);
+            drop(request);
         })
     }
 

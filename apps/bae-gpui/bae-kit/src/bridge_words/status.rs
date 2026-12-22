@@ -24,6 +24,8 @@ use crate::strings::{Argument, Strings};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StatusTone {
     Neutral,
+    Accent,
+    Info,
     Success,
     Warning,
     Danger,

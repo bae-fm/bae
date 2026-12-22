@@ -3,8 +3,9 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui::{
-    AnyElement, App, Bounds, Element, ElementId, FocusHandle, Global, GlobalElementId,
-    InspectorElementId, IntoElement, LayoutId, Pixels, SharedString, TextStyle, Window,
+    div, AnyElement, App, Bounds, Element, ElementId, FocusHandle, Global, GlobalElementId,
+    InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels,
+    SharedString, StatefulInteractiveElement, TextStyle, Window,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -85,6 +86,17 @@ impl ShotPaint {
 /// Observes an element's own geometry without creating a layout or hitbox.
 pub fn observed(element: impl IntoElement, semantics: Semantics, cx: &App) -> AnyElement {
     observe(element, Observation::Element(semantics), cx)
+}
+
+pub fn labelled_image(
+    id: impl Into<ElementId>,
+    label: SharedString,
+    graphic: impl IntoElement,
+    cx: &App,
+) -> AnyElement {
+    let mut semantics = Semantics::new(Role::Image, "Image");
+    semantics.label = Some(label.to_string());
+    observed(div().id(id).role(gpui::Role::Image).aria_label(label).child(graphic), semantics, cx)
 }
 
 pub fn shot_text(text: impl Into<SharedString>, cx: &App) -> AnyElement {

@@ -5,6 +5,10 @@ mod gpui_accent_picker;
 #[cfg(target_os = "linux")]
 mod gpui_alert;
 #[cfg(target_os = "linux")]
+mod gpui_artwork;
+#[cfg(target_os = "linux")]
+mod gpui_avatar;
+#[cfg(target_os = "linux")]
 mod gpui_back_button;
 #[cfg(target_os = "linux")]
 mod gpui_box;
@@ -27,13 +31,21 @@ mod gpui_eyebrow;
 #[cfg(target_os = "linux")]
 mod gpui_facts_grid;
 #[cfg(target_os = "linux")]
+mod gpui_heart;
+#[cfg(target_os = "linux")]
 mod gpui_icon_button;
 #[cfg(target_os = "linux")]
 mod gpui_item;
 #[cfg(target_os = "linux")]
+mod gpui_logo;
+#[cfg(target_os = "linux")]
 mod gpui_note;
 #[cfg(target_os = "linux")]
 mod gpui_picture_choice;
+#[cfg(target_os = "linux")]
+mod gpui_picture_tile;
+#[cfg(target_os = "linux")]
+mod gpui_playlist_picture;
 #[cfg(target_os = "linux")]
 mod gpui_progress;
 #[cfg(target_os = "linux")]
@@ -43,7 +55,15 @@ mod gpui_section;
 #[cfg(target_os = "linux")]
 mod gpui_segmented_control;
 #[cfg(target_os = "linux")]
+mod gpui_site_mark;
+#[cfg(target_os = "linux")]
 mod gpui_spinner;
+#[cfg(target_os = "linux")]
+mod gpui_stars;
+#[cfg(target_os = "linux")]
+mod gpui_status_chip;
+#[cfg(target_os = "linux")]
+mod gpui_status_glyph;
 #[cfg(target_os = "linux")]
 mod gpui_step;
 #[cfg(target_os = "linux")]
@@ -103,6 +123,16 @@ mod scenes {
             .chain(super::gpui_spinner::SCENES)
             .chain(super::gpui_step::SCENES)
             .chain(super::gpui_step_actions::SCENES)
+            .chain(super::gpui_artwork::SCENES)
+            .chain(super::gpui_avatar::SCENES)
+            .chain(super::gpui_heart::SCENES)
+            .chain(super::gpui_logo::SCENES)
+            .chain(super::gpui_picture_tile::SCENES)
+            .chain(super::gpui_playlist_picture::SCENES)
+            .chain(super::gpui_site_mark::SCENES)
+            .chain(super::gpui_stars::SCENES)
+            .chain(super::gpui_status_chip::SCENES)
+            .chain(super::gpui_status_glyph::SCENES)
     }
 
     pub(super) fn preview(element: impl IntoElement) -> AnyElement {
@@ -113,6 +143,29 @@ mod scenes {
             .items_center()
             .child(element)
             .into_any_element()
+    }
+
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "The shot reads a Bazel fixture outside the library"
+    )]
+    pub(super) fn board_picture(
+        name: &'static str,
+        side: gpui::Pixels,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> std::sync::Arc<gpui::RenderImage> {
+        use bae_gpui_bae_kit::ImageLoader;
+        use bae_gpui_bae_kit_services::ImageStore;
+        use std::path::Path;
+
+        let pixels = ImageStore::<()>::pixel_width(side.into(), window.scale_factor());
+        let picture = window.use_keyed_state(name, cx, |_, _| {
+            let path = Path::new("design/system/assets/Artwork").join(format!("{name}.jpg"));
+            let bytes = std::fs::read(path).expect("Bazel stages the board pictures");
+            ImageLoader::decode(&bytes, pixels).expect("the board picture decodes")
+        });
+        picture.read(cx).clone()
     }
 
     pub(super) fn preview_slot(label: &'static str, cx: &App) -> AnyElement {

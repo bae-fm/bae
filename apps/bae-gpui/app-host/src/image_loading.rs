@@ -12,7 +12,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-fn cover(id: &str, version: &str) -> ImageContent {
+pub(super) fn cover(id: &str, version: &str) -> ImageContent {
     BridgeCoverImageSource::Library {
         image: BridgeImageRef {
             id: id.into(),

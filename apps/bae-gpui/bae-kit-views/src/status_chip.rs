@@ -1,0 +1,50 @@
+use bae_gpui_bae_kit::{
+    bridge_words::StatusTone,
+    strings::Strings,
+    text_direction::TextDirection,
+    theme::{
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
+        ThemeSpace,
+    },
+};
+use gpui::{AnyElement, App, IntoElement, ParentElement, Rgba, SharedString, Styled};
+
+use crate::{control::symbol, shot_elements::shot_text};
+
+pub struct StatusChip {
+    pub label: SharedString,
+    pub tone: StatusTone,
+    pub icon: Option<&'static str>,
+}
+
+impl StatusChip {
+    pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> AnyElement {
+        let direction = TextDirection::translated(strings);
+        let style = GpuiThemeTextStyle::CHIP;
+        let color = text_color(self.tone, theme);
+        direction
+            .row(style.styled_div(true))
+            .font(style.font_for(strings.locales().translation()))
+            .items_center()
+            .gap(ThemeSpace::INLINE)
+            .px(ThemeSpace::COMPACT)
+            .py(ThemeSpace::LINE)
+            .rounded(ThemeRadius::CHIP)
+            .bg(color.opacity(ThemeOpacity::TINT))
+            .text_color(color)
+            .children(self.icon.map(|icon| symbol(icon, GpuiThemeIcon::CHIP.symbol_size(), color)))
+            .child(shot_text(self.label, cx))
+            .into_any_element()
+    }
+}
+
+fn text_color(tone: StatusTone, theme: GpuiTheme) -> Rgba {
+    let role = match tone {
+        StatusTone::Neutral => GpuiThemeColor::TEXT_SECONDARY,
+        StatusTone::Accent | StatusTone::Info => return theme.accent(),
+        StatusTone::Success => GpuiThemeColor::SUCCESS,
+        StatusTone::Warning => GpuiThemeColor::WARNING,
+        StatusTone::Danger => GpuiThemeColor::DANGER,
+    };
+    theme.color(role)
+}

@@ -136,8 +136,36 @@ impl<H: LibrarySessionHandle> Library<H> {
 }
 
 impl<H: LibrarySessionHandle + ImageCore> Library<H> {
+    pub fn images(&self) -> LibraryImages<H> {
+        LibraryImages(self.images.clone())
+    }
+
+    pub fn unanswered_images(&self) -> usize {
+        self.images.unanswered_images()
+    }
+}
+
+/// The open library's picture reads, over its shared image store.
+pub struct LibraryImages<H>(ImageStore<H>);
+
+impl<H> Clone for LibraryImages<H> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<H: ImageCore> LibraryImages<H> {
+    #[cfg(feature = "test-utils")]
+    pub fn from_test_store(store: ImageStore<H>) -> Self {
+        Self(store)
+    }
+
+    pub fn same_library(&self, other: &Self) -> bool {
+        self.0.same_store(&other.0)
+    }
+
     pub fn cached_image(&self, content: &ImageContent, pixels: u32) -> Option<Arc<RenderImage>> {
-        self.images.cached_image(content, pixels)
+        self.0.cached_image(content, pixels)
     }
 
     pub fn request_image(
@@ -146,15 +174,11 @@ impl<H: LibrarySessionHandle + ImageCore> Library<H> {
         pixels: u32,
         turn: ImageTurn,
     ) -> ImageRequest<H> {
-        self.images.request(content, pixels, turn)
+        self.0.request(content, pixels, turn)
     }
 
     pub fn picture_tile_source(&self, picture: BridgeCoverImageSource) -> PictureTileSource<H> {
-        PictureTileSource::new(picture, self.images.clone())
-    }
-
-    pub fn unanswered_images(&self) -> usize {
-        self.images.unanswered_images()
+        PictureTileSource::new(picture, self.0.clone())
     }
 }
 

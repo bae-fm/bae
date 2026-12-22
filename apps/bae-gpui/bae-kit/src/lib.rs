@@ -11,6 +11,7 @@ mod image_loader;
 mod image_turn;
 pub mod line_clock;
 pub mod playback_line;
+mod site_mark_kind;
 #[macro_use]
 pub mod strings;
 pub mod text_direction;
@@ -18,10 +19,13 @@ pub mod theme;
 
 pub mod bridge_words;
 
+pub use bae_bridge_playlists::BridgePlaylistCover;
+pub use bae_bridge_shared::{BridgeCatalog, BridgeLinkSite, BridgeStars};
 pub use held_while_writing::HeldWhileWriting;
 pub use image_decode_queue::{DecodeAdmission, ImageDecodeQueue};
 pub use image_loader::ImageLoader;
 pub use image_turn::ImageTurn;
+pub use site_mark_kind::SiteMarkKind;
 
 pub use bae_bridge::BridgeActivityLine;
 pub use bae_bridge::{
