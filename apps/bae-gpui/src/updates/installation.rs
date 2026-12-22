@@ -33,10 +33,7 @@ pub(super) enum Location {
 }
 
 impl Installation {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the installation paths are outside the music library"
-    )]
+    #[expect(clippy::disallowed_methods, reason = "the executable is outside the music library")]
     pub(super) fn locate(build: ReleaseBuild) -> Result<Location, UpdateError> {
         let distribution = Distribution { edition: build.edition, target: compiled_target()? };
         let stamp = build.version.ok_or_else(|| config("The release version is missing"))?;
@@ -54,7 +51,26 @@ impl Installation {
         }
 
         let executable = env::current_exe()?.canonicalize()?;
-        let Some(mut locator) = locate(&executable)? else { return Ok(Location::Manual) };
+        #[cfg(windows)]
+        let locator =
+            windows_root(&executable)?.map(velopack::locator::create_config_from_root_dir);
+        #[cfg(target_os = "linux")]
+        let locator = linux_locator(&executable, env::var_os("APPIMAGE").as_deref())?;
+        let Some(locator) = locator else { return Ok(Location::Manual) };
+        Self::from_locator(distribution, version, key, &executable, locator, |root| {
+            storage(root, distribution)
+        })
+    }
+
+    #[expect(clippy::disallowed_methods, reason = "the installation is outside the music library")]
+    pub(super) fn from_locator(
+        distribution: Distribution,
+        version: Version,
+        key: VerifyingKey,
+        executable: &Path,
+        mut locator: VelopackLocatorConfig,
+        private_storage: impl FnOnce(&Path) -> Result<PathBuf, UpdateError>,
+    ) -> Result<Location, UpdateError> {
         let manifest = locator.load_manifest()?;
         check_manifest(distribution, &version, &manifest)?;
         require_file(&locator.UpdateExePath)?;
@@ -64,8 +80,10 @@ impl Installation {
                 "The running executable differs from the installed update manifest",
             ));
         }
-        let root = locator.RootAppDir.canonicalize()?;
-        let storage = storage(&root, distribution)?;
+        if !replaceable(distribution.target, &locator)? {
+            return Ok(Location::Manual);
+        }
+        let storage = private_storage(&locator.RootAppDir.canonicalize()?)?;
         locator.PackagesDir = storage.clone();
         let installed = VelopackLocator::new(&locator)?;
         if installed.get_packages_dir() != storage
@@ -83,9 +101,6 @@ impl Installation {
             }
             id
         };
-        if !replaceable(&locator)? {
-            return Ok(Location::Manual);
-        }
         Ok(Location::Automatic(Self {
             distribution,
             version,
@@ -133,9 +148,9 @@ fn compiled_target() -> Result<Target, UpdateError> {
     }
 }
 
-#[cfg(windows)]
-fn locate(executable: &Path) -> Result<Option<VelopackLocatorConfig>, UpdateError> {
-    use velopack::locator::create_config_from_root_dir;
+#[cfg(any(windows, test))]
+#[expect(clippy::disallowed_methods, reason = "the installation is outside the music library")]
+pub(super) fn windows_root(executable: &Path) -> Result<Option<&Path>, UpdateError> {
     let bin =
         executable.parent().ok_or_else(|| config("The executable lacks a parent directory"))?;
     let root = if bin.file_name().is_some_and(|name| name.eq_ignore_ascii_case("current")) {
@@ -145,12 +160,15 @@ fn locate(executable: &Path) -> Result<Option<VelopackLocatorConfig>, UpdateErro
     } else {
         return Err(config("The release does not have a Velopack installation or portable marker"));
     };
-    Ok(Some(create_config_from_root_dir(root)))
+    Ok(Some(root))
 }
 
 #[cfg(target_os = "linux")]
-fn locate(executable: &Path) -> Result<Option<VelopackLocatorConfig>, UpdateError> {
-    let Some(image) = env::var_os("APPIMAGE") else { return Ok(None) };
+pub(super) fn linux_locator(
+    executable: &Path,
+    appimage: Option<&std::ffi::OsStr>,
+) -> Result<Option<VelopackLocatorConfig>, UpdateError> {
+    let Some(image) = appimage else { return Ok(None) };
     let path = PathBuf::from(image);
     if !path.is_absolute() {
         return Err(config("APPIMAGE does not name an absolute path"));
@@ -171,19 +189,23 @@ fn locate(executable: &Path) -> Result<Option<VelopackLocatorConfig>, UpdateErro
     }))
 }
 
-#[cfg(windows)]
-fn replaceable(locator: &VelopackLocatorConfig) -> Result<bool, UpdateError> {
-    Ok(!locator.IsPortable)
+fn replaceable(target: Target, locator: &VelopackLocatorConfig) -> Result<bool, UpdateError> {
+    match target {
+        Target::WindowsX64 | Target::WindowsArm64 => Ok(!locator.IsPortable),
+        #[cfg(target_os = "linux")]
+        Target::LinuxX64 => linux_replaceable(&locator.RootAppDir),
+        #[cfg(windows)]
+        Target::LinuxX64 => Err(config("This platform cannot replace an AppImage")),
+    }
 }
 
 #[cfg(target_os = "linux")]
 #[expect(clippy::disallowed_methods, reason = "the AppImage is outside the music library")]
-fn replaceable(locator: &VelopackLocatorConfig) -> Result<bool, UpdateError> {
+fn linux_replaceable(image: &Path) -> Result<bool, UpdateError> {
     use std::{
         ffi::CString,
         os::unix::{ffi::OsStrExt, fs::MetadataExt},
     };
-    let image = &locator.RootAppDir;
     let parent = image.parent().ok_or_else(|| config("The AppImage lacks a parent directory"))?;
     let metadata = fs::symlink_metadata(image)?;
     let uid = crate::private_directory::effective_uid();

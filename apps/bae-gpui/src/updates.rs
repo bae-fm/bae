@@ -5,7 +5,7 @@ mod release;
 mod stage;
 mod transport;
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 mod tests;
 
 use std::{fmt, io};
@@ -52,6 +52,18 @@ pub struct ReleaseBuild {
     pub edition: Edition,
     pub version: Option<&'static str>,
     pub public_key: Option<&'static str>,
+}
+
+impl ReleaseBuild {
+    /// Read the release identity stamped into the launch target.
+    pub fn from_launch(
+        release: bool,
+        edition: Edition,
+        version: Option<&'static str>,
+        public_key: Option<&'static str>,
+    ) -> Option<Self> {
+        release.then_some(Self { edition, version, public_key })
+    }
 }
 
 /// Run an exact Windows installer hook before the application claims its session.
@@ -162,14 +174,20 @@ impl UpdateService {
         self.0.borrow().staged.as_ref().map(|staged| staged.version().to_string())
     }
 
-    pub(crate) fn start(&self, cx: &mut App, reporter: diagnostics::Reporter) {
+    fn begin_check(&self) -> Option<Arc<AtomicBool>> {
+        let mut state = self.0.borrow_mut();
+        if state.active.is_some() || state.quitting {
+            return None;
+        }
         let cancelled = Arc::new(AtomicBool::new(false));
+        state.active = Some(cancelled.clone());
+        Some(cancelled)
+    }
+
+    pub(crate) fn start(&self, cx: &mut App, reporter: diagnostics::Reporter) {
+        let Some(cancelled) = self.begin_check() else { return };
         let (installation, github) = {
-            let mut state = self.0.borrow_mut();
-            if state.active.is_some() || state.quitting {
-                return;
-            }
-            state.active = Some(cancelled.clone());
+            let state = self.0.borrow();
             (state.installation.clone(), state.github.clone())
         };
         let service = self.clone();

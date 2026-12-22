@@ -72,19 +72,18 @@ fn main() -> io::Result<ExitCode> {
         }
     };
     #[cfg(any(target_os = "linux", target_os = "windows"))]
-    let updater = if cfg!(bae_release) {
-        bae_gpui::updates::UpdateService::prepare(bae_gpui::updates::ReleaseBuild {
-            edition,
-            version: option_env!("BAE_VERSION"),
-            public_key: option_env!("BAE_UPDATE_PUBLIC_KEY"),
-        })
-        .unwrap_or_else(|error| {
+    let updater = bae_gpui::updates::ReleaseBuild::from_launch(
+        cfg!(bae_release),
+        edition,
+        option_env!("BAE_VERSION"),
+        option_env!("BAE_UPDATE_PUBLIC_KEY"),
+    )
+    .and_then(|build| {
+        bae_gpui::updates::UpdateService::prepare(build).unwrap_or_else(|error| {
             diagnostics::log_failure("Configure release updates", &error);
             None
         })
-    } else {
-        None
-    };
+    });
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     let update_service = updater.clone();
     let preferences = load_appearance(edition)?;

@@ -65,30 +65,37 @@ impl Github {
         collection: &str,
         cancelled: &AtomicBool,
     ) -> Result<Vec<T>, UpdateError> {
-        let mut result = Vec::new();
-        for page in 1..=MAX_PAGES {
-            check_cancelled(cancelled)?;
-            let url = format!("{API}/{collection}?per_page={PAGE_SIZE}&page={page}");
-            let response = self.client.get(url).send()?.error_for_status()?;
-            let mut body = Vec::new();
-            response
-                .take(MAX_PAGE_BYTES + 1)
-                .read_to_end(&mut body)
-                .map_err(UpdateError::NetworkBody)?;
-            if body.len() as u64 > MAX_PAGE_BYTES {
-                return Err(UpdateError::Release(
-                    "GitHub returned an oversized release listing".into(),
-                ));
-            }
-            let entries: Vec<T> = serde_json::from_slice(&body).map_err(UpdateError::Listing)?;
-            let last = entries.len() < PAGE_SIZE;
-            result.extend(entries);
-            if last {
-                return Ok(result);
-            }
-        }
-        Err(UpdateError::Release("GitHub returned too many pages of release data".into()))
+        pages(collection, cancelled, |url| Ok(self.client.get(url).send()?.error_for_status()?))
     }
+}
+
+fn pages<T: DeserializeOwned, R: Read>(
+    collection: &str,
+    cancelled: &AtomicBool,
+    mut read_page: impl FnMut(String) -> Result<R, UpdateError>,
+) -> Result<Vec<T>, UpdateError> {
+    let mut result = Vec::new();
+    for page in 1..=MAX_PAGES {
+        check_cancelled(cancelled)?;
+        let url = format!("{API}/{collection}?per_page={PAGE_SIZE}&page={page}");
+        let mut body = Vec::new();
+        read_page(url)?
+            .take(MAX_PAGE_BYTES + 1)
+            .read_to_end(&mut body)
+            .map_err(UpdateError::NetworkBody)?;
+        if body.len() as u64 > MAX_PAGE_BYTES {
+            return Err(UpdateError::Release(
+                "GitHub returned an oversized release listing".into(),
+            ));
+        }
+        let entries: Vec<T> = serde_json::from_slice(&body).map_err(UpdateError::Listing)?;
+        let last = entries.len() < PAGE_SIZE;
+        result.extend(entries);
+        if last {
+            return Ok(result);
+        }
+    }
+    Err(UpdateError::Release("GitHub returned too many pages of release data".into()))
 }
 
 impl ReleaseSource for Github {
@@ -173,5 +180,75 @@ pub(super) fn download_chunk(
             Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
             result => return result.map_err(UpdateError::NetworkBody),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn joins_full_pages_and_stops_at_the_short_page() {
+        let mut requests = Vec::new();
+        let entries = pages::<usize, _>("releases", &AtomicBool::new(false), |url| {
+            requests.push(url);
+            let first = (requests.len() - 1) * PAGE_SIZE;
+            let end = (first + PAGE_SIZE).min(2 * PAGE_SIZE + 1);
+            Ok(io::Cursor::new(serde_json::to_vec(&(first..end).collect::<Vec<_>>()).unwrap()))
+        })
+        .unwrap();
+        let expected_urls: Vec<_> = (1..=3)
+            .map(|page| {
+                format!("https://api.github.com/repos/bae-fm/bae/releases?per_page=100&page={page}")
+            })
+            .collect();
+        assert_eq!(requests, expected_urls);
+        assert_eq!(entries, (0..=2 * PAGE_SIZE).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn an_empty_first_page_has_no_releases() {
+        let result = pages::<Release, _>("releases", &AtomicBool::new(false), |url| {
+            assert!(url.ends_with("&page=1"));
+            Ok(b"[]".as_slice())
+        })
+        .unwrap();
+        assert!(result.is_empty());
+    }
+
+    #[test]
+    fn refuses_a_listing_that_would_need_more_than_the_page_limit() {
+        let full = serde_json::to_vec(&vec![0; PAGE_SIZE]).unwrap();
+        let mut requests = 0;
+        let result = pages::<usize, _>("releases", &AtomicBool::new(false), |_| {
+            requests += 1;
+            Ok(full.as_slice())
+        });
+        assert!(
+            matches!(result, Err(UpdateError::Release(message)) if message.contains("too many pages"))
+        );
+        assert_eq!(requests, MAX_PAGES);
+    }
+
+    #[test]
+    fn refuses_a_page_over_the_byte_limit() {
+        let result = pages::<Release, _>("releases", &AtomicBool::new(false), |_| {
+            Ok(io::repeat(b' ').take(MAX_PAGE_BYTES + 1))
+        });
+        assert!(
+            matches!(result, Err(UpdateError::Release(message)) if message.contains("oversized release listing"))
+        );
+    }
+
+    #[test]
+    fn cancellation_between_pages_stops_the_next_request() {
+        let cancelled = AtomicBool::new(false);
+        let full = serde_json::to_vec(&vec![0; PAGE_SIZE]).unwrap();
+        let result = pages::<usize, _>("releases", &cancelled, |url| {
+            assert!(url.ends_with("&page=1"));
+            cancelled.store(true, Ordering::Relaxed);
+            Ok(full.as_slice())
+        });
+        assert!(matches!(result, Err(UpdateError::Cancelled)));
     }
 }
