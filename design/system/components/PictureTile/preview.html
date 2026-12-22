@@ -9,7 +9,7 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  B.previewDesktop(function () {
+  B.previewDesktop(function (gpui) {
     return h(React.Fragment, null,
       N('Square', h(B.PictureTile, { title: 'Juno Vale' })),
       N('Round', h(B.PictureTile, { title: 'Juno Vale', round: true })),
@@ -17,7 +17,9 @@
       N('Kept chip', h(B.PictureTile, { title: 'Juno Vale', chip: 'Kept' })),
       N('Selected', h(B.PictureTile, { title: 'Juno Vale', selected: true })),
       N('Button', h(B.PictureTile, { title: 'Juno Vale', label: 'Discogs' })),
-      N('Another picture', h(B.PictureTile, { title: 'Juno Vale', variant: '9' })));
+      N('Another picture', h(B.PictureTile, { title: 'Juno Vale', variant: '9' })),
+      gpui ? null : N('Android main', h(B.PictureTile, { title: 'Juno Vale', platform: 'android', round: true, main: true, selected: true })),
+      gpui ? null : N('Android kept chip', h(B.PictureTile, { title: 'Juno Vale', platform: 'android', chip: 'Kept' })));
   });
 </script>
 </body>

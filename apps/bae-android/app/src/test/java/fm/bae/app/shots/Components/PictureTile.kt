@@ -4,12 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import fm.bae.app.data.ImageContent
 import fm.bae.app.ui.PreviewData
-import fm.bae.app.ui.library.AndroidPictureTile
 import fm.bae.app.ui.library.PictureBadge
+import fm.bae.app.ui.library.PictureTile
 import org.junit.Test
 
-/** The Android picture tile at the preview's 72 dp size. */
-class AndroidPictureTileShots : BaeBoardShot() {
+/** The component shots of `PictureTile`, at the preview's 72 dp size. */
+class PictureTileShots : BaeBoardShot() {
     @Test
     fun androidComponentPictureTileSquare() = component("android.component.picture-tile.square") { Tile() }
 
@@ -17,11 +17,12 @@ class AndroidPictureTileShots : BaeBoardShot() {
     fun androidComponentPictureTileRound() = component("android.component.picture-tile.round") { Tile(round = true) }
 
     @Test
-    fun androidComponentPictureTileMain() =
-        component("android.component.picture-tile.main") { Tile(round = true, badge = PictureBadge.MAIN) }
+    fun androidComponentPictureTileAndroidMain() =
+        component("android.component.picture-tile.android-main") { Tile(round = true, badge = PictureBadge.MAIN) }
 
     @Test
-    fun androidComponentPictureTileKeptChip() = component("android.component.picture-tile.kept-chip") { Tile(badge = PictureBadge.KEPT) }
+    fun androidComponentPictureTileAndroidKeptChip() =
+        component("android.component.picture-tile.android-kept-chip") { Tile(badge = PictureBadge.KEPT) }
 
     @Test
     fun androidComponentPictureTileAnotherPicture() =
@@ -36,7 +37,7 @@ private fun Tile(
     round: Boolean = false,
     badge: PictureBadge? = null,
 ) = Portraits {
-    AndroidPictureTile(
+    PictureTile(
         content = content,
         size = 72.dp,
         round = round,

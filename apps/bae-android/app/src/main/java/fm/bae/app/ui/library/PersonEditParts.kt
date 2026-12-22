@@ -155,7 +155,7 @@ fun AndroidKeptPictures(
         modifier = Modifier.countsLayout("AndroidKeptPictures"),
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group)) {
-            pictures.forEach { AndroidPictureTile(it.image, KEPT_TILE, round = true, main = it.isMain) }
+            pictures.forEach { PictureTile(it.image, KEPT_TILE, round = true, main = it.isMain) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
             AndroidButton(onClick = onBrowse, kind = ButtonKind.TEXT) {

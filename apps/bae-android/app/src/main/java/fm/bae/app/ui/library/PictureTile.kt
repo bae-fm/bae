@@ -37,14 +37,14 @@ private val RING = 3.dp
  * when it is [main]. A round main picture also gets an accent ring.
  */
 @Composable
-fun AndroidPictureTile(
+fun PictureTile(
     picture: BridgeImageRef?,
     size: Dp,
     modifier: Modifier = Modifier,
     round: Boolean = false,
     main: Boolean = false,
 ) {
-    AndroidPictureTile(
+    PictureTile(
         content = picture?.let { ImageContent.LibraryImage(it) },
         size = size,
         modifier = modifier,
@@ -58,7 +58,7 @@ fun AndroidPictureTile(
  * A round main picture also gets an accent ring.
  */
 @Composable
-fun AndroidPictureTile(
+fun PictureTile(
     content: ImageContent?,
     size: Dp,
     modifier: Modifier = Modifier,
@@ -76,7 +76,7 @@ fun AndroidPictureTile(
                         val width = RING.toPx()
                         drawCircle(accent, radius = this.size.minDimension / 2 + width / 2, style = Stroke(width))
                     }
-                }.countsLayout("AndroidPictureTile"),
+                }.countsLayout("PictureTile"),
     ) {
         ImageSlot(
             content = content,
@@ -84,14 +84,14 @@ fun AndroidPictureTile(
             iconPadding = size / 4,
             modifier = Modifier.matchParentSize(),
         )
-        badge?.let { AndroidPictureTileBadge(it, Modifier.align(Alignment.BottomStart).padding(ThemeSpace.compact)) }
+        badge?.let { PictureTileBadge(it, Modifier.align(Alignment.BottomStart).padding(ThemeSpace.compact)) }
     }
 }
 
 enum class PictureBadge { MAIN, KEPT }
 
 @Composable
-private fun AndroidPictureTileBadge(
+private fun PictureTileBadge(
     badge: PictureBadge,
     modifier: Modifier,
 ) {
@@ -116,6 +116,6 @@ private fun AndroidPictureTileBadge(
             modifier
                 .background(accent?.fill ?: BaeTheme.colors.scrim, RoundedCornerShape(ThemeRadius.chip))
                 .padding(horizontal = ThemeSpace.compact, vertical = ThemeSpace.line)
-                .countsLayout("AndroidPictureTileBadge"),
+                .countsLayout("PictureTileBadge"),
     )
 }
