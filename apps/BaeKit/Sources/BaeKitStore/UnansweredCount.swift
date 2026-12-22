@@ -69,8 +69,11 @@ public final class UnansweredCount: Sendable {
 /// open form, which runs after the press returns. In a debug build it counts
 /// in the count its owner was given, from the press until it ends, except
 /// while a call it made waits in a fake core for its answer, so that a test's
-/// settle waits for the command to end. Without a count, it counts in the
-/// process's total.
+/// settle waits for the command to end. A command that another command starts
+/// is part of that one: the two count once, and not while a call of either
+/// waits in the fake, since the one that waits for the other would keep the
+/// settle from handing on the answer both need. Without a count, a command
+/// counts in the process's total.
 public final class UnansweredCommand: Sendable {
     #if DEBUG
         // periphery:ignore - the fake core reads it, which the app scan does
@@ -103,6 +106,9 @@ public final class UnansweredCommand: Sendable {
         counting unanswered: UnansweredCount?,
         _ command: sending @escaping @MainActor () async -> Void
     ) -> Task<Void, Never> {
+        #if DEBUG
+            if current != nil { return Task { @MainActor in await command() } }
+        #endif
         let sent = UnansweredCommand(counting: unanswered)
         return Task { @MainActor in await sent.run(command) }
     }
@@ -116,7 +122,10 @@ public final class UnansweredCommand: Sendable {
         isolation: isolated (any Actor)? = #isolation,
         _ command: () async throws -> Value
     ) async rethrows -> Value {
-        try await UnansweredCommand(counting: unanswered).run(command)
+        #if DEBUG
+            if current != nil { return try await command() }
+        #endif
+        return try await UnansweredCommand(counting: unanswered).run(command)
     }
 
     // periphery:ignore:parameters isolation - it runs `command` on the

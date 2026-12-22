@@ -381,6 +381,34 @@ extension OwedAnswersTests {
         }
     }
 
+    @Test(
+        "a command that another command starts is part of it",
+        arguments: [true, false]
+    )
+    func aCommandCountsWithTheCommandItStarts(inNewTask: Bool) async throws {
+        line.hold(call: "play")
+        UnansweredCommand.task(counting: line.unanswered) {
+            [line, received] in
+            let play = { @MainActor @Sendable in
+                let answer = try? await line.call("play") { "play()" }
+                received.record(answer ?? "cancelled")
+            }
+            if inNewTask {
+                UnansweredCommand.task(counting: line.unanswered, play)
+            }
+            else {
+                await UnansweredCommand.run(counting: line.unanswered, play)
+            }
+        }
+        try await Wait.until { line.calls.all.count == 1 }
+        #expect(line.unanswered.value == 0)
+
+        #expect(line.handOnHeld(call: "play"))
+        try await Wait.until {
+            received.all == ["play()"] && line.unanswered.value == 0
+        }
+    }
+
     @Test("a command that runs keeps the app unsettled while a read waits")
     func aCommandCountsBesideAWaitingRead() async throws {
         let read = PullQueue<String>(
