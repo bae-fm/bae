@@ -13,8 +13,8 @@ release-rules release_app local_release_app
 release-settings compilation_mode=opt
 # The files that configure only an app's compiles. Swift builds only in the Mac and iPhone apps.
 # The macros of the Mac and Android test targets declare only that app's tests.
-app-plumbing mac bazel/swift.bazelrc bazel/swift.MODULE.bazel bazel/macos/tests.bzl
-app-plumbing ios bazel/swift.bazelrc bazel/swift.MODULE.bazel
+app-plumbing mac bazel/swift.bazelrc bazel/swift.MODULE.bazel bazel/macos/tests.bzl bazel/macos/BUILD.bazel bazel/macos/native_libraries.bzl bazel/macos/native_libraries.py
+app-plumbing ios bazel/swift.bazelrc bazel/swift.MODULE.bazel bazel/ios/BUILD.bazel
 app-plumbing android bazel/android/robolectric.bzl bazel/android/unit_test.bzl
 app-plumbing gpui BUILD.bazel bazel/deps/debian_sysroot.bzl bazel/deps/gpui_vulkan.bzl bazel/deps/gpui_shots.bzl bazel/deps/gpui_shots.sh bazel/gpui_theme_assets.bzl bazel/patches/gpui-headless-transparent.patch bazel/patches/gpui-motion-windows.patch bazel/rust_test.bzl bazel/shots.bzl bazel/shots_environment.bzl
 shots-declared gpui apps/bae-gpui
