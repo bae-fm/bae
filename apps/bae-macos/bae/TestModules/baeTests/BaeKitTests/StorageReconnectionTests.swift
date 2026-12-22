@@ -112,12 +112,9 @@ struct StorageReconnectionTests {
         }
         #expect(line.unanswered.commandsRunning == 0)
 
-        // The run listens once its task starts, so the test posts until the
-        // run hears one.
-        while line.unanswered.commandsRunning == 0 {
-            NotificationCenter.default.post(name: back, object: nil)
-            await Task.yield()
-        }
+        NotificationCenter.default.post(name: back, object: nil)
+        #expect(line.unanswered.commandsRunning == 1)
+
         signIn.yield()
         try await Wait.until { line.unanswered.commandsRunning == 0 }
         #expect(!reconnection.isRunning)

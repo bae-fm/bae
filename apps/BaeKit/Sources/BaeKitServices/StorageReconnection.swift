@@ -45,8 +45,8 @@ public final class StorageReconnection {
     }
 
     /// Run `operation`, once `notification` has been posted when one is
-    /// given, and count it in `commandCount` from then, or from now without
-    /// one. A reconnect that already runs is left to finish.
+    /// given, and count it in `commandCount` from that post, or from now
+    /// without one. A reconnect that already runs is left to finish.
     public func run(
         sync: Sync,
         counting commandCount: UnansweredCount?,
@@ -63,15 +63,9 @@ public final class StorageReconnection {
         // end always follows the running state.
         let task =
             if let notification {
-                Task {
-                    for await _ in NotificationCenter.default.notifications(
-                        named: notification
-                    ) {
-                        break
-                    }
-                    await UnansweredCommand.run(counting: commandCount) {
-                        await reconnect(following.setup, operation)
-                    }
+                Self.task(after: notification, counting: commandCount) {
+                    [self] in
+                    await reconnect(following.setup, operation)
                 }
             }
             else {
@@ -80,6 +74,36 @@ public final class StorageReconnection {
                 }
             }
         state = .running(task, steps: following)
+    }
+
+    /// A task that runs `command` once `notification` is posted, counted from
+    /// the post. It listens from this call on, so it misses no post made after
+    /// it. A cancel ends the wait and runs `command` in the cancelled task.
+    private static func task(
+        after notification: Notification.Name,
+        counting commandCount: UnansweredCount?,
+        _ command: @escaping @MainActor () async -> Void
+    ) -> Task<Void, Never> {
+        let (posts, post) = AsyncStream.makeStream(
+            of: UnansweredCommand.self,
+            bufferingPolicy: .bufferingOldest(1)
+        )
+        let observer = NotificationCenter.default.addObserver(
+            forName: notification,
+            object: nil,
+            queue: nil
+        ) { _ in
+            post.yield(.pressed(counting: commandCount))
+        }
+        return Task {
+            var posted: UnansweredCommand?
+            for await first in posts {
+                posted = first
+                break
+            }
+            NotificationCenter.default.removeObserver(observer)
+            await (posted ?? .pressed(counting: commandCount)).run(command)
+        }
     }
 
     /// Run `operation` on `setup` and show how it ended.
