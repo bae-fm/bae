@@ -303,7 +303,7 @@ async fn scan_whose_stored_decisions_cannot_be_read_records_the_failure() {
         })
         .expect("the root's scan failed");
     assert!(
-        error.contains(&invalid_folder.display().to_string()),
+        error.contains(&format!("{invalid_folder:?}")),
         "the failed status carries what went wrong, got {error:?}"
     );
 }
