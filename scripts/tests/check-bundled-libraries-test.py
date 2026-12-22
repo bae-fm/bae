@@ -234,7 +234,8 @@ class PeTests(unittest.TestCase):
     def test_sibling_and_system_imports_pass(self):
         with tempfile.TemporaryDirectory() as root:
             write(root, "fixture.dll", pe(
-                ["avcodec-62.dll", "KERNEL32.dll", "api-ms-win-crt-runtime-l1-1-0.dll"]))
+                ["avcodec-62.dll", "KERNEL32.dll", "api-ms-win-crt-runtime-l1-1-0.dll",
+                 "Dcomp.dll", "UIAutomationCore.dll", "icuuc.dll"]))
             write(root, "avcodec-62.dll", pe(["KERNEL32.dll"]))
             self.assertEqual(check(root)[0], 0)
 

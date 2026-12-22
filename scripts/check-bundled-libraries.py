@@ -68,21 +68,22 @@ LINUX_SYSTEM = {
     "librt.so.1", "libz.so.1",
 }
 
-# DLLs Windows 10 and later install in System32. The Universal CRT
-# (ucrtbase, api-ms-win-crt-*) is part of the OS; the Visual C++ runtime
-# (vcruntime140, msvcp140) is not, so it is absent here.
+# Windows installs these DLLs in System32 (icuuc since Windows 10 1703).
+# Windows includes the Universal CRT (ucrtbase, api-ms-win-crt-*).
+# The bundle must supply the Visual C++ runtime (vcruntime140, msvcp140)
+# if a binary imports it.
 WINDOWS_SYSTEM = {
     "advapi32.dll", "avrt.dll", "bcrypt.dll", "bcryptprimitives.dll",
     "cfgmgr32.dll", "combase.dll", "comctl32.dll", "comdlg32.dll",
     "crypt32.dll", "d2d1.dll", "d3d11.dll", "d3d12.dll", "d3dcompiler_47.dll",
-    "dbghelp.dll", "dnsapi.dll", "dwmapi.dll", "dwrite.dll", "dxgi.dll",
-    "gdi32.dll", "hid.dll", "imm32.dll", "iphlpapi.dll", "kernel32.dll",
+    "dbghelp.dll", "dcomp.dll", "dnsapi.dll", "dwmapi.dll", "dwrite.dll", "dxgi.dll",
+    "gdi32.dll", "hid.dll", "icuuc.dll", "imm32.dll", "iphlpapi.dll", "kernel32.dll",
     "kernelbase.dll", "mmdevapi.dll", "mscoree.dll", "msimg32.dll",
     "mswsock.dll", "ncrypt.dll", "netapi32.dll", "normaliz.dll", "ntdll.dll",
     "ole32.dll", "oleaut32.dll", "opengl32.dll", "powrprof.dll", "propsys.dll",
     "psapi.dll", "rpcrt4.dll", "secur32.dll", "setupapi.dll", "shcore.dll",
-    "shell32.dll", "shlwapi.dll", "sspicli.dll", "ucrtbase.dll", "urlmon.dll",
-    "user32.dll", "userenv.dll", "usp10.dll", "uxtheme.dll", "version.dll",
+    "shell32.dll", "shlwapi.dll", "sspicli.dll", "ucrtbase.dll", "uiautomationcore.dll",
+    "urlmon.dll", "user32.dll", "userenv.dll", "usp10.dll", "uxtheme.dll", "version.dll",
     "windowscodecs.dll", "winhttp.dll", "wininet.dll", "winmm.dll",
     "winspool.drv", "wintrust.dll", "ws2_32.dll", "wtsapi32.dll",
 }
