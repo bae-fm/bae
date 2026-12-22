@@ -220,9 +220,8 @@ impl Render for StartupFailure {
 }
 
 pub(super) fn failure_glyph(theme: GpuiTheme) -> gpui::Svg {
-    symbol(
-        "error.svg",
-        GpuiThemeIcon::LARGE.circle_symbol_size(),
-        theme.color(GpuiThemeColor::TEXT_SECONDARY),
-    )
+    let heading = GpuiThemeTextStyle::HEADING;
+    // The centered notice scales its glyph from the text beside it.
+    let glyph = GpuiThemeIcon { size: heading.size * 1.19, weight: heading.weight };
+    symbol("error.svg", glyph.circle_symbol_size(), theme.color(GpuiThemeColor::TEXT_SECONDARY))
 }
