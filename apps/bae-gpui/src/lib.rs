@@ -11,6 +11,8 @@ mod library_open_progress;
 #[cfg(unix)]
 pub mod private_directory;
 mod startup_failure;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub mod updates;
 
 pub use app_runtime::{AppRuntime, SwitchLibraryError};
 pub use launch_notice::show_launch_error;

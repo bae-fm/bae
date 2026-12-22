@@ -55,7 +55,7 @@ async fn open_test_notice(cx: &mut TestAppContext) -> (VisualTestContext, ViewWo
         .update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
             cx.set_reduce_motion(true);
-            open_notice(cx, Edition::Bae, copy, GpuiAppearance::default(), false)
+            open_notice(cx, Edition::Bae, copy, GpuiAppearance::default(), false, None)
         })
         .await
         .unwrap();

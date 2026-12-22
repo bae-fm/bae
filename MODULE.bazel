@@ -768,6 +768,15 @@ crate.annotation(
     repositories = ["crates_motion"],
 )
 
+# EXR's pipelined metadata and library can report different crate hashes.
+# Give image and its dependents the metadata from the library they link.
+crate.annotation(
+    crate = "exr",
+    disable_pipelining = True,
+    repositories = ["crates"],
+    version = "1.74.3",
+)
+
 # GPUI shots use the alpha that the offscreen scene paints at window corners.
 crate.annotation(
     crate = "gpui_renderer_wgpu",

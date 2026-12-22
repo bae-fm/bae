@@ -130,7 +130,12 @@ pub(super) struct PrivateAccess(LocalMemory);
 
 impl PrivateAccess {
     pub(super) fn new(sid: &str) -> io::Result<Self> {
-        let text = wide(OsStr::new(&format!("O:{sid}D:P(A;;GA;;;{sid})")))?;
+        Self::directory(sid, false)
+    }
+
+    pub(super) fn directory(sid: &str, inherit: bool) -> io::Result<Self> {
+        let flags = if inherit { "OICI" } else { "" };
+        let text = wide(OsStr::new(&format!("O:{sid}D:P(A;{flags};GA;;;{sid})")))?;
         let mut descriptor = null_mut();
         // Win32 reads the NUL-terminated SDDL and returns an allocated descriptor.
         if unsafe {

@@ -2,7 +2,7 @@
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-use std::{env, io, path::PathBuf, process::ExitCode};
+use std::{env, io, path::PathBuf, process::ExitCode, rc::Rc};
 
 use bae_gpui::{
     diagnostics,
@@ -31,20 +31,30 @@ fn start_capture() -> io::Result<Option<Box<dyn diagnostics::CrashCapture>>> {
 }
 
 fn main() -> io::Result<ExitCode> {
+    let arguments: Vec<_> = env::args_os().skip(1).collect();
+    #[cfg(windows)]
+    if bae_gpui::updates::run_installer_hook(cfg!(bae_release), &arguments)? {
+        return Ok(ExitCode::SUCCESS);
+    }
+
     #[cfg(windows)]
     let console = windows_console::attach_to_parent();
     configure_local_logging();
     let edition = if cfg!(feature = "baeium") { Edition::Baeium } else { Edition::Bae };
-    let arguments = env::args_os().skip(1);
-    let launch = env::current_dir()
-        .map_err(LaunchError::Setup)
-        .and_then(|directory| launch(edition, OpenRequest::from_launch(directory, arguments)));
+    let launch = env::current_dir().map_err(LaunchError::Setup).and_then(|directory| {
+        let request = if cfg!(bae_release) {
+            OpenRequest::from_release(directory, arguments)
+        } else {
+            OpenRequest::from_launch(directory, arguments)
+        };
+        launch(edition, request)
+    });
     let capture = if edition == Edition::Bae && matches!(&launch, Ok(Launch::Primary(_))) {
         start_capture()
     } else {
         Ok(None)
     };
-    let (_diagnostics, bridge, reporter) = diagnostics::start(capture);
+    let (process_diagnostics, bridge, reporter) = diagnostics::start(capture);
     #[cfg(windows)]
     if let Err(error) = console {
         diagnostics::log_failure("Attach to the parent console", &error);
@@ -61,21 +71,57 @@ fn main() -> io::Result<ExitCode> {
             return Err(io::Error::other(error));
         }
     };
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    let updater = if cfg!(bae_release) {
+        bae_gpui::updates::UpdateService::prepare(bae_gpui::updates::ReleaseBuild {
+            edition,
+            version: option_env!("BAE_VERSION"),
+            public_key: option_env!("BAE_UPDATE_PUBLIC_KEY"),
+        })
+        .unwrap_or_else(|error| {
+            diagnostics::log_failure("Configure release updates", &error);
+            None
+        })
+    } else {
+        None
+    };
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    let update_service = updater.clone();
     let preferences = load_appearance(edition)?;
     let platform = gpui_platform::current_platform(false);
     let fonts = load_bundled_fonts(platform.text_system().as_ref());
     let runtime = AppRuntime::application(home_directory(), bridge);
+    let primary = Rc::new(primary);
     let status = bae_gpui::run(
         gpui::Application::with_platform(platform),
-        primary,
+        primary.clone(),
         edition,
         runtime,
         reporter,
         move |cx, runtime, reporter| {
+            #[cfg(windows)]
+            let installed_id = updater.as_ref().map(|updater| updater.application_id());
+            #[cfg(windows)]
+            let app_id = installed_id.as_deref().unwrap_or_else(|| edition.app_id());
+            #[cfg(not(windows))]
+            let app_id = edition.app_id();
+            cx.set_app_identity(app_id, edition.name());
             cx.set_global(preferences);
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            if let Some(updater) = updater {
+                cx.set_global(updater);
+            }
             bae_gpui::open_window(cx, fonts, reporter, runtime)
         },
     );
+    process_diagnostics.finish();
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    if let Some(service) = update_service {
+        if let Err(error) = service.apply_after_exit() {
+            diagnostics::log_failure("Start the update installer", &error);
+        }
+    }
+    drop(primary);
     Ok(ExitCode::from(status))
 }
 

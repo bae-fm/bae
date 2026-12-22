@@ -76,9 +76,14 @@ pub struct ProcessDiagnostics {
     capturing: bool,
 }
 
-impl Drop for ProcessDiagnostics {
-    fn drop(&mut self) {
-        if self.capturing {
+impl ProcessDiagnostics {
+    /// Flush and close diagnostics before the installer starts.
+    pub fn finish(mut self) {
+        self.flush_and_close();
+    }
+
+    fn flush_and_close(&mut self) {
+        if std::mem::take(&mut self.capturing) {
             if let Err(error) = self.bridge.flush_panics(Duration::from_secs(1)) {
                 log_failure("Drain pending panic reports", &error);
             }
@@ -86,6 +91,12 @@ impl Drop for ProcessDiagnostics {
         if let Err(error) = self.reporter.close() {
             log_failure("Close crash reporting", &error);
         }
+    }
+}
+
+impl Drop for ProcessDiagnostics {
+    fn drop(&mut self) {
+        self.flush_and_close();
     }
 }
 

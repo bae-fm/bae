@@ -1,0 +1,332 @@
+use std::{
+    ffi::OsString,
+    fs::{self, File},
+    io::{self, Read, Write},
+    path::{Path, PathBuf},
+    sync::atomic::AtomicBool,
+};
+
+use semver::Version;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use tempfile::{NamedTempFile, TempDir};
+use velopack::{bundle, sources::FileSource, UpdateCheck, UpdateManager, UpdateOptions};
+
+use super::{
+    installation::{check_manifest, Installation},
+    release::{
+        asset_named, assets_by_name, newest_release, VerifiedFeed, MAX_FEED_BYTES,
+        MAX_PACKAGE_BYTES, SIGNATURE_BYTES,
+    },
+    transport::{check_cancelled, download_chunk, read_asset, ReleaseSource},
+    UpdateError,
+};
+
+const ATTEMPT: &str = "attempt.json";
+const ATTEMPT_LIMIT: u64 = MAX_FEED_BYTES * 2 + 4096;
+
+#[derive(Deserialize, Serialize)]
+struct Attempt {
+    tag: String,
+    feed: String,
+    signature: String,
+    dismissed: bool,
+}
+
+pub(super) struct FailedAttempt {
+    version: Version,
+    record: Attempt,
+    path: PathBuf,
+}
+
+impl FailedAttempt {
+    pub(super) fn version(&self) -> &Version {
+        &self.version
+    }
+
+    pub(super) fn visible(&self) -> bool {
+        !self.record.dismissed
+    }
+
+    pub(super) fn dismiss(&mut self) -> Result<(), UpdateError> {
+        if !self.record.dismissed {
+            let mut dismissed = Attempt {
+                tag: self.record.tag.clone(),
+                feed: self.record.feed.clone(),
+                signature: self.record.signature.clone(),
+                dismissed: true,
+            };
+            write_attempt(&self.path, &dismissed)?;
+            std::mem::swap(&mut self.record, &mut dismissed);
+        }
+        Ok(())
+    }
+}
+
+#[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
+pub(super) fn previous_attempt(
+    installation: &Installation,
+) -> Result<Option<FailedAttempt>, UpdateError> {
+    let path = installation.storage.join(ATTEMPT);
+    let file = match File::open(&path) {
+        Ok(file) => file,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error.into()),
+    };
+    let record: Attempt =
+        serde_json::from_reader(file.take(ATTEMPT_LIMIT)).map_err(UpdateError::Feed)?;
+    let version = installation.distribution.version(&record.tag)?;
+    if version <= installation.version {
+        fs::remove_file(path)?;
+        return Ok(None);
+    }
+    let mut signature = [0; SIGNATURE_BYTES as usize];
+    hex::decode_to_slice(&record.signature, &mut signature).map_err(|error| {
+        UpdateError::Package(format!("Invalid attempted update signature. {error}"))
+    })?;
+    VerifiedFeed::read(
+        installation.distribution,
+        &installation.key,
+        &record.tag,
+        &installation.version,
+        record.feed.as_bytes(),
+        &signature,
+    )?;
+    Ok(Some(FailedAttempt { version, record, path }))
+}
+
+#[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
+pub(super) fn clean_obsolete(installation: &Installation) -> Result<(), UpdateError> {
+    for entry in fs::read_dir(&installation.storage)? {
+        let entry = entry?;
+        if !entry.file_type()?.is_dir() {
+            continue;
+        }
+        let name = entry.file_name();
+        let Some((version, _)) = name
+            .to_str()
+            .and_then(|name| name.strip_prefix("package-"))
+            .and_then(|name| name.split_once('-'))
+        else {
+            continue;
+        };
+        if Version::parse(version).is_ok_and(|version| version <= installation.version) {
+            fs::remove_dir_all(entry.path())?;
+        }
+    }
+    Ok(())
+}
+
+pub(super) enum Check {
+    Current,
+    Suppressed(Version),
+    Ready(StagedUpdate),
+}
+
+#[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
+pub(super) fn stage(
+    installation: &Installation,
+    source: &impl ReleaseSource,
+    blocked: Option<&Version>,
+    cancelled: &AtomicBool,
+) -> Result<Check, UpdateError> {
+    let distribution = installation.distribution;
+    let release = newest_release(distribution, source.releases(cancelled)?)?;
+    let version = distribution.version(&release.tag_name)?;
+    if version == installation.version {
+        return Ok(Check::Current);
+    }
+    if version < installation.version {
+        return Err(UpdateError::Release(format!(
+            "Version {version} is older than the installed version {}",
+            installation.version
+        )));
+    }
+    if blocked == Some(&version) {
+        return Ok(Check::Suppressed(version));
+    }
+    let assets = source.assets(&release, cancelled)?;
+    assets_by_name(&assets)?;
+    let feed_name = distribution.feed_name();
+    let feed_asset = asset_named(&assets, &feed_name, MAX_FEED_BYTES)?;
+    let signature_asset = asset_named(&assets, &format!("{feed_name}.sig"), SIGNATURE_BYTES)?;
+    let feed = read_asset(source.download(&release, feed_asset, cancelled)?, feed_asset)?;
+    let signature =
+        read_asset(source.download(&release, signature_asset, cancelled)?, signature_asset)?;
+    let verified = VerifiedFeed::read(
+        distribution,
+        &installation.key,
+        &release.tag_name,
+        &installation.version,
+        &feed,
+        &signature,
+    )?;
+    let asset = asset_named(&assets, &verified.asset.FileName, MAX_PACKAGE_BYTES)?;
+    if asset.size != verified.asset.Size {
+        return Err(UpdateError::Package(
+            "GitHub and the signed feed disagree on package size".into(),
+        ));
+    }
+
+    let source_dir = tempfile::tempdir_in(&installation.storage)?;
+    let source_file = source_dir.path().join(&asset.name);
+    let mut reader = source.download(&release, asset, cancelled)?.take(asset.size + 1);
+    let mut writer = File::create_new(&source_file)?;
+    verify_bytes(
+        |buffer| download_chunk(&mut reader, buffer),
+        |bytes| writer.write_all(bytes),
+        &verified,
+        cancelled,
+    )?;
+    drop(reader);
+    writer.sync_all()?;
+    drop(writer);
+    let mut bundle = bundle::load_bundle_from_file(&source_file)?;
+    let manifest = bundle.read_manifest()?;
+    check_manifest(distribution, &version, &manifest)?;
+    drop(bundle);
+    fs::write(source_dir.path().join(&feed_name), &feed)?;
+
+    let packages = tempfile::Builder::new()
+        .prefix(&format!("package-{version}-"))
+        .tempdir_in(&installation.storage)?;
+    let mut locator = installation.locator.clone();
+    locator.PackagesDir = packages.path().to_owned();
+    #[cfg(windows)]
+    {
+        // Velopack extracts a new helper while staging. Keep that write off the installation.
+        let helper = packages.path().join("Update.exe");
+        fs::copy(&locator.UpdateExePath, &helper)?;
+        locator.UpdateExePath = helper;
+    }
+    let manager = UpdateManager::new(
+        FileSource::new(source_dir.path()),
+        Some(UpdateOptions {
+            AllowVersionDowngrade: false,
+            ExplicitChannel: Some(distribution.channel().into()),
+            MaximumDeltasBeforeFallback: -1,
+        }),
+        Some(locator),
+    )?;
+    let UpdateCheck::UpdateAvailable(update) = manager.check_for_updates()? else {
+        return Err(UpdateError::Package("Velopack did not select the verified update".into()));
+    };
+    let selected = &update.TargetFullRelease;
+    if selected.FileName != verified.asset.FileName
+        || selected.PackageId != verified.asset.PackageId
+        || selected.Type != verified.asset.Type
+        || selected.Version != verified.asset.Version
+        || selected.SHA256 != verified.asset.SHA256
+        || selected.Size != verified.asset.Size
+    {
+        return Err(UpdateError::Package(
+            "Velopack selected a different package from the signed release".into(),
+        ));
+    }
+    check_cancelled(cancelled)?;
+    manager.download_updates(&update, None)?;
+    check_cancelled(cancelled)?;
+    let feed = String::from_utf8(feed).map_err(|error| UpdateError::Package(error.to_string()))?;
+    Ok(Check::Ready(StagedUpdate { packages, version, tag: release.tag_name, feed, signature }))
+}
+
+pub(super) struct StagedUpdate {
+    packages: TempDir,
+    version: Version,
+    tag: String,
+    feed: String,
+    signature: Vec<u8>,
+}
+
+impl StagedUpdate {
+    pub(super) fn version(&self) -> &Version {
+        &self.version
+    }
+
+    pub(super) fn apply(self, installation: &Installation) -> Result<(), UpdateError> {
+        let mut locator = installation.locator.clone();
+        locator.PackagesDir = self.packages.path().to_owned();
+        let manager = UpdateManager::new(velopack::sources::NoneSource {}, None, Some(locator))?;
+        self.apply_with(installation, |asset| {
+            manager
+                .wait_exit_then_apply_updates(asset, true, false, std::iter::empty::<OsString>())
+                .map_err(UpdateError::Spawn)
+        })
+    }
+
+    #[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
+    pub(super) fn apply_with(
+        self,
+        installation: &Installation,
+        spawn: impl FnOnce(&velopack::VelopackAsset) -> Result<(), UpdateError>,
+    ) -> Result<(), UpdateError> {
+        let verified = VerifiedFeed::read(
+            installation.distribution,
+            &installation.key,
+            &self.tag,
+            &installation.version,
+            self.feed.as_bytes(),
+            &self.signature,
+        )?;
+        let mut file = File::open(self.packages.path().join(&verified.asset.FileName))?
+            .take(verified.asset.Size + 1);
+        verify_bytes(
+            |buffer| file.read(buffer).map_err(UpdateError::Files),
+            |_| Ok(()),
+            &verified,
+            &AtomicBool::new(false),
+        )?;
+
+        let record = Attempt {
+            tag: self.tag,
+            feed: self.feed,
+            signature: hex::encode(self.signature),
+            dismissed: false,
+        };
+        let path = installation.storage.join(ATTEMPT);
+        write_attempt(&path, &record)?;
+        spawn(&verified.asset)?;
+        drop(self.packages.keep());
+        Ok(())
+    }
+}
+
+#[expect(clippy::disallowed_methods, reason = "update attempts are outside the music library")]
+fn write_attempt(path: &Path, record: &Attempt) -> Result<(), UpdateError> {
+    let dir = path.parent().expect("the attempt lives in an installation's directory");
+    let mut temp = NamedTempFile::new_in(dir)?;
+    serde_json::to_writer(&mut temp, record).map_err(UpdateError::Feed)?;
+    temp.as_file().sync_all()?;
+    temp.persist(path).map_err(|error| error.error)?;
+    Ok(())
+}
+
+pub(super) fn verify_bytes(
+    mut read: impl FnMut(&mut [u8]) -> Result<usize, UpdateError>,
+    mut write: impl FnMut(&[u8]) -> io::Result<()>,
+    verified: &VerifiedFeed,
+    cancelled: &AtomicBool,
+) -> Result<(), UpdateError> {
+    let mut hash = Sha256::new();
+    let mut count = 0;
+    let mut buffer = [0; 32 * 1024];
+    loop {
+        check_cancelled(cancelled)?;
+        let bytes = read(&mut buffer)?;
+        if bytes == 0 {
+            break;
+        }
+        count += bytes as u64;
+        if count > verified.asset.Size {
+            return Err(UpdateError::Package("The package exceeds the signed byte count".into()));
+        }
+        hash.update(&buffer[..bytes]);
+        write(&buffer[..bytes])?;
+    }
+    if count != verified.asset.Size || hash.finalize()[..] != verified.hash {
+        return Err(UpdateError::Package(
+            "The package differs from its signed size or SHA-256".into(),
+        ));
+    }
+    Ok(())
+}

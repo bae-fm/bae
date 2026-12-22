@@ -33,7 +33,7 @@ bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = 
 bindgen-0_73_2 = { package = "bindgen", version = "=0.73.2", default-features = false, features = ["runtime"] }
 bitflags-2_13_2 = { package = "bitflags", version = "=2.13.2", default-features = false, features = ["std"] }
 block-buffer-0_12_1 = { package = "block-buffer", version = "=0.12.1", default-features = false }
-bumpalo-3_20_2 = { package = "bumpalo", version = "=3.20.2", default-features = true, features = ["boxed", "collections"] }
+bumpalo-3_20_4 = { package = "bumpalo", version = "=3.20.4", default-features = true, features = ["boxed", "collections"] }
 bytemuck_derive-1_12_1 = { package = "bytemuck_derive", version = "=1.12.1", default-features = false }
 camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = false, features = ["serde1"] }
 cc-1_2_56 = { package = "cc", version = "=1.2.56", default-features = false, features = ["parallel"] }
@@ -47,7 +47,7 @@ convert_case-0_10_0 = { package = "convert_case", version = "=0.10.0", default-f
 coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["compiler"] }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
-crc32fast-1_5_0 = { package = "crc32fast", version = "=1.5.0", default-features = true, features = ["std"] }
+crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
 crossbeam-utils-0_8_22 = { package = "crossbeam-utils", version = "=0.8.22", default-features = true, features = ["std"] }
@@ -175,7 +175,7 @@ rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features 
 rustc-hash-2_1_5 = { package = "rustc-hash", version = "=2.1.5", default-features = true, features = ["std"] }
 rustc_version-0_4_1 = { package = "rustc_version", version = "=0.4.1", default-features = false }
 rustix-1_1_5 = { package = "rustix", version = "=1.1.5", default-features = true, features = ["alloc", "event", "fs", "net", "pipe", "process", "shm", "std", "system", "time"] }
-rustls-0_23_46 = { package = "rustls", version = "=0.23.46", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "log", "logging", "std", "tls12"] }
+rustls-0_23_49 = { package = "rustls", version = "=0.23.49", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "log", "logging", "std", "tls12"] }
 rustversion-1_0_22 = { package = "rustversion", version = "=1.0.22", default-features = false }
 schemars_derive-1_2_1 = { package = "schemars_derive", version = "=1.2.1", default-features = false }
 semver-1_0_27 = { package = "semver", version = "=1.0.27", default-features = true, features = ["std"] }
@@ -319,7 +319,7 @@ blake2-0_11_0 = { package = "blake2", version = "=0.11.0", default-features = fa
 block-buffer-0_10_4 = { package = "block-buffer", version = "=0.10.4", default-features = false }
 block-buffer-0_12_1 = { package = "block-buffer", version = "=0.12.1", default-features = false, features = ["zeroize"] }
 block-padding-0_3_3 = { package = "block-padding", version = "=0.3.3", default-features = false }
-bumpalo-3_20_2 = { package = "bumpalo", version = "=3.20.2", default-features = true, features = ["boxed", "collections"] }
+bumpalo-3_20_4 = { package = "bumpalo", version = "=3.20.4", default-features = true, features = ["boxed", "collections"] }
 bytemuck-1_25_0 = { package = "bytemuck", version = "=1.25.0", default-features = false, features = ["aarch64_simd", "bytemuck_derive", "derive", "extern_crate_alloc", "min_const_generics"] }
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
@@ -377,7 +377,7 @@ cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-featu
 crc-3_3_0 = { package = "crc", version = "=3.3.0", default-features = false }
 crc-catalog-2_4_0 = { package = "crc-catalog", version = "=2.4.0", default-features = false }
 crc-fast-1_9_0 = { package = "crc-fast", version = "=1.9.0", default-features = true, features = ["alloc", "digest", "ffi", "panic-handler", "std"] }
-crc32fast-1_5_0 = { package = "crc32fast", version = "=1.5.0", default-features = true, features = ["std"] }
+crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
 crossbeam-utils-0_8_22 = { package = "crossbeam-utils", version = "=0.8.22", default-features = true, features = ["std"] }
@@ -631,7 +631,7 @@ rtrb-0_3_5 = { package = "rtrb", version = "=0.3.5", default-features = true, fe
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "fallible_uint", "ffi-sqlite-wasm-rs", "functions", "hashlink", "hooks", "limits", "modern_sqlite", "preupdate_hook", "session", "vtab", "wal"] }
 rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", default-features = false }
 rustc-hash-2_1_5 = { package = "rustc-hash", version = "=2.1.5", default-features = true, features = ["std"] }
-rustls-0_23_46 = { package = "rustls", version = "=0.23.46", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "log", "logging", "std", "tls12"] }
+rustls-0_23_49 = { package = "rustls", version = "=0.23.49", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "log", "logging", "std", "tls12"] }
 rustls-pki-types-1_14_0 = { package = "rustls-pki-types", version = "=1.14.0", default-features = true, features = ["alloc", "std"] }
 rustls-platform-verifier-0_7_1 = { package = "rustls-platform-verifier", version = "=0.7.1", default-features = false }
 rustls-webpki-0_103_16 = { package = "rustls-webpki", version = "=0.103.16", default-features = false, features = ["alloc", "aws-lc-rs", "std"] }
@@ -654,7 +654,7 @@ sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = true, 
 sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-features = false }
 signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
 signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
-simd-adler32-0_3_9 = { package = "simd-adler32", version = "=0.3.9", default-features = true, features = ["const-generics", "std"] }
+simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 simplecss-0_2_2 = { package = "simplecss", version = "=0.2.2", default-features = true, features = ["std"] }
 siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features = true, features = ["std"] }
 skrifa-0_44_0 = { package = "skrifa", version = "=0.44.0", default-features = false, features = ["std"] }
@@ -850,7 +850,7 @@ block-buffer-0_12_1 = { package = "block-buffer", version = "=0.12.1", default-f
 block-padding-0_3_3 = { package = "block-padding", version = "=0.3.3", default-features = false }
 block-padding-0_4_2 = { package = "block-padding", version = "=0.4.2", default-features = false }
 blocking-1_6_2 = { package = "blocking", version = "=1.6.2", default-features = false }
-bumpalo-3_20_2 = { package = "bumpalo", version = "=3.20.2", default-features = true, features = ["boxed", "collections"] }
+bumpalo-3_20_4 = { package = "bumpalo", version = "=3.20.4", default-features = true, features = ["boxed", "collections"] }
 bytemuck-1_25_0 = { package = "bytemuck", version = "=1.25.0", default-features = false, features = ["aarch64_simd", "bytemuck_derive", "derive", "extern_crate_alloc", "min_const_generics"] }
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
@@ -915,7 +915,7 @@ cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-featu
 crc-3_3_0 = { package = "crc", version = "=3.3.0", default-features = false }
 crc-catalog-2_4_0 = { package = "crc-catalog", version = "=2.4.0", default-features = false }
 crc-fast-1_9_0 = { package = "crc-fast", version = "=1.9.0", default-features = true, features = ["alloc", "digest", "ffi", "panic-handler", "std"] }
-crc32fast-1_5_0 = { package = "crc32fast", version = "=1.5.0", default-features = true, features = ["std"] }
+crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
 crossbeam-utils-0_8_22 = { package = "crossbeam-utils", version = "=0.8.22", default-features = true, features = ["std"] }
@@ -1225,7 +1225,7 @@ rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", defau
 rustc-hash-1_1_0 = { package = "rustc-hash", version = "=1.1.0", default-features = false }
 rustc-hash-2_1_5 = { package = "rustc-hash", version = "=2.1.5", default-features = true, features = ["std"] }
 rustix-1_1_5 = { package = "rustix", version = "=1.1.5", default-features = true, features = ["alloc", "event", "fs", "net", "pipe", "process", "shm", "std", "system", "time"] }
-rustls-0_23_46 = { package = "rustls", version = "=0.23.46", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "log", "logging", "std", "tls12"] }
+rustls-0_23_49 = { package = "rustls", version = "=0.23.49", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "log", "logging", "std", "tls12"] }
 rustls-native-certs-0_8_3 = { package = "rustls-native-certs", version = "=0.8.3", default-features = false }
 rustls-pki-types-1_14_0 = { package = "rustls-pki-types", version = "=1.14.0", default-features = true, features = ["alloc", "std"] }
 rustls-platform-verifier-0_7_1 = { package = "rustls-platform-verifier", version = "=0.7.1", default-features = false }
@@ -1254,7 +1254,7 @@ sharded-slab-0_1_7 = { package = "sharded-slab", version = "=0.1.7", default-fea
 signal-hook-registry-1_4_8 = { package = "signal-hook-registry", version = "=1.4.8", default-features = false }
 signature-2_2_0 = { package = "signature", version = "=2.2.0", default-features = false, features = ["alloc", "digest", "rand_core", "std"] }
 signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features = false }
-simd-adler32-0_3_9 = { package = "simd-adler32", version = "=0.3.9", default-features = true, features = ["const-generics", "std"] }
+simd-adler32-0_3_10 = { package = "simd-adler32", version = "=0.3.10", default-features = true, features = ["const-generics", "std"] }
 simplecss-0_2_2 = { package = "simplecss", version = "=0.2.2", default-features = true, features = ["std"] }
 siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features = true, features = ["std"] }
 skrifa-0_40_0 = { package = "skrifa", version = "=0.40.0", default-features = false, features = ["std"] }

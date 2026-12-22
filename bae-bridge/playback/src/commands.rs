@@ -345,8 +345,13 @@ impl BridgePlayback {
         self.runtime
             .clone()
             .run("BridgePlayback.save_playback_state", move || async move {
-                self.library.playback().save_state().await;
-                Ok(())
+                use bae_playback::SaveStateError;
+                self.library.playback().save_state().await.map_err(|error| match error {
+                    SaveStateError::Write(error) => BridgeError::from(error),
+                    SaveStateError::Stopped(_) => {
+                        BridgeError::diagnostic(BridgeErrorCategory::Internal, error)
+                    }
+                })
             })
             .await
     }

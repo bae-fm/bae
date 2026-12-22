@@ -23,6 +23,18 @@ use unix::{account_home, Listener, Scope, Stop};
 #[cfg(windows)]
 use windows::{account_home, Listener, Scope, Stop};
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub(crate) fn update_account_home() -> io::Result<PathBuf> {
+    account_home()
+}
+
+#[cfg(windows)]
+pub(crate) fn open_private_update_dir(
+    path: &Path,
+) -> io::Result<std::os::windows::io::OwnedHandle> {
+    windows::open_update_directory(path)
+}
+
 const EXCHANGE_LIMIT: Duration = Duration::from_secs(2);
 const QUEUE_CAPACITY: usize = 16;
 
@@ -69,6 +81,27 @@ impl OpenRequest {
             }
         }
         Self { directory, arguments: external }
+    }
+
+    /// Parse an external open while ignoring a development reset and its profile.
+    pub fn from_release(directory: PathBuf, arguments: impl IntoIterator<Item = OsString>) -> Self {
+        let mut arguments = arguments.into_iter().peekable();
+        let mut ordinary = Vec::new();
+        while let Some(argument) = arguments.next() {
+            if argument == "--dev-reset" {
+                if arguments.peek().is_some_and(|next| !next.as_encoded_bytes().starts_with(b"--"))
+                {
+                    drop(arguments.next());
+                }
+            } else if argument == "--" {
+                ordinary.push(argument);
+                ordinary.extend(arguments);
+                break;
+            } else {
+                ordinary.push(argument);
+            }
+        }
+        Self::from_launch(directory, ordinary)
     }
 }
 

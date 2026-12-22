@@ -313,8 +313,8 @@ impl PlaybackService {
                 return ControlFlow::Break(());
             }
             PlaybackCommand::SaveState(reply) => {
-                self.persist_playback_state().await;
-                if reply.send(()).is_err() {
+                let saved = self.write_playback_state().await;
+                if reply.send(saved).is_err() {
                     debug!("state save asked for by a caller that stopped waiting");
                 }
             }

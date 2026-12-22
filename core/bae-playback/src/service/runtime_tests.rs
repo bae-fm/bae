@@ -417,7 +417,7 @@ async fn a_command_that_panics_stops_playback_and_the_next_is_served() {
 
     service.run(None, &mut command_rx).await;
 
-    saved_rx.await.expect("the next command is served");
+    saved_rx.await.expect("the next command is served").expect("the checkpoint saves");
     shutdown_rx.await.expect("the service shuts down when asked");
     let mut saw_error = false;
     while let Ok(progress) = progress_rx.try_recv() {
@@ -821,7 +821,10 @@ async fn saving_state_starts_no_fresh_service() {
     script.allow(2);
     heard_until_stopped(&mut progress).await;
 
-    tokio::time::timeout(HANG_GUARD, playback.save_state()).await.expect("the save is answered");
+    tokio::time::timeout(HANG_GUARD, playback.save_state())
+        .await
+        .expect("the save is answered")
+        .expect("the save succeeds");
     playback.shutdown().await;
 
     assert_eq!(script.openings(), 1);

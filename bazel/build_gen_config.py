@@ -511,7 +511,7 @@ rust_binary(
     stamp = 1,
     rustc_env = MEMBER_RUSTC_ENV,
     rustc_env_files = ["//apps/bae-gpui/native:release.env"],
-    rustc_flags = ["--cfg=bae_native_crashes"] + MEMBER_RUSTC_FLAGS,
+    rustc_flags = ["--cfg=bae_native_crashes", "--cfg=bae_release"] + MEMBER_RUSTC_FLAGS,
     data = [":crash_runtime"],
     deps = [
         ":bae-gpui",

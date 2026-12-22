@@ -63,6 +63,42 @@ pub(super) fn account_home() -> io::Result<PathBuf> {
     Ok(PathBuf::from(OsString::from_wide(&path[..length])))
 }
 
+pub(super) fn open_update_directory(path: &Path) -> io::Result<OwnedHandle> {
+    open_private_directory(path, &current_sid()?, true)
+}
+
+fn open_private_directory(path: &Path, sid: &str, inherit: bool) -> io::Result<OwnedHandle> {
+    let path_name = wide(path.as_os_str())?;
+    let access = PrivateAccess::directory(sid, inherit)?;
+    // Both inputs are live and the security attributes make the directory private.
+    if unsafe { CreateDirectoryW(path_name.as_ptr(), &access.attributes()) } == 0 {
+        let error = io::Error::last_os_error();
+        if error.raw_os_error() != Some(ERROR_ALREADY_EXISTS as i32) {
+            return Err(error);
+        }
+    }
+    // Opening the directory without delete sharing pins it while we use it.
+    let directory = owned(unsafe {
+        CreateFileW(
+            path_name.as_ptr(),
+            READ_CONTROL,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            null(),
+            OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+            null_mut(),
+        )
+    })?;
+    let info = file_information(&directory)?;
+    if info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY == 0
+        || info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0
+    {
+        return Err(permission("the private directory must be a real directory"));
+    }
+    verify_private(&directory, sid)?;
+    Ok(directory)
+}
+
 pub(super) struct Scope {
     path: PathBuf,
     _directory: OwnedHandle,
@@ -76,34 +112,7 @@ impl Scope {
         let home = fs::canonicalize(home)?;
         let sid = current_sid()?;
         let path = home.join(".bae-instance");
-        let path_name = wide(path.as_os_str())?;
-        let access = PrivateAccess::new(&sid)?;
-        // Both inputs are live and the security attributes make the directory private.
-        if unsafe { CreateDirectoryW(path_name.as_ptr(), &access.attributes()) } == 0 {
-            let error = io::Error::last_os_error();
-            if error.raw_os_error() != Some(ERROR_ALREADY_EXISTS as i32) {
-                return Err(error);
-            }
-        }
-        // Opening the directory without delete sharing pins it while we use it.
-        let directory = owned(unsafe {
-            CreateFileW(
-                path_name.as_ptr(),
-                READ_CONTROL,
-                FILE_SHARE_READ | FILE_SHARE_WRITE,
-                null(),
-                OPEN_EXISTING,
-                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
-                null_mut(),
-            )
-        })?;
-        let info = file_information(&directory)?;
-        if info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY == 0
-            || info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0
-        {
-            return Err(permission("the local launch scope must be a real directory"));
-        }
-        verify_private(&directory, &sid)?;
+        let directory = open_private_directory(&path, &sid, false)?;
 
         // The digest keeps the name within Windows' 256-character pipe limit.
         // The security descriptor and the peer token checks enforce access.

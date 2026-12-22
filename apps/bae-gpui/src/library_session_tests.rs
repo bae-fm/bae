@@ -285,6 +285,10 @@ mod interrupted_open {
             Err(BridgeError::diagnostic(BridgeErrorCategory::Config, "cannot read uploads state"))
         }
 
+        async fn save_playback(&self) -> Result<(), BridgeError> {
+            panic!("this handle never becomes the active library");
+        }
+
         fn close_library(&self, progress: Option<Arc<Self::Closing>>) -> Result<(), BridgeError> {
             assert!(progress.is_none());
             self.closes.fetch_add(1, Ordering::SeqCst);

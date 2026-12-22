@@ -53,11 +53,21 @@ coven = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
+ed25519-dalek = { workspace = true }
+hex = { workspace = true }
+reqwest = { workspace = true, features = ["blocking", "rustls"] }
+semver = { workspace = true, features = ["serde"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+tempfile = { workspace = true }
+velopack = { workspace = true, features = ["public-utils"] }
+
 [target.'cfg(unix)'.dependencies]
 libc = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
-sha2 = { workspace = true }
 windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Security_Authorization",
@@ -75,6 +85,9 @@ windows-sys = { workspace = true, features = [
 # The headless app and windows the tests open (`gpui::TestAppContext`).
 gpui = { workspace = true, features = ["test-support"] }
 tempfile = { workspace = true }
+
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dev-dependencies]
+zip = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 bae-gpui-fixtures = { workspace = true, features = ["test-utils"] }

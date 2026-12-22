@@ -44,6 +44,22 @@ ignore = [
     # parses fonts with it directly and through fontdb and cosmic-text, and no
     # release of GPUI replaces it yet.
     "RUSTSEC-2026-0192",
+    # Velopack uses derivative while compiling its Rust data types.
+    "RUSTSEC-2024-0388",
+    # Velopack 1.2.161 reads ZIP 8.6 via ZipArchive::by_index and copies
+    # selected file data. Its package path uses neither ZipArchive::extract
+    # nor ZipStreamReader. bae verifies the signed size and SHA-256 before
+    # Velopack opens a download and again before bae starts the installer.
+    "RUSTSEC-2026-0367",
+    "RUSTSEC-2026-0368",
+    "RUSTSEC-2026-0369",
+    "RUSTSEC-2026-0429",
+    "RUSTSEC-2026-0546",
+    "RUSTSEC-2026-0548",
+    # The Velopack ZIP dependency enables deflate. The features for AES and
+    # the legacy decoders are disabled.
+    "RUSTSEC-2026-0545",
+    "RUSTSEC-2026-0547",
 ]
 
 [licenses]
@@ -96,7 +112,8 @@ multiple-versions = "warn"
 deny = [
     { crate = "aws-smithy-http-client", reason = "S3 runs over coven's reqwest client; this client reads native roots, which openssl-probe doesn't find on Android" },
     { crate = "rustls-native-certs", wrappers = ["rustls-platform-verifier"], reason = "openssl-probe finds no native root list on Android; trust comes from rustls-platform-verifier" },
-    { crate = "webpki-roots", reason = "a bundled root list is not the platform's trust; use rustls-platform-verifier" },
+    { crate = "webpki-roots", wrappers = ["ureq"], reason = "Velopack links its HTTP source; bae supplies a local FileSource and uses platform trust for GitHub" },
+    { crate = "ureq", wrappers = ["velopack"], reason = "Velopack includes the unused HTTP source; bae sends update requests through reqwest" },
     { crate = "webpki-root-certs", wrappers = ["rustls-platform-verifier"], reason = "a bundled root list is not the platform's trust; use rustls-platform-verifier" },
     # An interface serves one kind of caller and goes through no other
     # interface (spec/bae.md §11.1), and only the composition root starts an

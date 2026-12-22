@@ -1,5 +1,5 @@
 {
-  "checksum": "78be27f639cdf9398579c4840221a1eab6f315e560b9c6bcd8cec3646f431948",
+  "checksum": "3d722af396350d66898b1d5d28cbcff4cb931462d4235d94d82a573cba34ad84",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -3906,7 +3906,7 @@
             "target": "bytes"
           },
           {
-            "id": "crc32fast 1.5.0",
+            "id": "crc32fast 1.5.6",
             "target": "crc32fast"
           }
         ],
@@ -5804,7 +5804,7 @@
       ],
       "version": "0.8.1"
     },
-    "bumpalo 3.20.2": {
+    "bumpalo 3.20.4": {
       "common_attrs": {
         "crate_features": [
           "boxed",
@@ -5824,8 +5824,8 @@
       "package_url": "https://github.com/fitzgen/bumpalo",
       "repository": {
         "Http": {
-          "sha256": "5d20789868f4b01b2f2caec9f5c4e0213b41e3e5702a50157d699ae31ced2fcb",
-          "url": "https://static.crates.io/crates/bumpalo/3.20.2/download"
+          "sha256": "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db",
+          "url": "https://static.crates.io/crates/bumpalo/3.20.4/download"
         }
       },
       "targets": [
@@ -5836,7 +5836,7 @@
           }
         }
       ],
-      "version": "3.20.2"
+      "version": "3.20.4"
     },
     "bytemuck 1.25.0": {
       "common_attrs": {
@@ -10830,8 +10830,8 @@
                 "target": "block_buffer"
               },
               {
-                "alias": "bumpalo_3_20_2",
-                "id": "bumpalo 3.20.2",
+                "alias": "bumpalo_3_20_4",
+                "id": "bumpalo 3.20.4",
                 "target": "bumpalo"
               },
               {
@@ -10890,8 +10890,8 @@
                 "target": "cpufeatures"
               },
               {
-                "alias": "crc32fast_1_5_0",
-                "id": "crc32fast 1.5.0",
+                "alias": "crc32fast_1_5_6",
+                "id": "crc32fast 1.5.6",
                 "target": "crc32fast"
               },
               {
@@ -11405,8 +11405,8 @@
                 "target": "rustix"
               },
               {
-                "alias": "rustls_0_23_46",
-                "id": "rustls 0.23.46",
+                "alias": "rustls_0_23_49",
+                "id": "rustls 0.23.49",
                 "target": "rustls"
               },
               {
@@ -11987,8 +11987,8 @@
                 "target": "block_padding"
               },
               {
-                "alias": "bumpalo_3_20_2",
-                "id": "bumpalo 3.20.2",
+                "alias": "bumpalo_3_20_4",
+                "id": "bumpalo 3.20.4",
                 "target": "bumpalo"
               },
               {
@@ -12277,8 +12277,8 @@
                 "target": "crc_fast"
               },
               {
-                "alias": "crc32fast_1_5_0",
-                "id": "crc32fast 1.5.0",
+                "alias": "crc32fast_1_5_6",
+                "id": "crc32fast 1.5.6",
                 "target": "crc32fast"
               },
               {
@@ -13547,8 +13547,8 @@
                 "target": "rustc_hash"
               },
               {
-                "alias": "rustls_0_23_46",
-                "id": "rustls 0.23.46",
+                "alias": "rustls_0_23_49",
+                "id": "rustls 0.23.49",
                 "target": "rustls"
               },
               {
@@ -13662,8 +13662,8 @@
                 "target": "signature"
               },
               {
-                "alias": "simd_adler32_0_3_9",
-                "id": "simd-adler32 0.3.9",
+                "alias": "simd_adler32_0_3_10",
+                "id": "simd-adler32 0.3.10",
                 "target": "simd_adler32"
               },
               {
@@ -14634,8 +14634,8 @@
                 "target": "blocking"
               },
               {
-                "alias": "bumpalo_3_20_2",
-                "id": "bumpalo 3.20.2",
+                "alias": "bumpalo_3_20_4",
+                "id": "bumpalo 3.20.4",
                 "target": "bumpalo"
               },
               {
@@ -14959,8 +14959,8 @@
                 "target": "crc_fast"
               },
               {
-                "alias": "crc32fast_1_5_0",
-                "id": "crc32fast 1.5.0",
+                "alias": "crc32fast_1_5_6",
+                "id": "crc32fast 1.5.6",
                 "target": "crc32fast"
               },
               {
@@ -16509,8 +16509,8 @@
                 "target": "rustix"
               },
               {
-                "alias": "rustls_0_23_46",
-                "id": "rustls 0.23.46",
+                "alias": "rustls_0_23_49",
+                "id": "rustls 0.23.49",
                 "target": "rustls"
               },
               {
@@ -16654,8 +16654,8 @@
                 "target": "signature"
               },
               {
-                "alias": "simd_adler32_0_3_9",
-                "id": "simd-adler32 0.3.9",
+                "alias": "simd_adler32_0_3_10",
+                "id": "simd-adler32 0.3.10",
                 "target": "simd_adler32"
               },
               {
@@ -17842,7 +17842,7 @@
       ],
       "version": "1.9.0"
     },
-    "crc32fast 1.5.0": {
+    "crc32fast 1.5.6": {
       "build_script_attrs": {
         "use_cc_toolchain": 0
       },
@@ -17873,8 +17873,8 @@
       "package_url": "https://github.com/srijs/rust-crc32fast",
       "repository": {
         "Http": {
-          "sha256": "9481c1c90cbf2ac953f07c8d4a58aa3945c425b7185c9154d67a65e4230da511",
-          "url": "https://static.crates.io/crates/crc32fast/1.5.0/download"
+          "sha256": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+          "url": "https://static.crates.io/crates/crc32fast/1.5.6/download"
         }
       },
       "targets": [
@@ -17891,7 +17891,7 @@
           }
         }
       ],
-      "version": "1.5.0"
+      "version": "1.5.6"
     },
     "crossbeam-deque 0.8.8": {
       "build_script_attrs": {
@@ -20863,7 +20863,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "simd-adler32 0.3.9",
+            "id": "simd-adler32 0.3.10",
             "target": "simd_adler32"
           }
         ],
@@ -21302,7 +21302,7 @@
         ],
         "deps": [
           {
-            "id": "crc32fast 1.5.0",
+            "id": "crc32fast 1.5.6",
             "target": "crc32fast"
           },
           {
@@ -26677,7 +26677,7 @@
             "target": "hyper_util"
           },
           {
-            "id": "rustls 0.23.46",
+            "id": "rustls 0.23.49",
             "target": "rustls"
           },
           {
@@ -32510,7 +32510,7 @@
             "target": "adler2"
           },
           {
-            "id": "simd-adler32 0.3.9",
+            "id": "simd-adler32 0.3.10",
             "target": "simd_adler32"
           }
         ],
@@ -32556,7 +32556,7 @@
             "target": "adler2"
           },
           {
-            "id": "simd-adler32 0.3.9",
+            "id": "simd-adler32 0.3.10",
             "target": "simd_adler32"
           }
         ],
@@ -37596,7 +37596,7 @@
             "target": "bitflags"
           },
           {
-            "id": "crc32fast 1.5.0",
+            "id": "crc32fast 1.5.6",
             "target": "crc32fast"
           },
           {
@@ -40379,7 +40379,7 @@
               "target": "hyper_rustls"
             },
             {
-              "id": "rustls 0.23.46",
+              "id": "rustls 0.23.49",
               "target": "rustls"
             },
             {
@@ -41573,7 +41573,7 @@
       ],
       "version": "1.1.5"
     },
-    "rustls 0.23.46": {
+    "rustls 0.23.49": {
       "build_script_attrs": {
         "link_deps": [
           {
@@ -41640,8 +41640,8 @@
       "package_url": "https://github.com/rustls/rustls",
       "repository": {
         "Http": {
-          "sha256": "48e13bd8c0e9365c43cfa5c9e8f9ad49d3c8444926c9aac819e0e4dc503c8fdf",
-          "url": "https://static.crates.io/crates/rustls/0.23.46/download"
+          "sha256": "4f50569e424c72a5b49c9f321ca3ecde65f8eb362d4e4c97d651575eb6bec11f",
+          "url": "https://static.crates.io/crates/rustls/0.23.49/download"
         }
       },
       "targets": [
@@ -41658,7 +41658,7 @@
           }
         }
       ],
-      "version": "0.23.46"
+      "version": "0.23.49"
     },
     "rustls-native-certs 0.8.3": {
       "common_attrs": {
@@ -41768,7 +41768,7 @@
               "target": "log"
             },
             {
-              "id": "rustls 0.23.46",
+              "id": "rustls 0.23.49",
               "target": "rustls"
             }
           ],
@@ -43653,7 +43653,7 @@
       ],
       "version": "3.0.0"
     },
-    "simd-adler32 0.3.9": {
+    "simd-adler32 0.3.10": {
       "common_attrs": {
         "crate_features": [
           "const-generics",
@@ -43672,8 +43672,8 @@
       "package_url": "https://github.com/mcountryman/simd-adler32",
       "repository": {
         "Http": {
-          "sha256": "703d5c7ef118737c72f1af64ad2f6f8c5e1921f818cdcb97b8fe6fc69bf66214",
-          "url": "https://static.crates.io/crates/simd-adler32/0.3.9/download"
+          "sha256": "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea",
+          "url": "https://static.crates.io/crates/simd-adler32/0.3.10/download"
         }
       },
       "targets": [
@@ -43684,7 +43684,7 @@
           }
         }
       ],
-      "version": "0.3.9"
+      "version": "0.3.10"
     },
     "simd_cesu8 1.2.0": {
       "common_attrs": {
@@ -44666,7 +44666,7 @@
             "target": "bitflags"
           },
           {
-            "id": "bumpalo 3.20.2",
+            "id": "bumpalo 3.20.4",
             "target": "bumpalo"
           },
           {
@@ -47019,7 +47019,7 @@
         ],
         "deps": [
           {
-            "id": "rustls 0.23.46",
+            "id": "rustls 0.23.49",
             "target": "rustls"
           },
           {
@@ -50456,7 +50456,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "bumpalo 3.20.2",
+            "id": "bumpalo 3.20.4",
             "target": "bumpalo"
           },
           {
@@ -57969,7 +57969,7 @@
         ],
         "deps": [
           {
-            "id": "simd-adler32 0.3.9",
+            "id": "simd-adler32 0.3.10",
             "target": "simd_adler32"
           }
         ],
@@ -58301,7 +58301,7 @@
     "block-padding 0.3.3",
     "block-padding 0.4.2",
     "blocking 1.6.2",
-    "bumpalo 3.20.2",
+    "bumpalo 3.20.4",
     "bytemuck 1.25.0",
     "bytemuck_derive 1.12.1",
     "byteorder 1.5.0",
@@ -58374,7 +58374,7 @@
     "crc 3.3.0",
     "crc-catalog 2.4.0",
     "crc-fast 1.9.0",
-    "crc32fast 1.5.0",
+    "crc32fast 1.5.6",
     "crossbeam-deque 0.8.8",
     "crossbeam-epoch 0.9.21",
     "crossbeam-utils 0.8.22",
@@ -58740,7 +58740,7 @@
     "rustc-hash 2.1.5",
     "rustc_version 0.4.1",
     "rustix 1.1.5",
-    "rustls 0.23.46",
+    "rustls 0.23.49",
     "rustls-native-certs 0.8.3",
     "rustls-pki-types 1.14.0",
     "rustls-platform-verifier 0.7.1",
@@ -58777,7 +58777,7 @@
     "signal-hook-registry 1.4.8",
     "signature 2.2.0",
     "signature 3.0.0",
-    "simd-adler32 0.3.9",
+    "simd-adler32 0.3.10",
     "simplecss 0.2.2",
     "siphasher 1.0.3",
     "skrifa 0.40.0",

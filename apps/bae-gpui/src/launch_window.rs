@@ -12,7 +12,7 @@ use crate::{
 /// Run the elected player and retain its launch lock through shutdown.
 pub fn run(
     application: Application,
-    primary: Primary,
+    primary: Rc<Primary>,
     edition: Edition,
     runtime: AppRuntime,
     reporter: diagnostics::Reporter,
@@ -23,15 +23,17 @@ pub fn run(
         ) -> Task<gpui::Result<WindowHandle<RootView>>>
         + 'static,
 ) -> u8 {
-    let primary = Rc::new(primary);
     let status = Rc::new(Cell::new(0));
     let lifetime = Rc::clone(&primary);
     let launch_status = Rc::clone(&status);
     application.run(move |cx| {
-        cx.set_app_identity(edition.app_id(), edition.name());
         cx.on_app_quit({
             let primary = Rc::clone(&primary);
-            move |_| {
+            move |_cx| {
+                #[cfg(any(target_os = "linux", target_os = "windows"))]
+                if let Some(updates) = _cx.try_global::<crate::updates::UpdateService>() {
+                    updates.begin_quit();
+                }
                 primary.stop_accepting();
                 tracing::info!(target: "bae_gpui", "Closing bae");
                 future::ready(())
@@ -44,6 +46,12 @@ pub fn run(
             if !opened.await {
                 return;
             }
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            cx.update(|cx| {
+                if let Some(updates) = cx.try_global::<crate::updates::UpdateService>().cloned() {
+                    updates.start(cx, reporter.clone());
+                }
+            });
             if let Err(error) = receive_launches(cx, &primary, edition, runtime, &reporter).await {
                 diagnostics::log_failure("Handle the desktop launch request", error.as_ref());
                 cx.update(|cx| {

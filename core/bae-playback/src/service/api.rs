@@ -55,6 +55,15 @@ pub enum PlayError {
 /// Where a play command's answer goes.
 pub(crate) type PlayReply = oneshot::Sender<Result<PlayOutcome, PlayError>>;
 
+/// Why a requested playback checkpoint did not finish.
+#[derive(Debug, thiserror::Error)]
+pub enum SaveStateError {
+    #[error("Could not write playback state")]
+    Write(#[from] bae_store::DbError),
+    #[error("The playback service stopped before it answered the save")]
+    Stopped(#[from] oneshot::error::RecvError),
+}
+
 /// Why a queue command failed. A command naming an entry the queue no longer
 /// holds is not a failure: the queue changed under the screen that asked, which
 /// shows the queue as it now is.
@@ -271,7 +280,7 @@ pub(crate) enum PlaybackCommand {
     Shutdown(oneshot::Sender<()>),
     /// Save state without stopping playback, for a mobile app going to the
     /// background, where `Shutdown` would stop its audio.
-    SaveState(oneshot::Sender<()>),
+    SaveState(oneshot::Sender<Result<(), bae_store::DbError>>),
     /// Stop local playback, keeping the queue, and send the current track to a
     /// remote renderer at its current position.
     PlayOn(Box<RemoteConnect>),
@@ -769,14 +778,12 @@ impl PlaybackHandle {
         });
     }
 
-    /// Save playback state without stopping playback, for a mobile app going to
-    /// the background, and wait until it's written before the OS suspends it.
-    pub async fn save_state(&self) {
+    /// Save the playback checkpoint without stopping playback.
+    pub async fn save_state(&self) -> Result<(), SaveStateError> {
         let (tx, rx) = oneshot::channel();
         self.dispatch(PlaybackCommand::SaveState(tx));
-        if rx.await.is_err() {
-            debug!("playback service stopped before saving its state");
-        }
+        rx.await??;
+        Ok(())
     }
 
     /// Skip to the queue row with this id, answering once its track is

@@ -1301,6 +1301,9 @@ task_types = [
 [composition_roots]
 # The desktop startup election starts the local listener before opening a library.
 "apps/bae-gpui/src/instance.rs" = ["launch", "launch_in", "elect"]
+# The elected release process constructs its updater before opening the window.
+"apps/bae-gpui/src/updates.rs" = ["UpdateService::prepare"]
+"apps/bae-gpui/src/updates/transport.rs" = ["Github::new"]
 # Opens the library manager and the transfers over the store, and starts the
 # services that run while a library is open: its tables, views and cast
 # picker, playback, and on desktop the import service and the release editor.

@@ -1,4 +1,4 @@
-use std::{borrow::Cow, error::Error};
+use std::{borrow::Cow, error::Error, rc::Rc};
 
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
@@ -39,7 +39,7 @@ pub fn show_launch_error(
         .with_quit_mode(gpui::QuitMode::LastWindowClosed)
         .run(move |cx| {
             cx.set_app_identity(edition.app_id(), edition.name());
-            let opening = open_notice(cx, edition, copy, appearance, bundled_fonts);
+            let opening = open_notice(cx, edition, copy, appearance, bundled_fonts, None);
             cx.spawn(async move |cx| {
                 if let Err(error) = opening.await {
                     diagnostics::window_open_failed(error.as_ref());
@@ -63,7 +63,32 @@ pub(super) fn show_reopen_error(
 ) {
     let copy = NoticeCopy::from_reopen_failure(&notice_strings(reporter), failure);
     let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
-    let opening = open_notice(cx, edition, copy, appearance, true);
+    let opening = open_notice(cx, edition, copy, appearance, true, None);
+    cx.spawn(async move |_| {
+        if let Err(error) = opening.await {
+            diagnostics::window_open_failed(error.as_ref());
+        }
+    })
+    .detach();
+}
+
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub(super) fn show_update_failure(
+    cx: &mut App,
+    edition: Edition,
+    reporter: &diagnostics::Reporter,
+    version: String,
+    dismiss: impl Fn() -> bool + 'static,
+) {
+    let strings = notice_strings(reporter);
+    let copy = NoticeCopy::new(
+        &strings,
+        text!(&strings, Core, "ui.gpui.update.failed.title"),
+        text!(&strings, Core, "ui.gpui.update.failed.recovery"),
+        Some(format!("The installed version did not reach {version}").into()),
+    );
+    let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
+    let opening = open_notice(cx, edition, copy, appearance, true, Some(Rc::new(dismiss)));
     cx.spawn(async move |_| {
         if let Err(error) = opening.await {
             diagnostics::window_open_failed(error.as_ref());
@@ -89,6 +114,7 @@ fn open_notice(
     copy: NoticeCopy,
     appearance: GpuiAppearance,
     bundled_fonts: bool,
+    dismiss: Option<Rc<dyn Fn() -> bool>>,
 ) -> Task<gpui::Result<WindowHandle<LaunchNotice>>> {
     focus::bind_keys(cx);
     let options = WindowOptions {
@@ -97,7 +123,7 @@ fn open_notice(
         ..WindowOptions::default()
     };
     cx.open_window(options, move |window, cx| {
-        notice_root(edition, copy, appearance, bundled_fonts, window, cx)
+        notice_root(edition, copy, appearance, bundled_fonts, dismiss, window, cx)
     })
 }
 
@@ -106,11 +132,15 @@ fn notice_root(
     copy: NoticeCopy,
     appearance: GpuiAppearance,
     bundled_fonts: bool,
+    dismiss: Option<Rc<dyn Fn() -> bool>>,
     window: &mut Window,
     cx: &mut App,
 ) -> gpui::Entity<LaunchNotice> {
     window.set_window_title(edition.name());
-    cx.new(|cx| LaunchNotice::new(copy, appearance, bundled_fonts, window, cx))
+    if let Some(dismiss) = dismiss.clone() {
+        window.on_window_should_close(cx, move |_, _| dismiss());
+    }
+    cx.new(|cx| LaunchNotice::new(copy, appearance, bundled_fonts, dismiss, window, cx))
 }
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
@@ -134,7 +164,7 @@ pub fn launch_notice_for_shot(
             NoticeCopy::from_reopen_failure(strings, ReopenFailure::ListenerStopped(error))
         }
     };
-    let root = notice_root(Edition::Bae, copy, appearance, true, window, cx);
+    let root = notice_root(Edition::Bae, copy, appearance, true, None, window, cx);
     if details {
         root.update(cx, |view, cx| view.show_details(cx));
     }
@@ -235,13 +265,21 @@ struct LaunchNotice {
     details_focus: FocusHandle,
     copy_focus: FocusHandle,
     details_visible: bool,
+    dismiss: Option<Rc<dyn Fn() -> bool>>,
 }
 
 impl LaunchNotice {
+    fn close(&self, window: &mut Window) {
+        if self.dismiss.as_ref().is_none_or(|dismiss| dismiss()) {
+            window.remove_window();
+        }
+    }
+
     fn new(
         copy: NoticeCopy,
         appearance: GpuiAppearance,
         bundled_fonts: bool,
+        dismiss: Option<Rc<dyn Fn() -> bool>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -256,6 +294,7 @@ impl LaunchNotice {
             details_focus: cx.focus_handle().tab_stop(true),
             copy_focus: cx.focus_handle().tab_stop(true),
             details_visible: false,
+            dismiss,
         }
     }
 
@@ -292,13 +331,14 @@ impl Render for LaunchNotice {
                 cx,
             ));
         }
+        let close = cx.listener(|view, _: &(), window, _| view.close(window));
         actions.push(
             GpuiButton { kind: ButtonKind::Primary, size: ButtonSize::Alert, ..Default::default() }
                 .element(
                     Control::new("launch-close", self.copy.close.clone(), &self.close_focus),
                     theme,
                     ButtonAction::Default,
-                    |window, _| window.remove_window(),
+                    move |window, cx| close(&(), window, cx),
                     cx,
                 ),
         );
@@ -316,8 +356,8 @@ impl Render for LaunchNotice {
             ),
             &self.root_focus,
         )
-        .on_action(|_: &CloseWindow, window, _| window.remove_window())
-        .on_action(|_: &ConfirmControl, window, _| window.remove_window());
+        .on_action(cx.listener(|view, _: &CloseWindow, window, _| view.close(window)))
+        .on_action(cx.listener(|view, _: &ConfirmControl, window, _| view.close(window)));
         #[cfg(debug_assertions)]
         let root = bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::root(root, cx);
         shot_root(root, cx)

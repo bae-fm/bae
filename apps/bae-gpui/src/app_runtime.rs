@@ -216,7 +216,13 @@ impl<H: LibraryHost> RootView<H> {
         retry: Option<LibraryRequest>,
         cx: &mut Context<Self>,
     ) {
-        self.lifecycle.closing_window = false;
+        if self.lifecycle.closing_window {
+            #[cfg(any(target_os = "linux", target_os = "windows"))]
+            if let Some(updates) = cx.try_global::<crate::updates::UpdateService>() {
+                updates.cancel_quit();
+            }
+            self.lifecycle.closing_window = false;
+        }
         let screen = if failure.is_silent() {
             AppScreen::Idle
         } else {
@@ -303,7 +309,10 @@ impl<H: LibraryHost> RootView<H> {
                     }
                 }
                 LibraryRequest::CloseWindow(window) => {
-                    drop(window.update(cx, |_, window, _| window.remove_window()));
+                    drop(window.update(cx, |_, window, cx| {
+                        window.remove_window();
+                        finish_app_quit(cx);
+                    }));
                     return;
                 }
             };
@@ -445,11 +454,32 @@ impl<H: LibraryHost> RootView<H> {
         if !self.file_panels.can_close() || self.lifecycle.closing_window {
             return false;
         }
+        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        if let Some(updates) = cx.try_global::<crate::updates::UpdateService>() {
+            updates.begin_quit();
+            if let Some(service) = &self.lifecycle.service {
+                let saving = service.save_playback();
+                self.lifecycle.closing_window = true;
+                cx.spawn(async move |weak, cx| {
+                    let result = saving.await;
+                    drop(weak.update(cx, |root, cx| match result {
+                        Ok(()) => root.request(LibraryRequest::CloseWindow(window), cx),
+                        Err(error) => {
+                            log_failure("Save playback before quitting", &error);
+                            root.show_notice(LibraryFailure::Close(error), None, cx);
+                        }
+                    }));
+                })
+                .detach();
+                return false;
+            }
+        }
         if self.lifecycle.service.is_some() || matches!(self.screen, AppScreen::Progress { .. }) {
             self.lifecycle.closing_window = true;
             self.request(LibraryRequest::CloseWindow(window), cx);
             return false;
         }
+        finish_app_quit(cx);
         true
     }
 
@@ -470,4 +500,16 @@ impl<H: LibraryHost> RootView<H> {
             }
         })
     }
+}
+
+fn finish_app_quit(cx: &mut App) {
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    if let Some(updates) = cx.try_global::<crate::updates::UpdateService>() {
+        updates.finish_quit();
+        cx.defer(|cx| cx.quit());
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    let () = {
+        let _ = cx;
+    };
 }

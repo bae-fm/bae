@@ -27,6 +27,11 @@ impl<H: LibrarySessionHandle> Library<H> {
         self.settings.subscribe_members_view()
     }
 
+    pub fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
+        let handle = self.handle.clone();
+        async move { handle.save_playback().await }
+    }
+
     pub async fn close(
         self,
         background: &BackgroundExecutor,

@@ -131,7 +131,7 @@ fn next_starter(
                 return None;
             }
             PlaybackMessage::Asked { command: PlaybackCommand::SaveState(reply), .. } => {
-                if reply.send(()).is_err() {
+                if reply.send(Ok(())).is_err() {
                     debug!("state save asked for by a caller that stopped waiting");
                 }
             }

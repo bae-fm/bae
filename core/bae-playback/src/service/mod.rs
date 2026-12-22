@@ -95,7 +95,7 @@ use crate::stream_pipeline::{
 pub(crate) use api::PlaybackCommand;
 pub use api::{
     LoadingTrack, PlayError, PlayOutcome, PlaybackHandle, PlaybackPauseReason, PlaybackState,
-    QueueEditError, SetVolumeError,
+    QueueEditError, SaveStateError, SetVolumeError,
 };
 use api::{PlayReply, QueueEditReply};
 use bae_track_audio::{stream_decode, PreparedAudioSegment, StreamDecodeParams};

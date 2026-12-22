@@ -96,6 +96,11 @@ impl<H: LibrarySessionHandle> AppService<H> {
         panels.open(&self.file_panel_session, panel, strings, complete)
     }
 
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    pub(super) fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
+        self.library.save_playback()
+    }
+
     pub(super) fn close(
         self,
         background: BackgroundExecutor,

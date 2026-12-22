@@ -450,11 +450,7 @@ impl PlaybackService {
     /// where it stands, and save it — or clear it when playback has stopped.
     /// The queue itself is in its own tables; none of this syncs.
     ///
-    /// The write is logged-best-effort, not propagated as fatal: a failed
-    /// resume-cache write only costs the resume point; playback is unaffected.
-    /// The log is the never-mask escape hatch — a write failure is recorded, not
-    /// conflated with "nothing was playing".
-    pub(super) async fn persist_playback_state(&mut self) {
+    pub(super) async fn write_playback_state(&mut self) -> Result<(), bae_store::DbError> {
         // Every call writes (or clears) the row, so it resets what the per-tick
         // save in `handle_position_event` counts from — including the persist a
         // track change already does, which is why a new track's first periodic
@@ -465,7 +461,7 @@ impl PlaybackService {
         // one of its own.
         self.catch_up_position();
         if self.resume_unread && matches!(&self.slot, PlaybackSlot::Stopped) {
-            return;
+            return Ok(());
         }
         let nothing_to_resume = matches!(&self.slot, PlaybackSlot::Stopped)
             || matches!(
@@ -474,11 +470,7 @@ impl PlaybackService {
             );
         if nothing_to_resume {
             self.persisted_position = None;
-            if let Err(e) = self.playback_queue.clear_playback_state().await {
-                warn!("couldn't clear playback state: {e}");
-                self.telemetry_anomaly(AnomalyKind::ResumePersistFailed);
-            }
-            return;
+            return self.playback_queue.clear_playback_state().await;
         }
         self.persisted_position = match &self.slot {
             PlaybackSlot::Active(cur) => Some(cur.position),
@@ -486,11 +478,12 @@ impl PlaybackService {
         };
         self.resume_unread = false;
         let position_ms = self.persisted_position.map(StreamPosition::as_millis);
-        if let Err(e) = self.playback_queue.save_playback_state(position_ms).await {
-            warn!(
-                "couldn't persist playback state (current entry {:?}): {e}",
-                self.playback_queue.current()
-            );
+        self.playback_queue.save_playback_state(position_ms).await
+    }
+
+    pub(super) async fn persist_playback_state(&mut self) {
+        if let Err(error) = self.write_playback_state().await {
+            warn!(%error, "Could not save playback state");
             self.telemetry_anomaly(AnomalyKind::ResumePersistFailed);
         }
     }

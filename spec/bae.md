@@ -10188,10 +10188,21 @@ each platform, as the welcome screen's does.
 On the Mac and iOS the logo holds still when Reduce Motion is on.
 
 On Windows and Linux, About, the app menu and Sync share one update check.
-Release builds check at launch and on request. When the person requests
-an update for a portable Windows copy or a Linux copy that bae cannot
-replace, bae opens the release page for that platform. Development builds
-skip the launch check and disable the three controls.
+Release builds check once after opening the window and again on request. bae
+checks the stable release for its platform and verifies the feed and full
+package for its edition and CPU. bae downloads while playback continues and
+starts the installer after saving playback, closing the library and flushing
+diagnostics at quit. If saving playback or closing the library fails, bae stays
+open and keeps the staged update. When the next launch finds that an attempted
+update did not install, bae explains where to download the update. Dismissing
+the notice silences it and skips automatic installation of that version. A
+manual check can retry the version.
+
+When the person requests an update for a portable Windows copy or a Linux
+AppImage that bae cannot replace, bae opens the release page for that
+platform. Development builds, including optimized development builds, skip
+the launch check and disable the three controls. Tests and screenshot builds
+skip update checks. Windows and Linux release builds ignore `--dev-reset`.
 
 On the Mac, a *release build* starts its updater at launch. The app
 ignores `--dev-reset` and starts normally. GitHub's release workflow

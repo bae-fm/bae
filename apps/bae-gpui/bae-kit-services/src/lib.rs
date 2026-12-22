@@ -98,6 +98,8 @@ pub trait LibrarySessionHandle: Send + Sync + 'static {
     fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>);
     fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send;
 
+    fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + Send;
+
     /// Blocks through shutdown. The handle closes even on failure.
     fn close_library(&self, closing: Option<Arc<Self::Closing>>) -> Result<(), BridgeError>;
 }
@@ -213,6 +215,10 @@ impl LibrarySessionHandle for AppHandle {
 
     fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send {
         self.sync().get_uploads_paused()
+    }
+
+    async fn save_playback(&self) -> Result<(), BridgeError> {
+        self.playback().save_playback_state().await
     }
 
     fn close_library(&self, closing: Option<Arc<Self::Closing>>) -> Result<(), BridgeError> {

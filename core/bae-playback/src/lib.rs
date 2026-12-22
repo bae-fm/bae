@@ -95,7 +95,7 @@ pub use replay_gain::{loudness_gain_db, ReplayGainModeCell, TrackLoudness};
 pub use service::{
     LoadingTrack, PlayError, PlayOutcome, PlaybackHandle, PlaybackPauseReason, PlaybackService,
     PlaybackSideCountdown, PlaybackSidePausePrompt, PlaybackState, PlaybackTrackInfo,
-    QueueEditError, SetVolumeError,
+    QueueEditError, SaveStateError, SetVolumeError,
 };
 pub use silent_output::SilentAudioDevice;
 pub use timeline::StreamPosition;
