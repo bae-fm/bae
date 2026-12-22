@@ -165,14 +165,18 @@ impl AppDir {
         reason = "file system: a temporary bae directory for a test or a preview, which coven does not own"
     )]
     fn temporary_in(parent: &Path) -> std::io::Result<Self> {
+        use std::io::Write;
+
         remove_abandoned_temporary_folders(parent);
         let folder = tempfile::Builder::new().prefix(TEMPORARY_PREFIX).tempdir_in(parent)?;
         let marker = folder.path().join(TEMPORARY_MARKER);
-        let file = std::fs::OpenOptions::new().create_new(true).write(true).open(&marker)?;
+        // Windows denies writes through a second handle after we lock the
+        // file. Give the sweeper the marker's name once we hold the lock.
+        let pending = marker.with_extension("pending");
+        let mut file = std::fs::OpenOptions::new().create_new(true).write(true).open(&pending)?;
+        file.write_all(b"in use")?;
         let lock = coven::FileLock::lock(file, coven::LockMode::Exclusive)?;
-        // A marker with no content is not yet locked as far as a sweeper can
-        // tell, so the content is written once the lock is held.
-        std::fs::write(&marker, b"in use")?;
+        std::fs::rename(pending, marker)?;
         let path = folder.path().join(TEMPORARY_APP_DIRNAME);
         std::fs::create_dir(&path)?;
         Ok(Self {
