@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 def media_files(cpu, external, output):
@@ -49,9 +50,11 @@ def main(cpu, command, *args):
         runtime = (binary.with_name(name) for name in names.split(";"))
     else:
         runtime = media_files(cpu, Path(os.environ["TEST_SRCDIR"]), Path.cwd())
-    program = stage(cpu, binary, runtime, Path(os.environ["TEST_TMPDIR"]) / "bin")
-    shutil.copyfile(binary.with_suffix(".pdb"), program.with_suffix(".pdb"))
-    return subprocess.call([*launcher, program, *args])
+    # Release the executable, symbols and DLLs as each shard finishes.
+    with tempfile.TemporaryDirectory(dir=os.environ["TEST_TMPDIR"]) as directory:
+        program = stage(cpu, binary, runtime, Path(directory) / "bin")
+        shutil.copyfile(binary.with_suffix(".pdb"), program.with_suffix(".pdb"))
+        return subprocess.call([*launcher, program, *args])
 
 
 if __name__ == "__main__":

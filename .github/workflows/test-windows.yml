@@ -42,13 +42,12 @@ jobs:
         with:
           python-version: '3.x'
 
-      - name: Restore Bazel downloads and build outputs
+      - name: Restore Bazel downloads and app build outputs
         id: cache
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/bazel-cache
-          key: windows-${{ matrix.cpu }}-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock', 'Cargo.lock', 'bazel/*-crates/cargo-bazel-lock.json') }}
-          restore-keys: windows-${{ matrix.cpu }}-
+          key: windows-app-${{ matrix.cpu }}-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock', 'Cargo.lock', 'bazel/*-crates/cargo-bazel-lock.json') }}
 
       - name: Build the app and test the Rust crates for bae and baeium
         id: native
@@ -56,6 +55,7 @@ jobs:
         # Bazel also registers a host platform without a compiler constraint.
         # Prefer the MSVC platform for tools that run during the build.
         run: |
+          Get-PSDrive -PSProvider FileSystem
           $platform = '//bazel/platforms:windows_${{ matrix.cpu }}'
           $flags = @(
             # Override shared.bazelrc's dbg. fastbuild keeps Cargo's debug
@@ -63,10 +63,13 @@ jobs:
             '--compilation_mode=fastbuild',
             "--host_platform=$platform", "--platforms=$platform",
             "--extra_execution_platforms=$platform",
-            "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos",
-            "--disk_cache=$env:RUNNER_TEMP/bazel-cache/disk"
+            "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos"
           )
+          # The runner runs out of space if the disk cache duplicates both
+          # editions' test executables and PDBs. Cache the app build and
+          # let the test commands reuse the output tree within this job.
           $app = $flags + @(
+            "--disk_cache=$env:RUNNER_TEMP/bazel-cache/disk",
             '--//bazel/config:bridge=windows',
             '--@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+crates_bridge__gpui_renderer_d3d11@--cfg=bae_windows_launch_test',
             '--@rules_rust//rust/settings:per_crate_rustc_flag=apps/bae-gpui/src/lib.rs@--cfg=bae_windows_launch_test'
@@ -88,6 +91,7 @@ jobs:
           $python = (Get-Command python.exe).Source.Replace('\', '/')
           $failed = @()
           foreach ($edition in 'dev_windows', 'dev_windows_baeium') {
+            Get-PSDrive -PSProvider FileSystem
             Write-Host "Testing $edition on ${{ matrix.cpu }}"
             $tests = $flags + @("--//bazel/config:bridge=$edition", '--enable_runfiles')
             bae-bazel test @tests `
@@ -105,6 +109,7 @@ jobs:
             }
             if ($status) { $failed += $edition }
           }
+          Get-PSDrive -PSProvider FileSystem
           if ($failed.Count) { throw "Windows tests failed for $($failed -join ', ')." }
 
       # The launch build requests WARP from DXGI. Verify the software
@@ -129,11 +134,10 @@ jobs:
               raise SystemExit(f"bae did not report a visible WARP window. Output was {result.stdout!r}")
           print(f"bae opened its window with WARP and quit. {result.stdout.strip()}")
 
-      # Preserve the successful actions when an independent action fails.
-      # A partial cache gets a suffix so a passing job can save the full key.
-      - name: Save Bazel downloads and build outputs
-        if: ${{ !cancelled() && steps.cache.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
+      # The app build can succeed even when a test fails.
+      - name: Save Bazel downloads and app build outputs
+        if: ${{ !cancelled() && steps.native.outputs.staged == 'true' && steps.cache.outcome == 'success' && steps.cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v5
         with:
           path: ${{ runner.temp }}/bazel-cache
-          key: ${{ steps.cache.outputs.cache-primary-key }}${{ job.status == 'failure' && format('-partial-{0}', github.run_id) || '' }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
