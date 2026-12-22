@@ -10563,7 +10563,8 @@ A *dev build*, including an optimized dev build, accepts
 opens no updater in a dev build. The release workflow strips the shipped
 executables' symbol tables and uploads the full edition's dSYM to the crash
 reporter. baeium sends no crash reports. A dev build compiles its Rust with no
-debug information and keeps its symbols.
+debug information. A local release, which uploads no symbols, installs a
+stripped executable; the other dev builds keep their symbols.
 
 ---
 

@@ -1,9 +1,10 @@
 """The Mac's local release: a dev app, optimized, for a developer's own Mac.
 
 A local release is a dev build (spec Appendix C), so it accepts `--dev-reset`
-and starts no updater. The rule here sets its compiler settings on the whole
-graph of its app with a transition, so that a build of the target takes no
-flag.
+and starts no updater. It has no debug info, as every development build, and it
+uploads no symbols, so its executable is stripped. The rule here sets its
+compiler and linker settings on the whole graph of its app with a transition, so
+that a build of the target takes no flag.
 
 The transition sets no LTO, so each crate's own compile optimizes it and
 generates its code: the workers compile the crates side by side, and a change
@@ -13,7 +14,13 @@ codegen unit (release.bzl), which optimize the whole graph in one action.
 
 load("@rules_apple//apple:providers.bzl", "AppleBundleInfo")
 
+_LINKOPT = "//command_line_option:linkopt"
 _PER_CRATE_FLAGS = "@rules_rust//rust/settings:per_crate_rustc_flag"
+
+# What `strip -S -x` takes out of the shipped release's executable
+# (.github/workflows/release-macos.yml), the debug map and the local symbols,
+# which the link here leaves out, before the app is signed.
+_STRIP = ["-Wl,-S", "-Wl,-x"]
 
 # The per-crate flag of a development build that turns debug assertions on in
 # the third-party crates. An optimized build has none in any crate.
@@ -22,6 +29,7 @@ _DEBUG_ASSERTIONS = "@-Cdebug-assertions=on"
 def _local_release_transition_impl(settings, _attr):
     return {
         "//command_line_option:compilation_mode": "opt",
+        _LINKOPT: settings[_LINKOPT] + _STRIP,
         _PER_CRATE_FLAGS: [
             flag
             for flag in settings[_PER_CRATE_FLAGS]
@@ -31,9 +39,10 @@ def _local_release_transition_impl(settings, _attr):
 
 _local_release_transition = transition(
     implementation = _local_release_transition_impl,
-    inputs = [_PER_CRATE_FLAGS],
+    inputs = [_LINKOPT, _PER_CRATE_FLAGS],
     outputs = [
         "//command_line_option:compilation_mode",
+        _LINKOPT,
         _PER_CRATE_FLAGS,
     ],
 )
