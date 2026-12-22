@@ -28,4 +28,6 @@ build:windows --features=static_link_msvcrt
 build:windows --host_features=static_link_msvcrt
 build:windows --action_env=BAZEL_VC
 build:windows --action_env=BAZEL_SH
+# Meson looks for NASM under ProgramFiles when building libvips on x64.
+build:windows --action_env=ProgramFiles
 build:windows --action_env=pythonLocation
