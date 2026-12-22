@@ -1943,8 +1943,8 @@ or folders read as one.
 A desktop takes in a folder the person chose, dropped on the window or opened
 bae with in one way: the window goes to Import at once and bae watches the
 folder. It refuses a file and says to choose a folder. When core refuses the
-folder, as for one that overlaps a watched folder, bae says that it could not
-add the folder and why.
+folder, as for a folder inside a watched one, bae says that it could not add
+the folder and why.
 
 Ana watches `~/Music`. bae reads several of the folders directly in it at
 once, each a directory at a time, and reports candidates as it finds them: a
