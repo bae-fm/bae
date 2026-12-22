@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -31,10 +32,14 @@ struct DiscogsKeySection: View {
     /// save so a typo can be fixed.
     @State
     private var draft: String = ""
-    /// How many saves and re-checks of the key run. Nothing cancels one:
+    /// How many saves and re-checks of the key run. Nothing cancels a save:
     /// closing the pane leaves it running.
     @State
     private var runs = 0
+    /// The re-check of the stored key, which closing the pane ends, as does
+    /// a save of another key.
+    @State
+    private var recheck = CancellableTaskSlot()
     /// Whether Discogs turned down the key last saved. A rejected key is not
     /// stored, so core's status does not say so.
     @State
@@ -65,10 +70,13 @@ struct DiscogsKeySection: View {
                 content
                     .readTask {
                         await seedDraftFromStoredKey()
+                        // The pane closed while the key was read.
+                        guard !Task.isCancelled else { return }
                         // Core does nothing unless the stored key is unvalidated.
                         revalidate()
                     }
                     .onChange(of: draft) { wasRejected = false }
+                    .onDisappear { recheck.cancel() }
             }
         }
         .countsLayout(countsBody)
@@ -102,6 +110,7 @@ struct DiscogsKeySection: View {
     }
 
     private func saveToken() {
+        recheck.cancel()
         saveError = nil
         readError = nil
         wasRejected = false
@@ -136,7 +145,7 @@ struct DiscogsKeySection: View {
     private func revalidate() {
         let discogs = discogs
         runs += 1
-        UnansweredCommand.task(counting: commandCount) {
+        recheck.replace(counting: commandCount) {
             defer { runs -= 1 }
             do {
                 try await discogs.revalidateDiscogsToken()

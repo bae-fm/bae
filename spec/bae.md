@@ -2622,7 +2622,8 @@ without a key: switched on with none, Discogs waits for one, and switched off,
 its key is cleared (Settings asks first when one is saved). On the Mac, Import
 settings dims and disables the key field while Search Discogs is off. Saving a
 key, or checking a stored one again, asks Discogs whether it works, and the key's
-setting says so while it asks, with Save off until Discogs answers. When a
+setting says so while it asks, with Save off until Discogs answers. On the Mac,
+leaving the pane ends a check of the stored key. When a
 check cannot reach Discogs, bae keeps the key and marks it unvalidated. On
 macOS, Windows and Linux, Import settings shows *Key not checked*, says
 “Your key is saved.” and offers *Check now* to ask Discogs again.
