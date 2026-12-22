@@ -52,8 +52,6 @@ struct AutocompleteTextField: View, @MainActor Equatable {
             .hidden()
             .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(FieldChrome(focused: focused, style: .boxed))
-            // The box alone: AppKit dims the text of a field that is off.
-            .opacity(isEnabled ? 1 : ThemeOpacity.off)
             .overlay {
                 InlineCompletionTextFieldNS(
                     text: text,
@@ -66,12 +64,22 @@ struct AutocompleteTextField: View, @MainActor Equatable {
                     onEditingEnded: onEditingEnded,
                 )
             }
+            .opacity(isEnabled ? 1 : ThemeOpacity.off)
             // Served from here rather than from the update pass: taking the
             // keyboard ends another field's editing, whose handler writes
-            // state.
+            // state. A field that is off takes no request.
             .onChange(of: focusRequest, initial: true) { _, request in
-                if request != 0 {
+                if request != 0, isEnabled {
                     focus.request()
+                }
+            }
+            // AppKit drops the editor of a field SwiftUI turns off and tells no
+            // one, so the field says here that its editing ended: outside the
+            // update pass, since the end writes state.
+            .onChange(of: isEnabled) { _, enabled in
+                if !enabled, focused {
+                    focused = false
+                    onEditingEnded?()
                 }
             }
             .countsLayout(countsBody)
@@ -114,7 +122,7 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
     var onEditingEnded: (() -> Void)?
 
     func makeNSView(context: Context) -> NSTextField {
-        let field = EditingTextField()
+        let field = UndimmedTextField()
         field.onEditingChange = { [coordinator = context.coordinator] editing in
             if coordinator.parent.focused != editing {
                 coordinator.parent.focused = editing
@@ -138,6 +146,9 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
         cell.insets = FieldChrome.padding(of: .boxed)
         field.setBoxedPlaceholder(placeholder, font: ThemeText.body.nsFont)
         field.setAccessibilityLabel(placeholder)
+        let enabled = context.environment.isEnabled
+        field.refusesFirstResponder = !enabled
+        field.setAccessibilityEnabled(enabled)
         if field.stringValue != text {
             field.stringValue = text
             context.coordinator.userTypedPrefix = text
