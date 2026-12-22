@@ -1,5 +1,5 @@
 name: 'Setup Bazel'
-description: 'Select Xcode 27.2 and put bae-bazel on PATH: Bazel with no remote cache, no executor and no setting of our machines'
+description: 'Put bae-bazel on PATH to build locally on the GitHub runner'
 
 runs:
   using: 'composite'
@@ -8,12 +8,14 @@ runs:
     # xcode-27 image installs. Bazel's Xcode detection and the tools of the
     # release steps both read it.
     - name: Select Xcode 27.2
+      if: runner.os == 'macOS'
       shell: bash
       run: |
         sudo xcode-select -s /Applications/Xcode_27.2.app
         echo "DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer" >> "$GITHUB_ENV"
 
     - name: Install bazelisk
+      if: runner.os == 'macOS'
       shell: bash
       run: command -v bazelisk >/dev/null || brew install bazelisk
 
@@ -22,6 +24,7 @@ runs:
     # from source and touches none of our machines). The command carries the
     # startup flags, so no workflow names them.
     - name: Put bae-bazel on PATH
+      if: runner.os == 'macOS'
       shell: bash
       run: |
         mkdir -p "$RUNNER_TEMP/bae-bazel/bin"
@@ -31,3 +34,33 @@ runs:
         } > "$RUNNER_TEMP/bae-bazel/bin/bae-bazel"
         chmod +x "$RUNNER_TEMP/bae-bazel/bin/bae-bazel"
         echo "$RUNNER_TEMP/bae-bazel/bin" >> "$GITHUB_PATH"
+
+    - name: Install Bazelisk and bae-bazel for Windows
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        switch ($env:RUNNER_ARCH) {
+          'X64' {
+            $cpu = 'amd64'
+            $sha = '19ec714cfaae7bffbf9379c4f19cf7f7b22fce7f2573950f6815cb0da977e398'
+          }
+          'ARM64' {
+            $cpu = 'arm64'
+            $sha = '4fb1de3f6e66c88a33d7eb119350d32c229f058f6e50580891670781359d0e93'
+          }
+          default { throw "bae-bazel does not support $env:RUNNER_ARCH on Windows." }
+        }
+        $bin = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\bae-bazel"
+        $exe = "$bin\bazelisk.exe"
+        $url = "https://github.com/bazelbuild/bazelisk/releases/download/v1.31.0/bazelisk-windows-$cpu.exe"
+        Invoke-WebRequest $url -OutFile $exe
+        if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne $sha) {
+          throw "Bazelisk failed the SHA-256 check for $cpu."
+        }
+        Copy-Item "$env:GITHUB_ACTION_PATH\bae-bazel.ps1" $bin
+        $bin.FullName >> $env:GITHUB_PATH
+
+        # System32's bash launches WSL. Bazel's shell actions need Git Bash.
+        $gitRoot = Split-Path (Split-Path (Get-Command git.exe).Source)
+        $bash = Resolve-Path "$gitRoot\bin\bash.exe"
+        "BAZEL_SH=$bash" >> $env:GITHUB_ENV

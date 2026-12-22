@@ -1,0 +1,53 @@
+name: Windows tests
+
+# The release can call this workflow with its commit. Agents can dispatch it
+# on a branch to check Windows linking and ARM64 on GitHub's native runners.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to build
+        type: string
+        required: true
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Windows ${{ matrix.cpu }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cpu: x86_64
+            runner: windows-latest
+          - cpu: aarch64
+            runner: windows-11-arm
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-bazel
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Cache Bazel downloads and build outputs
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/bazel-cache
+          key: windows-${{ matrix.cpu }}-${{ hashFiles('.bazelversion', 'MODULE.bazel.lock', 'Cargo.lock', 'bazel/*-crates/cargo-bazel-lock.json') }}
+
+      - name: Build the Windows app
+        shell: pwsh
+        run: |
+          bae-bazel build --//bazel/config:bridge=gpui_windows `
+            "--repository_cache=$env:RUNNER_TEMP/bazel-cache/repos" `
+            "--disk_cache=$env:RUNNER_TEMP/bazel-cache/disk" `
+            //apps/bae-gpui:bae
