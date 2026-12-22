@@ -17,7 +17,7 @@ fn log_in_child() -> bool {
     if std::env::var_os(CHILD).is_none() {
         return false;
     }
-    let _diagnostics = super::start();
+    let _diagnostics = super::start(Ok(None));
     tracing::debug!(target: "bae_gpui", "{APP_DEBUG}");
     tracing::debug!(target: "dependency", "{DEPENDENCY_DEBUG}");
     true
@@ -84,7 +84,7 @@ fn startup_panic_reaches_the_terminal_log() {
     const PANIC: &str = "startup panic marker";
 
     if std::env::var_os(CHILD).is_some() {
-        let _diagnostics = super::start();
+        let _diagnostics = super::start(Ok(None));
         let result = std::panic::catch_unwind(|| panic!("{PANIC}"));
         assert!(result.is_err());
         return;
@@ -101,7 +101,7 @@ fn startup_panic_reaches_the_terminal_log() {
 fn startup_window_failure_exits_unsuccessfully() {
     const CAUSE: &str = "The window system refused the request";
     if std::env::var_os(CHILD).is_some() {
-        let _diagnostics = super::start();
+        let _diagnostics = super::start(Ok(None));
         let mut app = gpui::TestApp::new();
         let status = Rc::new(Cell::new(0));
         app.update(|cx| {
@@ -179,4 +179,137 @@ fn startup_reaches_the_linux_journal() {
             Err(error) => panic!("read the private journal: {error}"),
         }
     }
+}
+
+#[test]
+fn crash_initialization_failure_leaves_local_logging_available() {
+    const CAUSE: &str = "The test crash handler is missing";
+    if std::env::var_os(CHILD).is_some() {
+        let _diagnostics = super::start(Err(io::Error::other(CAUSE)));
+        return;
+    }
+
+    let printed = read_terminal(&mut log_child(
+        "diagnostics::tests::crash_initialization_failure_leaves_local_logging_available",
+    ));
+    assert_eq!(printed.matches(STARTUP).count(), 1, "{printed}");
+    assert_eq!(printed.matches(CAUSE).count(), 1, "{printed}");
+}
+
+#[test]
+fn bug_reports_preserve_operation_and_privacy() {
+    use std::{sync::mpsc, thread};
+
+    use bae_gpui_bae_kit::BugReporter;
+
+    use super::{BugEvent, CrashCapture};
+
+    const PRIVATE: &str = "/fixture/private.flac?credential=private";
+    const BUG: &str = "Read the index";
+    const APP: &str = "Resolve a desktop message";
+    const DETAIL: &str = "The index entry was invalid";
+
+    struct Recording(mpsc::Sender<(String, String, String)>);
+    impl CrashCapture for Recording {
+        fn capture(&mut self, event: BugEvent<'_>) {
+            self.0.send((event.operation.into(), event.detail.into(), event.stack.into())).unwrap();
+        }
+
+        fn close(self: Box<Self>) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    if std::env::var_os(CHILD).is_none() {
+        let printed = read_terminal(&mut log_child(
+            "diagnostics::tests::bug_reports_preserve_operation_and_privacy",
+        ));
+        assert_eq!(printed.matches("The GPUI app reported a bug").count(), 1, "{printed}");
+        assert!(printed.contains(PRIVATE), "{printed}");
+        return;
+    }
+
+    let (send, receive) = mpsc::channel();
+    let guard = super::start(Ok(Some(Box::new(Recording(send)))));
+    thread::scope(|threads| {
+        threads.spawn(|| guard.reporter.report(BUG, DETAIL));
+        threads.spawn(|| guard.reporter.report_private("Read the library", PRIVATE));
+    });
+    super::report_message(PRIVATE);
+    assert!(std::panic::catch_unwind(|| panic!("{PRIVATE}")).is_err());
+    drop(guard);
+
+    let mut reports: Vec<_> = receive.try_iter().collect();
+    assert_eq!(reports.len(), 4, "{reports:?}");
+    reports.sort_by(|left, right| left.0.cmp(&right.0));
+    assert_eq!(reports[0].0, BUG);
+    assert_eq!(reports[0].1, DETAIL);
+    assert_eq!(reports[1].0, "Read the library");
+    assert_eq!(reports[2].0, APP);
+    assert_eq!(reports[3].0, "work outside every catch");
+    assert!(reports[3].1.contains("diagnostics_tests.rs:"), "{reports:?}");
+    assert!(reports[3].2.contains("bug_reports_preserve_operation_and_privacy"), "{reports:?}");
+    assert!(
+        !reports[3].2.contains("Reporter as bae_diagnostics::BugReporter>::report_panic"),
+        "{reports:?}"
+    );
+    for (_, detail, stack) in reports {
+        assert!(!detail.contains(PRIVATE));
+        assert!(!stack.contains(PRIVATE));
+    }
+}
+
+#[test]
+fn crash_close_waits_for_the_active_callback() {
+    use std::{
+        sync::{mpsc, Arc, Mutex},
+        thread,
+    };
+
+    use super::{BugEvent, CrashCapture, Reporter};
+
+    struct BlockingCapture {
+        entered: mpsc::Sender<()>,
+        finish: mpsc::Receiver<()>,
+        actions: Arc<Mutex<Vec<&'static str>>>,
+    }
+
+    impl CrashCapture for BlockingCapture {
+        fn capture(&mut self, _: BugEvent<'_>) {
+            self.entered.send(()).unwrap();
+            self.finish.recv().unwrap();
+            self.actions.lock().unwrap().push("capture");
+        }
+
+        fn close(self: Box<Self>) -> io::Result<()> {
+            self.actions.lock().unwrap().push("close");
+            Ok(())
+        }
+    }
+
+    let (entered, callback_running) = mpsc::channel();
+    let (finish, callback_finish) = mpsc::channel();
+    let actions = Arc::new(Mutex::new(Vec::new()));
+    let reporter = Reporter(Mutex::new(Some(Box::new(BlockingCapture {
+        entered,
+        finish: callback_finish,
+        actions: actions.clone(),
+    }))));
+    thread::scope(|threads| {
+        threads.spawn(|| {
+            reporter.capture(BugEvent { operation: "Read", detail: "Fixture", stack: "" })
+        });
+        callback_running.recv().unwrap();
+        assert!(reporter.0.try_lock().is_err());
+        let (closing, close_started) = mpsc::channel();
+        let reporter = &reporter;
+        threads.spawn(move || {
+            closing.send(()).unwrap();
+            reporter.close().unwrap();
+        });
+        close_started.recv().unwrap();
+        finish.send(()).unwrap();
+    });
+    reporter.capture(BugEvent { operation: "Read", detail: "After shutdown", stack: "" });
+    assert_eq!(*actions.lock().unwrap(), ["capture", "close"]);
 }

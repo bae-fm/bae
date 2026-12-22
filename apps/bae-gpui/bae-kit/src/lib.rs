@@ -13,11 +13,11 @@ pub mod bridge_words;
 
 pub use bae_bridge::BridgeActivityLine;
 pub use bae_bridge::{
-    configure_diagnostics, AppHandle, BridgeAppDir, BridgeBugReporter, BridgeClosingProgress,
-    BridgeClosingStep, BridgeDiagnostics, BridgeDiagnosticsConfig, BridgeFastValue,
-    BridgeFastValueChange, BridgeHost, BridgeLibrary, BridgeLibraryClosing, BridgeLibraryListing,
-    BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibrarySetup, BridgeLibraryState,
-    BridgeUnfinishedRemoval, CauseChain, FastValueStream, OpenedLibrary,
+    configure_diagnostics, configure_rust_diagnostics, AppHandle, BridgeAppDir, BridgeBugReporter,
+    BridgeClosingProgress, BridgeClosingStep, BridgeDiagnostics, BridgeDiagnosticsConfig,
+    BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary, BridgeLibraryClosing,
+    BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening, BridgeLibrarySetup, BridgeLibraryState,
+    BridgeUnfinishedRemoval, BugReporter, CauseChain, FastValueStream, OpenedLibrary, PanicDetails,
 };
 
 pub use bae_bridge::{picture_extensions, picture_mime_types};

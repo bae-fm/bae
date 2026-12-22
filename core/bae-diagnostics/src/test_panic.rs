@@ -73,7 +73,8 @@ pub fn reported_panics() -> &'static HeardBugReports {
     static REPORTS: OnceLock<Arc<HeardBugReports>> = OnceLock::new();
     REPORTS.get_or_init(|| {
         let reports = Arc::new(HeardBugReports::new());
-        crate::report_panics(reports.clone()).expect("start the panic reporting thread");
+        let _queue =
+            crate::report_panics(reports.clone()).expect("start the panic reporting thread");
         reports
     })
 }

@@ -98,6 +98,7 @@ RUST_TARGETS = {
     "apps/bae-gpui": {
         "apps/bae-gpui/src/lib.rs": False,
         "apps/bae-gpui/src/main.rs": False,
+        "apps/bae-gpui/src/native_crash_tests.rs": True,
     },
     "apps/bae-gpui/album-grid": {
         "apps/bae-gpui/album-grid/src/lib.rs": False,

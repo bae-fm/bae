@@ -20,7 +20,6 @@ use std::{borrow::Cow, io};
 use app_runtime::LibraryLifecycle;
 use app_screen::AppScreen;
 use bae_gpui_bae_kit::{
-    diagnostics::{report_error, report_locale},
     strings::{
         system_locale_preferences, LocalePreferences, LocaleReadError, MessageBugs, Strings,
     },
@@ -184,14 +183,14 @@ fn open_themed_window<H: LibraryHost>(
     let font_failure = match fonts {
         Ok(()) => None,
         Err(error) => {
-            report_error("Load bundled fonts", &error);
+            diagnostics::report_font(&error);
             Some(format!("{:#}", CauseChain(&error)))
         }
     };
-    let (initial, locale_failure) = match preferences() {
+    let (initial, mut last_locale_failure) = match preferences() {
         Ok(preferences) => (preferences, None),
         Err(error) => {
-            report_locale(&error);
+            diagnostics::report_locale(&error);
             let english =
                 LocalePreferences { languages: vec!["en-US".into()], ..Default::default() };
             (english, Some(format!("{:#}", CauseChain(&error))))
@@ -202,7 +201,7 @@ fn open_themed_window<H: LibraryHost>(
     cx.open_window(Default::default(), move |window, cx| {
         window.set_window_title(WINDOW_TITLE);
         let theme = window_theme(window, cx);
-        let opening = match (&font_failure, &locale_failure) {
+        let opening = match (&font_failure, &last_locale_failure) {
             (None, None) => AppScreen::FindingLibraries,
             (fonts, locale) => {
                 let causes = fonts.iter().chain(locale).cloned().collect::<Vec<_>>().join("\n");
@@ -217,11 +216,18 @@ fn open_themed_window<H: LibraryHost>(
                 if window.is_window_active() {
                     match preferences() {
                         Ok(preferences) => {
+                            last_locale_failure = None;
                             view.strings.update(cx, |strings, cx| {
                                 strings.refresh(preferences.resolve(), cx)
                             });
                         }
-                        Err(error) => report_locale(&error),
+                        Err(error) => {
+                            let detail = format!("{:#}", CauseChain(&error));
+                            if last_locale_failure.as_ref() != Some(&detail) {
+                                diagnostics::report_locale(&error);
+                                last_locale_failure = Some(detail);
+                            }
+                        }
                     }
                 }
             })

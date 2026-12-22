@@ -8453,6 +8453,14 @@ controller and its server. Nothing in bae-playback depends on a server crate.
   music stay on the device, while bae's log line there has the path and the
   whole error. bae reports a panic while reading an input once, as it does
   every panic.
+- **Windows and Linux crash reports.** The primary process of the full
+  release sends native crash dumps and non-fatal bug reports to the same
+  crash reporter. A bug report includes the operation, shareable detail
+  and the original stack. bae keeps private error and panic text in the local
+  log and excludes command-line and environment data from crash collection.
+  Development builds, tests, screenshot builds and baeium keep diagnostics
+  on the device. A second launch and a launch that cannot determine its role
+  log locally. If the crash reporter cannot start, bae logs why and continues.
 - **A panic ends what its work served.** The operation that asked for the work
   fails with "Something went wrong", never left waiting, and the failure is not
   reported again. A later call that waits on a service a panic ended fails the

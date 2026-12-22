@@ -67,6 +67,7 @@ PACKAGES = {
     "apps/bae-gpui/library-kit": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/library-screen": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/mac": ["any", "bazel"],
+    "apps/bae-gpui/native": ["any", "bazel", "c", "py", "txt"],
     "apps/bae-gpui/now-playing": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/page-heading": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/picture-gallery": ["any", "bazel", "cargo", "rs", "toml"],

@@ -1,9 +1,10 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use bae_diagnostics::{
-    AppDiagnosticMetadata, DatadogDiagnosticsConfig, Diagnostics, DiagnosticsConfig, Screen,
-    TelemetryEvent,
+    AppDiagnosticMetadata, DatadogDiagnosticsConfig, Diagnostics, DiagnosticsConfig, PanicReports,
+    Screen, TelemetryEvent,
 };
+pub use bae_diagnostics::{BugReporter, PanicDetails};
 pub use bae_util::error_text::CauseChain;
 use bae_util::logging::LogSink;
 
@@ -81,6 +82,7 @@ pub enum BridgeScreen {
 #[derive(uniffi::Object)]
 pub struct BridgeDiagnostics {
     inner: Diagnostics,
+    panic_reports: Option<PanicReports>,
     /// The wall clock and the ids it times: made once here, where the
     /// process starts, and handed on to the host and everything it builds.
     clock: coven::ClockRef,
@@ -101,6 +103,11 @@ fn system_sources() -> (coven::ClockRef, coven::IdSourceRef) {
 }
 
 impl BridgeDiagnostics {
+    /// Drain the process's panic queue before the platform closes its reporter.
+    pub fn flush_panics(&self, timeout: Duration) -> std::io::Result<()> {
+        self.panic_reports.as_ref().map_or(Ok(()), |reports| reports.flush(timeout))
+    }
+
     /// Core's sink, which this object carries across to the app: the host the
     /// app builds on it reports through it.
     pub(crate) fn core(&self) -> &Diagnostics {
@@ -125,6 +132,7 @@ impl BridgeDiagnostics {
     fn over(inner: Diagnostics, clock: coven::ClockRef, ids: coven::IdSourceRef) -> Self {
         Self {
             inner,
+            panic_reports: None,
             #[cfg(feature = "memory-storage")]
             memory_locations: Arc::new(coven::MemoryLocations::new(clock.clone())),
             clock,
@@ -175,14 +183,26 @@ pub fn configure_diagnostics(
     config: BridgeDiagnosticsConfig,
     bug_reporter: Box<dyn BridgeBugReporter>,
 ) -> Arc<BridgeDiagnostics> {
+    configure_rust_diagnostics(config, Arc::new(PlatformBugReporter(bug_reporter)))
+}
+
+/// Configure a Rust host with a reporter that can distinguish private detail
+/// from shareable detail and receive a panic's stack separately.
+pub fn configure_rust_diagnostics(
+    config: BridgeDiagnosticsConfig,
+    bugs: Arc<dyn BugReporter>,
+) -> Arc<BridgeDiagnostics> {
     configure_logging();
     let (clock, ids) = system_sources();
-    let bugs: Arc<dyn bae_diagnostics::BugReporter> = Arc::new(PlatformBugReporter(bug_reporter));
-    if let Err(error) = bae_diagnostics::report_panics(bugs.clone()) {
-        tracing::error!(
-            "the panic reporting thread failed to start: {error}; panics go unreported"
-        );
-    }
+    let panic_reports = match bae_diagnostics::report_panics(bugs.clone()) {
+        Ok(queue) => queue,
+        Err(error) => {
+            tracing::error!(
+                "the panic reporting thread failed to start: {error}; panics go unreported"
+            );
+            None
+        }
+    };
     let inner = match Diagnostics::configure(
         config.into_core(),
         clock.clone(),
@@ -195,7 +215,7 @@ pub fn configure_diagnostics(
             Diagnostics::noop().reporting_bugs_to(bugs)
         }
     };
-    Arc::new(BridgeDiagnostics::over(inner, clock, ids))
+    Arc::new(BridgeDiagnostics { panic_reports, ..BridgeDiagnostics::over(inner, clock, ids) })
 }
 
 mirror_enum! {

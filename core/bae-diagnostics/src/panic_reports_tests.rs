@@ -66,12 +66,10 @@ async fn a_caught_panic_is_reported_once() {
 
 #[test]
 fn a_report_stack_keeps_addresses_and_omits_frame_source_paths() {
-    let mut detail = String::from("panic summary");
-    super::append_report_stack(
-        &mut detail,
+    let stack = super::report_stack(
         "   0: 0x1234 - example::panics\n             at /build/src/example.rs:5:3\n   1: 0x5678 - <unknown>\n",
     );
-    assert_eq!(detail, "panic summary\n\n   0: 0x1234 - example::panics\n   1: 0x5678 - <unknown>");
+    assert_eq!(stack, "   0: 0x1234 - example::panics\n   1: 0x5678 - <unknown>");
 }
 
 /// A bug code found without a panic passes no hook, so where it lands

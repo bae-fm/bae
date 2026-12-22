@@ -1,0 +1,107 @@
+diff --git a/external/crashpad/snapshot/win/process_snapshot_win.cc b/external/crashpad/snapshot/win/process_snapshot_win.cc
+--- a/external/crashpad/snapshot/win/process_snapshot_win.cc
++++ b/external/crashpad/snapshot/win/process_snapshot_win.cc
+@@ -420,37 +420,8 @@
+         &extra_memory_);
+   }
+ 
+-  process_types::RTL_USER_PROCESS_PARAMETERS<Traits> process_parameters;
+-  if (!process_reader_.Memory()->Read(peb_data.ProcessParameters,
+-                                      sizeof(process_parameters),
+-                                      &process_parameters)) {
+-    LOG(ERROR) << "ReadMemory RTL_USER_PROCESS_PARAMETERS";
+-    return;
+-  }
+-  AddMemorySnapshot(
+-      peb_data.ProcessParameters, sizeof(process_parameters), &extra_memory_);
+-
+-  AddMemorySnapshotForUNICODE_STRING(
+-      process_parameters.CurrentDirectory.DosPath, &extra_memory_);
+-  AddMemorySnapshotForUNICODE_STRING(process_parameters.DllPath,
+-                                     &extra_memory_);
+-  AddMemorySnapshotForUNICODE_STRING(process_parameters.ImagePathName,
+-                                     &extra_memory_);
+-  AddMemorySnapshotForUNICODE_STRING(process_parameters.CommandLine,
+-                                     &extra_memory_);
+-  AddMemorySnapshotForUNICODE_STRING(process_parameters.WindowTitle,
+-                                     &extra_memory_);
+-  AddMemorySnapshotForUNICODE_STRING(process_parameters.DesktopInfo,
+-                                     &extra_memory_);
+-  AddMemorySnapshotForUNICODE_STRING(process_parameters.ShellInfo,
+-                                     &extra_memory_);
+-  AddMemorySnapshotForUNICODE_STRING(process_parameters.RuntimeData,
+-                                     &extra_memory_);
+-  AddMemorySnapshot(
+-      process_parameters.Environment,
+-      DetermineSizeOfEnvironmentBlock(process_parameters.Environment),
+-      &extra_memory_);
+-
++  // Process parameters contain the working directory, arguments and environment.
++  // The module list and thread stacks are sufficient for crash symbolication.
+   // Walk the loader lock which is directly referenced by the PEB.
+   ReadLock<Traits>(peb_data.LoaderLock, &extra_memory_);
+ 
+@@ -528,27 +499,6 @@
+   }
+ }
+ 
+-WinVMSize ProcessSnapshotWin::DetermineSizeOfEnvironmentBlock(
+-    WinVMAddress start_of_environment_block) {
+-  // https://blogs.msdn.microsoft.com/oldnewthing/20100203-00/?p=15083: On newer
+-  // OSs there's no stated limit, but in practice grabbing 32k characters should
+-  // be more than enough.
+-  std::wstring env_block;
+-  env_block.resize(32768);
+-  size_t bytes_read = process_reader_.Memory()->ReadAvailableMemory(
+-      start_of_environment_block,
+-      env_block.size() * sizeof(env_block[0]),
+-      &env_block[0]);
+-  env_block.resize(
+-      static_cast<unsigned int>(bytes_read / sizeof(env_block[0])));
+-  static constexpr wchar_t terminator[] = {0, 0};
+-  size_t at = env_block.find(std::wstring(terminator, std::size(terminator)));
+-  if (at != std::wstring::npos)
+-    env_block.resize(at + std::size(terminator));
+-
+-  return env_block.size() * sizeof(env_block[0]);
+-}
+-
+ template <class Traits>
+ void ProcessSnapshotWin::ReadLock(
+     WinVMAddress start,
+diff --git a/external/crashpad/snapshot/win/process_snapshot_win.h b/external/crashpad/snapshot/win/process_snapshot_win.h
+--- a/external/crashpad/snapshot/win/process_snapshot_win.h
++++ b/external/crashpad/snapshot/win/process_snapshot_win.h
+@@ -169,9 +169,6 @@
+       size_t offset_of_member,
+       std::vector<std::unique_ptr<internal::MemorySnapshotGeneric>>* into);
+ 
+-  WinVMSize DetermineSizeOfEnvironmentBlock(
+-      WinVMAddress start_of_environment_block);
+-
+   // Starting from the address of a CRITICAL_SECTION, add a lock and, if valid,
+   // its .DebugInfo field to the snapshot.
+   template <class Traits>
+diff --git a/external/crashpad/client/crashpad_client_linux.cc b/external/crashpad/client/crashpad_client_linux.cc
+--- a/external/crashpad/client/crashpad_client_linux.cc
++++ b/external/crashpad/client/crashpad_client_linux.cc
+@@ -36,6 +36,7 @@
+ #include "base/strings/stringprintf.h"
+ #include "build/build_config.h"
+ #include "client/client_argv_handling.h"
++#include "snapshot/sanitized/sanitization_information.h"
+ #include "third_party/lss/lss.h"
+ #include "util/file/file_io.h"
+ #include "util/file/filesystem.h"
+@@ -433,6 +434,11 @@
+     }
+ 
+     ExceptionHandlerProtocol::ClientInformation info = {};
++    // Retain stack addresses for unwinding and drop unrelated memory values.
++    SanitizationInformation sanitization = {};
++    sanitization.sanitize_stacks = true;
++    info.sanitization_information_address =
++        FromPointerCast<VMAddress>(&sanitization);
+     info.exception_information_address =
+         FromPointerCast<VMAddress>(&GetExceptionInfo());
+ #if BUILDFLAG(IS_CHROMEOS)

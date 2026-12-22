@@ -1,0 +1,99 @@
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("@rules_python//python:defs.bzl", "py_binary")
+
+package(default_visibility = ["//apps/bae-gpui:__pkg__"])
+
+check_srcs()
+
+exports_files(["private_dump.patch"], visibility = ["//visibility:public"])
+exports_files(["release.env"])
+
+config_setting(
+    name = "is_windows",
+    constraint_values = ["@platforms//os:windows"],
+)
+
+py_binary(
+    name = "build_capture",
+    srcs = ["build_capture.py"],
+)
+
+_CAPTURE_INPUTS = [
+    "CMakeLists.txt",
+    "sentry.c",
+    "@sentry_native//:CMakeLists.txt",
+    "@sentry_native//:sources",
+]
+
+_BUILD_CAPTURE = (
+    '"$(execpath :build_capture)" "$(execpath CMakeLists.txt)" ' +
+    '"$(execpath @sentry_native//:CMakeLists.txt)" "$(@D)"'
+)
+
+_CMAKE_LINUX = "@gpui_crash_cmake_linux//:bin/cmake"
+_LLVM_CLANG = "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:bin/clang"
+_CURL_HEADER = "@gpui_crash_curl_headers//:include/curl/curl.h"
+_NINJA = "@gpui_crash_ninja_linux//:ninja"
+
+genrule(
+    name = "runtime_linux",
+    srcs = _CAPTURE_INPUTS + [
+        _CURL_HEADER,
+        "@gpui_crash_curl_headers//:headers",
+        "@linux_x86_64_sysroot//:sysroot",
+    ],
+    outs = ["libbae_crash_capture.so", "crashpad_handler"],
+    cmd = _BUILD_CAPTURE + ' linux "$(execpath %s)" "$(execpath %s)" "external/+debian_sysroots+linux_x86_64_sysroot" "$(execpath %s)" "$(execpath %s)"' % (
+        _CMAKE_LINUX,
+        _LLVM_CLANG,
+        _CURL_HEADER,
+        _NINJA,
+    ),
+    exec_compatible_with = ["@platforms//os:linux", "@platforms//cpu:x86_64"],
+    target_compatible_with = ["@platforms//os:linux", "@platforms//cpu:x86_64"],
+    tools = [
+        ":build_capture",
+        _CMAKE_LINUX,
+        _LLVM_CLANG,
+        _NINJA,
+        "@@toolchains_llvm++llvm+llvm_linux_x86_64_llvm//:ranlib",
+        "@gpui_crash_cmake_linux//:share",
+        "@llvm_linux_x86_64//:all-files-x86_64-linux",
+    ],
+)
+
+config_setting(
+    name = "windows_arm64",
+    constraint_values = ["@platforms//os:windows", "@platforms//cpu:aarch64"],
+)
+
+genrule(
+    name = "runtime_windows",
+    srcs = _CAPTURE_INPUTS,
+    outs = ["bae_crash_capture.dll", "crashpad_handler.exe"],
+    cmd_bat = _BUILD_CAPTURE + select({
+        ":windows_arm64": " windows ARM64",
+        "//conditions:default": " windows x64",
+    }),
+    exec_compatible_with = ["@platforms//os:windows"],
+    target_compatible_with = ["@platforms//os:windows"],
+    tools = [":build_capture"],
+)
+
+filegroup(
+    name = "runtime",
+    srcs = select({
+        ":is_windows": [":runtime_windows"],
+        "//bazel/platforms:is_linux_x86_64": [":runtime_linux"],
+        "//conditions:default": [],
+    }),
+)
+
+filegroup(
+    name = "library",
+    srcs = select({
+        ":is_windows": [":bae_crash_capture.dll"],
+        "//bazel/platforms:is_linux_x86_64": [":libbae_crash_capture.so"],
+        "//conditions:default": [],
+    }),
+)

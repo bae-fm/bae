@@ -1,6 +1,6 @@
 use std::{cell::Cell, future, rc::Rc};
 
-use bae_gpui_bae_kit::{diagnostics::report_message, strings::MessageBugs};
+use bae_gpui_bae_kit::strings::MessageBugs;
 use gpui::{App, Application, AsyncApp, Task, WindowHandle};
 
 use crate::{
@@ -78,7 +78,7 @@ async fn receive_launches(
     loop {
         primary.next_request().await?;
         if let Err(error) = activate_main_window(cx, edition, |cx| {
-            open_window(cx, Ok(()), MessageBugs::new(report_message), runtime.clone())
+            open_window(cx, Ok(()), MessageBugs::new(diagnostics::report_message), runtime.clone())
         })
         .await
         {

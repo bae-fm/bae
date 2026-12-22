@@ -389,6 +389,60 @@ alias(
     name = "run",
     actual = "//apps/bae-gpui/mac:run",
 )
+
+rust_binary(
+    name = "bae_release",
+    srcs = glob(["src/**/*.rs"]),
+    crate_root = "src/main.rs",
+    edition = "2021",
+    stamp = 1,
+    rustc_env = MEMBER_RUSTC_ENV,
+    rustc_env_files = ["//apps/bae-gpui/native:release.env"],
+    rustc_flags = ["--cfg=bae_native_crashes"] + MEMBER_RUSTC_FLAGS,
+    data = ["//apps/bae-gpui/native:runtime"],
+    deps = [
+        ":bae-gpui",
+        "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
+        "@crates//:gpui-0.3.0",
+        "@crates//:gpui_platform-0.3.0",
+        "@crates//:libloading-0.8.9",
+    ] + select({
+        "//bazel/platforms:is_linux_x86_64": ["@crates//:libc-0.2.191"],
+        "//apps/bae-gpui/native:is_windows": ["@crates//:windows-sys-0.61.2"],
+        "//conditions:default": [],
+    }),
+    tags = ["manual"],
+    target_compatible_with = select({
+        "//bazel/platforms:is_linux_x86_64": [],
+        "//apps/bae-gpui/native:is_windows": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
+
+rust_test(
+    name = "native_crash_tests",
+    srcs = ["src/native_capture.rs", "src/native_crash_tests.rs"],
+    crate_root = "src/native_crash_tests.rs",
+    edition = "2021",
+    data = ["//apps/bae-gpui/native:runtime", "//apps/bae-gpui/native:library"],
+    rustc_env = {"BAE_CRASH_LIBRARY": "$(rlocationpath //apps/bae-gpui/native:library)"} | MEMBER_RUSTC_ENV,
+    rustc_flags = ["-Cdebuginfo=2"] + select({
+        "//bazel/platforms:is_linux_x86_64": ["-Clink-arg=-Wl,--build-id"],
+        "//conditions:default": [],
+    }) + MEMBER_RUSTC_FLAGS,
+    deps = [
+        "@crates//:flate2-1.1.10",
+        "@crates//:libloading-0.8.9",
+        "@crates//:object-0.40.0",
+        "@crates//:tempfile-3.27.0",
+    ],
+    tags = ["manual"],
+    target_compatible_with = select({
+        "//bazel/platforms:is_linux_x86_64": [],
+        "//apps/bae-gpui/native:is_windows": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
 """,
     "bae-bridge": """
 # What bazel/bridge generates the bindings with, what bazel/ios installs the
@@ -485,14 +539,16 @@ def EXTRA_FILES(gen):
     # bench or an example.
     targets = []
     for name in sorted(members):
-        roots = sorted(
+        roots = [
             (
                 Path(target["src_path"]).relative_to(gen["ROOT"]).as_posix(),
                 any(kind in ("test", "bench", "example") for kind in target["kind"]),
             )
             for target in members[name]["targets"]
-        )
-        entries = "".join(f'        "{path}": {test},\n' for path, test in roots)
+        ]
+        if name == "bae-gpui":
+            roots.append(("apps/bae-gpui/src/native_crash_tests.rs", True))
+        entries = "".join(f'        "{path}": {test},\n' for path, test in sorted(roots))
         targets.append(f'    "{gen["package_dir"](name)}": {{\n{entries}    }},\n')
 
     return {

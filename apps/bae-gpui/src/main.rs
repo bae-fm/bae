@@ -10,45 +10,60 @@ use bae_gpui::{
     AppRuntime,
 };
 use bae_gpui_bae_kit::{
-    appearance_preferences::GpuiAppearancePreferences, diagnostics::report_message,
-    fonts::load_bundled_fonts, strings::MessageBugs,
+    appearance_preferences::GpuiAppearancePreferences, fonts::load_bundled_fonts,
+    strings::MessageBugs,
 };
 
 #[cfg(windows)]
 mod windows_console;
 
+#[cfg(bae_native_crashes)]
+mod native_capture;
+#[cfg(bae_native_crashes)]
+mod release_diagnostics;
+
+#[cfg(bae_native_crashes)]
+use release_diagnostics::start_capture;
+
+#[cfg(not(bae_native_crashes))]
+fn start_capture() -> io::Result<Option<Box<dyn diagnostics::CrashCapture>>> {
+    Ok(None)
+}
+
 fn main() -> io::Result<ExitCode> {
     #[cfg(windows)]
     let console = windows_console::attach_to_parent();
-    let diagnostics = diagnostics::start();
+    let edition = if cfg!(feature = "baeium") { Edition::Baeium } else { Edition::Bae };
+    let arguments = env::args_os().skip(1);
+    let launch = env::current_dir()
+        .map_err(LaunchError::Setup)
+        .and_then(|directory| launch(edition, OpenRequest::from_launch(directory, arguments)));
+    let capture = if edition == Edition::Bae && matches!(&launch, Ok(Launch::Primary(_))) {
+        start_capture()
+    } else {
+        Ok(None)
+    };
+    let diagnostics = diagnostics::start(capture);
     #[cfg(windows)]
     if let Err(error) = console {
         diagnostics::log_failure("Attach to the parent console", &error);
     }
-
-    let arguments = env::args_os().skip(1);
-    let (edition, primary) = {
-        let edition = if cfg!(feature = "baeium") { Edition::Baeium } else { Edition::Bae };
-        let launch = env::current_dir()
-            .map_err(LaunchError::Setup)
-            .and_then(|directory| launch(edition, OpenRequest::from_launch(directory, arguments)));
-        match launch {
-            Ok(Launch::Primary(primary)) => (edition, primary),
-            Ok(Launch::Forwarded) => return Ok(ExitCode::SUCCESS),
-            Err(error) => {
-                diagnostics::log_failure("Hand the launch to the player", &error);
-                let appearance = load_appearance(edition)
-                    .map(|preferences| preferences.appearance())
-                    .unwrap_or_default();
-                bae_gpui::show_launch_error(edition, &error, appearance);
-                return Err(io::Error::other(error));
-            }
+    let primary = match launch {
+        Ok(Launch::Primary(primary)) => primary,
+        Ok(Launch::Forwarded) => return Ok(ExitCode::SUCCESS),
+        Err(error) => {
+            diagnostics::log_failure("Hand the launch to the player", &error);
+            let appearance = load_appearance(edition)
+                .map(|preferences| preferences.appearance())
+                .unwrap_or_default();
+            bae_gpui::show_launch_error(edition, &error, appearance);
+            return Err(io::Error::other(error));
         }
     };
     let preferences = load_appearance(edition)?;
     let platform = gpui_platform::current_platform(false);
     let fonts = load_bundled_fonts(platform.text_system().as_ref());
-    let runtime = AppRuntime::application(home_directory(), diagnostics);
+    let runtime = AppRuntime::application(home_directory(), diagnostics.bridge());
     let status = bae_gpui::run(
         gpui::Application::with_platform(platform),
         primary,
@@ -56,7 +71,7 @@ fn main() -> io::Result<ExitCode> {
         runtime,
         move |cx, runtime| {
             cx.set_global(preferences);
-            bae_gpui::open_window(cx, fonts, MessageBugs::new(report_message), runtime)
+            bae_gpui::open_window(cx, fonts, MessageBugs::new(diagnostics::report_message), runtime)
         },
     );
     Ok(ExitCode::from(status))

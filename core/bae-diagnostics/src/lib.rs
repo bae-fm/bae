@@ -41,7 +41,7 @@ pub use error_category::{
     store_list_category, sync_category, use_access_key_category,
 };
 pub use owned_tasks::{OwnedTasks, TasksClosed, TrackedRunError};
-pub use panic_reports::report_panics;
+pub use panic_reports::{report_panics, PanicReports};
 pub use resized_image::ResizeError;
 pub use telemetry::*;
 pub use ui_error::{CategorizedError, GroupingBlockReason, UiError, UiErrorCategory, UiErrorClass};
@@ -188,6 +188,23 @@ pub enum DiagnosticLevel {
 /// event naming the operation that broke and the error's full text.
 pub trait BugReporter: Send + Sync {
     fn report(&self, operation: &str, detail: &str);
+
+    /// An error chain that the caller has not prepared for upload.
+    fn report_private(&self, operation: &str, detail: &str) {
+        self.report(operation, detail);
+    }
+
+    /// The hook captures the location and stack on the panicking thread.
+    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
+        self.report(operation, &format!("{}\n\n{}", panic.local_detail, panic.stack));
+    }
+}
+
+/// A panic's local message and the fields a reporter can send separately.
+pub struct PanicDetails<'a> {
+    pub local_detail: &'a str,
+    pub location: Option<(&'a str, u32, u32)>,
+    pub stack: &'a str,
 }
 
 #[derive(Clone)]
@@ -296,7 +313,10 @@ impl Diagnostics {
     /// operation names what broke; `error` is written out in full, causes and
     /// all.
     pub fn report_bug(&self, operation: &str, error: &dyn fmt::Display) {
-        self.report_bug_logged_as(operation, error, error);
+        tracing::error!(operation, "bug: {error}");
+        if let Some(bugs) = &self.bugs {
+            bugs.report_private(operation, &error.to_string());
+        }
     }
 
     /// [`Self::report_bug`] for an error whose text can't all leave the

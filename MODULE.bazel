@@ -898,6 +898,49 @@ http_file(
 
 TOOL_BUILD = """exports_files(glob(["**"]), visibility = ["//visibility:public"])"""
 
+# Sentry's release archive contains its matching Crashpad and submodules.
+http_archive(
+    name = "sentry_native",
+    build_file_content = """
+exports_files(["CMakeLists.txt"])
+filegroup(name = "sources", srcs = glob(["**"]), visibility = ["//visibility:public"])
+""",
+    patch_args = ["-p1"],
+    patches = ["//apps/bae-gpui/native:private_dump.patch"],
+    sha256 = "3040e052b657edbb69401b00b21b31d381d7fbfce33576bd22f3e32f58d89401",
+    url = "https://github.com/getsentry/sentry-native/releases/download/0.17.8/sentry-native.zip",
+)
+
+http_archive(
+    name = "gpui_crash_cmake_linux",
+    build_file_content = """
+exports_files(["bin/cmake"])
+filegroup(name = "share", srcs = glob(["share/**"]), visibility = ["//visibility:public"])
+""",
+    sha256 = "0dc2e9a6860f06bf10bd8fadc03e35d9eeb4df46e33763a7e480e987758f385c",
+    strip_prefix = "cmake-3.31.12-linux-x86_64",
+    url = "https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-linux-x86_64.tar.gz",
+)
+
+http_archive(
+    name = "gpui_crash_ninja_linux",
+    build_file_content = "exports_files([\"ninja\"])",
+    sha256 = "5749cbc4e668273514150a80e387a957f933c6ed3f5f11e03fb30955e2bbead6",
+    url = "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux.zip",
+)
+
+# Sentry and Crashpad load libcurl from the installed Linux system.
+http_archive(
+    name = "gpui_crash_curl_headers",
+    build_file_content = """
+exports_files(["include/curl/curl.h"])
+filegroup(name = "headers", srcs = glob(["include/curl/**"]), visibility = ["//visibility:public"])
+""",
+    sha256 = "f4619a1e2474c4bbfedc88a7c2191209c8334b48fa1f4e53fd584cc12e9120dd",
+    strip_prefix = "curl-8.14.1",
+    url = "https://curl.se/download/curl-8.14.1.tar.xz",
+)
+
 http_archive(
     name = "swiftlint",
     build_file_content = TOOL_BUILD,

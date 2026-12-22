@@ -1379,7 +1379,7 @@ task_types = [
     "open_window_with_host",
     "open_themed_window",
 ]
-"apps/bae-gpui/src/diagnostics.rs" = ["start"]
+"apps/bae-gpui/src/diagnostics.rs" = ["APP_REPORTER", "start"]
 # Restoring, joining and resetting a device open the library they leave.
 "bae-bridge/src/host/bootstrap.rs" = [
     "BridgeHost::restore_from_code",
@@ -1405,6 +1405,7 @@ task_types = [
     "BridgeDiagnostics::sources",
     "BridgeDiagnostics::over",
     "configure_diagnostics",
+    "configure_rust_diagnostics",
 ]
 # A library just set up opens.
 "bae-bridge/src/setup.rs" = ["OpenedLibrary::open", "OpenedLibrary::new"]
@@ -1505,6 +1506,8 @@ task_types = [
 # else shares.
 "core/bae-mcp/src/automation/calls.rs" = ["Automation::new"]
 "core/bae-diagnostics/src/owned_tasks.rs" = ["OwnedTasks::new"]
+# The process starts the panic worker and receives its drain handle at launch.
+"core/bae-diagnostics/src/panic_reports.rs" = ["report_panics", "install"]
 "core/bae-import/src/release_editor.rs" = ["ReleaseEditor::new"]
 "core/bae-members/src/membership.rs" = ["Membership::new"]
 "core/bae-members/src/profiles.rs" = ["Profiles::new"]

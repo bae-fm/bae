@@ -3,7 +3,6 @@ use std::{borrow::Cow, error::Error, sync::Arc};
 use bae_gpui_bae_kit::{
     app_icon::app_icon,
     appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
-    diagnostics::{report_locale, report_message},
     fonts::load_bundled_fonts,
     strings::{system_locale_preferences, LocalePreferences, MessageBugs, Strings},
     text,
@@ -66,11 +65,11 @@ fn notice_strings() -> Strings {
     let preferences = match system_locale_preferences() {
         Ok(preferences) => preferences,
         Err(error) => {
-            report_locale(&error);
+            diagnostics::report_locale(&error);
             LocalePreferences::default()
         }
     };
-    Strings::new(preferences.resolve(), MessageBugs::new(report_message))
+    Strings::new(preferences.resolve(), MessageBugs::new(diagnostics::report_message))
 }
 
 fn open_notice(
