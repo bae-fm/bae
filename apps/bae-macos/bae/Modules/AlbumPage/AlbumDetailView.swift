@@ -1,6 +1,7 @@
 import AlbumTracks
 import AppKit
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -69,7 +70,7 @@ public struct AlbumDetailView: View, Equatable {
     /// Edit's read of the release, which another Edit and closing the page
     /// cancel.
     @State
-    private var editTask: Task<Void, Never>?
+    private var editTask = CancellableTaskSlot()
     /// The live reads the grid opened when the person chose this album.
     private let pageReader: AlbumPageReader
 
@@ -209,7 +210,7 @@ public struct AlbumDetailView: View, Equatable {
             uiStore.dismissAllSheets()
             exportTask?.cancel()
             storageTask?.cancel()
-            editTask?.cancel()
+            editTask.cancel()
         }
         .errorAlert("Transfer failed", error: $transferError)
         .errorAlert("Export failed", error: $exportError)
@@ -305,8 +306,7 @@ extension AlbumDetailView {
         let displayName = release.displayName
         let currentAlbumId = albumId
         let releaseEditor = releaseEditor
-        editTask?.cancel()
-        editTask = UnansweredCommand.task(counting: commandCount) {
+        editTask.replace(counting: commandCount) {
             do {
                 let opened = try await releaseEditor.openReleaseEdit(releaseId)
                 try Task.checkCancellation()

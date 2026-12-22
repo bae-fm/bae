@@ -58,7 +58,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     /// The read of this device's libraries that the failed listing's Retry
     /// started, which a second tap and leaving the screen cancel.
     @State
-    private var listingRetry: Task<Void, Never>?
+    private var listingRetry = CancellableTaskSlot()
     /// The read of what a removal would lose and the question that follows
     /// it, which another Remove and leaving the screen cancel.
     @State
@@ -111,7 +111,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
         .scrollBounceBehavior(.basedOnSize)
         .readTaskUntilComplete { await listings.load(from: setup) }
         .onDisappear {
-            listingRetry?.cancel()
+            listingRetry.cancel()
             removalQuestion.cancel()
         }
         .presentsAlerts(of: asker)
@@ -261,8 +261,7 @@ extension MacWelcomeHome {
     /// Read this device's libraries again after a failed read, in place of a
     /// read an earlier tap started.
     private func retryListing() {
-        listingRetry?.cancel()
-        listingRetry = UnansweredCommand.task(counting: setup.unanswered) {
+        listingRetry.replace(counting: setup.unanswered) {
             await listings.loadLocalLibraries(from: setup)
         }
     }

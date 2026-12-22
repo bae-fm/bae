@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
@@ -58,7 +59,7 @@ public struct MacImportFolderImported: View {
     /// The load Retry started, which another release and leaving the pane
     /// cancel.
     @State
-    private var retry: Task<Void, Never>?
+    private var retry = CancellableTaskSlot()
 
     public var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.group) {
@@ -83,8 +84,7 @@ public struct MacImportFolderImported: View {
                     error: loadError,
                     look: .centered,
                     action: loadError.retryAction {
-                        retry?.cancel()
-                        retry = UnansweredCommand.task(counting: commandCount) {
+                        retry.replace(counting: commandCount) {
                             await load()
                         }
                     }
@@ -108,7 +108,7 @@ public struct MacImportFolderImported: View {
         .padding(.top, ThemeSpace.section)
         .padding(.bottom, ThemeSpace.page)
         .readTask(id: releaseId) { await load() }
-        .onChange(of: releaseId) { retry?.cancel() }
+        .onChange(of: releaseId) { retry.cancel() }
         // When someone deletes the release while its editor is open, the
         // pane drops the editor; the import list then shows the folder as
         // found.
@@ -119,7 +119,7 @@ public struct MacImportFolderImported: View {
             }
         }
         .onDisappear {
-            retry?.cancel()
+            retry.cancel()
             session?.cancelTasks()
         }
         .countsLayout(countsBody)

@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitConcurrency
+import BaeKitServices
 import BaeKitStore
 import Combine
 import OSLog
@@ -202,7 +204,7 @@ public class UiStore: @unchecked Sendable {
     public private(set) var document: OpenDocument?
     /// The read of the document to open, which the next open cancels.
     @ObservationIgnored
-    private var documentRead: Task<Void, Never>?
+    private let documentRead = CancellableTaskSlot()
     public private(set) var isImportFolderPickerPresented = false
 
     // ── Errors ──────────────────────────────────────────────────────────
@@ -451,9 +453,7 @@ public class UiStore: @unchecked Sendable {
         counting commandCount: UnansweredCount?,
         read: @escaping @Sendable () async throws -> String
     ) {
-        documentRead?.cancel()
-        documentRead = UnansweredCommand.task(counting: commandCount) {
-            [self] in
+        documentRead.replace(counting: commandCount) { [self] in
             do {
                 let text = try await read()
                 try Task.checkCancellation()

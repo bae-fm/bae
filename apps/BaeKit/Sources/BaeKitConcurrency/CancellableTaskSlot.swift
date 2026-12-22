@@ -11,7 +11,7 @@ private let logger = Logger.bae("CancellableTaskSlot")
 public final class CancellableTaskSlot {
     private var task: Task<Void, Never>?
 
-    public init() {}
+    public nonisolated init() {}
 
     /// Makes the task that runs a slot's operation on the main actor, such as
     /// one that counts the operation as a command of a press.
