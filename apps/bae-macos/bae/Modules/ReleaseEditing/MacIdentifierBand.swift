@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import FormFields
 import SearchSignals
 import SwiftUI
 
@@ -395,6 +396,10 @@ struct TitleSearchChip<Trailing: View>: View {
         .countsLayout(countsBody)
     }
 
+    private var valueColor: Color {
+        isWaiting ? Theme.textSecondary : style.valueColor
+    }
+
     /// A field with no placeholder; `name` is what accessibility reads.
     private func field(
         _ name: LocalizedStringKey,
@@ -412,8 +417,7 @@ struct TitleSearchChip<Trailing: View>: View {
             .overlay {
                 TextField(name, text: text, prompt: Text(verbatim: ""))
                     .textFieldStyle(.plain)
-                    .themeText(.detail)
-                    .foregroundStyle(style.valueColor)
+                    .fieldText(text, .detail, color: valueColor)
                     .focused($focused, equals: field)
                     .disabled(isWaiting)
                     .onSubmit { focused = nil }

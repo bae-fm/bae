@@ -53,8 +53,7 @@ public struct MacTextField<Field: View>: View {
                     .accessibilityLabel(Text(label))
                     .disabled(off)
                     // The board dims the whole field by `off`, text and box
-                    // together, so the field's own native dim is not what
-                    // the person sees.
+                    // together.
                     .opacity(off ? ThemeOpacity.off : 1)
                     // The row aligns by the field's middle, which its frame
                     // gives, so no guide inside the field or its note is

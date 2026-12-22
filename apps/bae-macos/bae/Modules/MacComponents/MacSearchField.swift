@@ -67,17 +67,17 @@ public struct MacSearchField: View, @MainActor Equatable {
             // its own in the system's placeholder colour. The title is an
             // empty String, not a literal, so it is not a localizable key.
             TextField(String(), text: edits.binding)
+                .fieldText(edits.binding, .body, color: textColor)
                 .overlay(alignment: .leading) {
                     if text.isEmpty {
                         Text(prompt)
+                            .themeText(.body)
                             .foregroundStyle(Theme.textTertiary)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
                 }
                 .textFieldStyle(.plain)
-                .themeText(.body)
-                .foregroundStyle(textColor)
                 .focused(focused)
                 .accessibilityLabel(prompt)
                 .accessibilityAddTraits(.isSearchField)

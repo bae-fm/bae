@@ -53,7 +53,7 @@ public struct BoxedField<Focus: Hashable>: View {
         field
             .labelsHidden()
             .textFieldStyle(.plain)
-            .themeText(font)
+            .fieldText(text, font, secret: secret)
     }
 
     /// The field, titled with an empty String, not a literal, so the title

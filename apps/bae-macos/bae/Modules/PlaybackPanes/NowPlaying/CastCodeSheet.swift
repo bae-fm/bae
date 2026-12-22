@@ -84,7 +84,7 @@ public struct CastCodeSheet: View {
         }
         else {
             FieldColumn {
-                MacTextField("Password") {
+                MacTextField("Password", off: sheet.pairing) {
                     VStack(alignment: .leading, spacing: ThemeSpace.inline) {
                         BoxedField(
                             text: $code,

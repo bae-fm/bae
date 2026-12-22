@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "AlertOverSheetTests.swift",
         "ArtworkHitTestingTests.swift",
+        "BoxedFieldOffTests.swift",
         "ImageTileLoadingTests.swift",
         "LayerFaultTests.swift",
         "MacTextFieldErrorTests.swift",

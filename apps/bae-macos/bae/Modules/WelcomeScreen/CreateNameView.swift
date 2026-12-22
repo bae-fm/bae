@@ -26,14 +26,13 @@ struct CreateNameView: View {
         MacStep(String(localized: "Start a new library")) {
             VStack(spacing: ThemeSpace.section) {
                 FieldColumn {
-                    MacTextField("Your name") {
+                    MacTextField("Your name", off: form.isRunning) {
                         BoxedField(
                             placeholder:
                                 "Appears on your profile, ratings and playlists",
                             text: $form.name,
                             focusesWhenOn: true
                         )
-                        .disabled(form.isRunning)
                         .onSubmit { form.create() }
                     }
                 }
