@@ -54,23 +54,22 @@ thread_local! {
 /// hook added here, in front of the one already set, which it calls in turn,
 /// logs each panic and hands its report to a thread that calls `bugs`. The
 /// first call in a process decides the reporter; a later call changes
-/// nothing. If startup fails, the caller gets the error and bae adds no
-/// reporting hook.
+/// nothing. Fails only when the reporting thread can't start, and then adds
+/// no hook.
 pub fn report_panics(bugs: Arc<dyn BugReporter>) -> std::io::Result<()> {
     static INSTALLED: Once = Once::new();
     let mut installed = Ok(());
-    INSTALLED.call_once(|| {
-        // coven chains its location hook on the first catch. Enter a catch
-        // before spawning the reporter so its own catch can't take and
-        // replace the process hook while we chain ours.
-        installed = caught_sync("start panic reporting", || install(bugs))
-            .map_err(std::io::Error::other)
-            .flatten();
-    });
+    INSTALLED.call_once(|| installed = install(bugs));
     installed
 }
 
 fn install(bugs: Arc<dyn BugReporter>) -> std::io::Result<()> {
+    // coven chains its location hook on the first catch. Finish that step
+    // here so the reporter's catch can't replace the process hook while
+    // we chain ours. Keep installation outside the catch so a panic in
+    // startup reaches the caller.
+    caught_sync("install coven's panic hook", || {}).expect("an empty closure cannot panic");
+
     let (reports, heard) = mpsc::channel::<PanicReport>();
     // Never joined: it reports for the life of the process. Each report runs
     // under a catch of its own, so a reporter that panics on one still hears
