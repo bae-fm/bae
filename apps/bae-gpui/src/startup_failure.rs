@@ -175,10 +175,7 @@ impl StartupFailure {
     }
 
     fn text_style(&self, style: GpuiThemeTextStyle) -> Div {
-        div()
-            .text_size(style.size)
-            .when_some(style.line_height, |element, height| element.line_height(height))
-            .when(self.bundled_fonts, |element| element.font(style.font()))
+        style.apply_to(div(), self.bundled_fonts)
     }
 }
 

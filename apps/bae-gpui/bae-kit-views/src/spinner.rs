@@ -25,17 +25,11 @@ impl GpuiSpinner {
 impl RenderOnce for GpuiSpinner {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let color = self.theme.color(GpuiThemeColor::TEXT_PRIMARY);
-        let detail = GpuiThemeTextStyle::DETAIL;
-        let label = div()
+        let label = GpuiThemeTextStyle::DETAIL
+            .apply_to(div(), true)
             .min_w_0()
             .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .font(detail.font())
-            .text_size(detail.size)
             .child(self.label);
-        let label = match detail.line_height {
-            Some(height) => label.line_height(height),
-            None => label,
-        };
 
         div()
             .flex()
