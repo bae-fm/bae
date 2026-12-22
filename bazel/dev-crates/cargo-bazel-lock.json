@@ -1,5 +1,5 @@
 {
-  "checksum": "6857a981545dd9c96213a2622294c3c940a8b2481bf4ea21880f39b7133125e5",
+  "checksum": "6fce41f944ae6c198d5e5391d7d23c8bd085660de966fa9b6c831f363b3d2075",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -28927,12 +28927,20 @@
     },
     "gpui_platform 0.3.0": {
       "common_attrs": {
-        "crate_features": [
-          "font-kit",
-          "runtime_shaders",
-          "wayland",
-          "x11"
-        ],
+        "crate_features": {
+          "common": [
+            "font-kit",
+            "runtime_shaders",
+            "wayland",
+            "x11"
+          ],
+          "selects": {
+            "x86_64-unknown-linux-gnu": [
+              "gpui_renderer_wgpu",
+              "test-support"
+            ]
+          }
+        },
         "deps": {
           "common": [
             {
@@ -28977,6 +28985,12 @@
               {
                 "id": "gpui_platform_windows 0.3.0",
                 "target": "gpui_platform_windows"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "gpui_renderer_wgpu 0.3.0",
+                "target": "gpui_renderer_wgpu"
               }
             ]
           }
@@ -30041,7 +30055,8 @@
       "common_attrs": {
         "crate_features": [
           "default",
-          "font-kit"
+          "font-kit",
+          "test-support"
         ],
         "deps": {
           "common": [
@@ -30068,6 +30083,10 @@
             {
               "id": "gpui_util 0.3.0",
               "target": "gpui_util"
+            },
+            {
+              "id": "image 0.25.10",
+              "target": "image"
             },
             {
               "id": "itertools 0.14.0",

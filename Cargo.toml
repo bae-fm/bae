@@ -190,6 +190,7 @@ bae-gpui-bae-kit = { path = "apps/bae-gpui/bae-kit" }
 bae-gpui-bae-kit-services = { path = "apps/bae-gpui/bae-kit-services" }
 bae-gpui-bae-kit-store = { path = "apps/bae-gpui/bae-kit-store" }
 bae-gpui-bae-kit-views = { path = "apps/bae-gpui/bae-kit-views" }
+bae-gpui-component-shots = { path = "apps/bae-gpui/component-shots" }
 bae-gpui-components = { path = "apps/bae-gpui/components" }
 bae-gpui-document-viewer = { path = "apps/bae-gpui/document-viewer" }
 bae-gpui-fake-core = { path = "apps/bae-gpui/fake-core" }

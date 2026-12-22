@@ -56,7 +56,14 @@ rust_library(
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:dev_linux": [
+            "//apps/bae-gpui/bae-kit-views:bae-gpui-bae-kit-views",
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "@crates//:gpui-0.3.0",
+            "@crates//:gpui_platform-0.3.0",
+            "@crates//:gpui_renderer_wgpu-0.3.0",
+            "@crates//:image-0.25.10",
+            "@crates//:serde-1.0.230",
+            "@crates//:serde_json-1.0.157",
         ],
         "//bazel/config:app_lint": [
             "@crates//:gpui-0.3.0",
@@ -116,6 +123,8 @@ rust_test(
     }),
     data = [
         "//:Cargo.toml",
+        "//apps/bae-gpui/bae-kit-views:files",
+        "//apps/bae-gpui/bae-kit:files",
         "//bazel/deps:ffmpeg",
         "//bazel/deps:libvips",
         ":files",

@@ -79,3 +79,5 @@ alias(
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
+
+exports_files(["gpui_shots.sh"])

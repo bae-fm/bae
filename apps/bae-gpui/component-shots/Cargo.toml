@@ -45,16 +45,15 @@ workspace = true
 # The crate layout declares the Mac module imports before the Rust port uses them.
 [package.metadata.cargo-machete]
 ignored = [
+    "bae-gpui-bae-kit",
     "bae-gpui",
     "bae-gpui-album-grid",
     "bae-gpui-album-page",
     "bae-gpui-album-tracks",
     "bae-gpui-app-test-support",
-    "bae-gpui-bae-kit",
     "bae-gpui-bae-kit-services",
     "bae-gpui-bae-kit-store",
     "bae-gpui-bae-kit-views",
-    "bae-gpui-components",
     "bae-gpui-fixtures",
     "bae-gpui-form-fields",
     "bae-gpui-import-confirmation",
@@ -68,12 +67,9 @@ ignored = [
     "bae-gpui-release-editing",
     "bae-gpui-services",
     "bae-gpui-settings-window",
-    "bae-gpui-shot-staging",
-    "bae-gpui-shots-harness",
     "bae-gpui-sort-pills",
     "bae-gpui-storage-cells",
     "bae-gpui-storage-manager",
     "bae-gpui-test-support",
     "bae-gpui-welcome-screen",
-    "gpui",
 ]

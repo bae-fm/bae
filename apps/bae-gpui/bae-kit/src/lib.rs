@@ -2,6 +2,7 @@
 
 pub mod app_icon;
 pub mod appearance_preferences;
+pub mod assets;
 pub mod diagnostics;
 pub mod fonts;
 #[macro_use]

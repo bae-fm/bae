@@ -2301,6 +2301,7 @@ dependencies = [
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
+ "bae-gpui-component-shots",
  "bae-gpui-components",
  "bae-gpui-fixtures",
  "bae-gpui-import-confirmation",
@@ -2328,7 +2329,14 @@ dependencies = [
 name = "bae-gpui-shots-harness"
 version = "0.0.0-dev"
 dependencies = [
+ "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-views",
  "gpui",
+ "gpui_platform",
+ "gpui_renderer_wgpu",
+ "image",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -5852,6 +5860,7 @@ dependencies = [
  "gpui_platform_macos",
  "gpui_platform_web",
  "gpui_platform_windows",
+ "gpui_renderer_wgpu",
 ]
 
 [[package]]
@@ -6079,6 +6088,7 @@ dependencies = [
  "find-msvc-tools",
  "gpui",
  "gpui_util",
+ "image",
  "itertools 0.14.0",
  "log",
  "parking_lot",
@@ -6097,6 +6107,7 @@ dependencies = [
  "etagere",
  "gpui",
  "gpui_util",
+ "image",
  "itertools 0.14.0",
  "js-sys",
  "log",

@@ -45,7 +45,6 @@ ignored = [
     "bae-gpui-bae-kit",
     "bae-gpui-bae-kit-services",
     "bae-gpui-bae-kit-store",
-    "bae-gpui-bae-kit-views",
     "bae-gpui-components",
     "bae-gpui-fixtures",
     "bae-gpui-import-confirmation",
@@ -59,5 +58,4 @@ ignored = [
     "bae-gpui-shots-harness",
     "bae-gpui-test-support",
     "bae-gpui-welcome-screen",
-    "gpui",
 ]

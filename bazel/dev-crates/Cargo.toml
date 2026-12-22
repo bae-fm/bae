@@ -1518,10 +1518,10 @@ gpui-0_3_0 = { package = "gpui", version = "=0.3.0", default-features = false, f
 gpui-macros-0_3_0 = { package = "gpui-macros", version = "=0.3.0", default-features = false }
 gpui_derive_refineable-0_3_0 = { package = "gpui_derive_refineable", version = "=0.3.0", default-features = false }
 gpui_http_client-0_3_0 = { package = "gpui_http_client", version = "=0.3.0", default-features = false, features = ["test-support"] }
-gpui_platform-0_3_0 = { package = "gpui_platform", version = "=0.3.0", default-features = false, features = ["font-kit", "runtime_shaders", "wayland", "x11"] }
+gpui_platform-0_3_0 = { package = "gpui_platform", version = "=0.3.0", default-features = false, features = ["font-kit", "gpui_renderer_wgpu", "runtime_shaders", "test-support", "wayland", "x11"] }
 gpui_platform_linux-0_3_0 = { package = "gpui_platform_linux", version = "=0.3.0", default-features = false, features = ["as-raw-xcb-connection", "ashpd", "calloop-wayland-source", "filedescriptor", "gpui_renderer_wgpu", "open", "wayland", "wayland-backend", "wayland-client", "wayland-cursor", "wayland-protocols", "wayland-protocols-plasma", "wayland-protocols-wlr", "x11", "x11rb", "xim", "xkbcommon"] }
 gpui_refineable-0_3_0 = { package = "gpui_refineable", version = "=0.3.0", default-features = false }
-gpui_renderer_wgpu-0_3_0 = { package = "gpui_renderer_wgpu", version = "=0.3.0", default-features = true, features = ["font-kit"] }
+gpui_renderer_wgpu-0_3_0 = { package = "gpui_renderer_wgpu", version = "=0.3.0", default-features = true, features = ["font-kit", "test-support"] }
 gpui_scheduler-0_3_0 = { package = "gpui_scheduler", version = "=0.3.0", default-features = false }
 gpui_shared_string-0_3_0 = { package = "gpui_shared_string", version = "=0.3.0", default-features = false }
 gpui_sum_tree-0_3_0 = { package = "gpui_sum_tree", version = "=0.3.0", default-features = false }

@@ -38,7 +38,11 @@ exports_files([
 gpui_theme_assets(
     name = "gpui_theme_assets",
     app_icon = "icon-source.svg",
-    assets = glob(["design/system/assets/Fonts/*.ttf"]),
+    assets = glob(["design/system/assets/Fonts/*.ttf"]) + [
+        "design/system/assets/Symbols/close.svg",
+        "design/system/assets/Symbols/crop_square.svg",
+        "design/system/assets/Symbols/remove.svg",
+    ],
     visibility = ["//apps/bae-gpui/bae-kit:__pkg__"],
 )
 

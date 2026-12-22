@@ -1,0 +1,138 @@
+use std::sync::Arc;
+
+use bae_gpui_bae_kit::theme::GpuiThemeTextStyle;
+use bae_gpui_bae_kit_views::shot_elements::{observed, scroll_clip, shot_root, Role, Semantics};
+use gpui::{
+    canvas, div, img, point, px, rgb, AppContext, Context, InteractiveElement, IntoElement,
+    ParentElement, Render, RenderImage, ScrollHandle, StatefulInteractiveElement, Styled, Window,
+};
+
+use super::*;
+
+struct Tiles {
+    scroll: ScrollHandle,
+    image: Arc<RenderImage>,
+}
+
+impl Render for Tiles {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let words = "Clipped words";
+        let style = GpuiThemeTextStyle::BODY;
+        let text = div()
+            .h(px(24.))
+            .flex_shrink_0()
+            .font(style.font())
+            .text_size(style.size)
+            .text_color(rgb(0x181818))
+            .child(words);
+        let mut text_semantics = Semantics::new(Role::Text, "Label");
+        text_semantics.label = Some(words.into());
+        text_semantics.text = Some(gpui::TextStyle {
+            color: rgb(0x181818).into(),
+            font_family: style.family.into(),
+            font_size: style.size.into(),
+            font_weight: style.weight,
+            ..Default::default()
+        });
+        let mut image_semantics = Semantics::new(Role::Image, "Image");
+        image_semantics.label = Some("Tile".into());
+
+        let mut button_semantics = Semantics::new(Role::Button, "Button");
+        button_semantics.label = Some("Open tile".into());
+
+        shot_root(
+            div()
+                .size_full()
+                .bg(rgb(0xffffff))
+                .p(px(10.))
+                .flex()
+                .gap(px(12.))
+                .child(
+                    div()
+                        .relative()
+                        .size(px(72.))
+                        .child(
+                            canvas(
+                                |_, _, _| (),
+                                |bounds, (), window, cx| {
+                                    scroll_clip(bounds, window, cx);
+                                },
+                            )
+                            .absolute()
+                            .size_full(),
+                        )
+                        .child(
+                            div()
+                                .id("scroller")
+                                .size_full()
+                                .flex()
+                                .flex_col()
+                                .overflow_y_scroll()
+                                .track_scroll(&self.scroll)
+                                .child(div().h(px(24.)).flex_shrink_0())
+                                .child(observed(text, text_semantics, cx))
+                                .child(observed(
+                                    img(self.image.clone()).size(px(24.)).flex_shrink_0(),
+                                    image_semantics,
+                                    cx,
+                                ))
+                                .child(div().h(px(80.)).flex_shrink_0()),
+                        ),
+                )
+                .child(observed(
+                    div().w(px(36.)).h(px(24.)).bg(rgb(0xdddddd)).shadow_md(),
+                    button_semantics,
+                    cx,
+                )),
+            cx,
+        )
+    }
+}
+
+fn tile_shot() -> CapturedShot {
+    let scroll = ScrollHandle::new();
+    let image = image::RgbaImage::from_pixel(2, 2, image::Rgba([10, 50, 230, 255]));
+    ShotRenderer::new()
+        .unwrap()
+        .capture(
+            "gpui.capture-test",
+            BoardSize { width: 160., height: 100. },
+            BaeShotLook::COMPONENT,
+            |_, cx| {
+                cx.new(|_| Tiles {
+                    scroll: scroll.clone(),
+                    image: Arc::new(RenderImage::new([image::Frame::new(image)])),
+                })
+            },
+            |cx, window| {
+                component_settle(cx, window)?;
+                scroll.set_offset(point(px(0.), px(-32.)));
+                Ok(())
+            },
+        )
+        .unwrap()
+}
+
+#[test]
+fn gpui_capture_matches_a_fresh_draw_at_two_x() {
+    let first = tile_shot();
+    let second = tile_shot();
+    assert_eq!(first.pixels, second.pixels);
+    assert_eq!(first.json, second.json);
+    assert_eq!(first.pixels.dimensions(), (320, 200));
+    assert_eq!(first.pixels.get_pixel(32, 68).0, [230, 50, 10, 255]);
+    assert_ne!(first.pixels.get_pixel(205, 70).0, [255, 255, 255, 255]);
+
+    let json: serde_json::Value = serde_json::from_slice(&first.json).unwrap();
+    assert_eq!(json["scale"], 2.0);
+    assert_eq!(json["clips"][0], serde_json::json!({"x":10.0,"y":10.0,"width":72.0,"height":72.0}));
+    let elements = json["elements"].as_array().unwrap();
+    let text = elements.iter().find(|element| element["role"] == "text").unwrap();
+    assert_eq!(text["label"], "Clipped words");
+    assert_eq!(text["text"]["family"], "Inter Variable");
+    assert_eq!(text["bounds"]["y"], 10.0);
+    assert_eq!(text["bounds"]["height"], 16.0);
+    assert!(elements
+        .iter()
+        .any(|element| { element["role"] == "button" && element["label"] == "Open tile" }));
+}

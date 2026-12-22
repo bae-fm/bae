@@ -3,6 +3,7 @@
 mod alert;
 mod button;
 pub mod focus;
+pub mod shot_elements;
 mod spinner;
 
 pub use alert::{GpuiAlert, GpuiErrorDetails};

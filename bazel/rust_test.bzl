@@ -5,6 +5,7 @@ own, so such a target runs its binary through rust_test_shard.sh. The binary is
 the target <name>_binary, which is manual: it builds as the data of the target
 and no run of `bazel test //...` runs it whole."""
 
+load("//bazel/deps:gpui_shots.bzl", "gpui_renderer_test")
 load("@rules_rust//rust:defs.bzl", _rust_test = "rust_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
@@ -19,6 +20,15 @@ SHARDS = {
 }
 
 def rust_test(name, **kwargs):
+    if native.package_name() == "apps/bae-gpui/shots-harness" and name == "unit_tests":
+        binary = name + "_binary"
+        linux = ["@platforms//os:linux", "@platforms//cpu:x86_64"]
+        _rust_test(name = binary, **(kwargs | {
+            "tags": kwargs.get("tags", []) + ["manual"],
+        }))
+        gpui_renderer_test(name = name, binary = ":" + binary, target_compatible_with = linux)
+        return
+
     shards = SHARDS.get("%s:%s" % (native.package_name(), name))
     if not shards:
         _rust_test(name = name, **kwargs)

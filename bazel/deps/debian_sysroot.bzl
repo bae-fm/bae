@@ -14,6 +14,8 @@ those two name.
 """
 
 # Package URL to its SHA-256, for amd64.
+load(":gpui_vulkan.bzl", "GPUI_VULKAN_BUILD", "GPUI_VULKAN_PACKAGES")
+
 AMD64_PACKAGES = {
     "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf",
     "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/g/glibc/libc6-dev_2.41-12+deb13u5_amd64.deb": "858f4d477cc39324f3c6582cdebcf38928fb385bb17b40518c77a7dccd296428",
@@ -72,7 +74,10 @@ def _debian_sysroot_impl(rctx):
     # packages would overwrite in one folder, so each unpacks on its own.
     for index, (url, sha256) in enumerate(rctx.attr.packages.items()):
         package = "package-%d" % index
-        rctx.download_and_extract(url = url, sha256 = sha256, type = "deb", output = package)
+        urls = [url]
+        if rctx.attr.mirror:
+            urls.append(rctx.attr.mirror + "/pool/" + url.split("/pool/", 1)[1])
+        rctx.download_and_extract(url = urls, sha256 = sha256, type = "deb", output = package)
         rctx.extract(package + "/data.tar.xz")
         rctx.delete(package)
 
@@ -85,15 +90,25 @@ def _debian_sysroot_impl(rctx):
     for folder in ("lib/x86_64-linux-gnu", "lib64"):
         if rctx.path("usr/" + folder).exists and not rctx.path(folder).exists:
             rctx.symlink("usr/" + folder, folder)
-    rctx.file("BUILD.bazel", SYSROOT_BUILD)
+    rctx.file("BUILD.bazel", rctx.attr.build_file_content)
 
 _debian_sysroot = repository_rule(
     implementation = _debian_sysroot_impl,
-    attrs = {"packages": attr.string_dict(mandatory = True)},
+    attrs = {
+        "build_file_content": attr.string(default = SYSROOT_BUILD),
+        "mirror": attr.string(),
+        "packages": attr.string_dict(mandatory = True),
+    },
 )
 
 def _debian_sysroots_impl(mctx):
     _debian_sysroot(name = "linux_x86_64_sysroot", packages = AMD64_PACKAGES)
+    _debian_sysroot(
+        name = "gpui_vulkan",
+        packages = GPUI_VULKAN_PACKAGES,
+        mirror = "https://deb.debian.org/debian",
+        build_file_content = GPUI_VULKAN_BUILD,
+    )
     # The MinGW-w64 common package contains the headers. The architecture
     # packages add links to them and import libraries, which a check skips.
     _debian_sysroot(

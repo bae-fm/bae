@@ -1,0 +1,181 @@
+use std::{cell::RefCell, fs::File, io, path::Path, rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    appearance_preferences::GpuiAppearance,
+    assets::GpuiAssets,
+    fonts::{load_bundled_fonts, TEXT_FAMILY},
+    strings::{LocalePreferences, MessageBugs, Strings},
+    theme::GpuiTheme,
+};
+use bae_gpui_bae_kit_views::shot_elements::ShotPaint;
+use gpui::{
+    px, size, AnyWindowHandle, App, Entity, HeadlessAppContext, Render, Window, WindowAppearance,
+};
+use gpui_renderer_wgpu::{wgpu, CosmicTextSystem, WgpuContext};
+use image::{codecs::png::PngEncoder, ExtendedColorType, ImageEncoder, RgbaImage};
+
+use crate::{elements::Frame, BoardSize};
+
+#[derive(Clone, Copy)]
+pub struct BaeShotLook {
+    pub appearance: WindowAppearance,
+    pub scale: f32,
+}
+
+impl BaeShotLook {
+    pub const COMPONENT: Self = Self { appearance: WindowAppearance::Light, scale: 2. };
+
+    pub fn theme(self) -> GpuiTheme {
+        GpuiTheme::resolve(GpuiAppearance::default(), self.appearance)
+    }
+
+    pub fn strings(self) -> Strings {
+        let locales =
+            LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve();
+        Strings::new(locales, MessageBugs::new(|message| panic!("{message}")))
+    }
+}
+
+pub struct CapturedShot {
+    pub pixels: RgbaImage,
+    pub json: Vec<u8>,
+}
+
+impl CapturedShot {
+    #[expect(clippy::disallowed_methods, reason = "Bazel supplies the shot output directory")]
+    pub fn write(self, output: &Path, name: &str) -> gpui::Result<()> {
+        let png_path = output.join(format!("{name}@gpui.png"));
+        let json_path = output.join(format!("{name}@gpui.json"));
+        let mut bytes = Vec::new();
+        PngEncoder::new(&mut bytes).write_image(
+            self.pixels.as_raw(),
+            self.pixels.width(),
+            self.pixels.height(),
+            ExtendedColorType::Rgba8,
+        )?;
+        let mut png = File::create_new(&png_path)?;
+        let result = (|| -> io::Result<()> {
+            use io::Write;
+
+            png.write_all(&bytes)?;
+            let mut json = File::create_new(&json_path)?;
+            if let Err(error) = json.write_all(&self.json) {
+                std::fs::remove_file(&json_path)?;
+                return Err(error);
+            }
+            Ok(())
+        })();
+        if let Err(error) = result {
+            std::fs::remove_file(&png_path)?;
+            return Err(error.into());
+        }
+        Ok(())
+    }
+}
+
+pub fn component_settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gpui::Result<()> {
+    cx.run_until_parked();
+    cx.update_window(window, |_, window, cx| {
+        window.refresh();
+        window.draw(cx).clear(cx);
+    })
+}
+
+pub struct ShotRenderer {
+    text: Arc<CosmicTextSystem>,
+}
+
+impl ShotRenderer {
+    pub fn new() -> gpui::Result<Self> {
+        check_adapter()?;
+        let text = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
+        load_bundled_fonts(text.as_ref())?;
+        Ok(Self { text })
+    }
+
+    pub fn capture<V: Render>(
+        &self,
+        name: &str,
+        board: BoardSize,
+        look: BaeShotLook,
+        build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+        settle: impl FnOnce(&mut HeadlessAppContext, AnyWindowHandle) -> gpui::Result<()>,
+    ) -> gpui::Result<CapturedShot> {
+        let mut cx = HeadlessAppContext::with_platform(
+            self.text.clone(),
+            Arc::new(GpuiAssets),
+            gpui_platform::current_headless_renderer,
+        );
+        cx.update(|cx| cx.set_reduce_motion(true));
+        let size = size(px(board.width), px(board.height));
+        let window = cx.open_window(size, build)?.into();
+        cx.simulate_window_scale_factor_change(window, look.scale);
+        settle(&mut cx, window)?;
+
+        let frame = Rc::new(RefCell::new(Frame::default()));
+        let collected = frame.clone();
+        let rem_size = cx.update_window(window, |_, window, cx| {
+            if window.viewport_size() != size || window.scale_factor() != look.scale {
+                return Err(io::Error::other(format!(
+                    "{name} opened at {:?} × {}, expected {size:?} × {}",
+                    window.viewport_size(),
+                    window.scale_factor(),
+                    look.scale,
+                )));
+            }
+            cx.set_global(ShotPaint::new(move |paint| collected.borrow_mut().observe(paint)));
+            window.refresh();
+            window.draw(cx).clear(cx);
+            Ok(window.rem_size())
+        })??;
+
+        require_single_paint(name, &frame.borrow())?;
+        let json = frame.borrow().encode(name, board, look.scale, rem_size)?;
+        let pixels = cx.capture_screenshot(window)?;
+        cx.update(|cx| cx.remove_global::<ShotPaint>());
+        require_single_paint(name, &frame.borrow())?;
+        let expected =
+            ((board.width * look.scale).round() as u32, (board.height * look.scale).round() as u32);
+        if pixels.dimensions() != expected {
+            return Err(io::Error::other(format!(
+                "{name} produced {:?} pixels, expected {expected:?}",
+                pixels.dimensions(),
+            ))
+            .into());
+        }
+        Ok(CapturedShot { pixels, json })
+    }
+}
+
+fn check_adapter() -> gpui::Result<()> {
+    // The headless renderer selects from this instance's adapters and exposes no
+    // adapter details of its own. The test launcher leaves one driver available.
+    let instance = WgpuContext::instance(None);
+    let adapters = gpui::block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+    let devices: Vec<_> = adapters.iter().map(wgpu::Adapter::get_info).collect();
+    if matches!(devices.as_slice(), [device]
+        if device.backend == wgpu::Backend::Vulkan
+            && device.device_type == wgpu::DeviceType::Cpu
+            && device.name.starts_with("llvmpipe"))
+    {
+        return Ok(());
+    }
+    Err(io::Error::other(format!(
+        "Expected the lavapipe adapter for GPUI shots, found {devices:?}"
+    ))
+    .into())
+}
+
+fn require_single_paint(name: &str, frame: &Frame) -> io::Result<()> {
+    if frame.paints != 1 {
+        return Err(io::Error::other(format!(
+            "{name} painted {} shot frames, expected one",
+            frame.paints,
+        )));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "capture_tests.rs"]
+mod tests;

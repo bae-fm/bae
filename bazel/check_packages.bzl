@@ -79,6 +79,7 @@ PACKAGES = {
     "apps/bae-gpui/shot-staging": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/shots": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/shots-harness": ["any", "bazel", "cargo", "rs", "toml"],
+    "apps/bae-gpui/shots-test": ["any", "bazel", "rs"],
     "apps/bae-gpui/sort-pills": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/storage-cells": ["any", "bazel", "cargo", "rs", "toml"],
     "apps/bae-gpui/storage-manager": ["any", "bazel", "cargo", "rs", "toml"],

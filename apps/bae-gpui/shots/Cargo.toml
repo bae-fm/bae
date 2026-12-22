@@ -7,6 +7,7 @@ license = "LicenseRef-UNLICENSED"
 publish = false
 
 [dependencies]
+bae-gpui-component-shots = { workspace = true }
 bae-gpui = { workspace = true }
 bae-gpui-album-grid = { workspace = true }
 bae-gpui-album-page = { workspace = true }
@@ -68,10 +69,8 @@ ignored = [
     "bae-gpui-services",
     "bae-gpui-settings-window",
     "bae-gpui-shot-staging",
-    "bae-gpui-shots-harness",
     "bae-gpui-storage-cells",
     "bae-gpui-storage-manager",
     "bae-gpui-test-support",
     "bae-gpui-welcome-screen",
-    "gpui",
 ]

@@ -1,0 +1,27 @@
+load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
+load("//bazel/deps:gpui_shots.bzl", "gpui_renderer_test")
+load("@rules_rust//rust:defs.bzl", "rust_test")
+
+check_srcs()
+
+LINUX_X86_64 = ["@platforms//os:linux", "@platforms//cpu:x86_64"]
+
+rust_test(
+    name = "capture_binary",
+    srcs = ["test.rs"],
+    crate_root = "test.rs",
+    edition = "2021",
+    tags = ["manual"],
+    target_compatible_with = LINUX_X86_64,
+    deps = ["//apps/bae-gpui/shots:bae-gpui-shots", "@crates//:gpui-0.3.0"],
+)
+
+gpui_renderer_test(
+    name = "capture",
+    binary = ":capture_binary",
+    env_inherit = shots_env_inherit("gpui"),
+    exec_properties = shots_properties("gpui", {}),
+    tags = shots_tags("gpui"),
+    target_compatible_with = LINUX_X86_64,
+)

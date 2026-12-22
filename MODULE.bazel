@@ -160,7 +160,7 @@ register_execution_platforms(
 http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 
 debian_sysroots = use_extension("//bazel/deps:debian_sysroot.bzl", "debian_sysroots")
-use_repo(debian_sysroots, "linux_x86_64_sysroot", "mingw_headers")
+use_repo(debian_sysroots, "gpui_vulkan", "linux_x86_64_sysroot", "mingw_headers")
 
 llvm = use_extension("@toolchains_llvm//toolchain/extensions:llvm.bzl", "llvm")
 
