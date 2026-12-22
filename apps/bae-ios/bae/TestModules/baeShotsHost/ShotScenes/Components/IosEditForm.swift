@@ -7,11 +7,11 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `IosEditBody`, the editor's fields: a name, the language control and a
+    /// `IosEditForm`, the editor's fields: a name, the language control and a
     /// bio, as wide as the screen.
-    static let iosEditBodyScenes: [ShotScene] = [
-        component("ios.component.edit-body.fields") {
-            IosEditBody {
+    static let iosEditFormScenes: [ShotScene] = [
+        component("ios.component.edit-form.fields") {
+            IosEditForm {
                 IosSourceField(
                     label: Text("Name"),
                     value: "Juno Vale",

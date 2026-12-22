@@ -12,4 +12,4 @@
   // A section label in the editor sheet; `language` holds the language control.
   function IosEditSection(props) { return editSectionPhone(iosPersonParts, props); }
   // The editor sheet's body: its fields and sections in a column, with room for a source menu to open over it.
-  function IosEditBody(props) { return editBodyPhone(iosPersonParts, props); }
+  function IosEditForm(props) { return editBodyPhone(iosPersonParts, props); }

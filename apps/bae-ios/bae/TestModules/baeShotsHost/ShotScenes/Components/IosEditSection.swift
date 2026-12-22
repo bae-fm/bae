@@ -11,7 +11,7 @@ extension ShotScene {
         // A label sits in the editor's body, which spaces it from the
         // section under it.
         component("ios.component.edit-section.section") {
-            IosEditBody {
+            IosEditForm {
                 IosEditSection(Text("Linked to"))
             }
         },

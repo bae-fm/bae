@@ -25,7 +25,7 @@ extension ShotScene {
             iosContentUnavailableScenes,
             iosDetailScreenScenes,
             iosDisclosureScenes,
-            iosEditBodyScenes,
+            iosEditFormScenes,
             iosEditSectionScenes,
             iosErrorDetailsScenes,
             iosFullPlayerScenes,

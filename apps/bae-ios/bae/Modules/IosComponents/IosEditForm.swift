@@ -5,8 +5,8 @@ import SwiftUI
 /// The person editor's body: its fields, section labels, kept pictures, other
 /// names and linked records in one column, with room for a source menu to
 /// open over it. The sheet scrolls it.
-public struct IosEditBody<Content: View>: View {
-    @CountsBody(IosEditBody.self)
+public struct IosEditForm<Content: View>: View {
+    @CountsBody(IosEditForm.self)
     private var countsBody
 
     private let content: Content

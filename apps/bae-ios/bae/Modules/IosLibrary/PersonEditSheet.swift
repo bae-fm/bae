@@ -119,7 +119,7 @@ struct PersonEditSheet: View {
             )
         }
         else {
-            IosEditBody {
+            IosEditForm {
                 IosEditSection(Text("Pictures"))
                 IosKeptPictures(
                     pictures: pictures.value?.pictures,
