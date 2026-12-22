@@ -409,14 +409,34 @@ extension OwedAnswersTests {
         }
     }
 
-    @Test(
-        "a pressed command counts until its run ends, not until its task does"
-    )
-    func aPressedCommandCountsUntilItsRunEnds() async throws {
-        let pressed = PressedCommand(counting: line.unanswered)
-        #expect(line.unanswered.commandsRunning == 1)
+    @Test("a command that its task goes on after counts until it ends")
+    func aCommandItsTaskGoesOnAfterCountsUntilItEnds() async throws {
+        let unanswered = line.unanswered
+        let task = UnansweredCommand.task(counting: unanswered) {
+            unanswered.commandsRunning
+        } then: { ended in
+            #expect((try? ended.get()) == 1)
+            #expect(unanswered.commandsRunning == 0)
+        }
+        #expect(unanswered.commandsRunning == 1)
 
-        await pressed.run { #expect(line.unanswered.commandsRunning == 1) }
+        await task.value
+    }
+
+    @Test("a cancel of the task reaches the command it goes on after")
+    func aCancelReachesTheCountedCommand() async throws {
+        // The command waits on a stream that never yields, which a cancel
+        // ends.
+        let (never, _) = AsyncStream<Void>.makeStream()
+        let task = UnansweredCommand.task(counting: line.unanswered) {
+            for await _ in never {}
+            try Task.checkCancellation()
+        } then: { ended in
+            #expect(throws: CancellationError.self) { try ended.get() }
+        }
+        task.cancel()
+
+        await task.value
         #expect(line.unanswered.commandsRunning == 0)
     }
 

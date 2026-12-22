@@ -107,13 +107,12 @@ public final class AddDevicePairing {
         pairing?.cancel()
         cancelDecision()
         phase = .starting
-        let start = PressedCommand(counting: commandCount)
-        pairing = Task {
+        pairing = UnansweredCommand.task(counting: commandCount) {
+            try await sync.addDevice.start()
+        } then: { [self] started in
             let adding: BridgeAddDevice
             do {
-                adding = try await start.run {
-                    try await sync.addDevice.start()
-                }
+                adding = try started.get()
             }
             catch is CancellationError {
                 logger.debug("Add device closed before its code was made")

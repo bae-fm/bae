@@ -47,15 +47,24 @@ public final class RestoreCodeReveal {
         }
     #endif
 
+    /// Starts the task a generation runs in, such as one that counts it as a
+    /// command of a press.
+    public typealias TaskStart = (
+        sending @escaping @MainActor () async -> Void
+    ) -> Task<Void, Never>
+
     /// Make the code and hold it masked; a generation already running is
-    /// replaced.
+    /// replaced. `start` starts the task the generation runs in.
     public func open(
+        startingWith start: TaskStart = { generation in
+            Task { await generation() }
+        },
         _ generate:
             @escaping @MainActor () async throws -> BridgeRestoreCodeShare
     ) {
         task?.cancel()
         state = .loading
-        let run = Task {
+        let run = start { [self] in
             do {
                 // Cancelling this task also cancels the Rust call.
                 let share = try await generate()

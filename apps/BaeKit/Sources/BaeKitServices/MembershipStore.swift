@@ -294,7 +294,9 @@ public final class MembershipStore {
         catch {
             fail(error)
         }
-        let ending = await PressedCommand.atCancellation(counting: commandCount)
+        let ending = await UnansweredCommand.atCancellation(
+            counting: commandCount
+        )
         stop?()
         let bugReporter = bugReporter
         Task {
@@ -595,21 +597,21 @@ extension BridgeAddDeviceStatus {
     }
 }
 
-extension PressedCommand {
+extension UnansweredCommand {
     /// Suspends until the current task is cancelled, and returns a command
     /// that counts from the cancel: for a task that a press cancels and that
     /// then sends core a call.
     fileprivate static func atCancellation(
         counting unanswered: UnansweredCount?
-    ) async -> PressedCommand {
-        let asked = OSAllocatedUnfairLock<PressedCommand?>(initialState: nil)
+    ) async -> UnansweredCommand {
+        let asked = OSAllocatedUnfairLock<UnansweredCommand?>(initialState: nil)
         await withTaskCancellationHandler {
             await Task.untilCancelled()
         } onCancel: {
-            asked.withLock { $0 = PressedCommand(counting: unanswered) }
+            asked.withLock { $0 = .pressed(counting: unanswered) }
         }
         // A cancel from another thread can wake this task before it runs the
         // handler above, and the command then counts from here.
-        return asked.withLock { $0 } ?? PressedCommand(counting: unanswered)
+        return asked.withLock { $0 } ?? .pressed(counting: unanswered)
     }
 }
