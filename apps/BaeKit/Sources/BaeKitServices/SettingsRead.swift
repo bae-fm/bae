@@ -14,7 +14,8 @@ private let logger = Logger.bae("SettingsRead")
 /// value, and the next value replaces the failure, as Android's `SettingsRead`
 /// does. `follow` runs the read until the calling task is cancelled, `start`
 /// and `stop` run it for a store that several screens follow, and `retry`
-/// starts the running read again.
+/// starts the running read again. `Value` is `Equatable` because `@Observable`
+/// then tells no view of an assignment that leaves `state` equal.
 @MainActor
 @Observable
 public final class SettingsRead<Value: Equatable & Sendable> {
@@ -70,22 +71,16 @@ public final class SettingsRead<Value: Equatable & Sendable> {
     ) -> ScreenSubscription<PulledValues<Value>> {
         ScreenSubscription(
             subscribe(),
-            onValue: { [weak self] value in self?.show(.loaded(value)) },
+            onValue: { [weak self] value in self?.state = .loaded(value) },
             onError: { [weak self, what] error in
                 logger.error(
                     "\(what) read failed: \(String(reflecting: error))"
                 )
                 // A cancelled read shows nothing and leaves the value as it was.
                 guard let shown = DisplayError(error) else { return }
-                self?.show(.failed(shown))
+                self?.state = .failed(shown)
             }
         )
-    }
-
-    /// Replace the state with `answer` when it differs: assigning an equal
-    /// state would still redraw each view that reads it.
-    private func show(_ answer: SectionLoad<Value>) {
-        if state != answer { state = answer }
     }
 
     /// A read and the subscription that pulls it.
