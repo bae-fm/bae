@@ -58,6 +58,7 @@ bae_swift_test_library(
         "S3KeyReplacementTests.swift",
         "S3SetupFieldsTests.swift",
         "SavedRestoreCodesTests.swift",
+        "ScratchDefaultsTests.swift",
         "ScreenSubscriptionTests.swift",
         "SidePauseCountdownTests.swift",
         "StillLayerTests.swift",
@@ -76,6 +77,7 @@ bae_swift_test_library(
     module_name = "BaeKitTests",
     deps = [
         "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit:ScratchDefaults",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitConcurrency",
         "//apps/BaeKit/Sources/BaeKitServices",

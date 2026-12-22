@@ -4,6 +4,7 @@ import BaeKitStore
 import FakeCore
 import Foundation
 import Observation
+import ScratchDefaults
 import Testing
 import XCTest
 
@@ -83,9 +84,7 @@ private func candidateStableKey(_ key: Data) -> String {
 struct ImportListSlotTests {
     @Test("sort choices update the view and survive recreating the slot")
     func sortPreferenceReconfiguresAndPersists() async throws {
-        let suite = "ImportListSlotTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = ScratchDefaults()
         let requests = RecordedImportRequest()
         func makeSlot() -> ImportListSlot {
             ImportListSlot(
@@ -129,6 +128,7 @@ struct ImportListSlotTests {
             importStore: ImportStore(),
             uiStore: uiStore,
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: { .failing() }
         )
 
@@ -154,6 +154,7 @@ struct ImportListSlotTests {
             importStore: ImportStore(),
             uiStore: uiStore,
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: { throw CancellationError() }
         )
         slot.startLoad()
@@ -178,6 +179,7 @@ struct ImportListSlotTests {
             importStore: ImportStore(),
             uiStore: uiStore,
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
                     items: (0..<80).map(candidateItem),
@@ -211,6 +213,7 @@ struct ImportListSlotTests {
             importStore: ImportStore(),
             uiStore: uiStore,
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
                     items: (0..<80).map(candidateItem),
@@ -241,6 +244,7 @@ struct ImportListSlotTests {
             importStore: ImportStore(),
             uiStore: UiStore(),
             selection: selection,
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
                     items: (0..<5).map(candidateItem),
@@ -280,6 +284,7 @@ struct ImportListSlotTests {
             importStore: ImportStore(),
             uiStore: UiStore(),
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
                     viewChange: { _, after, _ in
@@ -340,6 +345,7 @@ struct ImportListSlotViewChangeTests {
             importStore: ImportStore(),
             uiStore: UiStore(),
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
                     items: (0..<3).map(candidateItem),
@@ -377,6 +383,7 @@ struct ImportListSlotViewChangeTests {
             importStore: ImportStore(),
             uiStore: UiStore(),
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
                     items: (0..<80).map(candidateItem),
@@ -416,6 +423,7 @@ struct ImportListSlotViewChangeTests {
             importStore: ImportStore(),
             uiStore: UiStore(),
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
                     items: (0..<80).map(candidateItem),
@@ -456,6 +464,7 @@ struct ImportListSlotViewChangeTests {
             importStore: ImportStore(),
             uiStore: uiStore,
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(queries: { request in
                     requests.set(request)
@@ -495,16 +504,15 @@ struct ImportListSlotViewChangeTests {
             uiStore: UiStore(),
             selection: ImportSelection(),
             unanswered: line.unanswered,
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
                     queries: { request in
-                        let items =
-                            request.view.pendingFilter == .all
-                            ? [candidateItem(0), candidateItem(1)]
-                            : [candidateItem(1)]
+                        let shown =
+                            request.view.pendingFilter == .all ? [0, 1] : [1]
                         return
                             ImportListHandle.fixed(
-                                items: items,
+                                items: shown.map(candidateItem),
                                 tab: .pending
                             )
                             .queries(request)
@@ -563,6 +571,7 @@ final class CandidatePlacementNavigationTests: XCTestCase {
             importStore: ImportStore(),
             uiStore: uiStore,
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
                     items: (0..<80).map(candidateItem),
@@ -611,6 +620,7 @@ extension CandidatePlacementNavigationTests {
             importStore: ImportStore(),
             uiStore: uiStore,
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
                     items: (0..<80).map(candidateItem),
@@ -638,6 +648,7 @@ extension CandidatePlacementNavigationTests {
             importStore: ImportStore(),
             uiStore: uiStore,
             selection: selection,
+            defaults: ScratchDefaults(),
             makeHandle: {
                 .stub(
                     items: (0..<80).map(candidateItem),
@@ -679,6 +690,7 @@ extension CandidatePlacementNavigationTests {
             importStore: ImportStore(),
             uiStore: uiStore,
             selection: selection,
+            defaults: ScratchDefaults(),
             makeHandle: {
                 var waiting = opened.stream.makeAsyncIterator()
                 await waiting.next()
@@ -715,6 +727,7 @@ extension CandidatePlacementNavigationTests {
             importStore: ImportStore(),
             uiStore: UiStore(),
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: { .stub(items: []) }
         )
 
@@ -741,9 +754,7 @@ private final class CandidateRevealOutcome {
 struct ImportListSlotSavedOrderTests {
     @Test("a saved order that doesn't decode sorts newest first")
     func unreadableSortPreference() throws {
-        let suite = "ImportListSlotTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = ScratchDefaults()
         defaults.set("oldestFirst", forKey: "importCandidateSortOrder")
 
         let slot = ImportListSlot(

@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import FakeCore
 import Foundation
+import ScratchDefaults
 import SwiftUI
 import Testing
 
@@ -433,6 +434,7 @@ extension ImportCandidateTablePlaceTests {
             importStore: store,
             uiStore: uiStore,
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: { source.handle }
         )
         slot.startLoad()

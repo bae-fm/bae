@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import ScratchDefaults
 import SwiftUI
 
 @testable import ComponentShots
@@ -740,7 +741,8 @@ extension LibraryView {
         )
         let session = LibraryBrowseSession(
             library: library,
-            uiStore: uiStore
+            uiStore: uiStore,
+            defaults: ScratchDefaults()
         )
         session.start()
         return LibraryBacking(library: library, session: session)

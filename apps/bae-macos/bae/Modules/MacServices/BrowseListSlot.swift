@@ -56,7 +56,7 @@ public final class BrowseListSlot<
     private let makeList: ([Criterion]) -> List
 
     public init(
-        defaults: UserDefaults = .standard,
+        defaults: UserDefaults,
         defaultsKey: String,
         defaultCriterion: Criterion,
         makeList: @escaping ([Criterion]) -> List

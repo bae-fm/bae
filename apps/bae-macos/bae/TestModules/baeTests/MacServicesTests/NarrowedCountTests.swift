@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import ScratchDefaults
 import Testing
 
 @testable import MacServices
@@ -37,6 +38,7 @@ struct NarrowedCountTests {
             importStore: ImportStore(),
             uiStore: uiStore,
             selection: ImportSelection(),
+            defaults: ScratchDefaults(),
             makeHandle: { handle }
         )
         slot.startLoad()

@@ -113,10 +113,6 @@ struct LibraryListChangeTests {
         in size: GridWindowSize
     ) async throws {
         try await GridWindow.openFake(size, hosting: .library) { run in
-            // The list keeps the sort the person picks, and the app saves it
-            // in the user defaults of whoever runs the test: leave the sort
-            // as it started, whatever the test did.
-            run.restoreSort(of: run.session.albums)
             try await prepared(run, at: place, open: open)
             var found: [String] = []
             for step in ["down", "up"].prefix(open ? 1 : 2) {

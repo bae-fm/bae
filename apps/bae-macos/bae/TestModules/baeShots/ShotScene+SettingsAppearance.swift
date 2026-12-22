@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import ScratchDefaults
 import SwiftUI
 
 @testable import MacServices
@@ -71,13 +72,7 @@ extension ShotScene {
     private static func appearancePane(
         shown: BridgeSyncShown = .fixtureSynced
     ) -> ShotStage {
-        guard
-            let defaults = UserDefaults(
-                suiteName: "fm.bae.shots.settings-appearance"
-            )
-        else {
-            preconditionFailure("a named defaults suite always opens")
-        }
+        let defaults = ScratchDefaults()
         defaults.set(
             SurfaceTone.midnight.rawValue,
             forKey: "appearance.tone"

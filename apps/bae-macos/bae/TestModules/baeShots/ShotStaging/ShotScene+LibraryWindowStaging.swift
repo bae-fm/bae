@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import ScratchDefaults
 import SwiftUI
 
 @testable import AlbumGrid
@@ -261,7 +262,7 @@ extension ShotScene {
         personSources: PersonSources = PersonSources(),
         librarySearch: @escaping @Sendable () -> LibrarySearch =
             unansweringSearch,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = ScratchDefaults()
     ) -> LibraryBacking {
         let albums = Array(listed.prefix(albumCount ?? listed.count))
         let shown = [detail] + otherDetails

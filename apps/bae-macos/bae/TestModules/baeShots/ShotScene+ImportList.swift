@@ -1,4 +1,5 @@
 import BaeKit
+import ScratchDefaults
 import SwiftUI
 
 @testable import Fixtures
@@ -64,6 +65,7 @@ extension ShotScene {
                 importStore: ImportStore(),
                 uiStore: UiStore(),
                 selection: ImportSelection(),
+                defaults: ScratchDefaults(),
                 makeHandle: {
                     throw BridgeError.Diagnostic(
                         category: .databaseBusy,

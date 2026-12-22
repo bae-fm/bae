@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import Observation
+import ScratchDefaults
 import SwiftUI
 import Testing
 
@@ -15,9 +16,7 @@ struct AppearanceRenderingTests {
     /// which render every scene in every tone.
     @Test("Changing persisted tones reaches an open light and dark view")
     func liveBackgroundTones() async throws {
-        let suite = "fm.bae.tests.appearance-rendering"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = ScratchDefaults()
         defaults.set("light", forKey: "appearance.mode")
         defaults.set("neutral", forKey: "appearance.tone")
         let seen = SeenAppearance()

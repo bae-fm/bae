@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitViews
+import ScratchDefaults
 import SwiftUI
 
 @testable import Fixtures
@@ -26,23 +27,15 @@ private final class BaeShotDressing: ShotDressing {
     private static let accent = AccentChoice.pink
 
     let rootView: AnyView
-    private let suite: String
-    private let defaults: UserDefaults
+    private let defaults: ScratchDefaults
     private let modals: ModalWindows
     private weak var window: NSWindow?
 
     init(_ view: AnyView, framedAs frame: ShotFrame) {
-        // One suite for each render in each process, so a capture that runs
-        // at the same time as this one never shares or removes it.
-        let suite =
-            "fm.bae.appearance-shots.\(ProcessInfo.processInfo.processIdentifier).\(UUID().uuidString)"
-        guard let defaults = UserDefaults(suiteName: suite) else {
-            preconditionFailure("Cannot create screenshot preferences")
-        }
+        let defaults = ScratchDefaults()
         defaults.set(Self.mode.rawValue, forKey: "appearance.mode")
         defaults.set(Self.accent.rawValue, forKey: "appearance.accent")
         defaults.set(Self.tone.rawValue, forKey: "appearance.tone")
-        self.suite = suite
         self.defaults = defaults
 
         // The bugs a shot's views report go to the crash reporter, which no
@@ -131,7 +124,7 @@ private final class BaeShotDressing: ShotDressing {
     }
 
     func undress() {
-        defaults.removePersistentDomain(forName: suite)
+        defaults.removePersistentDomain(forName: defaults.suite)
     }
 
     /// The index of the first element of the player, which the window's

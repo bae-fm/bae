@@ -32,6 +32,7 @@ load("//scripts:checks.bzl", "files_under")
 # gazelle:resolve swift BoardScan //apps/BaeKit:BoardScan
 # gazelle:resolve swift FakeCore //apps/BaeKit:FakeCore
 # gazelle:resolve swift HostForeground //apps/BaeKit:HostForeground
+# gazelle:resolve swift ScratchDefaults //apps/BaeKit:ScratchDefaults
 # gazelle:resolve swift WorkBudgetTable //apps/BaeKit:WorkBudgetTable
 # gazelle:resolve swift OrderedCollections //apps/bae-macos/bae:OrderedCollections
 # gazelle:resolve swift ShotsHarness //apps/bae-macos/bae:ShotsHarness
@@ -321,14 +322,6 @@ SMOKE_TESTS_ENV = {
     "HOME": "${TEST_TMPDIR}/home",
 }
 
-# The album list's sort as the app starts with it: newest added first. The
-# value is the default's plist data, which the app reads in place of the
-# person's.
-NEWEST_FIRST = [
-    "-librarySortCriteria",
-    "<5b7b226669656c64223a7b22646174654164646564223a7b7d7d2c22646972656374696f6e223a7b2264657363656e64696e67223a7b7d7d7d5d>",
-]
-
 # The test modules of baeAppTests: the module of the folder itself, which holds
 # the tests of the app's own module, and the module of each folder in it, which
 # bazel/check_packages.bzl lists from the tree. A folder's module and target
@@ -377,7 +370,6 @@ bae_mac_test(
     name = "baeAppTests",
     kind = "interaction",
     by_name = True,
-    command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     opens_windows = True,
     principal_class = "AppHostRegistered",
@@ -405,7 +397,6 @@ APP_TESTS_MOST_CASES = 100
 [bae_mac_test(
     name = module,
     kind = "interaction",
-    command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     most_cases = APP_TESTS_MOST_CASES,
     opens_windows = True,
@@ -423,7 +414,6 @@ APP_TESTS_MOST_CASES = 100
 bae_mac_test(
     name = "baeWorkPageAppTests",
     kind = "interaction",
-    command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     opens_windows = True,
     principal_class = "AppHostRegistered",
@@ -434,6 +424,14 @@ bae_mac_test(
         APP_HOST,
     ],
 )
+
+# The album list's sort as the app starts with it: newest added first. The
+# value is the default's plist data, which the smoke tests' app, saving in the
+# Mac's standard defaults, reads in place of a sort saved there.
+NEWEST_FIRST = [
+    "-librarySortCriteria",
+    "<5b7b226669656c64223a7b22646174654164646564223a7b7d7d2c22646972656374696f6e223a7b2264657363656e64696e67223a7b7d7d7d5d>",
+]
 
 # The four smoke tests of the app on the real core and a small fixture
 # library (spec §11.9). They count no work and wait for what they show.

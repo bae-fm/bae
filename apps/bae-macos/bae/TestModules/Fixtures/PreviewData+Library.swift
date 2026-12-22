@@ -1,4 +1,5 @@
 import BaeKit
+import ScratchDefaults
 import SwiftUI
 
 @testable import LibraryKit
@@ -13,7 +14,11 @@ extension PreviewData {
     /// so the session only supplies the selection state the panes read.
     @MainActor
     static func browseSession(uiStore: UiStore) -> LibraryBrowseSession {
-        LibraryBrowseSession(library: .stub(), uiStore: uiStore)
+        LibraryBrowseSession(
+            library: .stub(),
+            uiStore: uiStore,
+            defaults: ScratchDefaults()
+        )
     }
 }
 

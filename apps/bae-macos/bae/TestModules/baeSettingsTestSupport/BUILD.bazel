@@ -10,6 +10,7 @@ bae_swift_test_library(
     visibility = ["//visibility:public"],
     deps = [
         "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit:ScratchDefaults",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitViews",

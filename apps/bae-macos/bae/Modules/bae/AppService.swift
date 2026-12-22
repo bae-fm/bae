@@ -74,7 +74,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         seed: LibrarySessionSeed,
         host: BridgeHost,
         unanswered: UnansweredCount?,
-        importListDefaults: UserDefaults = .standard,
+        defaults: UserDefaults,
         searchClock: any Clock<Duration> = ContinuousClock()
     ) {
         appHandle.tellDeviceTimeZone()
@@ -149,7 +149,8 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         self.desktop = desktop
         let libraryBrowseSession = LibraryBrowseSession(
             library: library,
-            uiStore: uiStore
+            uiStore: uiStore,
+            defaults: defaults
         )
         self.libraryBrowseSession = libraryBrowseSession
         sortLanguage = SortLanguage(
@@ -172,7 +173,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             outboxStore: outboxStore,
             downloadStore: downloadStore,
             subsonicStore: desktop.subsonicStore,
-            importListDefaults: importListDefaults,
+            importListDefaults: defaults,
             uiStore: uiStore,
             bugReporter: bugReports
         )

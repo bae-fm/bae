@@ -131,6 +131,23 @@ parallel_swift_library(
     ],
 )
 
+# The preferences of one test, shot or preview, for both apps' test support.
+parallel_swift_library(
+    name = "ScratchDefaults",
+    target_compatible_with = APPLE_ONLY,
+    testonly = True,
+    srcs = ["UITestSupport/ScratchDefaults.swift"],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "ScratchDefaults",
+    visibility = [
+        "//apps/bae-ios/bae:__subpackages__",
+        "//apps/bae-macos/bae:__subpackages__",
+    ],
+)
+
 # The silent audio that the iPhone's UI tests play.
 parallel_swift_library(
     name = "SilentCDAudio",

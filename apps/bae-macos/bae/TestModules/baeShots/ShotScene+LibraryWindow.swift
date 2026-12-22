@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import ScratchDefaults
 import SwiftUI
 
 @testable import AlbumGrid
@@ -113,7 +114,11 @@ extension ShotScene {
             )
         )
         let uiStore = UiStore()
-        let session = LibraryBrowseSession(library: library, uiStore: uiStore)
+        let session = LibraryBrowseSession(
+            library: library,
+            uiStore: uiStore,
+            defaults: ScratchDefaults()
+        )
         session.setGroupAlbumsByArtist(true)
         let images = coverStore()
         let window = ShotScenes.libraryWindow(
@@ -247,7 +252,11 @@ extension ShotScene {
                 }
             )
         )
-        let session = LibraryBrowseSession(library: library, uiStore: uiStore)
+        let session = LibraryBrowseSession(
+            library: library,
+            uiStore: uiStore,
+            defaults: ScratchDefaults()
+        )
         session.start()
         session.selectArtist("Juno Vale")
         let images = coverStore()

@@ -80,7 +80,6 @@ struct LibraryViewInteractionTests {
     @Test("The sort's direction button puts the oldest album first")
     func directionReversesTheAlbums() async throws {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
-            run.restoreSort(of: run.session.albums)
             let direction = try run.middle(of: "Descending")
 
             let over = try await run.overBudget(
@@ -108,7 +107,6 @@ struct LibraryViewInteractionTests {
     func addingACriterionAddsItsPill() async throws {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let albums = run.session.albums
-            run.restoreSort(of: albums)
             let add = try run.middle(
                 of: "Add sort criterion",
                 as: .popUpButton
@@ -152,7 +150,6 @@ struct LibraryViewInteractionTests {
     func directionReversesTheComposers() async throws {
         try await GridLibraryFixture.openLibrary(showing: .composers) { run in
             let composers = run.target.libraryBrowseSession.composers
-            run.restoreSort(of: composers)
             try await run.settled("the composers to show") {
                 try run.element(named: "Composer 02", as: .button) != nil
             }

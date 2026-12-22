@@ -154,7 +154,7 @@ public final class ImportListSlot {
         uiStore: UiStore,
         selection: ImportSelection,
         unanswered: UnansweredCount? = nil,
-        defaults: UserDefaults = .standard,
+        defaults: UserDefaults,
         onSelection:
             @escaping @MainActor @Sendable (BridgeSelectionSummary) -> Void = {
                 _ in
@@ -545,46 +545,26 @@ extension ImportListSlot {
 #if DEBUG
     extension ImportListSlot {
         // periphery:ignore - called by baeTests, through the fixtures' `preview`
-        /// A slot over a fixed set of items, with `tabCounts` as the import
-        /// list's count holds them. This function loads the items into the
-        /// list before it returns, so a canvas draws them without a live
-        /// query.
-        static func seededWithItems(
-            importStore: ImportStore,
-            uiStore: UiStore,
-            items: [BridgeImportListItem],
-            tabCounts: BridgeTriageTabCounts,
-            selection: ImportSelection,
-            narrowed: BridgeNarrowedCount? = nil
-        ) -> ImportListSlot {
-            let tab = uiStore.importCandidateTab
-            let extra = LibraryListCount.Extra.importing(
-                narrowed: narrowed,
-                tabs: tabCounts
-            )
-            let handle = ImportListHandle.fixed(
-                items: items,
-                tab: tab,
-                extra: extra
-            )
-            let slot = ImportListSlot(
-                importStore: importStore,
-                uiStore: uiStore,
-                selection: selection,
-                makeHandle: { handle }
-            )
+        /// Shows `items` as the list this slot reads from `handle`, with
+        /// `extra` as the list's count holds it. This function loads the items
+        /// into the list before it returns, so a canvas draws them without a
+        /// live query.
+        func showPreloaded(
+            _ items: [BridgeImportListItem],
+            extra: LibraryListCount.Extra,
+            from handle: ImportListHandle
+        ) {
             let list = PaginatedList<BridgeImportListItem>(
-                queries: handle.queries(slot.asked),
+                queries: handle.queries(asked),
                 onError: { _ in }
             )
             list.preloadRows(rows: items, extra: extra)
-            slot.current = ShownImportList(
+            current = ShownImportList(
                 handle: handle,
                 list: list,
-                request: slot.asked
+                request: asked
             )
-            selection.show(slot.asked)
-            return slot
+            selection.show(asked)
         }
     }
 #endif

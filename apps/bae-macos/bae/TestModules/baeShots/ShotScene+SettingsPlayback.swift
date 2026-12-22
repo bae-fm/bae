@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import ScratchDefaults
 import SwiftUI
 
 @testable import ComponentShots
@@ -141,13 +142,7 @@ extension ShotScene {
         if let device = receivers.first(where: \.isCasting)?.receiver {
             castStore.applyStatus(.on(device: device))
         }
-        guard
-            let defaults = UserDefaults(
-                suiteName: "fm.bae.shots.settings-playback"
-            )
-        else {
-            preconditionFailure("a named defaults suite always opens")
-        }
+        let defaults = ScratchDefaults()
         defaults.set(true, forKey: "persistPlayback")
         let window = SettingsWindowShot(
             tab: .playback,

@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitStore
 import FakeCore
 import Foundation
+import ScratchDefaults
 import Testing
 
 @testable import BaeKitTests
@@ -357,7 +358,8 @@ struct LibraryBrowseSessionAlbumProjectionTests {
             library: Library(
                 albumList: { _, _ in probe.queries }
             ),
-            uiStore: UiStore()
+            uiStore: UiStore(),
+            defaults: ScratchDefaults()
         )
         #expect(session.albumTotal == nil)
 
@@ -379,7 +381,8 @@ struct LibraryBrowseSessionAlbumProjectionTests {
                 albumList: { _, _ in pageProbe.queries },
                 albumSelection: { selectionProbe.query() }
             ),
-            uiStore: UiStore()
+            uiStore: UiStore(),
+            defaults: ScratchDefaults()
         )
 
         session.start()
@@ -414,7 +417,8 @@ struct LibraryBrowseSessionAlbumProjectionTests {
         let selectionProbe = AlbumSelectionProbe()
         let session = LibraryBrowseSession(
             library: Library(albumSelection: { selectionProbe.query() }),
-            uiStore: UiStore()
+            uiStore: UiStore(),
+            defaults: ScratchDefaults()
         )
 
         session.albumSelection.setSelected(
@@ -443,7 +447,8 @@ struct LibraryBrowseSessionAlbumProjectionTests {
         let selectionProbe = AlbumSelectionProbe()
         let session = LibraryBrowseSession(
             library: Library(albumSelection: { selectionProbe.query() }),
-            uiStore: UiStore()
+            uiStore: UiStore(),
+            defaults: ScratchDefaults()
         )
 
         session.albumSelection.setSelected(
@@ -473,7 +478,8 @@ struct LibraryBrowseSessionAlbumProjectionTests {
         let selectionProbe = AlbumSelectionProbe()
         var session: LibraryBrowseSession? = LibraryBrowseSession(
             library: Library(albumSelection: { selectionProbe.query() }),
-            uiStore: UiStore()
+            uiStore: UiStore(),
+            defaults: ScratchDefaults()
         )
         weak var weakSession = session
 

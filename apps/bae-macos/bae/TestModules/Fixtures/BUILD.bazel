@@ -68,6 +68,7 @@ bae_swift_test_library(
         "//apps/BaeKit:BoardPictureVariant",
         "//apps/BaeKit:BoardScan",
         "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit:ScratchDefaults",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitConcurrency",
         "//apps/BaeKit/Sources/BaeKitServices",

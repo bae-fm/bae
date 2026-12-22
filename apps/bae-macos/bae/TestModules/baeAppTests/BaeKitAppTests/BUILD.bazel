@@ -17,6 +17,7 @@ bae_swift_test_library(
     ],
     module_name = "BaeKitAppTests",
     deps = [
+        "//apps/BaeKit:ScratchDefaults",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitViews",
         "//apps/bae-macos/bae:ShotsHarness",

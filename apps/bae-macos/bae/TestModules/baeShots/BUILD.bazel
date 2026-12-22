@@ -8,6 +8,7 @@ bae_swift_test_library(
         "CaptureSceneTests.swift",
         "ShotElementListTests.swift",
         "ShotRendererTests.swift",
+        "ShotSavedSortTests.swift",
         "ShotScene+AlbumCover.swift",
         "ShotScene+AlbumCredits.swift",
         "ShotScene+AlbumEditor.swift",
@@ -58,6 +59,7 @@ bae_swift_test_library(
     module_name = "baeShots",
     deps = [
         "//apps/BaeKit:HostForeground",
+        "//apps/BaeKit:ScratchDefaults",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",

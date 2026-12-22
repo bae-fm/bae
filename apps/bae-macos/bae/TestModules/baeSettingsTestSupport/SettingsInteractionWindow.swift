@@ -4,6 +4,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import FakeCore
+import ScratchDefaults
 import Sparkle
 import SwiftUI
 import Testing
@@ -87,9 +88,7 @@ struct SettingsInteractionWindow {
     ) async throws {
         let navigation = SettingsNavigation()
         navigation.selectedTab = choices.pane
-        let name = "SettingsInteractionWindow.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = ScratchDefaults()
         if let appearance = choices.appearance {
             defaults.set(appearance.rawValue, forKey: "appearance.mode")
         }

@@ -1,4 +1,5 @@
 import BaeKit
+import ScratchDefaults
 import Testing
 
 @testable import LibraryKit
@@ -23,7 +24,11 @@ struct PersonPageBackTests {
     private func session(_ uiStore: UiStore = UiStore())
         -> LibraryBrowseSession
     {
-        LibraryBrowseSession(library: .stub(), uiStore: uiStore)
+        LibraryBrowseSession(
+            library: .stub(),
+            uiStore: uiStore,
+            defaults: ScratchDefaults()
+        )
     }
 
     @MainActor

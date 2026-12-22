@@ -29,7 +29,6 @@ struct LibrarySortInteractionTests {
     func fieldMenuSortsByArtist() async throws {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let albums = run.session.albums
-            run.restoreSort(of: albums)
             let field = try run.middle(of: "Date added", as: .popUpButton)
             // The menu takes the Mac's key focus, so the count runs in a key
             // focus scope.
@@ -64,7 +63,6 @@ struct LibrarySortInteractionTests {
     func removeDropsTheCriterion() async throws {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let albums = run.session.albums
-            run.restoreSort(of: albums)
             try GridWindow.setUpSort(
                 [
                     BridgeSortCriterion(field: .artist, direction: .descending),
@@ -163,7 +161,6 @@ struct LibrarySortInteractionTests {
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await GridLibraryFixture.openLibrary(showing: .artists) { run in
-            run.restoreSort(of: run.target.libraryBrowseSession.artists)
             try await run.settled("the artists to show") {
                 try run.element(named: "Singer", as: .button) != nil
             }

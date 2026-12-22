@@ -167,7 +167,7 @@ public final class LibraryBrowseSession {
     public init(
         library: Library,
         uiStore: UiStore,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults
     ) {
         self.uiStore = uiStore
         let selectedAlbums = SelectedAlbums(

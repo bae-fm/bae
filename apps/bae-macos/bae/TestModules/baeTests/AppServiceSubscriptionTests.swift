@@ -3,6 +3,7 @@ import BaeKitServices
 import Combine
 import FakeCore
 import MediaPlayer
+import ScratchDefaults
 import Testing
 
 @testable import MacServices
@@ -590,7 +591,8 @@ private func makeAppService(
         config: testBridgeConfig(),
         seed: emptySeed,
         host: FakeBridgeHost(),
-        unanswered: nil
+        unanswered: nil,
+        defaults: ScratchDefaults()
     )
 }
 

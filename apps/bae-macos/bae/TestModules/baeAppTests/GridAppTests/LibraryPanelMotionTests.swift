@@ -36,7 +36,6 @@ struct LibraryPanelMotionTests {
             // open below the view, which keeps the row on top where it
             // stands.
             let albums = run.session.albums
-            run.restoreSort(of: albums)
             try GridWindow.setUpSort(GridLibraryFixture.oldestFirst, of: albums)
             let title = "Album 00"
             try await run.settled("\(title) to come first") {

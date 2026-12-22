@@ -1,4 +1,5 @@
 import BaeKit
+import ScratchDefaults
 import SwiftUI
 
 @testable import Fixtures
@@ -112,18 +113,8 @@ extension ShotScene {
     private static func columnPreferences(
         _ columns: BoardColumns?
     ) -> UserDefaults {
-        let name = columns?.rawValue ?? "standard"
-        guard
-            let defaults = UserDefaults(
-                suiteName: "fm.bae.shots.storage-columns-\(name)"
-            )
-        else {
-            preconditionFailure("a named defaults suite always opens")
-        }
-        guard let widths = columns?.widths else {
-            defaults.removeObject(forKey: "storageManager.columnLayout")
-            return defaults
-        }
+        let defaults = ScratchDefaults()
+        guard let widths = columns?.widths else { return defaults }
         let layout = StorageTableLayout(
             holding: StorageTableColumn.allCases.map {
                 StorageTableLayout.Column(

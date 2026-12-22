@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import FakeCore
+import ScratchDefaults
 import SettingsWindow
 
 @testable import bae
@@ -33,7 +34,8 @@ extension AppDelegate {
                         wiring: wiring,
                         bugReporter: bugReports
                     ),
-                    openLocalHandle: openLocalHandle
+                    openLocalHandle: openLocalHandle,
+                    defaults: ScratchDefaults()
                 )
             }
         )

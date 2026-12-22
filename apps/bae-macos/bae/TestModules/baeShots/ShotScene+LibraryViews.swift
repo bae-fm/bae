@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import ScratchDefaults
 import SwiftUI
 
 @testable import AlbumGrid
@@ -362,13 +363,7 @@ extension ShotScene {
 
     /// The grid sorted by artist, then by year newest first.
     private static func sortedByTwoFieldsStage() -> ShotStage {
-        guard
-            let defaults = UserDefaults(
-                suiteName: "fm.bae.shots.sorted-two-fields"
-            )
-        else {
-            preconditionFailure("a named defaults suite always opens")
-        }
+        let defaults = ScratchDefaults()
         defaults.setEncoded(
             [
                 BridgeSortCriterion(field: .artist, direction: .ascending),

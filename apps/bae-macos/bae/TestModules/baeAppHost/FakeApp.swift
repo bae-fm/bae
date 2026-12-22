@@ -4,6 +4,7 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import FakeCore
+import ScratchDefaults
 import SwiftUI
 import Testing
 
@@ -32,7 +33,6 @@ final class FakeApp {
         handle: FakeAppHandle,
         config: BridgeConfig?,
         seed: LibrarySessionSeed,
-        importListDefaults: UserDefaults,
         searchClock: any Clock<Duration>
     ) {
         self.handle = handle
@@ -52,7 +52,7 @@ final class FakeApp {
             seed: seed,
             host: host,
             unanswered: handle.line.unanswered,
-            importListDefaults: importListDefaults,
+            defaults: ScratchDefaults(),
             searchClock: searchClock
         )
     }
@@ -119,14 +119,10 @@ final class FakeApp {
         prepare: (FakeApp) -> Void = { _ in },
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
-        let suite = "ImportListTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
         let app = FakeApp(
             handle: handle,
             config: config,
             seed: seed,
-            importListDefaults: defaults,
             searchClock: searchClock
         )
         prepare(app)

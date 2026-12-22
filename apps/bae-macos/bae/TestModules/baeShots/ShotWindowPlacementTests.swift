@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitViews
+import ScratchDefaults
 import SwiftUI
 import Synchronization
 import Testing
@@ -25,11 +26,8 @@ struct ShotWindowPlacementTests {
     func restoresMovedWindow(reopen: Reopen) async throws {
         let screen = try ShotDisplay.leased().screen()
         let name = "ShotWindowPlacementTests.\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer {
-            NSWindow.removeFrame(usingName: name)
-            defaults.removePersistentDomain(forName: name)
-        }
+        let defaults = ScratchDefaults()
+        defer { NSWindow.removeFrame(usingName: name) }
         let initialSize = CGSize(width: 500, height: 320)
         let display = UUID()
         var displayGone = false
@@ -90,11 +88,8 @@ struct ShotWindowPlacementTests {
     func reportsAnUnidentifiedDisplayWithoutLosingTheSavedFrame() throws {
         let screen = try ShotDisplay.leased().screen()
         let name = "ShotWindowPlacementTests.\(UUID())"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer {
-            NSWindow.removeFrame(usingName: name)
-            defaults.removePersistentDomain(forName: name)
-        }
+        let defaults = ScratchDefaults()
+        defer { NSWindow.removeFrame(usingName: name) }
         let reports = Mutex(0)
         var alerts: [BridgeError] = []
         let identifier = UUID()

@@ -18,23 +18,7 @@ extension HarnessWindow {
         try middle(of: first).y < middle(of: second).y
     }
 
-    /// Puts the sort of `slot` back once the window has closed.
-    func restoreSort<
-        List: WarmList,
-        Criterion: SortCriterionRepresentable & Codable
-    >(of slot: BrowseListSlot<List, Criterion>) {
-        let criteria = slot.sortCriteria
-        afterwards {
-            do {
-                try Self.setUpSort(criteria, of: slot)
-            }
-            catch {
-                Issue.record("Could not restore the sort: \(error)")
-            }
-        }
-    }
-
-    /// Sets a fixture or restores the original sort through the slot's edits.
+    /// Sets a fixture's sort through the slot's edits.
     static func setUpSort<
         List: WarmList,
         Criterion: SortCriterionRepresentable & Codable

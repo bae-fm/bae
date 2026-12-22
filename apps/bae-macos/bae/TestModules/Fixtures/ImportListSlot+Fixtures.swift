@@ -1,5 +1,7 @@
 import BaeKit
+import BaeKitServices
 import Foundation
+import ScratchDefaults
 import SwiftUI
 
 @testable import MacServices
@@ -22,13 +24,23 @@ extension ImportListSlot {
         importStore.applyPendingFilterEntries(
             PreviewData.pendingFilterEntries()
         )
-        return seededWithItems(
+        let extra = LibraryListCount.Extra.importing(
+            narrowed: narrowed,
+            tabs: tabCounts
+        )
+        let handle = ImportListHandle.fixed(
+            items: items,
+            tab: uiStore.importCandidateTab,
+            extra: extra
+        )
+        let slot = ImportListSlot(
             importStore: importStore,
             uiStore: uiStore,
-            items: items,
-            tabCounts: tabCounts,
             selection: selection,
-            narrowed: narrowed
+            defaults: ScratchDefaults(),
+            makeHandle: { handle }
         )
+        slot.showPreloaded(items, extra: extra, from: handle)
+        return slot
     }
 }

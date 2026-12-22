@@ -64,6 +64,9 @@ final class ApplicationServices {
     let diagnostics: BridgeDiagnostics
     let host: BridgeHost
     let wiring: HostWiring
+    /// Where an open library's screens save what the person chose, such as a
+    /// list's sort.
+    let defaults: UserDefaults
     let openLocalHandle:
         @Sendable (String, Bool, BridgeLibraryOpening) throws
             -> AppHandle
@@ -126,7 +129,8 @@ final class ApplicationServices {
                 bugReporter: bugReports,
                 wiring: wiring
             ),
-            openLocalHandle: openLocalHandle
+            openLocalHandle: openLocalHandle,
+            defaults: .standard
         )
     }
 
@@ -140,8 +144,10 @@ final class ApplicationServices {
         librarySetup: LibrarySetup,
         openLocalHandle:
             @escaping @Sendable (String, Bool, BridgeLibraryOpening) throws
-            -> AppHandle
+            -> AppHandle,
+        defaults: UserDefaults
     ) {
+        self.defaults = defaults
         self.host = host
         self.wiring = wiring
         self.openLocalHandle = openLocalHandle
