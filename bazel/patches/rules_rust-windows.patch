@@ -116,3 +116,61 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
                  outputs = [build_metadata] + [x for x in [rustc_rmeta_output] if x],
                  env = env,
                  arguments = args_metadata.all,
+diff --git a/cargo/private/cargo_build_script.bzl b/cargo/private/cargo_build_script.bzl
+--- a/cargo/private/cargo_build_script.bzl
++++ b/cargo/private/cargo_build_script.bzl
+@@ -350,7 +350,7 @@
+
+     return "{}/{}".format(workspace_name, file.short_path)
+
+-def _create_runfiles_dir(ctx, script, data_runfiles, retain_list):
++def _create_runfiles_dir(ctx, script, data_runfiles, retain_list, manifest_workspace):
+     """Create a runfiles directory to represent `CARGO_MANIFEST_DIR`.
+
+     Merges runfiles from both the script binary and the data runfiles target,
+@@ -366,6 +366,7 @@
+         script (Target): The build script binary target.
+         data_runfiles (Target): The `cargo_build_script_runfiles` target providing data files.
+         retain_list (list): A list of strings to keep in generated runfiles directories.
++        manifest_workspace (str): Directory for the build script's own workspace.
+
+     Returns:
+         Tuple[File, Depset[File], Args]:
+@@ -377,13 +378,17 @@
+
+     # External repos always fall into the `../` branch of `_rlocationpath`.
+     workspace_name = ctx.workspace_name
++    own_prefix = ctx.label.workspace_name + "/"
+
+     fake_exe = ctx.executable.data_runfiles
+
+     def _runfiles_map(file):
+         if file == fake_exe:
+             return None
+-        return "{}={}".format(file.path, _rlocationpath(file, workspace_name))
++        destination = _rlocationpath(file, workspace_name)
++        if destination.startswith(own_prefix):
++            destination = manifest_workspace + "/" + destination[len(own_prefix):]
++        return "{}={}".format(file.path, destination)
+
+     script_rf = script[DefaultInfo].default_runfiles
+     data_rf = data_runfiles[DefaultInfo].default_runfiles
+@@ -434,6 +439,10 @@
+     workspace_name = ctx.label.workspace_name
+     if not workspace_name:
+         workspace_name = ctx.workspace_name
++    elif host_toolchain.exec_triple.str.endswith("-windows-msvc"):
++        # Repeating the canonical repository name under .cargo_runfiles
++        # takes AWS-LC and Zstandard source paths past MSVC's path limit.
++        workspace_name = "_crate"
+
+     extra_output = []
+
+@@ -445,6 +454,7 @@
+         ctx = ctx,
+         script = ctx.attr.script,
+         data_runfiles = ctx.attr.data_runfiles,
++        manifest_workspace = workspace_name,
+         retain_list = ctx.attr._cargo_manifest_dir_filename_suffixes_to_retain[BuildSettingInfo].value,
+     )
+     manifest_dir = "{}/{}/{}".format(runfiles_dir.path, workspace_name, ctx.label.package)
