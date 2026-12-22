@@ -77,6 +77,53 @@ impl GlideFrames {
         window: &Window,
         cx: &App,
     ) {
+        self.paint_sampled(
+            width,
+            fraction,
+            moving,
+            view,
+            move |view, cx| {
+                let glide = glide(view)?;
+                let now = cx.background_executor().now();
+                let reduced = cx.reduce_motion();
+                Some((glide.sample(now, reduced), glide.is_moving(now, reduced)))
+            },
+            window,
+            cx,
+        );
+    }
+
+    pub fn paint_playback<T: 'static>(
+        &self,
+        width: Pixels,
+        fill: f64,
+        moving: bool,
+        view: WeakEntity<T>,
+        position: fn(&T, &App) -> Option<(f64, bool)>,
+        window: &Window,
+        cx: &App,
+    ) {
+        self.paint_sampled(
+            width,
+            Some(fill as f32),
+            moving,
+            view,
+            move |view, cx| position(view, cx).map(|(fill, moving)| (Some(fill as f32), moving)),
+            window,
+            cx,
+        );
+    }
+
+    fn paint_sampled<T: 'static>(
+        &self,
+        width: Pixels,
+        fraction: Option<f32>,
+        moving: bool,
+        view: WeakEntity<T>,
+        sample: impl Fn(&T, &App) -> Option<(Option<f32>, bool)> + Copy + 'static,
+        window: &Window,
+        cx: &App,
+    ) {
         let width = f32::from(width) * window.scale_factor();
         self.0.set(Frame {
             pending: self.0.get().pending,
@@ -84,14 +131,14 @@ impl GlideFrames {
             edge: physical_edge(fraction, width),
         });
         if moving {
-            self.schedule(view, glide, window, cx);
+            self.schedule(view, sample, window, cx);
         }
     }
 
     fn schedule<T: 'static>(
         &self,
         view: WeakEntity<T>,
-        glide: fn(&T) -> Option<&FastValueGlide>,
+        model_sample: impl Fn(&T, &App) -> Option<(Option<f32>, bool)> + Copy + 'static,
         window: &Window,
         cx: &App,
     ) {
@@ -107,14 +154,12 @@ impl GlideFrames {
             frame.pending = false;
             frames.0.set(frame);
             let Some(entity) = view.upgrade() else { return };
-            let Some(glide_model) = glide(entity.read(cx)) else { return };
-            let now = cx.background_executor().now();
-            let reduced = cx.reduce_motion();
-            let edge = physical_edge(glide_model.sample(now, reduced), frame.width);
+            let Some((fraction, moving)) = model_sample(entity.read(cx), cx) else { return };
+            let edge = physical_edge(fraction, frame.width);
             if edge != frame.edge {
                 cx.notify(entity.entity_id());
-            } else if glide_model.is_moving(now, reduced) {
-                frames.schedule(view, glide, window, cx);
+            } else if moving {
+                frames.schedule(view, model_sample, window, cx);
             }
         };
         #[cfg(debug_assertions)]

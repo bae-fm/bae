@@ -2,13 +2,16 @@
 
 mod async_subscription_reader;
 mod bridge_list_queries;
+mod cast_store;
 mod command_answer;
 mod common_subscriptions;
 mod detail_reader;
 mod device_storage;
 mod downloads;
+mod elapsed_anchor;
 #[cfg(debug_assertions)]
 mod fixed_queries;
+mod history_store;
 mod host_wiring;
 mod image_content;
 mod image_core;
@@ -26,6 +29,8 @@ mod person_sources;
 mod person_writes;
 mod picture_tile_grid;
 mod picture_tile_source;
+mod playback_session;
+mod playback_values;
 mod source_menu_model;
 mod storage_folder_browser;
 mod storage_manager;
@@ -33,6 +38,7 @@ mod storage_reads;
 mod storage_setup;
 mod transfer_stores;
 mod unpin_ask;
+mod upcoming_queue;
 mod waiting;
 mod work_page_reader;
 
@@ -40,23 +46,28 @@ pub use async_subscription_reader::AsyncSubscriptionReader;
 pub use bridge_list_queries::{
     BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
 };
+pub use cast_store::{CastAttempt, CastCodeSheet, CastConnection, CastFailure, CastStore};
 pub use command_answer::{answer_command, CancellableTaskSlot, CommandAnswer, SectionLoad};
-pub use common_subscriptions::{
-    CastApplies, CommonSubscriptions, PlaybackApplies, SettingsApplies, SyncApplies,
-};
+pub use common_subscriptions::{CommonSubscriptions, SettingsApplies, SyncApplies};
 pub use detail_reader::{
     DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
 };
 pub use device_storage::{DeviceStorage, DeviceStorageStore};
 pub use downloads::{DownloadCommands, Downloads};
+pub use elapsed_anchor::ElapsedAnchor;
 #[cfg(debug_assertions)]
 pub use fixed_queries::fixed_value;
+pub use history_store::{HistoryList, HistoryQueries, HistoryStore};
 pub use host_wiring::{BaeHost, HostStartError, HostWiring, LibraryDiscovery};
 pub use image_content::ImageContent;
 pub use image_core::ImageCore;
 pub use image_store::{ImageFailure, ImageRequest, ImageResult, ImageStore};
 pub use keyed_read::{KeyedRead, Shown};
-pub use library::Library;
+pub use library::{
+    read_device_zone, Library, PlayRequest, PlaybackCommands, PlaybackWrite, PlaylistCommands,
+    PlaylistCreate, PlaylistEdit, PlaylistReads, PreviewCommand, QueueAdd, QueueCommands,
+    QueueEdit, TransportCommand,
+};
 pub use library_session_opener::{LibraryOpenFailure, LibrarySessionOpener};
 pub use lightbox_failure::LightboxFailure;
 pub use outputs::{AddedSavePreset, OutputStore, Outputs, SaveChoiceRead};
@@ -68,6 +79,10 @@ pub use person_sources::PersonSources;
 pub use person_writes::PersonWrites;
 pub use picture_tile_grid::{PictureTileGrid, PictureTileKey};
 pub use picture_tile_source::PictureTileSource;
+pub use playback_session::{PlaybackMirrors, PlaybackSources};
+pub use playback_values::{
+    CurrentTrack, NowPlaying, PlayPause, PlaybackSettings, PlaybackValueHandler,
+};
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
 pub use storage_folder_browser::{
     StorageFolderBrowser, StorageFolderListing, StorageFolderOperations, StorageFolderProvider,
@@ -80,6 +95,7 @@ pub use storage_manager::{
 pub use storage_reads::{ReleaseFilesReader, StorageInspector, StorageReads};
 pub use storage_setup::{StorageReconnection, StorageSetupFollowing, StorageSetupRun};
 pub use unpin_ask::{UnpinAnswer, UnpinAsk, UnpinStep};
+pub use upcoming_queue::{UpcomingList, UpcomingQueries, UpcomingQueue};
 pub use work_page_reader::{WorkPageReader, WorkPageReads, WorkPageValue};
 
 use std::future::Future;
@@ -91,8 +107,9 @@ use bae_bridge::{
 };
 use bae_bridge_shared::{BridgeError, BridgeOpenError};
 use bae_gpui_bae_kit::{
-    BridgeConfig, BridgeFastValueChange, BridgeMembersView, BridgeRecordedStorage, BridgeSaving,
-    BridgeSettings, MembersViewSubscription,
+    strings::PlaybackTimeZone, BridgeConfig, BridgeFastValueChange, BridgeMembersView,
+    BridgeRecordedStorage, BridgeSaving, BridgeSettings, BridgeTrackBufferedChange,
+    MembersViewSubscription, TrackBufferedStream,
 };
 use bae_gpui_bae_kit_store::{FastStream, PulledSubscription};
 
@@ -142,10 +159,14 @@ pub trait LibrarySessionHandle: Send + Sync + 'static {
     type People: PersonReads + PersonEditorReads + PersonSources + PersonWrites + WorkPageReads;
     type Settings: LibrarySettings;
     type Closing: LibraryClosing;
+    type TrackBuffered: FastStream<Change = BridgeTrackBufferedChange>;
 
     fn settings(&self) -> Arc<Self::Settings>;
     fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>);
     fn people(&self) -> Arc<Self::People>;
+    fn playback_sources(&self) -> PlaybackSources;
+    fn feed_track_buffered(&self) -> Arc<Self::TrackBuffered>;
+    fn install_playback_time_zone(&self, zone: PlaybackTimeZone) -> Result<(), BridgeError>;
     fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send;
 
     fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + Send;
@@ -260,6 +281,7 @@ impl LibrarySessionHandle for AppHandle {
 
     type Settings = BridgeSettings;
     type Closing = BridgeLibraryClosing;
+    type TrackBuffered = TrackBufferedStream;
 
     fn settings(&self) -> Arc<Self::Settings> {
         AppHandle::settings(self)
@@ -267,6 +289,19 @@ impl LibrarySessionHandle for AppHandle {
 
     fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>) {
         AppHandle::register_artwork_analyzer(self, analyzer);
+    }
+
+    fn playback_sources(&self) -> PlaybackSources {
+        PlaybackSources::live(self.playback())
+    }
+
+    fn feed_track_buffered(&self) -> Arc<Self::TrackBuffered> {
+        self.playback().feed_track_buffered()
+    }
+
+    fn install_playback_time_zone(&self, zone: PlaybackTimeZone) -> Result<(), BridgeError> {
+        self.playback().set_local_time_zone(Box::new(zone));
+        Ok(())
     }
 
     fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send {

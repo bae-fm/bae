@@ -1,6 +1,14 @@
 //! The fake core for tests of services and screens.
 
 #[cfg(any(test, feature = "test-utils"))]
+mod fake_cast_playback;
+#[cfg(any(test, feature = "test-utils"))]
+mod fake_playback;
+#[cfg(any(test, feature = "test-utils"))]
+mod fake_playlists;
+#[cfg(any(test, feature = "test-utils"))]
+mod fake_queue;
+#[cfg(any(test, feature = "test-utils"))]
 mod fixtures;
 #[cfg(any(test, feature = "test-utils"))]
 mod host;
@@ -21,6 +29,10 @@ mod works;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use {
+    fake_cast_playback::FakeCastPlayback,
+    fake_playback::FakePlayback,
+    fake_playlists::{FakePlaylistPage, FakePlaylists},
+    fake_queue::FakeQueue,
     fixtures::*,
     host::*,
     images::FakeImages,

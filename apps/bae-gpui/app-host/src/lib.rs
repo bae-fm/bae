@@ -29,3 +29,6 @@ mod storage_transfers;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod window_frame;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod playback_queue;

@@ -5,6 +5,7 @@ mod latest_values;
 mod outbox_store;
 mod recorded;
 mod screen_subscription;
+mod track_buffered;
 mod transfer_stream;
 
 pub use download_store::{DownloadFeeds, DownloadStore};
@@ -12,7 +13,10 @@ pub use latest_values::{LatestFeed, LatestStream, ValueFollowing};
 pub use outbox_store::{OutboxFeeds, OutboxStore};
 pub use recorded::{PendingAnswer, Recorded, UnansweredCount};
 pub use screen_subscription::{Delivery, ScreenSubscription, SubscriptionEnd};
+pub use track_buffered::follow_track_buffered;
 pub use transfer_stream::follow_transfer;
+
+pub use bae_gpui_bae_kit::BridgePlaybackContext as QueuePlaybackContext;
 
 use std::future::Future;
 use std::pin::Pin;

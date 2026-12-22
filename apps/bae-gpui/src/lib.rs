@@ -70,6 +70,7 @@ pub struct RootView<H: LibraryHost = BridgeHost> {
     _theme_observer: Subscription,
     _decoration_observer: Subscription,
     frame: GpuiWindow,
+    _wake_observer: Subscription,
     file_panels: FilePanels,
     artwork_analyzer: GpuiArtworkAnalyzer,
 }
@@ -291,6 +292,7 @@ fn window_root<H: LibraryHost>(
             let library_reporter = reporter.clone();
             cx.observe_window_activation(window, move |view, window, cx| {
                 if window.is_window_active() {
+                    view.refresh_playback_zone(cx);
                     match preferences() {
                         Ok(preferences) => {
                             view.strings.update(cx, |strings, cx| {
@@ -306,6 +308,10 @@ fn window_root<H: LibraryHost>(
             window.focus(&focus, cx);
             let observer = cx.observe_in(&theme, window, |_, _, window, _| window.refresh());
             let decorations = cx.observe_window_appearance(window, |_, window, _| window.refresh());
+            let wake_root = cx.weak_entity();
+            let wake_observer = cx.on_system_wake(move |cx| {
+                drop(wake_root.update(cx, |view, cx| view.refresh_playback_zone(cx)));
+            });
             let file_panels = FilePanels::new(window, cx);
             let weak = cx.weak_entity();
             window.on_window_should_close(cx, move |window, cx| {
@@ -328,6 +334,7 @@ fn window_root<H: LibraryHost>(
                 _theme_observer: observer,
                 _decoration_observer: decorations,
                 frame: GpuiWindow::new(cx),
+                _wake_observer: wake_observer,
                 file_panels,
                 artwork_analyzer: GpuiArtworkAnalyzer::new(),
             };

@@ -1,5 +1,6 @@
 use std::{future::Future, sync::Arc};
 
+use bae_bridge::{BridgeList, BridgeListRows, BridgeTrackChoice};
 use bae_bridge_people::{
     BridgeArtistSearchResult, BridgeCatalogPeopleState, BridgeCatalogSearchState, BridgeKeptName,
     BridgeMergeCandidate, BridgeMergePreview, BridgePersonEditText, BridgePersonEditTextRequest,
@@ -8,21 +9,43 @@ use bae_bridge_people::{
     BridgePersonSourcePictures, BridgePersonWork, BridgeWorkReleaseSummary, BridgeWorkSections,
 };
 use bae_bridge_shared::{
-    BridgeAlbumAppearance, BridgeLookupCatalog, BridgeTrackRow, BridgeWorkSummary,
+    BridgeAlbumAppearance, BridgeLookupCatalog, BridgeSortCriterion, BridgeTrackList,
+    BridgeTrackRow, BridgeWorkSummary,
 };
+use bae_gpui_bae_kit::strings::{DesktopTimeZone, PlaybackTimeZone};
 use bae_gpui_bae_kit::{AppHandle, ArtworkAnalyzerCallback, BridgeError};
 use bae_gpui_bae_kit::{BridgeCoverImageSource, ImageTurn};
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use gpui::BackgroundExecutor;
 use gpui::RenderImage;
+use gpui::Task;
 use gpui::{App, Entity};
 
 use crate::{
-    BridgeListQueries, KeyedDetailQuery, LibrarySessionHandle, LibrarySessionSeed, LibrarySettings,
-    PersonEditDraft, PersonEditorReads, PersonReads, PersonSources, PersonWrites, WorkPageReads,
+    BridgeListQueries, HistoryQueries, KeyedDetailQuery, LibrarySessionHandle, LibrarySessionSeed,
+    LibrarySettings, PersonEditDraft, PersonEditorReads, PersonReads, PersonSources, PersonWrites,
+    UpcomingQueries, WorkPageReads,
 };
 use crate::{ImageContent, ImageCore, ImageRequest, ImageStore, PictureTileSource};
+
+#[path = "cast_commands.rs"]
+mod cast_commands;
+#[path = "playback_commands.rs"]
+mod playback_commands;
+#[path = "playlist_commands.rs"]
+mod playlist_commands;
+#[path = "playlist_reads.rs"]
+mod playlist_reads;
+#[path = "queue_commands.rs"]
+mod queue_commands;
+
+pub use playback_commands::{
+    PlayRequest, PlaybackCommands, PlaybackWrite, PreviewCommand, TransportCommand,
+};
+pub use playlist_commands::{PlaylistCommands, PlaylistCreate, PlaylistEdit};
+pub use playlist_reads::PlaylistReads;
+pub use queue_commands::{QueueAdd, QueueCommands, QueueEdit};
 
 pub struct Library<H: LibrarySessionHandle> {
     handle: Arc<H>,
@@ -30,6 +53,8 @@ pub struct Library<H: LibrarySessionHandle> {
     settings: Arc<H::Settings>,
     seed: LibrarySessionSeed,
     images: ImageStore<H>,
+    playback_zone: PlaybackTimeZone,
+    zone_error: Option<BridgeError>,
 }
 
 impl<H: LibrarySessionHandle> Library<H> {
@@ -41,12 +66,23 @@ impl<H: LibrarySessionHandle> Library<H> {
         let settings = handle.settings();
         let seed = LibrarySessionSeed::read(uploads_paused, settings.clone()).await?;
         settings.clone().get_config().await?;
+        let playback_zone = PlaybackTimeZone::default();
+        let zone_error = match read_device_zone(background).await {
+            Ok(zone) => {
+                playback_zone.set(Some(zone));
+                None
+            }
+            Err(error) => Some(error),
+        };
+        handle.install_playback_time_zone(playback_zone.clone())?;
         Ok(Self {
             handle: handle.clone(),
             people: handle.people(),
             settings,
             seed,
             images: ImageStore::new(handle.clone(), background.clone()),
+            playback_zone,
+            zone_error,
         })
     }
 
@@ -61,6 +97,22 @@ impl<H: LibrarySessionHandle> Library<H> {
     pub fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
         let handle = self.handle.clone();
         async move { handle.save_playback().await }
+    }
+
+    pub fn take_playback_zone_error(&mut self) -> Option<BridgeError> {
+        self.zone_error.take()
+    }
+
+    pub fn playback_zone(&self) -> PlaybackTimeZone {
+        self.playback_zone.clone()
+    }
+
+    pub fn playback_sources(&self) -> crate::PlaybackSources {
+        self.handle.playback_sources()
+    }
+
+    pub fn feed_track_buffered(&self) -> Arc<H::TrackBuffered> {
+        self.handle.feed_track_buffered()
     }
 
     pub async fn close(
@@ -103,6 +155,12 @@ impl<H: LibrarySessionHandle + ImageCore> Library<H> {
     }
 }
 
+pub fn read_device_zone(
+    background: &BackgroundExecutor,
+) -> Task<Result<DesktopTimeZone, BridgeError>> {
+    background.spawn(async { DesktopTimeZone::try_system().map_err(BridgeError::config) })
+}
+
 impl Library<AppHandle> {
     pub fn storage_manager_reads(&self) -> crate::StorageManagerReads {
         crate::StorageManagerReads::bridge(self.handle.transfers())
@@ -137,6 +195,42 @@ impl Library<AppHandle> {
             on_error,
             cx,
         )
+    }
+
+    pub fn picked_tracks_in_order(
+        &self,
+        list: BridgeTrackList,
+        tracks: Vec<String>,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + use<> {
+        self.handle.clone().picked_tracks_in_order(list, tracks)
+    }
+
+    pub fn track_ids_of_choices(
+        &self,
+        choices: Vec<BridgeTrackChoice>,
+        sort: Vec<BridgeSortCriterion>,
+        group_by_artist: bool,
+    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + use<> {
+        self.handle.clone().track_ids_of_choices(choices, sort, group_by_artist)
+    }
+
+    pub fn upcoming_queries(&self) -> impl Fn(bool) -> UpcomingQueries + use<> {
+        let playback = self.handle.playback();
+        move |shuffled| BridgeListQueries::upcoming(playback.clone(), shuffled)
+    }
+
+    pub fn history_queries(&self) -> impl Fn(Option<String>) -> HistoryQueries + use<> {
+        let handle = self.handle.clone();
+        move |member| {
+            BridgeListQueries::history(handle.clone(), BridgeList::History { member }, |rows| {
+                match rows {
+                    BridgeListRows::History { rows } => rows,
+                    BridgeListRows::SearchAlbums { .. } => {
+                        unreachable!("the history subscription returns history rows")
+                    }
+                }
+            })
+        }
     }
 
     pub fn rename_profile(

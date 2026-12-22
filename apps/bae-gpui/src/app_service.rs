@@ -5,21 +5,31 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BridgeMembersView,
+    BridgeError, BridgeMembersView, BridgeTrackBuffered,
 };
-use bae_gpui_bae_kit_services::{Library, LibraryHost, LibrarySessionHandle};
-use bae_gpui_bae_kit_store::{ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_services::{
+    read_device_zone, CastStore, Library, LibraryHost, LibrarySessionHandle, PlaybackMirrors,
+};
+use bae_gpui_bae_kit_store::{
+    follow_track_buffered, LatestFeed, LatestStream, ScreenSubscription, UnansweredCount,
+};
 use bae_gpui_services::file_panels::{
     FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels,
 };
 use gpui::{
     div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, IntoElement,
-    ParentElement, Render, Styled, Window,
+    ParentElement, Render, Styled, Task, Window,
 };
 
 pub(super) struct AppService<H: LibrarySessionHandle> {
     library: Library<H>,
     profile: Entity<CurrentProfile>,
+    _playback: PlaybackMirrors,
+    playback_reads: [ScreenSubscription; 8],
+    casting: Entity<CastStore>,
+    _track_buffered: LatestStream<BridgeTrackBuffered>,
+    buffered_read: LatestFeed<BridgeTrackBuffered>,
+    zone_refresh: Option<Task<()>>,
     file_panel_session: FilePanelSession,
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
     unanswered: UnansweredCount,
@@ -27,13 +37,26 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
 
 impl<H: LibrarySessionHandle> AppService<H> {
     pub(super) fn new(
-        library: Library<H>,
+        mut library: Library<H>,
         root: &super::RootView<impl LibraryHost>,
         cx: &mut App,
     ) -> Self {
         library.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
         let source = library.subscribe_members_view();
         let unanswered = UnansweredCount::default();
+        if let Some(error) = library.take_playback_zone_error() {
+            super::diagnostics::log_failure("Read the playback time zone", &error);
+        }
+        let (track_buffered, buffered_read) = follow_track_buffered(
+            library.feed_track_buffered(),
+            |error, _| super::diagnostics::log_failure("Read buffered playback ranges", &error),
+            cx,
+        );
+        let (playback, playback_reads) = library.playback_sources().follow(
+            &unanswered,
+            |operation, error| super::diagnostics::log_failure(operation, error),
+            cx,
+        );
         let profile = cx.new(|cx: &mut Context<CurrentProfile>| {
             cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
             cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
@@ -61,6 +84,12 @@ impl<H: LibrarySessionHandle> AppService<H> {
         Self {
             library,
             profile,
+            _playback: playback,
+            playback_reads,
+            casting: cx.new(|_| CastStore::default()),
+            _track_buffered: track_buffered,
+            buffered_read,
+            zone_refresh: None,
             file_panel_session: FilePanelSession::default(),
             #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
             unanswered,
@@ -86,6 +115,20 @@ impl<H: LibrarySessionHandle> AppService<H> {
         self.profile.clone().into_any_element()
     }
 
+    pub(super) fn refresh_playback_zone(&mut self, cx: &App) {
+        let zone = self.library.playback_zone();
+        let refresh = read_device_zone(cx.background_executor());
+        self.zone_refresh = Some(cx.foreground_executor().spawn(async move {
+            match refresh.await {
+                Ok(next) => zone.set(Some(next)),
+                Err(error) => {
+                    zone.set(None);
+                    super::diagnostics::log_failure("Refresh the playback time zone", &error);
+                }
+            }
+        }));
+    }
+
     pub(super) fn open_file_panel<T: Send + 'static>(
         &self,
         panels: &mut FilePanels,
@@ -108,9 +151,16 @@ impl<H: LibrarySessionHandle> AppService<H> {
         cx: &mut App,
     ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
         drop(self.file_panel_session);
+        drop(self.zone_refresh);
+        drop(self.buffered_read);
+        self.casting.update(cx, CastStore::close);
         let end = self.profile.update(cx, |profile, _| profile.read.stop());
+        let playback_ends = self.playback_reads.map(|mut read| read.stop());
         async move {
             end.wait().await;
+            for read in playback_ends {
+                read.wait().await;
+            }
             self.library.close(&background, progress).await
         }
     }

@@ -1907,6 +1907,8 @@ dependencies = [
 name = "bae-gpui-bae-kit-services"
 version = "0.0.0-dev"
 dependencies = [
+ "async-channel",
+ "async-trait",
  "bae-bridge",
  "bae-bridge-albums",
  "bae-bridge-people",

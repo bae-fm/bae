@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex, Weak};
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     ImageCore, LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle,
-    LibrarySessionSeed, LibrarySettings, PreparedLibrary,
+    LibrarySessionSeed, LibrarySettings, PlaybackSources, PreparedLibrary,
 };
 
 use crate::FakeImages;
@@ -226,6 +226,7 @@ impl LibrarySessionHandle for FakeAppHandle {
 
     type Settings = FakeSettings;
     type Closing = FakeClosing;
+    type TrackBuffered = FakeStream<BridgeTrackBufferedChange>;
 
     fn settings(&self) -> Arc<FakeSettings> {
         self.settings.line.record_infallible("settings");
@@ -234,6 +235,18 @@ impl LibrarySessionHandle for FakeAppHandle {
 
     fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>) {
         self.settings.library.artwork_analyzers.lock().unwrap().push(Arc::from(analyzer));
+    }
+
+    fn playback_sources(&self) -> PlaybackSources {
+        crate::fake_playback::stopped_sources(&self.settings.line)
+    }
+
+    fn feed_track_buffered(&self) -> Arc<Self::TrackBuffered> {
+        FakeStream::new(&self.settings.line, "feed_track_buffered")
+    }
+
+    fn install_playback_time_zone(&self, _: strings::PlaybackTimeZone) -> Result<(), BridgeError> {
+        self.settings.line.record(&RecordedCall::new("set_local_time_zone", ""))
     }
 
     async fn get_uploads_paused(&self) -> Result<bool, BridgeError> {

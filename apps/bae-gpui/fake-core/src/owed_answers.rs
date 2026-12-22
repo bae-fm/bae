@@ -232,7 +232,11 @@ impl OwedAnswers {
 
     /// Infallible bridge methods report late work through the fixture's failure.
     pub(super) fn record_infallible(&self, name: &str) {
-        self.state.lock().unwrap().log_request(&RecordedCall::new(name, ""), self.session);
+        self.record_infallible_with(name, "");
+    }
+
+    pub(super) fn record_infallible_with(&self, name: &str, arguments: &str) {
+        self.state.lock().unwrap().log_request(&RecordedCall::new(name, arguments), self.session);
     }
 
     pub(super) fn record(&self, request: &RecordedCall) -> Result<(), BridgeError> {

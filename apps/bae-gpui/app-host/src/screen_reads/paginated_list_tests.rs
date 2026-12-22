@@ -296,6 +296,19 @@ fn replacing_list_opens_with_the_old_screen(cx: &mut TestAppContext) {
     test.list.update(cx, |list, cx| list.replace(queries, cx));
     assert_eq!(*replacement.reads.borrow(), [(0, 12)]);
     test.list.read_with(cx, |list, _| assert_eq!(list.row(0), Some(&"a0000")));
+
+    replacement.rows().owe(Ok(ListViewDelivery { start: 0, rows: vec!["new"] }));
+    test.deliver_one(cx);
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.row(0), Some(&"a0000"));
+        assert_eq!(list.count().map(|count| count.rows), Some(200));
+    });
+    replacement.count().owe(Ok(LibraryListCount { rows: 1, items: 1, extra: () }));
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.row(0), Some(&"new"));
+        assert_eq!(list.count().map(|count| count.rows), Some(1));
+    });
 }
 
 #[gpui::test]

@@ -1,9 +1,10 @@
 //! Localized display text for the desktop UI.
 
+mod duration_clock;
 mod locales;
 mod system;
 
-pub use dates::{DesktopTimeZone, HistoryWords};
+pub use dates::{DesktopTimeZone, HistoryWords, PlaybackTimeZone};
 pub use locales::{DesktopLocales, LocalePreferences};
 pub use system::{system_locale_preferences, LocaleReadError};
 
@@ -154,6 +155,7 @@ pub struct Strings {
     names: OnceCell<CollatorBorrowed<'static>>,
     regions: RegionDisplayNames,
     long_duration: DurationFormatter,
+    duration_clock: duration_clock::DurationClock,
     zero_wait: String,
     dates: dates::DateFormats,
     bugs: MessageBugs,
@@ -195,6 +197,7 @@ impl Strings {
         let zero_wait =
             duration_formatter(duration_options).format(&Duration::default()).to_string();
         let dates = dates::DateFormats::new(locales.time.clone());
+        let duration_clock = duration_clock::DurationClock::new(&locales.time);
         Self {
             locales,
             numbers,
@@ -206,6 +209,7 @@ impl Strings {
             names: OnceCell::new(),
             regions,
             long_duration,
+            duration_clock,
             zero_wait,
             dates,
             bugs,
@@ -452,7 +456,7 @@ pub(crate) enum CreditJoinPart {
     Literal(&'static str),
 }
 
-#[cfg(test)]
-pub(crate) fn shipped_locales() -> &'static [&'static str] {
+#[cfg(any(test, debug_assertions))]
+pub fn shipped_locales() -> &'static [&'static str] {
     &catalog::LOCALES
 }

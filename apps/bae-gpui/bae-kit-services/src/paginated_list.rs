@@ -23,6 +23,12 @@ enum ListWait {
     Reveal(usize),
 }
 
+enum Replacement<Row, Extra> {
+    Waiting,
+    Rows(ListViewDelivery<Row>),
+    Count(LibraryListCount<Extra>),
+}
+
 /// One live window and independent count and section reads.
 pub struct PaginatedList<Row, Id, Extra = (), Sections = ()> {
     queries: BridgeListQueries<Row, Extra, Sections>,
@@ -36,6 +42,7 @@ pub struct PaginatedList<Row, Id, Extra = (), Sections = ()> {
     window: Option<ListViewDelivery<Row>>,
     fresh_window: bool,
     count: Option<LibraryListCount<Extra>>,
+    replacement: Option<Replacement<Row, Extra>>,
     displayed_count: Option<usize>,
     sections: Option<Sections>,
     first_read_answered: bool,
@@ -71,6 +78,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
             window: None,
             fresh_window: false,
             count: None,
+            replacement: None,
             displayed_count: None,
             sections: None,
             first_read_answered: false,
@@ -88,6 +96,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
 
     pub fn open(&mut self, cx: &mut Context<Self>) {
         drop(self.suspend());
+        self.count = None;
         self.open_reads(cx);
     }
 
@@ -107,11 +116,20 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
         self.viewport = 0..viewport_size;
         self.anchor = None;
         self.queries = queries;
-        self.open(cx);
+        self.retry(cx);
+    }
+
+    pub fn retry(&mut self, cx: &mut Context<Self>) {
+        drop(self.suspend());
+        if self.window.is_some() {
+            self.replacement = Some(Replacement::Waiting);
+        }
+        self.open_reads(cx);
     }
 
     pub fn suspend(&mut self) -> [SubscriptionEnd; 3] {
         self.view = None;
+        self.replacement = None;
         self.fresh_window = false;
         self.reported = None;
         self.reveal = None;
@@ -121,7 +139,6 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
     }
 
     fn open_reads(&mut self, cx: &mut Context<Self>) {
-        self.count = None;
         self.sections_answered = self.queries.sections.is_none();
         self.initial_error = None;
         self.read_error = None;
@@ -208,6 +225,20 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
     fn take_count(&mut self, answer: Result<LibraryListCount<Extra>, BridgeError>) -> Delivery {
         match answer {
             Ok(count) => {
+                match self.replacement.take() {
+                    Some(Replacement::Rows(rows)) => {
+                        self.count = Some(count);
+                        self.report();
+                        return self.publish_rows(rows);
+                    }
+                    Some(Replacement::Waiting | Replacement::Count(_)) => {
+                        self.replacement = Some(Replacement::Count(count));
+                        self.report();
+                        self.settle_waits();
+                        return Delivery::Unchanged;
+                    }
+                    None => {}
+                }
                 if self.fresh_window || self.window.is_none() {
                     self.displayed_count = Some(count.rows);
                 }
@@ -227,25 +258,38 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
     fn take_rows(&mut self, answer: Result<ListViewDelivery<Row>, BridgeError>) -> Delivery {
         match answer {
             Ok(next) => {
-                self.restore = self.anchor.as_ref().and_then(|anchor| {
-                    let position = next.rows.iter().position(|row| (self.id)(row) == anchor.id)?;
-                    let position = next.start.saturating_add(position);
-                    (position != anchor.position).then_some((position, anchor.offset))
-                });
-                self.fresh_window = true;
-                self.window = Some(next);
-                if let Some(count) = &self.count {
-                    self.displayed_count = Some(count.rows);
+                match self.replacement.take() {
+                    Some(Replacement::Count(count)) => self.count = Some(count),
+                    Some(Replacement::Waiting | Replacement::Rows(_)) => {
+                        self.replacement = Some(Replacement::Rows(next));
+                        self.settle_waits();
+                        return Delivery::Unchanged;
+                    }
+                    None => {}
                 }
-                self.update_first_answer();
-                self.settle_waits();
-                Delivery::Changed
+                self.publish_rows(next)
             }
             Err(error) => {
                 self.failed(error);
                 Delivery::Changed
             }
         }
+    }
+
+    fn publish_rows(&mut self, next: ListViewDelivery<Row>) -> Delivery {
+        self.restore = self.anchor.as_ref().and_then(|anchor| {
+            let position = next.rows.iter().position(|row| (self.id)(row) == anchor.id)?;
+            let position = next.start.saturating_add(position);
+            (position != anchor.position).then_some((position, anchor.offset))
+        });
+        self.fresh_window = true;
+        self.window = Some(next);
+        if let Some(count) = &self.count {
+            self.displayed_count = Some(count.rows);
+        }
+        self.update_first_answer();
+        self.settle_waits();
+        Delivery::Changed
     }
 
     fn update_first_answer(&mut self) {
@@ -284,8 +328,12 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
             return true;
         }
         match key {
-            ListWait::Rows => self.fresh_window || !self.rows_read.is_running(),
-            ListWait::Count => self.count.is_some() || !self.count_read.is_running(),
+            ListWait::Rows => {
+                self.fresh_window
+                    || matches!(self.replacement, Some(Replacement::Rows(_)))
+                    || !self.rows_read.is_running()
+            }
+            ListWait::Count => self.requested_count().is_some() || !self.count_read.is_running(),
             ListWait::Answers => {
                 (self.sections_answered || !self.sections_read.is_running())
                     && self.is_settled(&ListWait::Rows)
@@ -364,22 +412,31 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
 
     fn report(&mut self) {
         let Some(view) = &self.view else { return };
+        let rows = self.requested_count().map(|count| count.rows);
         let mut visible = self.viewport.clone();
-        if let Some(count) = &self.count {
-            if self.reveal.as_ref().is_some_and(|range| range.start >= count.rows) {
+        if let Some(rows) = rows {
+            if self.reveal.as_ref().is_some_and(|range| range.start >= rows) {
                 self.reveal = None;
             }
-            visible.end = visible.end.min(count.rows);
+            visible.end = visible.end.min(rows);
         }
         if let Some(range) = &self.reveal {
             visible = range.clone();
-            if let Some(count) = &self.count {
-                visible.end = visible.end.min(count.rows);
+            if let Some(rows) = rows {
+                visible.end = visible.end.min(rows);
             }
         }
         if !visible.is_empty() && self.reported.as_ref() != Some(&visible) {
             view.report(&visible);
             self.reported = Some(visible);
+        }
+    }
+
+    fn requested_count(&self) -> Option<&LibraryListCount<Extra>> {
+        match &self.replacement {
+            Some(Replacement::Count(count)) => Some(count),
+            Some(_) => None,
+            None => self.count.as_ref(),
         }
     }
 }

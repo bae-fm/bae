@@ -1,10 +1,6 @@
 use std::rc::Rc;
 
 use bae_bridge::AppHandle;
-use bae_bridge_playback::{
-    BridgeListedCastReceiver, BridgeMediaControlPlayback, BridgePlaybackTimeline,
-    BridgePlaybackValues, BridgePreviewState, BridgeQueueEntry, BridgeQueueStatus,
-};
 use bae_gpui_bae_kit::{
     BridgeConfig, BridgeDownloadQueueActivity, BridgeError, BridgeRecordedStorage, BridgeSaving,
     BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing, BridgeUploadQueueActivity,
@@ -61,18 +57,6 @@ macro_rules! common_reads {
 }
 
 common_reads! {
-    playback: PlaybackApplies, start_playback, stop_playback {
-        values: BridgePlaybackValues => playback.subscribe_playback_values,
-        timeline: BridgePlaybackTimeline => playback.subscribe_playback_timeline,
-        queue_status: BridgeQueueStatus => playback.subscribe_queue_status,
-        media_control: BridgeMediaControlPlayback => playback.subscribe_media_control,
-        up_next: Vec<BridgeQueueEntry> => playback.subscribe_up_next,
-        preview: BridgePreviewState => playback.subscribe_preview,
-    },
-    cast: CastApplies, start_cast, stop_cast {
-        receivers: Vec<BridgeListedCastReceiver> => playback.subscribe_cast_receivers,
-        lists_nothing: bool => playback.subscribe_cast_picker_lists_nothing,
-    },
     settings: SettingsApplies, start_settings, stop_settings {
         config: BridgeConfig => settings.subscribe_config,
         saving: BridgeSaving => settings.subscribe_saving,

@@ -277,6 +277,7 @@ mod interrupted_open {
 
         type Settings = BridgeSettings;
         type Closing = BridgeLibraryClosing;
+        type TrackBuffered = bae_gpui_bae_kit::TrackBufferedStream;
 
         fn settings(&self) -> Arc<Self::Settings> {
             panic!("the seed stops at uploads paused");
@@ -284,6 +285,21 @@ mod interrupted_open {
 
         fn register_artwork_analyzer(&self, _: Box<dyn bae_gpui_bae_kit::ArtworkAnalyzerCallback>) {
             panic!("a rejected session does not register an analyzer");
+        }
+
+        fn playback_sources(&self) -> bae_gpui_bae_kit_services::PlaybackSources {
+            panic!("the seed stops before opening the playback reads")
+        }
+
+        fn feed_track_buffered(&self) -> Arc<Self::TrackBuffered> {
+            panic!("the seed stops before opening the playback buffer feed")
+        }
+
+        fn install_playback_time_zone(
+            &self,
+            _: bae_gpui_bae_kit::strings::PlaybackTimeZone,
+        ) -> Result<(), BridgeError> {
+            panic!("the seed stops before installing the playback time zone")
         }
 
         async fn get_uploads_paused(&self) -> Result<bool, BridgeError> {

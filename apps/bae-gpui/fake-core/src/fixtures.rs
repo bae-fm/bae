@@ -1,6 +1,56 @@
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::LibrarySessionSeed;
 
+pub fn fake_listed_track(id: &str) -> BridgeListedTrack {
+    BridgeListedTrack {
+        track_id: id.into(),
+        display: BridgeTrackDisplay {
+            title: format!("Title {id}"),
+            artist_line: BridgeCreditLine {
+                names: vec![BridgeCreditedName {
+                    name: "Artist Name".into(),
+                    join: None,
+                    link: None,
+                }],
+            },
+            album_id: "album-1".into(),
+            release_id: "release-1".into(),
+            album_title: "Album Title".into(),
+            cover_image: None,
+        },
+        duration_clock: BridgeDurationClock::of_length(180_000),
+        duration_ms: 180_000,
+        rating: BridgeTrackRating::Hidden,
+    }
+}
+
+pub fn fake_current_track(id: &str) -> BridgeNowPlayingTrack {
+    BridgeNowPlayingTrack {
+        track: BridgePlayingTrack { track_id: id.into(), duration_ms: Some(180_000) },
+        display: BridgeNowPlayingDisplay::Library { track: fake_listed_track(id) },
+    }
+}
+
+pub fn fake_queue_entry(id: &str) -> BridgeQueueEntry {
+    BridgeQueueEntry { entry_id: id.into(), track: fake_listed_track(id) }
+}
+
+pub fn fake_history_play(id: &str, member: &str) -> BridgeHistoryPlay {
+    BridgeHistoryPlay {
+        id: id.into(),
+        track: fake_listed_track("track-1"),
+        started_at: 1_767_225_605_000,
+        played_on: BridgeDay { year: 2026, month: 1, day: 1 },
+        opens_day: true,
+        member: BridgeMemberRef {
+            member: member.into(),
+            name: member.into(),
+            initials: "M".into(),
+            avatar_version: None,
+        },
+    }
+}
+
 pub fn fake_library(id: &str) -> BridgeLibrary {
     BridgeLibrary {
         id: id.into(),

@@ -1,0 +1,40 @@
+use std::time::Duration;
+
+use bae_bridge_playback::bridge_next_clock_change;
+pub use bae_bridge_playback::BridgeClockFaces;
+use gpui::{Context, Task};
+
+use crate::playback_line::PlaybackLine;
+
+pub fn line_now_ms() -> i64 {
+    jiff::Timestamp::now().as_millisecond()
+}
+
+/// A label's pending wake. A new line or a closed label cancels the old wake.
+#[derive(Default)]
+pub struct LineTicker(Option<Task<()>>);
+
+impl LineTicker {
+    pub fn schedule<T: 'static>(
+        &mut self,
+        line: Option<&PlaybackLine>,
+        faces: BridgeClockFaces,
+        now_ms: i64,
+        cx: &Context<T>,
+        tick: impl FnOnce(&mut T, &mut Context<T>) + 'static,
+    ) {
+        self.0 = None;
+        let Some(line) = line.filter(|line| line.moving) else { return };
+        let position = line.position_at(now_ms);
+        let Some(next) = bridge_next_clock_change(position, line.duration_ms, faces) else {
+            return;
+        };
+        let at = line.at_ms.saturating_add(next.saturating_sub(line.position_ms));
+        let delay = Duration::from_millis(at.max(now_ms).abs_diff(now_ms));
+        let timer = cx.background_executor().timer(delay);
+        self.0 = Some(cx.spawn(async move |owner, cx| {
+            timer.await;
+            drop(owner.update(cx, tick));
+        }));
+    }
+}

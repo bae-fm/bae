@@ -5,6 +5,7 @@ mod credits;
 mod errors;
 mod measurements;
 mod metadata;
+mod playback;
 mod status;
 mod transfers;
 
@@ -21,6 +22,9 @@ pub use measurements::{
     percent_points, transfer_throughput, ShownBytesProgress, ShownFileSize, ShownText,
 };
 pub use metadata::{sample_rate_text, FactList, HeadingText, PressingText, SpokenAudioText};
+pub use playback::{
+    side_pause_countdown_enabled, CountdownWords, SidePauseWords, SIDE_PAUSE_CHOICES,
+};
 pub use status::{
     cloud_provider_name, AdminChangeWords, AirPlayCodeWords, InviteProgress, Label,
     LibraryStateWords, MemberRoleWords, ProductName, SharingWords, StatusTone, StatusWords,

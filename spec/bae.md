@@ -4931,6 +4931,11 @@ so a play stays under the day it was played on wherever it is read.
 GPUI shows each play's time in the viewer's time zone. It labels the recorded
 day *Today* or *Yesterday* when the date matches the viewer's calendar day
 or the preceding day. Older headings show the weekday and date.
+GPUI reads the device's time zone before opening its playback reads and
+refreshes the zone when the app becomes active or the device wakes. Playback
+continues if the device's time zone lookup fails.
+When a person changes the History filter, GPUI keeps showing the previous
+plays and filter menu until the new rows and count arrive.
 
 bae records plays and syncs them by their audience. Plays show in *History* and
 nowhere else: no page in Settings lists them. *History*, from the person's
@@ -5106,8 +5111,10 @@ tracks or an album from the window onto the tracks of the person's own open
 playlist adds them just before or after the track where the person drops them,
 or at the start of an empty playlist. bae indicates the destination during the
 drag and keeps it visible until the write returns. bae adds the tracks in one
-write in release order. If the library lacks any track or the playlist no
-longer holds the track that defines the destination, bae adds none and says why.
+write in the order the source list shows them. A release supplies its track
+order, and the album grid supplies its album and release order (§2.1). If the
+library lacks any track or the playlist no longer holds the track that defines
+the destination, bae adds none and says why.
 A drag, or an add from the album grid, that names no track the library holds,
 such as albums deleted since the drag began, adds nothing to Up Next or a
 playlist and says why.
@@ -6845,6 +6852,9 @@ so the gesture just ends.
 When shuffle turns on or off, the queue keeps showing the rows of the old order
 until the new order's count and first rows arrive, so the list never empties
 between the two.
+On Windows and Linux, the queue opens the upcoming rows and count while the
+pane shows a playing context. The pane closes those reads when the context
+ends or the pane closes.
 
 While a queue entry loads, the Mac shows gray shapes in place of the track
 row's cover and two text lines.
@@ -7097,10 +7107,10 @@ A label whose text changes over time while nothing else on screen does keeps
 its width as its text changes: the seek bars' times, the side pane's
 elapsed time, and a transfer's bytes, speed and percent. The label's width is
 that of the widest text it can show, or the width its row gives it, never the
-width of its current text, and its digits are as wide as each other. On the
-Mac a clock label is as wide as the widest clock it can show: `-999:59:59` for
-a time that can count down and `999:59:59` for a length, three hour digits,
-which covers a track as long as a week. On iOS the full player's two times
+width of its current text, and its digits are as wide as each other. On macOS,
+Windows and Linux, a clock label reserves the width of a localized clock with
+three hour digits. A countdown reserves the width of `-999:59:59`, and a length
+reserves the width of `999:59:59`. On iOS the full player's two times
 take half the row each. On Android a seek bar's time label is as wide as the
 digits of the longer of the bar's two clocks, and keeps room for a minus sign
 only while it shows a remaining time, so the line moves once when the person
@@ -7113,7 +7123,9 @@ none while the line stands.
 While a track or a preview plays, the playhead and the fill move steadily
 along its line. On Apple platforms the system's compositor animates them, and
 bae runs nothing for each frame. Android has no such animation, so bae moves
-them only on the frames where the playhead reaches a new pixel.
+them only on the frames where the playhead reaches a new pixel. On Windows and
+Linux, frame callbacks sample the line and redraw the playhead and fill when
+they reach a different physical pixel.
 
 Progress moves at most four values a second: core sends each transfer's,
 step's and buffered stretch's latest value at most once a quarter second, and
@@ -7453,6 +7465,9 @@ it, never one opened after. On Android it is the open library's too: closing the
 picker or the settings leaves it connecting, both name it, and a failure
 says why in the picker while it is open and in a snackbar otherwise. A connection that
 succeeds closes the picker that started it, never one opened after.
+On Windows and Linux, the library session keeps a connection in progress
+after its picker or Settings closes. The picker that started the connection
+closes when that attempt succeeds.
 Stopping playback on the receiver, turning Play on other devices off, or picking another
 receiver while one connects calls that connect off: it moves nothing, and
 nothing says it failed. A connect to a Chromecast already under way runs to
@@ -7988,6 +8003,9 @@ candidate never leave its rows disagreeing about which rows belong together.
 A preview's Pause and Play are each their own command, and a preview already
 paused or playing stays so, so a pause from the lock screen or a media key
 never starts a paused preview.
+On Windows and Linux, the preview controls send their pause, resume, seek and
+stop commands to the file preview. The now-playing bar sends its transport
+commands to the library player.
 
 What playback is doing is one device-local row, `playback_now`: the playing
 track, its phase and whether its load waits on storage, the volume, the mute,
@@ -8039,6 +8057,8 @@ now-playing surfaces show, so a change to one concern reruns only its query:
   gives it.
 
 The macOS app reads the file preview to show the import's preview controls.
+On Windows and Linux, the library session keeps the playback, preview and
+media reads open as its windows change. Closing the library stops the reads.
 
 bae's seek bars, the side pane's strip and their clocks, the operating
 system's media controls and Media3 all move the position on themselves, from a

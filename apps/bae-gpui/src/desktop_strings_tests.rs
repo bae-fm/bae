@@ -5,6 +5,82 @@ use gpui::{Modifiers, TestAppContext, VisualTestContext};
 
 use super::*;
 
+#[test]
+fn desktop_duration_uses_the_time_locale() {
+    let preferences = LocalePreferences {
+        languages: vec!["en-US".into()],
+        numbers: Some("en-US".into()),
+        time: Some("fa".into()),
+        ..Default::default()
+    };
+    let strings = Strings::new(preferences.resolve(), MessageBugs::new(|error| panic!("{error}")));
+    let duration = bae_gpui_bae_kit::BridgeDurationClock::of_length(187_000);
+    assert_eq!(strings.desktop_duration(duration), "۳:۰۷");
+}
+
+#[test]
+fn desktop_duration_preserves_bridge_clock_fields() {
+    use bae_gpui_bae_kit::{bridge_clock, bridge_seek_bar};
+
+    let strings = Strings::new(
+        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve(),
+        MessageBugs::new(|error| panic!("{error}")),
+    );
+    assert!(bridge_clock(None).is_none());
+    assert!(bridge_clock(Some(-1)).is_none());
+    assert_eq!(strings.desktop_duration(bridge_clock(Some(187_000)).unwrap()), "3:07");
+    assert_eq!(strings.desktop_duration(bridge_clock(Some(3_599_999)).unwrap()), "59:59");
+    assert_eq!(strings.desktop_duration(bridge_clock(Some(3_600_000)).unwrap()), "1:00:00");
+    assert_eq!(strings.desktop_duration(bridge_clock(Some(90_000_000)).unwrap()), "25:00:00");
+    let pregap = bridge_seek_bar(-1, Some(180_000), false);
+    assert_eq!(strings.desktop_duration(pregap.leading), "-0:01");
+    let end = bridge_seek_bar(180_000, Some(180_000), true);
+    assert_eq!(strings.desktop_duration(end.leading), "-0:00");
+    let unknown = bridge_seek_bar(187_000, None, true);
+    assert_eq!(strings.desktop_duration(unknown.leading), "3:07");
+    assert!(unknown.trailing.is_none());
+}
+
+#[test]
+fn desktop_duration_retains_the_clock_within_a_second() {
+    use bae_gpui_bae_kit::{bridge_clock, bridge_words::ShownText};
+
+    let strings = Strings::new(
+        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve(),
+        MessageBugs::new(|error| panic!("{error}")),
+    );
+    let renderings = Cell::new(0);
+    let mut shown = ShownText::default();
+    for ms in [60_000, 60_250, 60_999, 61_000] {
+        shown.text(bridge_clock(Some(ms)), &strings, |clock, strings| {
+            renderings.set(renderings.get() + 1);
+            strings.desktop_duration(*clock)
+        });
+    }
+    assert_eq!(renderings.get(), 2);
+}
+
+#[test]
+fn desktop_session_locale_replaces_the_offset_snapshot() {
+    use bae_gpui_bae_kit::{
+        strings::{DesktopTimeZone, PlaybackTimeZone},
+        BridgeLocalTimeZone,
+    };
+
+    let january = 1_767_225_600_000;
+    let july = 1_782_864_000_000;
+    let zone = PlaybackTimeZone::default();
+    let callback = zone.clone();
+    assert_eq!(callback.utc_offset_seconds(january), i32::MAX);
+    zone.set(Some(DesktopTimeZone::get("America/New_York").unwrap()));
+    assert_eq!(callback.utc_offset_seconds(january), -18_000);
+    assert_eq!(callback.utc_offset_seconds(july), -14_400);
+    zone.set(Some(DesktopTimeZone::UTC));
+    assert_eq!(callback.utc_offset_seconds(july), 0);
+    zone.set(None);
+    assert_eq!(callback.utc_offset_seconds(july), i32::MAX);
+}
+
 #[gpui::test]
 async fn startup_locale_failure_refreshes_the_notice_on_activation(cx: &mut TestAppContext) {
     tests::install_test_appearance(cx);

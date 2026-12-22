@@ -14,6 +14,7 @@ mod progress;
 pub mod shot_elements;
 mod spinner;
 mod switch;
+mod ticking_label;
 mod visible_positions;
 
 pub use accent_picker::GpuiAccentPicker;
@@ -26,6 +27,7 @@ pub use pasteboard::Pasteboard;
 pub use progress::{GpuiProgress, ProgressFill};
 pub use spinner::GpuiSpinner;
 pub use switch::GpuiSwitch;
+pub use ticking_label::TickingLabel;
 pub use visible_positions::{VisibleData, VisiblePositions};
 
 #[cfg(debug_assertions)]

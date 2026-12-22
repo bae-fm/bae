@@ -9,6 +9,8 @@ mod held_while_writing;
 mod image_decode_queue;
 mod image_loader;
 mod image_turn;
+pub mod line_clock;
+pub mod playback_line;
 #[macro_use]
 pub mod strings;
 pub mod text_direction;
@@ -31,9 +33,29 @@ pub use bae_bridge::{
     BridgeLibraryState, BridgeUnfinishedRemoval, BugReporter, CauseChain, FastValueStream,
     OpenedLibrary, PanicDetails,
 };
+pub use bae_bridge::{BridgeDay, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra};
 
 pub use bae_bridge::{picture_extensions, picture_mime_types, BridgePictureTiles, BridgeTileLevel};
 
+pub use bae_bridge_playback::{bridge_seek_bar, BridgeLocalTimeZone};
+pub use bae_bridge_playback::{
+    AirPlayCodePromptCallback, BridgeAirPlayCode, BridgeAirPlayCodeAnswer, BridgeAirPlayCodeAsked,
+    BridgeAirPlayCodeRequest, BridgeBrowsingFor, BridgeCastReceiver, BridgeListedCastReceiver,
+    BridgeMediaControlPlayback, BridgePlaybackContext, BridgePlaybackSourceKind,
+    BridgePlaybackTimeline, BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState,
+    BridgeQueueEntry, BridgeQueueStatus, BridgeRemotePlayback, BridgeRendererKind,
+    BridgeRepeatMode, BridgeTrackBuffered, BridgeTrackBufferedChange, TrackBufferedStream,
+};
+pub use bae_bridge_playback::{
+    BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlaybackPauseReason,
+    BridgePlayingTrack,
+};
+pub use bae_bridge_playback::{BridgeQueueLane, BridgeSidePausePrompt};
+pub use bae_bridge_playlists::{
+    BridgeCanCreatePlaylist, BridgeEntryPlace, BridgeInsertPlace, BridgePlaylistCard,
+    BridgePlaylistEntriesSnapshot, BridgePlaylistEntryRow, BridgePlaylistHead,
+    BridgePlaylistHeadSnapshot, BridgePlaylistListRow, BridgeSharing,
+};
 pub use bae_bridge_settings::{
     BridgeAlbumHeadDetail, BridgeConfig, BridgeDiscogsTokenStatus, BridgeHistorySharing,
     BridgeLibraryMember, BridgeLookupCatalogSetting, BridgeLoudness, BridgeMcpConfig, BridgeMember,
@@ -43,6 +65,7 @@ pub use bae_bridge_settings::{
     BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSavePreset, BridgeSaving, BridgeSettings,
     BridgeSourceAvailability, BridgeSubsonicConfig, BridgeSubsonicNetwork, MembersViewSubscription,
 };
+pub use bae_bridge_shared::bridge_clock;
 pub use bae_bridge_shared::from_app::path_bytes;
 pub use bae_bridge_shared::{
     BridgeCastTranscodeFormat, BridgeCoverImageSource, BridgeError, BridgeErrorCategory,
@@ -52,6 +75,11 @@ pub use bae_bridge_shared::{
     BridgeRemoteImageSet, BridgeSidePauseCountdown, BridgeStorageLocation,
 };
 pub use bae_bridge_shared::{BridgeCountLabel, BridgeReleaseStorageAction};
+pub use bae_bridge_shared::{BridgeCountdown, BridgeSideHeading};
+pub use bae_bridge_shared::{
+    BridgeCreditedName, BridgeDurationClock, BridgeListedTrack, BridgePlayOutcome,
+    BridgePreviewTarget, BridgeTrackDisplay, BridgeTrackRating,
+};
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use bae_bridge::{core_work_count, init_app_on_fixture, undelivered_live_query_changes};

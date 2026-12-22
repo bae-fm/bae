@@ -71,6 +71,7 @@ macro_rules! values {
         )
     }};
 }
+pub(crate) use values;
 
 macro_rules! window {
     ($source:expr, $view:ty, $rows:expr) => {{

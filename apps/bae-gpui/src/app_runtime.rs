@@ -195,6 +195,12 @@ impl<H: LibraryHost> RootView<H> {
         self.lifecycle.service.as_ref().map(AppService::profile_view)
     }
 
+    pub(super) fn refresh_playback_zone(&mut self, cx: &App) {
+        if let Some(service) = &mut self.lifecycle.service {
+            service.refresh_playback_zone(cx);
+        }
+    }
+
     #[cfg(test)]
     pub(super) fn active_service(&self) -> Option<&AppService<H::Handle>> {
         self.lifecycle.service.as_ref()
