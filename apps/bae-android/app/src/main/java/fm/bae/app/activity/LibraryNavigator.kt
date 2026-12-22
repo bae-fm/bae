@@ -9,7 +9,6 @@ import fm.bae.app.ui.ScreenKeeps
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.albumdetail.AlbumDetailScreen
 import fm.bae.app.ui.credits.rememberDetailsOpens
-import fm.bae.app.ui.downloads.DownloadsScreen
 import fm.bae.app.ui.library.HistoryScreen
 import fm.bae.app.ui.library.LibrariesScreen
 import fm.bae.app.ui.library.PersonOpens
@@ -28,6 +27,7 @@ import fm.bae.app.ui.settings.StorageReleasesScreen
 import fm.bae.app.ui.settings.StorageScreen
 import fm.bae.app.ui.settings.SyncScreen
 import fm.bae.app.ui.settings.TransfersScreen
+import fm.bae.app.ui.storage.DownloadsScreen
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.bae_bridge_shared.BridgePersonLink

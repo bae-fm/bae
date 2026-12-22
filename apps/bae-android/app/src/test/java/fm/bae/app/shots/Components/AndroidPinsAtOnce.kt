@@ -1,6 +1,6 @@
 package fm.bae.app.shots
 
-import fm.bae.app.ui.downloads.AndroidPinsAtOnce
+import fm.bae.app.ui.storage.AndroidPinsAtOnce
 import org.junit.Test
 
 /** The component shots of `AndroidPinsAtOnce`, one for each row of its preview. */

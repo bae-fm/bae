@@ -1,4 +1,4 @@
-package fm.bae.app.ui.downloads
+package fm.bae.app.ui.storage
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

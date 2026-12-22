@@ -27,7 +27,7 @@ import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.RowSwitch
-import fm.bae.app.ui.downloads.setDownloadConcurrency
+import fm.bae.app.ui.storage.setDownloadConcurrency
 import fm.bae.app.ui.work.countsLayout
 
 /**

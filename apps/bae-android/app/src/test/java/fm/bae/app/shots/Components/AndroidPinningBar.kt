@@ -2,7 +2,7 @@ package fm.bae.app.shots
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
-import fm.bae.app.ui.downloads.AndroidPinningBar
+import fm.bae.app.ui.storage.AndroidPinningBar
 import org.junit.Test
 
 /** The component shots of `AndroidPinningBar`, one for each row of its preview. */

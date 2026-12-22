@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AndroidDivider
-import fm.bae.app.ui.downloads.AndroidPinningRow
+import fm.bae.app.ui.storage.AndroidPinningRow
 import org.junit.Test
 import uniffi.bae_bridge_transfers.BridgeDownloadOp
 import uniffi.bae_bridge_transfers.BridgeDownloadState

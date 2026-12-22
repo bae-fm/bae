@@ -1,4 +1,4 @@
-package fm.bae.app.ui.downloads
+package fm.bae.app.ui.storage
 
 import android.app.Activity
 import android.app.Application

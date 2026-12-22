@@ -102,7 +102,7 @@ COMPOSITION_ONLY = {
     "ui/tracks/AddToPlaylist.kt:TrackPlaylistAddShown": DIALOGS,
     "ui/components/PageDeletion.kt:PageDeletionConfirmation": DIALOGS,
     "ui/components/BarSubjectTitle.kt:BarSubjectSlot": TITLE,
-    "ui/downloads/AndroidPinsAtOnce.kt:AndroidPinsAtOnceContainer": READS,
+    "ui/storage/AndroidPinsAtOnce.kt:AndroidPinsAtOnceContainer": READS,
     "ui/library/PersonEditFields.kt:KeptPicturesSection": READS,
     "ui/library/PersonEditFields.kt:LanguageSection": READS,
     "ui/library/PersonEditing.kt:PersonEditContent": READS,

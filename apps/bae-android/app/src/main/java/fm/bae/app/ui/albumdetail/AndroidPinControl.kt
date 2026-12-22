@@ -27,8 +27,8 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
-import fm.bae.app.ui.downloads.DownloadProgress
-import fm.bae.app.ui.downloads.PinQueuedText
+import fm.bae.app.ui.storage.DownloadProgress
+import fm.bae.app.ui.storage.PinQueuedText
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge_albums.BridgeReleaseDownloadStatus

@@ -11,9 +11,9 @@ import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
 import fm.bae.app.ui.albumdetail.AlbumPage
 import fm.bae.app.ui.albumdetail.AndroidPinControl
 import fm.bae.app.ui.albumdetail.unpinParts
-import fm.bae.app.ui.downloads.AndroidStoragePinning
-import fm.bae.app.ui.downloads.DownloadsEmpty
-import fm.bae.app.ui.downloads.DownloadsList
+import fm.bae.app.ui.storage.AndroidStoragePinning
+import fm.bae.app.ui.storage.DownloadsEmpty
+import fm.bae.app.ui.storage.DownloadsList
 import org.junit.Test
 import uniffi.bae_bridge_albums.BridgeReleaseDownloadStatus
 import uniffi.bae_bridge_transfers.BridgeDownloadOp
