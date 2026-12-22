@@ -11,20 +11,20 @@ use crate::{pull_queue::detail_values, OwedAnswers, PullQueue, RecordedCall};
 
 type AlbumRead<K, V> = PullQueue<KeyedDetailDelivery<K, V>>;
 
-struct Answers<K, V>(Mutex<Vec<Weak<AlbumRead<K, V>>>>);
+pub struct FakeDetailAnswers<K, V>(Mutex<Vec<Weak<AlbumRead<K, V>>>>);
 
-impl<K, V> Default for Answers<K, V> {
+impl<K, V> Default for FakeDetailAnswers<K, V> {
     fn default() -> Self {
         Self(Mutex::default())
     }
 }
 
-impl<K, V> Answers<K, V>
+impl<K, V> FakeDetailAnswers<K, V>
 where
     K: Clone + PartialEq + std::fmt::Debug + Send + 'static,
     V: Clone + Send + 'static,
 {
-    fn open(
+    pub(super) fn open(
         &self,
         line: &OwedAnswers,
         name: &'static str,
@@ -54,7 +54,7 @@ where
         });
     }
 
-    fn answer(&self, id: K, value: Option<V>) {
+    pub fn answer(&self, id: K, value: Option<V>) {
         self.owe(Ok(KeyedDetailDelivery { id: Some(id), value }));
     }
 }
@@ -62,10 +62,10 @@ where
 #[derive(Default)]
 pub struct FakeAlbums {
     line: OwedAnswers,
-    head: Answers<String, BridgeAlbumHead>,
-    choices: Answers<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>,
-    release: Answers<BridgeAlbumDetailRequest, ReleaseDetail>,
-    tracks: Answers<BridgeAlbumDetailRequest, BridgeAlbumTrackList>,
+    head: FakeDetailAnswers<String, BridgeAlbumHead>,
+    choices: FakeDetailAnswers<BridgeAlbumDetailRequest, BridgeAlbumReleaseChoices>,
+    release: FakeDetailAnswers<BridgeAlbumDetailRequest, ReleaseDetail>,
+    tracks: FakeDetailAnswers<BridgeAlbumDetailRequest, BridgeAlbumTrackList>,
 }
 
 impl FakeAlbums {

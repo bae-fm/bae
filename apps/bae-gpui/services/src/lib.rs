@@ -7,4 +7,8 @@ pub mod drag_payload;
 pub mod file_panels;
 pub mod held_requests;
 pub mod import_folder_entry;
+pub mod import_list_selection_request;
+pub mod import_list_slot;
+pub mod import_panes;
+pub mod import_selection;
 pub mod ui_store;

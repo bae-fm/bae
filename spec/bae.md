@@ -2201,6 +2201,9 @@ import for Imported — with undated rows last; a path order sorts by watched fo
 and then by path, in natural order ("Disc 2" before "Disc 10", case aside). A
 release combined from folders in several watched folders sorts by its first
 part: that part's watched folder and path.
+On Windows and Linux, bae remembers the sort order on the device and starts
+with newest first when the device has no saved order. The open library keeps
+the tab and filters for the session.
 On Found, the list shows a release nested below a folder in that folder's group,
 and it also shows there a release at that folder while another release sits
 below it: the group sorts by its newest member's date and its folder, its header
@@ -2333,10 +2336,10 @@ holds back combining it. Combining selects the release it makes, and keeping a
 release as separate releases selects the releases it returns. Shift-click
 selects every release the list shows from one release to another in its order,
 and Select All every release it shows, including releases not yet on screen.
-Command-click, Shift-click and Shift with an arrow key change the selection
-among the rows the list shows, so a row that stays selected while the list no
-longer shows it stays selected. A plain click, an arrow key and Select All
-replace the selection, so such a row leaves it.
+Command-click on macOS and Ctrl-click on Windows and Linux toggle a row.
+These gestures, Shift-click and Shift with an arrow key change selection
+among the rows the list shows and keep selected rows that left the list.
+A plain click, an arrow key and Select All replace the selection.
 
 Each offer shows the number of rows it runs on and whether it can run. A row's
 own offers act on that row alone and leave out Combine. A selection offers
@@ -2384,6 +2387,12 @@ draft. A write reruns only the reads whose rows it changes. The pane draws a
 newly selected candidate once every read has returned a value for its key, and
 keeps drawing the previous candidate until then. After that each part redraws
 on its own read's values.
+
+On Windows and Linux, the pane keeps those reads open when the person moves
+between candidates. A read that answers with no row still counts toward the
+new pane's first answer. If the head answers with no row, the pane shows no
+folder for that key. Clearing the selection or leaving Import ends the pane's
+reads.
 
 The head's statement returns one row for the key, or none when the import list
 lists no candidate there. The statement returns each of these values, and

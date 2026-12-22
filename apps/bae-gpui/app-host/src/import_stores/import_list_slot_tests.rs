@@ -1,0 +1,631 @@
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    browse_sort_preferences::BrowseSortPreferences, BridgeError, BridgeFolderReleaseDecisionKey,
+    BridgeImportListCount, BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening,
+    BridgeImportListOrder, BridgeImportListRequest, BridgeImportListReveal,
+    BridgeImportListViewChange, BridgeImportQueueSummary, BridgeInvalidCandidate,
+    BridgeInvalidReason, BridgeNarrowedCount, BridgePendingFilter, BridgeSelectionSummary,
+    BridgeTriageTab, BridgeTriageTabCounts,
+};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImportListPage, OwedAnswers};
+use bae_gpui_services::{
+    import_list_slot::{ImportListPlace, ImportListSlot, ImportRows},
+    import_selection::ImportSelection,
+    ui_store::{ImportFilters, UiStore},
+};
+use bae_gpui_test_support::Settling;
+use gpui::{px, AppContext, Entity, TestAppContext};
+
+use super::{check_work, deliver, import_selection_tests::request};
+
+pub(super) fn row(offset: usize) -> BridgeImportListItem {
+    let name = format!("folder-{offset}");
+    BridgeImportListItem::Invalid {
+        stable_key: name.clone(),
+        invalid_candidate: BridgeInvalidCandidate {
+            candidate_key: name.as_bytes().to_vec(),
+            folder_path: name.as_bytes().to_vec(),
+            source_folder_name: name,
+            watched_folder_path: b"/music".to_vec(),
+            separable: false,
+            reason: BridgeInvalidReason::NoValidAudio,
+            tags: None,
+            cover: None,
+        },
+    }
+}
+
+pub(super) fn page() -> FakeImportListPage {
+    FakeImportListPage {
+        rows: (0..80).map(row).collect(),
+        count: BridgeImportListCount {
+            rows: 80,
+            narrowed: None,
+            tabs: BridgeTriageTabCounts { pending: 80, done: 80, skipped: 0 },
+        },
+    }
+}
+
+pub(super) fn fixtures() -> FakeImportListFixtures {
+    let mut fixtures = FakeImportListFixtures {
+        summary: Some(BridgeImportQueueSummary { has_watched_folders: true, has_groups: false }),
+        filters: Some(Vec::new()),
+        ..Default::default()
+    };
+    fixtures.pages.set(request(), vec![Ok(page())]);
+    fixtures.selection.set(
+        Vec::new(),
+        vec![Ok(BridgeSelectionSummary { count: 0, single: None, offers: Vec::new() })],
+    );
+    fixtures
+}
+
+pub(super) struct Test {
+    pub(super) line: OwedAnswers,
+    pub(super) count: UnansweredCount,
+    settling: Settling,
+    pub(super) work: ViewWorkCounter,
+    pub(super) slot: Entity<ImportListSlot>,
+    rows: Entity<ImportRows>,
+    selection: Entity<ImportSelection>,
+    ui: Entity<UiStore>,
+    preferences: BrowseSortPreferences,
+    _directory: tempfile::TempDir,
+}
+
+impl Test {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test supplies its own temporary device preferences"
+    )]
+    pub(super) fn new(fixtures: FakeImportListFixtures, cx: &mut TestAppContext) -> Self {
+        let line = OwedAnswers::default();
+        let count = UnansweredCount::default();
+        let (settling, work) =
+            cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
+        let handle = Rc::new(FakeImportList::new(line.clone(), fixtures).handle());
+        let ui = cx.new(UiStore::new);
+        let selection = cx.new(|_| {
+            ImportSelection::new(handle.clone(), count.clone(), Rc::new(|_, _| {}), |error| {
+                panic!("{error}");
+            })
+        });
+        let directory = tempfile::tempdir().unwrap();
+        let preferences = BrowseSortPreferences::new(directory.path());
+        let (slot, rows) = cx.update(|cx| {
+            ImportListSlot::new(
+                handle,
+                ui.clone(),
+                selection.clone(),
+                preferences.clone(),
+                preferences.import_order().unwrap(),
+                count.clone(),
+                Rc::new(|_, _| {}),
+                |error| panic!("{error}"),
+                cx,
+            )
+        });
+        Self {
+            line,
+            count,
+            settling,
+            work,
+            slot,
+            rows,
+            selection,
+            ui,
+            preferences,
+            _directory: directory,
+        }
+    }
+
+    pub(super) fn show(&self, cx: &mut TestAppContext) {
+        self.slot.update(cx, ImportListSlot::show);
+    }
+
+    pub(super) fn settle(&self, cx: &TestAppContext) {
+        self.settling.wait(cx, |_| 0).unwrap();
+        assert_eq!(self.count.value(), 0);
+    }
+
+    fn assert_filters(&self, request: &BridgeImportListRequest, cx: &TestAppContext) {
+        self.ui.read_with(cx, |ui, _| {
+            let filters = ui.import_filters();
+            assert_eq!(filters.tab, request.view.tab);
+            assert_eq!(filters.text, request.view.filter_text);
+            assert_eq!(filters.pending, request.view.pending_filter);
+        });
+    }
+
+    fn assert_request(&self, expected: &BridgeImportListRequest, cx: &TestAppContext) {
+        self.slot.read_with(cx, |slot, _| {
+            assert_eq!(slot.request(), Some(expected));
+            assert!(slot.failure().is_none());
+        });
+    }
+}
+
+#[gpui::test]
+fn a_failed_first_window_is_surfaced(cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    let error = BridgeError::internal("The list read failed");
+    fixtures.pages.set(request(), vec![Err(error.clone())]);
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+    test.slot.read_with(cx, |slot, _| {
+        assert!(slot.request().is_none());
+        assert_eq!(slot.failure(), Some(&error));
+    });
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn a_cancelled_read_is_not_a_failure(cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    fixtures.pages.set(request(), vec![Err(BridgeError::Cancelled)]);
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+    test.slot.read_with(cx, |slot, _| {
+        assert!(slot.request().is_none());
+        assert!(slot.failure().is_none());
+    });
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn a_new_tab_keeps_the_previous_list_until_its_own_reads(cx: &mut TestAppContext) {
+    let mut next = request();
+    next.view.tab = BridgeTriageTab::Done;
+    let mut fixtures = fixtures();
+    fixtures.pages.set(next.clone(), vec![Ok(page())]);
+    fixtures.change.set(
+        (request(), next.clone(), Vec::new()),
+        vec![Ok(BridgeImportListViewChange {
+            opening: BridgeImportListOpening::Top,
+            left: Vec::new(),
+        })],
+    );
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+    test.assert_request(&request(), cx);
+
+    test.slot.update(cx, |slot, cx| {
+        slot.set_filters(ImportFilters { tab: BridgeTriageTab::Done, ..Default::default() }, cx)
+    });
+    deliver(cx, &test.line);
+    test.assert_request(&request(), cx);
+    deliver(cx, &test.line);
+    test.assert_request(&request(), cx);
+    test.settle(cx);
+    test.assert_request(&next, cx);
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn a_view_change_opens_at_its_opening(cx: &mut TestAppContext) {
+    let mut next = request();
+    next.view.filter_text = "folder".into();
+    let mut fixtures = fixtures();
+    let mut rows = page();
+    rows.count.narrowed = Some(BridgeNarrowedCount { shown: 52, total: 80 });
+    fixtures.pages.set(next.clone(), vec![Ok(rows)]);
+    fixtures.change.set(
+        (request(), next.clone(), Vec::new()),
+        vec![Ok(BridgeImportListViewChange {
+            opening: BridgeImportListOpening::At { position: 42 },
+            left: Vec::new(),
+        })],
+    );
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+
+    let filters = ImportFilters { text: "folder".into(), ..Default::default() };
+    test.slot.update(cx, |slot, cx| slot.set_filters(filters.clone(), cx));
+    test.settle(cx);
+    test.assert_request(&next, cx);
+    test.slot.update(cx, |slot, cx| {
+        assert_eq!(slot.take_opening().unwrap().position, 42);
+        assert_eq!(
+            slot.narrowed_count(&filters, cx),
+            Some(BridgeNarrowedCount { shown: 52, total: 80 })
+        );
+        assert!(slot.narrowed_count(&ImportFilters::default(), cx).is_none());
+    });
+    assert!(test.line.calls().iter().any(|call| {
+        call.name == "subscribe_list_view" && call.arguments.ends_with(", 42, 42")
+    }));
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn sort_preference_reconfigures_and_persists(cx: &mut TestAppContext) {
+    let mut next = request();
+    next.view.order = BridgeImportListOrder::OldestFirst;
+    let mut fixtures = fixtures();
+    fixtures.pages.set(next.clone(), vec![Ok(page())]);
+    fixtures.change.set(
+        (request(), next.clone(), Vec::new()),
+        vec![Ok(BridgeImportListViewChange {
+            opening: BridgeImportListOpening::InPlace,
+            left: Vec::new(),
+        })],
+    );
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+    test.slot.update(cx, |slot, cx| slot.set_order(BridgeImportListOrder::OldestFirst, cx));
+    test.settle(cx);
+    test.assert_request(&next, cx);
+    assert_eq!(test.preferences.import_order().unwrap(), BridgeImportListOrder::OldestFirst);
+    test.slot.update(cx, |slot, _| assert!(slot.take_opening().is_none()));
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn test_a_reveal_asked_before_the_first_list_lands_once_the_list_does(cx: &mut TestAppContext) {
+    let key = b"folder-61".to_vec();
+    let mut next = request();
+    next.view.tab = BridgeTriageTab::Done;
+    let mut fixtures = fixtures();
+    fixtures.pages.set(next.clone(), vec![Ok(page())]);
+    fixtures.reveal.set(
+        (request(), key.clone()),
+        vec![Ok(Some(BridgeImportListReveal { request: next.clone(), position: 61 }))],
+    );
+    fixtures.selection.set(
+        vec![key.clone()],
+        vec![Ok(BridgeSelectionSummary { count: 1, single: None, offers: Vec::new() })],
+    );
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.slot.update(cx, |slot, cx| slot.reveal_candidate(key.clone(), cx).unwrap());
+    test.settle(cx);
+    test.assert_request(&next, cx);
+    test.slot.update(cx, |slot, _| assert_eq!(slot.take_opening().unwrap().position, 61));
+    test.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&key)));
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn test_a_reveal_with_no_list_fails(cx: &mut TestAppContext) {
+    let test = Test::new(fixtures(), cx);
+    test.slot
+        .update(cx, |slot, cx| assert!(slot.reveal_candidate(b"folder-61".to_vec(), cx).is_err()));
+    assert!(test.line.calls().is_empty());
+    check_work(&test.work);
+}
+
+fn key(offset: usize) -> Vec<u8> {
+    format!("folder-{offset}").into_bytes()
+}
+
+fn opening(opening: BridgeImportListOpening) -> Result<BridgeImportListViewChange, BridgeError> {
+    Ok(BridgeImportListViewChange { opening, left: Vec::new() })
+}
+
+/// The list asked for under a filter that hides `folder-61`, and the one core answers to reveal it.
+fn hidden_and_revealed() -> (BridgeImportListRequest, BridgeImportListRequest) {
+    let mut hidden = request();
+    hidden.view.filter_text = "hidden".into();
+    let mut revealed = request();
+    revealed.view.tab = BridgeTriageTab::Done;
+    (hidden, revealed)
+}
+
+fn showing_hidden(
+    mut fixtures: FakeImportListFixtures,
+    cx: &mut TestAppContext,
+) -> (Test, BridgeImportListRequest, BridgeImportListRequest) {
+    let (hidden, revealed) = hidden_and_revealed();
+    fixtures.pages.set(hidden.clone(), vec![Ok(page())]);
+    fixtures.pages.set(revealed.clone(), vec![Ok(page())]);
+    fixtures
+        .change
+        .set((request(), hidden.clone(), Vec::new()), vec![opening(BridgeImportListOpening::Top)]);
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+    let filters = ImportFilters { text: "hidden".into(), ..Default::default() };
+    test.slot.update(cx, |slot, cx| slot.set_filters(filters, cx));
+    test.settle(cx);
+    test.assert_request(&hidden, cx);
+    (test, hidden, revealed)
+}
+
+fn reveals(
+    fixtures: &mut FakeImportListFixtures,
+    answer: Option<BridgeImportListReveal>,
+) -> Vec<u8> {
+    let (hidden, _) = hidden_and_revealed();
+    fixtures.reveal.set((hidden, key(61)), vec![Ok(answer)]);
+    fixtures.selection.set(
+        vec![key(61)],
+        vec![Ok(BridgeSelectionSummary { count: 1, single: None, offers: Vec::new() })],
+    );
+    key(61)
+}
+
+fn revealed_at_61() -> Option<BridgeImportListReveal> {
+    let (_, revealed) = hidden_and_revealed();
+    Some(BridgeImportListReveal { request: revealed, position: 61 })
+}
+
+#[gpui::test]
+fn test_reveal_shows_the_request_core_answers(cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    let target = reveals(&mut fixtures, revealed_at_61());
+    let (test, hidden, revealed) = showing_hidden(fixtures, cx);
+
+    test.slot.update(cx, |slot, cx| slot.reveal_candidate(target.clone(), cx).unwrap());
+    cx.run_until_parked();
+    test.assert_request(&hidden, cx);
+    test.settle(cx);
+
+    test.assert_request(&revealed, cx);
+    test.slot.update(cx, |slot, _| assert_eq!(slot.take_opening().unwrap().position, 61));
+    test.rows.read_with(cx, |rows, _| {
+        let Some(BridgeImportListItem::Invalid { invalid_candidate, .. }) = rows.row(61) else {
+            panic!("The list shows no folder at the revealed position");
+        };
+        assert_eq!(invalid_candidate.candidate_key, key(61));
+    });
+    test.assert_filters(&revealed, cx);
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn reveal_first_identifying_follows_cores_answer(cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    let target = reveals(&mut fixtures, revealed_at_61());
+    fixtures.identifying.set(BridgeImportListOrder::NewestFirst, vec![Ok(Some(target.clone()))]);
+    let (test, _, revealed) = showing_hidden(fixtures, cx);
+
+    test.slot.update(cx, |slot, cx| slot.reveal_first_identifying(cx).unwrap());
+    test.settle(cx);
+
+    test.assert_request(&revealed, cx);
+    test.slot.update(cx, |slot, _| assert_eq!(slot.take_opening().unwrap().position, 61));
+    test.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&target)));
+    test.assert_filters(&revealed, cx);
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn reveal_first_identifying_with_nothing_identifying(cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    fixtures.identifying.set(BridgeImportListOrder::NewestFirst, vec![Ok(None)]);
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+
+    test.slot.update(cx, |slot, cx| slot.reveal_first_identifying(cx).unwrap());
+    test.settle(cx);
+
+    test.assert_request(&request(), cx);
+    assert!(!test.line.calls().iter().any(|call| call.name == "reveal_candidate"));
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn test_reveal_of_a_candidate_the_view_no_longer_shows_goes_nowhere(cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    let target = reveals(&mut fixtures, None);
+    let (test, hidden, _) = showing_hidden(fixtures, cx);
+    test.slot.update(cx, |slot, _| drop(slot.take_opening()));
+
+    test.slot.update(cx, |slot, cx| slot.reveal_candidate(target, cx).unwrap());
+    test.settle(cx);
+
+    test.assert_request(&hidden, cx);
+    test.slot.update(cx, |slot, _| assert!(slot.take_opening().is_none()));
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn test_a_cancelled_reveal_changes_nothing(cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    let target = reveals(&mut fixtures, revealed_at_61());
+    let (test, hidden, _) = showing_hidden(fixtures, cx);
+
+    test.slot.update(cx, |slot, cx| slot.reveal_candidate(target, cx).unwrap());
+    cx.run_until_parked();
+    test.slot.update(cx, |slot, cx| slot.cancel_reveal(cx));
+    test.settle(cx);
+
+    test.assert_request(&hidden, cx);
+    test.assert_filters(&hidden, cx);
+    test.selection.read_with(cx, |selection, _| assert!(selection.keys().is_empty()));
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn view_changes_and_folds_take_out_what_they_hide(cx: &mut TestAppContext) {
+    let (first, second, third) = (key(1), key(2), key(3));
+    let mut done = request();
+    done.view.tab = BridgeTriageTab::Done;
+    let mut folded = done.clone();
+    folded.folds = BridgeImportListFolds::AllBut { groups: Vec::new() };
+    let mut fixtures = fixtures();
+    fixtures.pages.set(done.clone(), vec![Ok(page())]);
+    fixtures.pages.set(folded.clone(), vec![Ok(page())]);
+    let all = vec![first.clone(), second.clone(), third.clone()];
+    let without_first = vec![second.clone(), third.clone()];
+    fixtures.change.set(
+        (request(), done.clone(), all.clone()),
+        vec![Ok(BridgeImportListViewChange {
+            opening: BridgeImportListOpening::Top,
+            left: vec![first],
+        })],
+    );
+    fixtures.change.set(
+        (done.clone(), folded.clone(), without_first.clone()),
+        vec![Ok(BridgeImportListViewChange {
+            opening: BridgeImportListOpening::InPlace,
+            left: vec![second],
+        })],
+    );
+    for keys in [all.clone(), without_first, vec![third.clone()]] {
+        let count = keys.len() as u64;
+        fixtures.selection.set(
+            keys,
+            vec![Ok(BridgeSelectionSummary { count, single: None, offers: Vec::new() })],
+        );
+    }
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+    test.selection.update(cx, |selection, cx| selection.select_only(all.into_iter().collect(), cx));
+    test.settle(cx);
+
+    let filters = ImportFilters { tab: BridgeTriageTab::Done, ..Default::default() };
+    test.slot.update(cx, |slot, cx| slot.set_filters(filters, cx));
+    test.settle(cx);
+    test.slot.update(cx, |slot, cx| slot.set_all_groups_expanded(false, cx));
+    test.settle(cx);
+
+    test.assert_request(&folded, cx);
+    test.selection.read_with(cx, |selection, _| {
+        assert_eq!(selection.keys().iter().cloned().collect::<Vec<_>>(), vec![third]);
+    });
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn folding_reads_the_list_under_its_folds(cx: &mut TestAppContext) {
+    let group = BridgeFolderReleaseDecisionKey {
+        watched_folder_path: b"/music".to_vec(),
+        relative_folder: b"Box".to_vec(),
+    };
+    let mut one = request();
+    one.folds = BridgeImportListFolds::Only { groups: vec![group.clone()] };
+    let mut all = request();
+    all.folds = BridgeImportListFolds::AllBut { groups: Vec::new() };
+    let mut fixtures = fixtures();
+    fixtures.pages.set(one.clone(), vec![Ok(page())]);
+    fixtures.pages.set(all.clone(), vec![Ok(page())]);
+    for (before, after) in
+        [(request(), one.clone()), (one.clone(), request()), (request(), all.clone())]
+    {
+        fixtures
+            .change
+            .set((before, after, Vec::new()), vec![opening(BridgeImportListOpening::InPlace)]);
+    }
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+
+    test.slot.update(cx, |slot, cx| slot.set_group_expanded(group.clone(), false, cx));
+    test.settle(cx);
+    test.assert_request(&one, cx);
+    test.slot.update(cx, |slot, cx| slot.set_group_expanded(group, true, cx));
+    test.settle(cx);
+    test.assert_request(&request(), cx);
+    test.slot.update(cx, |slot, cx| slot.set_all_groups_expanded(false, cx));
+    test.settle(cx);
+    test.assert_request(&all, cx);
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn another_order_opens_nothing(cx: &mut TestAppContext) {
+    let mut next = request();
+    next.view.order = BridgeImportListOrder::OldestFirst;
+    let mut fixtures = fixtures();
+    fixtures.pages.set(next.clone(), vec![Ok(page())]);
+    fixtures.change.set(
+        (request(), next.clone(), Vec::new()),
+        vec![opening(BridgeImportListOpening::InPlace)],
+    );
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+    let place = ImportListPlace { candidate_key: None, position: 30, offset: px(4.) };
+    test.slot.update(cx, |slot, cx| {
+        assert_eq!(slot.take_opening().unwrap().position, 0);
+        slot.report_viewport(30..40, place.clone(), cx);
+    });
+
+    test.slot.update(cx, |slot, cx| slot.set_order(BridgeImportListOrder::OldestFirst, cx));
+    test.settle(cx);
+
+    test.assert_request(&next, cx);
+    test.slot.update(cx, |slot, _| assert!(slot.take_opening().is_none()));
+    assert!(test.line.calls().iter().any(|call| {
+        call.name == "subscribe_list_view"
+            && call.arguments.starts_with(&format!("{next:?}"))
+            && call.arguments.ends_with(", 30, 39")
+    }));
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn a_chosen_entry_narrows_the_view(cx: &mut TestAppContext) {
+    let mut needs_you = request();
+    needs_you.view.pending_filter = BridgePendingFilter::NeedsYou;
+    let mut fixtures = fixtures();
+    fixtures.pages.set(needs_you.clone(), vec![Ok(page())]);
+    for (before, after) in [(request(), needs_you.clone()), (needs_you.clone(), request())] {
+        fixtures
+            .change
+            .set((before, after, Vec::new()), vec![opening(BridgeImportListOpening::Top)]);
+    }
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+
+    for expected in [needs_you, request()] {
+        let filters = ImportFilters { pending: expected.view.pending_filter, ..Default::default() };
+        test.slot.update(cx, |slot, cx| slot.set_filters(filters, cx));
+        test.settle(cx);
+        test.assert_request(&expected, cx);
+        test.assert_filters(&expected, cx);
+    }
+    check_work(&test.work);
+}
+
+#[gpui::test]
+fn counts_pending_view_change(cx: &mut TestAppContext) {
+    let mut next = request();
+    next.view.pending_filter = BridgePendingFilter::NeedsYou;
+    let mut fixtures = fixtures();
+    fixtures.pages.set(next.clone(), vec![Ok(page())]);
+    fixtures
+        .change
+        .set((request(), next.clone(), Vec::new()), vec![opening(BridgeImportListOpening::Top)]);
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    test.settle(cx);
+
+    let filters = ImportFilters { pending: next.view.pending_filter, ..Default::default() };
+    test.slot.update(cx, |slot, cx| slot.set_filters(filters, cx));
+    while test.line.hand_on_next() {
+        cx.run_until_parked();
+        let published = test.slot.read_with(cx, |slot, _| slot.request() == Some(&next));
+        if !published {
+            assert!(test.count.value() > 0);
+            test.assert_request(&request(), cx);
+        }
+    }
+    test.settle(cx);
+    test.assert_request(&next, cx);
+    check_work(&test.work);
+}
+
+#[gpui::test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test supplies its own temporary device preferences"
+)]
+fn unreadable_sort_preference(_cx: &mut TestAppContext) {
+    let directory = tempfile::tempdir().unwrap();
+    std::fs::write(directory.path().join("importCandidateSortOrder.json"), "oldestFirst").unwrap();
+    let preferences = BrowseSortPreferences::new(directory.path());
+    assert_eq!(preferences.import_order().unwrap(), BridgeImportListOrder::NewestFirst);
+}

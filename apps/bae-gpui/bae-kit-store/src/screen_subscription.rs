@@ -80,6 +80,26 @@ impl ScreenSubscription {
         on_end: impl FnOnce(&mut T) + 'static,
         on_cancel_error: impl FnOnce(BridgeError) + 'static,
     ) {
+        self.start_with_context(
+            source,
+            unanswered,
+            cx,
+            move |owner, answer, _| apply(owner, answer),
+            on_end,
+            on_cancel_error,
+        );
+    }
+
+    pub fn start_with_context<S: PulledSubscription, T: 'static>(
+        &mut self,
+        source: Arc<S>,
+        unanswered: &UnansweredCount,
+        cx: &Context<T>,
+        mut apply: impl FnMut(&mut T, Result<S::Value, BridgeError>, &mut Context<T>) -> Delivery
+            + 'static,
+        on_end: impl FnOnce(&mut T) + 'static,
+        on_cancel_error: impl FnOnce(BridgeError) + 'static,
+    ) {
         drop(self.stop());
         let request = Rc::new(Request {
             pending: Cell::new(Some(unanswered.begin())),
@@ -100,7 +120,7 @@ impl ScreenSubscription {
                 .update(cx, |entity, cx| {
                     let revision = request.revision.get();
                     let failed = answer.is_err();
-                    let delivery = apply(entity, answer);
+                    let delivery = apply(entity, answer, cx);
                     if (delivery != Delivery::Stale || failed) && revision == request.revision.get()
                     {
                         request.pending.take();

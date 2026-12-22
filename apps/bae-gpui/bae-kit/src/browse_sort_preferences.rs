@@ -12,8 +12,27 @@ use bae_bridge_albums::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{BridgeError, BridgeSortCriterion, BridgeSortDirection, BridgeSortField};
+use crate::{
+    BridgeError, BridgeImportListOrder, BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
+};
 
+const IMPORT_ORDER_FILE: &str = "importCandidateSortOrder.json";
+
+const IMPORT_ORDERS: [BridgeImportListOrder; 4] = [
+    BridgeImportListOrder::NewestFirst,
+    BridgeImportListOrder::OldestFirst,
+    BridgeImportListOrder::PathAscending,
+    BridgeImportListOrder::PathDescending,
+];
+
+fn import_order_key(order: BridgeImportListOrder) -> &'static str {
+    match order {
+        BridgeImportListOrder::NewestFirst => "newestFirst",
+        BridgeImportListOrder::OldestFirst => "oldestFirst",
+        BridgeImportListOrder::PathAscending => "pathAscending",
+        BridgeImportListOrder::PathDescending => "pathDescending",
+    }
+}
 /// The supported fields, defaults and file name of a library view's sort.
 pub trait BrowseSortField: Copy + Eq + 'static {
     type Criterion;
@@ -138,6 +157,31 @@ pub struct BrowseSortPreferences(PathBuf);
 impl BrowseSortPreferences {
     pub fn new(edition_config: &Path) -> Self {
         Self(edition_config.to_owned())
+    }
+
+    #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
+    pub fn import_order(&self) -> io::Result<BridgeImportListOrder> {
+        let path = self.0.join(IMPORT_ORDER_FILE);
+        let bytes = match fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Ok(BridgeImportListOrder::NewestFirst);
+            }
+            Err(error) => return Err(error),
+        };
+        if let Ok(value) = serde_json::from_slice::<&str>(&bytes) {
+            if let Some(order) =
+                IMPORT_ORDERS.into_iter().find(|order| import_order_key(*order) == value)
+            {
+                return Ok(order);
+            }
+        }
+        tracing::warn!(path = %path.display(), "The import sort is invalid");
+        Ok(BridgeImportListOrder::NewestFirst)
+    }
+
+    pub fn set_import_order(&self, order: BridgeImportListOrder) -> io::Result<()> {
+        self.replace(IMPORT_ORDER_FILE, &serde_json::to_vec(import_order_key(order))?)
     }
 
     #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]

@@ -69,6 +69,26 @@ impl<Id: Clone + PartialEq + 'static, V: 'static> KeyedDetailReader<Id, V> {
         mut receive: impl FnMut(&mut T, Id, Result<Option<V>, BridgeError>) -> Delivery + 'static,
         on_cancel_error: impl FnOnce(BridgeError) + 'static,
     ) -> Result<(), BridgeError> {
+        self.show_with_context(
+            id,
+            open,
+            count,
+            cx,
+            move |owner, id, answer, _| receive(owner, id, answer),
+            on_cancel_error,
+        )
+    }
+
+    pub fn show_with_context<T: 'static>(
+        &mut self,
+        id: Id,
+        open: impl FnOnce(&Id) -> Result<KeyedDetailQuery<Id, V>, BridgeError>,
+        count: &UnansweredCount,
+        cx: &Context<T>,
+        mut receive: impl FnMut(&mut T, Id, Result<Option<V>, BridgeError>, &mut Context<T>) -> Delivery
+            + 'static,
+        on_cancel_error: impl FnOnce(BridgeError) + 'static,
+    ) -> Result<(), BridgeError> {
         if let Some(query) = self.query.as_ref().filter(|_| self.read.is_running()) {
             if self.target.borrow().as_ref() != Some(&id) {
                 let moved = (query.set_id)(id.clone());
@@ -87,20 +107,21 @@ impl<Id: Clone + PartialEq + 'static, V: 'static> KeyedDetailReader<Id, V> {
         self.target.replace(Some(id));
         let query = result?;
         let target = self.target.clone();
-        self.read.start_filtered(
+        self.read.start_with_context(
             query.values.clone(),
             count,
             cx,
-            move |owner, answer| {
+            move |owner, answer, cx| {
                 let Some(id) = target.borrow().clone() else { return Delivery::Stale };
                 match answer {
                     Ok(delivery) if delivery.id.as_ref() == Some(&id) => {
-                        receive(owner, id, Ok(delivery.value))
+                        receive(owner, id, Ok(delivery.value), cx)
                     }
-                    Err(error) => receive(owner, id, Err(error)),
+                    Err(error) => receive(owner, id, Err(error), cx),
                     Ok(_) => Delivery::Stale,
                 }
             },
+            |_| {},
             on_cancel_error,
         );
         self.query = Some(query);

@@ -1,0 +1,611 @@
+use std::{future::Future, ops::Range, rc::Rc};
+
+use bae_gpui_bae_kit::{
+    browse_sort_preferences::BrowseSortPreferences, BridgeError, BridgeFolderReleaseDecisionKey,
+    BridgeImportListCount, BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening,
+    BridgeImportListOrder, BridgeImportListRequest, BridgeImportListView, BridgeImportQueueSummary,
+    BridgeNarrowedCount, BridgePendingFilterEntry,
+};
+use bae_gpui_bae_kit_services::{
+    ImportErrorReporter, ImportKeys, ImportListHandle, ListAnchor, PaginatedList,
+};
+use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
+use gpui::{App, AppContext, Context, Entity, Pixels, Task};
+
+use crate::{
+    import_selection::ImportSelection,
+    ui_store::{ImportFilters, UiStore},
+};
+
+pub type ImportRows = PaginatedList<BridgeImportListItem, String, BridgeImportListCount>;
+
+#[derive(Clone, PartialEq)]
+pub struct ImportListPlace {
+    pub candidate_key: Option<Vec<u8>>,
+    pub position: usize,
+    pub offset: Pixels,
+}
+
+#[derive(Clone)]
+enum Reveal {
+    Candidate(Vec<u8>),
+    FirstIdentifying,
+}
+
+struct Opening {
+    request: BridgeImportListRequest,
+    place: ImportListPlace,
+    scroll: bool,
+    leave: ImportKeys,
+    reveal: Option<Vec<u8>>,
+}
+
+struct ViewChange {
+    before: Option<BridgeImportListRequest>,
+    after: BridgeImportListRequest,
+    place: ImportListPlace,
+    selected: ImportKeys,
+    reveal: Option<Reveal>,
+}
+
+impl ViewChange {
+    async fn opening(self, list: &ImportListHandle) -> Result<Option<Opening>, BridgeError> {
+        let mut place = self.place;
+        let mut scroll = self.before.is_none();
+        let mut leave = Vec::new();
+        let mut request = self.after;
+        let mut reveal_key = None;
+
+        if let Some(reveal) = self.reveal {
+            let key = match reveal {
+                Reveal::Candidate(key) => Some(key),
+                Reveal::FirstIdentifying => {
+                    (list.first_identifying_candidate)(request.view.order).await?
+                }
+            };
+            let Some(key) = key else { return Ok(None) };
+            let Some(answer) = (list.reveal_candidate)(request, key.clone()).await? else {
+                return Ok(None);
+            };
+            request = answer.request;
+            place = ImportListPlace {
+                candidate_key: Some(key.clone()),
+                position: position(answer.position)?,
+                offset: Pixels::ZERO,
+            };
+            reveal_key = Some(key);
+            scroll = true;
+        } else if let Some(before) = self.before.filter(|before| before != &request) {
+            let change = (list.view_change)(before, request.clone(), self.selected).await?;
+            leave = change.left;
+            match change.opening {
+                BridgeImportListOpening::Top => {
+                    place = at(0);
+                    scroll = true;
+                }
+                BridgeImportListOpening::At { position: answer } => {
+                    place = at(position(answer)?);
+                    scroll = true;
+                }
+                BridgeImportListOpening::InPlace => {
+                    if let Some(key) = &place.candidate_key {
+                        if let Some(found) =
+                            (list.candidate_position)(request.clone(), key.clone()).await?
+                        {
+                            place.position = position(found)?;
+                        }
+                    }
+                }
+            }
+        }
+        Ok(Some(Opening { request, place, scroll, leave, reveal: reveal_key }))
+    }
+}
+
+fn position(position: u64) -> Result<usize, BridgeError> {
+    usize::try_from(position).map_err(|error| BridgeError::internal(error.to_string()))
+}
+
+fn at(position: usize) -> ImportListPlace {
+    ImportListPlace { candidate_key: None, position, offset: Pixels::ZERO }
+}
+
+pub struct ImportListSlot {
+    handle: Rc<ImportListHandle>,
+    ui: Entity<UiStore>,
+    selection: Entity<ImportSelection>,
+    preferences: BrowseSortPreferences,
+    order: BridgeImportListOrder,
+    folds: BridgeImportListFolds,
+    active: bool,
+    rows: Entity<ImportRows>,
+    /// The request whose answers the rows show.
+    shown: Option<BridgeImportListRequest>,
+    /// The request the rows' reads ask for, which is ahead of `shown` until they answer.
+    reading: Option<BridgeImportListRequest>,
+    place: ImportListPlace,
+    opening: Option<ImportListPlace>,
+    reveal: Option<Reveal>,
+    transition: Option<Task<()>>,
+    saving: Option<Task<()>>,
+    count: UnansweredCount,
+    report: ImportErrorReporter,
+    on_cancel_error: Rc<dyn Fn(BridgeError)>,
+    failure: Option<BridgeError>,
+    summary: Option<BridgeImportQueueSummary>,
+    filters: Option<Vec<BridgePendingFilterEntry>>,
+    summary_read: ScreenSubscription,
+    filters_read: ScreenSubscription,
+}
+
+impl ImportListSlot {
+    pub fn new(
+        handle: Rc<ImportListHandle>,
+        ui: Entity<UiStore>,
+        selection: Entity<ImportSelection>,
+        preferences: BrowseSortPreferences,
+        order: BridgeImportListOrder,
+        count: UnansweredCount,
+        report: ImportErrorReporter,
+        on_cancel_error: impl Fn(BridgeError) + 'static,
+        cx: &mut App,
+    ) -> (Entity<Self>, Entity<ImportRows>) {
+        let on_cancel_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_cancel_error);
+        let folds = BridgeImportListFolds::Only { groups: Vec::new() };
+        let queries = (handle.queries)(request(ui.read(cx).import_filters(), order, &folds));
+        let report_cancel = on_cancel_error.clone();
+        let rows = cx.new(|_| {
+            PaginatedList::new(queries, count.clone(), stable_key, move |error| {
+                report_cancel(error)
+            })
+        });
+        let slot = cx.new(|_| Self {
+            handle,
+            ui,
+            selection,
+            preferences,
+            order,
+            count,
+            report,
+            on_cancel_error,
+            folds,
+            active: false,
+            rows: rows.clone(),
+            shown: None,
+            reading: None,
+            place: at(0),
+            opening: None,
+            reveal: None,
+            transition: None,
+            saving: None,
+            failure: None,
+            summary: None,
+            filters: None,
+            summary_read: ScreenSubscription::default(),
+            filters_read: ScreenSubscription::default(),
+        });
+        (slot, rows)
+    }
+
+    /// The request whose answers the rows show; none before the first answers.
+    pub fn request(&self) -> Option<&BridgeImportListRequest> {
+        self.shown.as_ref()
+    }
+
+    pub fn order(&self) -> BridgeImportListOrder {
+        self.order
+    }
+
+    pub fn failure(&self) -> Option<&BridgeError> {
+        self.failure.as_ref()
+    }
+
+    pub fn summary(&self) -> Option<&BridgeImportQueueSummary> {
+        self.summary.as_ref()
+    }
+
+    pub fn filter_entries(&self) -> Option<&[BridgePendingFilterEntry]> {
+        self.filters.as_deref()
+    }
+
+    pub fn narrowed_count(&self, filters: &ImportFilters, cx: &App) -> Option<BridgeNarrowedCount> {
+        let view = &self.shown.as_ref()?.view;
+        (filters.tab == view.tab
+            && filters.text == view.filter_text
+            && filters.pending == view.pending_filter)
+            .then(|| self.rows.read(cx).count()?.extra.narrowed)
+            .flatten()
+    }
+
+    pub fn take_opening(&mut self) -> Option<ImportListPlace> {
+        self.opening.take()
+    }
+
+    pub fn report_viewport(
+        &mut self,
+        range: Range<usize>,
+        place: ImportListPlace,
+        cx: &mut Context<Self>,
+    ) {
+        if range.is_empty() {
+            return;
+        }
+        self.place = place;
+        if self.shown.is_some() && self.reading == self.shown {
+            self.rows.update(cx, |list, _| {
+                let anchor = list.row(range.start).map(|row| ListAnchor {
+                    id: stable_key(row),
+                    position: range.start,
+                    offset: self.place.offset,
+                });
+                list.set_visible(range, anchor);
+            });
+        }
+    }
+
+    pub fn show(&mut self, cx: &mut Context<Self>) {
+        if self.active {
+            return;
+        }
+        self.active = true;
+        self.drive(cx);
+        self.start_surroundings(cx);
+    }
+
+    pub fn suspend(&mut self, cx: &mut Context<Self>) {
+        self.active = false;
+        self.reveal = None;
+        self.opening = None;
+        self.transition = None;
+        self.shown = None;
+        self.reading = None;
+        self.rows.update(cx, |rows, _| drop(rows.suspend()));
+        self.summary = None;
+        self.filters = None;
+        drop(self.summary_read.stop());
+        drop(self.filters_read.stop());
+        self.selection.update(cx, |selection, cx| drop(selection.suspend(cx)));
+        cx.notify();
+    }
+
+    pub fn retry(&mut self, cx: &mut Context<Self>) {
+        if self.active {
+            self.drive(cx);
+            self.start_surroundings(cx);
+        }
+    }
+
+    pub fn set_filters(&mut self, filters: ImportFilters, cx: &mut Context<Self>) {
+        if self.ui.read(cx).import_filters() != &filters {
+            self.ui.update(cx, |ui, cx| ui.set_import_filters(filters, cx));
+            self.change_view(cx);
+        }
+    }
+
+    pub fn set_group_expanded(
+        &mut self,
+        group: BridgeFolderReleaseDecisionKey,
+        expanded: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let folds = setting(&self.folds, group, !expanded);
+        self.set_folds(folds, cx);
+    }
+
+    /// Fold every group open or shut, the groups the list gains later included.
+    pub fn set_all_groups_expanded(&mut self, expanded: bool, cx: &mut Context<Self>) {
+        let folds = if expanded {
+            BridgeImportListFolds::Only { groups: Vec::new() }
+        } else {
+            BridgeImportListFolds::AllBut { groups: Vec::new() }
+        };
+        self.set_folds(folds, cx);
+    }
+
+    fn set_folds(&mut self, folds: BridgeImportListFolds, cx: &mut Context<Self>) {
+        if self.folds != folds {
+            self.folds = folds;
+            self.change_view(cx);
+        }
+    }
+
+    pub fn set_order(&mut self, order: BridgeImportListOrder, cx: &mut Context<Self>) {
+        let preceding = self.saving.take();
+        if preceding.is_none() && self.order == order {
+            return;
+        }
+        let preferences = self.preferences.clone();
+        self.saving = Some(cx.spawn(async move |slot, cx| {
+            if let Some(preceding) = preceding {
+                preceding.await;
+            }
+            let result =
+                cx.background_spawn(async move { preferences.set_import_order(order) }).await;
+            drop(slot.update(cx, |slot, cx| match result {
+                Ok(()) if slot.order != order => {
+                    slot.order = order;
+                    slot.change_view(cx);
+                    cx.notify();
+                }
+                Ok(()) => {}
+                Err(error) => (slot.report)(BridgeError::config(error.to_string()), cx),
+            }));
+        }));
+    }
+
+    pub fn reveal_candidate(
+        &mut self,
+        key: Vec<u8>,
+        cx: &mut Context<Self>,
+    ) -> Result<(), BridgeError> {
+        self.request_reveal(Reveal::Candidate(key), cx)
+    }
+
+    pub fn reveal_first_identifying(&mut self, cx: &mut Context<Self>) -> Result<(), BridgeError> {
+        self.request_reveal(Reveal::FirstIdentifying, cx)
+    }
+
+    pub fn cancel_reveal(&mut self, cx: &mut Context<Self>) {
+        if self.reveal.take().is_some() && self.shown.is_some() {
+            self.show_asked(cx);
+        }
+    }
+
+    fn request_reveal(
+        &mut self,
+        reveal: Reveal,
+        cx: &mut Context<Self>,
+    ) -> Result<(), BridgeError> {
+        if !self.active || (self.shown.is_none() && self.transition.is_none()) {
+            return Err(BridgeError::internal("The import list is not open"));
+        }
+        self.reveal = Some(reveal);
+        if self.shown.is_some() {
+            self.drive(cx);
+        }
+        Ok(())
+    }
+
+    fn change_view(&mut self, cx: &mut Context<Self>) {
+        if self.active {
+            self.reveal = None;
+            self.show_asked(cx);
+        }
+    }
+
+    /// Show the list under the view and folds asked for now, unless it is the list on screen.
+    fn show_asked(&mut self, cx: &mut Context<Self>) {
+        let asked = self.asked(cx);
+        if self.failure.is_none()
+            && self.shown.as_ref() == Some(&asked)
+            && self.reading == self.shown
+        {
+            self.transition = None;
+        } else {
+            self.drive(cx);
+        }
+    }
+
+    fn asked(&self, cx: &App) -> BridgeImportListRequest {
+        request(self.ui.read(cx).import_filters(), self.order, &self.folds)
+    }
+
+    fn drive(&mut self, cx: &mut Context<Self>) {
+        self.transition = None;
+        self.failure = None;
+        let before = self.shown.clone();
+        let reveal = self.reveal.clone().filter(|_| before.is_some());
+        let revealing = reveal.is_some();
+        let change = ViewChange {
+            before,
+            after: self.asked(cx),
+            place: self.place.clone(),
+            selected: self.selection.read(cx).keys().iter().cloned().collect(),
+            reveal,
+        };
+        let handle = self.handle.clone();
+        let pending = self.count.begin();
+        self.transition = Some(cx.spawn(async move |slot, cx| {
+            let planned = change.opening(&handle).await;
+            let opening = match planned {
+                Ok(Some(opening)) => opening,
+                Ok(None) => {
+                    drop(slot.update(cx, |slot, cx| slot.transition_ended(revealing, None, cx)));
+                    return;
+                }
+                Err(error) => {
+                    drop(
+                        slot.update(cx, |slot, cx| {
+                            slot.transition_ended(revealing, Some(error), cx)
+                        }),
+                    );
+                    return;
+                }
+            };
+            let Ok(answers) = slot.update(cx, |slot, cx| slot.read(&opening, cx)) else {
+                return;
+            };
+            drop(pending);
+            answers.await;
+            drop(slot.update(cx, |slot, cx| slot.answered(opening, cx)));
+        }));
+    }
+
+    fn read(
+        &mut self,
+        opening: &Opening,
+        cx: &mut Context<Self>,
+    ) -> impl Future<Output = ()> + use<> {
+        let queries = (self.handle.queries)(opening.request.clone());
+        let anchor = self.shown.as_ref().filter(|_| !opening.scroll).and_then(|_| {
+            let row = self.rows.read(cx).row(self.place.position)?;
+            Some(ListAnchor {
+                id: stable_key(row),
+                position: self.place.position,
+                offset: self.place.offset,
+            })
+        });
+        self.reading = Some(opening.request.clone());
+        self.rows.update(cx, |list, cx| {
+            list.replace_at(queries, opening.place.position, anchor, cx);
+            list.wait_for_answers()
+        })
+    }
+
+    fn answered(&mut self, opening: Opening, cx: &mut Context<Self>) {
+        let revealing = opening.reveal.is_some();
+        let rows = self.rows.read(cx);
+        let error = rows.initial_error().or(rows.read_error()).cloned();
+        let ready = rows.has_requested_window() && rows.count().is_some();
+        match error {
+            Some(error) => self.transition_ended(revealing, Some(error), cx),
+            None if ready => self.publish(opening, cx),
+            None => self.transition_ended(revealing, None, cx),
+        }
+    }
+
+    fn publish(&mut self, opening: Opening, cx: &mut Context<Self>) {
+        let revealed = opening.reveal.is_some();
+        self.selection.update(cx, |selection, cx| {
+            selection.show_request(opening.request.clone());
+            if let Some(key) = opening.reveal {
+                selection.select_only([key].into(), cx);
+            } else {
+                selection.remove(&opening.leave, cx);
+            }
+        });
+        if revealed {
+            let view = &opening.request.view;
+            let filters = ImportFilters {
+                tab: view.tab,
+                text: view.filter_text.clone(),
+                pending: view.pending_filter,
+            };
+            self.ui.update(cx, |ui, cx| ui.set_import_filters(filters, cx));
+            self.folds = opening.request.folds.clone();
+        }
+        self.opening = opening.scroll.then(|| opening.place.clone());
+        self.place = opening.place;
+        self.shown = Some(opening.request);
+        self.transition_ended(revealed, None, cx);
+        if !revealed && self.reveal.is_some() {
+            self.drive(cx);
+        }
+    }
+
+    fn transition_ended(
+        &mut self,
+        revealing: bool,
+        error: Option<BridgeError>,
+        cx: &mut Context<Self>,
+    ) {
+        self.transition = None;
+        if revealing || self.shown.is_none() {
+            self.reveal = None;
+        }
+        if let Some(error) = error
+            .filter(|error| !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown))
+        {
+            self.failed(error, cx);
+        }
+        cx.notify();
+    }
+
+    fn failed(&mut self, error: BridgeError, cx: &mut Context<Self>) {
+        (self.report)(error.clone(), cx);
+        self.failure = Some(error);
+    }
+
+    fn start_surroundings(&mut self, cx: &mut Context<Self>) {
+        if let Err(error) = self.selection.update(cx, ImportSelection::open) {
+            self.failed(error, cx);
+        }
+        let on_cancel_error = self.on_cancel_error.clone();
+        self.summary_read.start_with_context(
+            (self.handle.summary)(),
+            &self.count,
+            cx,
+            |slot, answer, cx| {
+                match answer {
+                    Ok(summary) => slot.summary = Some(summary),
+                    Err(error) => slot.failed(error, cx),
+                }
+                Delivery::Changed
+            },
+            |_| {},
+            move |error| on_cancel_error(error),
+        );
+        let on_cancel_error = self.on_cancel_error.clone();
+        self.filters_read.start_with_context(
+            (self.handle.filter_entries)(),
+            &self.count,
+            cx,
+            |slot, answer, cx| {
+                match answer {
+                    Ok(filters) => slot.filters = Some(filters),
+                    Err(error) => slot.failed(error, cx),
+                }
+                Delivery::Changed
+            },
+            |_| {},
+            move |error| on_cancel_error(error),
+        );
+    }
+}
+
+fn request(
+    filters: &ImportFilters,
+    order: BridgeImportListOrder,
+    folds: &BridgeImportListFolds,
+) -> BridgeImportListRequest {
+    BridgeImportListRequest {
+        view: BridgeImportListView {
+            tab: filters.tab,
+            filter_text: filters.text.clone(),
+            pending_filter: filters.pending,
+            order,
+        },
+        folds: folds.clone(),
+    }
+}
+
+fn setting(
+    folds: &BridgeImportListFolds,
+    group: BridgeFolderReleaseDecisionKey,
+    folded: bool,
+) -> BridgeImportListFolds {
+    match folds {
+        BridgeImportListFolds::Only { groups } => {
+            BridgeImportListFolds::Only { groups: holding(groups, group, folded) }
+        }
+        BridgeImportListFolds::AllBut { groups } => {
+            BridgeImportListFolds::AllBut { groups: holding(groups, group, !folded) }
+        }
+    }
+}
+
+/// `groups` with `group` in it or without it, in the order of the keys' bytes, so one set of
+/// folds makes one request.
+fn holding(
+    groups: &[BridgeFolderReleaseDecisionKey],
+    group: BridgeFolderReleaseDecisionKey,
+    held: bool,
+) -> Vec<BridgeFolderReleaseDecisionKey> {
+    let mut next: Vec<_> = groups.iter().filter(|other| **other != group).cloned().collect();
+    if held {
+        next.push(group);
+        next.sort_by(|a, b| {
+            (&a.watched_folder_path, &a.relative_folder)
+                .cmp(&(&b.watched_folder_path, &b.relative_folder))
+        });
+    }
+    next
+}
+
+fn stable_key(row: &BridgeImportListItem) -> String {
+    match row {
+        BridgeImportListItem::GroupHeader { header } => header.stable_key.clone(),
+        BridgeImportListItem::Candidate { stable_key, .. }
+        | BridgeImportListItem::Invalid { stable_key, .. } => stable_key.clone(),
+    }
+}

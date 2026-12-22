@@ -1,0 +1,24 @@
+mod desktop_subscriptions_tests;
+mod import_list_selection_request_tests;
+mod import_list_slot_tests;
+mod import_selection_tests;
+mod invalid_candidate_selection_tests;
+mod narrowed_count_tests;
+
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_fake_core::OwedAnswers;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::TestAppContext;
+
+fn deliver(cx: &TestAppContext, line: &OwedAnswers) {
+    cx.run_until_parked();
+    assert!(line.hand_on_next());
+    cx.run_until_parked();
+}
+
+fn check_work(work: &ViewWorkCounter) {
+    WorkBudget::discrete("Read the selected import folder")
+        .allow_draws(0, "The selection model has no window")
+        .check(&work.take())
+        .unwrap();
+}

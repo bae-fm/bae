@@ -93,10 +93,21 @@ pub use bae_bridge_shared::{
 pub use bae_bridge::{core_work_count, init_app_on_fixture, undelivered_live_query_changes};
 
 pub use bae_bridge_import::{
-    BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListItem,
-    BridgeImportListRequest, BridgeImportListWindow, BridgePendingFilter, BridgeTriageTab,
-    ImportList,
+    BridgeCandidateAction, BridgeCandidateDraftSummary, BridgeCandidateImages,
+    BridgeCandidateLiveState, BridgeCandidatePanePlacement, BridgeCandidateStage,
+    BridgeCandidateTracks, BridgeCandidateUnplayedFiles, BridgeFolderCandidate,
+    BridgeFolderReleaseDecisionKey, BridgeImport, BridgeImportCandidateHead, BridgeImportFastValue,
+    BridgeImportFastValueChange, BridgeImportListCount, BridgeImportListFolds,
+    BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRequest,
+    BridgeImportListReveal, BridgeImportListView, BridgeImportListViewChange,
+    BridgeImportListWindow, BridgeImportQueueSummary, BridgeInvalidCandidate,
+    BridgeInvalidCandidateFiles, BridgeInvalidReason, BridgeLeftOutAudio,
+    BridgeMetadataPresentation, BridgeNarrowedCount, BridgePendingFilter, BridgePendingFilterEntry,
+    BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionOffer,
+    BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageTab, BridgeTriageTabCounts,
+    ImportFastValueStream, ImportList,
 };
+pub use bae_bridge_shared::{BridgeArtistField, BridgeDraftAlbum};
 
 pub use bae_bridge_sync::{
     BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing,

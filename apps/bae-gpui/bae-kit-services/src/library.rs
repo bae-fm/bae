@@ -329,6 +329,28 @@ impl Library<AppHandle> {
         crate::Sync::bridge(self.handle.sync(), self.settings.clone())
     }
 
+    pub fn import_list(&self) -> crate::ImportListHandle {
+        crate::ImportListHandle::bridge(self.handle.import().import_list())
+    }
+
+    pub fn follow_import_progress(
+        &self,
+        report: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> (bae_gpui_bae_kit_store::LatestStream<u32>, bae_gpui_bae_kit_store::LatestFeed<u32>) {
+        bae_gpui_bae_kit_store::follow_import_progress(
+            self.handle.import().feed_import_percents(),
+            report,
+            cx,
+        )
+    }
+
+    pub fn import_candidate_reads(
+        &self,
+    ) -> Arc<impl crate::ImportCandidateReads + crate::InvalidCandidateReads> {
+        self.handle.import()
+    }
+
     pub fn storage_manager_reads(&self) -> crate::StorageManagerReads {
         crate::StorageManagerReads::bridge(self.handle.transfers())
     }

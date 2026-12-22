@@ -912,6 +912,11 @@ task_types = [
     "bae_gpui_bae_kit_services::live_search_results::LiveSearchResults",
     "bae_gpui_bae_kit_services::keyed_read::KeyedRead",
     "bae_gpui_bae_kit_services::paginated_list::PaginatedList",
+    # Each import pane follows its selected folder while the screen shows it.
+    "bae_gpui_services::import_panes::ImportCandidatePane",
+    "bae_gpui_services::import_panes::InvalidCandidatePane",
+    "bae_gpui_services::import_selection::ImportSelection",
+    "bae_gpui_services::import_list_slot::ImportListSlot",
     # The Settings Storage pane, Storage Manager and cloud home screens keep
     # these reads and commands while those screens show.
     "bae_gpui_bae_kit_services::device_storage::DeviceStorageStore",

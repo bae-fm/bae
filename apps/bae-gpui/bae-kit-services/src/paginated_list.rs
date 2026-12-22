@@ -112,9 +112,20 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
         queries: BridgeListQueries<Row, Extra, Sections>,
         cx: &mut Context<Self>,
     ) {
-        let viewport_size = self.viewport.len();
-        self.viewport = 0..viewport_size;
-        self.anchor = None;
+        self.replace_at(queries, 0, None, cx);
+    }
+
+    /// Replace the request and read it from `start`, keeping `anchor`'s row in place, while
+    /// retaining the window it replaces.
+    pub fn replace_at(
+        &mut self,
+        queries: BridgeListQueries<Row, Extra, Sections>,
+        start: usize,
+        anchor: Option<ListAnchor<Id>>,
+        cx: &mut Context<Self>,
+    ) {
+        self.viewport = start..start.saturating_add(self.viewport.len());
+        self.anchor = anchor;
         self.queries = queries;
         self.retry(cx);
     }
@@ -355,7 +366,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
         self.window.is_some()
     }
 
-    pub(crate) fn has_requested_window(&self) -> bool {
+    pub fn has_requested_window(&self) -> bool {
         self.fresh_window && self.replacement.is_none()
     }
 

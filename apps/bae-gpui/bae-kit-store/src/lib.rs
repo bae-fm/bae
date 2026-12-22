@@ -2,6 +2,7 @@
 
 mod album_detail;
 mod download_store;
+mod import_progress;
 mod latest_values;
 mod outbox_store;
 mod recorded;
@@ -11,6 +12,7 @@ mod transfer_stream;
 
 pub use album_detail::{AlbumDetail, ReleaseDetail, ReleaseSummary, Track, TrackGroup};
 pub use download_store::{DownloadFeeds, DownloadStore};
+pub use import_progress::{follow_import_progress, follow_selection_action};
 pub use latest_values::{LatestFeed, LatestStream, ValueFollowing};
 pub use outbox_store::{OutboxFeeds, OutboxStore};
 pub use recorded::{PendingAnswer, Recorded, UnansweredCount};

@@ -19,6 +19,8 @@ mod host_wiring;
 mod image_content;
 mod image_core;
 mod image_store;
+mod import_list_handle;
+mod import_reads;
 mod keyed_read;
 mod library;
 mod library_projection_store;
@@ -72,6 +74,11 @@ pub use host_wiring::{BaeHost, HostStartError, HostWiring, LibraryDiscovery};
 pub use image_content::ImageContent;
 pub use image_core::ImageCore;
 pub use image_store::{ImageFailure, ImageRequest, ImageResult, ImageStore};
+pub use import_list_handle::{
+    ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle, ImportListQueries,
+    ImportSelectionQuery,
+};
+pub use import_reads::{ImportCandidateReads, InvalidCandidateReads};
 pub use keyed_read::{KeyedRead, Shown};
 pub use library::TrackListReads;
 pub use library::{
