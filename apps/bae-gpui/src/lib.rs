@@ -40,6 +40,8 @@ pub struct RootView {
     opening: Opening,
     _theme_observer: Subscription,
     file_panels: FilePanels,
+    #[cfg(test)]
+    render_count: usize,
 }
 
 enum Opening {
@@ -55,6 +57,10 @@ impl RootView {
 
 impl Render for RootView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(test)]
+        {
+            self.render_count += 1;
+        }
         let theme = self.theme.read(cx).theme();
         let content = match &self.opening {
             Opening::FindingLibraries => div()
@@ -173,6 +179,8 @@ fn open_themed_window(
                 opening,
                 _theme_observer: observer,
                 file_panels: FilePanels::new(window, cx),
+                #[cfg(test)]
+                render_count: 0,
             }
         })
     })

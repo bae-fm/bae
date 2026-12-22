@@ -48,20 +48,20 @@ async fn startup_locale_failure_refreshes_the_notice_on_activation(cx: &mut Test
 
 #[gpui::test]
 async fn startup_locale_failure_opens_details(cx: &mut TestAppContext) {
-    let mut visual = startup_failure_window(cx).await;
+    let (mut visual, root) = startup_failure_window(cx).await;
     assert!(visual.debug_bounds("startup-details-alert").is_none());
 
-    click(&mut visual, "startup-details");
+    assert_render_budget(cx, &root, 1, || click(&mut visual, "startup-details"));
 
     assert!(visual.debug_bounds("startup-details-alert").is_some());
 }
 
 #[gpui::test]
 async fn startup_locale_failure_copies_details(cx: &mut TestAppContext) {
-    let mut visual = startup_failure_window(cx).await;
+    let (mut visual, root) = startup_failure_window(cx).await;
     click(&mut visual, "startup-details");
 
-    click(&mut visual, "copy-startup-causes");
+    assert_render_budget(cx, &root, 1, || click(&mut visual, "copy-startup-causes"));
 
     assert!(visual.debug_bounds("startup-details-alert").is_some());
     assert_eq!(
@@ -72,12 +72,14 @@ async fn startup_locale_failure_copies_details(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn startup_locale_failure_escape_closes_details(cx: &mut TestAppContext) {
-    let mut visual = startup_failure_window(cx).await;
+    let (mut visual, root) = startup_failure_window(cx).await;
     click(&mut visual, "startup-details");
     assert!(visual.debug_bounds("startup-details-alert").is_some());
 
-    visual.simulate_keystrokes("escape");
-    draw_window(&mut visual);
+    assert_render_budget(cx, &root, 1, || {
+        visual.simulate_keystrokes("escape");
+        draw_window(&mut visual);
+    });
 
     assert!(visual.debug_bounds("startup-details-alert").is_none());
     assert!(visual.debug_bounds("startup-details").is_some());
@@ -85,10 +87,10 @@ async fn startup_locale_failure_escape_closes_details(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn startup_locale_failure_closes_the_window(cx: &mut TestAppContext) {
-    let mut visual = startup_failure_window(cx).await;
+    let (mut visual, root) = startup_failure_window(cx).await;
     assert!(visual.debug_bounds("startup-details").is_some());
 
-    visual.simulate_keystrokes("ctrl-w");
+    assert_render_budget(cx, &root, 0, || visual.simulate_keystrokes("ctrl-w"));
 
     assert!(cx.windows().is_empty());
 }
@@ -100,7 +102,7 @@ fn locale_failure() -> Result<LocalePreferences, LocaleReadError> {
     ))
 }
 
-async fn startup_failure_window(cx: &mut TestAppContext) -> VisualTestContext {
+async fn startup_failure_window(cx: &mut TestAppContext) -> (VisualTestContext, Entity<RootView>) {
     tests::install_test_appearance(cx);
     let window = cx
         .update(|cx| {
@@ -114,7 +116,35 @@ async fn startup_failure_window(cx: &mut TestAppContext) -> VisualTestContext {
         .expect("the window opens to show the launch failure");
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     draw_window(&mut visual);
-    visual
+    let root = window.root(&mut visual).expect("the window has its root view");
+    (visual, root)
+}
+
+fn assert_render_budget(
+    cx: &TestAppContext,
+    root: &Entity<RootView>,
+    budget: usize,
+    interaction: impl FnOnce(),
+) {
+    let counts = || {
+        cx.read(|cx| {
+            let root = root.read(cx);
+            let Opening::Failed(failure) = &root.opening else {
+                panic!("the window should show the startup notice");
+            };
+            (root.render_count, failure.read(cx).render_count)
+        })
+    };
+    let (root_before, failure_before) = counts();
+    interaction();
+    let (root_after, failure_after) = counts();
+    let root_renders = root_after - root_before;
+    let failure_renders = failure_after - failure_before;
+    assert!(root_renders <= budget, "window root rendered {root_renders} times, budget {budget}");
+    assert!(
+        failure_renders <= budget,
+        "startup failure rendered {failure_renders} times, budget {budget}"
+    );
 }
 
 fn click(visual: &mut VisualTestContext, selector: &'static str) {

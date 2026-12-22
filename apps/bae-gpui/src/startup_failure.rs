@@ -23,6 +23,8 @@ pub(super) struct StartupFailure {
     details_button: FocusHandle,
     copy_button: FocusHandle,
     dismiss_button: FocusHandle,
+    #[cfg(test)]
+    pub(super) render_count: usize,
 }
 
 impl StartupFailure {
@@ -44,6 +46,8 @@ impl StartupFailure {
             details_button: cx.focus_handle().tab_stop(true),
             copy_button: cx.focus_handle().tab_stop(true),
             dismiss_button: cx.focus_handle().tab_stop(true),
+            #[cfg(test)]
+            render_count: 0,
         }
     }
 
@@ -184,6 +188,10 @@ impl StartupFailure {
 
 impl Render for StartupFailure {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(test)]
+        {
+            self.render_count += 1;
+        }
         let theme = self.theme.read(cx).theme();
         self.text_style(GpuiThemeTextStyle::BODY)
             .size_full()
