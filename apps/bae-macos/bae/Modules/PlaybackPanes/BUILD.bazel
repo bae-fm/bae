@@ -3,7 +3,9 @@ load("//bazel/macos:swift.bzl", "bae_swift_library")
 bae_swift_library(
     name = "PlaybackPanes",
     srcs = [
-        "HistoryContent.swift",
+        "MacHistoryPage.swift",
+        "MacPlaybackQueue.swift",
+        "MacPlaybackQueueContainer.swift",
         "MacQueuePlaceholderRow.swift",
         "MacQueueRow.swift",
         "MacQueueSection.swift",
@@ -17,8 +19,6 @@ bae_swift_library(
         "QueuePayload+Pasteboard.swift",
         "QueueRowHover.swift",
         "QueueRowMeasurer.swift",
-        "QueueTabContainer.swift",
-        "QueueTabContent.swift",
         "QueueTable.swift",
         "QueueTableController.swift",
         "QueueTableRow.swift",

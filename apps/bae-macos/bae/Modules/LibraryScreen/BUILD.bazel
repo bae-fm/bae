@@ -3,8 +3,8 @@ load("//bazel/macos:swift.bzl", "bae_swift_library")
 bae_swift_library(
     name = "LibraryScreen",
     srcs = [
-        "LibraryAlbumsContent.swift",
         "LibraryView.swift",
+        "MacLibraryAlbums.swift",
         "MacSortCriteriaContainer.swift",
     ],
     module_name = "LibraryScreen",

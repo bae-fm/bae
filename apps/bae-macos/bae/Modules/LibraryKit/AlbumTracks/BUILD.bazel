@@ -3,11 +3,11 @@ load("//bazel/macos:swift.bzl", "bae_swift_library")
 bae_swift_library(
     name = "AlbumTracks",
     srcs = [
-        "AddToPlaylistMenu.swift",
         "HeartMenuItem.swift",
         "MacCreditRow.swift",
         "MacCreditSection.swift",
         "MacPeopleText.swift",
+        "MacPlaylistsAddToPlaylist.swift",
         "MacTrackCredits.swift",
         "MacTrackLead.swift",
         "MacTrackRow.swift",
