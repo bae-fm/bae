@@ -372,57 +372,41 @@ async fn an_album_plays_on_after_a_track_was_left_mid_fetch() {
     .await;
 }
 
-/// No single ranged read may exceed this. The fill asks for one window
-/// ([`MULTI_WINDOW_FETCH`]) at a time and coven serves the chunks covering it, so
-/// the largest read is a window plus chunk alignment; the slack here, a quarter
-/// window, is for that alignment, not for a second window. This is the assertion
-/// that states the property — *a range costs its own bytes* — and it holds however
-/// many windows the fill happens to pull.
-const SEEK_LARGEST_RANGE_BOUND: u64 = MULTI_WINDOW_FETCH + MULTI_WINDOW_FETCH / 4;
+/// One fetch can span an extra chunk when its window starts inside a
+/// chunk. Each stored chunk carries a 16-byte tag.
+const SEEK_LARGEST_RANGE_BOUND: u64 =
+    (MULTI_WINDOW_FETCH.div_ceil(coven::CHUNK_SIZE as u64) + 1) * (coven::CHUNK_SIZE as u64 + 16);
 
-/// Everything the seek's ranged reads move, together, must stay under this — four
-/// windows, a third of the fixture's file. Loose on purpose: the fill keeps reading
-/// ahead while the seek settles, so the total lands on a whole number of windows
-/// (one or two, depending on how far read-ahead got before the counter was read).
-/// The point it pins is only that a seek never drags the file across, so it is
-/// bounded well above that race and well below the file.
-const SEEK_RANGE_BYTES_BOUND: u64 = 4 * MULTI_WINDOW_FETCH;
+/// A seek near the end of the last track needs its own window. The load's
+/// hint for the track start can also arrive after the header request.
+/// Even with alignment, those two windows fit in three of the file's eleven.
+const SEEK_RANGE_BYTES_BOUND: u64 = 3 * MULTI_WINDOW_FETCH;
 
-/// A seek over remote storage costs the chunks its range touches, not the
-/// whole file. coven seals a file per chunk and authenticates each chunk on its
-/// own, so a ranged read fetches only the chunks covering it: seeking near the end
-/// of the last track moves the fill's one window and a kilobyte of probe out of a
-/// file that is eleven windows long.
-///
-/// Before chunked ranges, opening a remote stream downloaded, decrypted and hashed
-/// the entire file before it could serve a byte. The byte count is what pins the
-/// shape here, because it is exact where a stopwatch is load-dependent, and it is
-/// two-sided: see the assertions.
-///
-/// This test owns its bucket. Every other remote test clones the shared template
-/// and reads one `MemoryStorage` between them, so counters taken there would
-/// include their traffic.
+/// Seek over remote storage before the first decoder reads ahead. The test
+/// uses its own bucket so another playback cannot add reads to the count.
 #[tokio::test(flavor = "multi_thread")]
 async fn seek_over_remote_cloud_costs_chunks_not_the_whole_file() {
     with_fixture(RemoteMultiWindowPlayback::new("remote-seek-ranges"), async |playback| {
         let last_track = playback.track_ids[2].clone();
-        playback.play_and_wait(&last_track).await;
-
-        // Whatever starting the track cost is already paid; measure the seek alone.
+        // Hold the header until the seek replaces the decoder. Otherwise
+        // sequential playback can start coven's own read-ahead of the file
+        // tail, which can race the seek or cache its entire range.
+        let (reached, observed) = tokio::sync::oneshot::channel();
+        let (resume, resumed) = tokio::sync::oneshot::channel();
+        playback.cloud.hold_body_at(playback.flac_objects[0].clone(), 12, reached, resumed).await;
+        playback.library.play_track(&playback.playback_handle, &last_track).await;
+        tokio::time::timeout(HANG_GUARD, observed)
+            .await
+            .expect("the load starts")
+            .expect("the load reads the FLAC header");
         let first_read = playback.cloud.reads().await.len();
 
-        // Near the end of the last track (it runs 2:00–3:00 of the file, so this
-        // lands ~10 s from the end). Deliberately not mid-track: with a track ceiling
-        // set the fill reads ahead to the end of the *current track*, which for a
-        // seek to 0:20 would pull the remaining ~40 s — read-ahead the seek did not
-        // need, swamping the thing being measured. Landing near the end leaves only a
-        // short tail to read ahead into, so what the counter sees is the seek's own
-        // window.
         let target = Duration::from_secs(50);
         playback.playback_handle.seek(TrackTime::from_duration(target));
         let landed = wait_for_seeked_on(&mut playback.progress_rx)
             .await
-            .expect("the seek lands over a chunked ranged read");
+            .expect("the seek installs the new decoder");
+        resume.send(()).expect("the decoder waits for the header");
         assert!(
             Duration::from_millis(landed).abs_diff(target) < Duration::from_secs(2),
             "the seek should land near {target:?}, got {landed}ms"
@@ -435,19 +419,12 @@ async fn seek_over_remote_cloud_costs_chunks_not_the_whole_file() {
         .await
         .expect("audio must flow from the completed chunked-range seek");
 
-        // Ranged reads are the measurement, not `exact_full_read_count`: that counter
-        // is bucket-wide and the sync loop reads whole objects (commits, snapshots)
-        // throughout, so it climbs by the hundreds here for reasons that have nothing
-        // to do with playback.
-        //
-        // Three checks, catching different regressions. That any ranged read happened
-        // at all is what says the file was served by range: were the whole-object
-        // download back, the audio would arrive as one full read and this list would
-        // be empty. The largest single read is the property itself — a range costs its
-        // own bytes — and is independent of how many windows read-ahead pulled. The
-        // total is the coarse backstop that no seek drags the file across.
+        // Check the FLAC's reads. Sync can read other objects concurrently.
         let all_reads = playback.cloud.reads().await;
-        let reads = &all_reads[first_read..];
+        let reads: Vec<_> = all_reads[first_read..]
+            .iter()
+            .filter(|(object, _, _)| *object == playback.flac_objects[0])
+            .collect();
         let range_bytes: u64 = reads.iter().map(|(_, _, length)| *length).sum();
         let largest = reads.iter().map(|(_, _, length)| *length).max();
         let largest = largest.expect(
