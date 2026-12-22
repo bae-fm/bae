@@ -291,7 +291,7 @@ async fn reader_actions_follow_identity(cx: &mut TestAppContext) {
     assert!(alert.contains(&copy.center()));
     visual.update(|window, _| {
         let tree = window.debug_a11y_tree_json().unwrap();
-        assert!(tree.contains("\"label\": \"Copy\""), "{tree}");
+        assert!(tree.contains("\"label\": \"Copy details\""), "{tree}");
         assert!(tree.contains("\"role\": \"AlertDialog\""), "{tree}");
     });
 }
