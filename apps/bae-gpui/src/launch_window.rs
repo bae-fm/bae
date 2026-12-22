@@ -1,5 +1,7 @@
 use std::{cell::Cell, future, rc::Rc};
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use bae_gpui_services::desktop_motion::DesktopMotion;
 use gpui::{App, Application, AsyncApp, Task, WindowHandle};
 
 use crate::{
@@ -42,9 +44,21 @@ pub fn run(
             }
         })
         .detach();
-        let opening = open(cx, runtime.clone(), reporter.clone());
-        let opened = finish_opening(cx, opening, launch_status);
         cx.spawn(async move |cx| {
+            #[cfg(target_os = "linux")]
+            let motion = {
+                let executor = cx.background_executor().clone();
+                executor.spawn(DesktopMotion::read(executor.clone())).await
+            };
+            let opened = cx.update(|cx| {
+                #[cfg(target_os = "linux")]
+                motion.install(cx);
+                #[cfg(target_os = "windows")]
+                DesktopMotion::install(cx);
+                let opening = open(cx, runtime.clone(), reporter.clone());
+                cx.activate(true);
+                finish_opening(cx, opening, launch_status)
+            });
             if !opened.await {
                 return;
             }
@@ -67,7 +81,6 @@ pub fn run(
             }
         })
         .detach();
-        cx.activate(true);
     });
     drop(lifetime);
     status.get()

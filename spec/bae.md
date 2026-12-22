@@ -10408,7 +10408,12 @@ startup, the app reads the edition's device preferences. The app uses the
 default choices when the file is missing and uses Pink when the file omits
 the accent. If the app cannot read the file or it contains an invalid
 choice, the app reports the error and exits. Native panels use the
-desktop's appearance. With reduced motion, progress
+desktop's appearance. Before opening the player window, the Windows app
+reads the system's client-area animation setting and the Linux app reads
+the desktop portal's reduced-motion preference. On Linux, the app uses the
+portal's GNOME animation setting when the portal omits the standard setting.
+The apps follow changes while they run and use ordinary motion when they
+start without a desktop setting. With reduced motion, progress
 fills change immediately and the pill on a track with unknown length holds
 still. A spinner advances in eight steps over 800 milliseconds, or over
 2.4 seconds with reduced motion. An unnamed spinner announces “Loading”.

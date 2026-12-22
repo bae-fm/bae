@@ -1311,7 +1311,7 @@ arrayvec-0_7_9 = { package = "arrayvec", version = "=0.7.9", default-features = 
 as-raw-xcb-connection-1_0_1 = { package = "as-raw-xcb-connection", version = "=1.0.1", default-features = true, features = ["alloc"] }
 ash-0_38_0_1_3_281 = { package = "ash", version = "=0.38.0+1.3.281", default-features = true, features = ["debug", "libloading", "loaded", "std"] }
 ashpd-0_13_13 = { package = "ashpd", version = "=0.13.13", default-features = false, features = ["async-io", "file_chooser", "inhibit", "open_uri", "settings", "wayland", "wayland-backend", "wayland-client", "wayland-protocols"] }
-ashpd-0_14_3 = { package = "ashpd", version = "=0.14.3", default-features = false, features = ["async-io", "file_chooser", "raw-window-handle", "raw_handle", "secret", "wayland", "wayland-backend", "wayland-client", "wayland-protocols"] }
+ashpd-0_14_3 = { package = "ashpd", version = "=0.14.3", default-features = false, features = ["async-io", "file_chooser", "raw-window-handle", "raw_handle", "secret", "settings", "wayland", "wayland-backend", "wayland-client", "wayland-protocols"] }
 askama-0_16_0 = { package = "askama", version = "=0.16.0", default-features = false, features = ["alloc", "config", "derive"] }
 askama_derive-0_16_0 = { package = "askama_derive", version = "=0.16.0", default-features = false, features = ["alloc", "config", "external-sources", "proc-macro"] }
 askama_macros-0_16_0 = { package = "askama_macros", version = "=0.16.0", default-features = false, features = ["alloc", "config"] }

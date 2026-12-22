@@ -1,5 +1,5 @@
 {
-  "checksum": "3e3bc743cdb47c611bb3f948447aafe0de81bcb4444007d573cbe2f5c3342eb7",
+  "checksum": "052fea8202e3e05b3627b4ec20705572ac2331d3da3f470fc1d3e7ff770c33dd",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -2001,6 +2001,7 @@
           "raw-window-handle",
           "raw_handle",
           "secret",
+          "settings",
           "wayland",
           "wayland-backend",
           "wayland-client",

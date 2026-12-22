@@ -15,6 +15,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::Artwork;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, OwedAnswers};
+use bae_gpui_services::desktop_motion::DesktopMotion;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -405,10 +406,62 @@ async fn floats_again_in_a_window(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn reduce_motion_holds_still(cx: &mut TestAppContext) {
-    cx.update(|cx| cx.set_reduce_motion(true));
+async fn desktop_motion_starts_reduced(cx: &mut TestAppContext) {
+    let (_change, reader) = async_channel::bounded(1);
+    let counter = cx.update(|cx| {
+        DesktopMotion::from_reader(Some(true), reader).install(cx);
+        ViewWorkCounter::install(cx)
+    });
     let window = logo_window(cx, true).await;
     assert_eq!(frame(cx, window), 0);
+    WorkBudget::discrete("Open the logo with reduced motion")
+        .allow_draws(1, "The first draw uses the desktop preference")
+        .check(&counter.take())
+        .unwrap();
+}
+
+#[gpui::test]
+async fn desktop_motion_changes_the_running_logo_in_one_draw(cx: &mut TestAppContext) {
+    let (change, reader) = async_channel::bounded(1);
+    let counter = cx.update(|cx| {
+        DesktopMotion::from_reader(Some(false), reader).install(cx);
+        ViewWorkCounter::install(cx)
+    });
+    let window = logo_window(cx, true).await;
+    assert!(frame(cx, window) > 0);
+    counter.take();
+
+    change.try_send(true).unwrap();
+    cx.run_until_parked();
+    let work = counter.take();
+    assert_eq!(work[&window.window_id()].draws, 1);
+    WorkBudget::discrete("Stop the running logo when the desktop reduces motion")
+        .allow_draws(1, "The change redraws the window")
+        .check(&work)
+        .unwrap();
+    // The moving logo may already have requested the next frame.
+    frame(cx, window);
+    assert_eq!(frame(cx, window), 0);
+
+    change.try_send(false).unwrap();
+    cx.run_until_parked();
+    assert!(frame(cx, window) > 0);
+}
+
+#[gpui::test]
+async fn desktop_motion_starts_animated_without_a_setting(cx: &mut TestAppContext) {
+    let (change, reader) = async_channel::bounded(1);
+    change.close();
+    let counter = cx.update(|cx| {
+        DesktopMotion::from_reader(None, reader).install(cx);
+        ViewWorkCounter::install(cx)
+    });
+    let window = logo_window(cx, true).await;
+    WorkBudget::discrete("Open the logo without a desktop motion setting")
+        .allow_draws(1, "The first draw uses ordinary motion")
+        .check(&counter.take())
+        .unwrap();
+    assert!(frame(cx, window) > 0);
 }
 
 #[gpui::test]
