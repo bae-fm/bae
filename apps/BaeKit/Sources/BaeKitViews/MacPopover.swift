@@ -121,9 +121,10 @@ import BaeKit
         }
     }
 
-    /// The room for the arrow beside a popover's content. This and the
-    /// backdrop read where the arrow is and the face does not, so an arrow that
-    /// moves along its side or to the other side runs the face no second time.
+    /// The room for the arrow beside a popover's content and beside its shadow.
+    /// This and the backdrop read where the arrow is and the face does not, so
+    /// an arrow that moves along its side or to the other side runs the face no
+    /// second time.
     private struct MacPopoverArrowRoom: ViewModifier {
         let model: MacPopoverModel
 
@@ -157,10 +158,7 @@ import BaeKit
                     blur: MacPopoverMetrics.shadowBlur,
                     offset: MacPopoverMetrics.shadowOffset
                 )
-                .padding(
-                    Edge.Set(model.arrowSide),
-                    MacPopoverMetrics.arrowLength
-                )
+                .modifier(MacPopoverArrowRoom(model: model))
                 outline.stroke(Theme.hairline, lineWidth: 2)
                 outline.fill(Theme.surfaceElevated)
             }
