@@ -38,6 +38,8 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:app_lint": [],
@@ -51,6 +53,12 @@ rust_library(
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_windows": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_windows_baeium": [
             "test-utils",
         ],
         "//bazel/config:gpui_motion_linux": [
@@ -76,6 +84,18 @@ rust_library(
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:dev_linux": [
+            "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:dev_windows": [
+            "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
+            "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
             "//apps/bae-gpui/bae-kit-store:bae-gpui-bae-kit-store",
             "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
@@ -111,6 +131,12 @@ rust_library(
         "//bazel/config:dev_linux": [
             "@crates//:async-trait-0.1.92",
         ],
+        "//bazel/config:dev_windows": [
+            "@crates//:async-trait-0.1.92",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "@crates//:async-trait-0.1.92",
+        ],
         "//bazel/config:gpui_motion_linux": [
             "@crates//:async-trait-0.1.92",
         ],
@@ -126,6 +152,8 @@ rust_library(
         "//bazel/config:dev": {},
         "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
+        "//bazel/config:dev_windows": {},
+        "//bazel/config:dev_windows_baeium": {},
         "//bazel/config:gpui_motion_linux": {},
         "//bazel/config:gpui_motion_windows": {},
         "//bazel/config:app_lint": {},
@@ -136,6 +164,8 @@ rust_library(
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
         "//bazel/config:gpui_motion_linux": [],
         "//bazel/config:gpui_motion_windows": [],
         "//bazel/config:app_lint": [],
@@ -156,6 +186,12 @@ rust_test(
         "//bazel/config:dev_linux": [
             "test-utils",
         ],
+        "//bazel/config:dev_windows": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = select({
@@ -168,18 +204,28 @@ rust_test(
         "//bazel/config:dev_linux": [
             "@crates//:gpui-0.3.0",
         ],
+        "//bazel/config:dev_windows": [
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:dev_windows_baeium": [
+            "@crates//:gpui-0.3.0",
+        ],
         "//conditions:default": [],
     }),
     proc_macro_deps = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
         "//conditions:default": [],
     }),
     aliases = select({
         "//bazel/config:dev": {},
         "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
+        "//bazel/config:dev_windows": {},
+        "//bazel/config:dev_windows_baeium": {},
         "//conditions:default": {},
     }),
     data = [
@@ -191,13 +237,15 @@ rust_test(
         "//bazel/deps:libvips",
         ":files",
     ],
-    rustc_flags = ["-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,@loader_path/../../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/unit_tests.runfiles/+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../+native_dists+libvips_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+ffmpeg_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+libvips_macos/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+ffmpeg_linux_x86_64/lib", "-Clink-arg=-Wl,-rpath,$$ORIGIN/../../../../+native_dists+libvips_linux_x86_64/lib"] + MEMBER_RUSTC_FLAGS,
+    rustc_flags = MEMBER_RUSTC_FLAGS,
     lint_config = ":lints",
     size = "medium",
     target_compatible_with = select({
         "//bazel/config:dev": [],
         "//bazel/config:dev_baeium": [],
         "//bazel/config:dev_linux": [],
+        "//bazel/config:dev_windows": [],
+        "//bazel/config:dev_windows_baeium": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
 )
