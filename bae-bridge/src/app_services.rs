@@ -32,3 +32,21 @@ pub use track_lists::TrackChoice;
 #[cfg(test)]
 #[path = "app_services_tests.rs"]
 mod tests;
+
+/// MIME types accepted for a picture the person adds to the library.
+pub fn picture_mime_types() -> impl Iterator<Item = &'static str> {
+    use bae_util::content_type::ContentType;
+
+    static COVERS: &[ContentType] = &ContentType::SUPPORTED_COVERS;
+    COVERS.iter().map(ContentType::as_str)
+}
+
+/// File name extensions for the formats accepted by the picture writes.
+pub fn picture_extensions() -> impl Iterator<Item = &'static str> {
+    use bae_util::content_type::ContentType;
+
+    ContentType::SUPPORTED_COVERS.into_iter().flat_map(|format| {
+        std::iter::once(format.file_extension())
+            .chain((format == ContentType::Jpeg).then_some("jpeg"))
+    })
+}

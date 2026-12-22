@@ -18,6 +18,8 @@ pub use bae_bridge::{
     CauseChain, FastValueStream, OpenedLibrary,
 };
 
+pub use bae_bridge::{picture_extensions, picture_mime_types};
+
 pub use bae_bridge_settings::{
     BridgeAlbumHeadDetail, BridgeConfig, BridgeDiscogsTokenStatus, BridgeHistorySharing,
     BridgeLibraryMember, BridgeLookupCatalogSetting, BridgeLoudness, BridgeMcpConfig, BridgeMember,

@@ -20,3 +20,11 @@ fn report_bug(operation: &str, detail: impl Display) {
     let backtrace = Backtrace::force_capture();
     tracing::error!(target: "bae_gpui", operation, %detail, %backtrace, "The GPUI app reported a bug");
 }
+
+pub fn warn_file_picker(detail: &str) {
+    tracing::warn!(detail, "Desktop file picker");
+}
+
+pub fn debug_file_picker(detail: &str) {
+    tracing::debug!(detail, "Desktop file picker");
+}

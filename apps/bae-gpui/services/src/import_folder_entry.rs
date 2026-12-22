@@ -1,39 +1,34 @@
+use std::path::PathBuf;
+
 use bae_gpui_bae_kit::{path_bytes, strings::Strings};
 use gpui::{App, Window};
 
 use crate::file_panels::{
-    FilePanel, FilePanelError, FilePanelMode, FilePanelResult, FilePanels, FileSelection,
+    FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels,
 };
 
-/// Ask for a folder and hand it to the open library's import action. The
-/// action navigates to Import and starts watching when it receives the bytes.
+/// Pass the chosen directory to the watched-folder action as path bytes.
 pub fn choose(
-    panels: &FilePanels,
-    initial_directory: Option<std::path::PathBuf>,
+    panels: &mut FilePanels,
+    session: &FilePanelSession,
+    initial_directory: Option<PathBuf>,
     strings: &Strings,
-    window: &mut Window,
-    cx: &App,
     import: impl FnOnce(Result<Vec<u8>, FilePanelError>, &mut Window, &mut App) + 'static,
-) {
+) -> Result<(), FilePanelError> {
     panels.open(
-        FilePanel { mode: FilePanelMode::Directory, initial_directory },
+        session,
+        FilePanel::directory(initial_directory),
         strings,
-        window,
-        cx,
         move |result, window, cx| {
             if let Some(result) = selected_folder(result) {
                 import(result, window, cx);
             }
         },
-    );
+    )
 }
 
-/// Convert the validated choice to the bytes the watched-folder action takes.
-pub fn selected_folder(result: FilePanelResult) -> Option<Result<Vec<u8>, FilePanelError>> {
-    match result {
-        Ok(Some(FileSelection::Directory(folder))) => Some(Ok(path_bytes(&folder))),
-        Ok(None) => None,
-        Err(error) => Some(Err(error)),
-        Ok(Some(_)) => Some(Err(FilePanelError::InvalidSelection)),
-    }
+pub fn selected_folder(
+    result: FilePanelResult<PathBuf>,
+) -> Option<Result<Vec<u8>, FilePanelError>> {
+    result.map(|folder| folder.map(|folder| path_bytes(&folder))).transpose()
 }

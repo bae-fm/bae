@@ -18,6 +18,7 @@ use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
     GpuiSpinner,
 };
+use bae_gpui_services::file_panels::FilePanels;
 use gpui::{
     div, App, AppContext, Application, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
@@ -33,6 +34,7 @@ pub struct RootView {
     theme: Entity<GpuiWindowTheme>,
     opening: Opening,
     _theme_observer: Subscription,
+    file_panels: FilePanels,
 }
 
 enum Opening {
@@ -66,7 +68,11 @@ impl Render for RootView {
                 .child(content),
             &self.focus,
         )
-        .on_action(|_: &CloseWindow, window, _| window.remove_window())
+        .on_action(cx.listener(|view, _: &CloseWindow, window, _| {
+            if view.file_panels.can_close() {
+                window.remove_window();
+            }
+        }))
     }
 }
 
@@ -196,7 +202,14 @@ fn open_themed_window(
             let focus = cx.focus_handle();
             window.focus(&focus, cx);
             let observer = cx.observe_in(&theme, window, |_, _, window, _| window.refresh());
-            RootView { focus, strings, theme, opening, _theme_observer: observer }
+            RootView {
+                focus,
+                strings,
+                theme,
+                opening,
+                _theme_observer: observer,
+                file_panels: FilePanels::new(window, cx),
+            }
         })
     })
 }

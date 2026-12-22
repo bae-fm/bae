@@ -100,8 +100,7 @@ impl ContentType {
     }
 
     /// File extension for this content type (e.g., "flac", "mp3").
-    #[cfg(any(test, feature = "test-utils"))]
-    pub fn file_extension(&self) -> &str {
+    pub fn file_extension(&self) -> &'static str {
         match self {
             Self::Flac => "flac",
             Self::Mp3 => "mp3",

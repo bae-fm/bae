@@ -25,6 +25,7 @@ coven::records!();
 
 mod app_dir;
 mod app_services;
+pub use app_services::{picture_extensions, picture_mime_types};
 #[cfg(all(feature = "dev-reset", unix))]
 mod dev_reset;
 mod handle;

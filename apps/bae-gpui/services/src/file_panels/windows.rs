@@ -1,12 +1,14 @@
 use std::{
     ffi::OsString,
     os::windows::ffi::{OsStrExt, OsStringExt},
+    path::{Component, Path, PathBuf, Prefix},
 };
 
+use bae_gpui_bae_kit::{diagnostics::warn_file_picker, picture_extensions};
 use gpui::AsyncWindowContext;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows::{
-    core::{w, HRESULT, PCWSTR},
+    core::{HRESULT, PCWSTR},
     Win32::{
         Foundation::{ERROR_CANCELLED, HWND},
         System::Com::{
@@ -22,10 +24,11 @@ use windows::{
     },
 };
 
-use super::{FilePanel, FilePanelError, FilePanelMode, NativeResult};
+use super::{FilePanelError, FilePanelMode, NativeResult};
 
 pub(super) async fn pick(
-    panel: &FilePanel,
+    mode: &FilePanelMode,
+    initial_directory: Option<&Path>,
     title: &str,
     images: &str,
     cx: &mut AsyncWindowContext,
@@ -42,12 +45,12 @@ pub(super) async fn pick(
 
     // Run on GPUI's STA with no App borrow across the native modal loop.
     let _apartment = Apartment::enter().map_err(setup_error)?;
-    if let FilePanelMode::Save { suggested_name } = &panel.mode {
+    if let FilePanelMode::Save { suggested_name } = mode {
         // SAFETY: COM is initialized on this thread. The dialog stays on this thread.
         let dialog: IFileSaveDialog =
             unsafe { CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER) }
                 .map_err(setup_error)?;
-        configure(&dialog, panel, title, FOS_OVERWRITEPROMPT).map_err(setup_error)?;
+        configure(&dialog, initial_directory, title, FOS_OVERWRITEPROMPT).map_err(setup_error)?;
         let name = wide(suggested_name.as_ref());
         // SAFETY: The terminated string lives through the COM call.
         unsafe { dialog.SetFileName(PCWSTR(name.as_ptr())) }.map_err(setup_error)?;
@@ -63,11 +66,16 @@ pub(super) async fn pick(
     let dialog: IFileOpenDialog =
         unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }
             .map_err(setup_error)?;
-    let options = if panel.mode == FilePanelMode::Image {
+    let options = if *mode == FilePanelMode::Image {
         let label = wide(images.as_ref());
+        let patterns = picture_extensions()
+            .map(|extension| format!("*.{extension}"))
+            .collect::<Vec<_>>()
+            .join(";");
+        let patterns = wide(patterns.as_ref());
         let filter = COMDLG_FILTERSPEC {
             pszName: PCWSTR(label.as_ptr()),
-            pszSpec: w!("*.jpg;*.jpeg;*.png;*.gif;*.bmp;*.tif;*.tiff;*.webp;*.avif;*.heic;*.heif;*.svg;*.ico;*.jxl"),
+            pszSpec: PCWSTR(patterns.as_ptr()),
         };
         // SAFETY: The filter and its strings live through the COM call.
         unsafe { dialog.SetFileTypes(&[filter]) }.map_err(setup_error)?;
@@ -75,7 +83,7 @@ pub(super) async fn pick(
     } else {
         FOS_PICKFOLDERS
     };
-    configure(&dialog, panel, title, options).map_err(setup_error)?;
+    configure(&dialog, initial_directory, title, options).map_err(setup_error)?;
     if !show(&dialog, hwnd)? {
         return Ok(None);
     }
@@ -91,7 +99,7 @@ pub(super) async fn pick(
 
 fn configure(
     dialog: &IFileDialog,
-    panel: &FilePanel,
+    initial_directory: Option<&Path>,
     title: &str,
     options: FILEOPENDIALOGOPTIONS,
 ) -> windows::core::Result<()> {
@@ -100,10 +108,15 @@ fn configure(
     unsafe {
         dialog.SetOptions(options | FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR | FOS_PATHMUSTEXIST)?;
         dialog.SetTitle(PCWSTR(title.as_ptr()))?;
-        if let Some(directory) = &panel.initial_directory {
+        if let Some(directory) = initial_directory {
             let directory = wide(directory.as_os_str());
-            let item: IShellItem = SHCreateItemFromParsingName(PCWSTR(directory.as_ptr()), None)?;
-            dialog.SetFolder(&item)?;
+            let opened: windows::core::Result<IShellItem> =
+                SHCreateItemFromParsingName(PCWSTR(directory.as_ptr()), None);
+            if let Err(error) = opened.and_then(|item| dialog.SetFolder(&item)) {
+                warn_file_picker(&format!(
+                    "Explorer cannot start in the requested folder: {error}"
+                ));
+            }
         }
     }
     Ok(())
@@ -123,7 +136,14 @@ fn selected_path(item: &IShellItem) -> NativeResult {
     let path = unsafe { item.GetDisplayName(SIGDN_FILESYSPATH) }.map_err(dialog_error)?;
     let os_path = unsafe { OsString::from_wide(path.as_wide()) };
     unsafe { CoTaskMemFree(Some(path.0.cast())) };
-    Ok(Some(os_path.into()))
+    let path = PathBuf::from(os_path);
+    if matches!(
+        path.components().next(),
+        Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..))
+    ) {
+        return Err(FilePanelError::InvalidSelection);
+    }
+    Ok(Some(path))
 }
 
 fn wide(value: &std::ffi::OsStr) -> Vec<u16> {

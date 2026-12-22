@@ -147,11 +147,12 @@ screens with the same layout, colours and controls, with these differences:
 - Windows opens Explorer's file dialogs. Linux opens the desktop portal's
   file chooser. The dialog belongs to the window that opened it. bae asks
   for one folder to import or use as a destination, one existing picture,
-  or one output file. The picker filters for images when bae asks for a
-  picture. When bae supplies a starting folder or a suggested file name,
-  the picker uses it. Cancelling leaves the library unchanged. bae ignores a
-  result if its window has closed or its library session has ended. bae
-  reports a failed picker, an invalid selection or an unreadable picture
+  or one output file. The picture picker offers JPEG, PNG, GIF and WebP.
+  The picker uses the starting folder when it can open that folder. The
+  save dialog uses the suggested file name. Cancelling leaves the library
+  unchanged. bae ignores a result if its window has closed or its library
+  session has ended. bae reports a failed picker, an invalid selection or
+  an unreadable picture
   in the originating window. When Linux cannot reach the file chooser, bae
   asks the person to check their desktop portal and try again.
 - The import picker labels the local destination *This computer* on Windows

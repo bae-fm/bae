@@ -1,14 +1,13 @@
 //! Window-owned file dialogs for the desktop apps.
 
-use std::{
-    borrow::Cow,
-    cell::Cell,
-    path::{Path, PathBuf},
-    rc::Rc,
-};
+use std::{borrow::Cow, cell::Cell, io::ErrorKind, path::PathBuf, rc::Rc};
 
-use bae_gpui_bae_kit::{strings::Strings, text};
-use gpui::{App, AppContext, Window};
+use bae_gpui_bae_kit::{
+    diagnostics::{debug_file_picker, warn_file_picker},
+    strings::Strings,
+    text,
+};
+use gpui::{App, AppContext, AsyncWindowContext, Task, Window};
 
 #[cfg(target_os = "linux")]
 pub mod linux;
@@ -16,38 +15,58 @@ pub mod linux;
 mod windows;
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum FilePanelMode {
+enum FilePanelMode {
     Directory,
     Image,
     OutputDirectory,
     Save { suggested_name: String },
 }
 
-pub struct FilePanel {
-    pub mode: FilePanelMode,
-    pub initial_directory: Option<PathBuf>,
+pub struct FilePanel<T> {
+    mode: FilePanelMode,
+    initial_directory: Option<PathBuf>,
+    read_path: fn(PathBuf) -> Result<T, FilePanelError>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub enum FileSelection {
-    Directory(PathBuf),
-    Image(Vec<u8>),
-    Save(PathBuf),
+impl FilePanel<PathBuf> {
+    pub fn directory(initial_directory: Option<PathBuf>) -> Self {
+        Self { mode: FilePanelMode::Directory, initial_directory, read_path: read_directory }
+    }
+
+    pub fn output_directory(initial_directory: Option<PathBuf>) -> Self {
+        Self { mode: FilePanelMode::OutputDirectory, initial_directory, read_path: read_directory }
+    }
+
+    pub fn save(initial_directory: Option<PathBuf>, suggested_name: String) -> Self {
+        Self {
+            mode: FilePanelMode::Save { suggested_name },
+            initial_directory,
+            read_path: read_save_path,
+        }
+    }
+}
+
+impl FilePanel<Vec<u8>> {
+    pub fn image(initial_directory: Option<PathBuf>) -> Self {
+        Self { mode: FilePanelMode::Image, initial_directory, read_path: read_picture }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum FilePanelError {
+    AlreadyOpen,
     Setup(String),
     Portal(String),
     Dialog(String),
     InvalidSelection,
+    ReadPath(String),
     ReadPicture(String),
 }
 
 impl FilePanelError {
     pub fn message(&self, strings: &Strings) -> Cow<'static, str> {
         match self {
-            Self::Setup(_) | Self::Dialog(_) => {
+            Self::AlreadyOpen | Self::Setup(_) | Self::Dialog(_) | Self::ReadPath(_) => {
                 text!(strings, Core, "ui.gpui.file_panel.failed")
             }
             Self::Portal(_) => text!(strings, Core, "ui.gpui.file_panel.portal_unavailable"),
@@ -57,34 +76,46 @@ impl FilePanelError {
     }
 }
 
-pub type FilePanelResult = Result<Option<FileSelection>, FilePanelError>;
-type NativeResult = Result<Option<PathBuf>, FilePanelError>;
+pub type FilePanelResult<T> = Result<Option<T>, FilePanelError>;
+type NativeResult = FilePanelResult<PathBuf>;
 
-/// One per window and open library. Drop it when that library closes or changes.
+/// The open library keeps this token and drops it when its session ends.
 #[derive(Default)]
+pub struct FilePanelSession(Rc<()>);
+
+/// The window root keeps this service across library changes.
 pub struct FilePanels {
+    window: AsyncWindowContext,
     open: Rc<Cell<bool>>,
+    task: Option<Task<()>>,
 }
 
 impl FilePanels {
-    /// Keep the owner window open while a native picker uses its handle.
-    pub fn is_open(&self) -> bool {
-        self.open.get()
+    pub fn new(window: &Window, cx: &App) -> Self {
+        let open = Rc::new(Cell::new(false));
+        let native_close = open.clone();
+        window.on_window_should_close(cx, move |_, _| can_close(&native_close));
+        Self { window: window.to_async(cx), open, task: None }
     }
 
-    pub fn open(
-        &self,
-        panel: FilePanel,
+    pub fn can_close(&self) -> bool {
+        can_close(&self.open)
+    }
+
+    pub fn open<T: Send + 'static>(
+        &mut self,
+        session: &FilePanelSession,
+        panel: FilePanel<T>,
         strings: &Strings,
-        window: &mut Window,
-        cx: &App,
-        complete: impl FnOnce(FilePanelResult, &mut Window, &mut App) + 'static,
-    ) {
+        complete: impl FnOnce(FilePanelResult<T>, &mut Window, &mut App) + 'static,
+    ) -> Result<(), FilePanelError> {
         if self.open.replace(true) {
-            return;
+            warn_file_picker("A file picker is already open");
+            return Err(FilePanelError::AlreadyOpen);
         }
 
-        let opening = Rc::downgrade(&self.open);
+        let session = Rc::downgrade(&session.0);
+        let open = self.open.clone();
         let title = match panel.mode {
             FilePanelMode::Directory => text!(strings, Core, "ui.gpui.file_panel.choose_folder"),
             FilePanelMode::Image => text!(strings, Core, "ui.gpui.file_panel.choose_image"),
@@ -93,74 +124,106 @@ impl FilePanels {
             }
         };
         let images = text!(strings, Localizable, "Images");
-        window
-            .spawn(cx, async move |cx| {
-                if opening.strong_count() == 0 {
-                    return;
-                }
-                let result = native_picker(&panel, &title, &images, cx).await;
-                let result =
-                    cx.background_spawn(async move { panel.mode.read_selection(result) }).await;
+        self.task = Some(self.window.spawn(async move |cx| {
+            if session.strong_count() == 0 {
+                open.set(false);
+                debug_file_picker("Skip opening the picker because the library session ended");
+                return;
+            }
 
-                // Check the library and the owner again after the filesystem work.
-                if let Some(open) = opening.upgrade() {
-                    open.set(false);
-                    drop(cx.update(|window, cx| complete(result, window, cx)));
+            let result =
+                native_picker(&panel.mode, panel.initial_directory.as_deref(), &title, &images, cx)
+                    .await;
+            if let Err(error) = &result {
+                warn_file_picker(&format!("Native file picker failed: {error:?}"));
+            }
+            if session.strong_count() == 0 {
+                open.set(false);
+                debug_file_picker("Discard the picker result because the library session ended");
+                return;
+            }
+
+            let result = match result {
+                selected @ Ok(Some(_)) => {
+                    let result =
+                        cx.background_spawn(async move { panel.read_selection(selected) }).await;
+                    if let Err(error) = &result {
+                        warn_file_picker(&format!("File selection failed: {error:?}"));
+                    }
+                    result
                 }
-            })
-            .detach();
+                Ok(None) => Ok(None),
+                Err(error) => Err(error),
+            };
+            open.set(false);
+
+            if session.strong_count() == 0 {
+                debug_file_picker("Discard the file selection because the library session ended");
+                return;
+            }
+            if let Err(error) = cx.update(|window, cx| complete(result, window, cx)) {
+                debug_file_picker(&format!(
+                    "Discard the picker result because its window is unavailable: {error}"
+                ));
+            }
+        }));
+        Ok(())
     }
 }
 
-impl FilePanelMode {
-    /// Check the filesystem before a selection goes to a caller. Image writes
-    /// get the bytes read here, so they do not reopen the path on the UI thread.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the picker reads user-selected files outside the library store"
-    )]
-    pub fn read_selection(
-        self,
-        result: Result<Option<PathBuf>, FilePanelError>,
-    ) -> FilePanelResult {
-        let Some(path) = result? else {
-            return Ok(None);
-        };
-        if !path.is_absolute() {
-            return Err(FilePanelError::InvalidSelection);
-        }
-        let selection = match self {
-            Self::Directory | Self::OutputDirectory => {
-                if !path.is_dir() {
-                    return Err(FilePanelError::InvalidSelection);
-                }
-                FileSelection::Directory(path)
-            }
-            Self::Image => {
-                let metadata = std::fs::metadata(&path)
-                    .map_err(|error| FilePanelError::ReadPicture(error.to_string()))?;
-                if !metadata.is_file() {
-                    return Err(FilePanelError::InvalidSelection);
-                }
-                let bytes = std::fs::read(path)
-                    .map_err(|error| FilePanelError::ReadPicture(error.to_string()))?;
-                FileSelection::Image(bytes)
-            }
-            Self::Save { .. } => {
-                match std::fs::metadata(&path) {
-                    Ok(metadata) if metadata.is_file() => {}
-                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                        if !path.parent().is_some_and(Path::is_dir) {
-                            return Err(FilePanelError::InvalidSelection);
-                        }
-                    }
-                    _ => return Err(FilePanelError::InvalidSelection),
-                }
-                FileSelection::Save(path)
-            }
-        };
-        Ok(Some(selection))
+fn can_close(open: &Cell<bool>) -> bool {
+    if open.get() {
+        debug_file_picker("Keep the picker’s owner open until the picker finishes");
+        return false;
     }
+    true
+}
+
+impl<T> FilePanel<T> {
+    /// Read a path supplied by a native picker.
+    pub fn read_selection(&self, result: FilePanelResult<PathBuf>) -> FilePanelResult<T> {
+        result?.map(self.read_path).transpose()
+    }
+}
+
+#[expect(clippy::disallowed_methods, reason = "the picker checks paths outside the library store")]
+fn read_directory(path: PathBuf) -> Result<PathBuf, FilePanelError> {
+    if !std::fs::metadata(&path).map_err(read_path_error)?.is_dir() {
+        return Err(FilePanelError::InvalidSelection);
+    }
+    Ok(path)
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the picker reads pictures outside the library store"
+)]
+fn read_picture(path: PathBuf) -> Result<Vec<u8>, FilePanelError> {
+    let read_error = |error: std::io::Error| FilePanelError::ReadPicture(error.to_string());
+    if !std::fs::metadata(&path).map_err(read_error)?.is_file() {
+        return Err(FilePanelError::InvalidSelection);
+    }
+    std::fs::read(path).map_err(read_error)
+}
+
+#[expect(clippy::disallowed_methods, reason = "the picker checks paths outside the library store")]
+fn read_save_path(path: PathBuf) -> Result<PathBuf, FilePanelError> {
+    match std::fs::metadata(&path) {
+        Ok(metadata) if metadata.is_file() => Ok(path),
+        Ok(_) => Err(FilePanelError::InvalidSelection),
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            let parent = path.parent().ok_or(FilePanelError::InvalidSelection)?;
+            if !std::fs::metadata(parent).map_err(read_path_error)?.is_dir() {
+                return Err(FilePanelError::InvalidSelection);
+            }
+            Ok(path)
+        }
+        Err(error) => Err(read_path_error(error)),
+    }
+}
+
+fn read_path_error(error: std::io::Error) -> FilePanelError {
+    FilePanelError::ReadPath(error.to_string())
 }
 
 #[cfg(target_os = "linux")]
@@ -170,10 +233,11 @@ use windows::pick as native_picker;
 
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 async fn native_picker(
-    _panel: &FilePanel,
+    _mode: &FilePanelMode,
+    _initial_directory: Option<&std::path::Path>,
     _title: &str,
     _images: &str,
-    _cx: &mut gpui::AsyncWindowContext,
+    _cx: &mut AsyncWindowContext,
 ) -> NativeResult {
     Err(FilePanelError::Setup("The desktop picker requires Windows or Linux".into()))
 }

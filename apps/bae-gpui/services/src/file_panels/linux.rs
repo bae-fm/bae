@@ -11,13 +11,15 @@ use ashpd::{
     },
     WindowIdentifier,
 };
+use bae_gpui_bae_kit::picture_mime_types;
 use gpui::AsyncWindowContext;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 
-use super::{FilePanel, FilePanelError, FilePanelMode, NativeResult};
+use super::{FilePanelError, FilePanelMode, NativeResult};
 
 pub(super) async fn pick(
-    panel: &FilePanel,
+    mode: &FilePanelMode,
+    initial_directory: Option<&Path>,
     title: &str,
     images: &str,
     cx: &mut AsyncWindowContext,
@@ -31,21 +33,20 @@ pub(super) async fn pick(
             ))
         })
         .map_err(|error| FilePanelError::Setup(error.to_string()))??;
-    // The window's FilePanels keeps the owner open through the portal response.
+    // FilePanels prevents the owner from closing while the modal request runs.
     let owner =
         WindowIdentifier::from_raw_handle(&window, Some(&display)).await.ok_or_else(|| {
             FilePanelError::Setup("The compositor did not export the owner window".into())
         })?;
 
-    let initial = panel.initial_directory.as_deref();
-    let request = match &panel.mode {
+    let request = match mode {
         FilePanelMode::Save { suggested_name } => {
             SelectedFiles::save_file()
                 .identifier(owner)
                 .title(title)
                 .modal(true)
                 .current_name(suggested_name.as_str())
-                .current_folder::<&Path>(initial)
+                .current_folder::<&Path>(initial_directory)
                 .map_err(|error| FilePanelError::Setup(error.to_string()))?
                 .send()
                 .await
@@ -60,10 +61,13 @@ pub(super) async fn pick(
                     mode,
                     FilePanelMode::Directory | FilePanelMode::OutputDirectory
                 ))
-                .current_folder::<&Path>(initial)
+                .current_folder::<&Path>(initial_directory)
                 .map_err(|error| FilePanelError::Setup(error.to_string()))?;
             if *mode == FilePanelMode::Image {
-                let filter = FileFilter::new(images).mimetype("image/*");
+                let mut filter = FileFilter::new(images);
+                for mime in picture_mime_types() {
+                    filter = filter.mimetype(mime);
+                }
                 request = request.filter(filter.clone()).current_filter(filter);
             }
             request.send().await
