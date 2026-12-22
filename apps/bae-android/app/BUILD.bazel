@@ -309,7 +309,6 @@ android_unit_tests(
             # outgrown the 48 MB code cache the JVM chose for itself.
             "jvm_flags": ["-XX:ReservedCodeCacheSize=256m"],
             "native_libs": ["//bazel/android:host_bridge"],
-            "on_the_mac": True,
             "size": "large",
             "tags": shots_tags("android"),
         },

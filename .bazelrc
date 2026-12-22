@@ -17,9 +17,8 @@ common --experimental_convenience_symlinks=ignore
 # these builds by its cfg: the Macs' app builds cover it. Each target that
 # builds for another platform says so itself: an Apple app or test through
 # rules_apple's transition, the bridge through bridge_library
-# (bazel/bridge/defs.bzl), a test or program that runs on this Mac through
-# bazel/mac.bzl, and the Android shots through android_class_test's
-# `on_the_mac`.
+# (bazel/bridge/defs.bzl), and a test or program that runs on this Mac through
+# bazel/mac.bzl.
 build:box --//bazel/rust:rust_exec=linux
 build:box --platforms=//bazel/platforms:linux_x86_64
 # The crates as cargo resolves them for Linux: the Mac's frameworks are no
