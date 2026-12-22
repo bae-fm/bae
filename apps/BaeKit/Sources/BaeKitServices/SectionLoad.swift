@@ -18,3 +18,5 @@ public enum SectionLoad<Value> {
         return nil
     }
 }
+
+extension SectionLoad: Equatable where Value: Equatable {}

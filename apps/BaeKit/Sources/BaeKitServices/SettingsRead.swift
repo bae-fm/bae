@@ -9,13 +9,15 @@ private let logger = Logger.bae("SettingsRead")
 /// One live read a settings screen shows: loading before its first answer,
 /// then the latest value, or why the read failed, which it keeps while
 /// nothing reads it, so that a screen that shows again shows its last
-/// content while the read starts again. A failure replaces the value, and the next value replaces the
-/// failure, as Android's `SettingsRead` does. `follow` runs the read until
-/// the calling task is cancelled, `start` and `stop` run it for a store
-/// that several screens follow, and `retry` starts the running read again.
+/// content while the read starts again. An answer equal to the state it holds
+/// changes nothing, so that screen draws nothing again. A failure replaces the
+/// value, and the next value replaces the failure, as Android's `SettingsRead`
+/// does. `follow` runs the read until the calling task is cancelled, `start`
+/// and `stop` run it for a store that several screens follow, and `retry`
+/// starts the running read again.
 @MainActor
 @Observable
-public final class SettingsRead<Value: Sendable> {
+public final class SettingsRead<Value: Equatable & Sendable> {
     public private(set) var state: SectionLoad<Value> = .loading
     /// What the read is, for the log.
     @ObservationIgnored
@@ -68,16 +70,22 @@ public final class SettingsRead<Value: Sendable> {
     ) -> ScreenSubscription<PulledValues<Value>> {
         ScreenSubscription(
             subscribe(),
-            onValue: { [weak self] value in self?.state = .loaded(value) },
+            onValue: { [weak self] value in self?.show(.loaded(value)) },
             onError: { [weak self, what] error in
                 logger.error(
                     "\(what) read failed: \(String(reflecting: error))"
                 )
                 // A cancelled read shows nothing and leaves the value as it was.
                 guard let shown = DisplayError(error) else { return }
-                self?.state = .failed(shown)
+                self?.show(.failed(shown))
             }
         )
+    }
+
+    /// Replace the state with `answer` when it differs: assigning an equal
+    /// state would still redraw each view that reads it.
+    private func show(_ answer: SectionLoad<Value>) {
+        if state != answer { state = answer }
     }
 
     /// A read and the subscription that pulls it.
