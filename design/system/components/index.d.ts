@@ -255,7 +255,7 @@ export interface AndroidDetailScreenProps extends NowPlayingProps { back?: strin
 export declare function AndroidDetailScreen(props: AndroidDetailScreenProps): React.ReactElement;
 /** The album page below its bar: its blocks in a 16dp column, 8dp apart. Put it as AndroidDetailScreen's content, with the page's dialogs and sheets beside it. */
 export interface AndroidAlbumDetailContentProps { children?: React.ReactNode }
-export declare function AndroidAlbumDetailContent(props: AndroidAlbumDetailContentProps): React.ReactElement;
+export declare function AndroidAlbumPageContent(props: AndroidAlbumDetailContentProps): React.ReactElement;
 export interface AndroidNowPlayingBarProps { title?: string; artist?: string; album?: string; playing?: boolean; waiting?: boolean; position?: number; held?: number | string; elapsed?: string; duration?: string; repeat?: boolean; casting?: string; castOff?: boolean }
 export declare function AndroidNowPlayingBar(props: AndroidNowPlayingBarProps): React.ReactElement;
 export interface AndroidPlayPauseProps { playing?: boolean; waiting?: boolean; size?: number }

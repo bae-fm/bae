@@ -18,14 +18,14 @@ import fm.bae.app.ui.work.countsLayout
  * [ThemeSpace.edge], and the release's details span the screen's width.
  */
 @Composable
-fun AndroidAlbumDetailContent(
+fun AndroidAlbumPageContent(
     state: LazyListState,
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
     LazyColumn(
         state = state,
-        modifier = modifier.fillMaxSize().countsLayout("AndroidAlbumDetailContent"),
+        modifier = modifier.fillMaxSize().countsLayout("AndroidAlbumPageContent"),
         contentPadding = PaddingValues(vertical = ThemeSpace.edge),
         content = content,
     )

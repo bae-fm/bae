@@ -28,7 +28,7 @@ internal object AlbumDetailBudgets {
             ),
             WorkBudgets.Exception("AlbumLoaded", Interaction.SET_PRIMARY_RELEASE, Work.COMPOSITIONS, 2, PRIMARY_ANSWERS_ONE_AT_A_TIME),
             WorkBudgets.Exception(
-                "AndroidAlbumDetailContent",
+                "AndroidAlbumPageContent",
                 Interaction.SET_PRIMARY_RELEASE,
                 Work.COMPOSITIONS,
                 2,

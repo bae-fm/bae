@@ -1,7 +1,7 @@
   window.Bae = Object.assign(window.Bae || {}, {
     AndroidSearchSection: AndroidSearchSection, AndroidLibraryRow: AndroidLibraryRow, AndroidSheet: AndroidSheet, AndroidQueueSection: AndroidQueueSection, AndroidFullPlayer: AndroidFullPlayer,
     AndroidCastRow: AndroidCastRow, AndroidCheckbox: AndroidCheckbox, AndroidMenu: AndroidMenu, AndroidMenuItem: AndroidMenuItem, AndroidLibraryScreen: AndroidLibraryScreen, AndroidDetailScreen: AndroidDetailScreen,
-    AndroidAlbumDetailContent: AndroidAlbumDetailContent, AndroidNowPlayingBar: AndroidNowPlayingBar, AndroidSeekBar: AndroidSeekBar, AndroidPlayPause: AndroidPlayPause, AndroidAlbumGrid: AndroidAlbumGrid, AndroidAlbumTile: AndroidAlbumTile,
+    AndroidAlbumPageContent: AndroidAlbumPageContent, AndroidNowPlayingBar: AndroidNowPlayingBar, AndroidSeekBar: AndroidSeekBar, AndroidPlayPause: AndroidPlayPause, AndroidAlbumGrid: AndroidAlbumGrid, AndroidAlbumTile: AndroidAlbumTile,
     AndroidArtistGroupHeading: AndroidArtistGroupHeading, AndroidTrackRow: AndroidTrackRow, AndroidEyebrow: AndroidEyebrow, AndroidAlbumHeader: AndroidAlbumHeader, AndroidPinControl: AndroidPinControl, AndroidUploadLine: AndroidUploadLine,
     AndroidQueuePlaceholderRow: AndroidQueuePlaceholderRow, AndroidMoreMenu: AndroidMoreMenu, AndroidPinField: AndroidPinField, AndroidAccentPicker: AndroidAccentPicker, AndroidScreen: AndroidScreen, AndroidKeyboard: AndroidKeyboard,
     AndroidSection: AndroidSection, AndroidCard: AndroidCard, AndroidStep: AndroidStep, AndroidMatchCode: AndroidMatchCode, AndroidRow: AndroidRow, AndroidButton: AndroidButton,

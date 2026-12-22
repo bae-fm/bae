@@ -1071,7 +1071,7 @@
             "name": "The page",
             "about": "The album page below its bar: its blocks in one padded column.",
             "components": [
-              "AndroidAlbumDetailContent"
+              "AndroidAlbumPageContent"
             ]
           },
           {

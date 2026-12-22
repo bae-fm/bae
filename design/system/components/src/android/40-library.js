@@ -107,7 +107,7 @@
       split.over);
   }
 
-  // A page about one thing under its back bar. The page's content carries its own padding, as each page's list does in the app (the album's in `AndroidAlbumDetailContent`).
+  // A page about one thing under its back bar. The page's content carries its own padding, as each page's list does in the app (the album's in `AndroidAlbumPageContent`).
   function AndroidDetailScreen(props) {
     var split = splitOverlays(props.children);
     return h('div', { className: 'bae-a-screen bae-a-libscreen', style: { width: Number(props.width || 412), height: Number(props.height || 916) } },
@@ -118,7 +118,7 @@
   }
 
   // The album page below its bar: its blocks (the header, the release's controls and the tracks) in a 16dp column, 8dp apart. The release's details (`AndroidReleaseDetails`) follow it across the screen's width.
-  function AndroidAlbumDetailContent(props) {
+  function AndroidAlbumPageContent(props) {
     return h('div', { className: 'bae-a-albumcontent' }, props.children);
   }
 

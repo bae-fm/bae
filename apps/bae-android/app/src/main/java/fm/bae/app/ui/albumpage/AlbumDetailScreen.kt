@@ -332,7 +332,7 @@ fun AlbumDetailPage(
     LaunchedEffect(shown.id, revealed) {
         if (revealed != null) state.scrollToItem(LEADING_ITEMS + revealed)
     }
-    AndroidAlbumDetailContent(state, modifier = modifier.countsLayout("AlbumDetailPage")) {
+    AndroidAlbumPageContent(state, modifier = modifier.countsLayout("AlbumDetailPage")) {
         block {
             AlbumHeaderBlock(
                 detail = detail,
