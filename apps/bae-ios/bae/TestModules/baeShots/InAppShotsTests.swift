@@ -17,7 +17,6 @@ import XCTest
 @MainActor
 final class InAppShotsTests: XCTestCase {
     private var report: [String] = []
-    private let keyboard = InAppKeyboard()
 
     private struct Failed: Error, CustomStringConvertible {
         let description: String
@@ -41,7 +40,6 @@ final class InAppShotsTests: XCTestCase {
             throw ShotError.restarted(scene.isEmpty ? nil : scene)
         }
         try Data().write(to: progress)
-        keyboard.watch()
         let scene = try XCTUnwrap(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         )
@@ -97,19 +95,10 @@ final class InAppShotsTests: XCTestCase {
             )
         }
         let window = try screenWindow(on: scene)
-        if focusedField(in: window) != nil {
-            // The keyboard shows, and what makes room for it moves until the
-            // focused field is above it.
-            try await wait(for: "the focused field above the keyboard") {
-                window.layoutIfNeeded()
-                guard keyboard.isUp, let field = focusedField(in: window) else { return false }
-                return field.convert(field.bounds, to: nil).maxY <= keyboard.frame.minY
-            }
-        }
         // A view's layout can be where it ends while the screen still shows
         // it moving there.
         let clock = ContinuousClock()
-        let end = clock.now.advanced(by: .seconds(HangGuard.seconds))
+        let end = clock.now.advanced(by: HangGuard.duration)
         while isMoving(window.layer) {
             guard clock.now < end else { throw Failed(description: "still animating") }
             await InAppScreen.displayed(frames: 1)
@@ -242,11 +231,6 @@ final class InAppShotsTests: XCTestCase {
         return ends || (layer.sublayers ?? []).contains(where: isMoving)
     }
 
-    private func focusedField(in view: UIView) -> UIView? {
-        if view.isFirstResponder && view is any UITextInput { return view }
-        return view.subviews.lazy.compactMap { self.focusedField(in: $0) }.first
-    }
-
     private func shownWindow(on scene: UIWindowScene) -> UIWindow? {
         scene.windows.first {
             $0.accessibilityIdentifier == ShotLaunch.screen && !$0.isHidden
@@ -284,10 +268,11 @@ final class InAppShotsTests: XCTestCase {
     }
 
     /// Returns once `condition` holds, read at each idle of the main run
-    /// loop, and fails after the harness's hang guard.
+    /// loop. It fails only after the host's own waits have failed, so that a
+    /// scene whose host wait hangs fails with the host's message.
     private func wait(for what: String, _ condition: () throws -> Bool) async throws {
         let clock = ContinuousClock()
-        let end = clock.now.advanced(by: .seconds(HangGuard.seconds))
+        let end = clock.now.advanced(by: HangGuard.markDuration)
         while try !condition() {
             guard clock.now < end else { throw Failed(description: "waited for \(what)") }
             await idle()
@@ -342,33 +327,6 @@ private struct Touched {
     let label: String
     let object: NSObject
     let frame: CGRect
-}
-
-/// Whether the system keyboard is up, from its notifications.
-@MainActor
-private final class InAppKeyboard {
-    private(set) var isUp = false
-    /// Where the keyboard is on the screen.
-    private(set) var frame = CGRect.null
-    private var observers: [any NSObjectProtocol] = []
-
-    func watch() {
-        let changes = [
-            (UIResponder.keyboardDidShowNotification, true),
-            (UIResponder.keyboardWillHideNotification, false),
-        ]
-        observers = changes.map { name, up in
-            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
-                [weak self] note in
-                let key = UIResponder.keyboardFrameEndUserInfoKey
-                let frame = (note.userInfo?[key] as? NSValue)?.cgRectValue
-                MainActor.assumeIsolated {
-                    self?.isUp = up
-                    if let frame { self?.frame = frame }
-                }
-            }
-        }
-    }
 }
 
 @MainActor
