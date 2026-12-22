@@ -1357,6 +1357,7 @@ task_types = [
 # bootstrap and returns the new session handle to the opener.
 "apps/bae-gpui/bae-kit-services/src/lib.rs" = ["BridgeHost::open_library", "OpenedLibrary::open"]
 # The GPUI launcher configures the process diagnostics before opening its window.
+"apps/bae-gpui/src/main.rs" = ["main"]
 "apps/bae-gpui/src/diagnostics.rs" = ["start"]
 # Restoring, joining and resetting a device open the library they leave.
 "bae-bridge/src/host/bootstrap.rs" = [
