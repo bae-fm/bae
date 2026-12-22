@@ -8,7 +8,7 @@ import SwiftUI
 struct MacMainWindow<
     TitleBar: View,
     Content: View,
-    QueuePanel: View,
+    SidePane: View,
     NowPlayingBar: View
 >: View {
     @CountsBody(MacMainWindow.self)
@@ -23,7 +23,7 @@ struct MacMainWindow<
     @ViewBuilder
     let content: () -> Content
     @ViewBuilder
-    let queuePanel: () -> QueuePanel
+    let sidePane: () -> SidePane
     @ViewBuilder
     let nowPlayingBar: () -> NowPlayingBar
 
@@ -38,7 +38,7 @@ struct MacMainWindow<
                 content: AnyView(
                     content().frame(maxWidth: .infinity, maxHeight: .infinity)
                 ),
-                queuePanel: AnyView(queuePanel()),
+                sidePane: AnyView(sidePane()),
                 nowPlayingBar: AnyView(nowPlayingBar())
             )
         )

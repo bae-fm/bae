@@ -12,7 +12,7 @@ import Testing
 struct SidePaneCheckTests {
     /// The pane's spring, which begins 10 ms after the click at time 0.
     private static let pane = GridMotionChecks.ChangeSpring(
-        spring: QueuePanelMotion.spring,
+        spring: SidePaneSpring.spring,
         begin: 0.01
     )
     /// The display frames from the click until the spring rests.

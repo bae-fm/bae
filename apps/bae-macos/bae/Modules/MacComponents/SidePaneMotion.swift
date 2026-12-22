@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// How the side pane springs in beside the active section and out again.
-public enum QueuePanelMotion {
+public enum SidePaneSpring {
     public static let spring = Spring(duration: 0.24, bounce: 0.12)
 }
 

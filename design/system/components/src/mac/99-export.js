@@ -1,5 +1,5 @@
   window.Bae = Object.assign(window.Bae || {}, {
-    MacSearchCard: MacSearchCard, MacSearchSection: MacSearchSection, MacLibraryRow: MacLibraryRow, MacQueuePanel: MacQueuePanel, MacQueueSection: MacQueueSection, MacQueuePlaceholderRow: MacQueuePlaceholderRow,
+    MacSearchCard: MacSearchCard, MacSearchSection: MacSearchSection, MacLibraryRow: MacLibraryRow, MacSidePane: MacSidePane, MacQueueSection: MacQueueSection, MacQueuePlaceholderRow: MacQueuePlaceholderRow,
     MacQueueInsertLine: MacQueueInsertLine, MacSidePause: MacSidePause, MacCastPopover: MacCastPopover, MacCastRow: MacCastRow, MacMainWindow: MacMainWindow, MacPersonPage: MacPersonPage, MacSiteLinks: MacSiteLinks, MacSourceField: MacSourceField, MacEditForm: MacEditForm, MacEditSection: MacEditSection, MacKeptPictures: MacKeptPictures, MacOtherNames: MacOtherNames, MacLinkedRecords: MacLinkedRecords, MacCatalogMatches: MacCatalogMatches, MacPictureGallery: MacPictureGallery, MacNowPlayingBar: MacNowPlayingBar,
     MacSeekBar: MacSeekBar, MacPlayPause: MacPlayPause, MacIconButton: MacIconButton, MacLibraryHeading: MacLibraryHeading, MacAlbumGrid: MacAlbumGrid, MacAlbumTile: MacAlbumTile,
     MacTrackRow: MacTrackRow, MacEyebrow: MacEyebrow, MacBackButton: MacBackButton, MacPlaylistPage: MacPlaylistPage,

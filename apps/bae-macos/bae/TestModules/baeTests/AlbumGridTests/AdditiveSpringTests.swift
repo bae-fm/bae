@@ -14,7 +14,7 @@ struct AdditiveSpringTests {
         "a layer's spring stands where the SwiftUI spring is at each time",
         arguments: [
             AlbumGridMotion.Kind.detailSpring,
-            QueuePanelMotion.spring,
+            SidePaneSpring.spring,
         ]
     )
     func followsSpring(_ spring: Spring) throws {

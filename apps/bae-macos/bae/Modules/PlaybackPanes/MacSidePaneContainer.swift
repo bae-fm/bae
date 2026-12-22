@@ -24,7 +24,7 @@ public struct MacSidePaneContainer: View {
     }
 
     public var body: some View {
-        MacQueuePanel(
+        MacSidePane(
             tab: uiStore.sidePaneTab,
             onSelectTab: { uiStore.selectSidePaneTab($0) },
             lead: {

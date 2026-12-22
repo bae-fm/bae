@@ -35,7 +35,7 @@ final class MacMainWindowLayoutView: NSView {
     }
     private let titleBar = ResizeReportingHostingView()
     private let content = NSHostingView<AnyView>.intrinsic()
-    private let queuePanel = NSHostingView<AnyView>.intrinsic()
+    private let sidePane = NSHostingView<AnyView>.intrinsic()
     private let nowPlayingBar = ResizeReportingHostingView()
     /// Each bar's height as the window last measured it, nil once the bar
     /// reports a new size.
@@ -75,10 +75,10 @@ final class MacMainWindowLayoutView: NSView {
         super.init(frame: frame)
         wantsLayer = true
         fills.host = self
-        queuePanel.wantsLayer = true
+        sidePane.wantsLayer = true
         // The accessibility tree reads the title bar, the section, the side
         // pane, then the bar, as the boards do.
-        for part in [titleBar, content, queuePanel, nowPlayingBar] {
+        for part in [titleBar, content, sidePane, nowPlayingBar] {
             addSubview(part)
         }
         titleBar.onResize = { [weak self] in
@@ -120,7 +120,7 @@ final class MacMainWindowLayoutView: NSView {
         showsSidePane = showSidePane
         followsSidePane = false
         layer?.backgroundColor = colors.page
-        queuePanel.layer?.backgroundColor = colors.pane
+        sidePane.layer?.backgroundColor = colors.pane
         needsLayout = true
     }
 
@@ -165,7 +165,7 @@ final class MacMainWindowLayoutView: NSView {
         let paneX = sidePaneShown ? width - MacSidePaneLayout.width : width
         let follows = motion.isMoving && slideFollows
         let contentWidth = follows ? min(width, shownPaneX) : paneX
-        let wasPaneX = queuePanel.frame.minX
+        let wasPaneX = sidePane.frame.minX
         let finalFills =
             toggled && follows
             ? measureFills(
@@ -184,7 +184,7 @@ final class MacMainWindowLayoutView: NSView {
             width: contentWidth,
             height: middleHeight
         )
-        queuePanel.frame = CGRect(
+        sidePane.frame = CGRect(
             x: paneX,
             y: titleHeight,
             width: MacSidePaneLayout.width,
@@ -199,7 +199,7 @@ final class MacMainWindowLayoutView: NSView {
         // The hosting views lay their SwiftUI roots out at their new sizes
         // before the next commit, which begins the springs however long the
         // layout takes.
-        for part in [queuePanel, titleBar, nowPlayingBar, content] {
+        for part in [sidePane, titleBar, nowPlayingBar, content] {
             part.layoutSubtreeIfNeeded()
         }
         if toggled {
@@ -229,7 +229,7 @@ final class MacMainWindowLayoutView: NSView {
         guard let final else { return }
         fills.slide(
             to: final,
-            spring: QueuePanelMotion.spring,
+            spring: SidePaneSpring.spring,
             begin: motion.begin,
             key: "side pane fill \(motion.serial)"
         )
@@ -245,7 +245,7 @@ final class MacMainWindowLayoutView: NSView {
         commitCountedTransaction {
             layer?
                 .addSpring(
-                    QueuePanelMotion.spring,
+                    SidePaneSpring.spring,
                     of: "position",
                     by: .point(CGPoint(x: wasPaneX - paneX, y: 0)),
                     begin: nil,
@@ -305,13 +305,13 @@ final class MacMainWindowLayoutView: NSView {
         let paneMounted = paneShows && paneMountWait == nil
         if appliedPaneMounted != paneMounted {
             appliedPaneMounted = paneMounted
-            queuePanel.rootView =
-                paneMounted ? root(parts.queuePanel) : AnyView(EmptyView())
+            sidePane.rootView =
+                paneMounted ? root(parts.sidePane) : AnyView(EmptyView())
             #if DEBUG
                 if paneMounted { recorder?.pane(.contentMounted) }
             #endif
         }
-        queuePanel.isHidden = !paneShows
+        sidePane.isHidden = !paneShows
     }
 
     /// The display has come to the frame after the one that starts the
@@ -353,12 +353,12 @@ extension MacMainWindowLayoutView {
     /// pane's springs have moved it.
     private var shownPaneX: CGFloat {
         guard let layer = paneLayer(for: "place the section beside the pane")
-        else { return queuePanel.frame.minX }
+        else { return sidePane.frame.minX }
         guard let shown = layer.presentation() else {
             layoutLogger.debug(
                 "The side pane's layer is not on the screen yet; it stands at its frame"
             )
-            return queuePanel.frame.minX
+            return sidePane.frame.minX
         }
         return shown.frame.minX
     }
@@ -366,7 +366,7 @@ extension MacMainWindowLayoutView {
     /// The pane's backing layer, which the window asks for as it is made. A
     /// pane without one is a bug, which the window reports.
     private func paneLayer(for operation: String) -> CALayer? {
-        guard let layer = queuePanel.layer else {
+        guard let layer = sidePane.layer else {
             layoutLogger.reportBug(
                 operation: operation,
                 detail: "the side pane has no backing layer",
@@ -426,18 +426,18 @@ struct MacMainWindowColors {
 final class MacMainWindowParts {
     let titleBar: AnyView
     let content: AnyView
-    let queuePanel: AnyView
+    let sidePane: AnyView
     let nowPlayingBar: AnyView
 
     init(
         titleBar: AnyView,
         content: AnyView,
-        queuePanel: AnyView,
+        sidePane: AnyView,
         nowPlayingBar: AnyView
     ) {
         self.titleBar = titleBar
         self.content = content
-        self.queuePanel = queuePanel
+        self.sidePane = sidePane
         self.nowPlayingBar = nowPlayingBar
     }
 }

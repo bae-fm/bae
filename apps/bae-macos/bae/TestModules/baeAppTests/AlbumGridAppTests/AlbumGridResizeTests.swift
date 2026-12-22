@@ -164,7 +164,7 @@ struct AlbumGridResizeTests {
                 // so no layout read lands partway through its spring; the
                 // panel's spring still moves the grid.
                 .transaction {
-                    if $0.animation != .spring(QueuePanelMotion.spring) {
+                    if $0.animation != .spring(SidePaneSpring.spring) {
                         $0.animation = nil
                         $0.disablesAnimations = true
                     }
@@ -179,7 +179,7 @@ struct AlbumGridResizeTests {
                     stage.panelIn = $0
                 }
             )
-            .animation(.spring(QueuePanelMotion.spring), value: stage.showPanel)
+            .animation(.spring(SidePaneSpring.spring), value: stage.showPanel)
         }
     }
 

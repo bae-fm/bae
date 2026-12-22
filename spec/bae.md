@@ -7079,7 +7079,7 @@ the bar then shows no time, as it does when nothing plays: the dropped
 position is never left standing.
 
 A label whose text changes over time while nothing else on screen does keeps
-its width as its text changes: the seek bars' times, the queue panel's
+its width as its text changes: the seek bars' times, the side pane's
 elapsed time, and a transfer's bytes, speed and percent. The label's width is
 that of the widest text it can show, or the width its row gives it, never the
 width of its current text, and its digits are as wide as each other. On the
@@ -8016,7 +8016,7 @@ now-playing surfaces show, so a change to one concern reruns only its query:
 
 The macOS app reads the file preview to show the import's preview controls.
 
-bae's seek bars, the queue panel's strip and their clocks, the operating
+bae's seek bars, the side pane's strip and their clocks, the operating
 system's media controls and Media3 all move the position on themselves, from a
 line bae keeps in another device-local row, `playback_timeline`. For the
 playing track and for a preview, a line is a position, the moment the position

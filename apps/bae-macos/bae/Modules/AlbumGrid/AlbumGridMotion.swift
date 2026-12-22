@@ -18,7 +18,7 @@ enum AlbumGridMotion {
         var spring: Spring {
             switch self {
             case .own: Self.detailSpring
-            case .pane: QueuePanelMotion.spring
+            case .pane: SidePaneSpring.spring
             }
         }
     }

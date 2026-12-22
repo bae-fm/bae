@@ -12,51 +12,51 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `MacQueuePanel`, one shot for each row of its preview.
-    public static let macQueuePanelScenes: [ShotScene] = [
-        // `MacQueuePanel`, docked at the window's right: with a track playing,
+    /// `MacSidePane`, one shot for each row of its preview.
+    public static let macSidePaneScenes: [ShotScene] = [
+        // `MacSidePane`, docked at the window's right: with a track playing,
         // paused, with a track that has no cover or no album, and with an
         // empty queue.
-        queuePanel(
-            "mac.component.queue-panel.playing",
+        queueTab(
+            "mac.component.side-pane.playing",
             QueuePlaying(isPlaying: true, covered: true)
         ),
-        queuePanel(
-            "mac.component.queue-panel.paused",
+        queueTab(
+            "mac.component.side-pane.paused",
             QueuePlaying(isPlaying: false, covered: true)
         ),
-        queuePanel(
-            "mac.component.queue-panel.no-cover",
+        queueTab(
+            "mac.component.side-pane.no-cover",
             QueuePlaying(isPlaying: true, covered: false)
         ),
         // A track the library no longer holds: no cover, and no album for
         // Go to now playing to open.
-        queuePanel(
-            "mac.component.queue-panel.no-album",
+        queueTab(
+            "mac.component.side-pane.no-album",
             QueuePlaying(isPlaying: true, covered: false, goes: false)
         ),
-        queuePanel(
-            "mac.component.queue-panel.no-artist",
+        queueTab(
+            "mac.component.side-pane.no-artist",
             QueuePlaying(isPlaying: true, covered: true, artist: nil)
         ),
-        queuePanel("mac.component.queue-panel.empty", nil),
-        sidePanel(
-            "mac.component.queue-panel.playlists",
+        queueTab("mac.component.side-pane.empty", nil),
+        sidePane(
+            "mac.component.side-pane.playlists",
             tab: .playlists,
             lead: .list(canCreate: true) {}
         ) {
-            let playlists = panelPlaylists
+            let playlists = sidePanePlaylists
             PlaylistList(list: playlists, isEmpty: playlists.isEmpty)
                 .environment(LibraryProjectionStore(library: Library()))
         },
-        sidePanel(
-            "mac.component.queue-panel.playlist-open",
+        sidePane(
+            "mac.component.side-pane.playlist-open",
             tab: .playlists,
             lead: .playlist {}
         ) {
             Color.clear
         },
-        sidePanel("mac.component.queue-panel.history", tab: .history) {
+        sidePane("mac.component.side-pane.history", tab: .history) {
             MacQueueSection(
                 title: String(localized: "Today"),
                 kind: .day(
@@ -72,14 +72,14 @@ extension ShotScene {
             )
             .padding(.trailing, ThemeSpace.related)
         },
-        sidePanel(
-            "mac.component.queue-panel.history-empty",
+        sidePane(
+            "mac.component.side-pane.history-empty",
             tab: .history
         ) {
             HistoryEmpty(menu: historyMenu(person: nil)) { _ in }
         },
-        sidePanel(
-            "mac.component.queue-panel.history-empty-for-a-person",
+        sidePane(
+            "mac.component.side-pane.history-empty-for-a-person",
             tab: .history
         ) {
             HistoryEmpty(menu: historyMenu(person: benMemberId)) { _ in }
@@ -154,8 +154,8 @@ extension ShotScene {
         }
     }
 
-    /// The queue panel over what plays, or empty with `nil`.
-    private static func queuePanel(
+    /// The side pane over what plays, or empty with `nil`.
+    private static func queueTab(
         _ id: String,
         _ queue: QueuePlaying?
     ) -> ShotScene {
@@ -169,7 +169,7 @@ extension ShotScene {
             height: 616,
             images: coverStore()
         ) {
-            MacQueuePanel(
+            MacSidePane(
                 tab: .queue,
                 onSelectTab: { _ in },
                 lead: { EmptyView() },
@@ -216,7 +216,7 @@ extension ShotScene {
         }
     }
 
-    /// The track `playing` names, as the queue panel's top shows it.
+    /// The track `playing` names, as the side pane's top shows it.
     private static func queueNowPlaying(_ playing: QueuePlaying)
         -> QueueNowPlaying
     {
@@ -232,8 +232,8 @@ extension ShotScene {
         )
     }
 
-    /// The playlists the panel's preview lists: Ana's and one Ben shared.
-    private static var panelPlaylists: [BridgePlaylistListRow] {
+    /// The playlists the side pane's preview lists: Ana's and one Ben shared.
+    private static var sidePanePlaylists: [BridgePlaylistListRow] {
         let playlists = [
             boardPlaylistListing[0],
             BridgePlaylistSummary(
@@ -267,9 +267,9 @@ extension ShotScene {
         )
     }
 
-    /// The panel on `tab`, starting its top with `lead`, holding `content`,
+    /// The side pane on `tab`, starting its top with `lead`, holding `content`,
     /// in the preview's 600pt-tall frame.
-    private static func sidePanel<Content: View>(
+    private static func sidePane<Content: View>(
         _ id: String,
         tab: SidePaneTab,
         lead: PlaylistsPaneLead.Shown? = nil,
@@ -280,7 +280,7 @@ extension ShotScene {
             // the grid's order for what a click or a drop does.
             let uiStore = UiStore()
             let backing = boardLibraryBacking(uiStore: uiStore)
-            MacQueuePanel(
+            MacSidePane(
                 tab: tab,
                 onSelectTab: { _ in },
                 lead: {

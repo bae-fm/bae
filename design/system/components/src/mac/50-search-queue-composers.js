@@ -152,7 +152,7 @@
   var MacSearchCard = MAC.SearchCard;
   var MacSearchSection = MAC.SearchSection;
   var MacLibraryRow = MAC.LibraryRow;
-  var MacQueuePanel = MAC.SidePane, MacSidePaneHeader = MAC.SidePaneHeader;
+  var MacSidePane = MAC.SidePane, MacSidePaneHeader = MAC.SidePaneHeader;
   var MacQueueSection = MAC.QueueSection, MacQueuePlaceholderRow = MAC.QueuePlaceholderRow, MacQueueInsertLine = MAC.QueueInsertLine;
   var MacCastRow = MAC.CastRow, MacCastPopover = MAC.CastPopover;
   var MacListHeading = MAC.ListHeading, MacWorkDetail = MAC.WorkDetail;

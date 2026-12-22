@@ -5,7 +5,7 @@ import SwiftUI
 
 /// A compact, display-only playback readout: a slim accent bar plus an elapsed
 /// label, moving along the playing track's line as `SeekBarNSView` does.
-/// Unlike the seek bar it takes no input: the queue panel's now-playing card
+/// Unlike the seek bar it takes no input: the side pane's now-playing card
 /// shows where playback is; seeking stays with the transport bar, and a seek
 /// made there shows here too, since its line starts at the seek's target.
 final class ProgressStripNSView: NSView {

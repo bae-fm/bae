@@ -524,7 +524,7 @@
             "name": "The side pane",
             "about": "The side pane: the queue, the playlists and the plays so far.",
             "components": [
-              "MacQueuePanel"
+              "MacSidePane"
             ]
           },
           {

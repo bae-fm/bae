@@ -46,7 +46,7 @@ struct WorkBudgetBaselineTests {
                         Empty()
                     }
                 },
-                queuePanel: { Empty().frame(width: 200) },
+                sidePane: { Empty().frame(width: 200) },
                 nowPlayingBar: { Empty().frame(height: 80) }
             )
         }

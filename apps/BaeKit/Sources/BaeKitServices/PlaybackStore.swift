@@ -99,7 +99,7 @@ public class PlaybackStore {
     /// replaced does not open a list.
     @ObservationIgnored
     private var upcomingOpening = 0
-    /// The queue panel's height and its rows' height, which size the
+    /// The side pane's height and its rows' height, which size the
     /// upcoming list's window; nil until the panel measures its height.
     @ObservationIgnored
     @MainActor
@@ -316,7 +316,7 @@ extension PlaybackStore {
         upcoming = opened
     }
 
-    /// The queue panel is `height` tall, its rows `rowHeight` tall: size the
+    /// The side pane is `height` tall, its rows `rowHeight` tall: size the
     /// upcoming list's window to the rows it fits.
     @MainActor
     public func fitUpcoming(height: CGFloat, rowHeight: CGFloat) {

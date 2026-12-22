@@ -134,7 +134,7 @@ extension ShotScene {
             macProgressRingScenes,
             macQRScannerScenes,
             macQueueInsertLineScenes,
-            macQueuePanelScenes,
+            macSidePaneScenes,
             macQueuePlaceholderRowScenes,
             macQueueRateScenes,
             macQueueSectionScenes,

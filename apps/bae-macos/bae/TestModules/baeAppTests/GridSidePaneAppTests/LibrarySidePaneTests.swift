@@ -222,7 +222,7 @@ struct LibrarySidePaneTests {
             before: before,
             after: after,
             spring: GridMotionChecks.ChangeSpring(
-                spring: QueuePanelMotion.spring,
+                spring: SidePaneSpring.spring,
                 begin: begin
             )
         )

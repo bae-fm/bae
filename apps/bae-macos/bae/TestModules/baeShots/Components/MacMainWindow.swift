@@ -155,7 +155,7 @@ extension ShotScene {
                         PreviewSlot("The section’s content")
                             .padding(ThemeSpace.group)
                             .frame(maxHeight: .infinity, alignment: .top)
-                    } queuePanel: {
+                    } sidePane: {
                         EmptyView()
                     } nowPlayingBar: {
                         MacNowPlayingBarContainer(onDropToQueue: { _ in })

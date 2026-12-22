@@ -11,8 +11,8 @@ public enum MacSidePaneLayout {
 /// The side pane docked at the window's right. Its top holds the tabs, centred,
 /// and Close at its end, with the tab's `lead` at its start; the tab's content
 /// fills the rest. `MacSidePaneContainer` reads which tab shows.
-struct MacQueuePanel<Lead: View, Content: View>: View {
-    @CountsBody(MacQueuePanel.self)
+struct MacSidePane<Lead: View, Content: View>: View {
+    @CountsBody(MacSidePane.self)
     private var countsBody
 
     let tab: SidePaneTab

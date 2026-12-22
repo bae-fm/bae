@@ -28,7 +28,7 @@ struct PlaybackPanesScreen: View {
             showSidePane: { uiStore.showSidePane },
             titleBar: { EmptyView() },
             content: { Color.clear },
-            queuePanel: {
+            sidePane: {
                 MacSidePaneContainer(
                     onClose: { uiStore.setSidePanePresented(false) },
                     onInsertTracks: { _, _ in
