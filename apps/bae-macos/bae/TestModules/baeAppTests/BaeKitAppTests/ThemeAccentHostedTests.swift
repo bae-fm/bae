@@ -47,16 +47,9 @@ struct ThemeAccentHostedTests {
         ) { window, host in
             window.appearance = NSAppearance(named: .darkAqua)
             try await SnapshotTestSupport.settle(host)
-            let bitmap = try #require(
-                host.bitmapImageRepForCachingDisplay(in: host.bounds)
-            )
-            host.cacheDisplay(in: host.bounds, to: bitmap)
-            return try #require(
-                bitmap.colorAt(
-                    x: bitmap.pixelsWide / 2,
-                    y: bitmap.pixelsHigh / 2
-                )?
-                .usingColorSpace(.sRGB)
+            return try SnapshotTestSupport.colour(
+                in: try SnapshotTestSupport.bitmap(of: host),
+                across: 0.5
             )
         }
     }

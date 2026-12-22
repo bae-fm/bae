@@ -30,14 +30,24 @@ struct MacPopoverTests {
         NSApp.appearance = NSAppearance(named: system)
         defer { NSApp.appearance = systemAppearance }
         try await withPopover(mode: mode, x: \.midX) { window, panel, _ in
-            let opened = try Self.bitmap(of: window)
-            let shown = try Self.bitmap(of: panel)
+            let opened = try SnapshotTestSupport.bitmap(
+                of: try #require(window.contentView)
+            )
+            let shown = try SnapshotTestSupport.bitmap(
+                of: try #require(panel.contentView)
+            )
             // The window and the popover's content are each the raised colour
             // on the left and the accent on the right. The popover's left half
             // is clear, so its face shows there.
             for part in [0.4, 0.6] {
-                let wanted = try Self.colour(in: opened, across: part)
-                let drawn = try Self.colour(in: shown, across: part)
+                let wanted = try SnapshotTestSupport.colour(
+                    in: opened,
+                    across: part
+                )
+                let drawn = try SnapshotTestSupport.colour(
+                    in: shown,
+                    across: part
+                )
                 #expect(abs(drawn.redComponent - wanted.redComponent) < 0.02)
                 #expect(
                     abs(drawn.greenComponent - wanted.greenComponent) < 0.02
@@ -116,28 +126,6 @@ struct MacPopoverTests {
         let panel = try #require(window.childWindows?.first)
         try await SnapshotTestSupport.settle(try #require(panel.contentView))
         try check(window, panel, counter)
-    }
-
-    private static func bitmap(of window: NSWindow) throws -> NSBitmapImageRep {
-        let view = try #require(window.contentView)
-        let bitmap = try #require(
-            view.bitmapImageRepForCachingDisplay(in: view.bounds)
-        )
-        view.cacheDisplay(in: view.bounds, to: bitmap)
-        return bitmap
-    }
-
-    /// The colour at half the bitmap's height, `part` of the way across it.
-    private static func colour(in bitmap: NSBitmapImageRep, across part: Double)
-        throws -> NSColor
-    {
-        try #require(
-            bitmap.colorAt(
-                x: Int(Double(bitmap.pixelsWide) * part),
-                y: bitmap.pixelsHigh / 2
-            )?
-            .usingColorSpace(.sRGB)
-        )
     }
 }
 

@@ -2,11 +2,12 @@ import AppKit
 import BaeKit
 import BaeKitStore
 import SwiftUI
+import Testing
 
 @testable import ShotsHarness
 
 /// Shared AppKit hosting helpers for the view tests: a view hosted in a
-/// window, settled, and its AppKit view tree.
+/// window, settled, its AppKit view tree and the colours it draws.
 enum SnapshotTestSupport {
     /// Let SwiftUI publish its renders before a hosted-view test inspects or
     /// interacts with it: lay the tree out at each idle of the main run loop
@@ -71,5 +72,29 @@ enum SnapshotTestSupport {
     @MainActor
     static func descendants(of view: NSView) -> [NSView] {
         view.subviews.flatMap { [$0] + descendants(of: $0) }
+    }
+
+    /// What `view` draws, at the scale of its window.
+    @MainActor
+    static func bitmap(of view: NSView) throws -> NSBitmapImageRep {
+        let bitmap = try #require(
+            view.bitmapImageRepForCachingDisplay(in: view.bounds)
+        )
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        return bitmap
+    }
+
+    /// The sRGB colour of the pixel at half the bitmap's height, `part` of
+    /// the way across it.
+    static func colour(in bitmap: NSBitmapImageRep, across part: Double)
+        throws -> NSColor
+    {
+        try #require(
+            bitmap.colorAt(
+                x: Int(Double(bitmap.pixelsWide) * part),
+                y: bitmap.pixelsHigh / 2
+            )?
+            .usingColorSpace(.sRGB)
+        )
     }
 }

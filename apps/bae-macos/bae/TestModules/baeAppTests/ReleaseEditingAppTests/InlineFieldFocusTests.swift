@@ -20,10 +20,7 @@ struct InlineFieldFocusTests {
     /// before the words' column to 20 points after, which holds no ring and,
     /// with the caret at the end of the text, no caret.
     private static func firstGlyphInk(of host: NSView) throws -> CGRect {
-        let rep = try #require(
-            host.bitmapImageRepForCachingDisplay(in: host.bounds)
-        )
-        host.cacheDisplay(in: host.bounds, to: rep)
+        let rep = try SnapshotTestSupport.bitmap(of: host)
         let scale = CGFloat(rep.pixelsWide) / host.bounds.width
         var box = CGRect.null
         let from = Int((leading - 3) * scale)
