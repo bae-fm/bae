@@ -51,6 +51,7 @@ jobs:
           restore-keys: windows-${{ matrix.cpu }}-
 
       - name: Build the app and test the Rust crates for bae and baeium
+        id: native
         shell: pwsh
         # Bazel also registers a host platform without a compiler constraint.
         # Prefer the MSVC platform for tools that run during the build.
@@ -77,13 +78,16 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python bazel/windows_test.py ${{ matrix.cpu }} --stage-app $root $bin "$env:RUNNER_TEMP\bae"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "staged=true" >> $env:GITHUB_OUTPUT
 
           # The check tag identifies the Mac's generator and lint checks.
           # Name two manual targets. The crash tests send reports to a local
           # receiver. The shot harness binary runs selection tests without
           # the Linux Vulkan launcher and its Linux-only rendering test.
           $python = (Get-Command python.exe).Source.Replace('\', '/')
+          $failed = @()
           foreach ($edition in 'dev_windows', 'dev_windows_baeium') {
+            Write-Host "Testing $edition on ${{ matrix.cpu }}"
             $tests = $flags + @("--//bazel/config:bridge=$edition", '--enable_runfiles')
             bae-bazel test @tests `
               --keep_going --build_tests_only --test_summary=detailed `
@@ -98,12 +102,14 @@ jobs:
               $log = "$logs/apps/bae-gpui/$target/test.log"
               if (Test-Path $log) { Get-Content $log }
             }
-            if ($status) { exit $status }
+            if ($status) { $failed += $edition }
           }
+          if ($failed.Count) { throw "Windows tests failed for $($failed -join ', ')." }
 
       # GPUI selects the runner's Direct3D adapter. Verify the software
       # flag and the WARP device name on a visible frame before accepting it.
       - name: Open bae on Direct3D 11 WARP and quit
+        if: ${{ !cancelled() && steps.native.outputs.staged == 'true' }}
         shell: python
         run: |
           import os
