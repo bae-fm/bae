@@ -8,14 +8,22 @@ use bae_gpui_bae_kit_services::Cast;
 
 use crate::OwedAnswers;
 
+/// A code the receiver asks for.
+pub struct FakeCode {
+    pub request: BridgeAirPlayCodeRequest,
+    /// What the person is to enter.
+    pub entered: String,
+    /// Why the receiver refuses the first code entered, after which it asks again. It checks each
+    /// code in a `receiver_checks` call, which a test holds to keep the code out.
+    pub refuses_first: Option<BridgeAirPlayCodeRefused>,
+}
+
 #[derive(Default)]
 pub struct FakeCast {
     pub line: OwedAnswers,
     pub owner_decides: bool,
-    pub expects_code: Option<(BridgeAirPlayCodeRequest, String)>,
-    /// Why the receiver refuses the first code, after which it asks for it again. It checks each
-    /// code in a `receiver_checks` call, which a test holds to keep the code out.
-    pub refuses_first: Option<BridgeAirPlayCodeRefused>,
+    /// The codes the receiver asks for while a cast connects, in order.
+    pub expects_codes: Vec<FakeCode>,
     /// How a cast ends.
     pub outcome: Option<Result<(), BridgeError>>,
     /// What a write of a casting setting answers.
@@ -42,15 +50,15 @@ impl Cast for FakeCast {
             self.line.call("receiver_decision", &device_id, || Ok(())).await?;
             prompt.owner_deciding(false).await;
         }
-        if let Some((request, expected)) = &self.expects_code {
-            let mut ask = *request;
-            let mut refusal = self.refuses_first;
+        for asked in &self.expects_codes {
+            let mut ask = asked.request;
+            let mut refusal = asked.refuses_first;
             loop {
                 match prompt.code(ask).await {
-                    BridgeAirPlayCodeAnswer::Entered { code } => assert_eq!(&code, expected),
+                    BridgeAirPlayCodeAnswer::Entered { code } => assert_eq!(code, asked.entered),
                     BridgeAirPlayCodeAnswer::Cancelled => return Err(BridgeError::Cancelled),
                 }
-                if self.refuses_first.is_some() {
+                if asked.refuses_first.is_some() {
                     self.line.call("receiver_checks", &device_id, || Ok(())).await?;
                 }
                 let Some(refused) = refusal.take() else { break };

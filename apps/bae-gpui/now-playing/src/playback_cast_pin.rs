@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiWindowTheme, ThemeSpace},
-    BridgeAirPlayCodeRequest,
+    BridgeAirPlayCode, BridgeAirPlayCodeRequest,
 };
 use bae_gpui_bae_kit_services::{cast_start::Attempt, CastStart};
 use bae_gpui_bae_kit_views::{
@@ -17,7 +17,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{
     FieldNote, GpuiPinField, GpuiSheet, GpuiSheetFooter, GpuiTextField, SheetHeading, SheetLayout,
 };
-use bae_gpui_form_fields::{EditorEvent, EditorOptions, FieldChrome, InputKind, TextEditor};
+use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
 use gpui::{
     div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, Focusable, IntoElement,
     ParentElement, SharedString, Styled, Window,
@@ -50,8 +50,10 @@ pub struct GpuiPlaybackCastPin {
 }
 
 struct OpenSheet {
-    /// The cast that asks: one cast's sheet stays open between a wrong code and the next.
-    attempt: Attempt,
+    /// The cast that asks and the kind of code it asks for: a sheet stays open between a wrong
+    /// code and the next, and a cast that asks for a PIN and then a password gets a sheet for each,
+    /// since each has its own field.
+    asking: (Attempt, BridgeAirPlayCode),
     presented: EntitySheet,
     sheet: Entity<CodeSheet>,
 }
@@ -72,8 +74,8 @@ impl GpuiPlaybackCastPin {
             .read(cx)
             .code_sheet()
             .map(|sheet| (sheet.id, sheet.receiver.name.clone(), sheet.request, sheet.pairing));
-        let asking = asked.as_ref().map(|(attempt, ..)| *attempt);
-        if let Some(open) = self.open.take_if(|open| asking != Some(open.attempt)) {
+        let asking = asked.as_ref().map(|(attempt, _, request, _)| (*attempt, request.code));
+        if let Some(open) = self.open.take_if(|open| asking != Some(open.asking)) {
             open.presented.withdraw(window, cx);
         }
         let Some((attempt, receiver, request, pairing)) = asked else { return };
@@ -104,11 +106,11 @@ impl GpuiPlaybackCastPin {
             window,
             cx,
         );
-        self.open = Some(OpenSheet { attempt, presented, sheet });
+        self.open = Some(OpenSheet { asking: (attempt, request.code), presented, sheet });
     }
 }
 
-/// One cast's sheet: core's line under the title, the PIN's boxes or a password field, and core's
+/// The sheet for one kind of code a cast asks for: core's line under the title, the PIN's boxes or a password field, and core's
 /// line under the field when the last code was wrong. Once the person presses Pair, the field and
 /// Pair turn off and the sheet shows Pairing… until core asks again or the cast ends.
 struct CodeSheet {
@@ -329,9 +331,5 @@ fn code_editor(
         placeholder: SharedString::default(),
         input: InputKind::Secret,
     };
-    cx.new(|cx| {
-        let mut editor = TextEditor::new(options, String::new(), theme, window, cx);
-        editor.set_chrome(FieldChrome::Boxed);
-        editor
-    })
+    BoxedField::editor(options, String::new(), theme, window, cx)
 }

@@ -7698,6 +7698,11 @@ PIN.
   says "Kitchen no longer knows this device. Enter the password set on it."
 - a password receiver: "Enter the password set on it."
 
+A receiver can ask for a PIN and then a password while bae connects to it once,
+as an AirPlay 1 receiver with device verification and a password does. On
+Windows and Linux the password's field then starts empty and takes the
+keyboard.
+
 A wrong code keeps the sheet open and preserves the typed digits. The
 sheet says "That PIN did not match." and "Enter the PIN it shows now.",
 since a wrong PIN makes the receiver show a new one. For a password it says

@@ -70,7 +70,7 @@ pub use {
     albums::{FakeAlbums, FakeDetailAnswers},
     desktop_reads::FakeDesktopReads,
     fake_album_commands::FakeAlbumCommands,
-    fake_cast::FakeCast,
+    fake_cast::{FakeCast, FakeCode},
     fake_playback::FakePlayback,
     fake_playlist_writes::FakePlaylistWrites,
     fake_playlists::{FakePlaylistPage, FakePlaylists},

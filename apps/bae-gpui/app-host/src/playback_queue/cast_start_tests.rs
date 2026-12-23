@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{cast_start::Attempt, CastStart};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeCast, OwedAnswers, RecordedCall};
+use bae_gpui_fake_core::{FakeCast, FakeCode, OwedAnswers, RecordedCall};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -56,15 +56,16 @@ impl Fixture {
     }
 }
 
-fn code_request() -> (BridgeAirPlayCodeRequest, String) {
-    (
-        BridgeAirPlayCodeRequest {
+fn pin_asked() -> FakeCode {
+    FakeCode {
+        request: BridgeAirPlayCodeRequest {
             code: BridgeAirPlayCode::Pin,
             why: BridgeAirPlayCodeAsked::FirstPairing,
             last_try: None,
         },
-        "1234".into(),
-    )
+        entered: "1234".into(),
+        refuses_first: None,
+    }
 }
 
 #[gpui::test]
@@ -124,9 +125,8 @@ fn only_the_asker_sees_it_start(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn ask_opens_the_sheet_and_pair_answers(cx: &mut TestAppContext) {
-    let (request, code) = code_request();
-    let expected = code.clone();
-    let test = Fixture::new(|fake| fake.expects_code = Some((request, expected)), cx);
+    let FakeCode { request, entered: code, .. } = pin_asked();
+    let test = Fixture::new(|fake| fake.expects_codes = vec![pin_asked()], cx);
     let attempt = test.cast("Desk", cx);
     test.settle(cx);
     test.start.read_with(cx, |start, _| {
@@ -146,7 +146,7 @@ fn ask_opens_the_sheet_and_pair_answers(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn cancel_calls_the_cast_off(cx: &mut TestAppContext) {
-    let test = Fixture::new(|fake| fake.expects_code = Some(code_request()), cx);
+    let test = Fixture::new(|fake| fake.expects_codes = vec![pin_asked()], cx);
     let attempt = test.cast("Desk", cx);
     test.settle(cx);
     test.start.update(cx, |start, cx| start.cancel_code(cx));
