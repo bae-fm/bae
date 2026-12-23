@@ -1,11 +1,12 @@
-use std::rc::Rc;
+use std::{fmt::Display, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure,
+    diagnostics::report_bug,
     strings::Strings,
     text,
     theme::{GpuiWindowTheme, ThemeSpace},
-    BridgeError,
+    BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, ButtonAction, ButtonKind, GpuiButton, GpuiErrorLine, PresentationId,
@@ -18,10 +19,10 @@ use bae_gpui_services::{
 };
 use gpui::{
     div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    SharedString, Styled, Task, WeakEntity, Window,
+    SharedString, StyleRefinement, Styled, Task, WeakEntity, Window,
 };
 
-use crate::{GpuiQrScanner, QrScannerState};
+use crate::{gpui_qr_scanner::HEIGHT, GpuiQrScanner, QrScannerState};
 
 /// Takes a code the camera read. An error keeps the scanner open and says why.
 pub type AcceptCode = Rc<dyn Fn(String, &mut Window, &mut App) -> Result<(), BridgeError>>;
@@ -33,6 +34,8 @@ pub struct ScanCode {
     /// Continues with a typed or pasted code, which the scanner offers when the
     /// camera fails.
     pub enter_code: WindowAction,
+    /// Takes a failure to read a picture, which is a bug.
+    pub bug_reporter: Arc<dyn BugReporter>,
 }
 
 /// The sheet that reads a code with the camera, over a screen whose code field
@@ -41,10 +44,13 @@ pub struct GpuiWelcomeAddCodeScanning {
     scanner: Entity<GpuiQrScanner>,
     accept: AcceptCode,
     enter_code: WindowAction,
+    bug_reporter: Arc<dyn BugReporter>,
     /// The camera's pictures and their reading. Dropping them stops the camera.
     reading: Option<[Task<()>; 2]>,
-    /// The code that did not read, which the camera goes on showing, and why.
-    rejected: Option<(String, Option<SharedString>)>,
+    /// The code that did not read, which the camera goes on showing.
+    rejected: Option<String>,
+    /// What the sheet says went wrong, under the picture.
+    error_line: Option<SharedString>,
     stack: WeakEntity<Presentations>,
     presentation: Option<PresentationId>,
     theme: Entity<GpuiWindowTheme>,
@@ -63,7 +69,7 @@ impl GpuiWelcomeAddCodeScanning {
         strings: Entity<Strings>,
         window: &mut Window,
         cx: &mut App,
-    ) -> PresentationId {
+    ) {
         let frames = (scan.camera)();
         let scanner = cx.new(|cx| {
             GpuiQrScanner::new(QrScannerState::Starting, theme.clone(), strings.clone(), window, cx)
@@ -72,8 +78,10 @@ impl GpuiWelcomeAddCodeScanning {
             scanner,
             accept: scan.accept,
             enter_code: scan.enter_code,
+            bug_reporter: scan.bug_reporter,
             reading: Some(Self::read(frames, window, cx)),
             rejected: None,
+            error_line: None,
             stack: stack.downgrade(),
             presentation: None,
             theme,
@@ -96,7 +104,6 @@ impl GpuiWelcomeAddCodeScanning {
             stack.open_sheet(request, window, cx)
         });
         sheet.update(cx, |sheet, _| sheet.presentation = Some(presentation));
-        presentation
     }
 
     /// Show each picture the camera sends, and read the newest one whenever the
@@ -140,9 +147,14 @@ impl GpuiWelcomeAddCodeScanning {
                         }
                     }
                     Ok(None) => {}
+                    // One report says it for the pictures that follow.
                     Err(error) if !reported => {
                         reported = true;
-                        tracing::error!(%error, "could not read a camera picture for a code");
+                        let told =
+                            sheet.update(cx, |sheet, cx| sheet.picture_unreadable(error, cx));
+                        if told.is_err() {
+                            return;
+                        }
                     }
                     Err(_) => {}
                 }
@@ -153,19 +165,36 @@ impl GpuiWelcomeAddCodeScanning {
 
     fn code_read(&mut self, code: String, window: &mut Window, cx: &mut Context<Self>) {
         let closed = self.reading.is_none();
-        let rejected = self.rejected.as_ref().is_some_and(|(rejected, _)| *rejected == code);
-        if closed || rejected {
+        if closed || self.rejected.as_ref() == Some(&code) {
             return;
         }
         match (self.accept)(code.clone(), window, cx) {
             Ok(()) => self.close(window, cx),
             Err(error) => {
-                let strings = self.strings.read(cx);
-                let line = error.display_error(strings).map(|error| error.line.into());
-                self.rejected = Some((code, line));
-                cx.notify();
+                self.rejected = Some(code);
+                self.say(&error, cx);
             }
         }
+    }
+
+    /// The decoder failed on a picture, though each picture either reads or
+    /// shows no code.
+    fn picture_unreadable(&mut self, error: impl Display, cx: &mut Context<Self>) {
+        let detail = error.to_string();
+        report_bug(
+            self.bug_reporter.as_ref(),
+            "Read a camera picture for a code",
+            &detail,
+            &detail,
+        );
+        self.say(&BridgeError::internal(detail), cx);
+    }
+
+    /// Say under the picture what went wrong.
+    fn say(&mut self, error: &BridgeError, cx: &mut Context<Self>) {
+        let strings = self.strings.read(cx);
+        self.error_line = error.display_error(strings).map(|error| error.line.into());
+        cx.notify();
     }
 
     /// Stop the camera and close the sheet.
@@ -218,7 +247,6 @@ impl GpuiWelcomeAddCodeScanning {
                 cx,
             )
         });
-        let rejection = self.rejected.as_ref().and_then(|(_, line)| line.clone());
         GpuiSheet {
             width: px(400.),
             layout: SheetLayout::Content(Some(SheetHeading {
@@ -229,10 +257,11 @@ impl GpuiWelcomeAddCodeScanning {
                 .flex()
                 .flex_col()
                 .gap(ThemeSpace::RELATED)
-                .child(self.scanner.clone())
+                .child(self.scanner.clone().cached(StyleRefinement::default().w_full().h(HEIGHT)))
                 .children(
-                    rejection
-                        .map(|line| GpuiErrorLine::element("qr-scanner-rejected", line, theme, cx)),
+                    self.error_line
+                        .clone()
+                        .map(|line| GpuiErrorLine::element("qr-scanner-error", line, theme, cx)),
                 )
                 .into_any_element(),
             footer: Some(

@@ -57,6 +57,7 @@ impl Screen {
             enter_code: Rc::new(move |_, cx| {
                 screen.update(cx, |screen, _| screen.entered += 1).unwrap();
             }),
+            bug_reporter: Arc::new(RecordingBugReporter::default()),
         };
         let strings = cx.new(|_| strings_in("en-US"));
         let theme = self.theme.clone();
@@ -117,6 +118,7 @@ impl Scanner {
         let camera = FakeScannerCamera::default();
         let unanswered = UnansweredCount::default();
         let (settling, work) = cx.update(|cx| {
+            cx.set_reduce_motion(true);
             focus::bind_keys(cx);
             (Settling::install(cx, host.line.clone()), ViewWorkCounter::install(cx))
         });
@@ -304,7 +306,14 @@ async fn a_refused_code_says_why_and_the_camera_reads_on(cx: &mut TestAppContext
         .unwrap()
         .line;
 
-    scanner.send(cx, 0, code_picture(NOT_A_CODE));
+    assert!(scanner.camera.send(0, Ok(CameraFrame::new(code_picture(NOT_A_CODE)))));
+    scanner.check(
+        cx,
+        WorkBudget::discrete("Refuse a scanned code")
+            .allow_draws(2, "The picture shows, then the line says why")
+            .allow_renders(type_name::<GpuiQrScanner>(), 2, "The picture shows, then moves up")
+            .allow_renders(type_name::<Screen>(), 0, "The refusal is the sheet's"),
+    );
 
     assert!(scanner.is_open());
     assert_eq!(scanner.camera.running(), 1);
@@ -314,7 +323,13 @@ async fn a_refused_code_says_why_and_the_camera_reads_on(cx: &mut TestAppContext
         "{tree}"
     );
     scanner.work.take();
-    scanner.send(cx, 0, code_picture(NOT_A_CODE));
+    assert!(scanner.camera.send(0, Ok(CameraFrame::new(code_picture(NOT_A_CODE)))));
+    scanner.check(
+        cx,
+        WorkBudget::discrete("Show the refused code again")
+            .allow_draws(1, "The newest picture shows")
+            .allow_renders(type_name::<Screen>(), 0, "The pictures are not the screen's"),
+    );
     assert_eq!(scanner.decodes(), 1);
 
     scanner.send(cx, 0, code_picture(CODE));

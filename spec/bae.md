@@ -6000,9 +6000,10 @@ nearest 1920×1080, and bae reads the code from the newest picture off the UI
 thread. A spinner says the camera is starting until its first picture shows.
 The first code that reads starts at once, as on a Mac, and an S3 code without
 the key goes on to **S3 key**. A code that doesn't read says why under the
-picture, and the camera reads on. When the system keeps bae from the camera, or
-no camera opens, or the open one stops, the sheet says which in place of the
-picture and adds **Enter code**, which opens the sheet for a typed or pasted
+picture, and the camera reads on. When the system keeps bae from the camera,
+the sheet says in place of the picture that camera access is off, and when no
+camera opens or the open one stops, it says that no camera is available. Either
+way the sheet adds **Enter code**, which opens the sheet for a typed or pasted
 code and opens no camera. An accepted code, **Cancel**, Escape, **Enter code**
 and closing the window stop the camera. bae writes no picture to disk or to a
 log.

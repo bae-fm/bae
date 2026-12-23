@@ -14,7 +14,7 @@ use gpui::{
     Render, Styled, StyledImage, Subscription, Window,
 };
 
-const HEIGHT: Pixels = px(300.);
+pub(crate) const HEIGHT: Pixels = px(300.);
 
 /// What the scanner shows: the camera's picture, or why there is none.
 pub enum QrScannerState {
