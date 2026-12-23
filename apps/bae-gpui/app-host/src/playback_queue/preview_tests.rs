@@ -1,108 +1,63 @@
 use bae_gpui_bae_kit::{
-    BridgeMediaControlPlayback, BridgePlaybackTimeline, BridgePlaybackValueState,
-    BridgePlaybackValues, BridgePreviewState, BridgePreviewTarget, BridgeQueueEntry,
-    BridgeQueueStatus, BridgeRemotePlayback, BridgeRepeatMode,
+    BridgeMediaControlPlayback, BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState,
+    BridgePreviewTarget, BridgeRemotePlayback,
 };
-use bae_gpui_bae_kit_services::{fixed_value, PlaybackMirrors, PlaybackSources, PreviewAudio};
-use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_services::{fixed_value, PlaybackSources, PreviewAudio};
+use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_fake_core::{
     fake_current_track, fake_queue_entry, FakePreviewAudio, OwedAnswers, PullQueue, RecordedCall,
 };
 use bae_gpui_test_support::Settling;
 use gpui::TestAppContext;
-use std::sync::Arc;
 
-pub(super) struct Fixture {
-    line: OwedAnswers,
-    settling: Settling,
-    unanswered: UnansweredCount,
-    pub(super) queue: Arc<PullQueue<Vec<BridgeQueueEntry>>>,
-    preview: Arc<PullQueue<BridgePreviewState>>,
-    target: BridgePreviewTarget,
-    playback: BridgePlaybackValueState,
-    pub(super) mirrors: PlaybackMirrors,
-    _reads: [ScreenSubscription; 8],
-}
-
-impl Fixture {
-    pub(super) fn open(cx: &TestAppContext) -> Self {
-        let line = OwedAnswers::default();
-        let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-        let unanswered = UnansweredCount::default();
-        let queue = PullQueue::new(&line, "subscribe_up_next");
-        let preview = PullQueue::new(&line, "subscribe_preview");
-        let target = BridgePreviewTarget {
-            path: b"/preview.wav".to_vec(),
-            name: "preview.wav".into(),
-            start_sample: 96_000,
-            end_sample: Some(192_000),
-        };
-        queue.owe(Ok(vec![fake_queue_entry("entry-a"), fake_queue_entry("entry-b")]));
-        preview.owe(Ok(BridgePreviewState::Playing { target: target.clone(), duration_ms: 2_000 }));
-        let playback = BridgePlaybackValueState::Playing { track: fake_current_track("track-a") };
-        let (mirrors, _reads) = cx.update(|cx| {
-            PlaybackSources {
-                values: fixed_value(BridgePlaybackValues {
-                    state: playback.clone(),
-                    volume: 0.5,
-                    is_muted: false,
-                    remote: BridgeRemotePlayback::Local,
-                    failure: None,
-                }),
-                queue_status: fixed_value(BridgeQueueStatus {
-                    context: None,
-                    shuffled: false,
-                    repeat_mode: BridgeRepeatMode::Off,
-                    has_next: true,
-                    has_previous: false,
-                    up_next_count: 2,
-                    is_empty: false,
-                }),
-                up_next: PulledValues::map(queue.clone(), std::convert::identity),
-                preview: PulledValues::map(preview.clone(), std::convert::identity),
-                media_control: fixed_value(BridgeMediaControlPlayback::Preview {
-                    target: target.clone(),
-                    duration_ms: 2_000,
-                    is_playing: true,
-                }),
-                timeline: fixed_value(BridgePlaybackTimeline { library: None, preview: None }),
-                receivers: fixed_value(Vec::new()),
-                picker_empty: fixed_value(true),
-            }
-            .follow(
-                &unanswered,
-                |operation, error| panic!("{operation} failed ({error})"),
-                cx,
-            )
-        });
-        let fixture =
-            Self { line, settling, unanswered, queue, preview, target, playback, mirrors, _reads };
-        fixture.settle(cx);
-        fixture
-    }
-
-    pub(super) fn settle(&self, cx: &TestAppContext) {
-        self.settling.wait(cx, |_| self.unanswered.value()).unwrap();
-    }
-}
+use super::{follow_playback, no_failure, stopped_sources};
 
 #[gpui::test]
 fn pause_and_scrub_a_preview_over_the_live_queue(cx: &mut TestAppContext) {
-    let fixture = Fixture::open(cx);
-    let preview_audio = FakePreviewAudio { line: fixture.line.clone(), ..Default::default() };
+    let line = OwedAnswers::default();
+    let settling = cx.update(|cx| Settling::install(cx, line.clone()));
+    let unanswered = UnansweredCount::default();
+    let queue = PullQueue::new(&line, "subscribe_up_next");
+    let preview = PullQueue::new(&line, "subscribe_preview");
+    let target = BridgePreviewTarget {
+        path: b"/preview.wav".to_vec(),
+        name: "preview.wav".into(),
+        start_sample: 96_000,
+        end_sample: Some(192_000),
+    };
+    queue.owe(Ok(vec![fake_queue_entry("entry-a"), fake_queue_entry("entry-b")]));
+    preview.owe(Ok(BridgePreviewState::Playing { target: target.clone(), duration_ms: 2_000 }));
+    let playback = BridgePlaybackValueState::Playing { track: fake_current_track("track-a") };
+    let sources = PlaybackSources {
+        values: fixed_value(BridgePlaybackValues {
+            state: playback.clone(),
+            volume: 0.5,
+            is_muted: false,
+            remote: BridgeRemotePlayback::Local,
+            failure: None,
+        }),
+        up_next: PulledValues::map(queue, std::convert::identity),
+        preview: PulledValues::map(preview.clone(), std::convert::identity),
+        media_control: fixed_value(BridgeMediaControlPlayback::Preview {
+            target: target.clone(),
+            duration_ms: 2_000,
+            is_playing: true,
+        }),
+        ..stopped_sources()
+    };
+    let followed = cx.update(|cx| follow_playback(sources, &line, &unanswered, no_failure, cx));
+    settling.wait(cx, |_| unanswered.value()).unwrap();
+
+    let preview_audio = FakePreviewAudio { line: line.clone(), ..Default::default() };
     preview_audio.preview_set_paused(true);
     preview_audio.preview_seek_by_ratio(0.5);
-    fixture
-        .preview
-        .owe(Ok(BridgePreviewState::Paused { target: fixture.target.clone(), duration_ms: 2_000 }));
-    fixture.settle(cx);
+    preview.owe(Ok(BridgePreviewState::Paused { target, duration_ms: 2_000 }));
+    settling.wait(cx, |_| unanswered.value()).unwrap();
 
     assert_eq!(
-        fixture
-            .line
-            .calls()
+        line.calls()
             .into_iter()
-            .filter(|call| !call.name.starts_with("subscribe_"))
+            .filter(|call| call.name.starts_with("preview_"))
             .collect::<Vec<_>>(),
         [
             RecordedCall::new("preview_set_paused", "true"),
@@ -110,14 +65,17 @@ fn pause_and_scrub_a_preview_over_the_live_queue(cx: &mut TestAppContext) {
         ],
     );
     cx.update(|cx| {
-        let mirrors = &fixture.mirrors;
-        let values = mirrors.values.read(cx).as_ref().unwrap().as_ref().unwrap();
-        assert_eq!(values.state, fixture.playback);
-        let queue = mirrors.up_next.read(cx).as_ref().unwrap().as_ref().unwrap();
+        let store = followed.playback.read(cx);
+        assert_eq!(store.now_playing().read(cx), &playback);
         assert_eq!(
-            queue.iter().map(|entry| entry.entry_id.as_str()).collect::<Vec<_>>(),
+            store
+                .manual_queue()
+                .read(cx)
+                .iter()
+                .map(|entry| entry.entry_id.as_str())
+                .collect::<Vec<_>>(),
             ["entry-a", "entry-b"]
         );
-        assert!(matches!(mirrors.preview.read(cx), Some(Ok(BridgePreviewState::Paused { .. }))));
+        assert!(matches!(store.preview().read(cx), BridgePreviewState::Paused { .. }));
     });
 }

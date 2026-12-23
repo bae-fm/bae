@@ -6,7 +6,7 @@ use std::{cell::Cell, rc::Rc};
 
 use bae_bridge_playback::{
     BridgeLoadingTrack, BridgeMediaControlPlayback, BridgeNowPlayingDisplay,
-    BridgePlaybackTimeline, BridgePlaybackValueState, BridgeQueueStatus,
+    BridgePlaybackValueState, BridgeQueueStatus,
 };
 use bae_bridge_shared::{BridgeCreditLine, BridgeImageRef};
 use bae_gpui_bae_kit::playback_line::{PlaybackLine, PlaybackSubject};
@@ -81,7 +81,8 @@ pub enum MediaCommand {
 pub struct MediaControlService {
     occurrences: MediaOccurrences,
     active: Option<ActivePlayback>,
-    timeline: Option<BridgePlaybackTimeline>,
+    track_line: Option<PlaybackLine>,
+    preview_line: Option<PlaybackLine>,
     has_next: bool,
     has_previous: bool,
 }
@@ -173,8 +174,14 @@ impl MediaControlService {
         true
     }
 
-    pub fn apply_timeline(&mut self, timeline: BridgePlaybackTimeline, now_ms: i64) -> bool {
-        self.timeline = Some(timeline);
+    pub fn apply_timeline(
+        &mut self,
+        track_line: Option<PlaybackLine>,
+        preview_line: Option<PlaybackLine>,
+        now_ms: i64,
+    ) -> bool {
+        self.track_line = track_line;
+        self.preview_line = preview_line;
         let Some(subject) = self.active.as_ref().map(|active| &active.subject) else {
             return false;
         };
@@ -282,16 +289,18 @@ impl MediaControlService {
     }
 
     fn matching_line(&self, subject: &PlaybackSubject) -> Option<PlaybackLine> {
-        crate::playback_session::line_for(self.timeline.as_ref()?, subject)
+        let line = match subject {
+            PlaybackSubject::Track(_) => &self.track_line,
+            PlaybackSubject::Preview(_) => &self.preview_line,
+        };
+        line.as_ref().filter(|line| &line.subject == subject).cloned()
     }
 
     fn discard_line_for(&mut self, subject: &PlaybackSubject) {
         if self.matching_line(subject).is_some() {
-            if let Some(timeline) = &mut self.timeline {
-                match subject {
-                    PlaybackSubject::Track(_) => timeline.library = None,
-                    PlaybackSubject::Preview(_) => timeline.preview = None,
-                }
+            match subject {
+                PlaybackSubject::Track(_) => self.track_line = None,
+                PlaybackSubject::Preview(_) => self.preview_line = None,
             }
         }
     }

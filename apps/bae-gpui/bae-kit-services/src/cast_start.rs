@@ -1,0 +1,296 @@
+use std::{future::Future, pin::Pin, sync::Arc};
+
+use async_channel::Sender;
+use bae_bridge_playback::{
+    AirPlayCodePromptCallback, BridgeAirPlayCodeAnswer, BridgeAirPlayCodeRequest,
+    BridgeCastReceiver,
+};
+use bae_bridge_shared::bridge_error_category_airplay_refusal;
+use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
+use gpui::{App, Context, Task};
+
+use crate::Cast;
+
+/// One call to [`CastStart::cast`]. [`CastStart::did_start`] is true of it once that start
+/// connects.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Attempt(u64);
+
+/// A cast while it connects: its receiver, and whether the receiver holds it while its owner
+/// decides whether to accept bae, which core says once the receiver has held bae's request for five
+/// seconds, and again once it answers.
+pub struct Connecting {
+    pub receiver: BridgeCastReceiver,
+    pub owner_deciding: bool,
+}
+
+/// What the open sheet asks: the receiver, core's request, and whether the person's code is out, so
+/// the sheet shows Pairing… until core asks again or the cast ends. One cast's sheet keeps its
+/// identity across its requests, so it stays open between a wrong code and the next.
+pub struct CodeSheet<'a> {
+    pub id: Attempt,
+    pub receiver: &'a BridgeCastReceiver,
+    pub request: BridgeAirPlayCodeRequest,
+    pub pairing: bool,
+}
+
+/// A receiver's refusal of a cast: the receiver's name, which the alert's title names, and core's
+/// error, which words its line.
+pub struct Refusal {
+    pub receiver: String,
+    pub error: BridgeError,
+}
+
+struct Code {
+    request: BridgeAirPlayCodeRequest,
+    id: Arc<()>,
+    answer: Option<Sender<BridgeAirPlayCodeAnswer>>,
+}
+
+struct Casting {
+    id: Attempt,
+    connecting: Connecting,
+    code: Option<Code>,
+    _command: Task<()>,
+    _prompts: Task<()>,
+}
+
+type Start = dyn Fn(
+    String,
+    Box<dyn AirPlayCodePromptCallback>,
+) -> Pin<Box<dyn Future<Output = Result<(), BridgeError>>>>;
+
+type Report = dyn Fn(BridgeError, &mut App);
+
+/// The cast the person started last, while it connects. There is one for the app, not one per place
+/// that lists receivers: the picker and the Casting settings page show the same start, and closing
+/// the one that began it leaves it connecting. A newer start calls off the one before it.
+///
+/// An AirPlay receiver that wants a PIN or a password asks the person through `code_sheet`. A
+/// receiver that refuses the cast says why as `refusal`; any other failed start says why through
+/// `report`.
+pub struct CastStart {
+    start: Box<Start>,
+    /// Where each start counts.
+    unanswered: UnansweredCount,
+    report: Box<Report>,
+    attempts: u64,
+    casting: Option<Casting>,
+    started: Option<Attempt>,
+    refusal: Option<Refusal>,
+}
+
+impl CastStart {
+    /// Starts go through `cast`. Why one failed goes to `report`, the app's place for errors. A
+    /// cast that core called off reports nothing.
+    pub fn new(
+        cast: Arc<impl Cast>,
+        unanswered: UnansweredCount,
+        report: impl Fn(BridgeError, &mut App) + 'static,
+    ) -> Self {
+        Self {
+            start: Box::new(move |device_id, prompt| {
+                Box::pin(cast.clone().cast_to(device_id, prompt))
+            }),
+            unanswered,
+            report: Box::new(report),
+            attempts: 0,
+            casting: None,
+            started: None,
+            refusal: None,
+        }
+    }
+
+    /// The cast connecting, while one is.
+    pub fn connecting(&self) -> Option<&Connecting> {
+        Some(&self.casting.as_ref()?.connecting)
+    }
+
+    /// Whether `attempt`, what a place was given when it asked, is the start that connected. A place
+    /// that asked nothing, or asked an earlier start that a later one replaced, gets false.
+    pub fn did_start(&self, attempt: Option<Attempt>) -> bool {
+        attempt.is_some() && attempt == self.started
+    }
+
+    /// Why the receiver of the last start refused it, until the person dismisses it or casts again.
+    pub fn refusal(&self) -> Option<&Refusal> {
+        self.refusal.as_ref()
+    }
+
+    /// The sheet that asks for the code the receiver of the cast connecting wants, while it is open.
+    pub fn code_sheet(&self) -> Option<CodeSheet<'_>> {
+        let casting = self.casting.as_ref()?;
+        let code = casting.code.as_ref()?;
+        Some(CodeSheet {
+            id: casting.id,
+            receiver: &casting.connecting.receiver,
+            request: code.request,
+            pairing: code.answer.is_none(),
+        })
+    }
+
+    /// Switch playback to `receiver`, calling off the start an earlier call began.
+    pub fn cast(&mut self, receiver: BridgeCastReceiver, cx: &mut Context<Self>) -> Attempt {
+        self.casting = None;
+        self.refusal = None;
+        self.attempts += 1;
+        let id = Attempt(self.attempts);
+        let (send, events) = async_channel::unbounded();
+        let request = (self.start)(receiver.id.clone(), Box::new(Prompt { send }));
+        let mut cast = self.unanswered.command();
+        let command = cx.spawn(async move |start, app| {
+            let outcome = cast.run(request).await;
+            drop(start.update(app, |start, cx| start.end(id, outcome, cx)));
+            drop(cast);
+        });
+        let prompts = cx.spawn(async move |start, app| {
+            while let Ok(event) = events.recv().await {
+                if start.update(app, |start, cx| start.take(id, event, cx)).is_err() {
+                    break;
+                }
+            }
+        });
+        self.casting = Some(Casting {
+            id,
+            connecting: Connecting { receiver, owner_deciding: false },
+            code: None,
+            _command: command,
+            _prompts: prompts,
+        });
+        cx.notify();
+        id
+    }
+
+    /// Hand core the code the person entered in the open sheet. The sheet shows Pairing… until core
+    /// asks again or the cast ends.
+    pub fn pair(&mut self, code: String, cx: &mut Context<Self>) {
+        let Some(open) = self.casting.as_mut().and_then(|casting| casting.code.as_mut()) else {
+            return;
+        };
+        let Some(answer) = open.answer.take() else { return };
+        if answer.try_send(BridgeAirPlayCodeAnswer::Entered { code }).is_err() {
+            if let Some(casting) = &mut self.casting {
+                casting.code = None;
+            }
+        }
+        cx.notify();
+    }
+
+    /// The person cancelled the open sheet: close it and call off the cast it asks for, which casts
+    /// nothing.
+    pub fn cancel_code(&mut self, cx: &mut Context<Self>) {
+        if self.casting.as_ref().is_some_and(|casting| casting.code.is_some()) {
+            self.casting = None;
+            cx.notify();
+        }
+    }
+
+    /// The person dismissed the refusal.
+    pub fn dismiss_refusal(&mut self, cx: &mut Context<Self>) {
+        if self.refusal.take().is_some() {
+            cx.notify();
+        }
+    }
+
+    /// Call off the cast connecting as the library closes.
+    pub fn close(&mut self, cx: &mut Context<Self>) {
+        self.casting = None;
+        self.started = None;
+        self.refusal = None;
+        cx.notify();
+    }
+
+    /// Show what the prompt of the cast `attempt` sent.
+    fn take(&mut self, attempt: Attempt, event: PromptEvent, cx: &mut Context<Self>) {
+        let Some(casting) = self.casting.as_mut().filter(|casting| casting.id == attempt) else {
+            return;
+        };
+        match event {
+            PromptEvent::Ask(code) => casting.code = Some(code),
+            PromptEvent::Withdrawn(id) => {
+                if !casting.code.as_ref().is_some_and(|code| Arc::ptr_eq(&code.id, &id)) {
+                    return;
+                }
+                casting.code = None;
+            }
+            PromptEvent::OwnerDeciding(deciding) => {
+                if casting.connecting.owner_deciding == deciding {
+                    return;
+                }
+                casting.connecting.owner_deciding = deciding;
+            }
+        }
+        cx.notify();
+    }
+
+    /// Show how the cast `attempt` ended, unless a newer start or Cancel called it off.
+    fn end(&mut self, attempt: Attempt, outcome: Result<(), BridgeError>, cx: &mut Context<Self>) {
+        if !self.casting.as_ref().is_some_and(|casting| casting.id == attempt) {
+            return;
+        }
+        self.casting = None;
+        match outcome {
+            Ok(()) => self.started = Some(attempt),
+            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
+            Err(error) => match receiver_refusal(&error) {
+                Some(receiver) => self.refusal = Some(Refusal { receiver, error }),
+                None => (self.report)(error, cx),
+            },
+        }
+        cx.notify();
+    }
+}
+
+/// The receiver that refused a cast with `error`, when core says it is a refusal.
+fn receiver_refusal(error: &BridgeError) -> Option<String> {
+    let BridgeError::Diagnostic { category, .. } = error else { return None };
+    bridge_error_category_airplay_refusal(category.clone()).map(|refusal| refusal.receiver)
+}
+
+enum PromptEvent {
+    Ask(Code),
+    Withdrawn(Arc<()>),
+    OwnerDeciding(bool),
+}
+
+/// The prompt one cast asks for its receiver's code through: the sending end of the channel its
+/// start shows each request from.
+struct Prompt {
+    send: Sender<PromptEvent>,
+}
+
+#[async_trait::async_trait]
+impl AirPlayCodePromptCallback for Prompt {
+    async fn code(&self, request: BridgeAirPlayCodeRequest) -> BridgeAirPlayCodeAnswer {
+        let (send, receive) = async_channel::bounded(1);
+        let id = Arc::new(());
+        let ask = Code { request, id: id.clone(), answer: Some(send) };
+        if self.send.try_send(PromptEvent::Ask(ask)).is_err() {
+            return BridgeAirPlayCodeAnswer::Cancelled;
+        }
+        let mut waiting = WithdrawOnDrop { send: &self.send, id: Some(id) };
+        // The person answers, which the cast's command waits for.
+        let answer =
+            await_answer(receive.recv()).await.unwrap_or(BridgeAirPlayCodeAnswer::Cancelled);
+        waiting.id = None;
+        answer
+    }
+
+    async fn owner_deciding(&self, deciding: bool) {
+        drop(self.send.try_send(PromptEvent::OwnerDeciding(deciding)));
+    }
+}
+
+struct WithdrawOnDrop<'a> {
+    send: &'a Sender<PromptEvent>,
+    id: Option<Arc<()>>,
+}
+
+impl Drop for WithdrawOnDrop<'_> {
+    fn drop(&mut self) {
+        if let Some(id) = self.id.take() {
+            drop(self.send.try_send(PromptEvent::Withdrawn(id)));
+        }
+    }
+}

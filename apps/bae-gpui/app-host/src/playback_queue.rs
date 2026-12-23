@@ -11,3 +11,6 @@ mod playback_store_tests;
 mod preview_tests;
 mod side_pause_countdown_tests;
 mod ticking_label_tests;
+
+pub(crate) use stores::{follow_playback, no_failure, stopped_sources, Followed};
+mod stores;

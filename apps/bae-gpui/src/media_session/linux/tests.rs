@@ -1,8 +1,9 @@
 use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs, Strings};
 use bae_gpui_bae_kit::{
-    BridgeLoadingTrack, BridgeMediaControlPlayback, BridgeNowPlayingDisplay, BridgeNowPlayingTrack,
-    BridgePlaybackTimeline, BridgePlaybackValueState, BridgePlayingTrack, BridgePreviewTarget,
-    BridgePreviewTimelinePoint, BridgeQueueStatus, BridgeRepeatMode, BridgeTimelinePoint,
+    playback_line::PlaybackLine, BridgeLoadingTrack, BridgeMediaControlPlayback,
+    BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlaybackTimeline,
+    BridgePlaybackValueState, BridgePlayingTrack, BridgePreviewTarget, BridgePreviewTimelinePoint,
+    BridgeQueueStatus, BridgeRepeatMode, BridgeTimelinePoint,
 };
 use bae_gpui_bae_kit_services::media_session::{MediaControlService, MediaPublication};
 
@@ -79,11 +80,18 @@ async fn media_session_switches_to_preview(_: &mut gpui::TestAppContext) {
         }),
         preview: None,
     };
-    service.apply_timeline(timeline(-1_000, true), now);
+    let apply = |service: &mut MediaControlService, timeline: BridgePlaybackTimeline| {
+        service.apply_timeline(
+            timeline.library.map(PlaybackLine::from),
+            timeline.preview.map(PlaybackLine::from),
+            now,
+        )
+    };
+    apply(&mut service, timeline(-1_000, true));
     publish(&service);
     assert_eq!(player.position().await.unwrap(), Time::ZERO);
     assert_eq!(player.playback_status().await.unwrap(), PlaybackStatus::Paused);
-    service.apply_timeline(timeline(0, true), now);
+    apply(&mut service, timeline(0, true));
     publish(&service);
     assert_eq!(player.playback_status().await.unwrap(), PlaybackStatus::Playing);
     let earlier = player.metadata().await.unwrap().trackid().unwrap();
@@ -96,7 +104,8 @@ async fn media_session_switches_to_preview(_: &mut gpui::TestAppContext) {
         },
         now,
     );
-    service.apply_timeline(
+    apply(
+        &mut service,
         BridgePlaybackTimeline {
             library: None,
             preview: Some(BridgePreviewTimelinePoint {
@@ -108,7 +117,6 @@ async fn media_session_switches_to_preview(_: &mut gpui::TestAppContext) {
                 seeks: 0,
             }),
         },
-        now,
     );
     publish(&service);
     let metadata = player.metadata().await.unwrap();

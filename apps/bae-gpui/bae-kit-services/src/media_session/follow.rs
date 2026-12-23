@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 use gpui::{App, AppContext, Context, Entity, RenderImage, Subscription, Task};
 
 use super::{MediaCommand, MediaControlService, MediaOccurrences, MediaPlayback};
-use crate::{ImageCore, ImageFailure, ImageStore, Playback, PlaybackMirrors, PreviewAudio};
+use crate::{ImageCore, ImageFailure, ImageStore, Playback, PlaybackStore, PreviewAudio};
 
 pub type MediaError = Box<dyn Error + Send + Sync>;
 
@@ -26,7 +26,7 @@ pub struct MediaPublication {
 type Publish = dyn FnMut(MediaPublication, &mut App);
 type Report = dyn Fn(MediaError, &mut App);
 
-/// Projects the library session's existing reads onto the system session.
+/// Projects what the playback store shows onto the system session.
 pub struct MediaSession {
     playback: MediaControlService,
     publish: Box<Publish>,
@@ -41,7 +41,7 @@ pub struct MediaSession {
 
 impl MediaSession {
     pub fn follow(
-        mirrors: &PlaybackMirrors,
+        store: &Entity<PlaybackStore>,
         images: ImageStore<impl ImageCore>,
         playback: Arc<impl Playback>,
         preview_audio: Arc<impl PreviewAudio>,
@@ -53,7 +53,7 @@ impl MediaSession {
         cx: &mut App,
     ) -> Entity<Self> {
         Self::follow_with_clock(
-            mirrors,
+            store,
             images,
             playback,
             preview_audio,
@@ -68,7 +68,7 @@ impl MediaSession {
     }
 
     pub fn follow_with_clock(
-        mirrors: &PlaybackMirrors,
+        store: &Entity<PlaybackStore>,
         images: ImageStore<impl ImageCore>,
         playback: Arc<impl Playback>,
         preview_audio: Arc<impl PreviewAudio>,
@@ -80,6 +80,11 @@ impl MediaSession {
         now: impl Fn() -> i64 + 'static,
         cx: &mut App,
     ) -> Entity<Self> {
+        let shown = store.read(cx);
+        let queue_status = shown.queue_status().clone();
+        let track_line = shown.track_line().clone();
+        let preview_line = shown.preview_line().clone();
+        let media_control = shown.media_control().clone();
         cx.new(|cx: &mut Context<Self>| {
             let commands = cx.spawn(async move |session, cx| {
                 while let Ok(event) = events.recv().await {
@@ -116,35 +121,46 @@ impl MediaSession {
                 reads: Vec::new(),
                 now: Box::new(now),
             };
-            if let Some(Ok(queue)) = mirrors.queue_status.read(cx) {
+            if let Some(queue) = queue_status.read(cx) {
                 session.playback.apply_queue(queue);
             }
-            if let Some(Ok(timeline)) = mirrors.timeline.read(cx) {
-                session.playback.apply_timeline(timeline.clone(), (session.now)());
-            }
-            if let Some(Ok(media)) = mirrors.media_control.read(cx) {
+            session.playback.apply_timeline(
+                track_line.read(cx).clone(),
+                preview_line.read(cx).clone(),
+                (session.now)(),
+            );
+            if let Some(media) = media_control.read(cx) {
                 if session.playback.apply_media(media.clone(), (session.now)()) {
                     session.load_cover(&images, cx);
                     session.publish(false, cx);
                 }
             }
+            let apply_lines = {
+                let track_line = track_line.clone();
+                let preview_line = preview_line.clone();
+                move |session: &mut Self, cx: &mut Context<Self>| {
+                    if session.playback.apply_timeline(
+                        track_line.read(cx).clone(),
+                        preview_line.read(cx).clone(),
+                        (session.now)(),
+                    ) {
+                        session.publish(true, cx);
+                    }
+                }
+            };
+            let apply_preview_lines = apply_lines.clone();
             session.reads = vec![
-                cx.observe(&mirrors.queue_status, |session, row, cx| {
-                    if let Some(Ok(queue)) = row.read(cx) {
+                cx.observe(&queue_status, |session, row, cx| {
+                    if let Some(queue) = row.read(cx) {
                         if session.playback.apply_queue(queue) {
                             session.publish(false, cx);
                         }
                     }
                 }),
-                cx.observe(&mirrors.timeline, |session, row, cx| {
-                    if let Some(Ok(timeline)) = row.read(cx) {
-                        if session.playback.apply_timeline(timeline.clone(), (session.now)()) {
-                            session.publish(true, cx);
-                        }
-                    }
-                }),
-                cx.observe(&mirrors.media_control, move |session, row, cx| {
-                    if let Some(Ok(media)) = row.read(cx) {
+                cx.observe(&track_line, move |session, _, cx| apply_lines(session, cx)),
+                cx.observe(&preview_line, move |session, _, cx| apply_preview_lines(session, cx)),
+                cx.observe(&media_control, move |session, row, cx| {
+                    if let Some(media) = row.read(cx) {
                         if session.playback.apply_media(media.clone(), (session.now)()) {
                             session.load_cover(&images, cx);
                             session.publish(false, cx);

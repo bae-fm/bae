@@ -11,6 +11,8 @@ pub struct FakeQueue {
     pub add: Option<Result<Option<NonZeroU32>, BridgeError>>,
     pub edit: Option<Result<(), BridgeError>>,
     pub move_entry: Option<Result<bool, BridgeError>>,
+    /// The upcoming list's queries in each order.
+    pub upcoming: Option<Box<dyn Fn(bool) -> UpcomingQueries + Send + Sync>>,
 }
 
 impl FakeQueue {
@@ -115,6 +117,11 @@ impl Queue for FakeQueue {
 
     /// The fake holds no upcoming tracks, so opening their reads fails the test.
     fn upcoming_queries(self: Arc<Self>, shuffled: bool) -> UpcomingQueries {
-        self.line.unexpected(RecordedCall::new("upcoming_queries", &shuffled.to_string()))
+        match &self.upcoming {
+            Some(upcoming) => upcoming(shuffled),
+            None => {
+                self.line.unexpected(RecordedCall::new("upcoming_queries", &shuffled.to_string()))
+            }
+        }
     }
 }

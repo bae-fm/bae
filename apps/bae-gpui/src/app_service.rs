@@ -7,15 +7,15 @@ use bae_gpui_bae_kit::{
     strings::{PlaybackTimeZone, Strings},
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BridgeMembersView, BridgeTrackBuffered,
+    BridgeError, BridgeMembersView,
 };
 use bae_gpui_bae_kit_services::{
-    close_library, read_device_zone, CastStore, ConfigStore, ImageStore, ImportAnswer, Library,
-    LibraryHost, LibraryProjectionStore, LibrarySession, LibrarySessionHandle, LibrarySettings,
-    MembershipStore, PlaybackMirrors, SettingsRead, SubsonicStore, SyncActivityStore,
-    SyncStatusStore,
+    close_library, read_device_zone, CastStart, CastStore, CommonSubscriptions, ConfigStore,
+    ImageStore, ImportAnswer, Library, LibraryHost, LibraryProjectionStore, LibrarySession,
+    LibrarySessionHandle, LibrarySettings, MembershipStore, PlaybackStore, SettingsRead,
+    SubsonicStore, SyncActivityStore, SyncStatusStore,
 };
-use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_store::{LatestStream, UnansweredCount};
 use bae_gpui_services::{
     drag_payload::DragSession,
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
@@ -35,13 +35,12 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
     images: ImageStore<H>,
     playback_zone: PlaybackTimeZone,
     profile: Entity<CurrentProfile>,
-    _playback: PlaybackMirrors,
-    playback_reads: [ScreenSubscription; 8],
-    casting: Entity<CastStore>,
+    playback_store: Entity<PlaybackStore>,
+    _cast_store: CastStore,
+    casting: Entity<CastStart>,
+    subscriptions: Entity<CommonSubscriptions>,
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     media: Option<super::media_session::PlayerMediaSession>,
-    _track_buffered: LatestStream<BridgeTrackBuffered>,
-    buffered_read: LatestFeed<BridgeTrackBuffered>,
     zone_refresh: Option<Task<()>>,
     sort_language: Rc<RefCell<Option<String>>>,
     sort_refresh: Option<Task<()>>,
@@ -79,16 +78,31 @@ impl<H: LibrarySessionHandle> AppService<H> {
         if let Some(error) = playback_zone_error {
             super::diagnostics::log_failure("Read the playback time zone", &error);
         }
-        let (track_buffered, buffered_read) = LatestStream::track_buffered(
+        let (track_buffered, buffered_feed) = LatestStream::track_buffered(
             handle.feed_track_buffered(),
             |error, _| super::diagnostics::log_failure("Read buffered playback ranges", &error),
             cx,
         );
-        let (playback, playback_reads) = handle.playback_sources().follow(
-            &unanswered,
-            |operation, error| super::diagnostics::log_failure(operation, error),
-            cx,
-        );
+        let playback_store = cx.new(|cx| {
+            PlaybackStore::new(
+                track_buffered,
+                unanswered.clone(),
+                |error| super::diagnostics::log_failure("Cancel an upcoming queue read", &error),
+                cx,
+            )
+        });
+        let cast_store = CastStore::new(cx);
+        let subscriptions = cx.new(|cx| {
+            CommonSubscriptions::start(
+                handle.playback_sources(),
+                buffered_feed,
+                playback_store.clone(),
+                cast_store.clone(),
+                &unanswered,
+                |operation, error| super::diagnostics::log_failure(operation, error),
+                cx,
+            )
+        });
         let settings = handle.settings();
         let membership = MembershipStore::new(
             settings.as_ref(),
@@ -149,6 +163,18 @@ impl<H: LibrarySessionHandle> AppService<H> {
         });
         let sort_language = Rc::new(RefCell::new(Some(sort_language)));
         let ui = cx.new(UiStore::new);
+        let casting = {
+            let ui = ui.downgrade();
+            let strings = root.strings.clone();
+            let window = root.window.window_id();
+            let report = move |error: BridgeError, cx: &mut App| {
+                super::diagnostics::log_failure("Cast to a receiver", &error);
+                if let Some(error) = error.display_error(strings.read(cx)) {
+                    drop(ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx)));
+                }
+            };
+            cx.new(|_| CastStart::new(library.cast(), unanswered.clone(), report))
+        };
         let folders = ImportFolderEntry::new(
             watched_folder_adder(handle.clone()),
             ui.clone(),
@@ -164,11 +190,10 @@ impl<H: LibrarySessionHandle> AppService<H> {
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             media: None,
             profile,
-            _playback: playback,
-            playback_reads,
-            casting: cx.new(|_| CastStore::new(unanswered.clone())),
-            _track_buffered: track_buffered,
-            buffered_read,
+            playback_store,
+            _cast_store: cast_store,
+            casting,
+            subscriptions,
             zone_refresh: None,
             sort_language,
             sort_refresh: None,
@@ -205,7 +230,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 open(
                     &self.library,
                     self.images.clone(),
-                    &self._playback,
+                    &self.playback_store,
                     root.strings.clone(),
                     root.window,
                     cx,
@@ -352,8 +377,9 @@ impl<H: LibrarySessionHandle> AppService<H> {
         drop(self.ui);
         let projection_ends = self.projection.update(cx, LibraryProjectionStore::close);
         drop(self.zone_refresh);
-        drop(self.buffered_read);
-        self.casting.update(cx, CastStore::close);
+        self.casting.update(cx, CastStart::close);
+        let playback_ends = self.subscriptions.update(cx, |subscriptions, _| subscriptions.stop());
+        let upcoming_ends = self.playback_store.update(cx, PlaybackStore::close_upcoming);
         let settings_ends = self
             .membership
             .stop()
@@ -361,7 +387,6 @@ impl<H: LibrarySessionHandle> AppService<H> {
             .chain(self.config.stop())
             .chain([self.sync_status.stop(), self.subsonic.stop()])
             .chain(self.sync_activity.stop());
-        let playback_ends = self.playback_reads.map(|mut read| read.stop());
         async move {
             if let Some(media) = media {
                 media.await;
@@ -372,7 +397,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             if let Some(write) = self.sort_refresh {
                 write.await;
             }
-            for read in projection_ends.into_iter().chain(playback_ends) {
+            for read in projection_ends.into_iter().chain(playback_ends).chain(upcoming_ends) {
                 read.wait().await;
             }
             close_library(self.handle, &background, progress).await

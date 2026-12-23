@@ -9931,8 +9931,9 @@ an open, the opener closes the handle it acquired.
 The session starts a read on demand and keeps its foreground task. The task
 awaits one answer at a time. For the current request it updates the entity
 through a weak reference, notifies observers and asks again. A recoverable
-error reaches the entity like a value. Cancellation and shutdown end the
-loop silently. The session counts a screen read until its first value,
+error reaches the entity like a value. When a read fails after an answer, the
+entity keeps the last value beside the error. Cancellation and shutdown end
+the loop silently. The session counts a screen read until its first value,
 error or end.
 
 The host reports opening and closing progress through separate streams.

@@ -5,21 +5,19 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeCoverImageSource, BridgeImageRef, BridgeLibraryImageType, BridgeMediaControlPlayback,
-    BridgeNowPlayingDisplay, BridgePlaybackPauseReason, BridgePlaybackTimeline,
-    BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState, BridgePreviewTarget,
-    BridgePreviewTimelinePoint, BridgeQueueStatus, BridgeRemotePlayback, BridgeRepeatMode,
-    BridgeTimelinePoint,
+    playback_line::PlaybackLine, BridgeCoverImageSource, BridgeImageRef, BridgeLibraryImageType,
+    BridgeMediaControlPlayback, BridgeNowPlayingDisplay, BridgePlaybackPauseReason,
+    BridgePlaybackTimeline, BridgePlaybackValueState, BridgePreviewTarget,
+    BridgePreviewTimelinePoint, BridgeQueueStatus, BridgeRepeatMode, BridgeTimelinePoint,
 };
 use bae_gpui_bae_kit_services::{
-    fixed_value,
     media_session::{
         MediaCommand, MediaControlService, MediaEvent, MediaOccurrences, MediaPublication,
         MediaSession,
     },
-    ImageStore, PlaybackMirrors, PlaybackSources,
+    ImageStore, PlaybackSources,
 };
-use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
     fake_current_track, FakeImages, FakePlayback, FakePreviewAudio, OwedAnswers, PullQueue,
@@ -28,6 +26,8 @@ use bae_gpui_fake_core::{
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Entity, TestAppContext};
+
+use crate::playback_queue::{follow_playback, no_failure, stopped_sources, Followed};
 
 const START: i64 = 1_000_000_000;
 
@@ -69,11 +69,24 @@ fn line(id: &str, position_ms: i64, at_ms: i64, moving: bool) -> BridgePlaybackT
     }
 }
 
+/// Give `service` the lines `timeline` says, as the playback store does.
+fn apply_timeline(
+    service: &mut MediaControlService,
+    timeline: BridgePlaybackTimeline,
+    now_ms: i64,
+) -> bool {
+    service.apply_timeline(
+        timeline.library.map(PlaybackLine::from),
+        timeline.preview.map(PlaybackLine::from),
+        now_ms,
+    )
+}
+
 #[test]
 fn position_before_its_track_shows_with_the_track() {
     let mut service = MediaControlService::default();
     service.apply_media(track("track-1", false), START);
-    assert!(!service.apply_timeline(line("track-2", 30_000, 0, true), START));
+    assert!(!apply_timeline(&mut service, line("track-2", 30_000, 0, true), START));
     assert_eq!(service.current().unwrap().position, None);
 
     service.apply_media(track("track-2", false), START);
@@ -94,12 +107,12 @@ fn preview_owns_now_playing_only_while_active() {
 fn unknown_duration_disables_scrubber() {
     let mut service = MediaControlService::default();
     service.apply_media(track("track-1", false), START);
-    service.apply_timeline(line("track-1", 5_000, 0, true), START);
+    apply_timeline(&mut service, line("track-1", 5_000, 0, true), START);
     assert_eq!(service.current().unwrap().duration_ms, Some(200_000));
 
     let mut timeline = line("track-1", 6_000, 0, true);
     timeline.library.as_mut().unwrap().duration_ms = None;
-    service.apply_timeline(timeline, START);
+    apply_timeline(&mut service, timeline, START);
     let shown = service.current().unwrap();
     assert_eq!(shown.position.unwrap().position_ms, 6_000);
     assert_eq!(shown.duration_ms, None);
@@ -122,13 +135,13 @@ fn preview_after_clear_reenables_scrubber() {
 fn a_pregap_stands_until_the_track_starts() {
     let mut service = MediaControlService::default();
     service.apply_media(track("track-1", false), START);
-    service.apply_timeline(line("track-1", -3_000, 0, true), START);
+    apply_timeline(&mut service, line("track-1", -3_000, 0, true), START);
     let position = service.current().unwrap().position.unwrap();
     assert_eq!(position.position_ms, 0);
     assert!(!position.moving);
     assert!(!service.apply_media(track("track-1", false), START + 1_500));
 
-    assert!(service.apply_timeline(line("track-1", 0, 3_000, true), START + 3_000));
+    assert!(apply_timeline(&mut service, line("track-1", 0, 3_000, true), START + 3_000));
     let position = service.current().unwrap().position.unwrap();
     assert_eq!(position.position_ms, 0);
     assert!(position.moving);
@@ -138,15 +151,15 @@ fn a_pregap_stands_until_the_track_starts() {
 fn each_line_is_written() {
     let mut service = MediaControlService::default();
     service.apply_media(track("track-1", false), START);
-    assert!(service.apply_timeline(line("track-1", 10_000, 0, true), START));
+    assert!(apply_timeline(&mut service, line("track-1", 10_000, 0, true), START));
     let first = service.current().unwrap().position.unwrap();
     assert_eq!(first.position_ms, 10_000);
     assert!(!service.apply_media(track("track-1", false), START + 200));
     assert_eq!(service.current().unwrap().position, Some(first));
 
-    assert!(service.apply_timeline(line("track-1", 4_000, 400, true), START + 400));
+    assert!(apply_timeline(&mut service, line("track-1", 4_000, 400, true), START + 400));
     assert_eq!(service.current().unwrap().position.unwrap().position_ms, 4_000);
-    assert!(service.apply_timeline(line("track-1", 8_000, 400, true), START + 900));
+    assert!(apply_timeline(&mut service, line("track-1", 8_000, 400, true), START + 900));
     assert_eq!(service.current().unwrap().position.unwrap().position_ms, 8_500);
 }
 
@@ -154,7 +167,7 @@ fn each_line_is_written() {
 fn pausing_writes_the_elapsed_time_where_playback_paused() {
     let mut service = MediaControlService::default();
     service.apply_media(track("track-1", false), START);
-    service.apply_timeline(line("track-1", 10_000, 0, true), START);
+    apply_timeline(&mut service, line("track-1", 10_000, 0, true), START);
     assert!(service.apply_media(track("track-1", true), START + 2_000));
     let position = service.current().unwrap().position.unwrap();
     assert_eq!(position.position_ms, 12_000);
@@ -217,7 +230,7 @@ fn preview_line(other: bool) -> BridgePlaybackTimeline {
 fn pausing_a_preview_keeps_its_elapsed_time() {
     let mut service = MediaControlService::default();
     service.apply_media(preview(true), START);
-    service.apply_timeline(preview_line(false), START);
+    apply_timeline(&mut service, preview_line(false), START);
     assert_eq!(service.current().unwrap().position.unwrap().position_ms, 45_000);
 
     assert!(service.apply_media(preview(false), START));
@@ -230,7 +243,7 @@ fn pausing_a_preview_keeps_its_elapsed_time() {
 fn another_clips_position_is_not_shown() {
     let mut service = MediaControlService::default();
     service.apply_media(preview(true), START);
-    assert!(!service.apply_timeline(preview_line(true), START));
+    assert!(!apply_timeline(&mut service, preview_line(true), START));
     assert_eq!(service.current().unwrap().position, None);
 }
 
@@ -282,8 +295,7 @@ struct LiveCase {
     read: Arc<PullQueue<BridgeMediaControlPlayback>>,
     timeline: Arc<PullQueue<BridgePlaybackTimeline>>,
     unanswered: UnansweredCount,
-    _reads: [ScreenSubscription; 8],
-    mirrors: PlaybackMirrors,
+    followed: Followed,
     settling: Settling,
     work: ViewWorkCounter,
     clock: Rc<Cell<i64>>,
@@ -302,39 +314,16 @@ impl LiveCase {
         }));
         timeline.owe(Ok(BridgePlaybackTimeline { library: None, preview: None }));
         let unanswered = UnansweredCount::default();
-        let (settling, work, mirrors, _reads) = cx.update(|cx| {
+        let (settling, work, followed) = cx.update(|cx| {
             let settling = Settling::install(cx, line.clone());
             let work = ViewWorkCounter::install(cx);
-            let (mirrors, reads) = PlaybackSources {
-                values: fixed_value(BridgePlaybackValues {
-                    state: BridgePlaybackValueState::Stopped,
-                    volume: 1.,
-                    is_muted: false,
-                    remote: BridgeRemotePlayback::Local,
-                    failure: None,
-                }),
-                queue_status: fixed_value(BridgeQueueStatus {
-                    context: None,
-                    shuffled: false,
-                    repeat_mode: BridgeRepeatMode::Off,
-                    has_next: true,
-                    has_previous: false,
-                    up_next_count: 1,
-                    is_empty: false,
-                }),
-                up_next: fixed_value(Vec::new()),
-                preview: fixed_value(BridgePreviewState::Idle),
+            let sources = PlaybackSources {
                 media_control: PulledValues::map(read.clone(), std::convert::identity),
                 timeline: PulledValues::map(timeline.clone(), std::convert::identity),
-                receivers: fixed_value(Vec::new()),
-                picker_empty: fixed_value(true),
-            }
-            .follow(
-                &unanswered,
-                |operation, error| panic!("{operation} failed ({error})"),
-                cx,
-            );
-            (settling, work, mirrors, reads)
+                ..stopped_sources()
+            };
+            let followed = follow_playback(sources, &line, &unanswered, no_failure, cx);
+            (settling, work, followed)
         });
         Self {
             line,
@@ -343,8 +332,7 @@ impl LiveCase {
             read,
             timeline,
             unanswered,
-            _reads,
-            mirrors,
+            followed,
             settling,
             work,
             clock: Rc::new(Cell::new(START)),
@@ -364,7 +352,7 @@ impl LiveCase {
             Arc::new(FakePreviewAudio { line: self.line.clone(), ..Default::default() });
         cx.update(|cx| {
             MediaSession::follow_with_clock(
-                &self.mirrors,
+                &self.followed.playback,
                 self.store.clone(),
                 playback,
                 preview_audio,

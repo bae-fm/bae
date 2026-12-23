@@ -1515,6 +1515,11 @@ task_types = [
 "apps/bae-gpui/bae-kit-services/src/subsonic_server.rs" = ["SubsonicStore::new", "SubsonicServer::new"]
 "apps/bae-gpui/bae-kit-services/src/automation.rs" = ["Automation::new"]
 "apps/bae-gpui/bae-kit-services/src/library_name_store.rs" = ["LibraryNameStore::new"]
+# The open library's playback, queue and cast stores, and the reads that write into them.
+"apps/bae-gpui/bae-kit-services/src/playback_store.rs" = ["PlaybackStore::new", "PlaybackStore::open_upcoming"]
+"apps/bae-gpui/bae-kit-services/src/common_subscriptions.rs" = ["CommonSubscriptions::start"]
+"apps/bae-gpui/bae-kit-services/src/playback_value_handler.rs" = ["PlaybackValueHandler::new"]
+"apps/bae-gpui/bae-kit-services/src/cast_start.rs" = ["CastStart::new", "CastStart::cast"]
 # The open desktop session assembles its storage commands and transfer feeds.
 "apps/bae-gpui/bae-kit-services/src/device_storage.rs" = ["DeviceStorage::bridge"]
 "apps/bae-gpui/bae-kit-store/src/download_store.rs" = ["DownloadStore::new"]
