@@ -3,7 +3,6 @@ import BaeKit
 import BaeKitStore
 import SwiftUI
 
-@testable import AlbumTracks
 @testable import ShotStaging
 @testable import ShotsHarness
 @testable import bae
@@ -91,44 +90,16 @@ extension ShotScene {
         height: CGFloat,
         results: SearchResults
     ) -> ShotScene {
-        let images = coverStore()
-        let albumCovers = results.albums.compactMap(\.cover)
-        let trackCovers = results.tracks.compactMap {
-            $0.track.display.coverImage
+        component(id, width: 440, height: height, images: coverStore()) {
+            MacSearchCard(
+                results: results,
+                onSelectAlbum: { _ in },
+                onSelectTrack: { _ in },
+                onSelectArtist: { _ in },
+                onSelectComposer: { _ in },
+                onSelectWork: { _ in }
+            )
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        let displayScale = CGFloat(ShotRenderer.scale)
-        return component(
-            id,
-            width: 440,
-            height: height,
-            images: images,
-            isDrawn: { _ in
-                albumCovers.allSatisfy {
-                    images.cachedImage(
-                        .libraryImage($0),
-                        pointSize: ThemeSize.rowArtwork,
-                        displayScale: displayScale
-                    ) != nil
-                }
-                    && trackCovers.allSatisfy {
-                        images.cachedImage(
-                            .libraryImage($0),
-                            pointSize: MacTrackRow.coverSize,
-                            displayScale: displayScale
-                        ) != nil
-                    }
-            },
-            view: {
-                MacSearchCard(
-                    results: results,
-                    onSelectAlbum: { _ in },
-                    onSelectTrack: { _ in },
-                    onSelectArtist: { _ in },
-                    onSelectComposer: { _ in },
-                    onSelectWork: { _ in }
-                )
-                .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-        )
     }
 }
