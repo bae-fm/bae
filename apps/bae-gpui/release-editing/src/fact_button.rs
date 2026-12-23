@@ -5,13 +5,15 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     strings::Strings,
+    text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle},
     BridgePressingFactEdit,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{focus_of, Control},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
-    GpuiButton, MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest, Presentations,
+    GpuiButton, GpuiMenuItem, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement,
+    MenuRequest, Presentations, WindowAction,
 };
 use bae_gpui_form_fields::AddEntryLabel;
 use gpui::{
@@ -54,6 +56,44 @@ impl FactPickerSetup {
         }
         .element(self.enabled, self.theme, window, cx)
     }
+
+    /// The button that adds one more value of a fact, chosen from a menu of `choices`, each a
+    /// title with the edit that adds it. `words` name the button. It shows them whole while it
+    /// stands `alone`, and says Add after the values it follows.
+    pub(crate) fn add_button(
+        &self,
+        id: &'static str,
+        words: String,
+        alone: bool,
+        choices: Vec<(String, BridgePressingFactEdit)>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> GpuiFactButton {
+        let face = if alone {
+            words.clone()
+        } else {
+            text!(&self.strings, Localizable, "Add").into_owned()
+        };
+        let write = self.write.clone();
+        let lines: MenuLines = Rc::new(move |_: &mut App| {
+            choices
+                .iter()
+                .map(|(title, edit)| {
+                    let (write, edit) = (write.clone(), edit.clone());
+                    MenuEntry::Item(GpuiMenuItem::new(title.clone(), move |window, cx| {
+                        write(edit.clone(), window, cx)
+                    }))
+                })
+                .collect()
+        });
+        FactButton {
+            id: id.into(),
+            label: words,
+            face: FactFace::Add(face.into()),
+            action: FactAction::Menu { lines, stack: self.stack.clone() },
+        }
+        .element(self.enabled, self.theme, window, cx)
+    }
 }
 
 /// A [`GpuiFactButton`] before it has its focus.
@@ -73,9 +113,8 @@ impl FactButton {
         window: &mut Window,
         cx: &mut App,
     ) -> GpuiFactButton {
-        let focus =
-            window.use_keyed_state((self.id.clone(), "focus"), cx, |_, cx| cx.focus_handle());
-        let control = Control::new(self.id, self.label, focus.read(cx)).enabled(enabled);
+        let focus = focus_of(&self.id, window, cx);
+        let control = Control::new(self.id, self.label, &focus).enabled(enabled);
         GpuiFactButton { control, face: self.face, action: self.action, theme }
     }
 }
@@ -88,10 +127,8 @@ pub(crate) enum FactFace {
 }
 
 /// What pressing a button does.
-pub(crate) type Press = Rc<dyn Fn(&mut Window, &mut App)>;
-
 pub(crate) enum FactAction {
-    Press(Press),
+    Press(WindowAction),
     /// Opens these lines under the button.
     Menu {
         lines: MenuLines,
@@ -136,7 +173,7 @@ impl RenderOnce for GpuiFactButton {
                 let opener = MenuOpener::of(&control.id, &stack, window, cx);
                 let expanded = opener.is_open(cx);
                 let record = opener.anchor().record();
-                let press: Press = Rc::new(move |window, cx| {
+                let press: WindowAction = Rc::new(move |window, cx| {
                     let lines = lines.clone();
                     opener.open(
                         |button, cx| MenuRequest {

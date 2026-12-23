@@ -155,6 +155,23 @@ pub(super) async fn commits_text(id: &'static str, value: &str, expected: String
     fields.finish();
 }
 
+/// Has the form answer its next changes only when the test sends on the returned channels.
+fn hold_answers(fields: &mut Fields) -> [async_channel::Sender<()>; 2] {
+    let (first, first_held) = async_channel::unbounded();
+    let (second, second_held) = async_channel::unbounded();
+    let view = fields.window;
+    fields.app.cx.update(|cx| {
+        view.update(cx, |host, _, _| host.held.extend([first_held, second_held])).unwrap();
+    });
+    [first, second]
+}
+
+fn answer(fields: &mut Fields, held: &async_channel::Sender<()>) {
+    fields.app.counted(WorkBudget::discrete("The form answers"), |_| {
+        held.send_blocking(()).unwrap();
+    });
+}
+
 fn medium(count: u32) -> BridgePressingFactEdit {
     let media_count = BridgeMediaCount { medium: BridgeMedium::Cd, count };
     BridgePressingFactEdit::MediumCount { media_count }
@@ -274,6 +291,47 @@ async fn a_tap_on_remove_follows_the_text_typed_into_its_row(_cx: &mut TestAppCo
     let typed = vec![label("C", "AB 100"), label("Label B", "CL 719")];
     let removed = vec![label("Label B", "CL 719")];
     assert_eq!(changes(&fields), [sent_labels(typed), sent_labels(removed)]);
+    fields.finish();
+}
+
+#[gpui::test]
+async fn an_edit_behind_a_remove_stays_with_its_row(_cx: &mut TestAppContext) {
+    let mut fields = open().await;
+    let [removal, edit] = hold_answers(&mut fields);
+    press_remove(&mut fields, "Remove a label", "remove-label-0");
+    fields.input("Focus the field", |window| window.click("label-name-1"));
+    fields.input("Select the field's text", |window| window.shortcut("ctrl-a"));
+    fields.input("Type a character", |window| window.type_text("C"));
+    fields.input("Press Return", |window| window.shortcut("enter"));
+    answer(&mut fields, &removal);
+    answer(&mut fields, &edit);
+    let removed = vec![label("Label B", "CL 719")];
+    let typed = vec![label("C", "CL 719")];
+    assert_eq!(changes(&fields), [sent_labels(removed), sent_labels(typed)]);
+    assert!(field_values(&mut fields).iter().any(|shown| shown == "C"));
+    fields.finish();
+}
+
+#[gpui::test]
+async fn a_row_added_while_the_fields_are_off_is_off(_cx: &mut TestAppContext) {
+    let mut fields = open().await;
+    let [added, typed] = hold_answers(&mut fields);
+    press(&mut fields, "Add a label", "add-label");
+    let view = fields.window;
+    fields.app.counted(WorkBudget::discrete("Turn the fields off"), |app| {
+        app.cx.update(|cx| {
+            view.update(cx, |host, window, cx| {
+                host.part.update(cx, |part, cx| part.set_enabled(false, window, cx));
+            })
+            .unwrap()
+        });
+    });
+    answer(&mut fields, &added);
+    fields.input("Click the new field", |window| window.click("label-name-2"));
+    fields.input("Type a character", |window| window.type_text("C"));
+    fields.input("Press Return", |window| window.shortcut("enter"));
+    answer(&mut fields, &typed);
+    assert_eq!(changes(&fields).len(), 1);
     fields.finish();
 }
 

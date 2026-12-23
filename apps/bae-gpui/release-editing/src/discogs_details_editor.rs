@@ -10,13 +10,10 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeDiscogsDetail, BridgePressingFactEdit,
 };
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiMenuItem, MenuEntry};
+use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use gpui::{div, App, IntoElement, ParentElement, RenderOnce, Styled, Window};
 
-use crate::{
-    fact_button::{FactAction, FactButton, FactFace, FactPickerSetup},
-    remove_entry_button::GpuiRemoveEntryButton,
-};
+use crate::{fact_button::FactPickerSetup, remove_entry_button::GpuiRemoveEntryButton};
 
 #[derive(IntoElement)]
 pub(crate) struct GpuiDiscogsDetailsEditor {
@@ -59,31 +56,15 @@ impl RenderOnce for GpuiDiscogsDetailsEditor {
                     }),
             );
         }
-        let words = if is_empty {
-            text!(&strings, Localizable, "Add detail")
-        } else {
-            text!(&strings, Localizable, "Add")
-        };
-        let write = setup.write.clone();
-        let menu_strings = strings.clone();
-        let lines = Rc::new(move |_: &mut App| {
-            offered
-                .iter()
-                .map(|&detail| {
-                    let title = bridge_discogs_detail_label(detail).text(&menu_strings);
-                    let write = write.clone();
-                    MenuEntry::Item(GpuiMenuItem::new(title, move |window, cx| {
-                        write(BridgePressingFactEdit::AddDiscogsDetail { detail }, window, cx)
-                    }))
-                })
-                .collect()
-        });
-        let add = FactButton {
-            id: "add-detail".into(),
-            label: text!(&strings, Localizable, "Add detail").into_owned(),
-            face: FactFace::Add(words.into_owned().into()),
-            action: FactAction::Menu { lines, stack: setup.stack.clone() },
-        };
+        let choices = offered
+            .into_iter()
+            .map(|detail| {
+                let title = bridge_discogs_detail_label(detail).text(&strings);
+                (title, BridgePressingFactEdit::AddDiscogsDetail { detail })
+            })
+            .collect();
+        let words = text!(&strings, Localizable, "Add detail").into_owned();
+        let add = setup.add_button("add-detail", words, is_empty, choices, window, cx);
         GpuiThemeTextStyle::BODY
             .styled_div(true)
             .flex()
@@ -93,6 +74,6 @@ impl RenderOnce for GpuiDiscogsDetailsEditor {
             .gap_y(ThemeSpace::COMPACT)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .children(rows)
-            .child(add.element(setup.enabled, theme, window, cx))
+            .child(add)
     }
 }

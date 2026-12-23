@@ -10,14 +10,14 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeMediaCount, BridgeMedium, BridgePressingFactEdit,
 };
-use bae_gpui_bae_kit_views::{control::Control, shot_elements::shot_text, GpuiMenuItem, MenuEntry};
+use bae_gpui_bae_kit_views::{
+    control::{focus_of, Control},
+    shot_elements::shot_text,
+};
 use bae_gpui_components::GpuiStepper;
 use gpui::{div, App, ElementId, IntoElement, ParentElement, RenderOnce, Styled, Window};
 
-use crate::{
-    fact_button::{FactAction, FactButton, FactFace, FactPickerSetup},
-    remove_entry_button::GpuiRemoveEntryButton,
-};
+use crate::{fact_button::FactPickerSetup, remove_entry_button::GpuiRemoveEntryButton};
 
 #[derive(IntoElement)]
 pub(crate) struct GpuiMediaCountsEditor {
@@ -47,11 +47,10 @@ impl RenderOnce for GpuiMediaCountsEditor {
             let name = bridge_medium_label(medium).text(&strings);
             let label = text!(&strings, Localizable, "Number of %@", name).into_owned();
             let id: ElementId = ("medium-count", index).into();
-            let focus =
-                window.use_keyed_state((id.clone(), "focus"), cx, |_, cx| cx.focus_handle());
+            let focus = focus_of(&id, window, cx);
             let step = count.clone();
             let stepper = GpuiStepper {
-                control: Control::new(id, label, focus.read(cx)).enabled(setup.enabled),
+                control: Control::new(id, label, &focus).enabled(setup.enabled),
                 value: counted.count.min(99) as i32,
                 theme,
             }
@@ -67,7 +66,11 @@ impl RenderOnce for GpuiMediaCountsEditor {
                         div()
                             .font(GpuiThemeTextStyle::BODY.tabular_font())
                             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                            .child(shot_text(format!("\u{00d7}{}", counted.count), cx)),
+                            .child(shot_text(
+                                text!(&strings, Localizable, "×%lld", i64::from(counted.count))
+                                    .into_owned(),
+                                cx,
+                            )),
                     )
                     .child(stepper)
                     .child(GpuiRemoveEntryButton {
@@ -80,30 +83,16 @@ impl RenderOnce for GpuiMediaCountsEditor {
                     }),
             );
         }
-        let words = if is_empty {
-            text!(&strings, Localizable, "Add medium")
-        } else {
-            text!(&strings, Localizable, "Add")
-        };
-        let menu_strings = strings.clone();
-        let lines = Rc::new(move |_: &mut App| {
-            offered
-                .iter()
-                .map(|&medium| {
-                    let title = bridge_medium_label(medium).text(&menu_strings);
-                    let count = count.clone();
-                    MenuEntry::Item(GpuiMenuItem::new(title, move |window, cx| {
-                        count(medium, 1, window, cx)
-                    }))
-                })
-                .collect()
-        });
-        let add = FactButton {
-            id: "add-medium".into(),
-            label: text!(&strings, Localizable, "Add medium").into_owned(),
-            face: FactFace::Add(words.into_owned().into()),
-            action: FactAction::Menu { lines, stack: setup.stack.clone() },
-        };
+        let choices = offered
+            .into_iter()
+            .map(|medium| {
+                let title = bridge_medium_label(medium).text(&strings);
+                let media_count = BridgeMediaCount { medium, count: 1 };
+                (title, BridgePressingFactEdit::MediumCount { media_count })
+            })
+            .collect();
+        let words = text!(&strings, Localizable, "Add medium").into_owned();
+        let add = setup.add_button("add-medium", words, is_empty, choices, window, cx);
         GpuiThemeTextStyle::BODY
             .styled_div(true)
             .flex()
@@ -112,6 +101,6 @@ impl RenderOnce for GpuiMediaCountsEditor {
             .gap(ThemeSpace::GROUP)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .children(rows)
-            .child(add.element(setup.enabled, theme, window, cx))
+            .child(add)
     }
 }
