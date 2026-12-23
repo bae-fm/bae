@@ -160,8 +160,8 @@ pub struct GpuiMenuInPlace {
 impl RenderOnce for GpuiMenuInPlace {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let strings = self.strings.read(cx);
-        let rtl = TextDirection::translated(strings).is_rtl();
-        let look = LineLook { theme: self.theme, kind: self.kind, rtl, strings };
+        let direction = TextDirection::translated(strings);
+        let look = LineLook { theme: self.theme, kind: self.kind, direction, strings };
         let lines: Vec<AnyElement> = self
             .entries
             .iter()
@@ -372,9 +372,9 @@ impl GpuiMenu {
     fn face(&self, depth: usize, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = self.theme.read(cx).theme();
         let level = &self.levels[depth];
-        let rtl = self.rtl(cx);
         let strings = self.strings.read(cx);
-        let look = LineLook { theme, kind: self.kind, rtl, strings };
+        let direction = TextDirection::translated(strings);
+        let look = LineLook { theme, kind: self.kind, direction, strings };
         let lines: Vec<MenuLine> = level
             .entries
             .iter()

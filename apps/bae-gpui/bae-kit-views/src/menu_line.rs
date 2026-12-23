@@ -2,6 +2,7 @@
 
 use bae_gpui_bae_kit::{
     strings::Strings,
+    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
     },
@@ -48,7 +49,7 @@ fn divider_margin() -> Pixels {
 pub(crate) struct LineLook<'a> {
     pub(crate) theme: GpuiTheme,
     pub(crate) kind: MenuKind,
-    pub(crate) rtl: bool,
+    pub(crate) direction: TextDirection,
     pub(crate) strings: &'a Strings,
 }
 
@@ -99,7 +100,7 @@ pub(crate) fn menu_line(
                 .h(HEADING_HEIGHT)
                 .flex()
                 .items_center()
-                .when(look.rtl, |view| view.flex_row_reverse())
+                .when(look.direction.is_rtl(), |view| view.flex_row_reverse())
                 .px(ThemeSpace::RELATED)
                 .text_color(secondary)
                 .child(shot_text(title.clone(), cx))
@@ -212,10 +213,11 @@ pub(crate) fn menu_line(
                 }
                 None => (None, None),
             };
-            let chevron = if look.rtl { "chevron_left.svg" } else { "chevron_right.svg" };
+            let chevron =
+                if look.direction.is_rtl() { "chevron_left.svg" } else { "chevron_right.svg" };
             let trail = div()
                 .map(|view| {
-                    if look.rtl {
+                    if look.direction.is_rtl() {
                         view.mr_auto().pr(ThemeSpace::EDGE)
                     } else {
                         view.ml_auto().pl(ThemeSpace::EDGE)
@@ -250,20 +252,13 @@ pub(crate) fn menu_line(
 
 fn row(index: usize, on: bool, look: &LineLook<'_>) -> Stateful<gpui::Div> {
     let end = if look.kind == MenuKind::PopUp { ThemeSpace::EDGE } else { ThemeSpace::RELATED };
-    div()
+    look.direction
+        .pad(look.direction.row(div()), ThemeSpace::RELATED, end)
         .id(("menu-line", index))
         .debug_selector(move || format!("menu-line-{index}"))
         .flex_none()
         .min_h(ButtonSize::Regular.height())
-        .flex()
         .items_center()
-        .map(|view| {
-            if look.rtl {
-                view.flex_row_reverse().pr(ThemeSpace::RELATED).pl(end)
-            } else {
-                view.pl(ThemeSpace::RELATED).pr(end)
-            }
-        })
         .gap(ThemeSpace::COMPACT)
         .py(ThemeSpace::LINE + ThemeSpace::HAIRLINE)
         .rounded(ThemeRadius::ARTWORK)

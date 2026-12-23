@@ -116,7 +116,6 @@ impl PopUpFace {
                 .child(symbol("unfold_more.svg", GpuiThemeIcon::BADGE.symbol_size(), primary))
                 .into_any_element()
         };
-        let rtl = self.direction.is_rtl();
         self.direction
             .row(GpuiThemeTextStyle::BODY.styled_div(true))
             .h(HEIGHT)
@@ -125,8 +124,8 @@ impl PopUpFace {
             .gap(ThemeSpace::RELATED)
             .text_color(primary)
             .when(self.native, |view| {
-                view.when(rtl, |view| view.pr(NATIVE_INSET).pl(ThemeSpace::RELATED))
-                    .when(!rtl, |view| view.pl(NATIVE_INSET).pr(ThemeSpace::RELATED))
+                self.direction
+                    .pad(view, NATIVE_INSET, ThemeSpace::RELATED)
                     .rounded(ThemeRadius::CONTROL)
                     .bg(theme.surfaces().control)
                     .justify_between()

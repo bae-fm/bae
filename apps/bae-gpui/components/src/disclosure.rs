@@ -10,8 +10,8 @@ use bae_gpui_bae_kit_views::{
     GpuiItem,
 };
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Role, StatefulInteractiveElement, Styled, Window,
+    div, AnyElement, App, FocusHandle, InteractiveElement, IntoElement, ParentElement, Role,
+    StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
@@ -94,9 +94,7 @@ impl GpuiDisclosure {
                 }
                 content = content.child(child);
             }
-            let content = content
-                .when(self.direction.is_rtl(), |content| content.pr(indent).pl(ThemeSpace::GROUP))
-                .when(!self.direction.is_rtl(), |content| content.pl(indent).pr(ThemeSpace::GROUP));
+            let content = self.direction.pad(content, indent, ThemeSpace::GROUP);
             rows.push(BoxRow::Control(content.into_any_element()));
         }
         GpuiBox { rows, empty: None }

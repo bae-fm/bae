@@ -1,4 +1,4 @@
-use gpui::{Div, Styled};
+use gpui::{Div, Pixels, Styled};
 use icu_locale::{Direction, LanguageIdentifier, LocaleDirectionality};
 
 use crate::strings::Strings;
@@ -30,6 +30,15 @@ impl TextDirection {
         match self {
             Self::LeftToRight => view.flex(),
             Self::RightToLeft => view.flex().flex_row_reverse(),
+        }
+    }
+
+    /// Pads the side the text starts at by `leading` and the side it ends at by
+    /// `trailing`.
+    pub fn pad<E: Styled>(self, view: E, leading: Pixels, trailing: Pixels) -> E {
+        match self {
+            Self::LeftToRight => view.pl(leading).pr(trailing),
+            Self::RightToLeft => view.pr(leading).pl(trailing),
         }
     }
 
