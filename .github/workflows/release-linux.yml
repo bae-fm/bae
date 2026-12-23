@@ -69,7 +69,8 @@ jobs:
   build:
     name: Build Linux (${{ matrix.edition }}, ${{ matrix.cpu }})
     # One x86-64 runner builds for both CPUs: Bazel's compilers run on it alone.
-    runs-on: ubuntu-latest
+    # The pinned linker loads libxml2.so.2, which Ubuntu 26.04 does not have.
+    runs-on: ubuntu-24.04
     needs: [calculate-version, secrets]
     # The check of the secrets runs for a publishing run alone.
     if: ${{ !cancelled() && !failure() }}
