@@ -17,8 +17,9 @@ public final class Downloads: Sendable, Observable {
     /// once; each release stays in the cloud and plays from there.
     public let unpinReleases:
         @Sendable (_ releaseIds: [String]) async throws -> Void
-    /// Pause or resume the download queue. In-flight downloads finish; the
-    /// queue stops starting new ones until resumed.
+    /// Pause or resume the download queue. Pausing stops the running download
+    /// at once and leaves it queued; resuming starts it again from the
+    /// beginning.
     public let setDownloadsPaused:
         @Sendable (_ paused: Bool) async throws -> Void
     /// Cancel a release's download — drops a queued/failed entry or aborts the
