@@ -642,11 +642,6 @@ pub struct LatestSource<V> {
 }
 
 impl<V: Clone + PartialEq + 'static> LatestSource<V> {
-    /// What the key holds now.
-    pub fn value(&self) -> Option<V> {
-        self.stream.0.borrow().get(&self.key)?.value.clone()
-    }
-
     /// Attach a leaf and return what the key holds so it can present it immediately. `receive`
     /// hears each value the stream pushes after that.
     pub fn follow(
