@@ -1,22 +1,18 @@
 use std::{env, io, path::PathBuf};
 
-use bae_gpui::diagnostics::{self, BugEvent, CrashCapture};
+use bae_gpui::diagnostics::{self, BugEvent, CrashBuild, CrashCapture};
 
 use crate::native_capture::Session;
 
 pub(super) fn start_capture() -> io::Result<Option<Box<dyn CrashCapture>>> {
-    let dsn = configured(option_env!("BAE_SENTRY_DSN"), "BAE_SENTRY_DSN")?;
-    let version = configured(option_env!("BAE_VERSION"), "BAE_VERSION")?;
-    let commit = configured(option_env!("BAE_GIT_COMMIT"), "BAE_GIT_COMMIT")?;
+    let build = CrashBuild::stamped(
+        option_env!("BAE_SENTRY_DSN"),
+        option_env!("BAE_VERSION"),
+        option_env!("BAE_GIT_COMMIT"),
+    )?;
     let database = crash_database()?;
-    let session = Session::start(&database, dsn, version, commit)?;
+    let session = Session::start(&database, build.dsn, build.version, build.commit)?;
     Ok(Some(Box::new(session)))
-}
-
-fn configured(value: Option<&'static str>, key: &str) -> io::Result<&'static str> {
-    value
-        .filter(|value| !value.trim().is_empty() && !value.starts_with('{'))
-        .ok_or_else(|| io::Error::other(format!("The release did not set {key}")))
 }
 
 impl CrashCapture for Session {

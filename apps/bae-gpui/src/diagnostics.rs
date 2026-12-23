@@ -21,6 +21,34 @@ pub struct BugEvent<'a> {
     pub stack: &'a str,
 }
 
+/// What a release stamps into the program for crash reporting.
+pub struct CrashBuild<'a> {
+    pub dsn: &'a str,
+    pub version: &'a str,
+    pub commit: &'a str,
+}
+
+impl<'a> CrashBuild<'a> {
+    /// The stamped values. A value the release did not set is absent, blank or still its
+    /// `{…}` placeholder.
+    pub fn stamped(
+        dsn: Option<&'a str>,
+        version: Option<&'a str>,
+        commit: Option<&'a str>,
+    ) -> io::Result<Self> {
+        let set = |value: Option<&'a str>, key: &str| {
+            value
+                .filter(|value| !value.trim().is_empty() && !value.starts_with('{'))
+                .ok_or_else(|| io::Error::other(format!("The release did not set {key}")))
+        };
+        Ok(Self {
+            dsn: set(dsn, "BAE_SENTRY_DSN")?,
+            version: set(version, "BAE_VERSION")?,
+            commit: set(commit, "BAE_GIT_COMMIT")?,
+        })
+    }
+}
+
 pub trait CrashCapture: Send {
     fn capture(&mut self, event: BugEvent<'_>);
     fn close(self: Box<Self>) -> io::Result<()>;

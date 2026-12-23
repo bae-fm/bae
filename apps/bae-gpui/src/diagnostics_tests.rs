@@ -201,6 +201,19 @@ fn crash_initialization_failure_leaves_local_logging_available() {
 }
 
 #[test]
+fn every_value_present_makes_the_crash_build() {
+    let build = super::CrashBuild::stamped(
+        Some("https://key@sentry.example/1"),
+        Some("1.2.3"),
+        Some("abc1234"),
+    )
+    .expect("the release set every value");
+    assert_eq!(build.dsn, "https://key@sentry.example/1");
+    assert_eq!(build.version, "1.2.3");
+    assert_eq!(build.commit, "abc1234");
+}
+
+#[test]
 fn bug_reports_preserve_operation_and_privacy() {
     use std::{sync::mpsc, thread};
 
