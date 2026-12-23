@@ -268,7 +268,6 @@ struct QueueFixture {
     unanswered: UnansweredCount,
     counts: Counts,
     windows: Windows,
-    orders: Arc<Mutex<Vec<bool>>>,
     queue: Arc<FakeQueue>,
     store: Entity<PlaybackStore>,
 }
@@ -279,21 +278,19 @@ impl QueueFixture {
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let unanswered = UnansweredCount::default();
         let counts = Counts::default();
-        let orders = Arc::new(Mutex::new(Vec::new()));
         let calls = line.clone();
         let outputs = counts.clone();
-        let starts = orders.clone();
         let windows = Windows::default();
         let moved = windows.clone();
         let queue = Arc::new(FakeQueue {
+            line: line.clone(),
             upcoming: Some(Box::new(move |shuffled| {
-                starts.lock().unwrap().push(shuffled);
                 queries(shuffled, calls.clone(), outputs.clone(), moved.clone())
             })),
             ..Default::default()
         });
         let store = store(&line, &unanswered, cx);
-        let fixture = Self { line, settling, unanswered, counts, windows, orders, queue, store };
+        let fixture = Self { line, settling, unanswered, counts, windows, queue, store };
         fixture.status(context_status(shuffled), cx);
         fixture.show(cx);
         fixture
@@ -329,8 +326,13 @@ impl QueueFixture {
         self.settling.wait(cx, |_| self.unanswered.value()).unwrap();
     }
 
+    /// Whether each upcoming list the store opened reads shuffled, in order.
     fn orders(&self) -> Vec<bool> {
-        self.orders.lock().unwrap().clone()
+        let calls = self.line.calls().into_iter();
+        calls
+            .filter(|call| call.name == "upcoming_queries")
+            .map(|call| call.arguments.parse().unwrap())
+            .collect()
     }
 
     fn list_id(&self, cx: &TestAppContext) -> Option<EntityId> {

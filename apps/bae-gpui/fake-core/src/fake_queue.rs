@@ -115,13 +115,13 @@ impl Queue for FakeQueue {
         self.edit("set_shuffle", on.to_string())
     }
 
-    /// The fake holds no upcoming tracks, so opening their reads fails the test.
+    /// Without [`Self::upcoming`], opening the upcoming list fails the test.
     fn upcoming_queries(self: Arc<Self>, shuffled: bool) -> UpcomingQueries {
-        match &self.upcoming {
-            Some(upcoming) => upcoming(shuffled),
-            None => {
-                self.line.unexpected(RecordedCall::new("upcoming_queries", &shuffled.to_string()))
-            }
-        }
+        let arguments = shuffled.to_string();
+        let Some(upcoming) = &self.upcoming else {
+            self.line.unexpected(RecordedCall::new("upcoming_queries", &arguments))
+        };
+        self.line.record_infallible_with("upcoming_queries", &arguments);
+        upcoming(shuffled)
     }
 }
