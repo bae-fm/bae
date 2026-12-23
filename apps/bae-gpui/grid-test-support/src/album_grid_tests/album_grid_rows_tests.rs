@@ -5,14 +5,18 @@ use bae_gpui_album_grid::{
 use bae_gpui_bae_kit::{BridgeAlbumPlace, BridgeLibraryBrowseSection};
 use bae_gpui_bae_kit_services::AlbumCard;
 
-const HEIGHTS: AlbumGridRowHeights =
+pub(super) const HEIGHTS: AlbumGridRowHeights =
     AlbumGridRowHeights { card_text: 60., card_text_without_artists: 44., heading: 50. };
 
 fn flat(count: usize) -> AlbumGridRows {
     AlbumGridRows::flat(AlbumGridMetrics::new(1000., false), HEIGHTS, count, true)
 }
 
-fn section(id: &str, first_position: u64, artist_lines: Vec<bool>) -> BridgeLibraryBrowseSection {
+pub(super) fn section(
+    id: &str,
+    first_position: u64,
+    artist_lines: Vec<bool>,
+) -> BridgeLibraryBrowseSection {
     BridgeLibraryBrowseSection {
         id: id.into(),
         title: id.into(),
@@ -192,6 +196,16 @@ fn half_scrolled_row_gives_way() {
 fn anchor_offset() {
     let rows = flat(80);
     assert_eq!(anchored(8, 0.).unwrap().offset(&rows), Some(2. * PITCH));
+}
+
+#[test]
+fn detail_opens_above_anchor() {
+    let anchor = anchored(12, 10.).unwrap();
+    let rows = flat(80);
+    // A detail under the row above the anchor takes its height and its gap, and
+    // the offset goes as far, so the anchor stays where it stands on screen.
+    let opened = rows.with_detail(Some((8, 900.)));
+    assert_eq!(anchor.offset(&opened).unwrap(), anchor.offset(&rows).unwrap() + 16. + 900.);
 }
 
 /// The rows with a detail under the row of position 8, and the detail's top.
