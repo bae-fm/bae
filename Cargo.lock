@@ -1542,6 +1542,7 @@ dependencies = [
  "bae-gpui-fake-core",
  "bae-gpui-fixtures",
  "bae-gpui-form-fields",
+ "bae-gpui-import-confirmation",
  "bae-gpui-import-window",
  "bae-gpui-library-browse",
  "bae-gpui-library-kit",
@@ -1807,11 +1808,13 @@ name = "bae-gpui-import-confirmation"
 version = "0.0.0-dev"
 dependencies = [
  "bae-gpui-bae-kit",
+ "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
  "bae-gpui-services",
  "gpui",
+ "tracing",
 ]
 
 [[package]]

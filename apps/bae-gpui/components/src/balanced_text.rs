@@ -10,6 +10,7 @@ use gpui::{
 pub struct GpuiBalancedText {
     pub text: SharedString,
     pub max_width: Pixels,
+    pub align: TextAlign,
 }
 
 impl Element for GpuiBalancedText {
@@ -59,7 +60,7 @@ impl Element for GpuiBalancedText {
     ) -> AnyElement {
         let mut child = div()
             .w(bounds.size.width)
-            .text_align(TextAlign::Center)
+            .text_align(self.align)
             .child(shot_text(self.text.clone(), cx))
             .into_any_element();
         let space = bounds.size.map(AvailableSpace::Definite);

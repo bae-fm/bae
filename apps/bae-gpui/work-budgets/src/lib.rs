@@ -267,3 +267,32 @@ pub fn playlist_edit(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)
         .allow_draws(3, "GPUI draws the press, the release and the sheet asked for")
 }
+
+/// An arrow in the cover sheet: the gallery's answer and the preview's picture each arrive.
+#[cfg(debug_assertions)]
+pub fn cover_browse(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(4, "GPUI draws the key, its release, the gallery and the picture")
+}
+
+/// A press that saves the picture in view, whose answer closes the sheet.
+#[cfg(debug_assertions)]
+pub fn cover_save(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the key, its release and the save's answer")
+}
+
+/// A press on a button of the cover sheet that writes nothing to wait for.
+#[cfg(debug_assertions)]
+pub fn cover_press(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the answer")
+}
+
+/// A scroll of the cover sheet's list that brings `pictures` tiles into view, each of whose
+/// pictures arrives on its own.
+#[cfg(debug_assertions)]
+pub fn cover_scroll(interaction: &'static str, pictures: usize) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(pictures + 2, "GPUI draws the wheel, then each picture as it arrives")
+}

@@ -26,7 +26,7 @@ where
     K: Clone + PartialEq + std::fmt::Debug + Send + 'static,
     V: Clone + Send + 'static,
 {
-    pub(super) fn open(
+    pub fn open(
         &self,
         line: &OwedAnswers,
         name: &'static str,

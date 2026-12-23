@@ -1,6 +1,7 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use gpui::{
     div, px, AnyElement, Div, InteractiveElement, ParentElement, Pixels, SharedString, Styled,
+    TextAlign,
 };
 
 use crate::GpuiBalancedText;
@@ -33,12 +34,16 @@ impl GpuiStep {
                     .styled_div(true)
                     .text_color(self.theme.color(GpuiThemeColor::TEXT_PRIMARY))
                     .debug_selector(|| title_selector.into())
-                    .child(GpuiBalancedText { text: self.title, max_width: HEADING_WIDTH }),
+                    .child(GpuiBalancedText {
+                        text: self.title,
+                        max_width: HEADING_WIDTH,
+                        align: TextAlign::Center,
+                    }),
             )
             .children(self.text.map(|text| {
-                div()
-                    .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(GpuiBalancedText { text, max_width: HEADING_WIDTH })
+                div().text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY)).child(
+                    GpuiBalancedText { text, max_width: HEADING_WIDTH, align: TextAlign::Center },
+                )
             }));
 
         GpuiThemeTextStyle::BODY

@@ -49,6 +49,12 @@ mod gpui_content_unavailable;
 #[cfg(target_os = "linux")]
 mod gpui_copy_text;
 #[cfg(target_os = "linux")]
+mod gpui_cover_gallery;
+#[cfg(target_os = "linux")]
+mod gpui_cover_preview;
+#[cfg(target_os = "linux")]
+mod gpui_cover_tile;
+#[cfg(target_os = "linux")]
 mod gpui_disclosure;
 #[cfg(target_os = "linux")]
 mod gpui_divider;
@@ -352,6 +358,9 @@ mod scenes {
             &super::gpui_nested::SCENES,
             &super::gpui_close_button::SCENES,
             &super::gpui_copy_text::SCENES,
+            &super::gpui_cover_gallery::SCENES,
+            &super::gpui_cover_preview::SCENES,
+            &super::gpui_cover_tile::SCENES,
             &super::gpui_disclosure::SCENES,
             &super::gpui_icon_button::SCENES,
             &super::gpui_item::SCENES,
@@ -559,6 +568,12 @@ mod scenes {
             super::gpui_library_row::settle_hovered
         } else if scene.name.starts_with("gpui.component.seek-bar.") {
             super::gpui_seek_bar::settle
+        } else if scene.name.starts_with("gpui.component.cover-gallery.") {
+            super::gpui_cover_gallery::settle
+        } else if scene.name.starts_with("gpui.component.cover-tile.")
+            || scene.name.starts_with("gpui.component.cover-preview.")
+        {
+            super::gpui_cover_tile::settle
         } else if scene.name.starts_with("gpui.component.thumbnail-strip.") {
             super::gpui_thumbnail_strip::settle
         } else if scene.name.starts_with("gpui.component.picture-sections.")

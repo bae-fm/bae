@@ -1,0 +1,258 @@
+//! The Change cover sheet of a library release, in a window over the fake core.
+
+use std::{cell::RefCell, rc::Rc, sync::Arc};
+
+use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::{
+    theme::GpuiWindowTheme, BridgeCatalog, BridgeCoverImageSource, BridgeCoverImageType,
+    BridgeCoverKey, BridgeCoverLabel, BridgeCoverSelection, BridgeError, BridgeGalleryGroupKind,
+    BridgeGalleryNeighbours, BridgeGallerySource, BridgePictureName, BridgeReleaseGallery,
+    BridgeReleaseGalleryRequest, BridgeReleasePicture, BridgeReleasePictureGroup,
+    BridgeReleaseShown, BridgeRemoteCoverSelection, BridgeRemoteImageSet,
+};
+use bae_gpui_bae_kit_services::{ImageContent, ImageStore, ImportAnswer};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_fake_core::{FakeBridgeHost, FakeDetailAnswers, FakeImages, RecordedCall};
+use bae_gpui_import_confirmation::{CoverServices, CoverSheetParts, GpuiAlbumChangeCover};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert, cover_gallery_state::CoverGalleryOwner, ui_store::UiStore,
+};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{div, px, size, AppContext, Entity, IntoElement, WindowId};
+
+use crate::{
+    pictures::png,
+    stage::{close, stacked, theme},
+    test_strings::english,
+    FakeApp,
+};
+
+pub(super) const RELEASE: &str = "release-test";
+/// The sides a tile's picture and the preview's are asked for at, in a window at scale 1.
+const PIXELS: [f32; 2] = [224., 600.];
+
+/// One picture of the sample release.
+#[derive(Clone)]
+pub(super) struct Sample {
+    pub(super) picture: BridgeReleasePicture,
+    pub(super) group: BridgeGalleryGroupKind,
+}
+
+/// The release file `id`, which the library shows under its filename.
+pub(super) fn file(id: &str, is_cover: bool) -> Sample {
+    let picture = BridgeReleasePicture {
+        key: BridgeCoverKey::File { file_id: id.into() },
+        image: BridgeCoverImageSource::ReleaseImage {
+            release_id: RELEASE.into(),
+            source: BridgeGallerySource::ReleaseFile { file_id: id.into() },
+        },
+        name: BridgePictureName::File { name: format!("{id}.png") },
+        selection: Some(BridgeCoverSelection::ReleaseImage { file_id: id.into() }),
+        is_cover,
+    };
+    Sample { picture, group: BridgeGalleryGroupKind::ReleaseFiles }
+}
+
+/// A picture Discogs offers, showing `picture_type`.
+pub(super) fn discogs(name: &str, picture_type: BridgeCoverImageType) -> Sample {
+    let url = format!("https://images.example/{name}.png");
+    let image = BridgeRemoteImageSet { url: url.clone(), downscaled: Vec::new() };
+    let selection =
+        BridgeRemoteCoverSelection { image: image.clone(), source: BridgeCatalog::Discogs };
+    let picture = BridgeReleasePicture {
+        key: BridgeCoverKey::Remote { url },
+        image: BridgeCoverImageSource::Remote { image },
+        name: BridgePictureName::Catalog {
+            label: BridgeCoverLabel::Lead { release_group: false, picture_type },
+        },
+        selection: Some(BridgeCoverSelection::RemoteCover { selection }),
+        is_cover: false,
+    };
+    let group = BridgeGalleryGroupKind::Catalog { source_name: "Discogs".into() };
+    Sample { picture, group }
+}
+
+/// The gallery core reads for `samples`, showing the one `focus` names.
+pub(super) fn gallery(samples: &[Sample], focus: &BridgeCoverKey) -> BridgeReleaseGallery {
+    let at = samples
+        .iter()
+        .position(|sample| sample.picture.key == *focus)
+        .expect("the focused picture is listed");
+    let around = |step: usize| samples[(at + step) % samples.len()].picture.key.clone();
+    let mut groups: Vec<BridgeReleasePictureGroup> = Vec::new();
+    for sample in samples {
+        match groups.iter_mut().find(|group| group.kind == sample.group) {
+            Some(group) => {
+                group.count += 1;
+                group.pictures.push(sample.picture.clone());
+            }
+            None => groups.push(BridgeReleasePictureGroup {
+                kind: sample.group.clone(),
+                count: 1,
+                waiting: false,
+                pictures: vec![sample.picture.clone()],
+            }),
+        }
+    }
+    let cover = samples.iter().find(|sample| sample.picture.is_cover);
+    BridgeReleaseGallery {
+        groups,
+        pending: Vec::new(),
+        catalog_linked: true,
+        waiting: false,
+        cover: cover.map(|sample| sample.picture.key.clone()),
+        shows_strip: samples.len() > 1,
+        shown: Some(BridgeReleaseShown {
+            picture: samples[at].picture.clone(),
+            group: samples[at].group.clone(),
+            position: at as u32,
+            total: samples.len() as u32,
+            neighbours: (samples.len() > 1).then(|| BridgeGalleryNeighbours {
+                previous: around(samples.len() - 1),
+                next: around(1),
+            }),
+        }),
+    }
+}
+
+pub(super) fn request(focus: Option<BridgeCoverKey>) -> BridgeReleaseGalleryRequest {
+    BridgeReleaseGalleryRequest { release_id: RELEASE.into(), focus }
+}
+
+type Lookup = async_channel::Receiver<Result<(), BridgeError>>;
+/// The answering ends of the lookups that started.
+type Lookups = Rc<RefCell<Vec<async_channel::Sender<Result<(), BridgeError>>>>>;
+
+pub(super) struct CoverSheet {
+    pub(super) app: FakeApp,
+    pub(super) window: HarnessWindow,
+    pub(super) reads: Rc<FakeDetailAnswers<BridgeReleaseGalleryRequest, BridgeReleaseGallery>>,
+    pub(super) samples: Vec<Sample>,
+    pub(super) saved: Rc<RefCell<Vec<BridgeCoverSelection>>>,
+    /// The lookups of the catalogs' pictures that started, each still to answer.
+    pub(super) lookups: Lookups,
+    alert: Entity<AppErrorAlert>,
+    window_id: WindowId,
+}
+
+impl CoverSheet {
+    /// The sheet over `samples`, showing the first, once its gallery and pictures arrived and
+    /// its lookup answered.
+    pub(super) async fn open(samples: Vec<Sample>) -> Self {
+        let mut sheet = Self::open_looking_up(samples).await;
+        sheet.answer_lookup();
+        sheet
+    }
+
+    /// The sheet with its lookup of the catalogs' pictures still running.
+    pub(super) async fn open_looking_up(samples: Vec<Sample>) -> Self {
+        let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+        let line = app.host.line.clone();
+        let core = Arc::new(FakeImages::new(line.clone()));
+        for sample in &samples {
+            let content = ImageContent::from(sample.picture.image.clone());
+            for side in PIXELS {
+                core.answer_image(&content, side as u32, Ok(Some(png())));
+            }
+        }
+        let images = ImageStore::new(core, app.cx.executor());
+        let decoding = images.clone();
+        app.also_await(move |_| decoding.unanswered_images());
+        let (mut window, stack) = stacked(&app, |_, _, _| div().into_any_element()).await;
+        window.resize(size(px(1200.), px(900.)));
+        let reads = Rc::new(FakeDetailAnswers::default());
+        let saved: Rc<RefCell<Vec<BridgeCoverSelection>>> = Rc::default();
+        let lookups = Lookups::default();
+        let open = {
+            let (reads, line) = (reads.clone(), line.clone());
+            move |request| reads.open(&line, "subscribe_release_gallery", request)
+        };
+        let refresh = {
+            let lookups = lookups.clone();
+            move || -> ImportAnswer<()> {
+                let (answer, answered): (_, Lookup) = async_channel::bounded(1);
+                lookups.borrow_mut().push(answer);
+                Box::pin(async move { answered.recv().await.expect("the test answers") })
+            }
+        };
+        let save = {
+            let saved = saved.clone();
+            move |selection| -> ImportAnswer<()> {
+                saved.borrow_mut().push(selection);
+                Box::pin(async { Ok(()) })
+            }
+        };
+        let parts = CoverSheetParts {
+            owner: CoverGalleryOwner::Release { id: RELEASE.into(), open: Rc::new(open) },
+            saved_cover: None,
+            refresh: Rc::new(refresh),
+            find_release: None,
+            save: Rc::new(save),
+        };
+        let (alert, window_id) = window.visual.update(|window, cx| {
+            let alert = cx.new(AppErrorAlert::new);
+            let services = CoverServices::new(
+                images,
+                cx.new(|cx| UiStore::new(alert.clone(), cx)),
+                cx.new(|_| english()),
+                GpuiWindowTheme::fixed(theme(), cx),
+                UnansweredCount::default(),
+                Rc::new(|error| panic!("A read did not cancel: {error}")),
+            );
+            GpuiAlbumChangeCover::open(&stack, services, parts, window, cx);
+            let window_id = window.window_handle().window_id();
+            alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
+            (alert, window_id)
+        });
+        let mut sheet = Self { app, window, reads, samples, saved, lookups, alert, window_id };
+        sheet.answer(None);
+        sheet
+    }
+
+    /// Answer the gallery asked for `focus`, which shows it, or the first picture.
+    pub(super) fn answer(&mut self, focus: Option<BridgeCoverKey>) {
+        let shown = focus.clone().unwrap_or_else(|| self.samples[0].picture.key.clone());
+        self.reads.answer(request(focus), Some(gallery(&self.samples, &shown)));
+        self.app.settle().expect("the gallery shows");
+    }
+
+    pub(super) fn answer_lookup(&mut self) {
+        let answer = self.lookups.borrow_mut().pop().expect("a lookup runs");
+        answer.try_send(Ok(())).expect("the sheet waits for the lookup");
+        self.app.settle().expect("the lookup ends");
+    }
+
+    /// Press `keys`, whose work `budget` bounds, and answer the gallery asked for `focus`.
+    pub(super) fn browse(&mut self, budget: WorkBudget, keys: &str, focus: BridgeCoverKey) {
+        let (reads, samples) = (self.reads.clone(), self.samples.clone());
+        let window = &mut self.window;
+        self.app.counted(budget, |app| {
+            window.shortcut(keys);
+            reads.answer(request(Some(focus.clone())), Some(gallery(&samples, &focus)));
+            app.settle().expect("the gallery shows the picture");
+        });
+    }
+
+    /// The image reads of the release's files, in the order they started.
+    pub(super) fn image_reads(&self) -> Vec<RecordedCall> {
+        let calls = self.app.host.line.calls();
+        calls.into_iter().filter(|call| call.name == "fetch_release_image_bytes").collect()
+    }
+
+    pub(super) fn shows(&mut self, words: &str) -> bool {
+        self.window.painted_words().iter().any(|painted| painted == words)
+    }
+
+    pub(super) fn shown_error(&mut self) -> Option<String> {
+        let (alert, window_id) = (self.alert.clone(), self.window_id);
+        self.window
+            .visual
+            .update(|_, cx| alert.read(cx).shown(window_id).map(|shown| shown.error.line.clone()))
+    }
+
+    pub(super) fn finish(self) {
+        let Self { app, window, .. } = self;
+        close(window);
+        app.finish();
+    }
+}

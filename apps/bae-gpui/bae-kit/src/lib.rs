@@ -23,7 +23,10 @@ pub mod theme;
 pub mod bridge_words;
 
 pub use bae_bridge_playlists::BridgePlaylistCover;
-pub use bae_bridge_shared::{BridgeCatalog, BridgeLinkSite, BridgeStars};
+pub use bae_bridge_shared::{
+    BridgeCatalog, BridgeCoverLabel, BridgeEntityKind, BridgeLinkSite, BridgeRemoteCoverSelection,
+    BridgeStars,
+};
 pub use cancellable_task_slot::CancellableTaskSlot;
 pub use held_while_writing::HeldWhileWriting;
 pub use image_decode_queue::{DecodeAdmission, ImageDecodeQueue};
@@ -126,7 +129,9 @@ pub use bae_bridge_shared::{
 pub use bae_bridge::{core_work_count, init_app_on_fixture, undelivered_live_query_changes};
 
 pub use bae_bridge::BridgeListRows;
-pub use bae_bridge_albums::{BridgePictureName, BridgeReleasePicture};
+pub use bae_bridge_albums::{
+    BridgePictureName, BridgeReleasePicture, BridgeReleasePictureGroup, BridgeReleaseShown,
+};
 pub use bae_bridge_editing::{
     BridgeEditing, BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseEditSaved,
     BridgeReleaseImage,

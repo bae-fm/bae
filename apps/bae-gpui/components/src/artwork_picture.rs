@@ -42,14 +42,14 @@ impl<H: ImageCore> ArtworkPicture<H> {
     ) {
         self.style = style;
         self.slot = slot;
+        let side = style.decode_side();
         if let Some(load) =
-            self.load.as_mut().filter(|load| load.asks_for(images, &source, style.side, scale))
+            self.load.as_mut().filter(|load| load.asks_for(images, &source, side, scale))
         {
             load.set_turn(turn);
         } else {
             drop(self.load.take());
-            let load =
-                PictureLoad::ask(images, source, style.side, scale, turn, cx, Self::answered);
+            let load = PictureLoad::ask(images, source, side, scale, turn, cx, Self::answered);
             self.load = Some(load);
         }
     }

@@ -1,0 +1,75 @@
+//! The cover gallery's large preview.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    theme::{GpuiThemeColor, ThemeSpace},
+    ImageTurn,
+};
+use bae_gpui_bae_kit_views::WindowAction;
+use bae_gpui_import_confirmation::{CoverPreviewFocus, GpuiCoverPreview};
+use bae_gpui_shots_harness::{BaeShotLook, Scene};
+use gpui::{div, px, AnyElement, App, Entity, ParentElement, Styled, Window};
+
+use crate::{
+    gpui_cover_tile::{release_file, Pictures, ALBUM},
+    scenes::{component, preview, ComponentDraw},
+};
+
+pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [
+    component("gpui.component.cover-preview.first", |w, cx| draw(ALBUM, false, w, cx)),
+    component("gpui.component.cover-preview.booklet-spread", |w, cx| {
+        draw("Low Tide Hours booklet", false, w, cx)
+    }),
+    component("gpui.component.cover-preview.saved-cover", |w, cx| draw(ALBUM, true, w, cx)),
+];
+
+fn draw(picture: &'static str, saved: bool, window: &mut Window, cx: &mut App) -> AnyElement {
+    let look = BaeShotLook::COMPONENT;
+    let theme = look.theme();
+    let strings = look.strings();
+    // The preview's 400 points, less the padding of the well around it.
+    let stage = px(400.) - ThemeSpace::SECTION * 2.;
+    let staged: Entity<Pictures> = window.use_keyed_state("cover-preview", cx, |window, cx| {
+        let pictures = Pictures::install(cx);
+        let side = GpuiCoverPreview::artwork(theme, stage).decode_side();
+        pictures.answer(&release_file("front").into(), picture, side, window);
+        pictures
+    });
+    let images = staged.read(cx).images();
+    let face = GpuiCoverPreview::artwork(theme, stage).load(
+        "cover-preview",
+        Some(release_file("front").into()),
+        ImageTurn::Focused,
+        &images,
+        &strings,
+        window,
+        cx,
+    );
+    let focus = CoverPreviewFocus {
+        view: cx.focus_handle(),
+        previous: cx.focus_handle(),
+        next: cx.focus_handle(),
+        use_cover: cx.focus_handle(),
+    };
+    let press: WindowAction = Rc::new(|_, _| {});
+    let shown = GpuiCoverPreview {
+        name: "front.jpg".into(),
+        source: "Your files".into(),
+        position: 0,
+        total: 6,
+        previous: Some(press.clone()),
+        next: Some(press.clone()),
+        use_cover: (!saved).then(|| press.clone()),
+        view: Some(press),
+        theme,
+    };
+    preview(
+        div()
+            .w(px(400.))
+            .p(ThemeSpace::SECTION)
+            .bg(theme.surfaces().well)
+            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+            .child(shown.element(face, &focus, &strings, cx)),
+    )
+}

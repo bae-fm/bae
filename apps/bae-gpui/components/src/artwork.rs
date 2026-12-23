@@ -73,6 +73,9 @@ pub struct Artwork {
     /// The frame is a square as wide as its container, and `side` is the side
     /// the picture decodes at.
     pub fills_width: bool,
+    /// The picture keeps its own shape, `side` tall and at most this wide, and a wider one is
+    /// shorter. It decodes at twice `side`. Until it arrives its frame is the square.
+    pub own_shape: Option<Pixels>,
     pub mask: ArtworkMask,
     pub fit: bool,
     pub selected: bool,
@@ -87,6 +90,7 @@ impl Artwork {
         Self {
             side,
             fills_width: false,
+            own_shape: None,
             mask: ArtworkMask::Rounded(ThemeRadius::COVER),
             fit: false,
             selected: false,
@@ -153,22 +157,50 @@ impl Artwork {
         label: Option<SharedString>,
         cx: &App,
     ) -> AnyElement {
-        let face = self.frame(match image {
-            Some(image) => img(image)
-                .size_full()
-                .map(|image| rounded(image, self.mask.corners(self.side)))
-                .object_fit(if self.fit { ObjectFit::Contain } else { ObjectFit::Cover })
-                .into_any_element(),
-            None => div()
-                .size_full()
-                .map(|tile| rounded(tile, self.mask.corners(self.side)))
-                .bg(self.missing_fill())
-                .into_any_element(),
-        });
+        let face = match image {
+            Some(image) => match self.own_shape {
+                Some(max_width) => self.shaped(image, max_width),
+                None => self.frame(
+                    img(image)
+                        .size_full()
+                        .map(|image| rounded(image, self.mask.corners(self.side)))
+                        .object_fit(if self.fit { ObjectFit::Contain } else { ObjectFit::Cover }),
+                ),
+            },
+            None => self.frame(
+                div()
+                    .size_full()
+                    .map(|tile| rounded(tile, self.mask.corners(self.side)))
+                    .bg(self.missing_fill()),
+            ),
+        };
         match label {
             Some(label) => labelled_image("artwork", label, face, cx),
             None => face,
         }
+    }
+
+    /// The side the picture is asked for at.
+    pub fn decode_side(self) -> Pixels {
+        match self.own_shape {
+            // Twice the height, so that a wide picture is decoded sharp across its width.
+            Some(_) => self.side * 2.,
+            None => self.side,
+        }
+    }
+
+    /// `image` in its own shape, `side` tall unless that makes it wider than `max_width`.
+    fn shaped(self, image: Arc<RenderImage>, max_width: Pixels) -> AnyElement {
+        let size = image.size(0);
+        let ratio = size.width.0 as f32 / size.height.0 as f32;
+        let width = (self.side * ratio).min(max_width);
+        img(image)
+            .flex_none()
+            .w(width)
+            .h(width / ratio)
+            .map(|image| rounded(image, self.mask.corners(self.side)))
+            .object_fit(ObjectFit::Contain)
+            .into_any_element()
     }
 
     pub(crate) fn missing_fill(self) -> gpui::Rgba {

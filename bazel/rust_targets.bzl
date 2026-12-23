@@ -137,6 +137,8 @@ RUST_TARGETS = {
         "apps/bae-gpui/app-host/tests/playback_panes_app_tests/main.rs": True,
         "apps/bae-gpui/app-host/tests/playback_panes_tests/main.rs": True,
         "apps/bae-gpui/app-host/tests/playback_queue/main.rs": True,
+        "apps/bae-gpui/app-host/tests/release_editing_app_tests/main.rs": True,
+        "apps/bae-gpui/app-host/tests/release_editing_tests/main.rs": True,
         "apps/bae-gpui/app-host/tests/scan_codes/main.rs": True,
         "apps/bae-gpui/app-host/tests/screen_reads/main.rs": True,
         "apps/bae-gpui/app-host/tests/sections_boxes/main.rs": True,

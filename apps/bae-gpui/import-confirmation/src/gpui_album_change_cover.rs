@@ -1,0 +1,124 @@
+//! The Change cover sheet of a library release or a candidate.
+
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{text, BridgeCoverSelection};
+use bae_gpui_bae_kit_services::{ImageCore, ImportAnswer};
+use bae_gpui_bae_kit_views::{EntitySheet, Presentations, WindowAction};
+use bae_gpui_components::{GpuiSheet, SheetLayout};
+use bae_gpui_services::cover_gallery_state::{CoverGalleryOwner, CoverGalleryState};
+use gpui::{
+    div, px, AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels,
+    Styled, Window,
+};
+
+use crate::{
+    cover_picker_state::{CoverPickerState, CoverSaved},
+    gpui_cover_gallery::{CoverActions, GpuiCoverGallery},
+    CoverServices,
+};
+
+/// The sheet's size in a window that holds it.
+const WIDTH: Pixels = px(1100.);
+const HEIGHT: Pixels = px(820.);
+
+/// Whose cover the sheet changes, and what it calls.
+pub struct CoverSheetParts {
+    pub owner: CoverGalleryOwner,
+    /// The cover the owner has now, which the sheet can't pick again; none where the gallery
+    /// shows the saved cover itself.
+    pub saved_cover: Option<BridgeCoverSelection>,
+    /// Looks the catalogs up for their pictures.
+    pub refresh: Rc<dyn Fn() -> ImportAnswer<()>>,
+    pub find_release: Option<WindowAction>,
+    pub save: Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>,
+}
+
+/// The pictures that could be the owner's cover, in a sheet over its window, which closes when
+/// a save goes through. A save runs on after the sheet closes, and one that fails then says why
+/// in the app's alert.
+pub struct GpuiAlbumChangeCover<H> {
+    services: CoverServices<H>,
+    gallery: Entity<GpuiCoverGallery<H>>,
+    picker: Entity<CoverPickerState>,
+    presented: Option<EntitySheet>,
+}
+
+impl<H: ImageCore> GpuiAlbumChangeCover<H> {
+    /// Show the sheet over the window `stack` opens its sheets over.
+    pub fn open(
+        stack: &Entity<Presentations>,
+        services: CoverServices<H>,
+        parts: CoverSheetParts,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let CoverSheetParts { owner, saved_cover, refresh, find_release, save } = parts;
+        let covers = cx.new(|cx| {
+            let cancel_failed = services.cancel_failed.clone();
+            CoverGalleryState::new(
+                owner,
+                None,
+                move || refresh(),
+                services.strings.clone(),
+                services.unanswered.clone(),
+                move |error| cancel_failed(error),
+                cx,
+            )
+        });
+        let picker = cx
+            .new(|_| CoverPickerState::new(services.unanswered.clone(), services.strings.clone()));
+        let sheet = cx.new(|cx| {
+            let done = cx.weak_entity();
+            let done: WindowAction = Rc::new(move |window, cx| {
+                // A released sheet has closed.
+                drop(done.update(cx, |sheet: &mut Self, cx| sheet.close(window, cx)));
+            });
+            let actions = CoverActions { saved_cover, save, find_release, view: None, done };
+            let gallery = cx.new(|cx| {
+                GpuiCoverGallery::new(
+                    services.clone(),
+                    stack.downgrade(),
+                    covers,
+                    picker.clone(),
+                    actions,
+                    GpuiCoverGallery::<H>::sections_list(),
+                    cx,
+                )
+            });
+            cx.subscribe_in(&picker, window, |sheet: &mut Self, _, _: &CoverSaved, window, cx| {
+                sheet.close(window, cx);
+            })
+            .detach();
+            Self { services: services.clone(), gallery, picker, presented: None }
+        });
+        let focus = sheet.read(cx).gallery.read(cx).focus_handle();
+        let presented =
+            EntitySheet::open(stack, &sheet, focus, Self::face, Self::close, window, cx);
+        sheet.update(cx, |sheet, _| sheet.presented = Some(presented));
+    }
+
+    /// Take the sheet away, once no save runs.
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.picker.read(cx).is_saving() {
+            return;
+        }
+        if let Some(presented) = &self.presented {
+            presented.withdraw(window, cx);
+        }
+    }
+
+    fn face(&self, _: &Entity<Self>, _: &WindowAction, covered: bool, cx: &App) -> AnyElement {
+        let strings = self.services.strings.read(cx);
+        let name = text!(strings, Localizable, "Change cover").into_owned();
+        GpuiSheet {
+            width: WIDTH,
+            layout: SheetLayout::Fixed { height: HEIGHT, name: Some(name.into()) },
+            content: div().flex_1().min_h_0().child(self.gallery.clone()).into_any_element(),
+            footer: None,
+            theme: self.services.theme.read(cx).theme(),
+            dimmed: covered,
+        }
+        .into_any_element()
+    }
+}

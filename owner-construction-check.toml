@@ -751,6 +751,9 @@ non_owner_types = [
     # The fake library and the pictures of one screenshot scene of the lightbox or its
     # strip, which the scene's capture takes and uses.
     "bae_gpui_component_shots::gallery_pictures::Gallery",
+    # The fake library and the pictures of one screenshot scene of the cover sheet, which the
+    # scene's capture takes and uses.
+    "bae_gpui_component_shots::gpui_cover_tile::Pictures",
     # What one save's search of a CUE image reads the release's audio with:
     # the release's records, one place of the open-files budget and where
     # each image path's file is, and the coven stream it reads one image
@@ -1024,6 +1027,14 @@ task_types = [
     # One candidate's metadata pick, until its command ends or its folder goes.
     "bae_gpui_services::candidate_picks::Pick",
     "bae_gpui_services::candidate_picks::PickState",
+    # The Change cover sheet is opened with the window's pictures and stores. It and its gallery
+    # keep their reads and the save in flight while the sheet shows, and each frame lays the
+    # gallery's list out through an element of its own.
+    "bae_gpui_import_confirmation::CoverServices",
+    "bae_gpui_import_confirmation::cover_picker_state::CoverPickerState",
+    "bae_gpui_import_confirmation::gpui_album_change_cover::GpuiAlbumChangeCover",
+    "bae_gpui_import_confirmation::gpui_cover_gallery::GpuiCoverGallery",
+    "bae_gpui_import_confirmation::gpui_cover_gallery::Sections",
     # The pictures sheet is built over the open library's services for as long as it shows,
     # and it keeps a person's live reads and writes until it closes. A source's picture keeps
     # its read while its window draws it.
@@ -1559,6 +1570,11 @@ task_types = [
 # The transfer queue rate's screenshot scenes open their own fake library for its pause calls,
 # and count the calls no shot makes.
 "apps/bae-gpui/component-shots/src/gpui_transfer_queue_rate.rs" = ["pauses"]
+# The cover sheet's screenshot scenes open their own picture store over a fake library, and count
+# their own reads' answers.
+"apps/bae-gpui/component-shots/src/gpui_cover_gallery.rs" = ["staged"]
+"apps/bae-gpui/component-shots/src/gpui_cover_preview.rs" = ["draw"]
+"apps/bae-gpui/component-shots/src/gpui_cover_tile.rs" = ["Pictures::install", "draw"]
 # Opens the library manager and the transfers over the store, and starts the
 # services that run while a library is open: its tables, views and cast
 # picker, playback, and on desktop the import service and the release editor.
