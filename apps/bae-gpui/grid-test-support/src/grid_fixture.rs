@@ -26,7 +26,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     focus,
     view_work_counter::{ElementWork, ViewWorkCounter, WindowWork},
-    Presentations,
+    AnchorBounds, ContextMenu, GpuiMenuItem, MenuEntry, Presentations,
 };
 use bae_gpui_fake_core::{
     FakeAlbumBrowse, FakeAlbumListing, FakeBridgeHost, FakeImages, FakeLibrary, OwedAnswers,
@@ -160,12 +160,14 @@ const MOTION_FRAMES: u32 = 40;
 pub(crate) const DETAIL_HEIGHT: f32 = 200.;
 
 /// Stands in the grid for the album page's detail: nothing until it has read
-/// its album, then as tall as its height, with a button that closes it.
+/// its album, then as tall as its height, with a button that closes it and has
+/// a menu.
 struct TestDetail {
     album: String,
     height: Option<Pixels>,
     close: FocusHandle,
     ui: Entity<UiStore>,
+    stack: Entity<Presentations>,
 }
 
 impl Render for TestDetail {
@@ -173,6 +175,12 @@ impl Render for TestDetail {
         ViewWorkCounter::render(window, cx);
         let (album, ui) = (self.album.clone(), self.ui.clone());
         let button = self.album.clone();
+        let menu = ContextMenu {
+            stack: self.stack.clone(),
+            focus: self.close.clone(),
+            anchor: AnchorBounds::default(),
+            entries: Rc::new(|_| vec![MenuEntry::Item(GpuiMenuItem::new("Test line", |_, _| {}))]),
+        };
         div().debug_selector(move || format!("test-detail-{album}")).w_full().when_some(
             self.height,
             |detail, height| {
@@ -187,7 +195,7 @@ impl Render for TestDetail {
                     .on_click(move |_, _, cx| {
                         ui.update(cx, |ui, cx| ui.select_album(None, cx));
                     });
-                detail.h(height).child(close)
+                detail.h(height).child(menu.anchor.record()).child(menu.attach(close))
             },
         )
     }
@@ -202,13 +210,20 @@ struct TestDetails {
 }
 
 impl TestDetails {
-    fn build(&self, album: &str, ui: &Entity<UiStore>, cx: &mut gpui::App) -> AnyView {
+    fn build(
+        &self,
+        album: &str,
+        ui: &Entity<UiStore>,
+        stack: &Entity<Presentations>,
+        cx: &mut gpui::App,
+    ) -> AnyView {
         let height = (!self.unread.get()).then_some(px(DETAIL_HEIGHT));
         let detail = cx.new(|cx| TestDetail {
             album: album.to_owned(),
             height,
             close: cx.focus_handle().tab_stop(true),
             ui: ui.clone(),
+            stack: stack.clone(),
         });
         self.built.borrow_mut().push(detail.clone());
         detail.into()
@@ -396,12 +411,13 @@ impl GridFixture {
                     let stack = cx.new(|cx| {
                         Presentations::new(root.clone(), theme, strings, true, window, cx)
                     });
+                    let menus = stack.clone();
                     let stores =
                         AlbumGridStores::new(list, slot, selection, ui, drag, stack.clone());
                     let grid = cx.new(|cx| {
                         let host = AlbumGridHost::new(
                             move |command, _, _| picked.borrow_mut().push(command),
-                            move |album, _, cx| asked.build(album, &closes, cx),
+                            move |album, _, cx| asked.build(album, &closes, &menus, cx),
                             |error| panic!("{error}"),
                         );
                         GpuiAlbumGrid::new(stores, look, library, unanswered, host, window, cx)
@@ -737,6 +753,25 @@ impl GridFixture {
     pub(crate) fn tab_back(&mut self) {
         self.window.shortcut("shift-tab");
         self.answer_before_any_frame();
+    }
+
+    /// Press Escape, which closes the menu that is open, and stop before any
+    /// frame of a motion.
+    pub(crate) fn escape(&mut self) {
+        self.window.shortcut("escape");
+        self.answer_before_any_frame();
+    }
+
+    /// Whether the button of the detail of `album` has the focus.
+    pub(crate) fn detail_has_focus(&mut self, album: &str) -> bool {
+        let built = self.details.built.borrow().clone();
+        self.window.visual.update(|window, cx| {
+            let mut details = built.iter().map(|detail| detail.read(cx));
+            let detail = details
+                .rfind(|detail| detail.album == album)
+                .unwrap_or_else(|| panic!("no detail of {album}"));
+            detail.close.is_focused(window)
+        })
     }
 
     /// Press Space, which presses the control that has the focus.

@@ -372,8 +372,9 @@ impl Presentations {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let survivor =
-            candidates.into_iter().flatten().find(|handle| self.root.contains(handle, window));
+        let survivor = candidates.into_iter().flatten().find(|handle| {
+            self.root.contains(handle, window) && !focus::is_leaving(handle, window, cx)
+        });
         window.focus(survivor.as_ref().unwrap_or(&self.root), cx);
     }
 

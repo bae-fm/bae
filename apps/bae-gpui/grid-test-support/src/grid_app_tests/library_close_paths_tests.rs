@@ -79,6 +79,24 @@ async fn tab_passes_over_a_closing_detail(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+/// A menu that the detail opened can outlive its album, and closing the menu
+/// during the close leaves the detail alone.
+#[gpui::test]
+async fn a_menu_closed_during_a_close_gives_the_detail_no_focus(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(6)).await;
+    fixture.click("album-card-album-1-");
+    fixture.allow_motion();
+    fixture.right_click("test-detail-close-album-1");
+    let mut left = Albums::flat(6);
+    left.flat.remove(0);
+    fixture.change_to_first_draw(left);
+    fixture.within(WorkBudget::discrete("Close a menu over a closing detail"), GridFixture::escape);
+    assert!(fixture.bounds("album-detail-closing").is_some());
+    assert_eq!(fixture.bounds("menu-line-0"), None);
+    assert!(!fixture.detail_has_focus("album-1"));
+    fixture.finish();
+}
+
 #[gpui::test]
 async fn closing_with_reduced_motion_gives_the_focus_back_to_the_card(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;

@@ -19,8 +19,8 @@ pub fn bind_keys(cx: &mut App) {
     ]);
 }
 
-/// Declare the view in `element` on its way out: Tab and Shift-Tab pass over
-/// its controls.
+/// Declare the view in `element` on its way out: its controls take no focus
+/// from Tab, Shift-Tab or a presentation that closes.
 pub fn leaving(element: Div) -> Div {
     // The window asks whether a control has a handler of this action above it,
     // and never dispatches the action.
