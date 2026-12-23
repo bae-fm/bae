@@ -266,8 +266,10 @@ impl EditorLayout {
                     window.paint_quad(fill(bounds, color));
                 }
             }
+            // The glyphs alone go up onto the baseline: the selection and caret keep the line.
+            let lift = point(px(0.), window.pixel_snap(editor.style.baseline_lift()));
             for (index, row) in self.rows.iter().enumerate() {
-                row.paint(self.origin(index), self.height, editor.color, window, cx);
+                row.paint(self.origin(index) - lift, self.height, editor.color, window, cx);
             }
             if let Some(marked) = editor.marked() {
                 for mut bounds in self.range_bounds(marked) {

@@ -19,10 +19,9 @@ impl Render for Lines {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
-        div()
-            .flex()
-            .items_start()
-            .child(self.role.styled_div(true).bg(black()).child(self.text.clone()))
+        div().flex().items_start().child(
+            self.role.styled_div(true).bg(black()).child(self.role.on_baseline(self.text.clone())),
+        )
     }
 }
 
@@ -58,8 +57,7 @@ fn assert_baseline(role: &'static GpuiThemeTextStyle, baseline: f32) {
 
 /// A test for each role, with the baseline the boards' browser gives it, in points below the line's
 /// top. Chrome rounds Inter's ascent and descent each to a whole pixel and puts half of what they
-/// leave of the line, rounded down, above them. GPUI rounds the glyph's place alone, which puts the
-/// chip and mono roles' baselines half a point below the boards'.
+/// leave of the line, rounded down, above them.
 macro_rules! baselines {
     ($($test:ident: $role:ident at $baseline:literal,)*) => {$(
         #[test]
@@ -82,5 +80,7 @@ baselines! {
     detail_baseline_is_the_boards: DETAIL at 11.0,
     cell_baseline_is_the_boards: CELL at 11.0,
     fine_baseline_is_the_boards: FINE at 10.0,
+    chip_baseline_is_the_boards: CHIP at 10.0,
     eyebrow_baseline_is_the_boards: EYEBROW at 11.0,
+    mono_baseline_is_the_boards: MONO at 11.5,
 }
