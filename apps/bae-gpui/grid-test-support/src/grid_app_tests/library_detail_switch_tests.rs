@@ -3,15 +3,9 @@
 
 use gpui::{px, Pixels, TestAppContext};
 
-use crate::grid_fixture::{Albums, GridFixture, DETAIL_HEIGHT};
-use bae_gpui_work_budgets::WorkBudget;
-
-/// The draws of a switch at 60 Hz: the press, core's place of the album and a
-/// draw on each frame of the spring.
-fn switch_budget(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction)
-        .allow_draws(38, "the press, core's place and a draw on each frame of the spring")
-}
+use crate::grid_fixture::{
+    height_of, spring_opening_budget, Albums, GridFixture, DETAIL_HEIGHT,
+};
 
 #[gpui::test]
 async fn another_album_of_the_same_row_takes_the_slot(_cx: &mut TestAppContext) {
@@ -19,7 +13,7 @@ async fn another_album_of_the_same_row_takes_the_slot(_cx: &mut TestAppContext) 
     fixture.click("album-card-album-1-");
     let open = fixture.bounds("album-detail").expect("a detail shows");
     fixture.allow_motion();
-    fixture.within(switch_budget("Press the card beside the open one"), |fixture| {
+    fixture.within(spring_opening_budget("Press the card beside the open one"), |fixture| {
         fixture.click_to_first_draw("album-card-album-2-");
         assert!(fixture.bounds("test-detail-album-2").is_some());
         for frame in fixture.motion_frames(&["album-detail", "album-detail-closing"]) {
@@ -37,15 +31,12 @@ async fn another_row_closes_the_old_detail_while_the_new_one_opens(_cx: &mut Tes
     fixture.click("album-card-album-4-");
     fixture.allow_motion();
     let clicked = fixture.bounds("album-card-album-1-").expect("album 1 is in view");
-    let budget = switch_budget("Press a card of the row above the open one");
+    let budget = spring_opening_budget("Press a card of the row above the open one");
     fixture.within(budget, |fixture| {
         fixture.click_to_first_draw("album-card-album-1-");
         let controls = ["album-card-album-1-", "album-detail", "album-detail-closing"];
         let heights = |frame: &[Option<gpui::Bounds<Pixels>>]| {
-            let height = |bounds: Option<gpui::Bounds<Pixels>>| {
-                bounds.map_or(Pixels::ZERO, |bounds| bounds.size.height)
-            };
-            (height(frame[1]), height(frame[2]))
+            (height_of(frame[1]), height_of(frame[2]))
         };
         let first = fixture.covered(&controls);
         assert_eq!(heights(&first), (Pixels::ZERO, px(DETAIL_HEIGHT)));
@@ -82,7 +73,7 @@ async fn old_detail_above_the_view_closes_there_and_only_the_opening_shows(
     fixture.allow_motion();
     let clicked = "album-card-album-19-";
     let before = fixture.bounds(clicked).expect("album 19 is in view");
-    fixture.within(switch_budget("Press a card far below the open one"), |fixture| {
+    fixture.within(spring_opening_budget("Press a card far below the open one"), |fixture| {
         fixture.click_to_first_draw(clicked);
         for frame in fixture.motion_frames(&[clicked, "album-detail-closing"]) {
             assert_eq!(frame, [Some(before), None]);

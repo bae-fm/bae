@@ -3,20 +3,16 @@
 
 use gpui::{px, TestAppContext};
 
-use crate::grid_fixture::{press_budget, Albums, GridFixture, DETAIL_HEIGHT};
-use bae_gpui_work_budgets::WorkBudget;
-
-fn close_budget(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction)
-        .allow_draws(34, "the press and a draw on each frame of the spring")
-}
+use crate::grid_fixture::{
+    press_budget, spring_closing_budget, Albums, GridFixture, DETAIL_HEIGHT,
+};
 
 #[gpui::test]
 async fn the_close_button_closes_on_the_spring(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
     fixture.click("album-card-album-1-");
     fixture.allow_motion();
-    fixture.within(close_budget("Press the detail's close button"), |fixture| {
+    fixture.within(spring_closing_budget("Press the detail's close button"), |fixture| {
         fixture.click_to_first_draw("test-detail-close-album-1");
         assert_eq!(fixture.open_album(), None);
         let frames = fixture.motion_frames(&["album-detail-closing"]);

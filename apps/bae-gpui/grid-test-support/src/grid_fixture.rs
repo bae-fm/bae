@@ -280,6 +280,24 @@ pub(crate) fn opening_budget(interaction: &'static str) -> WorkBudget {
         .allow_draws(5, "a press's four draws and core's place of the open album's card")
 }
 
+/// The work limit of a press that opens a detail, or switches to another, on
+/// the spring, at 60 Hz.
+pub(crate) fn spring_opening_budget(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(38, "the press, core's place and a draw on each frame of the spring")
+}
+
+/// The work limit of a press that closes a detail on the spring, at 60 Hz.
+pub(crate) fn spring_closing_budget(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(34, "the press and a draw on each frame of the spring")
+}
+
+/// The height of a detail at `bounds`. A closed one has none.
+pub(crate) fn height_of(bounds: Option<gpui::Bounds<Pixels>>) -> Pixels {
+    bounds.map_or(Pixels::ZERO, |bounds| bounds.size.height)
+}
+
 /// The work limit of one turn of the wheel over the grid.
 pub(crate) fn scroll_budget() -> WorkBudget {
     WorkBudget::discrete("Scroll the grid")
@@ -540,8 +558,7 @@ impl GridFixture {
     /// Click the control `id` and stop at the first draw with every answer the
     /// click asks for, before any frame of a motion.
     pub(crate) fn click_to_first_draw(&mut self, id: &'static str) {
-        let center = self.bounds(id).unwrap_or_else(|| panic!("no control {id}")).center();
-        self.window.visual.simulate_click(center, gpui::Modifiers::none());
+        self.window.click(id);
         self.answer_before_any_frame();
     }
 
