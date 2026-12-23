@@ -45,8 +45,9 @@ public enum IosRowLead {
 /// the title. `press` says what a tap does: open a screen, with a chevron at
 /// the end; run something; or choose the row from a list of choices, with a
 /// checkmark on the chosen one. `off` dims the row while it can't be used.
-/// `wrapsValue` wraps the value beside the title onto as many lines as it
-/// needs, for a value of any length, such as a receiver's model.
+/// A `value` takes one line; `wrappingValue` wraps beside the title onto as
+/// many lines as it needs, for a value of any length, such as a receiver's
+/// model.
 /// The trailing control stays apart from the row's press and words, so a
 /// tap and VoiceOver reach it on its own.
 public struct IosRow<Trailing: View>: View {
@@ -57,10 +58,15 @@ public struct IosRow<Trailing: View>: View {
     public typealias Press = IosRowPress
     public typealias Lead = IosRowLead
 
+    private struct Value {
+        let text: Text
+        /// Whether the text wraps beside the title instead of taking one line.
+        let wraps: Bool
+    }
+
     private let title: Text
     private let subtitle: Text?
-    private let value: Text?
-    private let wrapsValue: Bool
+    private var value: Value?
     private let tone: StatusTone?
     private let look: Look
     private let lead: Lead?
@@ -73,7 +79,6 @@ public struct IosRow<Trailing: View>: View {
         _ title: Text,
         subtitle: Text? = nil,
         value: Text? = nil,
-        wrapsValue: Bool = false,
         tone: StatusTone? = nil,
         look: Look = .plain,
         lead: Lead? = nil,
@@ -84,8 +89,7 @@ public struct IosRow<Trailing: View>: View {
     ) {
         self.title = title
         self.subtitle = subtitle
-        self.value = value
-        self.wrapsValue = wrapsValue
+        self.value = value.map { Value(text: $0, wraps: false) }
         self.tone = tone
         self.look = look
         self.lead = lead
@@ -143,11 +147,11 @@ public struct IosRow<Trailing: View>: View {
                 LeadView(lead: lead)
             }
             if let value {
-                ValueBesideWords(wrapsValue: wrapsValue) {
+                ValueBesideWords(wrapsValue: value.wraps) {
                     words
-                    value
+                    value.text
                         .themeText(.body)
-                        .lineLimit(wrapsValue ? nil : 1)
+                        .lineLimit(value.wraps ? nil : 1)
                         .multilineTextAlignment(.trailing)
                         .foregroundStyle(
                             subtitle == nil
@@ -243,7 +247,6 @@ extension IosRow where Trailing == EmptyView {
         _ title: Text,
         subtitle: Text? = nil,
         value: Text? = nil,
-        wrapsValue: Bool = false,
         tone: StatusTone? = nil,
         look: Look = .plain,
         lead: Lead? = nil,
@@ -255,7 +258,6 @@ extension IosRow where Trailing == EmptyView {
             title,
             subtitle: subtitle,
             value: value,
-            wrapsValue: wrapsValue,
             tone: tone,
             look: look,
             lead: lead,
@@ -265,6 +267,12 @@ extension IosRow where Trailing == EmptyView {
         ) {
             EmptyView()
         }
+    }
+
+    /// A row whose value wraps beside the title.
+    public init(_ title: Text, wrappingValue: Text) {
+        self.init(title)
+        value = Value(text: wrappingValue, wraps: true)
     }
 }
 

@@ -356,13 +356,9 @@ struct ReceiverDetailsSheet: View {
                     IosList {
                         IosRow(Text("Type"), value: Text(verbatim: receiver.kind.productName))
                         if let model = receiver.model {
-                            IosRow(Text("Model"), value: Text(verbatim: model), wrapsValue: true)
+                            IosRow(Text("Model"), wrappingValue: Text(verbatim: model))
                         }
-                        IosRow(
-                            Text("Address"),
-                            value: Text(verbatim: receiver.address),
-                            wrapsValue: true
-                        )
+                        IosRow(Text("Address"), wrappingValue: Text(verbatim: receiver.address))
                     }
                 }
             }

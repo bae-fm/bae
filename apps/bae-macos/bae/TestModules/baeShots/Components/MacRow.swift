@@ -23,10 +23,9 @@ extension ShotScene {
             ShotBox {
                 MacRow(
                     "Sync",
-                    value:
+                    wrappingValue:
                         "Synced with the Mac in the study, the laptop in the kitchen, the phone in the hall, the tablet in the bedroom, the television in the living room and the computer at the office a moment ago"
                 )
-                .wrapsValue()
             }
         },
         component("mac.component.row.tone", width: 580, height: 70) {

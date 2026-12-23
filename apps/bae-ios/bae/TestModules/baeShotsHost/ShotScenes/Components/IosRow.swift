@@ -18,11 +18,10 @@ extension ShotScene {
         row("ios.component.row.long-value") {
             IosRow(
                 Text("Sync"),
-                value: Text(
+                wrappingValue: Text(
                     verbatim:
                         "Synced with the Mac in the study, the laptop in the kitchen, the phone in the hall, the tablet in the bedroom, the television in the living room and the computer at the office a moment ago"
-                ),
-                wrapsValue: true
+                )
             )
         },
         row("ios.component.row.value-success") {

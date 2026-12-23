@@ -19,11 +19,9 @@ struct CastReceiverDetails: View {
         SettingsTitledBox(title: Text(verbatim: receiver.name)) {
             MacRow("Type", value: receiver.kind.productName)
             if let model = receiver.model {
-                MacRow("Model", value: model)
-                    .wrapsValue()
+                MacRow("Model", wrappingValue: model)
             }
-            MacRow("Address", value: receiver.address)
-                .wrapsValue()
+            MacRow("Address", wrappingValue: receiver.address)
         }
         // The popover's own inset, as the boards draw it: 14 at the sides and
         // bottom, and the title 18 down.

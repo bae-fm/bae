@@ -16,9 +16,22 @@ private struct MacRowNote {
     let tone: StatusTone?
 }
 
+private struct MacRowValue {
+    let words: String
+    /// Whether the words wrap beside the row's name instead of taking one
+    /// line.
+    let wraps: Bool
+
+    /// Nil or empty words are no value.
+    init?(_ words: String?, wraps: Bool) {
+        guard let words, !words.isEmpty else { return nil }
+        self.words = words
+        self.wraps = wraps
+    }
+}
+
 private struct MacRowOptions {
-    var value: String?
-    var wrapsValue = false
+    var value: MacRowValue?
     var note: MacRowNote?
     var chip: String?
     var isStrong = false
@@ -90,15 +103,7 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
     /// draws none.
     public func value(_ words: String?) -> MacRow {
         var copy = self
-        copy.options.value = words
-        return copy
-    }
-
-    /// Wraps the value beside the name onto as many lines as it needs, for a
-    /// value of any length, such as a receiver's model.
-    public func wrapsValue() -> MacRow {
-        var copy = self
-        copy.options.wrapsValue = true
+        copy.options.value = MacRowValue(words, wraps: false)
         return copy
     }
 
@@ -244,6 +249,8 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
         }
     }
 
+    private var valueWraps: Bool { options.value?.wraps == true }
+
     private var secondaryColor: Color {
         MacSelectionText.secondary(options.selection == true)
     }
@@ -256,18 +263,18 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
             lead
             LabeledContent {
                 HStack(spacing: ThemeSpace.group) {
-                    if let value = options.value, !value.isEmpty {
+                    if let value = options.value {
                         // A value stays whole. It takes one line, and the
                         // name and note beside it give up room and wrap,
-                        // unless the row wraps its value.
-                        Text(verbatim: value)
+                        // unless the value wraps.
+                        Text(verbatim: value.words)
                             .foregroundStyle(secondaryColor)
                             .opacity(textOpacity)
                             .multilineTextAlignment(.trailing)
-                            .lineLimit(options.wrapsValue ? nil : 1)
+                            .lineLimit(value.wraps ? nil : 1)
                             .fixedSize(
-                                horizontal: !options.wrapsValue,
-                                vertical: options.wrapsValue
+                                horizontal: !value.wraps,
+                                vertical: value.wraps
                             )
                     }
                     content.layoutPriority(1)
@@ -282,7 +289,7 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
                 }
                 // A value that wraps gets the room the name leaves, where
                 // the box would give each half the row.
-                .layoutPriority(options.wrapsValue ? 1 : 0)
+                .layoutPriority(valueWraps ? 1 : 0)
             } label: {
                 rowLabel(action: labelAction)
                     .accessibilitySortPriority(options.selection == nil ? 1 : 0)
@@ -307,7 +314,7 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
     /// Beside a value that wraps, they never get less than their own width.
     private var rowWords: some View {
         rowWordLines
-            .fixedSize(horizontal: options.wrapsValue, vertical: false)
+            .fixedSize(horizontal: valueWraps, vertical: false)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -381,6 +388,17 @@ where Lead == EmptyView, Label == Text, Content == EmptyView, Info == EmptyView
     /// A row whose right side is `value` in secondary text.
     public init<S: StringProtocol>(_ title: LocalizedStringKey, value: S) {
         self.init(title, value: value) {}
+    }
+
+    /// A row whose right side is `wrappingValue` in secondary text, wrapped
+    /// beside the name onto as many lines as it needs, for a value of any
+    /// length, such as a receiver's model.
+    public init<S: StringProtocol>(
+        _ title: LocalizedStringKey,
+        wrappingValue: S
+    ) {
+        self.init(title) {}
+        options.value = MacRowValue(String(wrappingValue), wraps: true)
     }
 }
 
