@@ -40,7 +40,7 @@ mod progress;
 mod spinner;
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeSpace};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiErrorDetails};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
@@ -128,6 +128,22 @@ async fn copies_the_original_causes(_cx: &mut TestAppContext) {
     );
     app.settle().unwrap();
     assert!(counter.take().is_empty());
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+#[gpui::test]
+async fn causes_panel_starts_two_points_down(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (_, mut input) = mount(&app, 260., 160., |_, cx| {
+        cx.new(|cx| CausesFixture {
+            original: "First cause\nSecond cause".into(),
+            copy_focus: cx.focus_handle().tab_stop(true),
+        })
+    })
+    .await;
+    let panel = input.visual.debug_bounds("alert-causes").unwrap();
+    assert_eq!(panel.top(), ThemeSpace::LINE);
     input.visual.update(|window, _| window.remove_window());
     app.finish();
 }
