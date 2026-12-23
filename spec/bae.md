@@ -11247,11 +11247,10 @@ library that isn't there, and every other category offer none.
 
 | Reason | §3.5 |
 |---|---|
-| nothing found | no release could be the folder's |
-| several | several pressings |
-| unread document | a record couldn't be read in full |
-| tracks unknown | the release lists no tracks to count |
-| medium disagrees | the folder's files rule out every release found |
+| several | several pressings could be the folder's |
+| tracks unknown | the one release found lists no tracks to count |
+| nothing found | no catalog has the folder, or the folder's files rule out every release found |
+| nothing to look up | the folder has nothing to look it up by |
 
 ### G.3 Grouping blocks
 
