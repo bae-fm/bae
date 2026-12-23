@@ -13,6 +13,9 @@ pub use fake_app::FakeApp;
 mod test_strings;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod component_window;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod real_library_tests;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

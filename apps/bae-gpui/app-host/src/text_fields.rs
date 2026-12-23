@@ -1,27 +1,27 @@
 use std::{
     cell::{Cell, RefCell},
+    ops::{Deref, DerefMut},
     rc::Rc,
     time::Duration,
 };
 
-use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
     text_direction::TextDirection,
-    theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, SurfaceTone, ThemeOpacity},
+    theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, ThemeOpacity},
 };
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::{CommittedTextField, FieldNote, GpuiTextField, GpuiToken};
-use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, prelude::FluentBuilder, px, App, AppContext, Context, Entity, FocusHandle, IntoElement,
     ParentElement, Render, SharedString, Styled, Task, TestAppContext, Window, WindowAppearance,
-    WindowHandle,
 };
 
-use crate::{painted_scene::Painter, FakeApp};
+use crate::{
+    component_window::{dark_theme, ComponentWindow},
+    painted_scene::Painter,
+};
 
 struct FieldWindow {
     root: FocusHandle,
@@ -51,11 +51,22 @@ impl Render for FieldWindow {
 }
 
 struct Fixture {
-    app: FakeApp,
-    input: HarnessWindow,
-    window: WindowHandle<FieldWindow>,
-    counter: ViewWorkCounter,
+    base: ComponentWindow<FieldWindow>,
     commits: Rc<RefCell<Vec<String>>>,
+}
+
+impl Deref for Fixture {
+    type Target = ComponentWindow<FieldWindow>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.base
+    }
+}
+
+impl DerefMut for Fixture {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.base
+    }
 }
 
 impl Fixture {
@@ -71,91 +82,51 @@ impl Fixture {
         input: InputKind,
         held: Option<async_channel::Receiver<()>>,
     ) -> Self {
-        let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let commits = Rc::new(RefCell::new(Vec::new()));
-        let theme = GpuiTheme::resolve(
-            GpuiAppearance { mode: GpuiAppearanceMode::Dark, accent, tone: SurfaceTone::Midnight },
-            WindowAppearance::Dark,
-        );
-        let (counter, opening) = app.cx.update(|cx| {
-            let counter = ViewWorkCounter::install(cx);
-            let commits = commits.clone();
-            let opening = cx.open_window(Default::default(), move |window, cx| {
-                cx.new(|cx| {
-                    let root = cx.focus_handle();
-                    root.focus(window, cx);
-                    let field = cx.new(|cx| {
-                        CommittedTextField::new(
-                            EditorOptions {
-                                id: "name".into(),
-                                label: "Name".into(),
-                                placeholder: "Enter a name".into(),
-                                input,
-                            },
-                            value,
-                            theme,
-                            move |text, _, cx| {
-                                commits.borrow_mut().push(text);
-                                let Some(held) = held.clone() else {
-                                    return Task::ready(());
-                                };
-                                cx.spawn(async move |_| {
-                                    held.recv().await.expect("the test answers each write");
-                                })
-                            },
-                            window,
-                            cx,
-                        )
-                    });
-                    field.read(cx).editor().clone().update(cx, |editor, _| editor.freeze_caret());
-                    FieldWindow { root, field, note, theme }
-                })
+        let theme = dark_theme(accent);
+        let sent = commits.clone();
+        let base = ComponentWindow::open(move |window, cx| {
+            let root = cx.focus_handle();
+            root.focus(window, cx);
+            let field = cx.new(|cx| {
+                CommittedTextField::new(
+                    EditorOptions {
+                        id: "name".into(),
+                        label: "Name".into(),
+                        placeholder: "Enter a name".into(),
+                        input,
+                    },
+                    value,
+                    theme,
+                    move |text, _, cx| {
+                        sent.borrow_mut().push(text);
+                        let Some(held) = held.clone() else {
+                            return Task::ready(());
+                        };
+                        cx.spawn(async move |_| {
+                            held.recv().await.expect("the test answers each write");
+                        })
+                    },
+                    window,
+                    cx,
+                )
             });
-            (counter, opening)
-        });
-        app.cx.run_until_parked();
-        let window = opening.await.unwrap();
-        let mut input = HarnessWindow::new(window.into(), &app.cx);
-        input.visual.update(|window, _| window.activate_window());
-        input.set_viewport();
-        app.settle().unwrap();
-        Self { app, input, window, counter, commits }
-    }
-
-    fn edit(&mut self, label: &'static str, action: impl FnOnce(&mut HarnessWindow)) {
-        self.counter.take();
-        action(&mut self.input);
-        self.app.settle().unwrap();
-        WorkBudget::discrete(label).check(&self.counter.take()).unwrap();
+            field.read(cx).editor().clone().update(cx, |editor, _| editor.freeze_caret());
+            FieldWindow { root, field, note, theme }
+        })
+        .await;
+        Self { base, commits }
     }
 
     fn blur(&mut self) {
-        self.counter.take();
-        self.app
-            .cx
-            .update(|cx| {
-                self.window.update(cx, |view, window, cx| {
-                    view.root.focus(window, cx);
-                })
-            })
-            .unwrap();
-        self.app.settle().unwrap();
-        WorkBudget::discrete("Leave the name field").check(&self.counter.take()).unwrap();
+        self.update("Leave the name field", |view, window, cx| view.root.focus(window, cx));
     }
 
     fn turn(&mut self, label: &'static str, enabled: bool) {
         let editor = self.editor();
-        self.counter.take();
-        self.app
-            .cx
-            .update(|cx| {
-                self.window.update(cx, |_, window, cx| {
-                    editor.update(cx, |editor, cx| editor.set_enabled(enabled, window, cx));
-                })
-            })
-            .unwrap();
-        self.app.settle().unwrap();
-        WorkBudget::discrete(label).check(&self.counter.take()).unwrap();
+        self.update(label, move |_, window, cx| {
+            editor.update(cx, |editor, cx| editor.set_enabled(enabled, window, cx));
+        });
     }
 
     fn update_stored(&mut self, text: &str) {
@@ -198,15 +169,14 @@ impl Fixture {
         self.app.settle().unwrap();
     }
 
-    fn finish(mut self) {
+    fn finish(self) {
         self.counter.take();
         self.app.settle().unwrap();
         WorkBudget::discrete("Keep the settled name field still")
             .allow_draws(0, "The field has no pending visible work")
             .check(&self.counter.take())
             .unwrap();
-        self.input.visual.update(|window, _| window.remove_window());
-        self.app.finish();
+        self.base.finish();
     }
 }
 
@@ -218,11 +188,11 @@ fn commit_delay_is_stated() {
 #[gpui::test]
 async fn an_untouched_field_sends_nothing(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("Home music".into(), None, AccentChoice::Mint).await;
-    fixture.edit("Focus the name field", |window| window.click("name"));
+    fixture.input("Focus the name field", |window| window.click("name"));
     fixture.blur();
     assert!(fixture.commits.borrow().is_empty());
-    fixture.edit("Focus the name field again", |window| window.click("name"));
-    fixture.edit("Edit the name", |window| window.type_text("A"));
+    fixture.input("Focus the name field again", |window| window.click("name"));
+    fixture.input("Edit the name", |window| window.type_text("A"));
     fixture.advance(399);
     assert!(fixture.commits.borrow().is_empty());
     fixture.advance(1);
@@ -233,9 +203,9 @@ async fn an_untouched_field_sends_nothing(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn clearing_a_field_is_an_edit(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("Home music".into(), None, AccentChoice::Mint).await;
-    fixture.edit("Focus the name field", |window| window.click("name"));
-    fixture.edit("Select the name", |window| window.shortcut("ctrl-a"));
-    fixture.edit("Clear the name", |window| window.shortcut("backspace"));
+    fixture.input("Focus the name field", |window| window.click("name"));
+    fixture.input("Select the name", |window| window.shortcut("ctrl-a"));
+    fixture.input("Clear the name", |window| window.shortcut("backspace"));
     assert!(fixture.text().is_empty());
     fixture.blur();
     assert_eq!(&*fixture.commits.borrow(), &[""]);
@@ -247,8 +217,8 @@ async fn clearing_a_field_is_an_edit(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn pending_edit_drains_once_before_blur(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("Home music".into(), None, AccentChoice::Mint).await;
-    fixture.edit("Focus the name field", |window| window.click("name"));
-    fixture.edit("Edit the name", |window| window.type_text("A"));
+    fixture.input("Focus the name field", |window| window.click("name"));
+    fixture.input("Edit the name", |window| window.type_text("A"));
     fixture.drain().await;
     fixture.blur();
     fixture.advance(400);
@@ -259,8 +229,8 @@ async fn pending_edit_drains_once_before_blur(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn field_takes_the_keyboard(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("".into(), None, AccentChoice::Mint).await;
-    fixture.edit("Tab into the name field", |window| window.shortcut("tab"));
-    fixture.edit("Type into the focused name field", |window| window.type_text("A"));
+    fixture.input("Tab into the name field", |window| window.shortcut("tab"));
+    fixture.input("Type into the focused name field", |window| window.type_text("A"));
     assert_eq!(fixture.text(), "A");
     fixture.finish();
 }
@@ -268,7 +238,7 @@ async fn field_takes_the_keyboard(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn focused_field_rings_outside_its_own_outline(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("".into(), None, AccentChoice::Mint).await;
-    fixture.edit("Tab into the name field", |window| window.shortcut("tab"));
+    fixture.input("Tab into the name field", |window| window.shortcut("tab"));
     let ring = fixture.input.visual.debug_bounds("name").unwrap().dilate(px(3.));
     fixture.input.visual.update(|window, _| {
         let scale = window.scale_factor();
@@ -288,7 +258,7 @@ async fn focused_field_rings_outside_its_own_outline(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn field_left_unfocused(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("".into(), None, AccentChoice::Mint).await;
-    fixture.edit("Type with no field focused", |window| window.type_text("A"));
+    fixture.input("Type with no field focused", |window| window.type_text("A"));
     assert!(fixture.text().is_empty());
     fixture.finish();
 }
@@ -297,8 +267,8 @@ async fn field_left_unfocused(_cx: &mut TestAppContext) {
 async fn field_editor_takes_the_accent(_cx: &mut TestAppContext) {
     for accent in [AccentChoice::Orchid, AccentChoice::Mint] {
         let mut fixture = Fixture::open("Home music".into(), None, accent).await;
-        fixture.edit("Focus the name field", |window| window.click("name"));
-        fixture.edit("Select the name", |window| window.shortcut("ctrl-a"));
+        fixture.input("Focus the name field", |window| window.click("name"));
+        fixture.input("Select the name", |window| window.shortcut("ctrl-a"));
         let selection =
             fixture.app.cx.read(|cx| fixture.window.read(cx).unwrap().theme.text_selection());
         fixture.input.visual.update(|window, _| {
@@ -330,7 +300,7 @@ async fn shows_an_error_line_unchanged(_cx: &mut TestAppContext) {
             .unwrap()
             .values()
             .any(|node| node["aria"]["role"] == "Label" && node["aria"]["value"] == message));
-        fixture.edit("Focus the named field", |window| {
+        fixture.input("Focus the named field", |window| {
             window.click_accessible("TextInput", "Name", "name");
         });
         fixture.finish();
@@ -352,7 +322,7 @@ fn range_past_the_end_reads_nothing() {
 #[gpui::test]
 async fn stored_update_waits_for_the_editor_to_lose_focus(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("Home music".into(), None, AccentChoice::Mint).await;
-    fixture.edit("Focus the name field", |window| window.click("name"));
+    fixture.input("Focus the name field", |window| window.click("name"));
     fixture.update_stored("Library name");
     assert_eq!(fixture.text(), "Home music");
     fixture.blur();
@@ -363,8 +333,8 @@ async fn stored_update_waits_for_the_editor_to_lose_focus(_cx: &mut TestAppConte
 
 async fn assert_turning_a_field_off_sends_what_was_typed(input: InputKind) {
     let mut fixture = Fixture::open_saving("".into(), None, AccentChoice::Mint, input, None).await;
-    fixture.edit("Focus the field", |window| window.click("name"));
-    fixture.edit("Type into the field", |window| window.type_text("A"));
+    fixture.input("Focus the field", |window| window.click("name"));
+    fixture.input("Type into the field", |window| window.type_text("A"));
     assert!(fixture.commits.borrow().is_empty());
 
     fixture.turn("Turn the field off", false);
@@ -394,8 +364,8 @@ async fn assert_a_drain_waits_for_a_turned_off_field(input: InputKind) {
     let (answer, held) = async_channel::bounded(1);
     let mut fixture =
         Fixture::open_saving("".into(), None, AccentChoice::Mint, input, Some(held)).await;
-    fixture.edit("Focus the field", |window| window.click("name"));
-    fixture.edit("Type into the field", |window| window.type_text("A"));
+    fixture.input("Focus the field", |window| window.click("name"));
+    fixture.input("Type into the field", |window| window.type_text("A"));
     fixture.turn("Turn the field off", false);
     assert_eq!(&*fixture.commits.borrow(), &["A"]);
 

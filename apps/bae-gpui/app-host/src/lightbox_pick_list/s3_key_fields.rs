@@ -1,23 +1,25 @@
-use bae_gpui_app_test_support::HarnessWindow;
+use std::ops::{Deref, DerefMut};
+
 use bae_gpui_bae_kit::{
-    appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
     bridge_words::StatusTone,
     strings::Strings,
     text_direction::TextDirection,
-    theme::{AccentChoice, GpuiTheme, SurfaceTone},
+    theme::{AccentChoice, GpuiTheme},
 };
 use bae_gpui_bae_kit_views::{
     focus, view_work_counter::ViewWorkCounter, GpuiNotice, NoticeHeading, NoticeLook, NoticeRow,
 };
 use bae_gpui_components::GpuiS3KeyFields;
-use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, AppContext, Context, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    TestAppContext, Window, WindowAppearance, WindowHandle,
+    div, px, Context, FocusHandle, IntoElement, ParentElement, Render, Styled, TestAppContext,
+    Window,
 };
 
-use crate::{test_strings::english, FakeApp};
+use crate::{
+    component_window::{dark_theme, ComponentWindow},
+    test_strings::english,
+};
 
 const ACCESS_KEY: &str = "AKIA4EXAMPLENEW";
 const SECRET_KEY: &str = "abcdefghijkl";
@@ -61,55 +63,39 @@ impl Render for KeyWindow {
     }
 }
 
-struct Fixture {
-    app: FakeApp,
-    input: HarnessWindow,
-    window: WindowHandle<KeyWindow>,
-    counter: ViewWorkCounter,
+struct Fixture(ComponentWindow<KeyWindow>);
+
+impl Deref for Fixture {
+    type Target = ComponentWindow<KeyWindow>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl DerefMut for Fixture {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
 }
 
 impl Fixture {
     async fn open(access_key: &str, secret_key: &str) -> Self {
-        let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-        let theme = GpuiTheme::resolve(
-            GpuiAppearance {
-                mode: GpuiAppearanceMode::Dark,
-                accent: AccentChoice::Mint,
-                tone: SurfaceTone::Midnight,
-            },
-            WindowAppearance::Dark,
-        );
+        let theme = dark_theme(AccentChoice::Mint);
         let (access_key, secret_key) = (access_key.to_owned(), secret_key.to_owned());
-        let (counter, opening) = app.cx.update(|cx| {
-            let counter = ViewWorkCounter::install(cx);
-            let opening = cx.open_window(Default::default(), move |window, cx| {
-                cx.new(|cx| {
-                    let root = cx.focus_handle();
-                    let strings = english();
-                    let fields =
-                        GpuiS3KeyFields::new(access_key, secret_key, &strings, theme, window, cx);
-                    for editor in [&fields.access_key, &fields.secret_key] {
-                        editor.update(cx, |editor, _| editor.freeze_caret());
-                    }
-                    KeyWindow { root, fields, strings, theme, refused: false }
-                })
-            });
-            (counter, opening)
-        });
-        app.cx.run_until_parked();
-        let window = opening.await.unwrap();
-        let mut input = HarnessWindow::new(window.into(), &app.cx);
-        input.visual.update(|window, _| window.activate_window());
-        input.set_viewport();
-        app.settle().unwrap();
-        Self { app, input, window, counter }
-    }
-
-    fn input(&mut self, label: &'static str, action: impl FnOnce(&mut HarnessWindow)) {
-        self.counter.take();
-        action(&mut self.input);
-        self.app.settle().unwrap();
-        WorkBudget::discrete(label).check(&self.counter.take()).unwrap();
+        Self(
+            ComponentWindow::open(move |window, cx| {
+                let root = cx.focus_handle();
+                let strings = english();
+                let fields =
+                    GpuiS3KeyFields::new(access_key, secret_key, &strings, theme, window, cx);
+                for editor in [&fields.access_key, &fields.secret_key] {
+                    editor.update(cx, |editor, _| editor.freeze_caret());
+                }
+                KeyWindow { root, fields, strings, theme, refused: false }
+            })
+            .await,
+        )
     }
 
     fn typed(&self) -> (String, String) {
@@ -123,27 +109,18 @@ impl Fixture {
     }
 
     fn refuse(&mut self) {
-        self.counter.take();
-        self.app
-            .cx
-            .update(|cx| {
-                self.window.update(cx, |view, _, cx| {
-                    view.refused = true;
-                    cx.notify();
-                })
-            })
-            .unwrap();
-        self.app.settle().unwrap();
-        WorkBudget::discrete("Show the refusal").check(&self.counter.take()).unwrap();
+        self.update("Show the refusal", |view, _, cx| {
+            view.refused = true;
+            cx.notify();
+        });
     }
 
     fn top(&mut self, id: &'static str) -> gpui::Pixels {
         self.input.visual.debug_bounds(id).expect("the element is drawn").origin.y
     }
 
-    fn finish(mut self) {
-        self.input.visual.update(|window, _| window.remove_window());
-        self.app.finish();
+    fn finish(self) {
+        self.0.finish();
     }
 }
 
