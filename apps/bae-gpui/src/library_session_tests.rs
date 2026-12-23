@@ -359,11 +359,11 @@ mod interrupted_open {
             panic!("the seed stops before opening the playback buffer feed")
         }
 
-        fn install_playback_time_zone(
+        fn tell_device_time_zone(
             &self,
-            _: bae_gpui_bae_kit_services::PlaybackTimeZone,
+            _: bae_gpui_bae_kit_services::DeviceTimeZone,
         ) -> Result<(), BridgeError> {
-            panic!("the seed stops before installing the playback time zone")
+            panic!("the seed stops before telling core the device time zone")
         }
 
         async fn get_uploads_paused(&self) -> Result<bool, BridgeError> {

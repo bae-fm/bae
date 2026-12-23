@@ -4,8 +4,8 @@ use bae_gpui_bae_kit::{BridgeConfig, BridgeError, BridgeOpenError};
 use gpui::{App, AsyncApp, BackgroundExecutor};
 
 use crate::{
-    read_device_zone, HostWiring, LibraryHost, LibrarySessionHandle, LibrarySessionSeed,
-    LibrarySettings, PlaybackTimeZone,
+    read_device_zone, DeviceTimeZone, HostWiring, LibraryHost, LibrarySessionHandle,
+    LibrarySessionSeed, LibrarySettings,
 };
 
 /// How an open ended.
@@ -30,9 +30,9 @@ pub struct LibrarySession<H> {
     /// The language the library sorts in.
     pub sort_language: String,
     /// The zone the library's plays are dated in.
-    pub playback_zone: PlaybackTimeZone,
-    /// Why the device's zone could not be read, which leaves `playback_zone` empty.
-    pub playback_zone_error: Option<BridgeError>,
+    pub device_time_zone: DeviceTimeZone,
+    /// Why the device's zone could not be read, which leaves `device_time_zone` empty.
+    pub device_time_zone_error: Option<BridgeError>,
 }
 
 type MakeService<H, S> = Box<dyn Fn(LibrarySession<H>, &mut App) -> S>;
@@ -124,22 +124,22 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
         let seed = LibrarySessionSeed::read(uploads_paused, settings.clone()).await?;
         let config = settings.clone().get_config().await?;
         settings.set_sort_language(self.sort_language.clone()).await?;
-        let playback_zone = PlaybackTimeZone::default();
-        let playback_zone_error = match read_device_zone(&self.background).await {
+        let device_time_zone = DeviceTimeZone::default();
+        let device_time_zone_error = match read_device_zone(&self.background).await {
             Ok(zone) => {
-                playback_zone.set(Some(zone));
+                device_time_zone.set(Some(zone));
                 None
             }
             Err(error) => Some(error),
         };
-        handle.install_playback_time_zone(playback_zone.clone())?;
+        handle.tell_device_time_zone(device_time_zone.clone())?;
         Ok(LibrarySession {
             handle,
             seed,
             config,
             sort_language: self.sort_language.clone(),
-            playback_zone,
-            playback_zone_error,
+            device_time_zone,
+            device_time_zone_error,
         })
     }
 

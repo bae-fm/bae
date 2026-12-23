@@ -88,7 +88,7 @@ pub use detail_reader::{
     DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
 };
 pub use device_storage::{DeviceStorage, DeviceStorageStore};
-pub use device_time_zone::{read_device_zone, PlaybackTimeZone};
+pub use device_time_zone::{read_device_zone, DeviceTimeZone};
 pub use downloads::{AppHandleDownloads, Downloads};
 pub use elapsed_anchor::ElapsedAnchor;
 #[cfg(debug_assertions)]
@@ -277,7 +277,7 @@ pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
     fn people(&self) -> Arc<Self::People>;
     fn playback_sources(&self) -> PlaybackSources;
     fn feed_track_buffered(&self) -> Arc<Self::TrackBuffered>;
-    fn install_playback_time_zone(&self, zone: PlaybackTimeZone) -> Result<(), BridgeError>;
+    fn tell_device_time_zone(&self, zone: DeviceTimeZone) -> Result<(), BridgeError>;
     fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send;
 
     fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + Send;
@@ -536,7 +536,7 @@ impl LibrarySessionHandle for AppHandle {
         self.playback().feed_track_buffered()
     }
 
-    fn install_playback_time_zone(&self, zone: PlaybackTimeZone) -> Result<(), BridgeError> {
+    fn tell_device_time_zone(&self, zone: DeviceTimeZone) -> Result<(), BridgeError> {
         self.playback().set_local_time_zone(Box::new(zone));
         Ok(())
     }

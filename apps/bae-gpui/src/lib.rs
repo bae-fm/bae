@@ -359,7 +359,7 @@ fn window_root<H: LibraryRemovalHost>(
             let library_reporter = reporter.clone();
             cx.observe_window_activation(window, move |view, window, cx| {
                 if window.is_window_active() {
-                    view.refresh_playback_zone(cx);
+                    view.refresh_device_time_zone(cx);
                     match preferences() {
                         Ok(preferences) => {
                             view.strings.update(cx, |strings, cx| {
@@ -378,7 +378,7 @@ fn window_root<H: LibraryRemovalHost>(
             let decorations = cx.observe_window_appearance(window, |_, window, _| window.refresh());
             let wake_root = cx.weak_entity();
             let wake_observer = cx.on_system_wake(move |cx| {
-                drop(wake_root.update(cx, |view, cx| view.refresh_playback_zone(cx)));
+                drop(wake_root.update(cx, |view, cx| view.refresh_device_time_zone(cx)));
             });
             let file_panels = FilePanels::new(window, cx);
             let weak = cx.weak_entity();

@@ -6,16 +6,17 @@ use bae_gpui_bae_kit_store::{SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, Task};
 
 use crate::{
-    sort_criterion_representable::{BrowseSortField, SortCriteria},
+    sort_criterion_representable::{SortCriteria, SortCriterionField},
     user_defaults_codable::BrowseSortPreferences,
 };
 
 type BrowseList<Row, Extra, Sections> = PaginatedList<Row, String, Extra, Sections>;
-type Open<F, Row, Extra, Sections> =
-    Box<dyn Fn(Vec<<F as BrowseSortField>::Criterion>) -> BridgeListQueries<Row, Extra, Sections>>;
+type Open<F, Row, Extra, Sections> = Box<
+    dyn Fn(Vec<<F as SortCriterionField>::Criterion>) -> BridgeListQueries<Row, Extra, Sections>,
+>;
 
 /// Keeps one view's list, viewport and sort across pane changes.
-pub struct BrowseListSlot<F: BrowseSortField, Row: 'static, Extra: 'static, Sections: 'static> {
+pub struct BrowseListSlot<F: SortCriterionField, Row: 'static, Extra: 'static, Sections: 'static> {
     preferences: BrowseSortPreferences,
     sort: SortCriteria<F>,
     opened_sort: SortCriteria<F>,
@@ -27,7 +28,7 @@ pub struct BrowseListSlot<F: BrowseSortField, Row: 'static, Extra: 'static, Sect
     order_changed: bool,
 }
 
-impl<F: BrowseSortField, Row: 'static, Extra: 'static, Sections: 'static>
+impl<F: SortCriterionField, Row: 'static, Extra: 'static, Sections: 'static>
     BrowseListSlot<F, Row, Extra, Sections>
 {
     pub fn new(

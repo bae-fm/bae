@@ -63,11 +63,11 @@ fn desktop_duration_retains_the_clock_within_a_second() {
 #[test]
 fn desktop_session_locale_replaces_the_offset_snapshot() {
     use bae_gpui_bae_kit::{strings::DesktopTimeZone, BridgeLocalTimeZone};
-    use bae_gpui_bae_kit_services::PlaybackTimeZone;
+    use bae_gpui_bae_kit_services::DeviceTimeZone;
 
     let january = 1_767_225_600_000;
     let july = 1_782_864_000_000;
-    let zone = PlaybackTimeZone::default();
+    let zone = DeviceTimeZone::default();
     let callback = zone.clone();
     assert_eq!(callback.utc_offset_seconds(january), i32::MAX);
     zone.set(Some(DesktopTimeZone::get("America/New_York").unwrap()));

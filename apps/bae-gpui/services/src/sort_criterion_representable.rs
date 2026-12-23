@@ -5,7 +5,7 @@ use bae_bridge_albums::{
 use bae_gpui_bae_kit::{BridgeError, BridgeSortCriterion, BridgeSortDirection, BridgeSortField};
 
 /// The supported fields, defaults and file name of a library view's sort.
-pub trait BrowseSortField: Copy + Eq + 'static {
+pub trait SortCriterionField: Copy + Eq + 'static {
     type Criterion;
     const FIELDS: &'static [(Self, &'static str)];
     const FILE: &'static str;
@@ -17,7 +17,7 @@ pub trait BrowseSortField: Copy + Eq + 'static {
 macro_rules! sort_fields {
     ($field:ident, $criterion:ident, $file:literal, $default:ident, $direction:ident;
         $($variant:ident => $name:literal),+ $(,)?) => {
-        impl BrowseSortField for $field {
+        impl SortCriterionField for $field {
             type Criterion = $criterion;
             const FIELDS: &'static [(Self, &'static str)] = &[$((Self::$variant, $name),)+];
             const FILE: &'static str = $file;
@@ -46,13 +46,13 @@ sort_fields! {
 #[derive(Clone, PartialEq, Eq)]
 pub struct SortCriteria<F>(pub(crate) Vec<(F, BridgeSortDirection)>);
 
-impl<F: BrowseSortField> Default for SortCriteria<F> {
+impl<F: SortCriterionField> Default for SortCriteria<F> {
     fn default() -> Self {
         Self(vec![F::DEFAULT])
     }
 }
 
-impl<F: BrowseSortField> SortCriteria<F> {
+impl<F: SortCriterionField> SortCriteria<F> {
     pub fn terms(&self) -> &[(F, BridgeSortDirection)] {
         &self.0
     }

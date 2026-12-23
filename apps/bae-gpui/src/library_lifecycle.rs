@@ -319,9 +319,9 @@ impl<H: LibraryRemovalHost> RootView<H> {
         self.lifecycle.service.as_ref().map(AppService::profile_view)
     }
 
-    pub(super) fn refresh_playback_zone(&mut self, cx: &App) {
+    pub(super) fn refresh_device_time_zone(&mut self, cx: &App) {
         if let Some(service) = &mut self.lifecycle.service {
-            service.refresh_playback_zone(cx);
+            service.refresh_device_time_zone(cx);
         }
     }
 

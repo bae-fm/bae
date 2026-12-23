@@ -11,8 +11,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     close_library, read_device_zone, CastStart, CastStore, CommonSubscriptions, ConfigStore,
-    ImageStore, ImportAnswer, Library, LibraryProjectionStore, LibraryRemovalHost, LibrarySession,
-    LibrarySessionHandle, LibrarySettings, MembershipStore, PlaybackStore, PlaybackTimeZone,
+    DeviceTimeZone, ImageStore, ImportAnswer, Library, LibraryProjectionStore, LibraryRemovalHost,
+    LibrarySession, LibrarySessionHandle, LibrarySettings, MembershipStore, PlaybackStore,
     SettingsRead, SyncActivityStore, SyncStatusStore,
 };
 use bae_gpui_bae_kit_store::{Delivery, LatestStream, ScreenSubscription, UnansweredCount};
@@ -34,7 +34,7 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
     settings: Arc<H::Settings>,
     library: Library<H>,
     images: ImageStore<H>,
-    playback_zone: PlaybackTimeZone,
+    device_time_zone: DeviceTimeZone,
     profile: Entity<CurrentProfile>,
     playback_store: Entity<PlaybackStore>,
     casting: Entity<CastStart>,
@@ -71,12 +71,12 @@ impl<H: LibrarySessionHandle> AppService<H> {
             seed,
             config,
             sort_language,
-            playback_zone,
-            playback_zone_error,
+            device_time_zone,
+            device_time_zone_error,
         } = session;
         handle.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
         let unanswered = UnansweredCount::default();
-        if let Some(error) = playback_zone_error {
+        if let Some(error) = device_time_zone_error {
             super::diagnostics::log_failure("Read the playback time zone", &error);
         }
         let (track_buffered, buffered_feed) = LatestStream::track_buffered(
@@ -195,7 +195,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             settings,
             library,
             images,
-            playback_zone,
+            device_time_zone,
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             media: None,
             profile,
@@ -293,8 +293,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
         self.profile.clone().into_any_element()
     }
 
-    pub(super) fn refresh_playback_zone(&mut self, cx: &App) {
-        let zone = self.playback_zone.clone();
+    pub(super) fn refresh_device_time_zone(&mut self, cx: &App) {
+        let zone = self.device_time_zone.clone();
         let refresh = read_device_zone(cx.background_executor());
         self.zone_refresh = Some(cx.foreground_executor().spawn(async move {
             match refresh.await {

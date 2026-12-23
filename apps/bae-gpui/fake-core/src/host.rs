@@ -5,9 +5,8 @@ use crate::session_read::SessionRead;
 
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
-    ImageCore, LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle,
-    LibrarySessionSeed, LibrarySettings, PlaybackSources, PlaybackTimeZone, PreparedLibrary,
-    StorageReads,
+    DeviceTimeZone, ImageCore, LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle,
+    LibrarySessionSeed, LibrarySettings, PlaybackSources, PreparedLibrary, StorageReads,
 };
 use bae_gpui_services::desktop_services::DesktopServices;
 
@@ -453,7 +452,7 @@ impl LibrarySessionHandle for FakeAppHandle {
         FakeStream::new(&self.settings.line, "feed_track_buffered")
     }
 
-    fn install_playback_time_zone(&self, _: PlaybackTimeZone) -> Result<(), BridgeError> {
+    fn tell_device_time_zone(&self, _: DeviceTimeZone) -> Result<(), BridgeError> {
         self.settings.line.record(&RecordedCall::new("set_local_time_zone", ""))
     }
 

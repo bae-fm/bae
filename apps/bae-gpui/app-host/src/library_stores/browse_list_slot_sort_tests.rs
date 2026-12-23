@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeSortField::{self, Artist, DateAdded, Title, Year},
 };
 use bae_gpui_services::{
-    sort_criterion_representable::{BrowseSortField, SortCriteria},
+    sort_criterion_representable::{SortCriteria, SortCriterionField},
     user_defaults_codable::BrowseSortPreferences,
 };
 

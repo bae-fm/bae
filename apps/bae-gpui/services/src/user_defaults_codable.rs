@@ -9,7 +9,7 @@ use std::{
 use bae_gpui_bae_kit::{BridgeImportListOrder, BridgeSortDirection};
 use serde::{Deserialize, Serialize};
 
-use crate::sort_criterion_representable::{BrowseSortField, SortCriteria};
+use crate::sort_criterion_representable::{SortCriteria, SortCriterionField};
 
 const IMPORT_ORDER_FILE: &str = "importCandidateSortOrder.json";
 
@@ -82,7 +82,7 @@ impl BrowseSortPreferences {
     }
 
     #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
-    pub fn read<F: BrowseSortField>(&self) -> io::Result<SortCriteria<F>> {
+    pub fn read<F: SortCriterionField>(&self) -> io::Result<SortCriteria<F>> {
         let path = self.0.join(F::FILE);
         let bytes = match fs::read(&path) {
             Ok(bytes) => bytes,
@@ -103,7 +103,7 @@ impl BrowseSortPreferences {
         }
     }
 
-    fn decode<F: BrowseSortField>(
+    fn decode<F: SortCriterionField>(
         terms: Vec<StoredCriterion>,
     ) -> Result<SortCriteria<F>, &'static str> {
         let mut criteria = SortCriteria(Vec::with_capacity(terms.len()));
@@ -130,7 +130,7 @@ impl BrowseSortPreferences {
         Ok(criteria)
     }
 
-    pub fn write<F: BrowseSortField>(&self, criteria: &SortCriteria<F>) -> io::Result<()> {
+    pub fn write<F: SortCriterionField>(&self, criteria: &SortCriteria<F>) -> io::Result<()> {
         let stored = criteria
             .0
             .iter()
