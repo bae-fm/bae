@@ -512,6 +512,7 @@ deny = [
         "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-fake-core", wrappers = [
+        "bae-gpui-component-shots",
         "bae-gpui-fixtures",
         "bae-gpui-test-support",
         "bae-gpui-app-test-support",

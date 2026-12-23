@@ -140,6 +140,8 @@ mod gpui_stepper;
 #[cfg(target_os = "linux")]
 mod gpui_switch;
 #[cfg(target_os = "linux")]
+mod gpui_thumbnail_strip;
+#[cfg(target_os = "linux")]
 mod gpui_window;
 
 #[cfg(target_os = "linux")]
@@ -271,6 +273,7 @@ mod scenes {
             &super::gpui_side_pause::SCENES,
             &super::gpui_site_links::SCENES,
             &super::gpui_cloud_home::SCENES,
+            &super::gpui_thumbnail_strip::SCENES,
         ];
         COMPONENTS.iter().copied().flatten().copied()
     }
@@ -285,10 +288,16 @@ mod scenes {
             .into_any_element()
     }
 
+    /// The file of the board picture named `name`.
     #[expect(
         clippy::disallowed_methods,
         reason = "The shot reads a Bazel fixture outside the library"
     )]
+    pub(super) fn board_picture_bytes(name: &str) -> Vec<u8> {
+        let path = std::path::Path::new("design/system/assets/Artwork").join(format!("{name}.jpg"));
+        std::fs::read(path).expect("Bazel stages the board pictures")
+    }
+
     pub(super) fn board_picture(
         name: &'static str,
         side: gpui::Pixels,
@@ -297,13 +306,11 @@ mod scenes {
     ) -> std::sync::Arc<gpui::RenderImage> {
         use bae_gpui_bae_kit::ImageLoader;
         use bae_gpui_bae_kit_services::ImageStore;
-        use std::path::Path;
 
         let pixels = ImageStore::<()>::pixel_width(side.into(), window.scale_factor());
         let picture = window.use_keyed_state(name, cx, |_, _| {
-            let path = Path::new("design/system/assets/Artwork").join(format!("{name}.jpg"));
-            let bytes = std::fs::read(path).expect("Bazel stages the board pictures");
-            ImageLoader::decode(&bytes, pixels).expect("the board picture decodes")
+            ImageLoader::decode(&board_picture_bytes(name), pixels)
+                .expect("the board picture decodes")
         });
         picture.read(cx).clone()
     }
@@ -349,6 +356,8 @@ mod scenes {
             super::gpui_icon_button::settle_boxed_hover
         } else if scene.name == super::gpui_copy_text::HOVERED.name {
             super::gpui_copy_text::settle_hovered
+        } else if scene.name.starts_with("gpui.component.thumbnail-strip.") {
+            super::gpui_thumbnail_strip::settle
         } else {
             component_settle
         };

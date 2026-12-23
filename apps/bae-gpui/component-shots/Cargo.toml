@@ -17,6 +17,7 @@ bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
 bae-gpui-bae-kit-views = { workspace = true }
 bae-gpui-components = { workspace = true }
+bae-gpui-fake-core = { workspace = true }
 bae-gpui-fixtures = { workspace = true }
 bae-gpui-form-fields = { workspace = true }
 bae-gpui-import-confirmation = { workspace = true }

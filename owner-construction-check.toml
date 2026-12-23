@@ -1406,6 +1406,9 @@ task_types = [
 # The restore code's screenshot scene opens its own reveal, so it counts that
 # reveal's answer itself.
 "apps/bae-gpui/component-shots/src/gpui_restore_code.rs" = ["draw"]
+# The thumbnail strip's screenshot scenes open their own picture store over a fake
+# library, so they give it the pictures and wait for the decodes themselves.
+"apps/bae-gpui/component-shots/src/gpui_thumbnail_strip.rs" = ["draw", "pictures"]
 # Opens the library manager and the transfers over the store, and starts the
 # services that run while a library is open: its tables, views and cast
 # picker, playback, and on desktop the import service and the release editor.
