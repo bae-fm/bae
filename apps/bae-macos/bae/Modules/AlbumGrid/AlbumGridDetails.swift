@@ -13,19 +13,21 @@ struct AlbumGridDetails {
     let openCard: BridgeAlbumCard?
 
     /// What the grid draws.
-    struct Shown {
+    enum Shown {
+        /// The reads that place a detail answer from different states of the
+        /// library: the grid keeps drawing what it drew, the detail `drawn`
+        /// among it, and no other detail opens.
+        case waits(drawn: AlbumGridState.PlacedDetail?)
         /// The open album's detail, once its page has answered and its card
-        /// has a place.
-        var open: AlbumGridState.PlacedDetail?
-        /// The drawn detail, while it is another album's than `open`'s.
-        var closing: AlbumGridState.PlacedDetail?
-        /// The place an anchor on a card with a detail takes, under each
-        /// group the anchor may have the card in, so that the anchor and the
-        /// detail move together.
-        var places: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)] = []
-        /// Whether the grid keeps drawing what it drew: the reads that place
-        /// a detail answer from different states of the library.
-        var waits = false
+        /// has a place, and the drawn detail while it is another album's than
+        /// `open`'s. `places` has the place an anchor on a card with a detail
+        /// takes, under each group the anchor may have the card in, so that
+        /// the anchor and the detail move together.
+        case draws(
+            open: AlbumGridState.PlacedDetail?,
+            closing: AlbumGridState.PlacedDetail?,
+            places: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)]
+        )
     }
 
     /// The cards whose rows the list marks.
@@ -39,11 +41,16 @@ struct AlbumGridDetails {
     }
 
     var shown: Shown {
-        var shown = Shown()
         // The first input after the selection clears already draws no detail.
         // A layout pass can run before the grid's next input, and the close's
         // spring starts from that pass's rows.
-        guard let openCard else { return shown }
+        guard let openCard else {
+            return .draws(open: nil, closing: nil, places: [])
+        }
+        var open: AlbumGridState.PlacedDetail?
+        var closing: AlbumGridState.PlacedDetail?
+        var places: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)] = []
+        var waits = false
         let drawn = held.placedDetail
         if held.readyPage != nil, let page = held.page(for: openCard.albumId) {
             switch place(of: openCard) {
@@ -52,7 +59,7 @@ struct AlbumGridDetails {
                 // name.
                 let standing =
                     drawn?.card.albumId == openCard.albumId ? drawn : nil
-                shown.open = AlbumGridState.PlacedDetail(
+                open = AlbumGridState.PlacedDetail(
                     card: AlbumGridOpenCard(
                         albumId: openCard.albumId,
                         position: position,
@@ -65,22 +72,22 @@ struct AlbumGridDetails {
                         sectionId: sectionId
                     )
                 )
-                shown.places += anchorPlaces(
+                places += anchorPlaces(
                     openCard,
                     drawnIn: standing?.listing.sectionId,
                     at: position,
                     in: sectionId
                 )
             case .wait:
-                shown.waits = true
+                waits = true
             case .unplaced:
                 break
             }
         }
-        if let drawn, drawn.card.albumId != shown.open?.card.albumId {
+        if let drawn, drawn.card.albumId != open?.card.albumId {
             switch place(of: drawn.listing.asked) {
             case .at(let position, let sectionId):
-                shown.closing = AlbumGridState.PlacedDetail(
+                closing = AlbumGridState.PlacedDetail(
                     card: AlbumGridOpenCard(
                         albumId: drawn.card.albumId,
                         position: position,
@@ -89,23 +96,22 @@ struct AlbumGridDetails {
                     page: drawn.page,
                     listing: drawn.listing
                 )
-                shown.places += anchorPlaces(
+                places += anchorPlaces(
                     drawn.listing.asked,
                     drawnIn: drawn.listing.sectionId,
                     at: position,
                     in: sectionId
                 )
             case .wait:
-                shown.waits = true
+                waits = true
             case .unplaced:
                 break
             }
         }
-        if shown.waits {
-            // The drawn detail keeps its position, and no other opens.
-            return Shown(open: nil, closing: drawn, waits: true)
+        if waits {
+            return .waits(drawn: drawn)
         }
-        return shown
+        return .draws(open: open, closing: closing, places: places)
     }
 
     /// Core's place for the card opened as `asked`, under the drawn list's
@@ -153,5 +159,26 @@ struct AlbumGridDetails {
             grouping: source.grouping,
             totalCount: list.positionCount
         )
+    }
+}
+
+extension AlbumGridDetails.Shown {
+    /// The details the grid's next input has, the places an anchor on their
+    /// cards takes, and whether the grid keeps what it drew instead. While it
+    /// waits, the input has the drawn detail alone, as one that closes.
+    struct Input {
+        let open: AlbumGridState.PlacedDetail?
+        let closing: AlbumGridState.PlacedDetail?
+        let places: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)]
+        let waits: Bool
+    }
+
+    var input: Input {
+        switch self {
+        case .waits(let drawn):
+            Input(open: nil, closing: drawn, places: [], waits: true)
+        case .draws(let open, let closing, let places):
+            Input(open: open, closing: closing, places: places, waits: false)
+        }
     }
 }

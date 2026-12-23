@@ -115,16 +115,15 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = connectViewport()
-        let shown = details.shown
-        let (open, closing) = (shown.open, shown.closing)
-        let cards = [closing?.card, open?.card].compactMap { $0 }
+        let shown = details.shown.input
+        let cards = [shown.closing?.card, shown.open?.card].compactMap { $0 }
         let delivered = list.delivered
         AlbumGridView(
             viewport: viewport,
             sidePane: sidePane,
             input: AlbumGridInput(
                 layout: cells(of: delivered, with: cards),
-                open: open.map { detail in
+                open: shown.open.map { detail in
                     AlbumGridInput.OpenDetail(
                         card: detail.card,
                         reader: ObjectIdentifier(detail.page.reader),
@@ -145,8 +144,8 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 slot: { cell in
                     slotContent(
                         cell,
-                        opening: open?.page,
-                        closing: closing?.page
+                        opening: shown.open?.page,
+                        closing: shown.closing?.page
                     )
                 },
                 strip: { section in
