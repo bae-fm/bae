@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{
-    theme::{GpuiTheme, GpuiThemeTextStyle},
+    theme::{GpuiTheme, GpuiThemeTextStyle, ThemeOpacity},
     ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
@@ -51,7 +51,7 @@ impl Avatar {
             .flex()
             .items_center()
             .justify_center()
-            .bg(style.theme.accent().opacity(0.22))
+            .bg(style.theme.accent().opacity(ThemeOpacity::TINT_STRONG))
             .text_color(style.theme.accent())
             .font(GpuiThemeTextStyle::STRONG.font())
             .text_size(style.side * 0.4)
