@@ -90,7 +90,10 @@ bazel_dep(name = "rules_rust", version = "0.75.0")
 # a compile that does not link gets neither.
 # rules_rust also gives a crate's compile, and each link that uses the crate,
 # the data of its build script. The data that the script alone reads is
-# script_only_data, which no compile and no link gets.
+# script_only_data, which no compile and no link gets. crate_universe gives a
+# third-party crate's build script the crate's whole source as data: the source
+# files of the script's own package reach only a compile of a crate that depends
+# on the script directly, except the libraries among them, which a link reads.
 # The build script runner gets each direct link dependency's output folder
 # with its Cargo metadata. The executable supplies runtime files through
 # runfiles.
