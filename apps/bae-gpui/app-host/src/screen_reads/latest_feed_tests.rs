@@ -153,3 +153,28 @@ fn a_value_of_another_kind_is_reported_once_and_holds_nothing(cx: &mut TestAppCo
         [BridgeError::diagnostic(BridgeErrorCategory::Internal, detail)]
     );
 }
+
+#[gpui::test]
+fn a_pulled_failure_of_the_bars_is_reported_as_a_bug(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let source = FakeStream::new(&line, "feed_activity_bars");
+    let reporter = Arc::new(RecordingBugReporter::default());
+    let stream = LatestStream::default();
+    let _feed = cx.update(|cx| {
+        stream.feed_bars(
+            source.clone(),
+            reporter.clone(),
+            |line, failure, _| panic!("{line:?} was told {failure:?}"),
+            cx,
+        )
+    });
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the pull failed");
+
+    source.owe(Err(error.clone()));
+    cx.run_until_parked();
+    assert!(line.hand_on_next());
+    cx.run_until_parked();
+
+    let detail = format!("The Activity bar feed answered {error:?}");
+    assert_eq!(reporter.reports(), [("Read the transfer lines' bars".to_owned(), detail)]);
+}

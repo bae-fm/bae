@@ -189,10 +189,13 @@ fn bar_change(key: &[u8], value: BridgeFastValue) -> BridgeFastValueChange {
     BridgeFastValueChange { key: key.to_vec(), value: Some(value) }
 }
 
+/// A line's bar whose latest read failed with `error`.
+fn failed(error: &BridgeError) -> BridgeFastValue {
+    BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Failed { error: error.clone() } }
+}
+
 #[gpui::test]
-fn a_failed_bar_empties_its_key_and_shows_until_that_line_has_its_bar_again(
-    cx: &mut TestAppContext,
-) {
+fn a_failed_bar_empties_its_key_and_shows_until_that_line_is_read_again(cx: &mut TestAppContext) {
     let test = ActivityTest::new(cx);
     let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
     let shown = |cx: &TestAppContext| cx.read(|cx| test.activity.error(cx).cloned());
@@ -200,11 +203,8 @@ fn a_failed_bar_empties_its_key_and_shows_until_that_line_has_its_bar_again(
         test.fake.bars.owe(Ok(changes));
         test.settle(cx);
     };
-    push(vec![
-        bar_change(b"0", share(0.1)),
-        bar_change(b"1", share(0.2)),
-        bar_change(b"2", share(0.3)),
-    ]);
+    // The Moving to this device line has no value.
+    push(vec![bar_change(b"0", share(0.1)), bar_change(b"1", share(0.2))]);
     let pins = Rc::new(Cell::new(None));
     let following = cx.update(|_| {
         let bar = pins.clone();
@@ -216,8 +216,7 @@ fn a_failed_bar_empties_its_key_and_shows_until_that_line_has_its_bar_again(
         following
     });
 
-    let failed = BridgeActivityBar::Failed { error: error.clone() };
-    push(vec![bar_change(b"1", BridgeFastValue::ActivityBar { bar: failed })]);
+    push(vec![bar_change(b"1", failed(&error))]);
     assert_eq!(pins.get(), None);
     assert_eq!(shown(cx), Some(error.clone()));
     assert_eq!(test.failures.take(), std::slice::from_ref(&error));
@@ -232,22 +231,22 @@ fn a_failed_bar_empties_its_key_and_shows_until_that_line_has_its_bar_again(
 }
 
 #[gpui::test]
-fn a_bar_read_again_before_its_failure_is_pulled_shows_no_failure(cx: &mut TestAppContext) {
+fn a_line_read_again_leaves_the_other_lines_failure_shown(cx: &mut TestAppContext) {
     let test = ActivityTest::new(cx);
-    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
-    test.fake.bars.owe(Ok(vec![
-        bar_change(b"0", share(0.1)),
-        bar_change(b"1", share(0.2)),
-        bar_change(b"2", share(0.3)),
-    ]));
-    test.settle(cx);
+    let uploads = BridgeError::diagnostic(BridgeErrorCategory::Database, "no uploads");
+    let pins = BridgeError::diagnostic(BridgeErrorCategory::Database, "no pins");
+    let shown = |cx: &TestAppContext| cx.read(|cx| test.activity.error(cx).cloned());
+    let push = |changes: Vec<BridgeFastValueChange>| {
+        test.fake.bars.owe(Ok(changes));
+        test.settle(cx);
+    };
 
-    test.fake.bars.owe(Err(error.clone()));
-    test.settle(cx);
-    assert_eq!(cx.read(|cx| test.activity.error(cx).cloned()), None);
-    assert_eq!(test.failures.take(), [error]);
+    push(vec![bar_change(b"0", failed(&uploads)), bar_change(b"1", failed(&pins))]);
+    assert_eq!(test.failures.take(), [uploads.clone(), pins]);
+    push(vec![bar_change(b"1", share(0.2))]);
+    assert_eq!(shown(cx), Some(uploads));
 
-    test.finish("Drop a bar read's failure that a later read answered", cx);
+    test.finish("Keep one line's failed bar read when another line reads", cx);
 }
 
 struct ActivityBars {

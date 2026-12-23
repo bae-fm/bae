@@ -8,9 +8,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, BridgeActivityBar, BridgeBootstrapStep, BridgeClosingProgress,
-    BridgeDownloadTransferProgress, BridgeError, BridgeErrorCategory, BridgeFastValue,
-    BridgeFastValueChange, BridgeImportFastValue, BridgeImportFastValueChange,
+    diagnostics::report_bug, BridgeActivityBar, BridgeActivityLine, BridgeBootstrapStep,
+    BridgeClosingProgress, BridgeDownloadTransferProgress, BridgeError, BridgeErrorCategory,
+    BridgeFastValue, BridgeFastValueChange, BridgeImportFastValue, BridgeImportFastValueChange,
     BridgeMoveToThisDeviceProgress, BridgeOpenProgress, BridgeReleaseUploadTransfer,
     BridgeSelectionActionProgress, BridgeStorageSetupChange, BridgeStorageSetupProgress,
     BridgeStorageSetupStream, BridgeTrackBuffered, BridgeTrackBufferedChange,
@@ -163,7 +163,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         cx: &App,
     ) -> (Self, LatestFeed<V>) {
         let stream = Self::default();
-        let feed = stream.fill(source, split, on_error, cx);
+        let feed = stream.fill(source, move |change, _| split(change), on_error, cx);
         (stream, feed)
     }
 
@@ -171,7 +171,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
     fn fill<S: FastStream>(
         &self,
         source: Arc<S>,
-        split: impl Fn(S::Change) -> (Vec<u8>, Result<Option<V>, BridgeError>) + 'static,
+        split: impl Fn(S::Change, &mut App) -> (Vec<u8>, Result<Option<V>, BridgeError>) + 'static,
         mut on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<V> {
@@ -187,7 +187,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
                             if on_end.is_cancelled() {
                                 break;
                             }
-                            let (key, value) = split(change);
+                            let (key, value) = split(change, cx);
                             match value {
                                 Ok(value) => read.take(key, value, cx),
                                 Err(error) => {
@@ -211,16 +211,15 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
     }
 
     /// Fill a stream from changes whose values come in several kinds. `split` divides a change
-    /// into its key and value, and `read` takes this stream's kind out of the value, or the
-    /// failed read the value tells for its key, or gives the value back. A key whose value tells
-    /// a failed read holds nothing, and `on_error` hears the error. A value of another kind is a
-    /// bug in the bridge: its key holds nothing, the first such value goes to `reporter`, and
-    /// `other_kind` answers what that internal error is to the feed.
+    /// into its key and value, and `read` takes what the key holds out of a value of this
+    /// stream's kind, or gives the value back. A value of another kind is a bug in the bridge:
+    /// its key holds nothing, the first such value goes to `reporter`, and `other_kind` answers
+    /// what that internal error is to the feed.
     fn fill_kind<S: FastStream, K: Debug + 'static>(
         &self,
         source: Arc<S>,
         split: impl Fn(S::Change) -> (Vec<u8>, Option<K>) + 'static,
-        read: impl Fn(K) -> Result<Result<V, BridgeError>, K> + 'static,
+        read: impl Fn(K, &mut App) -> Result<Option<V>, K> + 'static,
         name: &'static str,
         reporter: Arc<dyn BugReporter>,
         other_kind: fn(BridgeError) -> Result<Option<V>, BridgeError>,
@@ -228,10 +227,10 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         cx: &App,
     ) -> LatestFeed<V> {
         let reported = Cell::new(false);
-        let split = move |change| {
+        let split = move |change, cx: &mut App| {
             let (key, value) = split(change);
-            let value = match value.map(&read).transpose() {
-                Ok(value) => value.transpose(),
+            let value = match value.map(|value| read(value, cx)).transpose() {
+                Ok(value) => Ok(value.flatten()),
                 Err(other) if !reported.replace(true) => {
                     let detail = format!("The {name} feed delivered {other:?}");
                     report_bug(reporter.as_ref(), "Read a fast value", &detail, &detail);
@@ -255,9 +254,39 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         cx: &App,
     ) -> (Self, LatestFeed<V>) {
         let stream = Self::default();
-        let read = move |value| read(value).map(Ok);
+        let read = move |value, _: &mut App| read(value).map(Some);
         let feed = stream.fill_kind(source, split, read, name, reporter, Err, on_error, cx);
         (stream, feed)
+    }
+
+    /// Fill this stream as `fill_kind` does, from a feed that answers no pull with a failure: a
+    /// pulled failure of it is the bridge's bug, which goes to `reporter` as a failure of
+    /// `action`. A value of another kind, once reported, is no failed read.
+    fn fill_kind_without_failed_pulls<S: FastStream, K: Debug + 'static>(
+        &self,
+        source: Arc<S>,
+        split: impl Fn(S::Change) -> (Vec<u8>, Option<K>) + 'static,
+        read: impl Fn(K, &mut App) -> Result<Option<V>, K> + 'static,
+        name: &'static str,
+        action: &'static str,
+        reporter: Arc<dyn BugReporter>,
+        cx: &App,
+    ) -> LatestFeed<V> {
+        let pulled = reporter.clone();
+        self.fill_kind(
+            source,
+            split,
+            read,
+            name,
+            reporter,
+            // The reporter has heard of the value, and no read failed.
+            |_| Ok(None),
+            move |error, _| {
+                let detail = format!("The {name} feed answered {error:?}");
+                report_bug(pulled.as_ref(), action, &detail, &detail);
+            },
+            cx,
+        )
     }
 
     /// Fill a stream of one kind of transfer value.
@@ -271,7 +300,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         cx: &App,
     ) -> LatestFeed<V> {
         let split = |change: BridgeTransfersFastValueChange| (change.key, change.value);
-        let read = move |value| read(value).map(Ok);
+        let read = move |value, _: &mut App| read(value).map(Some);
         self.fill_kind(source, split, read, name, reporter, Err, on_error, cx)
     }
 
@@ -373,35 +402,60 @@ impl LatestStream<f64> {
         )
     }
 
-    /// Fill with the share of each Activity line's batch bytes done, by the line's number as
-    /// decimal text (`BridgeActivityLine`). A line whose latest read failed has none, and
-    /// `on_error` hears why.
+    /// Fill with the share of each Activity line's batch bytes done. `on_line` hears, for each
+    /// changed line, why its latest read failed, or nothing when it read; a line whose read
+    /// failed holds no share. A pulled failure of the stream is the bridge's bug, which goes to
+    /// `reporter`.
     pub fn feed_bars(
         &self,
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
         reporter: Arc<dyn BugReporter>,
-        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        on_line: impl Fn(BridgeActivityLine, Option<BridgeError>, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<f64> {
-        self.fill_kind(
+        self.fill_kind_without_failed_pulls(
             source,
-            |change| (change.key, change.value),
-            |value| match value {
-                BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Share { fraction } } => {
-                    Ok(Ok(fraction))
+            |change: BridgeFastValueChange| {
+                let key = change.key.clone();
+                (change.key, change.value.map(|value| (key, value)))
+            },
+            move |(key, value), cx| {
+                let lines = [
+                    BridgeActivityLine::Uploads,
+                    BridgeActivityLine::Pins,
+                    BridgeActivityLine::MovingToThisDevice,
+                ];
+                let Some(line) = lines.into_iter().find(|line| bar_key(*line) == key) else {
+                    return Err((key, value));
+                };
+                match value {
+                    BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Share { fraction } } => {
+                        on_line(line, None, cx);
+                        Ok(Some(fraction))
+                    }
+                    BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Failed { error } } => {
+                        on_line(line, Some(error), cx);
+                        Ok(None)
+                    }
+                    other => Err((key, other)),
                 }
-                BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Failed { error } } => {
-                    Ok(Err(error))
-                }
-                other => Err(other),
             },
             "Activity bar",
+            "Read the transfer lines' bars",
             reporter,
-            Err,
-            on_error,
             cx,
         )
     }
+
+    /// One line's bar of a stream that `feed_bars` fills.
+    pub fn bar(&self, line: BridgeActivityLine) -> LatestSource<f64> {
+        self.source(bar_key(line))
+    }
+}
+
+/// Core keys each line's bar by the line's number as decimal text.
+fn bar_key(line: BridgeActivityLine) -> Vec<u8> {
+    (line as u8).to_string().into_bytes()
 }
 
 impl LatestStream<BridgeDownloadTransferProgress> {
@@ -413,22 +467,16 @@ impl LatestStream<BridgeDownloadTransferProgress> {
         reporter: Arc<dyn BugReporter>,
         cx: &App,
     ) -> LatestFeed<BridgeDownloadTransferProgress> {
-        let pulled = reporter.clone();
-        self.fill_kind(
+        self.fill_kind_without_failed_pulls(
             source,
             |change: BridgeTransfersFastValueChange| (change.key, change.value),
-            |value| match value {
-                BridgeTransfersFastValue::Download { progress } => Ok(Ok(progress)),
+            |value, _| match value {
+                BridgeTransfersFastValue::Download { progress } => Ok(Some(progress)),
                 other => Err(other),
             },
             "download",
+            "Read download progress",
             reporter,
-            // The reporter has heard of the value, and no read failed.
-            |_| Ok(None),
-            move |error, _| {
-                let detail = format!("The download feed answered {error:?}");
-                report_bug(pulled.as_ref(), "Read download progress", &detail, &detail);
-            },
             cx,
         )
     }

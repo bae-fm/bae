@@ -1,10 +1,10 @@
-use std::{collections::BTreeMap, rc::Rc, sync::Arc};
+use std::{collections::BTreeMap, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeActivityLine, BridgeDownloadQueueActivity, BridgeError, BridgeFastValueChange,
     BridgeSyncIndicator, BridgeUploadQueueActivity, BugReporter,
 };
-use bae_gpui_bae_kit_store::{FastStream, LatestFeed, LatestSource, LatestStream, ValueFollowing};
+use bae_gpui_bae_kit_store::{FastStream, LatestFeed, LatestSource, LatestStream};
 use gpui::{App, AppContext, Entity};
 
 use crate::playback_store::write;
@@ -17,12 +17,12 @@ pub enum SyncActivityRead {
     Uploads,
     Pins,
     MovingToThisDevice,
+    UploadsBar,
+    PinsBar,
+    MovingToThisDeviceBar,
 }
 
 type Failures = Entity<BTreeMap<SyncActivityRead, BridgeError>>;
-
-const BAR_LINES: [BridgeActivityLine; 3] =
-    [BridgeActivityLine::Uploads, BridgeActivityLine::Pins, BridgeActivityLine::MovingToThisDevice];
 
 /// What sync is doing on this device, as core reports it: the title bar's button and the panel it
 /// opens read it here. Each read has its own live query in core and its own value here: the
@@ -36,44 +36,18 @@ pub struct SyncActivityStore {
     moving_to_this_device: Entity<Option<BridgeDownloadQueueActivity>>,
     bars: LatestStream<f64>,
     failures: Failures,
-    /// The latest failed read of a line's bar. It names no line, so it is shown while any line
-    /// has no bar.
-    bar_failure: Entity<Option<BridgeError>>,
-    /// Whether each line has a bar, at the line's number. Core writes a line's bar once it reads
-    /// the line and takes the bar away when a read of the line fails.
-    lines_with_bar: Entity<[bool; 3]>,
-    /// Follow each line's bar, to hear when it comes and goes.
-    _bar_arrivals: Rc<[ValueFollowing<f64>; 3]>,
 }
 
 impl SyncActivityStore {
     pub fn new(cx: &mut App) -> Self {
-        let bars = LatestStream::default();
-        let failures: Failures = cx.new(|_| BTreeMap::new());
-        let lines_with_bar = cx.new(|_| [false; 3]);
-        let bar_arrivals = BAR_LINES.map(|line| {
-            let lines_with_bar = lines_with_bar.clone();
-            let (_, following) = bars.source(bar_key(line)).follow(move |bar, cx| {
-                lines_with_bar.update(cx, |with_bar, cx| {
-                    if with_bar[line as usize] != bar.is_some() {
-                        with_bar[line as usize] = bar.is_some();
-                        cx.notify();
-                    }
-                });
-            });
-            following
-        });
         Self {
             indicator: cx.new(|_| None),
             syncing: cx.new(|_| false),
             uploads: cx.new(|_| None),
             pins: cx.new(|_| None),
             moving_to_this_device: cx.new(|_| None),
-            bars,
-            failures,
-            bar_failure: cx.new(|_| None),
-            lines_with_bar,
-            _bar_arrivals: Rc::new(bar_arrivals),
+            bars: LatestStream::default(),
+            failures: cx.new(|_| BTreeMap::new()),
         }
     }
 
@@ -105,16 +79,13 @@ impl SyncActivityStore {
 
     /// Why a read couldn't be read, until it is read again.
     pub fn error<'a>(&self, cx: &'a App) -> Option<&'a BridgeError> {
-        self.failures.read(cx).values().next().or_else(|| {
-            let a_line_has_no_bar = self.lines_with_bar.read(cx).contains(&false);
-            self.bar_failure.read(cx).as_ref().filter(|_| a_line_has_no_bar)
-        })
+        self.failures.read(cx).values().next()
     }
 
     /// The share of a transfer line's batch bytes done, which the stream hands the view that draws
     /// its bar.
     pub fn bar(&self, line: BridgeActivityLine) -> LatestSource<f64> {
-        self.bars.source(bar_key(line))
+        self.bars.bar(line)
     }
 
     pub fn apply_indicator(&self, indicator: BridgeSyncIndicator, cx: &mut App) {
@@ -150,8 +121,8 @@ impl SyncActivityStore {
         record(&self.failures, error, read, cx);
     }
 
-    /// Fill the transfer lines' bars, showing a failed read as the panel's failure to read sync's
-    /// state. `log` hears each failed read.
+    /// Fill the transfer lines' bars, keeping each line's failed read until that line is read
+    /// again. `log` hears each failed read.
     pub fn feed_bars(
         &self,
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
@@ -159,22 +130,29 @@ impl SyncActivityStore {
         log: impl Fn(&BridgeError) + 'static,
         cx: &App,
     ) -> LatestFeed<f64> {
-        let bar_failure = self.bar_failure.clone();
+        let failures = self.failures.clone();
         self.bars.feed_bars(
             source,
             reporter,
-            move |error, cx| {
-                log(&error);
-                write(&bar_failure, Some(error), cx);
+            move |line, failure, cx| {
+                let read = match line {
+                    BridgeActivityLine::Uploads => SyncActivityRead::UploadsBar,
+                    BridgeActivityLine::Pins => SyncActivityRead::PinsBar,
+                    BridgeActivityLine::MovingToThisDevice => {
+                        SyncActivityRead::MovingToThisDeviceBar
+                    }
+                };
+                match failure {
+                    Some(error) => {
+                        log(&error);
+                        record(&failures, error, read, cx);
+                    }
+                    None => succeed(&failures, read, cx),
+                }
             },
             cx,
         )
     }
-}
-
-/// Core keys each line's bar by the line's number as decimal text.
-fn bar_key(line: BridgeActivityLine) -> String {
-    (line as u8).to_string()
 }
 
 fn succeed(failures: &Failures, read: SyncActivityRead, cx: &mut App) {
