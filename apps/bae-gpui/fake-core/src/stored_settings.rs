@@ -88,7 +88,7 @@ impl FakeStoredSettings {
     ) -> Result<BridgeSavePreset, BridgeError> {
         let key = (existing, zero_digit);
         self.line.record(&RecordedCall::new("new_save_preset", &format!("{key:?}")))?;
-        fixture(&self.new_presets.lock().unwrap(), "new_save_preset", &key)
+        self.new_presets.lock().unwrap().first("new_save_preset", &key)
     }
 
     pub async fn add_save_preset(
@@ -136,11 +136,11 @@ impl FakeStoredSettings {
             "change_save_preset_format",
             &format!("{id}, {format:?}, {zero_digit}"),
             |saving| {
-                let changed = fixture(
-                    &self.formats.lock().unwrap(),
-                    "change_save_preset_format",
-                    &(id.clone(), format),
-                )?;
+                let changed = self
+                    .formats
+                    .lock()
+                    .unwrap()
+                    .first("change_save_preset_format", &(id.clone(), format))?;
                 if changed.id != id {
                     return Err(BridgeError::internal(
                         "The format fixture must keep the preset id",
@@ -172,7 +172,7 @@ impl FakeStoredSettings {
     ) -> Result<(), BridgeError> {
         self.write("set_filename_pieces", &format!("{pieces:?}"), |saving| {
             saving.filename_pattern =
-                fixture(&self.filenames.lock().unwrap(), "set_filename_pieces", &pieces)?;
+                self.filenames.lock().unwrap().first("set_filename_pieces", &pieces)?;
             Ok(())
         })
         .await
@@ -184,7 +184,7 @@ impl FakeStoredSettings {
     ) -> Result<(), BridgeError> {
         self.write("set_folder_pieces", &format!("{pieces:?}"), |saving| {
             saving.folder_pattern =
-                fixture(&self.folders.lock().unwrap(), "set_folder_pieces", &pieces)?;
+                self.folders.lock().unwrap().first("set_folder_pieces", &pieces)?;
             Ok(())
         })
         .await
@@ -206,11 +206,11 @@ impl FakeStoredSettings {
                 if current.last_save_preset.codec != old.last_save_preset.codec
                     && matches!(current.filename_pattern.note, BridgeSaveNameNote::Preview { .. })
                 {
-                    current.filename_pattern = fixture(
-                        &self.previews.lock().unwrap(),
-                        name,
-                        &current.last_save_preset.codec,
-                    )?;
+                    current.filename_pattern = self
+                        .previews
+                        .lock()
+                        .unwrap()
+                        .first(name, &current.last_save_preset.codec)?;
                 }
                 if current != old {
                     state.read.publish(current.clone());
@@ -236,16 +236,6 @@ impl FakeStoredSettings {
             })
             .await
     }
-}
-
-fn fixture<K: PartialEq + std::fmt::Debug, V: Clone>(
-    answers: &FakeAnswers<K, V>,
-    command: &str,
-    key: &K,
-) -> Result<V, BridgeError> {
-    answers.get(command, key)?.into_iter().next().ok_or_else(|| {
-        BridgeError::internal(format!("The test supplied no answer for {command}"))
-    })?
 }
 
 fn replace(saving: &mut BridgeSaving, changed: BridgeSavePreset) -> Result<(), BridgeError> {

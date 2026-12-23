@@ -210,7 +210,7 @@ impl FakeImportList {
         key: &K,
         answers: &FakeAnswers<K, V>,
     ) -> (OwedAnswers, String, Result<V, BridgeError>) {
-        (self.line.clone(), format!("{key:?}"), first(answers, name, key))
+        (self.line.clone(), format!("{key:?}"), answers.first(name, key))
     }
 
     fn selection(self: &Rc<Self>) -> ImportSelectionQuery {
@@ -224,7 +224,7 @@ impl FakeImportList {
                     &format!("{selected:?}"),
                 ))?;
                 answer.expect_answer();
-                answer.owe(first(&fake.fixtures.selection, "subscribe_selection", &selected));
+                answer.owe(fake.fixtures.selection.first("subscribe_selection", &selected));
                 Ok(())
             }),
             values: PulledValues::map(source, std::convert::identity),
@@ -232,7 +232,7 @@ impl FakeImportList {
     }
 
     fn queries(&self, request: BridgeImportListRequest) -> ImportListQueries {
-        let page = first(&self.fixtures.pages, "subscribe_list_view", &request);
+        let page = self.fixtures.pages.first("subscribe_list_view", &request);
         let rows = page.as_ref().map(|page| page.rows.clone()).map_err(Clone::clone);
         let count = page.map(|page| LibraryListCount {
             rows: page.count.rows as usize,
@@ -242,21 +242,4 @@ impl FakeImportList {
         let key = format!("{request:?}");
         list_reads(&self.line, "import_list_view", key, rows, count, None)
     }
-}
-
-pub(super) fn first<K: PartialEq + std::fmt::Debug, V: Clone>(
-    answers: &FakeAnswers<K, V>,
-    name: &str,
-    key: &K,
-) -> Result<V, BridgeError> {
-    first_of(answers.get(name, key)?, name)
-}
-
-pub(super) fn first_of<V>(
-    answers: Vec<Result<V, BridgeError>>,
-    name: &str,
-) -> Result<V, BridgeError> {
-    answers.into_iter().next().ok_or_else(|| {
-        BridgeError::internal(format!("The test supplied an empty answer sequence for {name}"))
-    })?
 }

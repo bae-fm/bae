@@ -149,12 +149,7 @@ impl Importer for FakeImporter {
         self: Arc<Self>,
         key: BridgeFolderReleaseDecisionKey,
     ) -> impl Future<Output = Result<Vec<u8>, BridgeError>> + Send + 'static {
-        let answer = self
-            .combined
-            .lock()
-            .unwrap()
-            .get("combine_folder", &key)
-            .and_then(|answers| crate::import_list::first_of(answers, "combine_folder"));
+        let answer = self.combined.lock().unwrap().first("combine_folder", &key);
         self.save("combine_folder", format!("{key:?}"), answer)
     }
 
@@ -191,10 +186,7 @@ impl Importer for FakeImporter {
         candidate_key: Vec<u8>,
         file_id: String,
     ) -> impl Future<Output = Result<String, BridgeError>> + Send + 'static {
-        let answer =
-            self.documents.lock().unwrap().get("read_candidate_document", &file_id).and_then(
-                |answers| crate::import_list::first_of(answers, "read_candidate_document"),
-            );
+        let answer = self.documents.lock().unwrap().first("read_candidate_document", &file_id);
         let line = self.settings.line.clone();
         let arguments = format!("{candidate_key:?}, {file_id:?}");
         async move { line.call("read_candidate_document", &arguments, || answer).await }

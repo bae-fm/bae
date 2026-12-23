@@ -420,7 +420,7 @@ impl FakeSync {
         key: &K,
         replies: impl FnOnce(&FakeSyncReplies) -> &FakeAnswers<K, T>,
     ) -> Result<T, BridgeError> {
-        crate::import_list::first(replies(&self.replies.lock().unwrap()), name, key)
+        replies(&self.replies.lock().unwrap()).first(name, key)
     }
 }
 

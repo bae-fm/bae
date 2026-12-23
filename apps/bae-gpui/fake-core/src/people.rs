@@ -50,6 +50,13 @@ impl<K: PartialEq + std::fmt::Debug, V: Clone> FakeAnswers<K, V> {
                 BridgeError::internal(format!("The test supplied no answer for {name}({key:?})"))
             })
     }
+
+    /// The first answer supplied for `key`, for a call that takes one answer.
+    pub(super) fn first(&self, name: &str, key: &K) -> Result<V, BridgeError> {
+        self.get(name, key)?.into_iter().next().ok_or_else(|| {
+            BridgeError::internal(format!("The test supplied an empty answer sequence for {name}"))
+        })?
+    }
 }
 
 #[derive(Default)]
