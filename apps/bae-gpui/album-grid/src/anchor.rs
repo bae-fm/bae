@@ -117,12 +117,13 @@ impl AlbumGridAnchor {
         Some(row.top + self.delta)
     }
 
-    /// Move `anchor` to its card's position in the rows about to be drawn.
-    /// Rows in another order, a `reordered` list, or rows with another card at
-    /// its position need core's place for the card. In another order the
-    /// anchor takes the first slot of that place's row. An anchor whose card
-    /// the order no longer holds ends. When the place read fails, the anchor
-    /// stays on its list position.
+    /// Move `anchor` to its card's position in the rows about to be drawn,
+    /// which is where core places the card. In another order, a `reordered`
+    /// list, the anchor takes the first slot of that place's row. An anchor
+    /// whose card the order no longer holds ends. When the place read fails,
+    /// the anchor stays on its list position. Until core answers, the grid
+    /// draws the rows only when they hold the card at that position in the
+    /// same order.
     pub fn carry(
         anchor: &mut Option<Self>,
         reordered: bool,
@@ -133,10 +134,12 @@ impl AlbumGridAnchor {
         else {
             return AlbumGridCarry::Ready;
         };
-        if !reordered && (loaded.card_at)(position).is_none_or(|found| found == card) {
-            return AlbumGridCarry::Ready;
-        }
         let place = match (loaded.place_of)(&card) {
+            AlbumGridPlaced::Unanswered
+                if !reordered && (loaded.card_at)(position).as_ref() == Some(&card) =>
+            {
+                return AlbumGridCarry::Ready;
+            }
             AlbumGridPlaced::Unanswered => return AlbumGridCarry::Wait { position: None },
             AlbumGridPlaced::Unread => {
                 *anchor = Some(Self::at(position, delta, loaded.card_at));

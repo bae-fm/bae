@@ -247,8 +247,40 @@ fn a_failed_place_read_keeps_the_list_position() {
 #[test]
 fn another_cards_place_moves_nothing() {
     let mut anchor = anchored(12, 10.);
-    assert_eq!(carry(&mut anchor, false, loaded_card, Some(Some(0))), AlbumGridCarry::Ready);
+    // Core has placed another card, and not yet the anchored one.
+    let place_of = |asked: &AlbumCard| {
+        if *asked == card(0) {
+            AlbumGridPlaced::At(BridgeAlbumPlace { position: 0, section_id: None })
+        } else {
+            AlbumGridPlaced::Unanswered
+        }
+    };
+    let carried = AlbumGridAnchor::carry(
+        &mut anchor,
+        false,
+        &flat(80),
+        &AlbumGridLoaded { card_at: &loaded_card, place_of: &place_of },
+    );
+    assert_eq!(carried, AlbumGridCarry::Ready);
     assert_eq!(anchor, anchored(12, 10.));
+}
+
+#[test]
+fn an_album_past_the_loaded_rows_follows_its_place() {
+    // So many albums came before the anchored one that the rows loaded now
+    // start after its old position.
+    let mut anchor = anchored(12, 10.);
+    let unloaded = |_: usize| None;
+    assert_eq!(carry(&mut anchor, false, unloaded, None), AlbumGridCarry::Wait { position: None });
+    assert_eq!(
+        carry(&mut anchor, false, unloaded, Some(Some(40))),
+        AlbumGridCarry::Wait { position: Some(40) }
+    );
+    let moved = |position: usize| (position == 40).then(|| card(12));
+    assert_eq!(carry(&mut anchor, false, moved, Some(Some(40))), AlbumGridCarry::Ready);
+    let anchor = anchor.unwrap();
+    assert_eq!((anchor.position(), anchor.delta), (40, 10.));
+    assert_eq!(anchor.card(), Some(&card(12)));
 }
 
 #[test]
