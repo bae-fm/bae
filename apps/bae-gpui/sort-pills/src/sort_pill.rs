@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeSortDirection,
 };
 use bae_gpui_bae_kit_views::{
-    control::{focus_of, symbol, Control},
+    control::{kept_focus, symbol, Control},
     GpuiMenuItem, MenuEntry, Presentations, WindowAction,
 };
 use bae_gpui_services::{
@@ -118,7 +118,7 @@ impl<F: SortCriterionField + DisplayName> GpuiSortPill<F> {
             .child(words.name.clone())
             .child(glyph("expand_more.svg", GpuiThemeIcon::BADGE));
         let field_id = id("sort-field");
-        let focus = focus_of(&field_id, window, cx);
+        let focus = kept_focus(field_id.clone(), window, cx);
         let field_menu = SortButton {
             control: Control::new(field_id, words.name, &focus),
             help: words.change_field,
@@ -133,7 +133,7 @@ impl<F: SortCriterionField + DisplayName> GpuiSortPill<F> {
             }
         };
         let direction_id = id("sort-direction");
-        let focus = focus_of(&direction_id, window, cx);
+        let focus = kept_focus(direction_id.clone(), window, cx);
         let arrow_button = SortButton {
             control: Control::new(direction_id, words.goes, &focus),
             help: words.flips_to,
@@ -147,7 +147,7 @@ impl<F: SortCriterionField + DisplayName> GpuiSortPill<F> {
 
         let remove = can_remove.then(|| {
             let remove_id = id("sort-remove");
-            let focus = focus_of(&remove_id, window, cx);
+            let focus = kept_focus(remove_id.clone(), window, cx);
             SortButton {
                 control: Control::new(remove_id, words.remove.clone(), &focus),
                 help: words.remove,

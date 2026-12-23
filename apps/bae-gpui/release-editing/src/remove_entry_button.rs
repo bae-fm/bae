@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeIcon},
 };
 use bae_gpui_bae_kit_views::{
-    control::{focus_of, Control},
+    control::{kept_focus, Control},
     ButtonAction, WindowAction,
 };
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
@@ -27,7 +27,7 @@ pub(crate) struct GpuiRemoveEntryButton {
 
 impl RenderOnce for GpuiRemoveEntryButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus = focus_of(&self.id, window, cx);
+        let focus = kept_focus(self.id.clone(), window, cx);
         let label = text!(&self.strings, Localizable, "Remove %@", self.what);
         let control = Control::new(self.id, label.into_owned(), &focus).enabled(self.enabled);
         let remove = self.remove;

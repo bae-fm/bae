@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgePressingFactEdit,
 };
 use bae_gpui_bae_kit_views::{
-    control::{focus_of, Control},
+    control::{kept_focus, Control},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     GpuiButton, GpuiMenuItem, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement,
     MenuRequest, Presentations, WindowAction,
@@ -113,7 +113,7 @@ impl FactButton {
         window: &mut Window,
         cx: &mut App,
     ) -> GpuiFactButton {
-        let focus = focus_of(&self.id, window, cx);
+        let focus = kept_focus(self.id.clone(), window, cx);
         let control = Control::new(self.id, self.label, &focus).enabled(enabled);
         GpuiFactButton { control, face: self.face, action: self.action, theme }
     }

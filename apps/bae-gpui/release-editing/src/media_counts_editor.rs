@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeMediaCount, BridgeMedium, BridgePressingFactEdit,
 };
 use bae_gpui_bae_kit_views::{
-    control::{focus_of, Control},
+    control::{kept_focus, Control},
     shot_elements::shot_text,
 };
 use bae_gpui_components::GpuiStepper;
@@ -47,7 +47,7 @@ impl RenderOnce for GpuiMediaCountsEditor {
             let name = bridge_medium_label(medium).text(&strings);
             let label = text!(&strings, Localizable, "Number of %@", name).into_owned();
             let id: ElementId = ("medium-count", index).into();
-            let focus = focus_of(&id, window, cx);
+            let focus = kept_focus(id.clone(), window, cx);
             let step = count.clone();
             let stepper = GpuiStepper {
                 control: Control::new(id, label, &focus).enabled(setup.enabled),

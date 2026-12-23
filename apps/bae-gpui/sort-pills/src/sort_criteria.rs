@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeSortDirection,
 };
 use bae_gpui_bae_kit_views::{
-    control::{focus_of, symbol, Control},
+    control::{kept_focus, symbol, Control},
     GpuiMenuItem, MenuEntry, Presentations,
 };
 use bae_gpui_services::{
@@ -99,7 +99,7 @@ impl<F: SortCriterionField + DisplayName> GpuiSortCriteria<F> {
                     theme.color(GpuiThemeColor::TEXT_SECONDARY),
                 ));
             let id = ElementId::from("sort-add");
-            let focus = focus_of(&id, window, cx);
+            let focus = kept_focus(id.clone(), window, cx);
             SortButton { control: Control::new(id, label.clone(), &focus), help: label, theme }
                 .menu(face, entries, &stack, window, cx)
         });
