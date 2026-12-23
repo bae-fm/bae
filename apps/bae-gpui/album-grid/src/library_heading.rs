@@ -1,7 +1,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::theme::{
-    GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSize, ThemeSpace,
+    GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace,
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
@@ -45,7 +45,7 @@ impl GpuiLibraryHeading {
         match self {
             // Back alone stands further from the edges than the name does.
             Self::Back(back) => Self::row()
-                .h(ThemeSize::HIT_TARGET + ThemeSpace::GROUP * 2.)
+                .py(ThemeSpace::GROUP)
                 .px(ThemeSpace::SECTION)
                 .child(back)
                 .into_any_element(),
