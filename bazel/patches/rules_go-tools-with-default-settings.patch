@@ -1,0 +1,23 @@
+diff --git a/go/private/rules/transition.bzl b/go/private/rules/transition.bzl
+--- a/go/private/rules/transition.bzl
++++ b/go/private/rules/transition.bzl
+@@ -202,13 +202,17 @@
+     "//go/config:race": False,
+     "//go/config:pure": False,
+     "//go/config:debug": False,
+-    "//go/config:linkmode": LINKMODE_NORMAL,
++    # The setting's default, which links these tools as "normal" does: on a Linux
++    # worker "auto" is "normal". Another value would build the packages of
++    # rules_go's tools once more beside Gazelle's.
++    "//go/config:linkmode": "auto",
+     "//go/config:tags": [],
+     "//go/config:pgoprofile": Label("//go/config:empty"),
+ }, **{setting: "" for setting in _SETTING_KEY_TO_ORIGINAL_SETTING_KEY.values()})
+ 
+ _reset_transition_dict = dict(_common_reset_transition_dict, **{
+-    "//go/private:bootstrap_nogo": True,
++    # The setting's default, since bae sets no nogo.
++    "//go/private:bootstrap_nogo": False,
+ })
+ 
+ _reset_transition_keys = sorted(_reset_transition_dict.keys())
