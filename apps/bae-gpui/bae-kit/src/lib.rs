@@ -101,9 +101,9 @@ pub use bae_bridge_shared::{
 pub use bae_bridge_shared::{BridgeCountLabel, BridgeQueueWait, BridgeReleaseStorageAction};
 pub use bae_bridge_shared::{BridgeCountdown, BridgeFolderLabel, BridgeSideHeading};
 pub use bae_bridge_shared::{
-    BridgeCreditedName, BridgeCurrentTrackState, BridgeDurationClock, BridgeExistingPerson,
-    BridgeListedTrack, BridgePlayOutcome, BridgePreviewTarget, BridgeReleaseName,
-    BridgeTrackDisplay, BridgeTrackRating,
+    BridgeCreditRole, BridgeCreditedName, BridgeCurrentTrackState, BridgeDurationClock,
+    BridgeExistingPerson, BridgeListedTrack, BridgePersonLink, BridgePlayOutcome,
+    BridgePreviewTarget, BridgeReleaseName, BridgeTermLabel, BridgeTrackDisplay, BridgeTrackRating,
 };
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
@@ -163,10 +163,12 @@ pub use bae_bridge_albums::{
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumPlace, BridgeAlbumRating,
     BridgeAlbumReleaseChoices, BridgeAlbumSelectionSnapshot, BridgeAlbumTrackList,
     BridgeAlbumsList, BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeArtistSortField,
-    BridgeComposerSortCriterion, BridgeComposerSortField, BridgeLibraryBrowseSection, BridgeRater,
-    BridgeRelease, BridgeReleaseChoice, BridgeReleaseDetails, BridgeReleaseFilesRequest,
-    BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleasePlayability,
-    BridgeReleaseStorageBand, BridgeTrack, BridgeTrackCredits, BridgeTrackGroup,
+    BridgeComposerSortCriterion, BridgeComposerSortField, BridgeCreditsSection,
+    BridgeDetailsCredit, BridgeDetailsWork, BridgeLibraryBrowseSection, BridgeNameLink,
+    BridgePeopleLine, BridgeRater, BridgeRelease, BridgeReleaseChoice, BridgeReleaseDetails,
+    BridgeReleaseFilesRequest, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeReleasePlayability, BridgeReleaseStorageBand, BridgeTrack, BridgeTrackCredits,
+    BridgeTrackGroup, BridgeWorksHeading,
 };
 pub use bae_bridge_people::{
     BridgeArtistSearchResult, BridgeBioEdit, BridgeCatalogPeopleState, BridgeCatalogSearchState,

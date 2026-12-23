@@ -1,0 +1,38 @@
+//! One section of credits: its heading over its rows.
+
+use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, ThemeSpace};
+use bae_gpui_bae_kit_views::shot_elements::{observed, shot_text, Role as ShotRole, Semantics};
+use gpui::{
+    div, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
+    Role, SharedString, StatefulInteractiveElement, Styled, Window,
+};
+
+/// A section of an album's Details or of a track's Credits, which a screen
+/// reader reads as a group named by its heading.
+#[derive(IntoElement)]
+pub struct GpuiCreditSection {
+    pub id: ElementId,
+    pub title: SharedString,
+    pub rows: Vec<AnyElement>,
+}
+
+impl RenderOnce for GpuiCreditSection {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let mut semantics = Semantics::new(ShotRole::Other, "Group");
+        semantics.label = Some(self.title.to_string());
+        let section = div()
+            .id(self.id)
+            .role(Role::Group)
+            .aria_label(self.title.clone())
+            .flex()
+            .flex_col()
+            .child(
+                GpuiThemeTextStyle::HEADING
+                    .styled_div(true)
+                    .pb(ThemeSpace::RELATED)
+                    .child(shot_text(self.title, cx)),
+            )
+            .children(self.rows);
+        observed(section, semantics, cx)
+    }
+}

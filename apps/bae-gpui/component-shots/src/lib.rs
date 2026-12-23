@@ -192,6 +192,8 @@ mod gpui_search_field;
 mod gpui_text_field;
 #[cfg(target_os = "linux")]
 mod gpui_token;
+#[cfg(target_os = "linux")]
+mod gpui_track_credits;
 
 #[cfg(target_os = "linux")]
 pub use scenes::{capture_component, registry, ComponentDraw};
@@ -311,6 +313,7 @@ mod scenes {
             &super::gpui_site_links::SCENES,
             &super::gpui_cloud_home::SCENES,
             &super::gpui_thumbnail_strip::SCENES,
+            &super::gpui_track_credits::SCENES,
             &super::gpui_track_lead::SCENES,
             &super::gpui_track_row::SCENES,
             &super::gpui_lightbox::SCENES,

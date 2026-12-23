@@ -1,19 +1,25 @@
 //! Track rows and their menus.
 
+mod credit_section;
 mod heart_menu_item;
+mod people_text;
 mod playlists_add_to_playlist;
 mod rate_menu;
+mod track_credits;
 mod track_lead;
 mod track_menu;
 mod track_row;
 mod track_save_as;
 mod track_save_panel;
 
+pub use credit_section::GpuiCreditSection;
 pub use heart_menu_item::{HeartMenuItem, SetHearted};
+pub use people_text::{GpuiPeopleText, OpenLink};
 pub use playlists_add_to_playlist::{
     AddToPlaylist, GpuiPlaylistsAddToPlaylist, NewPlaylist, TrackPlaylistChoices,
 };
 pub use rate_menu::{Rate, RateMenu};
+pub use track_credits::{GpuiTrackCredits, GpuiTrackCreditsFace, OpenWork, TrackCreditsParts};
 pub use track_lead::{GpuiTrackLead, TrackLeadActions};
 pub use track_menu::{ChooseTrackCommand, MenuTracks, TrackCommand, TrackMenu, TrackRemoval};
 pub use track_row::{

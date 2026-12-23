@@ -16,7 +16,6 @@ use crate::{shot_elements::shot_overlay, PopoverRequest};
 const ARROW_INSET: Pixels = px(40.);
 const ARROW_HALF_WIDTH: Pixels = px(7.);
 const ARROW_HEIGHT: Pixels = px(8.);
-const BODY_HEIGHT: Pixels = px(462.);
 const WINDOW_MARGIN: Pixels = px(4.);
 
 /// Where an open popover stands against its control.
@@ -49,6 +48,12 @@ pub struct GpuiPopover {
     pub flush: bool,
     pub arrow: PopoverArrow,
     pub content: AnyElement,
+}
+
+impl GpuiPopover {
+    /// The most of its content a popover shows. Content that may be taller
+    /// scrolls inside this height.
+    pub const BODY_HEIGHT: Pixels = px(462.);
 }
 
 impl RenderOnce for GpuiPopover {
@@ -85,7 +90,7 @@ impl RenderOnce for GpuiPopover {
                 },
             ])
             .when(!self.flush, |face| face.pt(ThemeSpace::INLINE).px(side).pb(side))
-            .child(div().max_h(BODY_HEIGHT).overflow_hidden().child(self.content))
+            .child(div().max_h(Self::BODY_HEIGHT).overflow_hidden().child(self.content))
             .child(
                 canvas(
                     |_, _, _| (),

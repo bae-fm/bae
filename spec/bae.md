@@ -1822,7 +1822,7 @@ region named by its heading (*Links* for the catalog links), and reads a credit'
 VoiceOver reads a work's *by* line as one text and reaches each writer's name in it as a link.
 
 **A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
-a sheet on Android and iOS, titled with the track's title and its number
+Windows and Linux, a sheet on Android and iOS, titled with the track's title and its number
 (*Track 4*). The read of a track's credits gives that number, as the
 album's track list shows it ("A1" on a record's side, else the track's
 number), so any list that shows the track opens its Credits from the track
@@ -1831,7 +1831,10 @@ composers (the section is headed *Work* for one work and *Works* for
 several), then the Musicians and Production credits that cover the track:
 the release's, the track's own and those of the works it performs, grouped as
 in Details. It has no Other section
-and no tracks column.
+and no tracks column. On a computer a name opens its person's page and a work
+its page, which closes the popover, and the popover also closes when the track
+leaves the library. On Windows and Linux credits taller than the popover
+scroll inside it.
 On Android the album's menu offers *Set as primary release* above *Delete
 album…* when the album holds more than one release and the release in view is
 not the primary one.
