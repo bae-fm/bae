@@ -20,6 +20,7 @@ bae-gpui-release-editing = { workspace = true }
 bae-gpui-services = { workspace = true }
 bae-gpui-storage-cells = { workspace = true }
 gpui = { workspace = true }
+tracing = { workspace = true }
 
 [lints]
 workspace = true

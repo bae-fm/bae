@@ -9,6 +9,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure,
     diagnostics::{debug_file_picker, warn_file_picker},
     strings::Strings,
     text,
@@ -28,6 +29,7 @@ enum FilePanelMode {
     Save { suggested_name: String },
 }
 
+#[derive(Debug)]
 pub struct FilePanel<T> {
     mode: FilePanelMode,
     initial_directory: Option<PathBuf>,
@@ -79,6 +81,12 @@ impl FilePanelError {
             Self::InvalidSelection => text!(strings, Core, "ui.gpui.file_panel.invalid_selection"),
             Self::ReadPicture(_) => text!(strings, Core, "ui.gpui.file_panel.unreadable_picture"),
         }
+    }
+}
+
+impl LocalizedFailure for FilePanelError {
+    fn localized_line(&self, strings: &Strings) -> Option<String> {
+        Some(self.message(strings).into_owned())
     }
 }
 

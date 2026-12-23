@@ -4366,9 +4366,10 @@ release reads as local everywhere, and nothing about it reads as uploading.
 Waiting files draw no progress bar; a bar appears only while a file's bytes
 are moving.
 
-**Moving to storage.** Moving a selection of releases to storage records
-one move of all the files of each release, each release in its own write,
-reading none of the files
+**Moving to storage.** On desktop, *Move to cloud* asks first, in an alert
+titled *Move to cloud* with *Move to cloud* and *Cancel*. Moving a selection
+of releases to storage records one move of all the files of each release,
+each release in its own write, reading none of the files
 ([coven §17.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#173-staging-a-file)).
 The app names each release that can't move, and the rest move; when coven
 refuses a release's move, the app shows coven's reason. No row of bae's changes, so
@@ -4967,6 +4968,8 @@ bae remembers the accepted folder on this computer for the next export or
 release save. Each queue entry receives the chosen folder. Export names its
 own subfolder from the source folder, and release save names its subfolder
 from the folder pattern.
+bae queues the selected releases one after another and stops at the first
+release it can't queue.
 
 Both run from a queue that can be paused and cancelled, kept and emptied as
 the pin queue is (§4.3), but running again after a restart; pausing stops the

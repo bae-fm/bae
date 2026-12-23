@@ -1010,6 +1010,13 @@ task_types = [
     # transfer stores, and keeps them while the table shows it.
     "bae_gpui_storage_cells::storage_cell::StorageCellParts",
     "bae_gpui_storage_cells::storage_cell::GpuiStorageCell",
+    # The storage actions keep the open library's services while the screen that runs them
+    # shows. One action keeps the releases it was asked of until its prompt is answered, and the
+    # Save as sheet keeps its picker while it shows.
+    "bae_gpui_storage_manager::storage_action_runner::Services",
+    "bae_gpui_storage_manager::storage_action_runner::StorageActionRunner",
+    "bae_gpui_storage_manager::storage_action_runner::release_save_panel::ReleaseSavePanel",
+    "bae_gpui_storage_manager::storage_action_targets::Asked",
     # The Settings Storage pane, Storage Manager and cloud home screens keep
     # these reads and commands while those screens show.
     "bae_gpui_bae_kit_services::device_storage::DeviceStorageStore",

@@ -82,7 +82,7 @@ fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContex
         .unwrap();
 }
 
-fn request(filter: BridgeStorageFilter) -> StorageListRequest {
+pub(super) fn request(filter: BridgeStorageFilter) -> StorageListRequest {
     StorageListRequest {
         filter,
         sort: BridgeStorageSort {
@@ -93,7 +93,7 @@ fn request(filter: BridgeStorageFilter) -> StorageListRequest {
     }
 }
 
-fn selection(asked: &[&str], held: &[&str]) -> BridgeStorageSelection {
+pub(super) fn selection(asked: &[&str], held: &[&str]) -> BridgeStorageSelection {
     let held = (!held.is_empty()).then(|| BridgeHeldStorageSelection {
         release_ids: held.iter().map(|id| (*id).into()).collect(),
         sole: (held.len() == 1).then(|| BridgeStorageSoleRelease {

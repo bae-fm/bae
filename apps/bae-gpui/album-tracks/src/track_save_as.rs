@@ -45,7 +45,7 @@ impl LocalizedFailure for SaveFailure {
     fn localized_line(&self, strings: &Strings) -> Option<String> {
         match self {
             Self::Core(error) => error.localized_line(strings),
-            Self::Dialog(error) => Some(error.message(strings).into_owned()),
+            Self::Dialog(error) => error.localized_line(strings),
         }
     }
 

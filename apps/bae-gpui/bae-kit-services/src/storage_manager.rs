@@ -117,9 +117,11 @@ pub struct StorageQueues {
 }
 
 /// The targets the person saw when a confirmation or folder prompt opened.
+#[derive(Clone)]
 pub struct PendingStorageAction {
     selection: Rc<()>,
-    action: BridgeReleaseStorageAction,
+    /// None for an export or a release's save, which every release allows.
+    action: Option<BridgeReleaseStorageAction>,
     targets: Vec<String>,
 }
 
@@ -270,11 +272,19 @@ impl StorageManagerStore {
     }
 
     pub fn begin_action(&self, action: BridgeReleaseStorageAction) -> Option<PendingStorageAction> {
-        let held = self.held_selection()?;
-        held.actions.contains(&action).then(|| PendingStorageAction {
+        self.held_selection()?.actions.contains(&action).then(|| self.pending(Some(action)))?
+    }
+
+    /// The selection an export or a release's save is about to write.
+    pub fn begin_output(&self) -> Option<PendingStorageAction> {
+        self.pending(None)
+    }
+
+    fn pending(&self, action: Option<BridgeReleaseStorageAction>) -> Option<PendingStorageAction> {
+        Some(PendingStorageAction {
             selection: self.selection_identity.clone(),
             action,
-            targets: held.release_ids.clone(),
+            targets: self.held_selection()?.release_ids.clone(),
         })
     }
 
@@ -387,9 +397,9 @@ impl StorageManagerStore {
             {
                 let changed = self.answer.as_ref() != Some(&answer);
                 if let Some((pending, apply)) = self.confirming.take() {
-                    if let Some(held) =
-                        answer.held.as_ref().filter(|held| held.actions.contains(&pending.action))
-                    {
+                    if let Some(held) = answer.held.as_ref().filter(|held| {
+                        pending.action.is_none_or(|action| held.actions.contains(&action))
+                    }) {
                         let targets: Vec<_> = pending
                             .targets
                             .into_iter()
