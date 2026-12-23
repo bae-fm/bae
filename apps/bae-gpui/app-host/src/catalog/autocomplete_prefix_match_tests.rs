@@ -3,9 +3,9 @@ use crate::test_strings::strings_in;
 #[test]
 fn ignores_case() {
     let english = strings_in("en");
-    assert!(english.has_prefix_ignoring_case("Björk", "bjö"));
-    assert!(english.has_prefix_ignoring_case("ÉMILE", "ém"));
-    assert!(!english.has_prefix_ignoring_case("Björk", "bjork"));
+    assert!(english.has_prefix_ignoring_case("Zörvik", "zör"));
+    assert!(english.has_prefix_ignoring_case("ÉLVARN", "él"));
+    assert!(!english.has_prefix_ignoring_case("Zörvik", "zorvik"));
 }
 
 #[test]
