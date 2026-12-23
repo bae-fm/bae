@@ -554,8 +554,10 @@ extension WorkBudgets {
         .openALibraryUnderRenameLibrary: 834,
         .cancelPlaylistEdit: 0,
         // The window lays out its persistent stack as it switches to
-        // MacWelcomeLibraries and resizes to fit it.
-        .closeLibrary: 351,
+        // MacWelcomeLibraries and resizes to fit it. The stack includes the
+        // host of the app's cut-off question, an alert of its own that asks
+        // nine of these questions.
+        .closeLibrary: 360,
         .openCloudHomeSetup: 317,
         .chooseAlbumRatingSystem: 33,
         .chooseTrackRatingSystem: 33,
