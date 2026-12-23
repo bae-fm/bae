@@ -30,6 +30,8 @@ mod element;
 const THUMBNAIL: Pixels = px(56.);
 /// The side of a failed thumbnail's retry control.
 const RETRY: Pixels = px(32.);
+/// How far the shown picture's ring reaches beyond its thumbnail.
+const RING: Pixels = px(4.);
 const GLIDE: Duration = Duration::from_millis(200);
 
 type Select<Id> = Rc<dyn Fn(Id, &mut Window, &mut App)>;
@@ -130,6 +132,10 @@ impl<Id, H: ImageCore> Thumbnail<Id, H> {
     ) -> Self {
         let Self { load, .. } = self;
         Self { load: load.retried(cx, receive), ..self }
+    }
+
+    fn focused(&self, window: &Window) -> bool {
+        self.focus.is_focused(window) || self.retry_focus.is_focused(window)
     }
 
     /// The thumbnail's width, which follows its picture's shape once the picture is here.
@@ -400,17 +406,38 @@ where
         cx: &mut Context<Self>,
     ) -> Vec<(Pixels, Pixels, AnyElement)> {
         let mut left = width / 2. - self.follow(window, cx);
+        // GPUI draws each frame from new elements, so a frame of a glide builds what the strip
+        // shows and the focused thumbnail. A row at rest builds every thumbnail, so that Tab
+        // and a screen reader reach each one.
+        let gliding = self.position.as_ref().expect("a followed row has a place").glide.is_some();
+        let skips = |left: Pixels, wide: Pixels| {
+            gliding && (left + wide + RING <= px(0.) || left - RING >= width)
+        };
         let bound = self.bound.as_ref().expect("a strip binds before it draws");
         let theme = bound.strip.theme;
-        let mut thumbnails = self.thumbnails.iter();
+        let mut thumbnails = self.thumbnails.as_slice();
         let mut groups = Vec::new();
         for (index, (group, wide)) in
             bound.strip.groups.iter().zip(&bound.row.widths.groups).enumerate()
         {
+            let (listed, rest) = thumbnails.split_at(group.items.len());
+            thumbnails = rest;
+            let group_left = left;
+            left += *wide + ThemeSpace::SECTION;
+            if skips(group_left, *wide) && !listed.iter().any(|one| one.focused(window)) {
+                continue;
+            }
             let title = SharedString::from(group.title.clone());
             let mut pictures = div().flex().gap(ThemeSpace::COMPACT);
-            for (item, thumbnail) in group.items.iter().zip(thumbnails.by_ref()) {
-                pictures = pictures.child(self.picture(item, thumbnail, bound, cx));
+            let mut at = group_left;
+            for (item, thumbnail) in group.items.iter().zip(listed) {
+                let width = thumbnail.width();
+                pictures = pictures.child(if skips(at, width) && !thumbnail.focused(window) {
+                    div().flex_none().w(width).h(THUMBNAIL).into_any_element()
+                } else {
+                    self.picture(item, thumbnail, bound, cx)
+                });
+                at += width + ThemeSpace::COMPACT;
             }
             if group.waiting {
                 let spinner =
@@ -439,8 +466,7 @@ where
                 )
                 .child(pictures)
                 .into_any_element();
-            groups.push((left, *wide, element));
-            left += *wide + ThemeSpace::SECTION;
+            groups.push((group_left, *wide, element));
         }
         groups
     }
@@ -507,7 +533,7 @@ where
             div().absolute().inset_0().flex().items_center().justify_center().child(tile)
         });
         // The ring is beside the button, so that the button's box is the thumbnail's own.
-        let ring = if selected { px(4.) } else { px(1.) };
+        let ring = if selected { RING } else { px(1.) };
         div()
             .relative()
             .flex_none()

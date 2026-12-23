@@ -385,6 +385,27 @@ async fn a_newly_shown_thumbnail_glides_to_the_middle(_cx: &mut TestAppContext) 
 }
 
 #[gpui::test]
+async fn a_frame_of_a_glide_builds_the_thumbnails_in_view(_cx: &mut TestAppContext) {
+    // Twenty thumbnails are wider than the window.
+    let ids = [
+        "shown", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
+        "r", "s", "t",
+    ];
+    let mut strip = StripWindow::open(&ids.map(|id| (id, 64, 64))).await;
+    strip.component.app.cx.update(|cx| cx.set_reduce_motion(false));
+    strip.show(vec![group("Pictures", &ids, false)]);
+    strip.settle();
+
+    strip.select("t");
+    assert!(strip.component.input.visual.debug_bounds("thumbnail-20").is_none());
+    strip.frame(Duration::from_millis(200));
+    assert_eq!(strip.thumbnail("thumbnail-20").center().x, px(400.));
+    // At rest the thumbnails outside the window are built too.
+    assert!(strip.thumbnail("thumbnail-1").right() < px(0.));
+    strip.component.finish();
+}
+
+#[gpui::test]
 async fn a_newly_shown_thumbnail_jumps_there_with_reduced_motion(_cx: &mut TestAppContext) {
     let ids = ["one", "two", "shown", "four"];
     let mut strip = StripWindow::open(&ids.map(|id| (id, 64, 64))).await;
