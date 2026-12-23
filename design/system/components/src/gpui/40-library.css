@@ -24,3 +24,5 @@
 .bae-g.bae-m-cgal, .bae-g.bae-m-cgal-right { font-family: var(--font-sans); }
 /* GPUI has no letter spacing, so the Library's heading names its view at the text's own width. */
 .bae-g.bae-m-libhead .bae-m-libhead-title { letter-spacing: normal; }
+/* GPUI has no letter spacing, so a playlist page's name keeps the text's own width. */
+.bae-g.bae-m-plpage-head .bae-m-plpage-name { letter-spacing: normal; }
