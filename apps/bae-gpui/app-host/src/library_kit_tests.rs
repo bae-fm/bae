@@ -1,3 +1,4 @@
+mod delete_confirmation_tests;
 mod library_back_tests;
 mod library_empty_state_tests;
 mod library_page_scrolls_tests;
