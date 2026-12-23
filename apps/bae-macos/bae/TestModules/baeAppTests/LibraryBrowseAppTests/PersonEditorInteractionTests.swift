@@ -99,7 +99,19 @@ struct PersonEditorInteractionTests {
 
     @Test("Browse sources… opens the person's pictures")
     func browseSourcesOpensThePictures() async throws {
-        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+        // Discogs has answered that it needs a key, and Wikimedia Commons is
+        // still asked.
+        try await PeopleWindow.open(
+            .artists,
+            listing: "Artist",
+            artistSources: BridgePersonSourcePictures(
+                sections: [
+                    BridgePictureSection(source: .discogs, state: .needsKey)
+                ],
+                asking: [.commons],
+                unreachable: nil
+            )
+        ) { run in
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
                 let editor = try await run.openPersonEditor()
@@ -126,6 +138,16 @@ struct PersonEditorInteractionTests {
                 #expect(
                     words.contains { $0.hasPrefix("Kept") },
                     "the pictures show \(words)"
+                )
+                // The line that names the sources still asked is under the
+                // sections of those that answered.
+                let section = try await run.layerElement("Needs a key")
+                let line = try await run.layerElement(
+                    "Fetching pictures from Wikimedia Commons…"
+                )
+                #expect(
+                    run.frame(of: section.node).maxY
+                        <= run.frame(of: line.node).minY
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }

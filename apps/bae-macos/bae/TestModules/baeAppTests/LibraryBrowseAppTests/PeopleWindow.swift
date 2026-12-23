@@ -1,4 +1,5 @@
 import AppKit
+import BaeKit
 import FakeCore
 import Testing
 
@@ -20,14 +21,17 @@ enum PeopleWindow {
     /// Opens the Library alone on the list of `mode`, in the app's library
     /// window, whose alert shows the errors, with the sheets its pages
     /// present, and runs `body` once the list shows the person named
-    /// `row`. The test reads the fake's call log through `HarnessWindow.app`.
+    /// `row`. A test that names `artistSources` gives them as what the linked
+    /// sources answer for the artist. The test reads the fake's call log
+    /// through `HarnessWindow.app`.
     static func open(
         _ mode: LibraryBrowserMode,
         listing row: String,
+        artistSources: BridgePersonSourcePictures? = nil,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await HarnessWindow.open(
-            handle: handle(),
+            handle: handle(artistSources: artistSources),
             prepare: {
                 $0.service.mainAppMenuTarget.uiStore.setLibraryBrowserMode(mode)
             },
@@ -59,12 +63,19 @@ enum PeopleWindow {
     }
 
     /// The fake core that lists the run library's albums and people.
-    static func handle() -> FakeAppHandle {
+    static func handle(artistSources: BridgePersonSourcePictures? = nil)
+        -> FakeAppHandle
+    {
         let albums = FakeAlbumPage.runLibrary()
+        var people = FakePeopleState.runLibrary(albums: albums)
+        if let artistSources {
+            // The run library's first person is the artist.
+            people.persons[0].sourcePictures = artistSources
+        }
         return FakeAppHandle(
             albumRows: albums.map(\.appearance),
             albumPages: albums,
-            people: .runLibrary(albums: albums),
+            people: people,
             coverBytes: FakeAlbumPage.runCover
         )
     }

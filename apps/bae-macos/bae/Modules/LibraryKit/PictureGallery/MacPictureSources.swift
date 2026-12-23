@@ -52,8 +52,8 @@ struct PictureSection<Tiles: View>: View {
 }
 
 /// The sections of the sources the pictures sheet asked, as core hands them
-/// over: a spinner while a source asks, its pictures once it answers, and one
-/// line that names the sources core could not reach.
+/// over, then one line with a spinner that names the sources still asked, and
+/// one line that names the sources core could not reach.
 struct MacPictureSources: View {
     @CountsBody(MacPictureSources.self)
     private var countsBody
@@ -67,10 +67,10 @@ struct MacPictureSources: View {
     var body: some View {
         Group {
             if let pictures = reader.value {
-                fetchingLine(pictures.asking)
                 ForEach(pictures.sections, id: \.source) { section in
                     self.section(section)
                 }
+                fetchingLine(pictures.asking)
                 if let unreachable = pictures.unreachable {
                     Text(
                         verbatim: String(

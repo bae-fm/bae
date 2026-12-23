@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let browsePersonSourcesTurns = TurnException(
         interaction: .browsePersonSources,
-        turns: 4,
+        turns: 5,
         reason:
-            "the window lays out again at each step as the pictures sheet opens over the editor and reads the sources' pictures"
+            "the window lays out again at each step as the pictures sheet opens over the editor, reads the sources' pictures and shows a source's section and the line for the source still asked"
     )
 
     static let browsePersonSourcesExceptions = exceptions(
