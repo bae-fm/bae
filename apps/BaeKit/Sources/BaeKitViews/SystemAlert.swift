@@ -34,9 +34,9 @@ import BaeKit
         public let details: Details?
         public let suppression: Suppression?
         /// Whether the alert states a failure, which the person must see: when
-        /// the sheet under it closes, it shows again on the window or sheet
-        /// below, also when the view that raised it goes with the sheet, where
-        /// another alert answers as cancelled.
+        /// the sheet or layer under it closes, it shows again on what is below,
+        /// also when the view that raised it goes with the sheet or layer,
+        /// where another alert answers as cancelled.
         public let statesFailure: Bool
 
         public init(
@@ -111,10 +111,13 @@ import BaeKit
     final class SystemAlert {
         /// Where the alert is in its life.
         private enum State {
-            /// Built, and not shown yet.
-            case built
-            /// Up as a sheet on the window `on`.
-            case showing(NSAlert, on: NSWindow)
+            /// On no window: not shown yet, or taken off a layer that is
+            /// closing and about to show again.
+            case offWindow
+            /// Up as a sheet on the window `on`. `root` is the window under
+            /// the sheets and layers that `on` is part of, or `on` itself,
+            /// read while they are all up.
+            case showing(NSAlert, on: NSWindow, root: NSWindow)
             /// Off a sheet that is closing under it, until `end` hears that
             /// the sheet is gone.
             case leavingSheet(end: SheetEnd)
@@ -132,9 +135,9 @@ import BaeKit
         /// or an id of its own.
         private let key: UUID
         private let finish: @MainActor () -> Void
-        private var state = State.built
-        /// Whether a sheet has closed under the alert.
-        private var leftASheet = false
+        private var state = State.offWindow
+        /// Whether a sheet or layer has closed under the alert.
+        private var movedDown = false
 
         /// The alert of `words` and `buttons`, which `finish` hears is
         /// answered. The causes draw in `appearance`, the tone and accent of
@@ -172,13 +175,16 @@ import BaeKit
         }
 
         /// Whether the alert stays up when the view that raised it goes away.
-        /// A failure's alert over a sheet does: that view can be on the
-        /// sheet and go with it, and the person must still see the failure.
+        /// A failure's alert over a sheet or layer does: that view can be on
+        /// the sheet or layer and go with it, and the person must still see
+        /// the failure.
         var outlastsItsView: Bool {
             guard words.statesFailure else { return false }
-            if leftASheet { return true }
-            guard case .showing(_, let parent) = state else { return false }
-            return parent.sheetParent != nil
+            if movedDown { return true }
+            guard case .showing(_, let parent, let root) = state else {
+                return false
+            }
+            return parent !== root
         }
 
         /// Presents the alert as a sheet on `window`, closing another alert
@@ -189,10 +195,13 @@ import BaeKit
             if let up = modals.alertsUp[key], up !== self { up.close() }
             let alert = makeAlert()
             modals.alertsUp[key] = self
-            state = .showing(alert, on: window)
+            state = .showing(alert, on: window, root: modals.root(of: window))
             if !modals.animates { alert.window.animationBehavior = .none }
-            alert.beginSheetModal(for: window) { [weak self] response in
-                MainActor.assumeIsolated { self?.answer(response) }
+            alert.beginSheetModal(for: window) {
+                [weak self, weak alert] response in
+                MainActor.assumeIsolated {
+                    if let alert { self?.answer(response, to: alert) }
+                }
             }
         }
 
@@ -231,9 +240,14 @@ import BaeKit
         /// answers as its cancel button would, or its one button, so a caller
         /// that waits for the answer hears one; an alert that states a
         /// failure leaves a closing sheet unanswered instead, and shows again
-        /// below it.
-        private func answer(_ response: NSApplication.ModalResponse) {
-            guard case .showing(let alert, let parent) = state else { return }
+        /// below it. An `alert` that is no longer the one up, such as one
+        /// taken off a closing layer, answers nothing.
+        private func answer(
+            _ response: NSApplication.ModalResponse,
+            to alert: NSAlert
+        ) {
+            guard case .showing(let up, let parent, _) = state, up === alert
+            else { return }
             let first = NSApplication.ModalResponse.alertFirstButtonReturn
             let index = response.rawValue - first.rawValue
             if !buttons.indices.contains(index), words.statesFailure,
@@ -259,7 +273,7 @@ import BaeKit
         /// topmost over the window the sheets hang from.
         private func leave(_ alert: NSAlert, _ sheet: NSWindow) {
             alert.window.orderOut(nil)
-            leftASheet = true
+            movedDown = true
             // Read now: once the sheet is gone, it hangs from no window.
             let root = sheet.sheetRoot
             state = .leavingSheet(
@@ -267,6 +281,30 @@ import BaeKit
                     self?.showAgain(over: root)
                 }
             )
+        }
+
+        /// Takes an alert that states a failure off `panel`, the panel of a
+        /// layer that the stack is taking down, unless the window under the
+        /// layer is `closing` too. Returns what shows the alert again on what
+        /// is then topmost over that window, for the stack to run once the
+        /// layer is down.
+        func leave(layer panel: NSWindow, closing: NSWindow?)
+            -> (@MainActor () -> Void)?
+        {
+            guard words.statesFailure,
+                case .showing(let alert, let parent, let root) = state,
+                parent === panel, root !== closing
+            else { return nil }
+            movedDown = true
+            // Off the window before the sheet ends, so its end answers
+            // nothing.
+            state = .offWindow
+            panel.endSheet(alert.window, returnCode: .abort)
+            alert.window.orderOut(nil)
+            return {
+                // What showed the alert can have closed it meanwhile.
+                if case .offWindow = self.state { self.showAgain(over: root) }
+            }
         }
 
         private func showAgain(over window: NSWindow) {
@@ -282,7 +320,7 @@ import BaeKit
         func close() {
             let was = state
             end()
-            guard case .showing(let alert, let parent) = was else { return }
+            guard case .showing(let alert, let parent, _) = was else { return }
             parent.endSheet(alert.window, returnCode: .abort)
             alert.window.orderOut(nil)
         }

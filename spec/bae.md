@@ -8472,14 +8472,15 @@ with a bug report, and an alert that offers *Retry* offers *Cancel* beside it. O
 confirmation is macOS's own alert (NSAlert), which macOS draws with bae's app
 icon as a sheet on the window, sheet or panel it opens from: bae draws no alert
 of its own. The alert blocks pointer, keyboard and VoiceOver access to that
-window until the person dismisses it. When the sheet under an alert that states
-a failure closes before the person dismisses the alert, the alert shows again on
-the window or sheet below, so the person still sees the failure. A confirmation
-closes with its sheet, as if the person had pressed Cancel or its only button,
-and so does the alert that a notice's Details opens, since the notice states the
-failure. VoiceOver announces the alert by its title, and it holds its message
-and buttons. An error's causes, with their Copy button, show under the message,
-and so does the box that stops an alert asking again.
+window until the person dismisses it. When the sheet, document viewer, audio
+preview or lightbox under an alert that states a failure closes before the
+person dismisses the alert, the alert shows again on what is below, so the
+person still sees the failure. A confirmation closes with what is under it, as
+if the person had pressed Cancel or its only button, and so does the alert that
+a notice's Details opens, since the notice states the failure. VoiceOver
+announces the alert by its title, and it holds its message and buttons. An
+error's causes, with their Copy button, show under the message, and so does the
+box that stops an alert asking again.
 On a Mac an open sheet, the document viewer and a lightbox keep the pointer,
 keyboard and VoiceOver inside them in the same way, until the person closes
 them. The keyboard shortcuts of the window under one stop answering, and the

@@ -420,16 +420,26 @@ import BaeKitServices
 
         /// Withdraws the layer `id` after the layers above it. In an
         /// interactive stack, `returningKey` allows the next window to take
-        /// the keyboard. Returns whether a withdrawn panel had the keyboard.
+        /// the keyboard. `closing` is the window whose closing takes the
+        /// layer with it, when one does. Returns whether a withdrawn panel had
+        /// the keyboard.
         @discardableResult
-        func withdraw(id: UUID, returningKey: Bool = true) -> Bool {
+        func withdraw(
+            id: UUID,
+            returningKey: Bool = true,
+            closing: NSWindow? = nil
+        ) -> Bool {
             guard let index = shown.firstIndex(where: { $0.id == id }) else {
                 return false
             }
             var hadKey = false
             let panel = shown[index].panel
             for above in shown.reversed() where above.parent === panel {
-                if withdraw(id: above.id, returningKey: returningKey) {
+                if withdraw(
+                    id: above.id,
+                    returningKey: returningKey,
+                    closing: closing
+                ) {
                     hadKey = true
                 }
             }
@@ -438,7 +448,15 @@ import BaeKitServices
             }
             let entry = shown.remove(at: index)
             entry.observers.forEach(NotificationCenter.default.removeObserver)
-            // An alert on the panel goes with it, unanswered.
+            // An alert on the panel goes with it, unanswered, but one that
+            // states a failure leaves the panel first, and shows again once
+            // the layer is down.
+            let leaving = alertsUp.values.compactMap {
+                $0.leave(layer: panel, closing: closing)
+            }
+            defer {
+                for showAgain in leaving { showAgain() }
+            }
             while let sheet = entry.panel.attachedSheet {
                 entry.panel.endSheet(sheet, returnCode: .abort)
                 sheet.orderOut(nil)
@@ -535,9 +553,14 @@ import BaeKitServices
                 forName: NSWindow.willCloseNotification,
                 object: parent,
                 queue: .main
-            ) { [weak self] _ in
+            ) { [weak self, weak parent] _ in
                 MainActor.assumeIsolated {
-                    _ = self?.withdraw(id: id, returningKey: false)
+                    _ = self?
+                        .withdraw(
+                            id: id,
+                            returningKey: false,
+                            closing: parent
+                        )
                 }
             }
         }
@@ -633,6 +656,16 @@ import BaeKitServices
                 preconditionFailure("The panel is no layer this stack shows")
             }
             return entry.cover
+        }
+
+        /// The window under the sheets and layers that `window` is part of:
+        /// `window` itself when it is neither.
+        func root(of window: NSWindow) -> NSWindow {
+            var window = window.sheetRoot
+            while let layer = shown.first(where: { $0.panel === window }) {
+                window = layer.parent.sheetRoot
+            }
+            return window
         }
 
         /// The window each of the panels showing now sits over.
