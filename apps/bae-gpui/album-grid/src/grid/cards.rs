@@ -446,7 +446,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                         from.insert(MotionKey::Detail(is.album_id().to_owned()), posed);
                     }
                 }
-                _ => closing.push(was),
+                // A detail no draw put on the screen has nothing to close.
+                _ if from.contains_key(&MotionKey::Detail(was.album_id().to_owned())) => {
+                    closing.push(was)
+                }
+                _ => {}
             }
         }
         if let Some(is) = &self.shown {
@@ -485,12 +489,20 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let metrics = rows.metrics();
         let mut closing = Vec::new();
         for detail in details {
-            // The card of an album that has left the list is gone, and another
-            // stands at its position, or the list is shorter.
-            let position = detail.position().min(count.saturating_sub(1));
-            let place = SlotPlace::Detail(position);
-            let Some(to) = place.destination(rows, self.offset) else { continue };
             let key = MotionKey::Detail(detail.album_id().to_owned());
+            let (place, to) = match count.checked_sub(1) {
+                // The card of an album that has left the list is gone, and
+                // another stands at its position, or the list is shorter.
+                Some(last) => {
+                    let place = SlotPlace::Detail(detail.position().min(last));
+                    let to = place.destination(rows, self.offset);
+                    (place, to.expect("rows with cards have each position in the list"))
+                }
+                None => {
+                    let moving = self.motion.as_ref().expect("a detail closes on a motion");
+                    (SlotPlace::Detail(0), moving.springs.closed_in_place(&key))
+                }
+            };
             let at = self.pose(key.clone(), place, to, window);
             if self.posed.get(&key).is_some_and(|posed| posed.at == to) {
                 continue;

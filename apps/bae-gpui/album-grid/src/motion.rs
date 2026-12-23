@@ -194,6 +194,14 @@ impl GridMotion {
         self.from.values().map(|posed| posed.place)
     }
 
+    /// Where the detail `key` closes when the rows have no card to close it
+    /// under: shrunk to nothing where the change found it.
+    pub(crate) fn closed_in_place(&self, key: &MotionKey) -> Axes {
+        let [left, top, width, ..] =
+            self.from.get(key).expect("a closing detail was drawn before the change").at;
+        [left, top, width, 0., 0.]
+    }
+
     /// Where the slot `key`, whose destination is `to`, is at this draw.
     pub(crate) fn pose(&mut self, key: &MotionKey, place: SlotPlace, to: Axes) -> Posed {
         let start = *self.starts.entry(key.clone()).or_insert_with(|| {
