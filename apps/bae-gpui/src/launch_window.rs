@@ -8,7 +8,7 @@ use crate::{
     diagnostics,
     instance::{Edition, Primary},
     launch_notice::{show_reopen_error, ReopenFailure},
-    open_window, AppRuntime, RootView,
+    open_window, ApplicationServices, RootView,
 };
 
 /// Run the elected player and retain its launch lock through shutdown.
@@ -16,11 +16,11 @@ pub fn run(
     application: Application,
     primary: Rc<Primary>,
     edition: Edition,
-    runtime: AppRuntime,
+    services: ApplicationServices,
     reporter: diagnostics::Reporter,
     open: impl FnOnce(
             &mut App,
-            AppRuntime,
+            ApplicationServices,
             diagnostics::Reporter,
         ) -> Task<gpui::Result<WindowHandle<RootView>>>
         + 'static,
@@ -55,7 +55,7 @@ pub fn run(
                 motion.install(cx);
                 #[cfg(target_os = "windows")]
                 DesktopMotion::install(cx);
-                let opening = open(cx, runtime.clone(), reporter.clone());
+                let opening = open(cx, services.clone(), reporter.clone());
                 cx.activate(true);
                 finish_opening(cx, opening, launch_status)
             });
@@ -68,7 +68,7 @@ pub fn run(
                     updates.start(cx, reporter.clone());
                 }
             });
-            if let Err(error) = receive_launches(cx, &primary, edition, runtime, &reporter).await {
+            if let Err(error) = receive_launches(cx, &primary, edition, services, &reporter).await {
                 diagnostics::log_failure("Handle the desktop launch request", error.as_ref());
                 cx.update(|cx| {
                     show_reopen_error(
@@ -106,13 +106,13 @@ async fn receive_launches(
     cx: &mut AsyncApp,
     primary: &Primary,
     edition: Edition,
-    runtime: AppRuntime,
+    services: ApplicationServices,
     reporter: &diagnostics::Reporter,
 ) -> gpui::Result<()> {
     loop {
         let request = primary.next_request().await?;
         let activated = activate_main_window(cx, edition, |cx| {
-            open_window(cx, Ok(()), reporter.clone(), runtime.clone())
+            open_window(cx, Ok(()), reporter.clone(), services.clone())
         })
         .await
         .and_then(|window| {

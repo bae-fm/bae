@@ -3,7 +3,7 @@ use std::{future::Future, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     available_cloud_providers, bridge_words::BridgeErrorDetails, code_as_entered, code_in_groups,
     BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError, BridgeErrorCategory,
-    BridgeInviteInfo, BridgeS3Credentials, BridgeStorageFailure,
+    BridgeInviteInfo, BridgeS3Credentials, BridgeStorageFailure, BugReporter,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Entity, Subscription};
@@ -73,6 +73,7 @@ pub struct BootstrapCodeForm<H: LibraryBootstrapHost> {
     host: Arc<H>,
     device_name: String,
     bootstrap: Entity<LibraryBootstrap<H>>,
+    reporter: Arc<dyn BugReporter>,
     unanswered: UnansweredCount,
     report_error: Rc<dyn Fn(BridgeError)>,
     _completion: Subscription,
@@ -92,6 +93,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         bootstrap: Entity<LibraryBootstrap<H>>,
         target: CodeTarget,
         device_name: String,
+        reporter: Arc<dyn BugReporter>,
         unanswered: UnansweredCount,
         report_error: impl Fn(BridgeError) + 'static,
         cx: &mut Context<Self>,
@@ -106,6 +108,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             device_name,
             bootstrap,
             target,
+            reporter,
             unanswered,
             report_error: Rc::new(report_error),
             _completion: completion,
@@ -401,6 +404,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             bootstrap.start(
                 self.host.clone(),
                 run,
+                self.reporter.clone(),
                 &self.unanswered,
                 move |error| report(error),
                 cx,

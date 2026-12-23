@@ -6,7 +6,11 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[features]
+oauth-providers = ["bae-bridge/oauth-providers"]
+
 [dependencies]
+bae-bridge = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
@@ -15,6 +19,7 @@ image = { workspace = true, features = ["gif", "jpeg", "png", "tiff", "webp"] }
 ocrs.workspace = true
 rten.workspace = true
 rxing.workspace = true
+serde_json = { workspace = true }
 tracing.workspace = true
 unicode-segmentation.workspace = true
 url.workspace = true

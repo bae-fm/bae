@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     close_library, read_device_zone, CastStart, CastStore, CommonSubscriptions, ConfigStore,
-    ImageStore, ImportAnswer, Library, LibraryHost, LibraryProjectionStore, LibrarySession,
+    ImageStore, ImportAnswer, Library, LibraryProjectionStore, LibraryRemovalHost, LibrarySession,
     LibrarySessionHandle, LibrarySettings, MembershipStore, PlaybackStore, SettingsRead,
     SubsonicStore, SyncActivityStore, SyncStatusStore,
 };
@@ -61,7 +61,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
     pub(super) fn new(
         library_id: String,
         session: LibrarySession<H>,
-        root: &super::RootView<impl LibraryHost<Handle = H>>,
+        root: &super::RootView<impl LibraryRemovalHost<Handle = H>>,
         cx: &mut App,
     ) -> Self {
         let LibrarySession {
@@ -213,7 +213,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
     /// Takes the system's media controls. A library this one replaces releases them first.
     pub(super) fn open_media(
         &mut self,
-        root: &super::RootView<impl LibraryHost<Handle = H>>,
+        root: &super::RootView<impl LibraryRemovalHost<Handle = H>>,
         cx: &mut App,
     ) {
         #[cfg(any(target_os = "linux", target_os = "windows"))]

@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeBootstrapState, BridgeBootstrapStatus, BridgeError};
+use bae_gpui_bae_kit::{
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeError, RecordingBugReporter,
+};
 use bae_gpui_bae_kit_services::{BootstrapOutcome, BootstrapRun, JoinLibrary, LibraryBootstrap};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -26,6 +28,7 @@ fn each_state_reaches_the_screen(cx: &mut TestAppContext) {
                 name: "Robin".into(),
                 device_name: "Test computer".into(),
             }),
+            Arc::new(RecordingBugReporter::default()),
             &unanswered,
             |error| panic!("{error}"),
             cx,

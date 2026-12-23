@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{BridgeError, RecordingBugReporter};
 use bae_gpui_bae_kit_services::{BootstrapOutcome, BootstrapRun, LibraryBootstrap, RestoreLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::FakeBridgeHost;
@@ -22,6 +22,7 @@ fn a_bootstrap_runs_on_fake_setups(cx: &mut TestAppContext) {
                 credentials: None,
                 device_name: "Test computer".into(),
             }),
+            Arc::new(RecordingBugReporter::default()),
             &unanswered,
             |error| panic!("{error}"),
             cx,

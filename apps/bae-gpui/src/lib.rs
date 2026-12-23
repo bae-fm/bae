@@ -1,12 +1,13 @@
 //! bae's Windows and Linux app, drawn with GPUI.
 
-mod app_runtime;
 mod app_screen;
 mod app_service;
+mod application_services;
 pub mod diagnostics;
 pub mod instance;
 mod launch_notice;
 mod launch_window;
+mod library_lifecycle;
 mod library_open_progress;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod media_session;
@@ -17,11 +18,12 @@ mod startup_failure;
 pub mod updates;
 mod window_frame;
 
-pub use app_runtime::{AppRuntime, SwitchLibraryError};
+pub use application_services::ApplicationServices;
 pub use launch_notice::show_launch_error;
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use launch_notice::{launch_notice_for_shot, ShotLaunchFailure};
 pub use launch_window::run;
+pub use library_lifecycle::SwitchLibraryError;
 pub use window_frame::{
     CompanionPlacement, CompanionWindow, WindowFrameAutosave, WindowPlacementError,
 };
@@ -30,8 +32,7 @@ pub use window_frame::{
 use std::sync::Arc;
 use std::{borrow::Cow, io};
 
-use app_runtime::{LibraryLifecycle, PendingOpen};
-use app_screen::AppScreen;
+use app_screen::{AppScreen, LoadingWork};
 use bae_gpui_bae_kit::{
     strings::{
         system_locale_preferences, LocalePreferences, LocaleReadError, MessageBugs, Strings,
@@ -40,9 +41,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeHost, CauseChain,
 };
-#[cfg(any(test, feature = "test-utils"))]
-use bae_gpui_bae_kit_services::HostWiring;
-use bae_gpui_bae_kit_services::LibraryHost;
+use bae_gpui_bae_kit_services::LibraryRemovalHost;
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow, ToggleWindowMaximized},
     GpuiSpinner,
@@ -53,12 +52,13 @@ use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
 };
+use library_lifecycle::{LibraryLifecycle, PendingOpen};
 use startup_failure::StartupFailure;
 
 const WINDOW_TITLE: &str = "bae";
 
 /// The opening window observes the app's strings and the window's theme.
-pub struct RootView<H: LibraryHost = BridgeHost> {
+pub struct RootView<H: LibraryRemovalHost = BridgeHost> {
     focus: FocusHandle,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
@@ -82,7 +82,7 @@ pub struct RootView<H: LibraryHost = BridgeHost> {
     opens: Vec<PendingOpen>,
 }
 
-impl<H: LibraryHost> RootView<H> {
+impl<H: LibraryRemovalHost> RootView<H> {
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
     pub fn show_startup_details(
         &mut self,
@@ -101,7 +101,7 @@ impl<H: LibraryHost> RootView<H> {
     }
 }
 
-impl<H: LibraryHost> Render for RootView<H> {
+impl<H: LibraryRemovalHost> Render for RootView<H> {
     fn render(
         &mut self,
         #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
@@ -111,14 +111,19 @@ impl<H: LibraryHost> Render for RootView<H> {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let content = match &self.screen {
-            AppScreen::FindingLibraries => div()
-                .p(ThemeSpace::EDGE)
-                .child(GpuiSpinner::new(self.finding_libraries_line(cx), theme))
-                .into_any_element(),
+            AppScreen::Loading(work) => match work.view() {
+                Some(view) => view.clone().into_any_element(),
+                None => div()
+                    .p(ThemeSpace::EDGE)
+                    .child(GpuiSpinner::new(self.finding_libraries_line(cx), theme))
+                    .into_any_element(),
+            },
             AppScreen::StartupFailure(failure) => failure.clone().into_any_element(),
-            AppScreen::Progress { view, .. } => view.clone().into_any_element(),
-            AppScreen::Idle => div().into_any_element(),
-            AppScreen::Home => self.profile_view().expect("the library screen has an open session"),
+            // With no library open, the home is the welcome, which the app does not have yet.
+            AppScreen::Home => self.profile_view().unwrap_or_else(|| div().into_any_element()),
+            AppScreen::KeychainLocked { library_id } => {
+                app_screen::keychain_locked(self, library_id, theme, cx)
+            }
             AppScreen::EmptyLibraryList => {
                 let style = bae_gpui_bae_kit::theme::GpuiThemeTextStyle::BODY;
                 div()
@@ -166,7 +171,7 @@ pub fn open_window(
     cx: &mut App,
     fonts: io::Result<()>,
     reporter: diagnostics::Reporter,
-    runtime: AppRuntime,
+    services: ApplicationServices,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
     let bugs = reporter.message_bugs();
     open_themed_window(
@@ -181,7 +186,7 @@ pub fn open_window(
             {
                 root.media = Some(media_session::PlayerMediaSession::open);
             }
-            root.start(runtime, cx);
+            root.start(services, cx);
         },
     )
 }
@@ -224,7 +229,7 @@ pub fn open_fixed_window(
 
 /// Opens the player over a supplied host and appearance.
 #[cfg(any(test, feature = "test-utils"))]
-pub fn open_window_with_host<H: LibraryHost>(
+pub fn open_window_with_host<H: LibraryRemovalHost>(
     cx: &mut App,
     theme: GpuiTheme,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
@@ -235,7 +240,7 @@ pub fn open_window_with_host<H: LibraryHost>(
     cx.open_window(window_frame::primary_options(), root)
 }
 
-fn open_themed_window<H: LibraryHost>(
+fn open_themed_window<H: LibraryRemovalHost>(
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
@@ -249,7 +254,7 @@ fn open_themed_window<H: LibraryHost>(
 }
 
 #[cfg(any(test, feature = "test-utils"))]
-pub fn player_root_with_host<H: LibraryHost>(
+pub fn player_root_with_host<H: LibraryRemovalHost>(
     cx: &mut App,
     theme: GpuiTheme,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
@@ -263,11 +268,11 @@ pub fn player_root_with_host<H: LibraryHost>(
         diagnostics::Reporter::new(None),
         Ok(()),
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
-        move |root, cx| root.load_host(HostWiring::new(host), cx),
+        move |root, cx| root.load_host(host, cx),
     )
 }
 
-fn window_root<H: LibraryHost>(
+fn window_root<H: LibraryRemovalHost>(
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
@@ -298,7 +303,7 @@ fn window_root<H: LibraryHost>(
         window.set_window_title(WINDOW_TITLE);
         let theme = window_theme(window, cx);
         let opening = match (&font_failure, &locale_failure) {
-            (None, None) => AppScreen::FindingLibraries,
+            (None, None) => AppScreen::Loading(LoadingWork::FindingLibraries),
             (fonts, locale) => {
                 let causes = fonts.iter().chain(locale).cloned().collect::<Vec<_>>().join("\n");
                 AppScreen::StartupFailure(cx.new(|cx| {
@@ -310,7 +315,7 @@ fn window_root<H: LibraryHost>(
         // stdout. A startup error screen must not pass the launch check.
         #[cfg(all(windows, bae_windows_launch_test))]
         {
-            let started = matches!(opening, AppScreen::FindingLibraries);
+            let started = matches!(opening, AppScreen::Loading(_));
             window.on_next_frame(move |window, cx| {
                 use std::io::Write;
 
@@ -392,7 +397,7 @@ fn window_root<H: LibraryHost>(
                 window: window.window_handle(),
                 opens: Vec::new(),
             };
-            if matches!(root.screen, AppScreen::FindingLibraries) {
+            if matches!(root.screen, AppScreen::Loading(_)) {
                 start(&mut root, cx);
             }
             root

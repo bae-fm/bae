@@ -1,28 +1,16 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    AppHandle, BridgeError, BridgeFastValueChange, BridgeHost, BridgeLibrary, BridgeLibraryClosing,
-    BridgeLibraryOpening, BridgeLibraryRemoval, BridgeLibrarySetup, BridgeLibraryState,
-    BridgeOpenError, BridgeUnfinishedRemoval, FastValueStream,
+    AppHandle, BridgeError, BridgeHost, BridgeLibrary, BridgeLibraryClosing, BridgeLibraryOpening,
+    BridgeLibraryRemoval, BridgeLibraryState, BridgeOpenError, BridgeUnfinishedRemoval,
 };
-use bae_gpui_bae_kit_store::{FastStream, LibraryProgress, UnansweredCount};
+use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, Context, EventEmitter, Task};
 
-use crate::{LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle};
-
-pub trait LibrarySetupSteps: Send + Sync + 'static {
-    type Steps: FastStream<Change = BridgeFastValueChange>;
-
-    fn feed_setup_steps(&self) -> Arc<Self::Steps>;
-}
-
-impl LibrarySetupSteps for BridgeLibrarySetup {
-    type Steps = FastValueStream;
-
-    fn feed_setup_steps(&self) -> Arc<Self::Steps> {
-        BridgeLibrarySetup::feed_setup_steps(self)
-    }
-}
+use crate::{
+    HostWiring, LibraryClosingSteps, LibraryHost, LibraryOpenProgress, LibrarySessionHandle,
+    LibrarySetupSteps,
+};
 
 type Closing<H> = <<H as LibraryHost>::Handle as LibrarySessionHandle>::Closing;
 
@@ -123,9 +111,16 @@ impl FailedRemoval {
 }
 
 pub enum LibraryRemovalProgress {
-    Counting { library_id: String, opening: LibraryProgress },
-    Removing { library_id: String, opening: Option<LibraryProgress>, closing: LibraryProgress },
-    FinishingFiles(LibraryProgress),
+    Counting {
+        library_id: String,
+        opening: LibraryOpenProgress,
+    },
+    Removing {
+        library_id: String,
+        opening: Option<LibraryOpenProgress>,
+        closing: LibraryClosingSteps,
+    },
+    FinishingFiles(LibrarySetupSteps),
 }
 
 enum RemovalState {
@@ -136,7 +131,7 @@ enum RemovalState {
 }
 
 pub struct LibraryRemovals<H: LibraryRemovalHost> {
-    host: Arc<H>,
+    wiring: HostWiring<H>,
     state: RemovalState,
     leftover: Option<BridgeUnfinishedRemoval>,
     unanswered: UnansweredCount,
@@ -149,12 +144,12 @@ impl<H: LibraryRemovalHost> EventEmitter<LibraryRemovalFinished> for LibraryRemo
 
 impl<H: LibraryRemovalHost> LibraryRemovals<H> {
     pub fn new(
-        host: Arc<H>,
+        wiring: HostWiring<H>,
         unanswered: UnansweredCount,
         report_error: impl Fn(BridgeError) + 'static,
     ) -> Self {
         Self {
-            host,
+            wiring,
             state: RemovalState::Idle,
             leftover: None,
             unanswered,
@@ -217,15 +212,14 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
             cx.notify();
             return;
         }
-        let host = self.host.clone();
-        let opening = host.clone().opening();
-        let progress = LibraryRemovalProgress::Counting {
-            library_id: library.id.clone(),
-            opening: LibraryProgress::opening(opening.feed_open_steps(), self.progress_error(), cx),
-        };
+        let host = self.wiring.host.clone();
+        let (opening, steps) = self.wiring.open_progress(self.progress_error(), cx);
+        let count = host.unsent_before_removal(library.id.clone(), opening);
+        let progress =
+            LibraryRemovalProgress::Counting { library_id: library.id.clone(), opening: steps };
         self.run(
             progress,
-            host.unsent_before_removal(library.id.clone(), opening),
+            count,
             move |model, answer, _| {
                 model.state = match answer {
                     Ok(holds_unsent) => RemovalState::Confirming(PendingRemoval {
@@ -267,11 +261,11 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
         if self.removing() || !self.leftover.as_ref().is_some_and(|removal| removal.files_remain) {
             return;
         }
-        let setup = self.host.clone().setup();
-        let steps = LibraryProgress::setup(setup.feed_setup_steps(), self.progress_error(), cx);
+        let (setup, steps) = self.wiring.setup_steps(self.progress_error(), cx);
+        let finishing = self.wiring.host.clone().finish_removals(setup);
         self.run(
             LibraryRemovalProgress::FinishingFiles(steps),
-            self.host.clone().finish_removals(setup),
+            finishing,
             |model, result, cx| {
                 match result {
                     Ok(()) => model.leftover = None,
@@ -291,15 +285,13 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
         if self.removing() {
             return;
         }
-        let host = self.host.clone();
-        let closing = host.clone().closing();
-        let closing_progress =
-            LibraryProgress::closing(closing.feed_closing_steps(), self.progress_error(), cx);
-        let opening = matches!(action, RemovalAction::Remove(RemovalLoss::Counted { .. }))
-            .then(|| host.clone().opening());
-        let opening_progress = opening.as_ref().map(|opening| {
-            LibraryProgress::opening(opening.feed_open_steps(), self.progress_error(), cx)
-        });
+        let wiring = self.wiring.clone();
+        let host = wiring.host.clone();
+        let (closing, closing_progress) = wiring.closing_steps(self.progress_error(), cx);
+        let (opening, opening_progress) =
+            matches!(action, RemovalAction::Remove(RemovalLoss::Counted { .. }))
+                .then(|| wiring.open_progress(self.progress_error(), cx))
+                .unzip();
         let background = cx.background_executor().clone();
         let id = library.id.clone();
         self.run(
@@ -316,7 +308,7 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
                     }
                     RemovalAction::Remove(RemovalLoss::Counted { .. }) => {
                         let opening = opening.expect("A counted removal opens the library");
-                        let handle = host.clone().open_library(id, false, opening, &background)
+                        let handle = wiring.open_handle(id, false, opening, &background)
                             .await
                             .map_err(open_error)?;
                         let result = host.remove_library(handle.clone(), closing).await;

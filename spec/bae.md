@@ -8847,9 +8847,9 @@ composition root work.
 | bae-desktop-cfg | build tool | the `desktop` cfg, which each crate with desktop-only code sets from its build script, and the test that says whether a build is a desktop's: a build for a desktop OS is, unless the `bae_phone` cfg makes it the phones' build on that desktop, which the Android app's unit tests load; that build lists the cast receivers a test wrote in the app folder, where the phone's build browses the network |
 | bae-gpui-bae-kit | app | Bridge types, the theme, display text, logging, crash reports and dedicated workers that decode images. |
 | bae-gpui-bae-kit-store | app | Separate traits for screen reads and fast streams, the tasks that follow reads, the count of first answers due and the records the stores read. |
-| bae-gpui-bae-kit-services | app | The traits for the host, opening and closing progress, library handles and settings, the session’s initial values and the services and stores that run app actions and read screens. A library’s image store shares requests by source version and pixel size, and keeps up to 256 MiB of decoded images. Focused requests go ahead of visible requests and prefetch. |
+| bae-gpui-bae-kit-services | app | The traits for the host, library handles and settings, the progress of an open, a close and a setup, the session’s initial values and the services and stores that run app actions and read screens. A library’s image store shares requests by source version and pixel size, and keeps up to 256 MiB of decoded images. Focused requests go ahead of visible requests and prefetch. |
 | bae-gpui-bae-kit-views | app | Shared components and views. |
-| bae-gpui-services | app | Navigation, screen stores, actions and values for the lightbox and sort pills. |
+| bae-gpui-services | app | Navigation, screen stores, actions and values for the lightbox and sort pills, and the build’s Dropbox and OneDrive sign-in settings. |
 | bae-gpui-form-fields | app | The shared borders, backgrounds and labels for form fields. |
 | bae-gpui-search-signals | app | Badges for the signals that identify a release. |
 | bae-gpui-document-viewer | app | The import document viewer. |

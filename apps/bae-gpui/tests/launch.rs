@@ -6,7 +6,7 @@ use bae_gpui::RootView;
 use bae_gpui::{
     diagnostics,
     instance::{launch_in_test_home, Edition, Launch},
-    open_window_with_host, AppRuntime,
+    open_window_with_host, ApplicationServices,
 };
 use bae_gpui_bae_kit::{
     fonts::load_bundled_fonts,
@@ -50,12 +50,12 @@ fn native_app_child() {
     assert_eq!(display.guess_compositor().to_ascii_lowercase(), backend);
     let wayland = backend == "wayland";
     let (_diagnostics, bridge, reporter) = diagnostics::start(Ok(None));
-    let runtime = AppRuntime::application(Ok(private_home), bridge);
+    let services = ApplicationServices::new(Ok(private_home), bridge);
     let application = Application::with_platform(platform)
         .with_windowing(WindowingRequest::Windowed(display))
         .with_quit_mode(QuitMode::LastWindowClosed);
     let status =
-        bae_gpui::run(application, primary, edition, runtime, reporter, move |cx, _, _| {
+        bae_gpui::run(application, primary, edition, services, reporter, move |cx, _, _| {
             let opening = open_window_with_host(
                 cx,
                 GpuiTheme::resolve(Default::default(), WindowAppearance::Light),

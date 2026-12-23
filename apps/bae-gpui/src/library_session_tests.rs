@@ -9,9 +9,7 @@ use bae_gpui_bae_kit::{
     configure_local_logging, configure_rust_diagnostics, BridgeAppDir, BridgeDiagnosticsConfig,
     BridgeError, BridgeHost, BridgeLibrarySetup, BugReporter,
 };
-use bae_gpui_bae_kit_services::{
-    close_library, HostWiring, LibraryOpenFailure, LibrarySessionOpener, PreparedLibrary,
-};
+use bae_gpui_bae_kit_services::{close_library, LibrarySessionOpener, Outcome, PreparedLibrary};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{TestAppContext, VisualTestContext};
@@ -52,7 +50,7 @@ async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mu
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     let root = window.root(&mut visual).unwrap();
     root.update(cx, |root, cx| {
-        root.start(AppRuntime::application(Ok(file.path().to_path_buf()), diagnostics), cx);
+        root.start(ApplicationServices::new(Ok(file.path().to_path_buf()), diagnostics), cx);
     });
     visual.run_until_parked();
     cx.read(|cx| {
@@ -80,6 +78,8 @@ async fn library_session_rejects_a_switch_before_the_host_is_ready(cx: &mut Test
 
 #[gpui::test]
 async fn library_session_shows_details_for_a_broken_notice(cx: &mut TestAppContext) {
+    use bae_gpui_services::load_error::{LoadError, LoadStep};
+
     use crate::app_screen::{LibraryFailure, LibraryNotice};
 
     let counter = cx.update(ViewWorkCounter::install);
@@ -90,7 +90,14 @@ async fn library_session_shows_details_for_a_broken_notice(cx: &mut TestAppConte
     tests::counted(cx, &counter, budget, || {
         root.update(&mut visual, |root, cx| {
             root.screen = AppScreen::Notice(LibraryNotice::new(
-                LibraryFailure::Discovery(BridgeError::Cancelled),
+                LibraryFailure::Load {
+                    error: LoadError {
+                        step: LoadStep::List,
+                        error: BridgeError::Cancelled,
+                        action: None,
+                    },
+                    cleanup: None,
+                },
                 None,
             ));
             cx.notify();
@@ -121,11 +128,15 @@ async fn fixture(host: &Arc<BridgeHost>, name: &str, cx: &TestAppContext) -> Str
         .unwrap();
     let id = prepared.library_id();
     let background = cx.executor();
-    let opener = LibrarySessionOpener::new(background.clone(), "en".into());
-    let session = opener
-        .open_with(move || PreparedLibrary::open(prepared.as_ref(), false), || true)
-        .await
-        .unwrap();
+    let opener = LibrarySessionOpener::new(background.clone(), "en".into(), |session, _| session);
+    let outcome = opener
+        .open_with(
+            move || PreparedLibrary::open(prepared.as_ref(), false),
+            || true,
+            &mut cx.to_async(),
+        )
+        .await;
+    let Outcome::Opened(session) = outcome else { panic!("the fixture library should open") };
     close_library(session.handle, &background, None).await.unwrap();
     id
 }
@@ -139,7 +150,12 @@ async fn profile(
     loop {
         let next = root.next_notification(Duration::ZERO, cx);
         let profile = root.read_with(cx, |view, _| {
-            assert!(!matches!(view.screen, AppScreen::Notice(_) | AppScreen::StartupFailure(_)));
+            assert!(!matches!(
+                view.screen,
+                AppScreen::Notice(_)
+                    | AppScreen::KeychainLocked { .. }
+                    | AppScreen::StartupFailure(_)
+            ));
             view.active_service().map(|service| service.profile().clone())
         });
         if let Some(profile) = profile.filter(|profile| Some(profile) != replaced) {
@@ -202,7 +218,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
         .unwrap();
     let mut visual = VisualTestContext::from_window(window.into(), cx);
     let root = window.root(&mut visual).unwrap();
-    root.update(cx, |root, cx| root.load_host(HostWiring::new(host.clone()), cx));
+    root.update(cx, |root, cx| root.load_host(host.clone(), cx));
     let first_profile = profile(&root, None, cx).await;
     expect_profile(&first_profile, "First fixture", &mut visual, cx).await;
 
@@ -240,7 +256,7 @@ mod interrupted_open {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
     use bae_gpui_bae_kit::{
-        BridgeError, BridgeErrorCategory, BridgeLibraryClosing, BridgeSettings,
+        BridgeError, BridgeErrorCategory, BridgeLibraryClosing, BridgeOpenError, BridgeSettings,
     };
     use bae_gpui_bae_kit_services::LibrarySessionHandle;
 
@@ -372,7 +388,7 @@ mod interrupted_open {
 
     #[gpui::test]
     async fn library_session_closes_a_superseded_open(cx: &mut TestAppContext) {
-        let opener = LibrarySessionOpener::new(cx.executor(), "en".into());
+        let opener = LibrarySessionOpener::new(cx.executor(), "en".into(), |_, _| ());
         let current = Arc::new(AtomicBool::new(true));
         let request = current.clone();
         let handle = Arc::new(TrackedHandle::default());
@@ -384,25 +400,28 @@ mod interrupted_open {
                     Ok(returned)
                 },
                 || current.load(Ordering::SeqCst),
+                &mut cx.to_async(),
             )
             .await;
-        assert!(matches!(result, Err(LibraryOpenFailure::Superseded { close_error: None })));
+        assert!(matches!(result, Outcome::Superseded));
         assert_eq!(handle.seeds.load(Ordering::SeqCst), 0);
         assert_eq!(handle.closes.load(Ordering::SeqCst), 1);
     }
 
     #[gpui::test]
     async fn library_session_closes_a_handle_when_reading_the_seed_fails(cx: &mut TestAppContext) {
-        let opener = LibrarySessionOpener::new(cx.executor(), "en".into());
+        let opener = LibrarySessionOpener::new(cx.executor(), "en".into(), |_, _| ());
         let handle = Arc::new(TrackedHandle::default());
         let returned = handle.clone();
-        let result = opener.open_with(move || Ok(returned), || true).await;
+        let result = opener.open_with(move || Ok(returned), || true, &mut cx.to_async()).await;
         assert!(matches!(
             result,
-            Err(LibraryOpenFailure::SeedFailed {
-                error: BridgeError::Diagnostic { category: BridgeErrorCategory::Config, .. },
-                close_error: None,
-            })
+            Outcome::Failed {
+                error: BridgeOpenError::Failed {
+                    error: BridgeError::Diagnostic { category: BridgeErrorCategory::Config, .. },
+                },
+                cleanup: None,
+            }
         ));
         assert_eq!(handle.seeds.load(Ordering::SeqCst), 1);
         assert_eq!(handle.closes.load(Ordering::SeqCst), 1);

@@ -230,6 +230,6 @@ pub use bae_bridge_settings::{
     BridgeRatingSystems, BridgeRefusedInvite, BridgeServerStatus, BridgeSubsonicView,
 };
 
-mod oauth_linking;
+mod setup_line;
 
-pub use oauth_linking::OAuthLinking;
+pub use setup_line::SetupLine;

@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeSyncShown, BridgeSyncStatusWord, BridgeSyncTone,
 };
 use bae_gpui_bae_kit_services::{
-    BootstrapFollowing, LibraryRemovalHost, LibrarySetup, LibrarySetupSteps,
+    BootstrapFollowing, LibraryRemovalHost, LibrarySetup, LibrarySetupObject,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -104,7 +104,7 @@ impl FakeBridgeHost {
     }
 }
 
-impl LibrarySetupSteps for FakeLibrarySetup {
+impl LibrarySetupObject for FakeLibrarySetup {
     type Steps = FakeSteps;
 
     fn feed_setup_steps(&self) -> Arc<Self::Steps> {

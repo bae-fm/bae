@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use bae_gpui_bae_kit::RecordingBugReporter;
 use bae_gpui_bae_kit_services::CreateLibraryForm;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -33,6 +34,7 @@ fn create_sends_the_trimmed_name(cx: &mut TestAppContext) {
         form.create(
             host.clone(),
             "Test computer".into(),
+            Arc::new(RecordingBugReporter::default()),
             &unanswered,
             |error| panic!("{error}"),
             cx,
@@ -66,6 +68,7 @@ fn blank_creates_nothing(cx: &mut TestAppContext) {
         form.create(
             host.clone(),
             "Test computer".into(),
+            Arc::new(RecordingBugReporter::default()),
             &unanswered,
             |error| panic!("{error}"),
             cx,

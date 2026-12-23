@@ -1,9 +1,9 @@
-use std::sync::Arc;
+use std::{future::Future, sync::Arc};
 
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError};
-use bae_gpui_bae_kit_services::CreateLibraryForm;
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError, RecordingBugReporter};
+use bae_gpui_bae_kit_services::{CreateLibraryForm, HostWiring, LibrarySessionOpener, Outcome};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, RecordedCall};
+use bae_gpui_fake_core::{FakeAppHandle, FakeBridgeHost, FakeLibrary, OwedAnswers, RecordedCall};
 use bae_gpui_services::{
     file_panels::FilePanel,
     load_error::{LoadAction, LoadStep},
@@ -244,6 +244,7 @@ async fn library_session_opens_a_created_library_before_closing_the_open_one(
             form.create(
                 app.host.clone(),
                 "Test computer".into(),
+                Arc::new(RecordingBugReporter::default()),
                 &unanswered,
                 |error| panic!("{error}"),
                 cx,
@@ -272,4 +273,96 @@ async fn library_session_opens_a_created_library_before_closing_the_open_one(
         ]
     );
     app.finish();
+}
+
+/// The result of `future` once the fake has answered each call it makes.
+async fn answered<T: 'static>(
+    line: &OwedAnswers,
+    future: impl Future<Output = T> + 'static,
+    cx: &mut TestAppContext,
+) -> T {
+    let task = cx.foreground_executor().spawn(future);
+    cx.run_until_parked();
+    while line.hand_on_next() {
+        cx.run_until_parked();
+    }
+    task.await
+}
+
+/// How the opener ends an open of `library` by its id, asked for while `current`, and the calls
+/// that opened and closed it.
+async fn open_outcome(
+    library: FakeLibrary,
+    current: bool,
+    cx: &mut TestAppContext,
+) -> (Outcome<&'static str>, Vec<String>) {
+    let host = Arc::new(FakeBridgeHost::with_library(library));
+    let id = host.libraries[0].library.id.clone();
+    let wiring = HostWiring::new(
+        host.clone(),
+        Arc::new(RecordingBugReporter::default()),
+        UnansweredCount::default(),
+    );
+    let (opening, _progress) =
+        cx.update(|cx| wiring.open_progress(|error, _| panic!("{error}"), cx));
+    let opener =
+        LibrarySessionOpener::<FakeAppHandle, _>::new(cx.executor(), "en".into(), |_, _| {
+            "the service"
+        });
+    let mut app = cx.to_async();
+    let outcome = answered(
+        &host.line,
+        async move { opener.open_by_id(&wiring, id, opening, move || current, &mut app).await },
+        cx,
+    )
+    .await;
+    let calls = host
+        .line
+        .calls()
+        .into_iter()
+        .map(|call| call.name)
+        .filter(|name| matches!(name.as_str(), "open_library" | "close_library"))
+        .collect();
+    (outcome, calls)
+}
+
+#[gpui::test]
+async fn library_session_opens_with_the_service_it_makes(cx: &mut TestAppContext) {
+    let (outcome, calls) = open_outcome(FakeLibrary::new("opened"), true, cx).await;
+    assert!(matches!(outcome, Outcome::Opened("the service")), "{outcome:?}");
+    assert_eq!(calls, ["open_library"]);
+}
+
+#[gpui::test]
+async fn library_session_reports_a_locked_keychain(cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("locked");
+    library.open = Err(BridgeOpenError::KeychainLocked {
+        error: BridgeError::diagnostic(BridgeErrorCategory::KeyringLocked, "The fixture is locked"),
+    });
+    let (outcome, calls) = open_outcome(library, true, cx).await;
+    assert!(matches!(outcome, Outcome::KeychainLocked), "{outcome:?}");
+    assert_eq!(calls, ["open_library"]);
+}
+
+#[gpui::test]
+async fn library_session_supersedes_an_open_and_closes_its_handle(cx: &mut TestAppContext) {
+    let (outcome, calls) = open_outcome(FakeLibrary::new("superseded"), false, cx).await;
+    assert!(matches!(outcome, Outcome::Superseded), "{outcome:?}");
+    assert_eq!(calls, ["open_library", "close_library"]);
+}
+
+#[gpui::test]
+async fn library_session_fails_with_the_settings_and_the_close_failures(cx: &mut TestAppContext) {
+    let settings =
+        BridgeError::diagnostic(BridgeErrorCategory::Config, "The fixture's settings are broken");
+    let close = BridgeError::diagnostic(BridgeErrorCategory::Internal, "The fixture stays open");
+    let mut library = FakeLibrary::new("broken-settings");
+    library.seed = Err(settings.clone());
+    library.close = Err(close.clone());
+    let (outcome, calls) = open_outcome(library, true, cx).await;
+    let Outcome::Failed { error: BridgeOpenError::Failed { error }, cleanup } = outcome else {
+        panic!("the open should fail");
+    };
+    assert_eq!((error, cleanup), (settings, Some(close)));
+    assert_eq!(calls, ["open_library", "close_library"]);
 }

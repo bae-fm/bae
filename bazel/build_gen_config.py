@@ -53,11 +53,15 @@ def _workspace(wanted):
     return ["--workspace", "--features", ",".join(features)]
 
 
+# The GPUI app's crates that call provider sign-in.
+_GPUI_SIGN_IN = ("bae-gpui-bae-kit-services", "bae-gpui-services")
+
+
 def _dev_feature(name, feature):
     """Select features for development builds and tests."""
     return (
         feature in ("test-utils", "test-instrumentation")
-        or (name == "bae-gpui-bae-kit-services" and feature == "oauth-providers")
+        or (name in _GPUI_SIGN_IN and feature == "oauth-providers")
         or (name == "bae-cast" and feature == "discovery-test")
         or (name == "bae-bridge" and feature != "default")
     )
@@ -69,7 +73,7 @@ def _baeium_dev_feature(name, feature):
         return feature in ("test-utils", "cast")
     if name == "bae-gpui":
         return feature == "baeium"
-    if name == "bae-gpui-bae-kit-services":
+    if name in _GPUI_SIGN_IN:
         return feature == "test-utils"
     return _dev_feature(name, feature)
 
@@ -140,7 +144,7 @@ CONFIGS = [
     Config(  # noqa: F821
         "gpui_windows",
         ["x86_64-pc-windows-gnu"],
-        ["-p", "bae-gpui", "-p", "bae-bridge", "--features", "bae-gpui-bae-kit-services/oauth-providers,bae-bridge/cast"],
+        ["-p", "bae-gpui", "-p", "bae-bridge", "--features", "bae-gpui-bae-kit-services/oauth-providers,bae-gpui-services/oauth-providers,bae-bridge/cast"],
         what="the Windows GNU compile check on Linux",
     ),
     Config(  # noqa: F821
@@ -162,7 +166,7 @@ CONFIGS = [
     Config(  # noqa: F821
         "windows",
         _WINDOWS,
-        ["-p", "bae-gpui", "-p", "bae-bridge", "--features", "bae-gpui-bae-kit-services/oauth-providers,bae-bridge/cast"],
+        ["-p", "bae-gpui", "-p", "bae-bridge", "--features", "bae-gpui-bae-kit-services/oauth-providers,bae-gpui-services/oauth-providers,bae-bridge/cast"],
         what="bae for Windows",
         **_SHIPPING,
     ),

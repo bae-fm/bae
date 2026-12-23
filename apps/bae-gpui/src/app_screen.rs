@@ -7,53 +7,82 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeError, BridgeErrorCategory, BridgeLibrary, BridgeLibraryState, BridgeUnfinishedRemoval,
 };
-use bae_gpui_bae_kit_services::LibraryHost;
-use bae_gpui_bae_kit_store::LibraryProgress;
+use bae_gpui_bae_kit_services::{LibraryClosingSteps, LibraryOpenProgress, LibraryRemovalHost};
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, AlertButtonRole, ButtonAction, ButtonKind,
     GpuiAlert, GpuiAlertButton, GpuiButton, GpuiErrorDetails, GpuiErrorDetailsText,
 };
-use bae_gpui_components::{GpuiStep, GpuiStepActions};
-use bae_gpui_services::load_error::LoadError;
+use bae_gpui_components::{GpuiProgressContainer, GpuiStep, GpuiStepActions};
+use bae_gpui_services::load_error::{LoadError, LoadStep};
 use gpui::{
     div, AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
     Window,
 };
 
 use crate::{
-    app_runtime::LibraryRequest,
+    library_lifecycle::LibraryRequest,
     startup_failure::{failure_glyph, StartupFailure},
     RootView,
 };
 
+/// What the main window shows: what it waits on, why a library couldn't be listed or opened, or
+/// the window's home.
 pub(super) enum AppScreen {
-    Idle,
-    FindingLibraries,
+    Loading(LoadingWork),
     StartupFailure(Entity<StartupFailure>),
-    Progress { view: Entity<bae_gpui_components::GpuiProgressContainer>, _read: LibraryProgress },
     EmptyLibraryList,
+    /// Nothing else is up: the open library when one is open.
     Home,
+    KeychainLocked {
+        library_id: String,
+    },
     Notice(LibraryNotice),
 }
 
+/// What the loading screen waits on, which it names while no step of it runs.
+pub(super) enum LoadingWork {
+    /// Reading which libraries this computer holds, at launch.
+    FindingLibraries,
+    Opening(ProgressScreen<LibraryOpenProgress>),
+    Closing(ProgressScreen<LibraryClosingSteps>),
+    /// The library removals follow their own steps.
+    FinishingRemovals(Entity<GpuiProgressContainer>),
+}
+
+/// The view of a call's steps, and what reads them while the view is shown.
+pub(super) struct ProgressScreen<P> {
+    pub(super) view: Entity<GpuiProgressContainer>,
+    pub(super) _read: P,
+}
+
+impl LoadingWork {
+    pub(super) fn view(&self) -> Option<&Entity<GpuiProgressContainer>> {
+        match self {
+            Self::FindingLibraries => None,
+            Self::Opening(progress) => Some(&progress.view),
+            Self::Closing(progress) => Some(&progress.view),
+            Self::FinishingRemovals(view) => Some(view),
+        }
+    }
+}
+
 pub(super) enum LibraryFailure {
-    Discovery(BridgeError),
+    /// A listing or an open that failed. `cleanup` is why closing the handle that the open had
+    /// acquired failed as well.
+    Load {
+        error: LoadError,
+        cleanup: Option<BridgeError>,
+    },
     Unreadable(BridgeLibrary),
     Removal(BridgeUnfinishedRemoval),
-    Locked(BridgeError),
-    Open(LoadError),
-    Seed { error: BridgeError, cleanup: Option<Box<BridgeError>> },
     Close(BridgeError),
 }
 
 impl LibraryFailure {
     fn bridge_error(&self) -> Option<&BridgeError> {
         match self {
-            Self::Discovery(error)
-            | Self::Seed { error, .. }
-            | Self::Close(error)
-            | Self::Locked(error) => Some(error),
-            Self::Open(failure) => Some(&failure.error),
+            Self::Close(error) => Some(error),
+            Self::Load { error, .. } => Some(&error.error),
             Self::Removal(removal) => Some(&removal.error),
             Self::Unreadable(library) => match &library.state {
                 BridgeLibraryState::Unreadable { error } => Some(error),
@@ -82,14 +111,7 @@ impl LibraryNotice {
         Self { failure, retry, details: false }
     }
 
-    pub(super) fn locked_library_id(&self) -> Option<&str> {
-        match (&self.failure, &self.retry) {
-            (LibraryFailure::Locked(_), Some(LibraryRequest::Open(id))) => Some(id),
-            _ => None,
-        }
-    }
-
-    fn set_details<H: LibraryHost>(
+    fn set_details<H: LibraryRemovalHost>(
         root: &mut RootView<H>,
         visible: bool,
         window: &mut Window,
@@ -105,15 +127,13 @@ impl LibraryNotice {
 
     pub(super) fn title<'a>(&'a self, strings: &Strings) -> Cow<'a, str> {
         match &self.failure {
-            LibraryFailure::Discovery(_) => {
-                text!(strings, Core, "ui.load_error.library_list.title")
-            }
+            LibraryFailure::Load { error, .. } => match error.step {
+                LoadStep::List => text!(strings, Core, "ui.load_error.library_list.title"),
+                LoadStep::Open { .. } => text!(strings, Core, "ui.load_error.library_open.title"),
+                LoadStep::Reset { .. } => text!(strings, Core, "ui.load_error.device_reset.title"),
+            },
             LibraryFailure::Unreadable(library) => library.title(strings),
             LibraryFailure::Removal(_) => text!(strings, Core, "ui.load_error.removal.title"),
-            LibraryFailure::Locked(_) => text!(strings, Localizable, "Library locked"),
-            LibraryFailure::Open(_) | LibraryFailure::Seed { .. } => {
-                text!(strings, Core, "ui.load_error.library_open.title")
-            }
             LibraryFailure::Close(_) => close_title(strings),
         }
     }
@@ -126,15 +146,15 @@ impl LibraryNotice {
         library.state_line(strings).map(|reason| DisplayError::new(reason.into_owned()))
     }
 
-    pub(super) fn render<H: LibraryHost>(
+    pub(super) fn render<H: LibraryRemovalHost>(
         &self,
         view: &RootView<H>,
         theme: GpuiTheme,
         cx: &mut Context<RootView<H>>,
     ) -> AnyElement {
         let strings = view.strings.read(cx);
-        let (shown, locked, retry) = match self.display(strings) {
-            Some(shown) => (shown, matches!(self.failure, LibraryFailure::Locked(_)), &self.retry),
+        let (shown, retry) = match self.display(strings) {
+            Some(shown) => (shown, &self.retry),
             None => {
                 let error = BridgeError::diagnostic(
                     BridgeErrorCategory::Internal,
@@ -146,19 +166,15 @@ impl LibraryNotice {
                     &error,
                     "The library notice has no explanation",
                 );
-                (error.display_error(strings).expect("an internal error has a line"), false, &None)
+                (error.display_error(strings).expect("an internal error has a line"), &None)
             }
         };
         let title = self.title(strings).into_owned();
         let details_label = text!(strings, Localizable, "Details");
-        let retry_label = if locked {
-            text!(strings, Localizable, "Try again")
-        } else {
-            text!(strings, Localizable, "Retry")
-        };
+        let retry_label = text!(strings, Localizable, "Retry");
         let dismiss_label = text!(strings, Localizable, "OK").into_owned();
         let copy_label = text!(strings, Localizable, "Copy details").into_owned();
-        let mut line = shown.line.clone();
+        let line = shown.line.clone();
         let mut detail =
             GpuiErrorDetailsText::from_failure(&shown, &shown.line).map(|text| GpuiErrorDetails {
                 text,
@@ -166,7 +182,7 @@ impl LibraryNotice {
                 copy_focus: view.copy_focus.clone(),
             });
         let cleanup = match &self.failure {
-            LibraryFailure::Seed { cleanup, .. } => cleanup.as_deref(),
+            LibraryFailure::Load { cleanup, .. } => cleanup.as_ref(),
             _ => None,
         };
         if let Some(cleanup) = cleanup.and_then(|error| error.display_error(strings)) {
@@ -193,10 +209,6 @@ impl LibraryNotice {
             ));
         }
         let mut actions = Vec::new();
-        if locked {
-            line = text!(strings, Core, "ui.gpui.library_locked.line").into_owned();
-            detail = None;
-        }
         if detail.is_some() {
             let open =
                 cx.listener(|root, _: &(), window, cx| Self::set_details(root, true, window, cx));
@@ -212,10 +224,9 @@ impl LibraryNotice {
             );
         }
         if let Some(retry) = retry.clone() {
-            let kind = if locked { ButtonKind::Primary } else { ButtonKind::Borderless };
             let request = cx.listener(move |root, _: &(), _, cx| root.request(retry.clone(), cx));
             actions.push(
-                GpuiButton { kind, ..Default::default() }.element(
+                GpuiButton { kind: ButtonKind::Borderless, ..Default::default() }.element(
                     Control::new("retry-library", retry_label, &view.retry_focus)
                         .enabled(!self.details),
                     theme,
@@ -224,15 +235,6 @@ impl LibraryNotice {
                     cx,
                 ),
             );
-        }
-        if locked {
-            return GpuiStep { title: title.into(), text: Some(line.into()), theme }
-                .element(
-                    "library-locked-title",
-                    [GpuiStepActions::element(actions).into_any_element()],
-                    cx,
-                )
-                .into_any_element();
         }
         let alert = detail.filter(|_| self.details).map(|details| {
             let close =
@@ -292,4 +294,33 @@ impl LibraryNotice {
             .children(alert)
             .into_any_element()
     }
+}
+
+/// The keychain is locked: the person unlocks the computer and tries the open again.
+pub(super) fn keychain_locked<H: LibraryRemovalHost>(
+    view: &RootView<H>,
+    library_id: &str,
+    theme: GpuiTheme,
+    cx: &mut Context<RootView<H>>,
+) -> AnyElement {
+    let strings = view.strings.read(cx);
+    let title = text!(strings, Localizable, "Library locked").into_owned();
+    let line = text!(strings, Core, "ui.gpui.library_locked.line").into_owned();
+    let retry_label = text!(strings, Localizable, "Try again");
+    let retry = LibraryRequest::Open(library_id.to_owned());
+    let request = cx.listener(move |root, _: &(), _, cx| root.request(retry.clone(), cx));
+    let button = GpuiButton { kind: ButtonKind::Primary, ..Default::default() }.element(
+        Control::new("retry-library", retry_label, &view.retry_focus),
+        theme,
+        ButtonAction::Press,
+        move |window, cx| request(&(), window, cx),
+        cx,
+    );
+    GpuiStep { title: title.into(), text: Some(line.into()), theme }
+        .element(
+            "library-locked-title",
+            [GpuiStepActions::element(vec![button]).into_any_element()],
+            cx,
+        )
+        .into_any_element()
 }

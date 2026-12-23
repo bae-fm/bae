@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{
+use bae_gpui_bae_kit::{RecordingBugReporter, 
     BridgeError, BridgeLibrary, BridgeLibraryRemoval, BridgeLibraryState, BridgeReplacedBy,
     BridgeStorageLocation, BridgeUnfinishedRemoval,
 };
-use bae_gpui_bae_kit_services::{LibraryRemovalProgress, LibraryRemovals, RemovalLoss};
+use bae_gpui_bae_kit_services::{HostWiring, LibraryRemovalProgress, LibraryRemovals, RemovalLoss};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, RecordedCall};
@@ -31,7 +31,9 @@ impl RemovalTest {
         let unanswered = UnansweredCount::default();
         let (settling, work) = cx
             .update(|cx| (Settling::install(cx, host.line.clone()), ViewWorkCounter::install(cx)));
-        let model = cx.new(|_| LibraryRemovals::new(host.clone(), unanswered.clone(), |_| {}));
+        let wiring =
+            HostWiring::new(host.clone(), Arc::new(RecordingBugReporter::default()), unanswered.clone());
+        let model = cx.new(|_| LibraryRemovals::new(wiring, unanswered.clone(), |_| {}));
         Self { host, model, settling, unanswered, work }
     }
 

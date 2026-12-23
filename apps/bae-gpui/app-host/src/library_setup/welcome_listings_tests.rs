@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::BridgeLibraryState;
-use bae_gpui_bae_kit_services::{LibraryListing, LibraryRemovals, WelcomeListings};
+use bae_gpui_bae_kit::{RecordingBugReporter, BridgeLibraryState};
+use bae_gpui_bae_kit_services::{HostWiring, LibraryListing, LibraryRemovals, WelcomeListings};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -18,8 +18,10 @@ fn removal_reads_both_lists_again(cx: &mut TestAppContext) {
     let unanswered = UnansweredCount::default();
     let (settling, work) =
         cx.update(|cx| (Settling::install(cx, host.line.clone()), ViewWorkCounter::install(cx)));
-    let removals = cx
-        .new(|_| LibraryRemovals::new(host.clone(), unanswered.clone(), |error| panic!("{error}")));
+    let wiring =
+        HostWiring::new(host.clone(), Arc::new(RecordingBugReporter::default()), unanswered.clone());
+    let removals =
+        cx.new(|_| LibraryRemovals::new(wiring, unanswered.clone(), |error| panic!("{error}")));
     let welcome = cx.new(|_| WelcomeListings::default());
     welcome.update(cx, |listing, cx| listing.activate(host.clone(), &removals, &unanswered, cx));
     settling.wait(cx, |_| 0).unwrap();

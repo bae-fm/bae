@@ -7,7 +7,7 @@ use std::{env, io, path::PathBuf, process::ExitCode, rc::Rc};
 use bae_gpui::{
     diagnostics,
     instance::{launch, Edition, Launch, LaunchError, OpenRequest},
-    AppRuntime,
+    ApplicationServices,
 };
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearancePreferences, configure_local_logging,
@@ -89,15 +89,15 @@ fn main() -> io::Result<ExitCode> {
     let preferences = load_appearance(edition)?;
     let platform = gpui_platform::current_platform(false);
     let fonts = load_bundled_fonts(platform.text_system().as_ref());
-    let runtime = AppRuntime::application(home_directory(), bridge);
+    let services = ApplicationServices::new(home_directory(), bridge);
     let primary = Rc::new(primary);
     let status = bae_gpui::run(
         gpui::Application::with_platform(platform),
         primary.clone(),
         edition,
-        runtime,
+        services,
         reporter,
-        move |cx, runtime, reporter| {
+        move |cx, services, reporter| {
             #[cfg(windows)]
             let installed_id = updater.as_ref().map(|updater| updater.application_id());
             #[cfg(windows)]
@@ -110,7 +110,7 @@ fn main() -> io::Result<ExitCode> {
             if let Some(updater) = updater {
                 cx.set_global(updater);
             }
-            bae_gpui::open_window(cx, fonts, reporter, runtime)
+            bae_gpui::open_window(cx, fonts, reporter, services)
         },
     );
     process_diagnostics.finish();

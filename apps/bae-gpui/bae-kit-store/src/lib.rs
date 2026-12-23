@@ -3,7 +3,6 @@
 mod album_detail;
 mod download_store;
 mod latest_values;
-mod library_progress;
 mod outbox_store;
 mod recorded;
 mod screen_subscription;
@@ -14,7 +13,6 @@ pub use download_store::{DownloadFeeds, DownloadStore};
 pub use latest_values::{
     FastStream, FastValueArrival, LatestFeed, LatestSource, LatestStream, ValueFollowing,
 };
-pub use library_progress::{LibraryProgress, ProgressStep};
 pub use outbox_store::{OutboxFeeds, OutboxStore};
 pub use recorded::Recorded;
 pub use screen_subscription::{Delivery, ScreenSubscription, SubscriptionEnd};

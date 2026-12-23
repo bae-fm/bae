@@ -1,39 +1,27 @@
-use std::{
-    io,
-    path::PathBuf,
-    sync::{Arc, OnceLock},
-};
+use std::{io, sync::Arc};
 
 use bae_bridge::{BridgeAppDir, BridgeDiagnostics, BridgeHost};
-use bae_gpui_bae_kit::{
-    strings::Strings, text, BridgeError, BridgeLibrary, BridgeUnfinishedRemoval, OAuthLinking,
+use bae_gpui_bae_kit::{BridgeError, BridgeOpenError, BugReporter};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use gpui::{App, BackgroundExecutor};
+
+use crate::{
+    LibraryClosingSteps, LibraryHost, LibraryOpenProgress, LibrarySessionHandle, LibrarySetupSteps,
 };
-use gpui::BackgroundExecutor;
 
-use crate::{ActivityProblemId, AppProblem, LibraryHost, LibrarySessionHandle};
+/// Builds the process-lifetime `BridgeHost` the app holds for its whole run.
+pub enum BaeHost {}
 
-/// What went wrong as bae started that leaves it usable.
-#[derive(Default)]
-pub struct LaunchProblems {
-    pub sign_in_settings: Option<BridgeError>,
-}
-
-impl LaunchProblems {
-    pub fn sign_in_problem(&self, strings: &Strings) -> Option<AppProblem> {
-        Some(AppProblem {
-            id: ActivityProblemId::SignInSettings,
-            title: text!(strings, Core, "ui.load_error.sign_in_settings.title").into_owned(),
-            advice: Some(text!(strings, Core, "ui.load_error.sign_in_settings.line").into_owned()),
-            error: self.sign_in_settings.as_ref()?.clone(),
-        })
+impl BaeHost {
+    /// Build the host around the telemetry sink and bae's directory. Building it opens the
+    /// keychain every library's keys are kept in and starts its worker threads, so the app calls
+    /// this off the thread that draws.
+    pub fn start(
+        diagnostics: Arc<BridgeDiagnostics>,
+        app_dir: Arc<BridgeAppDir>,
+    ) -> Result<Arc<BridgeHost>, HostStartError> {
+        BridgeHost::new(diagnostics, app_dir).map_err(HostStartError::Host)
     }
-}
-
-pub struct BaeHost {
-    oauth: Option<&'static str>,
-    diagnostics: Arc<BridgeDiagnostics>,
-    home: Result<String, Arc<io::Error>>,
-    host: OnceLock<Result<HostWiring<BridgeHost>, HostStartError>>,
 }
 
 #[derive(Clone)]
@@ -43,126 +31,77 @@ pub enum HostStartError {
     Home(Arc<io::Error>),
 }
 
-impl BaeHost {
-    pub fn new(
-        diagnostics: Arc<BridgeDiagnostics>,
-        home: io::Result<PathBuf>,
-        oauth: Option<&'static str>,
-    ) -> Self {
-        let home = home
-            .and_then(|home| {
-                home.into_os_string().into_string().map_err(|path| {
-                    io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        format!("The home directory path {path:?} has invalid Unicode"),
-                    )
-                })
-            })
-            .map_err(Arc::new);
-        Self { diagnostics, home, host: OnceLock::new(), oauth }
-    }
-
-    pub async fn start(
-        self: Arc<Self>,
-        background: &BackgroundExecutor,
-    ) -> Result<HostWiring<BridgeHost>, HostStartError> {
-        background
-            .spawn(async move {
-                self.host
-                    .get_or_init(|| {
-                        let home = self.home.clone().map_err(HostStartError::Home)?;
-                        let directory =
-                            BridgeAppDir::new(home).map_err(HostStartError::Directory)?;
-                        let host = BridgeHost::new(self.diagnostics.clone(), directory)
-                            .map_err(HostStartError::Host)?;
-                        let mut wiring = HostWiring::new(host);
-                        wiring.oauth = register_sign_in(wiring.host.as_ref(), self.oauth);
-                        Ok(wiring)
-                    })
-                    .clone()
-            })
-            .await
-    }
-}
-
-pub enum LibraryDiscovery {
-    Empty,
-    First(BridgeLibrary),
-    UnfinishedRemoval(BridgeUnfinishedRemoval),
-}
-
+/// What the app makes over the process's host that a bridge call can't stand in for: the steps of
+/// an open, a close and a setup, which are made from the host, and a library's handle. A test
+/// gives its own over a fake host.
 pub struct HostWiring<H: LibraryHost> {
-    host: Arc<H>,
-    oauth: Result<OAuthLinking, BridgeError>,
+    pub(crate) host: Arc<H>,
+    pub(crate) reporter: Arc<dyn BugReporter>,
+    unanswered: UnansweredCount,
 }
 
 impl<H: LibraryHost> Clone for HostWiring<H> {
     fn clone(&self) -> Self {
-        Self { host: self.host.clone(), oauth: self.oauth.clone() }
+        Self {
+            host: self.host.clone(),
+            reporter: self.reporter.clone(),
+            unanswered: self.unanswered.clone(),
+        }
     }
 }
 
 impl<H: LibraryHost> HostWiring<H> {
-    pub fn new(host: Arc<H>) -> Self {
-        Self { host, oauth: Ok(OAuthLinking::default()) }
+    pub fn new(host: Arc<H>, reporter: Arc<dyn BugReporter>, unanswered: UnansweredCount) -> Self {
+        Self { host, reporter, unanswered }
     }
 
-    pub fn host(&self) -> Arc<H> {
-        self.host.clone()
+    /// The count of first answers and commands of what is made over this host.
+    pub fn unanswered(&self) -> &UnansweredCount {
+        &self.unanswered
     }
 
-    pub fn oauth_linking(&self) -> Result<&OAuthLinking, &BridgeError> {
-        self.oauth.as_ref()
+    /// A new opening to hand one open, and the progress that follows its steps.
+    pub fn open_progress(
+        &self,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> (Arc<H::Opening>, LibraryOpenProgress) {
+        let opening = self.host.clone().opening();
+        let progress =
+            LibraryOpenProgress::new(opening.as_ref(), self.reporter.clone(), on_error, cx);
+        (opening, progress)
     }
 
-    pub fn launch_problems(&self) -> LaunchProblems {
-        LaunchProblems { sign_in_settings: self.oauth.as_ref().err().cloned() }
+    /// A new closing to hand one close, and the progress that follows its steps.
+    pub fn closing_steps(
+        &self,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> (Arc<<H::Handle as LibrarySessionHandle>::Closing>, LibraryClosingSteps) {
+        let closing = self.host.clone().closing();
+        let steps = LibraryClosingSteps::new(closing.as_ref(), self.reporter.clone(), on_error, cx);
+        (closing, steps)
     }
 
-    pub async fn discover(&self) -> Result<LibraryDiscovery, BridgeError> {
-        if let Some(removal) = self.host().unfinished_removal().await? {
-            return Ok(LibraryDiscovery::UnfinishedRemoval(removal));
-        }
-        let listing = self.host().list_libraries().await?;
-        Ok(match listing.libraries.into_iter().next() {
-            Some(first) => LibraryDiscovery::First(first),
-            None => LibraryDiscovery::Empty,
-        })
+    /// A new setup to hand one call, and the progress that follows its steps.
+    pub fn setup_steps(
+        &self,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> (Arc<H::Setup>, LibrarySetupSteps) {
+        let setup = self.host.clone().setup();
+        let steps = LibrarySetupSteps::new(setup.as_ref(), self.reporter.clone(), on_error, cx);
+        (setup, steps)
     }
 
-    pub async fn finish_removals(&self, setup: Arc<H::Setup>) -> Result<(), BridgeError> {
-        self.host().finish_removals(setup).await
+    /// Opens the library `library_id`, writing the open's steps into the opening's stream.
+    pub async fn open_handle(
+        &self,
+        library_id: String,
+        restore_playback: bool,
+        opening: Arc<H::Opening>,
+        background: &BackgroundExecutor,
+    ) -> Result<Arc<H::Handle>, BridgeOpenError> {
+        self.host.clone().open_library(library_id, restore_playback, opening, background).await
     }
-
-    pub fn setup(&self) -> Arc<H::Setup> {
-        self.host().setup()
-    }
-
-    pub fn opening(&self) -> Arc<H::Opening> {
-        self.host().opening()
-    }
-
-    pub fn closing(&self) -> Arc<<H::Handle as LibrarySessionHandle>::Closing> {
-        self.host().closing()
-    }
-}
-
-#[cfg(feature = "oauth-providers")]
-fn register_sign_in(host: &BridgeHost, config: Option<&str>) -> Result<OAuthLinking, BridgeError> {
-    let config =
-        config.ok_or_else(|| BridgeError::config("The build supplied no sign-in settings"))?;
-    let linking = OAuthLinking::parse(config.as_bytes())?;
-    host.set_oauth_clients(bae_bridge::BridgeOAuthClients {
-        dropbox_app_key: linking.dropbox_app_key.clone(),
-        onedrive_client_id: linking.onedrive_client_id.clone(),
-    });
-    Ok(linking)
-}
-
-#[cfg(not(feature = "oauth-providers"))]
-fn register_sign_in(
-    _host: &BridgeHost,
-    _config: Option<&str>,
-) -> Result<OAuthLinking, BridgeError> {
-    Ok(OAuthLinking::default())
 }

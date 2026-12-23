@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{LibrarySetup, LibrarySetupSteps};
+use crate::{LibrarySetup, LibrarySetupObject};
 
 pub enum JoinLibrary<J> {
     Invite { code: String, name: String, device_name: String },
@@ -66,7 +66,7 @@ impl JoinControl for BridgeJoinControl {
     }
 }
 
-pub trait BootstrapFollowing: LibrarySetupSteps {
+pub trait BootstrapFollowing: LibrarySetupObject {
     fn subscribe_states(&self) -> Arc<PulledValues<BridgeBootstrapState>>;
 }
 

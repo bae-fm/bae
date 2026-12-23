@@ -1,14 +1,17 @@
 use std::{future::Future, pin::Pin, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeCancellation, BridgeError,
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeCancellation,
+    BridgeError, BridgeOpenProgress, BugReporter,
 };
-use bae_gpui_bae_kit_store::{Delivery, LibraryProgress, ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_store::{
+    Delivery, LatestFeed, LatestSource, LatestStream, ScreenSubscription, UnansweredCount,
+};
 use gpui::{Context, EventEmitter, Task};
 
 use crate::{
     BootstrapFollowing, BootstrapOutcome, BootstrapRun, JoinControl, LibraryBootstrapHost,
-    LibraryOpening, LibrarySetupSteps, RestoreLibrary,
+    LibraryOpenProgress, LibrarySetupObject, RestoreLibrary,
 };
 
 enum Control<C> {
@@ -17,16 +20,17 @@ enum Control<C> {
     Reset,
 }
 
-struct Running<C: JoinControl> {
-    control: Control<C>,
+struct Running<H: LibraryBootstrapHost> {
+    control: Control<H::JoinControl>,
     state: Option<BridgeBootstrapState>,
-    steps: LibraryProgress,
-    opening: Option<LibraryProgress>,
+    steps: LatestSource<BridgeBootstrapStep>,
+    _steps_feed: LatestFeed<BridgeBootstrapStep>,
+    opening: Option<LibraryOpenProgress>,
     _states: ScreenSubscription,
     _operation: Task<()>,
 }
 
-impl<C: JoinControl> Drop for Running<C> {
+impl<H: LibraryBootstrapHost> Drop for Running<H> {
     fn drop(&mut self) {
         if let Control::Join(control) = &self.control {
             control.set_screen_shown(false);
@@ -38,7 +42,7 @@ type Answer<H> = Result<BootstrapOutcome<<H as crate::LibrarySetup>::Prepared>, 
 type Command<H> = Pin<Box<dyn Future<Output = Answer<H>>>>;
 
 pub struct LibraryBootstrap<H: LibraryBootstrapHost> {
-    running: Option<Running<H::JoinControl>>,
+    running: Option<Running<H>>,
     answer: Option<Answer<H>>,
     waiting_screen_shown: bool,
 }
@@ -72,12 +76,12 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         )
     }
 
-    pub fn steps(&self) -> Option<&LibraryProgress> {
+    pub fn steps(&self) -> Option<&LatestSource<BridgeBootstrapStep>> {
         Some(&self.running.as_ref()?.steps)
     }
 
-    pub fn open_steps(&self) -> Option<&LibraryProgress> {
-        self.running.as_ref()?.opening.as_ref()
+    pub fn open_steps(&self) -> Option<&LatestSource<BridgeOpenProgress>> {
+        Some(self.running.as_ref()?.opening.as_ref()?.steps())
     }
 
     pub fn cancellable(&self) -> bool {
@@ -120,6 +124,7 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         &mut self,
         host: Arc<H>,
         run: BootstrapRun<H>,
+        reporter: Arc<dyn BugReporter>,
         unanswered: &UnansweredCount,
         report_error: impl Fn(BridgeError) + 'static,
         cx: &mut Context<Self>,
@@ -130,16 +135,18 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         let setup = host.clone().setup();
         let report_error = Rc::new(report_error);
         let step_error = report_error.clone();
-        let steps = LibraryProgress::bootstrap(
+        let (steps, steps_feed) = LatestStream::bootstrap_steps(
             setup.feed_setup_steps(),
+            reporter.clone(),
             move |error, _| step_error(error),
             cx,
         );
         let opening = match &run {
             BootstrapRun::Restore(RestoreLibrary::Replace { opening, .. }) => {
                 let open_error = report_error.clone();
-                Some(LibraryProgress::opening(
-                    opening.feed_open_steps(),
+                Some(LibraryOpenProgress::new(
+                    opening.as_ref(),
+                    reporter,
                     move |error, _| open_error(error),
                     cx,
                 ))
@@ -195,7 +202,8 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         self.running = Some(Running {
             control,
             state: None,
-            steps,
+            steps: steps.only(),
+            _steps_feed: steps_feed,
             opening,
             _states: states,
             _operation: operation,

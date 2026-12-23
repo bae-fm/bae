@@ -21,6 +21,7 @@ pub mod import_store;
 pub mod library_removal_confirmation;
 pub mod lightbox_place;
 pub mod load_error;
+pub mod oauth_linking;
 #[cfg(target_os = "windows")]
 pub mod share;
 pub mod ui_store;

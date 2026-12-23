@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError, BridgeInviteInfo,
-    BridgeS3Credentials, BridgeStorageLocation,
+    BridgeS3Credentials, BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapCodeForm, BootstrapOutcome, CodeStep, CodeTarget, LibraryBootstrap,
@@ -62,6 +62,7 @@ impl CodeTest {
                 bootstrap,
                 target,
                 "Test computer".into(),
+                Arc::new(RecordingBugReporter::default()),
                 unanswered.clone(),
                 |error| panic!("{error}"),
                 cx,

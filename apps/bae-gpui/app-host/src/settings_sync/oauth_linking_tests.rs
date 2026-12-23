@@ -1,4 +1,5 @@
-use bae_gpui_bae_kit::{BridgeCloudProvider, OAuthLinking};
+use bae_gpui_bae_kit::BridgeCloudProvider;
+use bae_gpui_services::oauth_linking::OAuthLinking;
 
 #[test]
 fn parses_every_provider() {

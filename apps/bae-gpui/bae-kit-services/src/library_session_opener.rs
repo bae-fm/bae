@@ -1,21 +1,28 @@
-use std::sync::Arc;
+use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
     strings::{DesktopTimeZone, PlaybackTimeZone},
     BridgeConfig, BridgeError, BridgeOpenError,
 };
-use gpui::{BackgroundExecutor, Task};
+use gpui::{App, AsyncApp, BackgroundExecutor, Task};
 
-use crate::{LibraryHost, LibrarySessionHandle, LibrarySessionSeed, LibrarySettings};
+use crate::{HostWiring, LibraryHost, LibrarySessionHandle, LibrarySessionSeed, LibrarySettings};
 
+/// How an open ended.
 #[derive(Debug)]
-pub enum LibraryOpenFailure {
-    Failed(BridgeOpenError),
-    SeedFailed { error: BridgeError, close_error: Option<Box<BridgeError>> },
-    Superseded { close_error: Option<Box<BridgeError>> },
+pub enum Outcome<S> {
+    Opened(S),
+    KeychainLocked,
+    Superseded,
+    /// Why the open failed. `cleanup` is why closing the handle that the open had acquired failed
+    /// as well.
+    Failed {
+        error: BridgeOpenError,
+        cleanup: Option<BridgeError>,
+    },
 }
 
-/// An open library and what was read from it before the app publishes its session.
+/// An open library and what was read from it, which its service is made from.
 pub struct LibrarySession<H> {
     pub handle: Arc<H>,
     pub seed: LibrarySessionSeed,
@@ -28,70 +35,90 @@ pub struct LibrarySession<H> {
     pub playback_zone_error: Option<BridgeError>,
 }
 
-pub struct LibrarySessionOpener {
+type MakeService<H, S> = Box<dyn Fn(LibrarySession<H>, &mut App) -> S>;
+
+/// Opens a library, reads what its session starts with and makes the session's service.
+pub struct LibrarySessionOpener<H: LibrarySessionHandle, S> {
     background: BackgroundExecutor,
     sort_language: String,
+    make_service: MakeService<H, S>,
 }
 
-impl LibrarySessionOpener {
-    pub fn new(background: BackgroundExecutor, sort_language: String) -> Self {
-        Self { background, sort_language }
+impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
+    pub fn new(
+        background: BackgroundExecutor,
+        sort_language: String,
+        make_service: impl Fn(LibrarySession<H>, &mut App) -> S + 'static,
+    ) -> Self {
+        Self { background, sort_language, make_service: Box::new(make_service) }
     }
 
-    pub async fn open_by_id<H: LibraryHost>(
+    /// Open the library `library_id`, the open's steps written into `opening`'s stream. The caller
+    /// keeps the request running through cleanup after superseding it.
+    pub async fn open_by_id<W: LibraryHost<Handle = H>>(
         &self,
-        host: Arc<H>,
+        wiring: &HostWiring<W>,
         library_id: String,
-        opening: Arc<H::Opening>,
+        opening: Arc<W::Opening>,
         is_current: impl Fn() -> bool,
-    ) -> Result<LibrarySession<H::Handle>, LibraryOpenFailure> {
+        cx: &mut AsyncApp,
+    ) -> Outcome<S> {
         self.finish_open(
-            host.open_library(library_id, false, opening, &self.background),
+            wiring.open_handle(library_id, false, opening, &self.background),
             is_current,
+            cx,
         )
         .await
     }
 
-    /// Start with a current request. The caller keeps the request running through cleanup after superseding it.
-    pub async fn open_with<H: LibrarySessionHandle>(
+    /// Start with a current request. The caller keeps the request running through cleanup after
+    /// superseding it.
+    pub async fn open_with(
         &self,
         make_handle: impl FnOnce() -> Result<Arc<H>, BridgeOpenError> + Send + 'static,
         is_current: impl Fn() -> bool,
-    ) -> Result<LibrarySession<H>, LibraryOpenFailure> {
-        self.finish_open(self.background.spawn(async move { make_handle() }), is_current).await
+        cx: &mut AsyncApp,
+    ) -> Outcome<S> {
+        self.finish_open(self.background.spawn(async move { make_handle() }), is_current, cx).await
     }
 
-    async fn finish_open<H: LibrarySessionHandle>(
+    async fn finish_open(
         &self,
-        opening: impl std::future::Future<Output = Result<Arc<H>, BridgeOpenError>>,
+        opening: impl Future<Output = Result<Arc<H>, BridgeOpenError>>,
         is_current: impl Fn() -> bool,
-    ) -> Result<LibrarySession<H>, LibraryOpenFailure> {
+        cx: &mut AsyncApp,
+    ) -> Outcome<S> {
         let handle = match opening.await {
             Ok(handle) => handle,
-            Err(error) => return Err(LibraryOpenFailure::Failed(error)),
+            // Core fails every open, by id or of what a create, restore or reset returned, this
+            // way while the keychain is locked.
+            Err(BridgeOpenError::KeychainLocked { error }) => {
+                tracing::warn!(%error, "The keychain is locked");
+                return Outcome::KeychainLocked;
+            }
+            Err(error) => return Outcome::Failed { error, cleanup: None },
         };
         if !is_current() {
-            let close_error =
-                close_library(handle, &self.background, None).await.err().map(Box::new);
-            return Err(LibraryOpenFailure::Superseded { close_error });
+            self.close_superseded(handle).await;
+            return Outcome::Superseded;
         }
         match self.read(handle.clone()).await {
-            Ok(session) if is_current() => Ok(session),
-            result => {
-                let close_error =
-                    close_library(handle, &self.background, None).await.err().map(Box::new);
-                match result {
-                    Err(error) => Err(LibraryOpenFailure::SeedFailed { error, close_error }),
-                    Ok(_) => Err(LibraryOpenFailure::Superseded { close_error }),
-                }
+            Ok(session) if is_current() => {
+                Outcome::Opened(cx.update(|cx| (self.make_service)(session, cx)))
+            }
+            Ok(_) => {
+                self.close_superseded(handle).await;
+                Outcome::Superseded
+            }
+            Err(error) => {
+                tracing::error!(%error, "Could not read the library's initial settings");
+                let cleanup = close_library(handle, &self.background, None).await.err();
+                Outcome::Failed { error: BridgeOpenError::Failed { error }, cleanup }
             }
         }
     }
 
-    async fn read<H: LibrarySessionHandle>(
-        &self,
-        handle: Arc<H>,
-    ) -> Result<LibrarySession<H>, BridgeError> {
+    async fn read(&self, handle: Arc<H>) -> Result<LibrarySession<H>, BridgeError> {
         let uploads_paused = handle.get_uploads_paused().await?;
         let settings = handle.settings();
         let seed = LibrarySessionSeed::read(uploads_paused, settings.clone()).await?;
@@ -114,6 +141,12 @@ impl LibrarySessionOpener {
             playback_zone,
             playback_zone_error,
         })
+    }
+
+    async fn close_superseded(&self, handle: Arc<H>) {
+        if let Err(error) = close_library(handle, &self.background, None).await {
+            tracing::error!(%error, "Could not close the superseded library");
+        }
     }
 }
 

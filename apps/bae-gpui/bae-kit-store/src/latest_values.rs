@@ -8,13 +8,15 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, BridgeDownloadTransferProgress, BridgeError, BridgeErrorCategory,
-    BridgeFastValue, BridgeFastValueChange, BridgeImportFastValue, BridgeImportFastValueChange,
-    BridgeMoveToThisDeviceProgress, BridgeReleaseUploadTransfer, BridgeSelectionActionProgress,
-    BridgeStorageSetupChange, BridgeStorageSetupProgress, BridgeStorageSetupStream,
-    BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadTransfer, BugReporter, FastValueStream,
-    ImportFastValueStream, TrackBufferedStream, TransfersFastValueStream,
+    diagnostics::report_bug, BridgeBootstrapStep, BridgeClosingProgress,
+    BridgeDownloadTransferProgress, BridgeError, BridgeErrorCategory, BridgeFastValue,
+    BridgeFastValueChange, BridgeImportFastValue, BridgeImportFastValueChange,
+    BridgeMoveToThisDeviceProgress, BridgeOpenProgress, BridgeReleaseUploadTransfer,
+    BridgeSelectionActionProgress, BridgeStorageSetupChange, BridgeStorageSetupProgress,
+    BridgeStorageSetupStream, BridgeTrackBuffered, BridgeTrackBufferedChange,
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadTransfer, BugReporter,
+    FastValueStream, ImportFastValueStream, SetupLine, TrackBufferedStream,
+    TransfersFastValueStream,
 };
 use gpui::{App, AsyncApp, Task};
 
@@ -483,6 +485,101 @@ impl LatestStream<BridgeTrackBuffered> {
         cx: &App,
     ) -> (Self, LatestFeed<BridgeTrackBuffered>) {
         Self::feed(source, |change| (change.key, change.value), on_error, cx)
+    }
+}
+
+impl LatestStream<BridgeOpenProgress> {
+    /// How far an open of a library has come, while it runs a step.
+    pub fn open_progress(
+        source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> (Self, LatestFeed<BridgeOpenProgress>) {
+        Self::feed_kind(
+            source,
+            |change| (change.key, change.value),
+            |value| match value {
+                BridgeFastValue::OpenProgress { progress } => Ok(progress),
+                other => Err(other),
+            },
+            "open progress",
+            reporter,
+            on_error,
+            cx,
+        )
+    }
+}
+
+impl LatestStream<BridgeClosingProgress> {
+    /// The step a library's close or removal runs, while it runs one.
+    pub fn closing_steps(
+        source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> (Self, LatestFeed<BridgeClosingProgress>) {
+        Self::feed_kind(
+            source,
+            |change| (change.key, change.value),
+            |value| match value {
+                BridgeFastValue::ClosingStep { progress } => Ok(progress),
+                other => Err(other),
+            },
+            "closing step",
+            reporter,
+            on_error,
+            cx,
+        )
+    }
+}
+
+impl LatestStream<SetupLine> {
+    /// The step a setup call runs, its own or one coven runs as the call sets storage up.
+    pub fn setup_lines(
+        source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> (Self, LatestFeed<SetupLine>) {
+        Self::feed_kind(
+            source,
+            |change| (change.key, change.value),
+            |value| match value {
+                BridgeFastValue::SetupProgress { progress } => Ok(SetupLine::Step(progress)),
+                BridgeFastValue::StorageSetupProgress { progress } => {
+                    Ok(SetupLine::Storage(progress))
+                }
+                other => Err(other),
+            },
+            "setup line",
+            reporter,
+            on_error,
+            cx,
+        )
+    }
+}
+
+impl LatestStream<BridgeBootstrapStep> {
+    /// The counted step a restore, join or reset runs, while it runs one.
+    pub fn bootstrap_steps(
+        source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> (Self, LatestFeed<BridgeBootstrapStep>) {
+        Self::feed_kind(
+            source,
+            |change| (change.key, change.value),
+            |value| match value {
+                BridgeFastValue::BootstrapStep { step } => Ok(step),
+                other => Err(other),
+            },
+            "bootstrap step",
+            reporter,
+            on_error,
+            cx,
+        )
     }
 }
 

@@ -1,7 +1,7 @@
 use std::{future::Future, sync::Arc};
 
-use bae_gpui_bae_kit::{BridgeError, BridgeHost, BridgeLibrarySetup, OpenedLibrary};
-use bae_gpui_bae_kit_store::{LibraryProgress, UnansweredCount};
+use bae_gpui_bae_kit::{BridgeError, BridgeHost, BridgeLibrarySetup, BugReporter, OpenedLibrary};
+use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Task};
 
 use crate::{LibraryRemovalHost, LibrarySetupSteps, PreparedLibrary};
@@ -32,7 +32,7 @@ impl LibrarySetup for BridgeHost {
 
 enum CreateState<P> {
     Editing,
-    Creating { progress: LibraryProgress, _task: Task<()> },
+    Creating { progress: LibrarySetupSteps, _task: Task<()> },
     Failed(BridgeError),
     Created(Option<Arc<P>>),
 }
@@ -67,7 +67,7 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
             && !self.name.trim().is_empty()
     }
 
-    pub fn progress(&self) -> Option<&LibraryProgress> {
+    pub fn progress(&self) -> Option<&LibrarySetupSteps> {
         match &self.state {
             CreateState::Creating { progress, .. } => Some(progress),
             _ => None,
@@ -85,6 +85,7 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
         &mut self,
         host: Arc<impl LibrarySetup<Prepared = P>>,
         device_name: String,
+        reporter: Arc<dyn BugReporter>,
         unanswered: &UnansweredCount,
         on_feed_error: impl Fn(BridgeError) + 'static,
         cx: &mut Context<Self>,
@@ -94,8 +95,9 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
         }
         let creator = self.name.trim().to_owned();
         let setup = host.clone().setup();
-        let progress = LibraryProgress::setup(
-            setup.feed_setup_steps(),
+        let progress = LibrarySetupSteps::new(
+            setup.as_ref(),
+            reporter,
             move |error, _| on_feed_error(error),
             cx,
         );

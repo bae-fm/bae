@@ -28,14 +28,18 @@ mod import_folders_handle;
 mod import_list_handle;
 mod import_reads;
 mod keyed_read;
+mod launch_problems;
 mod library;
 mod library_bootstrap;
 mod library_bootstrap_host;
+mod library_closing_steps;
 mod library_create;
 mod library_listing;
+mod library_open_progress;
 mod library_projection_store;
 mod library_removals;
 mod library_session_opener;
+mod library_setup_steps;
 mod lightbox_failure;
 mod list_answers;
 mod live_search_results;
@@ -55,6 +59,7 @@ mod playback_store;
 mod playback_value_handler;
 mod playlist_writes;
 mod preview_audio;
+mod progress_step;
 mod queue;
 mod release_editing;
 mod release_editor;
@@ -91,7 +96,7 @@ pub use elapsed_anchor::ElapsedAnchor;
 #[cfg(debug_assertions)]
 pub use fixed_queries::fixed_value;
 pub use history_store::{HistoryList, HistoryQueries, HistoryStore};
-pub use host_wiring::{BaeHost, HostStartError, HostWiring, LaunchProblems, LibraryDiscovery};
+pub use host_wiring::{BaeHost, HostStartError, HostWiring};
 pub use image_content::ImageContent;
 pub use image_core::ImageCore;
 pub use image_store::{ImageFailure, ImageRequest, ImageResult, ImageStore};
@@ -108,6 +113,7 @@ pub use import_reads::{
     InvalidCandidateReads,
 };
 pub use keyed_read::{KeyedRead, Shown};
+pub use launch_problems::LaunchProblems;
 pub use library::{
     AlbumGrouping, AlbumSelectionQuery, AlbumWrites, BrowseQueries, Library, LibraryCalls,
     PendingHeart, PlaylistReads, TrackListReads,
@@ -117,16 +123,19 @@ pub use library_bootstrap_host::{
     BootstrapFollowing, BootstrapOutcome, BootstrapRun, JoinControl, JoinLibrary,
     LibraryBootstrapHost, ResetLibrary, RestoreLibrary,
 };
+pub use library_closing_steps::LibraryClosingSteps;
 pub use library_create::{CreateLibraryForm, LibrarySetup};
 pub use library_listing::{LibraryListing, LibraryStandingRead, WelcomeListings};
+pub use library_open_progress::LibraryOpenProgress;
 pub use library_projection_store::{LibraryProjectionStore, LibrarySearch};
 pub use library_removals::{
     FailedRemoval, LibraryRemovalFinished, LibraryRemovalHost, LibraryRemovalProgress,
-    LibraryRemovals, LibrarySetupSteps, PendingRemoval, RemovalLoss,
+    LibraryRemovals, PendingRemoval, RemovalLoss,
 };
 pub use library_session_opener::{
-    close_library, read_device_zone, LibraryOpenFailure, LibrarySession, LibrarySessionOpener,
+    close_library, read_device_zone, LibrarySession, LibrarySessionOpener, Outcome,
 };
+pub use library_setup_steps::{LibrarySetupObject, LibrarySetupSteps};
 pub use lightbox_failure::LightboxFailure;
 pub use live_search_results::{ArtistSearchResults, LiveSearchResults};
 pub use outputs::{AddedSavePreset, OutputStore, Outputs, SaveChoiceRead, TrackSave};
@@ -146,6 +155,7 @@ pub use playback_store::{
 };
 pub use playlist_writes::PlaylistWrites;
 pub use preview_audio::PreviewAudio;
+pub use progress_step::ProgressStep;
 pub use queue::Queue;
 pub use release_editing::{
     ReleaseEditForm, ReleaseEditRead, ReleaseEditing, ReleaseFormChange, SavedReleaseEdit,
@@ -187,7 +197,7 @@ use bae_gpui_bae_kit_store::{FastStream, PulledSubscription, PulledValues};
 pub trait LibraryHost: Send + std::marker::Sync + 'static {
     type Handle: LibrarySessionHandle;
     type Opening: LibraryOpening;
-    type Setup: LibrarySetupSteps;
+    type Setup: LibrarySetupObject;
 
     fn list_libraries(
         self: Arc<Self>,
