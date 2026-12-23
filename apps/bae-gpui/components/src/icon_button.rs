@@ -30,6 +30,8 @@ pub enum IconButtonLook {
     Small,
     Borderless,
     RowRemove,
+    /// ⊗ beside one entry of a list, which removes it: a circled glyph in the danger color.
+    RemoveEntry,
     /// A button as large as its glyph, which a line of text takes without growing.
     Glyph,
     Back,
@@ -86,6 +88,11 @@ impl GpuiIconButton {
                 theme.color(GpuiThemeColor::TEXT_TERTIARY),
             ),
             IconButtonLook::Small => (ButtonSize::Small.height(), transparent.into(), secondary),
+            IconButtonLook::RemoveEntry => (
+                ButtonSize::Small.height(),
+                transparent.into(),
+                theme.color(GpuiThemeColor::DANGER),
+            ),
             IconButtonLook::Boxed { small } => (
                 if small { ButtonSize::Small.height() } else { ThemeSize::HIT_TARGET },
                 theme.surfaces().control,
@@ -123,9 +130,12 @@ impl GpuiIconButton {
         } else {
             icon_size.symbol_size()
         };
-        let glyph = symbol(icon, glyph_side, color).when(changes_on_hover, |glyph| {
-            glyph.group_hover("icon-button", |style| style.text_color(primary))
-        });
+        // A glyph in the danger color keeps it under the pointer.
+        let removes_entry = matches!(look, IconButtonLook::RemoveEntry);
+        let glyph = symbol(icon, glyph_side, color)
+            .when(changes_on_hover && !removes_entry, |glyph| {
+                glyph.group_hover("icon-button", |style| style.text_color(primary))
+            });
         let view = div()
             .size(side)
             .flex_none()

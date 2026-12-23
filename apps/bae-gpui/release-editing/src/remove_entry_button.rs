@@ -2,13 +2,17 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiTheme};
-use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, ButtonSize, ButtonTone, GpuiButton,
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text,
+    theme::{GpuiTheme, GpuiThemeIcon},
 };
+use bae_gpui_bae_kit_views::{
+    control::{focus_of, Control},
+    ButtonAction, WindowAction,
+};
+use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use gpui::{App, ElementId, IntoElement, RenderOnce, Window};
-
-use crate::fact_button::Press;
 
 #[derive(IntoElement)]
 pub(crate) struct GpuiRemoveEntryButton {
@@ -16,31 +20,25 @@ pub(crate) struct GpuiRemoveEntryButton {
     /// The entry it removes.
     pub what: String,
     pub enabled: bool,
-    pub remove: Press,
+    pub remove: WindowAction,
     pub strings: Rc<Strings>,
     pub theme: GpuiTheme,
 }
 
 impl RenderOnce for GpuiRemoveEntryButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus =
-            window.use_keyed_state((self.id.clone(), "focus"), cx, |_, cx| cx.focus_handle());
+        let focus = focus_of(&self.id, window, cx);
         let label = text!(&self.strings, Localizable, "Remove %@", self.what);
-        let control =
-            Control::new(self.id, label.into_owned(), focus.read(cx)).enabled(self.enabled);
+        let control = Control::new(self.id, label.into_owned(), &focus).enabled(self.enabled);
         let remove = self.remove;
-        GpuiButton {
-            kind: ButtonKind::Icon("cancel.svg"),
-            size: ButtonSize::Small,
-            tone: ButtonTone::Destructive,
-            ..Default::default()
-        }
-        .element(
+        GpuiIconButton {
             control,
-            self.theme,
-            ButtonAction::Press,
-            move |window, cx| remove(window, cx),
-            cx,
-        )
+            icon: "cancel.svg",
+            icon_size: GpuiThemeIcon::MEDIUM,
+            help: None,
+            look: IconButtonLook::RemoveEntry,
+            theme: self.theme,
+        }
+        .element(ButtonAction::Press, move |window, cx| remove(window, cx), cx)
     }
 }
