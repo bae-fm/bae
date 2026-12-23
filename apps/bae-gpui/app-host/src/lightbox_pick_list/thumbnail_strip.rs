@@ -2,23 +2,22 @@
 
 use std::{io::Cursor, sync::Arc, time::Duration};
 
-use bae_gpui_bae_kit::{
-    strings::Strings, theme::AccentChoice, BridgeCoverImageSource, BridgeImageRef,
-    BridgeLibraryImageType,
-};
-use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
+use bae_gpui_bae_kit::{strings::Strings, theme::AccentChoice};
+use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::GpuiThumbnailStrip;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
 use bae_gpui_services::lightbox_place::{LightboxGroup, LightboxItem};
 use bae_gpui_test_support::Settling;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    point, px, size, AppContext, Context, IntoElement, ParentElement, Render, ScrollDelta,
-    ScrollEvent, SpriteAnimationId, Styled, TestAppContext, Window,
+    point, px, size, AppContext, Context, InputEvent, IntoElement, Modifiers, ParentElement,
+    Render, ScrollDelta, ScrollEvent, Styled, TestAppContext, Window,
 };
 
 use crate::{
     component_window::{dark_theme, ComponentWindow},
+    image_loading::cover,
     painted_scene::Painter,
     test_strings::english,
 };
@@ -28,28 +27,51 @@ const CALL: &str = "fetch_library_image_bytes";
 struct StripFixture {
     images: Option<ImageStore<FakeImages>>,
     groups: Vec<LightboxGroup<LightboxItem>>,
-    current: &'static str,
+    current: String,
+    /// How many clicks landed beside the thumbnails.
+    beside: usize,
     strings: Strings,
 }
 
 impl StripFixture {
     fn empty() -> Self {
-        Self { images: None, groups: Vec::new(), current: "shown", strings: english() }
+        Self {
+            images: None,
+            groups: Vec::new(),
+            current: "shown".to_owned(),
+            beside: 0,
+            strings: english(),
+        }
     }
 }
 
 impl Render for StripFixture {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
+        let (selecting, beside) = (cx.weak_entity(), cx.weak_entity());
         // A lightbox draws its strip once it has pictures to list.
         let strip = self.images.clone().filter(|_| !self.groups.is_empty()).map(|images| {
             GpuiThumbnailStrip::new(
                 self.groups.clone(),
-                self.current.to_owned(),
+                self.current.clone(),
                 images,
                 dark_theme(AccentChoice::Mint),
-                |_, _, _| (),
-                |_, _| (),
+                move |id, _, cx| {
+                    selecting
+                        .update(cx, |fixture, cx| {
+                            fixture.current = id;
+                            cx.notify();
+                        })
+                        .unwrap();
+                },
+                move |_, cx| {
+                    beside
+                        .update(cx, |fixture, cx| {
+                            fixture.beside += 1;
+                            cx.notify();
+                        })
+                        .unwrap();
+                },
             )
             .element("strip", &self.strings, window, cx)
         });
@@ -57,19 +79,8 @@ impl Render for StripFixture {
     }
 }
 
-fn content(id: &str) -> ImageContent {
-    BridgeCoverImageSource::Library {
-        image: BridgeImageRef {
-            id: id.to_owned(),
-            version: "1".to_owned(),
-            image_type: BridgeLibraryImageType::Cover,
-        },
-    }
-    .into()
-}
-
 fn item(id: &str) -> LightboxItem {
-    LightboxItem { id: id.to_owned(), label: id.to_owned(), image: content(id) }
+    LightboxItem { id: id.to_owned(), label: id.to_owned(), image: cover(id, "1") }
 }
 
 fn group(title: &str, ids: &[&str], waiting: bool) -> LightboxGroup<LightboxItem> {
@@ -100,7 +111,7 @@ impl StripWindow {
         // The strip asks for each picture at twice its height.
         let pixels = ImageStore::<FakeImages>::pixel_width(112., 1.);
         for (id, width, height) in answers {
-            fake.answer_image(&content(id), pixels, Ok(Some(picture(*width, *height))));
+            fake.answer_image(&cover(id, "1"), pixels, Ok(Some(picture(*width, *height))));
         }
         let images = ImageStore::new(fake, component.app.cx.executor());
         let line = component.app.host.line.clone();
@@ -140,6 +151,48 @@ impl StripWindow {
         self.settling.wait(&self.component.app.cx, |_| images.unanswered_images()).unwrap();
     }
 
+    /// The shown picture and the clicks beside the thumbnails, as the caller has them.
+    fn told(&mut self) -> (String, usize) {
+        let window = self.component.window;
+        self.component
+            .app
+            .cx
+            .update(|cx| {
+                window.update(cx, |fixture, _, _| (fixture.current.clone(), fixture.beside))
+            })
+            .unwrap()
+    }
+
+    fn click(&mut self, at: gpui::Point<gpui::Pixels>) {
+        self.component
+            .input("Click the strip", |input| input.visual.simulate_click(at, Modifiers::none()));
+    }
+
+    /// Show `id` and take the frames of a glide `frame` apart, within `draws` draws.
+    fn glide(&mut self, id: &'static str, frame: Duration, draws: usize) {
+        let ComponentWindow { app, input, window } = &mut self.component;
+        let budget = WorkBudget::discrete("A newly shown thumbnail glides")
+            .allow_draws(draws, "a 200 ms glide and its last frame");
+        app.counted(budget, |app| {
+            app.cx
+                .update(|cx| {
+                    window.update(cx, |fixture, _, cx| {
+                        fixture.current = id.to_owned();
+                        cx.notify();
+                    })
+                })
+                .unwrap();
+            app.cx.run_until_parked();
+            let mut elapsed = Duration::ZERO;
+            while elapsed < Duration::from_millis(200) {
+                app.cx.executor().advance_clock(frame);
+                input.visual.update(|window, cx| window.simulate_next_frame(cx));
+                app.cx.run_until_parked();
+                elapsed += frame;
+            }
+        });
+    }
+
     fn select(&mut self, id: &'static str) {
         let window = self.component.window;
         self.component
@@ -147,7 +200,7 @@ impl StripWindow {
             .cx
             .update(|cx| {
                 window.update(cx, |fixture, _, cx| {
-                    fixture.current = id;
+                    fixture.current = id.to_owned();
                     cx.notify();
                 })
             })
@@ -207,6 +260,38 @@ async fn holds_still_while_an_earlier_thumbnail_widens(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
+async fn holds_still_while_a_thumbnail_widens_under_a_longer_title(_cx: &mut TestAppContext) {
+    let mut strip = StripWindow::open(&[("shown", 128, 64)]).await;
+    strip.component.app.host.line.hold(CALL);
+    strip.show(vec![group("A catalog with a very long name", &["shown"], false)]);
+    let waiting = strip.thumbnail("thumbnail-1");
+    assert_eq!((waiting.size.width, waiting.center().x), (px(56.), px(400.)));
+
+    strip.component.app.host.line.release(CALL);
+    strip.settle();
+    let arrived = strip.thumbnail("thumbnail-1");
+    assert_eq!((arrived.size.width, arrived.center().x), (px(112.), px(400.)));
+    strip.component.finish();
+}
+
+#[gpui::test]
+async fn a_click_selects_a_thumbnail_and_one_beside_it_does_not(_cx: &mut TestAppContext) {
+    let ids = ["one", "two", "shown", "four"];
+    let mut strip = StripWindow::open(&ids.map(|id| (id, 64, 64))).await;
+    strip.show(vec![group("Pictures", &ids, false)]);
+    strip.settle();
+
+    let first = strip.thumbnail("thumbnail-1");
+    strip.click(point(px(50.), first.center().y));
+    assert_eq!(strip.told(), ("shown".to_owned(), 1));
+
+    strip.click(first.center());
+    assert_eq!(strip.told(), ("one".to_owned(), 1));
+    assert_eq!(strip.thumbnail("thumbnail-1").center().x, px(400.));
+    strip.component.finish();
+}
+
+#[gpui::test]
 async fn thumbnails_keep_their_pictures_shapes(_cx: &mut TestAppContext) {
     let mut strip = StripWindow::open(&[("shown", 64, 64), ("spread", 128, 64)]).await;
     strip.show(vec![group("Pictures", &["shown", "spread"], false)]);
@@ -252,6 +337,21 @@ async fn a_wheel_scrolls_the_strip_and_a_resize_puts_the_shown_thumbnail_back(
     });
     assert_eq!(strip.thumbnail("thumbnail-3").center().x, px(350.));
 
+    // Two turns that arrive before the strip draws both move it.
+    strip.component.input("Scroll the strip twice", |input| {
+        input.visual.update(|window, cx| {
+            for _ in 0..2 {
+                let turn = ScrollEvent {
+                    position: over,
+                    delta: ScrollDelta::Pixels(point(px(-20.), px(0.))),
+                    ..Default::default()
+                };
+                window.dispatch_event(turn.to_platform_input(), cx);
+            }
+        })
+    });
+    assert_eq!(strip.thumbnail("thumbnail-3").center().x, px(310.));
+
     strip.component.input("Narrow the window", |input| input.resize(size(px(500.), px(600.))));
     assert_eq!(strip.thumbnail("thumbnail-3").center().x, px(250.));
     strip.component.finish();
@@ -274,6 +374,12 @@ async fn a_newly_shown_thumbnail_glides_to_the_middle(_cx: &mut TestAppContext) 
     assert!(started < halfway && halfway < px(400.), "{halfway:?}");
     strip.frame(Duration::from_millis(100));
     assert_eq!(strip.thumbnail("thumbnail-1").center().x, px(400.));
+
+    // The change of picture, then one draw for each frame.
+    strip.glide("four", Duration::from_micros(16_667), 13);
+    assert_eq!(strip.thumbnail("thumbnail-4").center().x, px(400.));
+    strip.glide("one", Duration::from_micros(8_334), 25);
+    assert_eq!(strip.thumbnail("thumbnail-1").center().x, px(400.));
     strip.component.finish();
 }
 
@@ -284,7 +390,10 @@ async fn a_newly_shown_thumbnail_jumps_there_with_reduced_motion(_cx: &mut TestA
     strip.show(vec![group("Pictures", &ids, false)]);
     strip.settle();
 
-    strip.select("one");
+    strip.component.update("Show the first picture", |fixture, _, cx| {
+        fixture.current = "one".to_owned();
+        cx.notify();
+    });
     assert_eq!(strip.thumbnail("thumbnail-1").center().x, px(400.));
     strip.component.finish();
 }
@@ -301,11 +410,10 @@ fn moves_while_downloading(reduce_motion: bool) -> bool {
         cx.new(|_| StripFixture {
             images: Some(images),
             groups: vec![group("Pictures", &["shown"], false)],
-            current: "shown",
-            strings: english(),
+            ..StripFixture::empty()
         })
     });
-    painted.sprites.iter().any(|sprite| sprite.animation != SpriteAnimationId::NONE)
+    painted.moves()
 }
 
 #[test]

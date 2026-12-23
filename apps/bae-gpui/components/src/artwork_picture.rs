@@ -9,19 +9,12 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
-use crate::{Artwork, PictureLoad};
+use crate::{artwork::LoadWords, Artwork, PictureLoad};
 
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) enum PictureSlot {
-    Cover {
-        missing: SharedString,
-        loading: SharedString,
-        retry: SharedString,
-        retry_help: SharedString,
-    },
-    Avatar {
-        initials: SharedString,
-    },
+    Cover { missing: SharedString, words: LoadWords },
+    Avatar { initials: SharedString },
 }
 
 pub(crate) struct ArtworkPicture<H> {
@@ -128,11 +121,11 @@ impl<H: ImageCore> Render for ArtworkPicture<H> {
             return self.style.face(Some(image.clone()), None, cx);
         }
         match &self.slot {
-            PictureSlot::Cover { retry, retry_help, .. } if load.failed() => {
-                self.retry_tile(retry.clone(), retry_help.clone(), cx)
+            PictureSlot::Cover { words, .. } if load.failed() => {
+                self.retry_tile(words.retry.clone(), words.retry_help.clone(), cx)
             }
-            PictureSlot::Cover { loading, .. } if load.loading() => {
-                self.style.loading(loading.clone(), cx)
+            PictureSlot::Cover { words, .. } if load.loading() => {
+                self.style.loading(Some(words.loading.clone()), cx)
             }
             PictureSlot::Cover { missing, .. } => self.style.face(None, Some(missing.clone()), cx),
             PictureSlot::Avatar { initials } => {

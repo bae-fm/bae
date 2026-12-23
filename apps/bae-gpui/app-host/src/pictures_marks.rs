@@ -20,7 +20,7 @@ use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, AppContext, Context, FocusHandle, IntoElement, ParentElement, Pixels, Render, Role,
-    SpriteAnimationId, Styled, TestAppContext, Window, WindowAppearance, WindowHandle,
+    Styled, TestAppContext, Window, WindowAppearance, WindowHandle,
 };
 
 use crate::{
@@ -260,19 +260,15 @@ fn downloading_cover(reduce_motion: bool) -> Painted {
     })
 }
 
-fn moves(painted: &Painted) -> bool {
-    painted.sprites.iter().any(|sprite| sprite.animation != SpriteAnimationId::NONE)
-}
-
 #[test]
 fn a_downloading_picture_moves_while_motion_is_full() {
-    assert!(moves(&downloading_cover(false)));
+    assert!(downloading_cover(false).moves());
 }
 
 #[test]
 fn a_downloading_picture_rests_while_motion_is_reduced() {
     let painted = downloading_cover(true);
-    assert!(!moves(&painted));
+    assert!(!painted.moves());
     // The tile is still painted, as a quad.
     assert!(!painted.quads.is_empty());
 }

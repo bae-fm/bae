@@ -19,6 +19,29 @@ use crate::artwork_picture::{ArtworkPicture, PictureSlot};
 const RING_GAP: Pixels = px(4.5);
 const RING_WIDTH: Pixels = px(3.);
 
+/// What a picture says while it loads and after its load fails.
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) struct LoadWords {
+    pub(crate) loading: SharedString,
+    pub(crate) retry: SharedString,
+    pub(crate) retry_help: SharedString,
+}
+
+impl LoadWords {
+    pub(crate) fn new(strings: &Strings) -> Self {
+        Self {
+            loading: text!(strings, Localizable, "Fetching pictures…").into(),
+            retry: text!(strings, Localizable, "Try loading the image again").into(),
+            retry_help: text!(
+                strings,
+                Localizable,
+                "Could not load the image. Click to try again."
+            )
+            .into(),
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum ArtworkMask {
     Rounded(Pixels),
@@ -94,14 +117,7 @@ impl Artwork {
             images,
             PictureSlot::Cover {
                 missing: text!(strings, Localizable, "No cover art available").into(),
-                loading: text!(strings, Localizable, "Fetching pictures…").into(),
-                retry: text!(strings, Localizable, "Try loading the image again").into(),
-                retry_help: text!(
-                    strings,
-                    Localizable,
-                    "Could not load the image. Click to try again."
-                )
-                .into(),
+                words: LoadWords::new(strings),
             },
             window,
             cx,
@@ -208,10 +224,10 @@ impl Artwork {
         self.theme.surfaces().background.opacity(1. - ThemeOpacity::DIMMED)
     }
 
-    pub(crate) fn loading(self, label: SharedString, cx: &App) -> AnyElement {
+    pub(crate) fn loading(self, label: Option<SharedString>, cx: &App) -> AnyElement {
         let radius = self.mask.radius(self.side);
         if !self.pulses_while_loading || cx.reduce_motion() {
-            return self.face(None, Some(label), cx);
+            return self.face(None, label, cx);
         }
         let side = f32::from(self.side);
         let radius = f32::from(radius);
@@ -228,7 +244,10 @@ impl Artwork {
                     .with_alpha_easing(Easing::EaseInOut)
                     .alternate(),
             );
-        labelled_image("artwork", label, self.frame(tile), cx)
+        match label {
+            Some(label) => labelled_image("artwork", label, self.frame(tile), cx),
+            None => self.frame(tile),
+        }
     }
 
     pub(crate) fn frame(self, picture: impl IntoElement) -> AnyElement {

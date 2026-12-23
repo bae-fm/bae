@@ -44,6 +44,13 @@ pub(crate) struct Painted {
     pub(crate) sprites: Vec<PaintedSprite>,
 }
 
+impl Painted {
+    /// Whether any painted picture moves on its own.
+    pub(crate) fn moves(&self) -> bool {
+        self.sprites.iter().any(|sprite| sprite.animation != SpriteAnimationId::NONE)
+    }
+}
+
 struct Renderer {
     atlas: Arc<HeadlessAtlas>,
     painted: Arc<Mutex<Painted>>,

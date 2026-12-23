@@ -5,7 +5,6 @@ use std::{
 
 use bae_gpui_bae_kit::{
     strings::Strings,
-    text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     ImageTurn,
 };
@@ -18,13 +17,14 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_services::lightbox_place::{LightboxGroup, LightboxImage};
 use gpui::{
-    div, ease_in_out, img, prelude::FluentBuilder, px, relative, AnyElement, App, Context,
-    ElementId, FocusHandle, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels,
-    Render, Role, ScrollEvent, SharedString, StatefulInteractiveElement, Styled, StyledImage,
-    TextRun, Window,
+    div, ease_in_out, img, prelude::FluentBuilder, px, AnyElement, App, Context, ElementId,
+    FocusHandle, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, Render, Role,
+    ScrollEvent, SharedString, StatefulInteractiveElement, Styled, StyledImage, TextRun, Window,
 };
 
-use crate::{Artwork, ArtworkMask, PictureLoad};
+use crate::{artwork::LoadWords, Artwork, ArtworkMask, PictureLoad};
+
+mod element;
 
 /// Each thumbnail's height; its width follows its picture's shape.
 const THUMBNAIL: Pixels = px(56.);
@@ -75,34 +75,28 @@ where
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let words = Words {
-            fetching: text!(strings, Localizable, "Fetching pictures…").into(),
-            retry: text!(strings, Localizable, "Try loading the image again").into(),
-            retry_help: text!(
-                strings,
-                Localizable,
-                "Could not load the image. Click to try again."
-            )
-            .into(),
-        };
+        let words = LoadWords::new(strings);
         let leaf = window.use_keyed_state(id.into(), cx, |_, _| Strip::<Item, H>::new());
-        leaf.update(cx, |leaf, cx| leaf.bind(self, words, window.scale_factor(), cx));
+        leaf.update(cx, |leaf, cx| leaf.bind(self, words, window, cx));
         leaf.into_any_element()
     }
 }
 
-struct Words {
-    fetching: SharedString,
-    retry: SharedString,
-    retry_help: SharedString,
-}
-
 struct Strip<Item: LightboxImage, H> {
-    /// What the caller last gave, with the words the strip says.
-    strip: Option<(GpuiThumbnailStrip<Item, H>, Words)>,
+    bound: Option<Bound<Item, H>>,
+    /// One for each picture of the groups, in their order.
     thumbnails: Vec<Thumbnail<Item::Id, H>>,
     next_key: usize,
     position: Option<Position<Item::Id>>,
+}
+
+/// What the caller last gave the strip, and what the strip measured of it.
+struct Bound<Item: LightboxImage, H> {
+    strip: GpuiThumbnailStrip<Item, H>,
+    words: LoadWords,
+    /// Each group's title as wide as it is written.
+    titles: Vec<Pixels>,
+    row: Row,
 }
 
 struct Thumbnail<Id, H> {
@@ -127,28 +121,104 @@ impl<Id, H: ImageCore> Thumbnail<Id, H> {
         let Self { id, key, load, focus } = self;
         Self { id, key, load: load.retried(cx, receive), focus }
     }
+
+    /// The thumbnail's width, which follows its picture's shape once the picture is here.
+    fn width(&self) -> Pixels {
+        match self.load.image() {
+            Some(image) => {
+                let size = image.size(0);
+                THUMBNAIL * (size.width.0 as f32 / size.height.0 as f32)
+            }
+            None => THUMBNAIL,
+        }
+    }
+}
+
+/// The widths of the row's parts.
+#[derive(Clone, PartialEq)]
+struct Widths {
+    /// A group is as wide as its title or its pictures, whichever is wider.
+    groups: Vec<Pixels>,
+    thumbnails: Vec<Pixels>,
+}
+
+/// The row the strip scrolls along.
+struct Row {
+    widths: Widths,
+    /// The point of the row the shown picture's middle is at.
+    current: Pixels,
+}
+
+impl Row {
+    fn measure<Item: LightboxImage, H: ImageCore>(
+        strip: &GpuiThumbnailStrip<Item, H>,
+        titles: &[Pixels],
+        thumbnails: &[Thumbnail<Item::Id, H>],
+    ) -> Self {
+        let mut listed = thumbnails.iter();
+        let mut widths = Widths { groups: Vec::new(), thumbnails: Vec::new() };
+        let mut start = px(0.);
+        let mut current = None;
+        for (group, title) in strip.groups.iter().zip(titles) {
+            if !widths.groups.is_empty() {
+                start += ThemeSpace::SECTION;
+            }
+            let mut pictures = px(0.);
+            for (index, item) in group.items.iter().enumerate() {
+                if index > 0 {
+                    pictures += ThemeSpace::COMPACT;
+                }
+                let width = listed.next().expect("each listed picture has a thumbnail").width();
+                if *item.id() == strip.current {
+                    current = Some(start + pictures + width / 2.);
+                }
+                pictures += width;
+                widths.thumbnails.push(width);
+            }
+            if group.waiting {
+                if !group.items.is_empty() {
+                    pictures += ThemeSpace::COMPACT;
+                }
+                pictures += THUMBNAIL;
+            }
+            let width = if *title > pictures { *title } else { pictures };
+            widths.groups.push(width);
+            start += width;
+        }
+        Self { widths, current: current.expect("the strip lists the shown picture") }
+    }
+
+    fn length(&self) -> Pixels {
+        let gaps = self.widths.groups.len().saturating_sub(1) as f32;
+        self.widths.groups.iter().fold(ThemeSpace::SECTION * gaps, |sum, width| sum + *width)
+    }
 }
 
 /// Where the strip's row stands.
 struct Position<Id> {
     current: Id,
-    /// The widths the row was laid out with.
-    widths: Vec<Pixels>,
-    /// The window's width the strip was laid out in.
+    /// The row's widths, and the shown picture's place in it, as the strip last drew them.
+    widths: Widths,
+    at: Pixels,
+    /// The window's width the strip was drawn in.
     window: Pixels,
     /// The point of the row that the strip's middle comes to rest on.
     middle: Pixels,
     /// When a glide to `middle` started, and from which point.
     glide: Option<(Instant, Pixels)>,
-    /// The point at the strip's middle in the last frame.
+    /// The point at the strip's middle now.
     shown: Pixels,
 }
 
-/// The widths of the row's parts, and the point of the row the shown picture's middle is at.
-struct Layout {
-    groups: Vec<Pixels>,
-    widths: Vec<Pixels>,
-    current: Pixels,
+/// The width of a group's title written on one line.
+fn title_width(title: &str, window: &Window) -> Pixels {
+    let style = GpuiThemeTextStyle::DETAIL;
+    let run = TextRun { len: title.len(), font: style.font(), ..TextRun::default() };
+    window
+        .text_system()
+        .shape_line(title.to_owned().into(), style.size, &[run], None)
+        .width()
+        .ceil()
 }
 
 impl<Item: LightboxImage + 'static, H: ImageCore> Strip<Item, H>
@@ -156,18 +226,19 @@ where
     Item::Id: 'static,
 {
     fn new() -> Self {
-        Self { strip: None, thumbnails: Vec::new(), next_key: 0, position: None }
+        Self { bound: None, thumbnails: Vec::new(), next_key: 0, position: None }
     }
 
     fn bind(
         &mut self,
         strip: GpuiThumbnailStrip<Item, H>,
-        words: Words,
-        scale: f32,
+        words: LoadWords,
+        window: &Window,
         cx: &mut Context<Self>,
     ) {
         // Twice the height, so that a wide picture is decoded sharp across its width.
         let side = THUMBNAIL * 2.;
+        let scale = window.scale_factor();
         let mut held = std::mem::take(&mut self.thumbnails);
         for item in strip.groups.iter().flat_map(|group| &group.items) {
             let turn =
@@ -206,7 +277,22 @@ where
             };
             self.thumbnails.push(thumbnail);
         }
-        self.strip = Some((strip, words));
+        // A title is shaped once, when the sources change.
+        let titles = match self.bound.take() {
+            Some(bound)
+                if bound
+                    .strip
+                    .groups
+                    .iter()
+                    .map(|group| &group.title)
+                    .eq(strip.groups.iter().map(|group| &group.title)) =>
+            {
+                bound.titles
+            }
+            _ => strip.groups.iter().map(|group| title_width(&group.title, window)).collect(),
+        };
+        let row = Row::measure(&strip, &titles, &self.thumbnails);
+        self.bound = Some(Bound { strip, words, titles, row });
         cx.notify();
     }
 
@@ -214,6 +300,8 @@ where
         // Dropping a thumbnail drops its request, so an answer is for a listed one.
         let index = self.index_of_key(key);
         self.thumbnails[index].load.answer(answer);
+        let bound = self.bound.as_mut().expect("a strip binds before it asks for a picture");
+        bound.row = Row::measure(&bound.strip, &bound.titles, &self.thumbnails);
         cx.notify();
     }
 
@@ -235,49 +323,47 @@ where
             .expect("the thumbnail is listed")
     }
 
-    fn index_of(&self, id: &Item::Id) -> usize {
-        self.thumbnails
-            .iter()
-            .position(|thumbnail| thumbnail.id == *id)
-            .expect("each listed picture has a thumbnail")
-    }
-
     fn scroll(&mut self, delta: Pixels, cx: &mut Context<Self>) {
-        let position = self.position.as_mut().expect("a strip renders before it scrolls");
-        let end = position.widths.iter().copied().fold(px(0.), |sum, width| sum + width);
-        let middle = (position.shown - delta).clamp(px(0.), end);
-        if middle != position.shown {
-            position.middle = middle;
+        let bound = self.bound.as_ref().expect("a strip binds before it scrolls");
+        let position = self.position.as_mut().expect("a strip draws before it scrolls");
+        let shown = (position.shown - delta).clamp(px(0.), bound.row.length());
+        if shown != position.shown {
+            position.shown = shown;
+            position.middle = shown;
             position.glide = None;
             cx.notify();
         }
     }
 
     /// The point of the row to show at the strip's middle in this frame. A new shown picture
-    /// glides there, and a row whose widths changed, or a resized window, puts it there at
-    /// once.
-    fn follow(&mut self, layout: &Layout, window: &mut Window, cx: &App) -> Pixels {
-        let current = &self.strip.as_ref().expect("a strip binds before it renders").0.current;
+    /// glides there, and a row whose widths or order changed, or a resized window, puts it
+    /// there at once.
+    fn follow(&mut self, window: &mut Window, cx: &App) -> Pixels {
+        let bound = self.bound.as_ref().expect("a strip binds before it draws");
+        let (current, row) = (&bound.strip.current, &bound.row);
+        let width = window.viewport_size().width;
         let now = cx.background_executor().now();
         let position = self.position.get_or_insert_with(|| Position {
             current: current.clone(),
-            widths: layout.widths.clone(),
-            window: window.viewport_size().width,
-            middle: layout.current,
+            widths: row.widths.clone(),
+            at: row.current,
+            window: width,
+            middle: row.current,
             glide: None,
-            shown: layout.current,
+            shown: row.current,
         });
-        if position.widths != layout.widths || position.window != window.viewport_size().width {
-            position.widths = layout.widths.clone();
-            position.window = window.viewport_size().width;
-            position.current = current.clone();
-            position.middle = layout.current;
+        let moved = position.current == *current && position.at != row.current;
+        if moved || position.widths != row.widths || position.window != width {
+            position.middle = row.current;
             position.glide = None;
         } else if position.current != *current {
-            position.current = current.clone();
-            position.middle = layout.current;
+            position.middle = row.current;
             position.glide = Some((now, position.shown));
         }
+        position.current = current.clone();
+        position.widths.clone_from(&row.widths);
+        position.at = row.current;
+        position.window = width;
         if cx.reduce_motion() {
             position.glide = None;
         }
@@ -298,114 +384,118 @@ where
         position.shown
     }
 
-    /// Lay the row out: a group is as wide as its name or its pictures, whichever is wider.
-    fn layout(&self, window: &Window) -> Layout {
-        let (strip, _) = self.strip.as_ref().expect("a strip binds before it renders");
-        let style = GpuiThemeTextStyle::DETAIL;
+    /// Each group and its left edge in a strip `width` wide.
+    fn place(
+        &mut self,
+        width: Pixels,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<(Pixels, Pixels, AnyElement)> {
+        let mut left = width / 2. - self.follow(window, cx);
+        let bound = self.bound.as_ref().expect("a strip binds before it draws");
+        let theme = bound.strip.theme;
+        let mut thumbnails = self.thumbnails.iter();
         let mut groups = Vec::new();
-        let mut widths = Vec::new();
-        let mut start = px(0.);
-        let mut current = None;
-        for (index, group) in strip.groups.iter().enumerate() {
-            if index > 0 {
-                widths.push(ThemeSpace::SECTION);
-                start += ThemeSpace::SECTION;
-            }
-            let run = TextRun { len: group.title.len(), font: style.font(), ..TextRun::default() };
-            let title = window
-                .text_system()
-                .shape_line(group.title.clone().into(), style.size, &[run], None)
-                .width()
-                .ceil();
-            let mut row = px(0.);
-            for (index, item) in group.items.iter().enumerate() {
-                if index > 0 {
-                    row += ThemeSpace::COMPACT;
-                }
-                let width = self.width(self.index_of(item.id()));
-                if *item.id() == strip.current {
-                    current = Some(start + row + width / 2.);
-                }
-                row += width;
+        for (index, (group, wide)) in
+            bound.strip.groups.iter().zip(&bound.row.widths.groups).enumerate()
+        {
+            let title = SharedString::from(group.title.clone());
+            let mut pictures = div().flex().gap(ThemeSpace::COMPACT);
+            for (item, thumbnail) in group.items.iter().zip(thumbnails.by_ref()) {
+                pictures = pictures.child(self.picture(item, thumbnail, bound, cx));
             }
             if group.waiting {
-                if !group.items.is_empty() {
-                    row += ThemeSpace::COMPACT;
-                }
-                row += THUMBNAIL;
+                let spinner =
+                    GpuiSpinner::named_only(bound.words.loading.clone(), theme.on_stage());
+                pictures = pictures.child(
+                    div().size(THUMBNAIL).flex().items_center().justify_center().child(spinner),
+                );
             }
-            let width = if title > row { title } else { row };
-            groups.push(width);
-            widths.push(width);
-            start += width;
+            let element = div()
+                .id(("thumbnail-group", index))
+                .role(Role::Group)
+                .aria_label(title.clone())
+                .w(*wide)
+                .flex()
+                .flex_col()
+                // The title is as wide as its words, so one scrolled out of view is not read
+                // as shown.
+                .items_start()
+                .gap(ThemeSpace::COMPACT)
+                .child(
+                    GpuiThemeTextStyle::DETAIL
+                        .styled_div(true)
+                        .whitespace_nowrap()
+                        .text_color(theme.color(GpuiThemeColor::ON_FILL_SECONDARY))
+                        .child(shot_text(title, cx)),
+                )
+                .child(pictures)
+                .into_any_element();
+            groups.push((left, *wide, element));
+            left += *wide + ThemeSpace::SECTION;
         }
-        Layout { groups, widths, current: current.expect("the strip lists the shown picture") }
+        groups
     }
 
-    /// A thumbnail's width, which follows its picture's shape once the picture is here.
-    fn width(&self, index: usize) -> Pixels {
-        match self.thumbnails[index].load.image() {
-            Some(image) => {
-                let size = image.size(0);
-                THUMBNAIL * (size.width.0 as f32 / size.height.0 as f32)
-            }
-            None => THUMBNAIL,
-        }
-    }
-
-    fn picture(&self, item: &Item, cx: &mut Context<Self>) -> AnyElement {
-        let (strip, words) = self.strip.as_ref().expect("a strip binds before it renders");
-        let theme = strip.theme;
-        let index = self.index_of(item.id());
-        let thumbnail = &self.thumbnails[index];
+    fn picture(
+        &self,
+        item: &Item,
+        thumbnail: &Thumbnail<Item::Id, H>,
+        bound: &Bound<Item, H>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let theme = bound.strip.theme;
         let key = thumbnail.key;
-        let width = self.width(index);
-        let selected = *item.id() == strip.current;
+        let selected = *item.id() == bound.strip.current;
         let radius = ThemeRadius::ARTWORK;
         let style = Artwork {
             mask: ArtworkMask::Rounded(radius),
             pulses_while_loading: true,
             ..Artwork::square(THUMBNAIL, theme)
         };
-        let frame = div().relative().flex_none().w(width).h(THUMBNAIL);
-        if thumbnail.load.failed() {
+        let tile = if thumbnail.load.failed() {
             let control =
-                Control::new(("thumbnail-retry", key), words.retry.clone(), &thumbnail.focus);
+                Control::new(("thumbnail-retry", key), bound.words.retry.clone(), &thumbnail.focus);
             let leaf = cx.weak_entity();
-            return frame
-                .child(style.retry_tile(control, words.retry_help.clone(), cx, move |_, cx| {
-                    cx.stop_propagation();
-                    drop(leaf.update(cx, |leaf, cx| leaf.retry(key, cx)));
-                }))
-                .into_any_element();
-        }
-        let face = match thumbnail.load.image() {
-            Some(image) => img(image.clone())
-                .size_full()
+            style.retry_tile(control, bound.words.retry_help.clone(), cx, move |_, cx| {
+                cx.stop_propagation();
+                drop(leaf.update(cx, |leaf, cx| leaf.retry(key, cx)));
+            })
+        } else {
+            let face = match thumbnail.load.image() {
+                Some(image) => img(image.clone())
+                    .size_full()
+                    .rounded(radius)
+                    .object_fit(ObjectFit::Contain)
+                    .into_any_element(),
+                // The button is named for its picture, and the grey tile adds no name.
+                None if thumbnail.load.loading() => style.loading(None, cx),
+                None => style.face(None, None, cx),
+            };
+            let label = SharedString::from(item.label().to_owned());
+            let control = Control::new(("thumbnail", key), label, &thumbnail.focus);
+            let button = control
+                .element(div().size_full().child(face), Role::Button, theme)
                 .rounded(radius)
-                .object_fit(ObjectFit::Contain)
-                .into_any_element(),
-            None if thumbnail.load.loading() => style.loading(words.fetching.clone(), cx),
-            None => style.face(None, None, cx),
+                .aria_selected(selected);
+            let (on_select, id) = (bound.strip.on_select.clone(), item.id().clone());
+            let button = control.action(button, false, move |window, cx| {
+                cx.stop_propagation();
+                on_select(id.clone(), window, cx);
+            });
+            let mut semantics = Semantics::new(ShotRole::Button, "Button");
+            semantics.label = Some(control.label.to_string());
+            semantics.selected = Some(selected);
+            shot_button(button, semantics, &control.focus, cx).into_any_element()
         };
-        let label = SharedString::from(item.label().to_owned());
-        let control = Control::new(("thumbnail", key), label, &thumbnail.focus);
-        let button = control
-            .element(div().size_full().child(face), Role::Button, theme)
-            .rounded(radius)
-            .aria_selected(selected);
-        let (on_select, id) = (strip.on_select.clone(), item.id().clone());
-        let button = control.action(button, false, move |window, cx| {
-            cx.stop_propagation();
-            on_select(id.clone(), window, cx);
-        });
-        let mut semantics = Semantics::new(ShotRole::Button, "Button");
-        semantics.label = Some(control.label.to_string());
-        semantics.selected = Some(selected);
         // The ring is beside the button, so that the button's box is the thumbnail's own.
         let ring = if selected { px(4.) } else { px(1.) };
-        frame
-            .child(shot_button(button, semantics, &control.focus, cx))
+        div()
+            .relative()
+            .flex_none()
+            .w(thumbnail.width())
+            .h(THUMBNAIL)
+            .child(tile)
             .child(div().absolute().inset(-ring).rounded(radius + ring).map(|view| {
                 if selected {
                     view.border_2().border_color(theme.accent())
@@ -423,60 +513,11 @@ where
 {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let layout = self.layout(window);
-        let middle = self.follow(&layout, window, cx);
-        let (strip, words) = self.strip.as_ref().expect("a strip binds before it renders");
-        let theme = strip.theme;
-        let mut row = div()
-            .flex_none()
-            .flex()
-            .items_start()
-            .gap(ThemeSpace::SECTION)
-            .relative()
-            .left(relative(0.5))
-            .ml(-middle);
-        for (index, (group, width)) in strip.groups.iter().zip(&layout.groups).enumerate() {
-            let title = SharedString::from(group.title.clone());
-            let mut pictures = div().flex().gap(ThemeSpace::COMPACT);
-            for item in &group.items {
-                pictures = pictures.child(self.picture(item, cx));
-            }
-            if group.waiting {
-                pictures = pictures.child(
-                    div()
-                        .size(THUMBNAIL)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .text_color(theme.color(GpuiThemeColor::ON_FILL_SECONDARY))
-                        .child(GpuiSpinner::new(words.fetching.clone(), theme)),
-                );
-            }
-            row = row.child(
-                div()
-                    .id(("thumbnail-group", index))
-                    .role(Role::Group)
-                    .aria_label(title.clone())
-                    .flex_none()
-                    .w(*width)
-                    .flex()
-                    .flex_col()
-                    .gap(ThemeSpace::COMPACT)
-                    .child(
-                        GpuiThemeTextStyle::DETAIL
-                            .styled_div(true)
-                            .whitespace_nowrap()
-                            .text_color(theme.color(GpuiThemeColor::ON_FILL_SECONDARY))
-                            .child(shot_text(title, cx)),
-                    )
-                    .child(pictures),
-            );
-        }
-        let on_click_beside = strip.on_click_beside.clone();
-        let view = div()
+        let bound = self.bound.as_ref().expect("a strip binds before it renders");
+        let on_click_beside = bound.strip.on_click_beside.clone();
+        div()
             .id("thumbnail-strip")
             .w_full()
-            .flex()
             .overflow_hidden()
             .py(ThemeSpace::COMPACT)
             .on_click(move |_, window, cx| on_click_beside(window, cx))
@@ -487,7 +528,6 @@ where
                 leaf.scroll(along, cx);
                 cx.stop_propagation();
             }))
-            .child(row);
-        view
+            .child(element::StripElement::new(cx.entity()))
     }
 }
