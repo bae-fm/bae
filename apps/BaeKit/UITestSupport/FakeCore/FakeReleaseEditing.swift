@@ -65,7 +65,7 @@
             }
             let arguments =
                 "\(form.releaseId()), \(acceptsTrackDataLoss), \(form.edit())"
-            return try await line.cancellableCall("saveReleaseEdit", arguments)
+            return try await line.cancellableWrite("saveReleaseEdit", arguments)
             {
                 let saved = try save(form.snapshot, acceptsTrackDataLoss)
                 return BridgeReleaseEditSaved(

@@ -131,7 +131,7 @@
         )
             async throws -> String
         {
-            try await line.call(
+            try await line.write(
                 "keepPersonSourcePicture",
                 "\(personId), \(url)"
             ) { [self] in
@@ -156,7 +156,7 @@
         )
             async throws
         {
-            try await line.call(
+            try await line.write(
                 "removePersonPicture",
                 "\(personId), \(pictureId)"
             ) { [self] in
@@ -175,7 +175,7 @@
         )
             async throws
         {
-            try await line.call(
+            try await line.write(
                 "setMainPersonPicture",
                 "\(personId), \(pictureId)"
             ) { [self] in

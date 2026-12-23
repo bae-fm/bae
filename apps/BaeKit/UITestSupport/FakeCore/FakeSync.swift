@@ -79,10 +79,11 @@
 
         public override func setUnmeteredOnly(unmeteredOnly: Bool) async throws
         {
-            try await line.call("setUnmeteredOnly", "\(unmeteredOnly)") {}
-            self.unmeteredOnly = unmeteredOnly
-            for read in unmeteredReads.all {
-                read.values.owe(unmeteredOnly)
+            try await line.write("setUnmeteredOnly", "\(unmeteredOnly)") {
+                self.unmeteredOnly = unmeteredOnly
+                for read in unmeteredReads.all {
+                    read.values.owe(unmeteredOnly)
+                }
             }
         }
 
@@ -96,7 +97,7 @@
             secretAccessKey: String,
             cancellation: BridgeCancellation
         ) async throws -> BridgeAccessKeyOutcome {
-            try await line.call(
+            try await line.write(
                 "useAccessKey",
                 "\(accessKeyId), \(secretAccessKey)"
             ) {
@@ -113,7 +114,7 @@
             configData: BridgeSaveSyncConfig,
             setup: BridgeStorageSetupRun?
         ) async throws -> BridgeStorageSetup {
-            try await line.call(
+            try await line.write(
                 "saveSyncConfig",
                 "\(configData.bucket), \(configData.region), \(configData.accessKey)"
             ) {
@@ -130,17 +131,17 @@
         }
 
         public override func retryNow() async throws -> BridgeSyncRetryOutcome {
-            try await line.call("retryNow") { .synced }
+            try await line.write("retryNow") { .synced }
         }
 
         public override func retryOutbox() async throws {
-            try await line.cancellableCall("retryOutbox") {
+            try await line.cancellableWrite("retryOutbox") {
                 if let error = retryOutboxError.value { throw error }
             }
         }
 
         public override func reconnectSync() async throws {
-            try await line.cancellableCall("reconnectSync") {
+            try await line.cancellableWrite("reconnectSync") {
                 if let error = reconnectError.value { throw error }
             }
         }
@@ -171,7 +172,7 @@
         }
 
         public override func setSyncPaused(paused: Bool) async throws {
-            try await line.call("setSyncPaused", "\(paused)") {
+            try await line.write("setSyncPaused", "\(paused)") {
                 uploadsPaused.value?.values.owe(paused)
             }
         }

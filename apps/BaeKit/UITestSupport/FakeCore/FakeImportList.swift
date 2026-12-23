@@ -261,7 +261,7 @@
                 let paths = selected.map { $0.base64EncodedString() }
                 let arguments =
                     "\(FakeImportList.recorded(request)), \(action), \(paths)"
-                return try await line.call(
+                return try await line.write(
                     "importList.runSelectionAction",
                     arguments
                 ) {

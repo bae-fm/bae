@@ -325,7 +325,9 @@ extension WorkBudgets {
         .changeSettingsTheme: 36,
         .changeSettingsTone: 29,
         .changeSettingsUploadLimit: 36,
-        .checkSettingsDiscogsKey: 63,
+        // The form lays out again as the check returns, after the saved
+        // status arrived.
+        .checkSettingsDiscogsKey: 99,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .closeSettingsSaveFormat: 112,
@@ -359,7 +361,9 @@ extension WorkBudgets {
         .rejectSettingsDiscogsKey: 44,
         .renameSettingsSaveFormat: 953,
         .refuseSettingsSaveFormatName: 1277,
-        .saveSettingsDiscogsKey: 63,
+        // The form lays out again as the save returns, after the saved
+        // status arrived.
+        .saveSettingsDiscogsKey: 99,
         .showSettingsReceiverDetails: 106,
         .importSettings(.enableAutomatic): 2,
         .toggleSettingsCoverFile: 53,

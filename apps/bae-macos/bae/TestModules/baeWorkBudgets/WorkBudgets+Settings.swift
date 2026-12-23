@@ -5,9 +5,11 @@ extension WorkBudgets {
         addSettingsSaveFormatTurns,
         changeAlbumDetailTurns,
         changeSettingsSaveCodecTurns,
+        checkSettingsDiscogsKeyTurns,
         openSettingsSaveFormatTurns,
         refuseSettingsSaveFormatNameTurns,
         renameSettingsSaveFormatTurns,
+        saveSettingsDiscogsKeyTurns,
         typeSettingsFilenameTurns,
         typeSettingsFolderNameTurns,
     ]

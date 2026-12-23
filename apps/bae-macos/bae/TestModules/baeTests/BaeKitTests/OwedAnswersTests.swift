@@ -625,6 +625,147 @@ extension OwedAnswersTests {
         #expect(line.handOnEverythingOwed() == 0)
     }
 
+    /// Starts a write whose change owes `read` a value, as a command that
+    /// counts in the line, and hands its turn on. The write notes what it
+    /// answers.
+    private func writeValue(
+        to read: PullQueue<String>,
+        cancellable: Bool = false
+    ) async throws -> Task<Void, Never> {
+        let write = UnansweredCommand.task(counting: line.unanswered) {
+            [line, received] in
+            let change: @Sendable () -> String = {
+                read.owe("new")
+                return "saved"
+            }
+            do {
+                received.record(
+                    try await cancellable
+                        ? line.cancellableWrite("rename", change: change)
+                        : line.write("rename", change: change)
+                )
+            }
+            catch {
+                received.record("cancelled")
+            }
+        }
+        try await Wait.until { line.calls.all.count == 1 }
+        #expect(line.handOnNext())
+        try await Wait.until { line.owed == 1 }
+        return write
+    }
+
+    /// A read whose reader waits for a value.
+    private func waitingRead() async throws -> PullQueue<String> {
+        let read = PullQueue<String>(
+            line: line,
+            arguments: .nothing,
+            owesFirstAnswer: true
+        )
+        pull(read)
+        try await Wait.until { line.readersWaiting == 1 }
+        return read
+    }
+
+    @Test("a write answers once its reader took the value it queued")
+    func aWriteAnswersAfterItsReadIsTaken() async throws {
+        let read = try await waitingRead()
+        let write = try await writeValue(to: read)
+
+        #expect(line.handOnNext())
+        try await Wait.until { received.all == ["new"] }
+        #expect(!line.handOnNext())
+        #expect(line.unanswered.commandsRunning == 0)
+
+        pull(read)
+        try await Wait.until { line.owed == 1 }
+        #expect(received.all == ["new"])
+        #expect(line.handOnNext())
+        await write.value
+        #expect(received.all == ["new", "saved"])
+        #expect(line.isSettled)
+        read.cancel()
+    }
+
+    @Test("a write that queues no value answers in its turn")
+    func aWriteThatQueuesNothingAnswersInItsTurn() async throws {
+        let read = try await waitingRead()
+        let write = Task { [line] in
+            try await line.write("rename") { "saved" }
+        }
+        try await Wait.until { line.owed == 1 }
+
+        #expect(line.handOnNext())
+        #expect(try await write.value == "saved")
+        #expect(line.isSettled)
+        read.cancel()
+    }
+
+    @Test("a read that ends while a write waits for it lets the write answer")
+    func aReadThatEndsLetsTheWriteAnswer() async throws {
+        let read = try await waitingRead()
+        let write = try await writeValue(to: read)
+
+        read.cancel()
+        try await Wait.until { line.owed == 1 }
+        #expect(line.handOnNext())
+        await write.value
+        #expect(received.all == ["saved"])
+        #expect(line.isSettled)
+    }
+
+    @Test("a held write waits for one release, then for its read")
+    func aHeldWriteIsReleasedOnce() async throws {
+        let read = try await waitingRead()
+        line.hold(call: "rename")
+        let write = Task { [line, received] in
+            let answer = try await line.write("rename") {
+                read.owe("new")
+                return "saved"
+            }
+            received.record(answer)
+        }
+        try await Wait.until { line.calls.all.count == 1 }
+        #expect(!line.handOnNext())
+
+        #expect(line.handOnHeld(call: "rename"))
+        try await Wait.until { line.owed == 1 }
+        #expect(!line.handOnHeld(call: "rename"))
+        #expect(line.handOnNext())
+        try await Wait.until { received.all == ["new"] }
+        pull(read)
+        try await Wait.until { line.owed == 1 }
+        #expect(line.handOnNext())
+        try await write.value
+        #expect(received.all == ["new", "saved"])
+        read.cancel()
+    }
+
+    @Test("closing the fake ends a waiting write")
+    func closingEndsAWaitingWrite() async throws {
+        let read = try await waitingRead()
+        let write = try await writeValue(to: read)
+
+        line.close()
+
+        await write.value
+        #expect(received.all == ["cancelled"])
+        #expect(line.isSettled)
+    }
+
+    @Test("the app's cancel ends a write that waits for its read")
+    func aCancelEndsAWaitingWrite() async throws {
+        let read = try await waitingRead()
+        let write = try await writeValue(to: read, cancellable: true)
+
+        write.cancel()
+
+        await write.value
+        #expect(received.all == ["cancelled"])
+        #expect(line.owed == 1)
+        read.cancel()
+    }
+
     @Test("closing the fake cancels waiting and later calls")
     func closingCancelsWaitingAndLaterCalls() async throws {
         let waiting = Task {

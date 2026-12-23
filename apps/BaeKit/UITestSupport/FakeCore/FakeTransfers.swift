@@ -261,28 +261,28 @@
         }
 
         public override func setDownloadsPaused(paused: Bool) async throws {
-            try await line.call("setDownloadsPaused", String(paused)) {}
+            try await line.write("setDownloadsPaused", String(paused)) {}
         }
 
         public override func retryDownloads() async throws {
-            try await line.call("retryDownloads") {}
+            try await line.write("retryDownloads") {}
         }
 
         public override func retryDownload(releaseId: String) async throws {
-            try await line.call("retryDownload", releaseId) {
+            try await line.write("retryDownload", releaseId) {
                 storageChanged(releaseId)
             }
         }
 
         public override func cancelDownload(releaseId: String) async throws {
-            try await line.call("cancelDownload", releaseId) {
+            try await line.write("cancelDownload", releaseId) {
                 storageChanged(releaseId)
             }
         }
 
         public override func queuePinReleases(releaseIds: [String]) async throws
         {
-            try await line.cancellableCall(
+            try await line.cancellableWrite(
                 "queuePinReleases",
                 String(reflecting: releaseIds)
             ) {
@@ -294,7 +294,7 @@
         public override func uploadReleases(releaseIds: [String]) async throws
             -> BridgeUploadReleasesOutcome
         {
-            try await line.call(
+            try await line.write(
                 "uploadReleases",
                 String(reflecting: releaseIds)
             ) {
@@ -306,8 +306,10 @@
         }
 
         public override func unpinReleases(releaseIds: [String]) async throws {
-            try await line.call("unpinReleases", String(reflecting: releaseIds))
-            {
+            try await line.write(
+                "unpinReleases",
+                String(reflecting: releaseIds)
+            ) {
                 for id in releaseIds { storageChanged(id) }
             }
         }
@@ -365,7 +367,7 @@
                 outputPath: Data,
                 presetId: String
             ) async throws {
-                try await line.cancellableCall("saveTrack", trackId) {
+                try await line.cancellableWrite("saveTrack", trackId) {
                     if let error = saveTrackError.value { throw error }
                 }
             }

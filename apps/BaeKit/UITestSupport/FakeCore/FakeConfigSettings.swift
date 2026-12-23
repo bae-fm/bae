@@ -56,48 +56,19 @@
             source: BridgeLookupCatalog,
             enabled: Bool
         ) async throws {
-            try await line.call(
+            try await line.write(
                 "setMetadataSourceEnabled",
                 "\(source), \(enabled)"
             ) {
-                try updateConfig { config in
-                    guard
-                        let index = config.lookupCatalogs.firstIndex(where: {
-                            $0.catalog == source
-                        })
-                    else {
-                        preconditionFailure(
-                            "the test gave no setting for \(source)"
-                        )
-                    }
-                    guard enabled || config.lookupCatalogs[index].canChange
-                    else {
-                        throw BridgeError.Diagnostic(
-                            category: .config,
-                            detail:
-                                "\(source) is the only source left to search"
-                        )
-                    }
-                    config.lookupCatalogs[index].availability =
-                        enabled
-                        ? (source == .discogs && !config.discogsUsable
-                            ? .notConfigured : .on)
-                        : .off
-                    if source == .discogs, !enabled {
-                        #if os(macOS)
-                            discogsToken.change { $0 = nil }
-                        #endif
-                        config.discogsTokenStatus = .notConfigured
-                        config.discogsUsable = false
-                    }
-                    Self.updateCatalogChoices(&config)
+                try updateConfig {
+                    try setCatalog(source, enabled: enabled, in: &$0)
                 }
             }
         }
 
         /// The app tells core the language it is shown in as it starts.
         public override func setSortLanguage(tag: String) async throws {
-            try await line.call("setSortLanguage", tag) {}
+            try await line.write("setSortLanguage", tag) {}
         }
 
         #if os(macOS)
@@ -123,7 +94,7 @@
             public override func setMcpServerConfig(enabled: Bool, port: UInt16)
                 async throws
             {
-                try await line.cancellableCall(
+                try await line.cancellableWrite(
                     "setMcpServerConfig",
                     "\(enabled), \(port)"
                 ) {
@@ -153,7 +124,7 @@
             public override func saveDiscogsToken(token: String) async throws
                 -> BridgeDiscogsSaveOutcome
             {
-                try await line.cancellableCall("saveDiscogsToken", token) {
+                try await line.cancellableWrite("saveDiscogsToken", token) {
                     let outcome = discogsSaveOutcome.value
                     switch outcome {
                     case .rejected:
@@ -173,7 +144,7 @@
 
             /// The app rechecks a Discogs key it saved while offline.
             public override func revalidateDiscogsToken() async throws {
-                try await line.call("revalidateDiscogsToken") {
+                try await line.write("revalidateDiscogsToken") {
                     guard let status = discogsRecheckStatus.value else {
                         return
                     }
@@ -183,15 +154,15 @@
         #endif
 
         public override func setPauseBetweenSides(enabled: Bool) async throws {
-            try await line.call("setPauseBetweenSides", "\(enabled)") {}
-            changeConfig {
-                $0.pauseBetweenSides = enabled
+            try await line.write("setPauseBetweenSides", "\(enabled)") {
+                changeConfig { $0.pauseBetweenSides = enabled }
             }
         }
 
         public override func setLibraryFullWidth(enabled: Bool) async throws {
-            try await line.call("setLibraryFullWidth", "\(enabled)") {}
-            changeConfig { $0.libraryFullWidth = enabled }
+            try await line.write("setLibraryFullWidth", "\(enabled)") {
+                changeConfig { $0.libraryFullWidth = enabled }
+            }
         }
 
         public override func setSidePauseCountdown(
@@ -199,25 +170,28 @@
         )
             async throws
         {
-            try await line.call("setSidePauseCountdown", "\(countdown)") {}
-            changeConfig { $0.sidePauseCountdown = countdown }
+            try await line.write("setSidePauseCountdown", "\(countdown)") {
+                changeConfig { $0.sidePauseCountdown = countdown }
+            }
         }
 
         public override func setLoudness(loudness: BridgeLoudness) async throws
         {
-            try await line.call("setLoudness", "\(loudness)") {}
-            changeConfig { $0.loudness = loudness }
+            try await line.write("setLoudness", "\(loudness)") {
+                changeConfig { $0.loudness = loudness }
+            }
         }
 
         public override func setMaxConcurrentDownloads(n: UInt32) async throws {
-            try await line.call("setMaxConcurrentDownloads", "\(n)") {}
-            changeConfig { $0.maxConcurrentDownloads = n }
+            try await line.write("setMaxConcurrentDownloads", "\(n)") {
+                changeConfig { $0.maxConcurrentDownloads = n }
+            }
         }
 
         public override func setAlbumHeadDetail(detail: BridgeAlbumHeadDetail)
             async throws
         {
-            try await line.call("setAlbumHeadDetail", "\(detail)") {
+            try await line.write("setAlbumHeadDetail", "\(detail)") {
                 if let error = detailWriteError.value { throw error }
                 updateConfig { $0.albumHeadDetail = detail }
             }
@@ -226,7 +200,7 @@
         public override func setMaxConcurrentUploads(n: UInt32)
             async throws
         {
-            try await line.call("setMaxConcurrentUploads", "\(n)") {
+            try await line.write("setMaxConcurrentUploads", "\(n)") {
                 updateConfig { $0.maxConcurrentUploads = n }
             }
         }
@@ -234,7 +208,7 @@
         public override func setIdentifyAutomatically(enabled: Bool)
             async throws
         {
-            try await line.call("setIdentifyAutomatically", "\(enabled)") {
+            try await line.write("setIdentifyAutomatically", "\(enabled)") {
                 updateConfig { $0.identifyAutomatically = enabled }
             }
         }
@@ -242,7 +216,7 @@
         public override func setImportWhenIdentified(enabled: Bool)
             async throws
         {
-            try await line.call("setImportWhenIdentified", "\(enabled)") {
+            try await line.write("setImportWhenIdentified", "\(enabled)") {
                 updateConfig { $0.importWhenIdentified = enabled }
             }
         }
@@ -252,7 +226,7 @@
         )
             async throws
         {
-            try await line.call("setImportDestination", "\(destination)") {
+            try await line.write("setImportDestination", "\(destination)") {
                 updateConfig { $0.importDestination = destination }
             }
         }
@@ -260,7 +234,7 @@
         public override func setSaveEmbedCover(on: Bool)
             async throws
         {
-            try await line.call("setSaveEmbedCover", "\(on)") {
+            try await line.write("setSaveEmbedCover", "\(on)") {
                 updateConfig { $0.saveExtras.embedCover = on }
             }
         }
@@ -268,7 +242,7 @@
         public override func setSaveCoverFile(on: Bool)
             async throws
         {
-            try await line.call("setSaveCoverFile", "\(on)") {
+            try await line.write("setSaveCoverFile", "\(on)") {
                 updateConfig { $0.saveExtras.coverFile = on }
             }
         }
@@ -276,14 +250,15 @@
         public override func setSaveLoudnessTags(on: Bool)
             async throws
         {
-            try await line.call("setSaveLoudnessTags", "\(on)") {
+            try await line.write("setSaveLoudnessTags", "\(on)") {
                 updateConfig { $0.saveExtras.loudnessTags = on }
             }
         }
 
         public override func setAskBeforeUnpinning(enabled: Bool) async throws {
-            try await line.call("setAskBeforeUnpinning", "\(enabled)") {}
-            changeConfig { $0.askBeforeUnpinning = enabled }
+            try await line.write("setAskBeforeUnpinning", "\(enabled)") {
+                changeConfig { $0.askBeforeUnpinning = enabled }
+            }
         }
 
     }
@@ -343,6 +318,39 @@
                 current = value
                 config.values.owe(value)
             }
+        }
+
+        private func setCatalog(
+            _ source: BridgeLookupCatalog,
+            enabled: Bool,
+            in config: inout BridgeConfig
+        ) throws {
+            guard
+                let index = config.lookupCatalogs.firstIndex(where: {
+                    $0.catalog == source
+                })
+            else {
+                preconditionFailure("the test gave no setting for \(source)")
+            }
+            guard enabled || config.lookupCatalogs[index].canChange else {
+                throw BridgeError.Diagnostic(
+                    category: .config,
+                    detail: "\(source) is the only source left to search"
+                )
+            }
+            config.lookupCatalogs[index].availability =
+                enabled
+                ? (source == .discogs && !config.discogsUsable
+                    ? .notConfigured : .on)
+                : .off
+            if source == .discogs, !enabled {
+                #if os(macOS)
+                    discogsToken.change { $0 = nil }
+                #endif
+                config.discogsTokenStatus = .notConfigured
+                config.discogsUsable = false
+            }
+            Self.updateCatalogChoices(&config)
         }
 
         private static func updateCatalogChoices(_ config: inout BridgeConfig) {

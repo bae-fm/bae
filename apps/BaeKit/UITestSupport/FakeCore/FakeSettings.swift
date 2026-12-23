@@ -65,7 +65,7 @@
             target: BridgeRatingTarget,
             stars: BridgeStars?
         ) async throws {
-            try await line.call(
+            try await line.write(
                 "setRating",
                 "\(target), \(String(describing: stars))"
             ) {
@@ -77,7 +77,7 @@
             target: BridgeRatingTarget,
             hearted: Bool
         ) async throws {
-            try await line.call("setHearted", "\(target), \(hearted)") {
+            try await line.write("setHearted", "\(target), \(hearted)") {
                 ratingChanged(target)
             }
         }
@@ -86,7 +86,7 @@
             public override func setSubsonicEnabled(enabled: Bool)
                 async throws
             {
-                try await line.call("setSubsonicEnabled", "\(enabled)") {
+                try await line.write("setSubsonicEnabled", "\(enabled)") {
                     updateConfig { $0.subsonic.enabled = enabled }
                 }
             }
@@ -94,7 +94,7 @@
             public override func setSubsonicPort(port: UInt32)
                 async throws
             {
-                try await line.call("setSubsonicPort", "\(port)") {
+                try await line.write("setSubsonicPort", "\(port)") {
                     updateConfig { $0.subsonic.port = port }
                 }
             }
@@ -102,7 +102,7 @@
             public override func setSubsonicUsername(username: String)
                 async throws
             {
-                try await line.call("setSubsonicUsername", "\(username)") {
+                try await line.write("setSubsonicUsername", "\(username)") {
                     updateConfig { $0.subsonic.username = username }
                 }
             }
@@ -112,7 +112,7 @@
             )
                 async throws
             {
-                try await line.call("setSubsonicNetwork", "\(network)") {
+                try await line.write("setSubsonicNetwork", "\(network)") {
                     updateConfig { $0.subsonic.network = network }
                 }
             }
@@ -181,7 +181,7 @@
             items: BridgeRatedItems,
             system: BridgeRatingSystem
         ) async throws {
-            try await line.call("setRatingSystem", "\(items), \(system)") {
+            try await line.write("setRatingSystem", "\(items), \(system)") {
                 if let failure = self.ratingSaveFailure { throw failure }
                 self.changeRatingSystem(for: items, to: system)
             }
@@ -203,9 +203,10 @@
                 "renameLibrary",
                 name,
                 failing: renameLibraryError
-            )
-            libraryName = name
-            for read in nameReads.all { read.values.owe(name) }
+            ) {
+                libraryName = name
+                for read in nameReads.all { read.values.owe(name) }
+            }
         }
 
         public override func generateRestoreCode() async throws
@@ -220,17 +221,17 @@
         }
 
         public override func clearCache() async throws {
-            try await line.call("clearCache") {}
+            try await line.write("clearCache") {}
         }
 
         public override func setCacheLimit(choice: BridgeCacheLimitChoice)
             async throws
         {
-            try await line.call("setCacheLimit", "\(choice)") {}
+            try await line.write("setCacheLimit", "\(choice)") {}
         }
 
         public override func deleteDataFromBeforeReset() async throws {
-            try await line.call("deleteDataFromBeforeReset") {}
+            try await line.write("deleteDataFromBeforeReset") {}
         }
     }
 

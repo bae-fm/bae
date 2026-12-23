@@ -68,6 +68,11 @@
         /// Takes the reader that waits, if any, and returns what answers it
         /// that the read was cancelled. Called under the line's lock.
         func takeWaiting() -> (() -> Void)?
+        /// What tells whether the app has taken the values the read has for
+        /// its reader now, the one on its way included, or has ended the
+        /// read; nil when it has no such value. Both are called under the
+        /// line's lock.
+        func untaken() -> (() -> Bool)?
     }
 
     /// The one line of answers a fake core owes, and the log of the calls its
@@ -88,6 +93,10 @@
     /// An answer counts as on its way from its hand-on until the app has taken
     /// it: a read's when its reader pulls again or ends, a call's when the
     /// fake's method returns.
+    ///
+    /// A call that writes (`write`) takes a second turn when its change queues
+    /// a read's value: it makes the change on its first, and answers once the
+    /// app has taken the value, as core's saves do.
     public final class OwedAnswers: @unchecked Sendable {
         /// Every call the screen made, in the order they reached the fake.
         public let calls = CallLog<RecordedCall>()
@@ -201,9 +210,7 @@
                     return resume
                 }
                 let waiting = parked.enumerated()
-                    .filter {
-                        !held.contains($0.element.name)
-                    }
+                    .filter { isOwed($0.element) }
                 guard
                     let next = waiting.min(by: { left, right in
                         let (a, b) = (left.element, right.element)
@@ -257,7 +264,8 @@
         /// Holds the answers of calls named `name`: the line owes none of them
         /// and `handOnNext` passes over them, until `handOnHeld` hands one on.
         /// A test that shows the screen while a call runs, such as a busy row,
-        /// holds that call.
+        /// holds that call. A held write makes its change at that release, and
+        /// the hold does not cover its second turn.
         public func hold(call name: String) {
             locking {
                 held.insert(name)
@@ -272,7 +280,8 @@
             let handed: (() -> Void)? = locking {
                 guard
                     let index = parked.firstIndex(where: {
-                        $0.name == name && held.contains(name)
+                        $0.name == name && $0.untaken == nil
+                            && held.contains(name)
                     })
                 else { return nil }
                 onTheirWayNow += 1
@@ -286,6 +295,43 @@
             handed?()
             return handed != nil
         }
+
+        /// Each of these calls answers an ask of the image store (`ImageAsk`):
+        /// the load of a picture, or a viewer's read of a picture's tile
+        /// levels or of one tile.
+        enum ImageFetch: String {
+            case fetchLibraryImageBytes, fetchReleaseImageBytes
+            case fetchRemoteImageBytes, picture, avatar
+            case pictureTiles, pictureTile
+        }
+
+        typealias Resume = CheckedContinuation<Void, any Error>
+
+        /// Whether the task that made a cancellable call was cancelled, and the
+        /// arrival of the call while it waits in the line. Read and written
+        /// under the line's lock.
+        private final class CallCancel: @unchecked Sendable {
+            var isCancelled = false
+            var arrival: Int?
+        }
+
+        private struct ParkedCall {
+            let name: String
+            let arguments: String
+            let arrival: Int
+            let resume: Resume
+            /// The command whose task made the call, which counts as waiting
+            /// in the fake until the call's answer is handed on.
+            let command: UnansweredCommand?
+            /// For a write that made its change, what tells whether the app
+            /// has taken each value it waits for (`OwingRead.untaken`). Nil
+            /// while the call waits for its first turn.
+            let untaken: [() -> Bool]?
+        }
+    }
+
+    extension OwedAnswers {
+        // MARK: Calls
 
         /// A suspending call reached the fake: records it, waits for its turn,
         /// and returns `answer`, whose thrown error is the bridge error the
@@ -317,6 +363,28 @@
             return try answer()
         }
 
+        /// A suspending call that writes the library's rows, a bridge `save`:
+        /// records it, waits for its turn, and makes `change` to the fake's
+        /// state, whose thrown error is the bridge error the call answers.
+        ///
+        /// As core's saves do, it returns once the app has taken what the
+        /// change queued. When a reader then waits for a value, or has one on
+        /// its way, the write goes back in the line behind the reads, and the
+        /// line owes its answer once each of those readers has taken its
+        /// values and pulled again, or its read has ended. Otherwise it
+        /// answers in the turn that made the change.
+        public func write<Value: Sendable>(
+            _ name: String,
+            _ arguments: String = "",
+            change: @Sendable () throws -> Value
+        ) async throws -> Value {
+            let arrival = try await waitForCall(name, arguments)
+            let result = Result { try change() }
+            try await waitForReads(name, arguments, arrival: arrival)
+            defer { locking { onTheirWayNow -= 1 } }
+            return try result.get()
+        }
+
         /// The call can make and register a read on the main actor before returning.
         @MainActor
         func callOnMainActor<Value: Sendable>(
@@ -330,17 +398,35 @@
             return try answer()
         }
 
+        /// `write` for a change that is made on the main actor.
+        @MainActor
+        func writeOnMainActor<Value: Sendable>(
+            _ name: String,
+            _ arguments: String,
+            change: @MainActor () throws -> Value
+        ) async throws -> Value {
+            let arrival = try await waitForCall(name, arguments)
+            let result = Result { try change() }
+            try await waitForReads(name, arguments, arrival: arrival)
+            defer { locking { onTheirWayNow -= 1 } }
+            return try result.get()
+        }
+
+        /// Records the call and waits in the line for its turn. Returns its
+        /// arrival.
+        @discardableResult
         private func waitForCall(
             _ name: String,
             _ arguments: String,
             isCommand: Bool = true,
             whenParked: () -> Void = {},
             cancel: CallCancel? = nil
-        ) async throws {
+        ) async throws -> Int {
             let command = UnansweredCommand.current
             if isCommand, command?.counts(in: unanswered) != true {
                 uncountedCalls.record(RecordedCall(name, arguments))
             }
+            var arrival = 0
             try await withCheckedThrowingContinuation {
                 (continuation: Resume) in
                 let (queued, notify) = locking {
@@ -351,6 +437,7 @@
                         return (false, notify)
                     }
                     arrivals += 1
+                    arrival = arrivals
                     cancel?.arrival = arrivals
                     parked.append(
                         ParkedCall(
@@ -358,7 +445,8 @@
                             arguments: arguments,
                             arrival: arrivals,
                             resume: continuation,
-                            command: command
+                            command: command,
+                            untaken: nil
                         )
                     )
                     whenParked()
@@ -371,6 +459,49 @@
                     continuation.resume(throwing: CancellationError())
                 }
             }
+            return arrival
+        }
+
+        /// A write that made its change goes back in the line until the app
+        /// has taken the values the reads have for their readers now. While it
+        /// waits there, the line does not count it as on its way. Returns at
+        /// once when the reads have none, and throws `CancellationError` when
+        /// the line closes or `cancel` ends the wait.
+        private func waitForReads(
+            _ name: String,
+            _ arguments: String,
+            arrival: Int,
+            cancel: CallCancel? = nil
+        ) async throws {
+            let command = UnansweredCommand.current
+            try await withCheckedThrowingContinuation {
+                (continuation: Resume) in
+                let next: () -> Void = locking {
+                    let untaken = reads.compactMap { $0.untaken() }
+                    guard !untaken.isEmpty else {
+                        return { continuation.resume() }
+                    }
+                    onTheirWayNow -= 1
+                    guard cancel?.isCancelled != true else {
+                        return {
+                            continuation.resume(throwing: CancellationError())
+                        }
+                    }
+                    parked.append(
+                        ParkedCall(
+                            name: name,
+                            arguments: arguments,
+                            arrival: arrival,
+                            resume: continuation,
+                            command: command,
+                            untaken: untaken
+                        )
+                    )
+                    recount()
+                    return { command?.changeWaits(by: 1) }
+                }
+                next()
+            }
         }
 
         /// A blocking call reached the fake: records it. It owes nothing.
@@ -379,35 +510,6 @@
                 calls.recordBeforeNotifying(RecordedCall(name, arguments))
             }
             notify()
-        }
-
-        /// Each of these calls answers an ask of the image store (`ImageAsk`):
-        /// the load of a picture, or a viewer's read of a picture's tile
-        /// levels or of one tile.
-        enum ImageFetch: String {
-            case fetchLibraryImageBytes, fetchReleaseImageBytes
-            case fetchRemoteImageBytes, picture, avatar
-            case pictureTiles, pictureTile
-        }
-
-        typealias Resume = CheckedContinuation<Void, any Error>
-
-        /// Whether the task that made a cancellable call was cancelled, and the
-        /// arrival of the call while it waits in the line. Read and written
-        /// under the line's lock.
-        private final class CallCancel: @unchecked Sendable {
-            var isCancelled = false
-            var arrival: Int?
-        }
-
-        private struct ParkedCall {
-            let name: String
-            let arguments: String
-            let arrival: Int
-            let resume: Resume
-            /// The command whose task made the call, which counts as waiting
-            /// in the fake until the call's answer is handed on.
-            let command: UnansweredCommand?
         }
     }
 
@@ -462,13 +564,24 @@
             return nil
         }
 
+        /// Whether the line owes `call` its answer now: a call that waits for
+        /// its first turn unless the test holds its name, and a write that
+        /// made its change once the app has taken what it waits for. Call
+        /// under the lock.
+        private func isOwed(_ call: ParkedCall) -> Bool {
+            if let untaken = call.untaken {
+                return untaken.allSatisfy { $0() }
+            }
+            return !held.contains(call.name)
+        }
+
         /// Counts again what the line owes. Call under the lock after a change
         /// of what waits.
         func recount() {
             let readsOwed = reads.filter { $0.isOwed }.count
-            let notHeld = parked.filter { !held.contains($0.name) }
-            owedNow = readsOwed + notHeld.count
-            imagesOwedNow = notHeld.count {
+            let callsOwed = parked.filter { isOwed($0) }
+            owedNow = readsOwed + callsOwed.count
+            imagesOwedNow = callsOwed.count {
                 ImageFetch(rawValue: $0.name) != nil
             }
             waitingNow = reads.filter { $0.isWaiting }.count
@@ -560,13 +673,43 @@
             answer: @Sendable () throws -> Value
         ) async throws -> Value {
             let cancel = CallCancel()
-            try await withTaskCancellationHandler {
+            _ = try await withTaskCancellationHandler {
                 try await waitForCall(name, arguments, cancel: cancel)
             } onCancel: {
                 end(cancel)
             }
             defer { locking { onTheirWayNow -= 1 } }
             return try answer()
+        }
+
+        /// `write` for a call the app may cancel, as `cancellableCall` is for
+        /// one: a cancel before its turn keeps `change` from being made, and
+        /// one after it ends the wait for the reads.
+        public func cancellableWrite<Value: Sendable>(
+            _ name: String,
+            _ arguments: String = "",
+            change: @Sendable () throws -> Value
+        ) async throws -> Value {
+            let cancel = CallCancel()
+            let result = try await withTaskCancellationHandler {
+                let arrival = try await waitForCall(
+                    name,
+                    arguments,
+                    cancel: cancel
+                )
+                let result = Result { try change() }
+                try await waitForReads(
+                    name,
+                    arguments,
+                    arrival: arrival,
+                    cancel: cancel
+                )
+                return result
+            } onCancel: {
+                end(cancel)
+            }
+            defer { locking { onTheirWayNow -= 1 } }
+            return try result.get()
         }
 
         /// Ends the call `cancel` belongs to with `CancellationError`, if it

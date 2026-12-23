@@ -89,7 +89,7 @@
             trackIds: [String]
         ) async throws -> String {
             let state = held("createPlaylistOfPicked")
-            return try await line.cancellableCall(
+            return try await line.cancellableWrite(
                 "createPlaylistOfPicked",
                 "\(name), \(sharing), \(trackIds)"
             ) {
@@ -114,7 +114,7 @@
             trackIds: [String]
         ) async throws {
             let state = held("appendTracksToPlaylist")
-            try await line.call(
+            try await line.write(
                 "appendTracksToPlaylist",
                 "\(playlist), \(trackIds)"
             ) {
@@ -128,7 +128,7 @@
             trackIds: [String]
         ) async throws {
             let state = held("appendPickedToPlaylist")
-            try await line.call(
+            try await line.write(
                 "appendPickedToPlaylist",
                 "\(playlist), \(list), \(trackIds.sorted())"
             ) {
@@ -147,7 +147,7 @@
             sharing: BridgeSharing
         ) async throws {
             let state = held("editPlaylist")
-            try await line.cancellableCall(
+            try await line.cancellableWrite(
                 "editPlaylist",
                 "\(id), \(name), \(sharing)"
             ) {
@@ -165,7 +165,7 @@
             startPositionId: String?,
             shuffle: Bool
         ) async throws -> BridgePlayOutcome {
-            try await line.call(
+            try await line.write(
                 "playPlaylist",
                 "\(playlistId), \(startPositionId ?? "none"), \(shuffle)"
             ) { .playing }
@@ -173,7 +173,7 @@
 
         public override func deletePlaylist(id: String) async throws {
             let state = held("deletePlaylist")
-            try await line.call("deletePlaylist", id) {
+            try await line.write("deletePlaylist", id) {
                 if let error = state.refusedDelete { throw error }
                 state.change { $0.removeAll { $0.id == id } }
             }
@@ -184,7 +184,7 @@
             position: String
         ) async throws {
             let state = held("removePlaylistEntry")
-            try await line.call(
+            try await line.write(
                 "removePlaylistEntry",
                 "\(playlist), \(position)"
             ) {
@@ -208,7 +208,7 @@
             place: BridgeEntryPlace
         ) async throws {
             let state = held("movePlaylistEntry")
-            try await line.call(
+            try await line.write(
                 "movePlaylistEntry",
                 "\(playlist), \(position), \(place)"
             ) {

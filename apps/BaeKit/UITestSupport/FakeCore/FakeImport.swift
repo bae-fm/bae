@@ -74,7 +74,7 @@
             public override func refreshReleaseCovers(releaseId: String)
                 async throws
             {
-                try await line.call("refreshReleaseCovers", releaseId) {
+                try await line.write("refreshReleaseCovers", releaseId) {
                     guard releaseCoverRefresh.value == releaseId else {
                         throw line.fail(
                             "The test supplied no cover refresh answer for \(releaseId)."
@@ -135,7 +135,7 @@
             }
 
             public override func addWatchedFolder(path: Data) async throws {
-                try await line.call(
+                try await line.write(
                     "import.addWatchedFolder",
                     path.base64EncodedString()
                 ) {}
@@ -144,8 +144,10 @@
             public override func combineFolder(
                 key: BridgeFolderReleaseDecisionKey
             ) async throws -> Data {
-                try await line.cancellableCall("import.combineFolder", "\(key)")
-                {
+                try await line.cancellableWrite(
+                    "import.combineFolder",
+                    "\(key)"
+                ) {
                     guard let answer = combine.value else {
                         throw line.fail(
                             "The fake has no answer for combining the folder."
@@ -156,7 +158,7 @@
             }
 
             public override func separateCandidate(key: Data) async throws {
-                try await line.cancellableCall(
+                try await line.cancellableWrite(
                     "import.separateCandidate",
                     key.base64EncodedString()
                 ) {
@@ -267,7 +269,7 @@
             public override func refreshCandidateCovers(candidateKey: Data)
                 async throws
             {
-                try await line.call(
+                try await line.write(
                     "import.refreshCandidateCovers",
                     candidateKey.base64EncodedString()
                 ) {
@@ -282,7 +284,7 @@
             public override func identifyAutomatically(candidateKey: Data)
                 async throws
             {
-                try await line.call(
+                try await line.write(
                     "import.identifyAutomatically",
                     candidateKey.base64EncodedString()
                 ) {}
@@ -375,7 +377,7 @@
             private func changeFolder(_ action: FolderAction, path: Data)
                 async throws
             {
-                try await line.call(
+                try await line.write(
                     "import.\(action.rawValue)",
                     path.base64EncodedString()
                 ) {
@@ -455,13 +457,13 @@
             public override func autoIdentifyRelease(releaseId: String)
                 async throws
             {
-                try await line.call("import.autoIdentifyRelease", releaseId) {}
+                try await line.write("import.autoIdentifyRelease", releaseId) {}
             }
 
             public override func endReleaseIdentification(releaseId: String)
                 async throws
             {
-                try await line.call(
+                try await line.write(
                     "import.endReleaseIdentification",
                     releaseId
                 ) {}

@@ -62,9 +62,10 @@
         }
 
         func setCastEnabled(enabled: Bool) async throws {
-            try await line.call(.setCastEnabled, "\(enabled)") {}
-            onCastEnabled(enabled)
-            if !enabled { stopCurrentCast() }
+            try await line.write(.setCastEnabled, "\(enabled)") {
+                onCastEnabled(enabled)
+                if !enabled { stopCurrentCast() }
+            }
         }
 
         func setCastTranscodeFormat(
@@ -72,8 +73,9 @@
         )
             async throws
         {
-            try await line.call(.setCastTranscodeFormat, "\(format)") {}
-            onCastTranscodeFormat(format)
+            try await line.write(.setCastTranscodeFormat, "\(format)") {
+                onCastTranscodeFormat(format)
+            }
         }
 
         func subscribeCastPickerListsNothing()
@@ -100,7 +102,7 @@
 
         func castTo(deviceId: String) async throws {
             let stopsAtStart = stops.value
-            try await line.call(.castTo, deviceId) {
+            try await line.write(.castTo, deviceId) {
                 guard stops.value == stopsAtStart else {
                     throw BridgeError.Cancelled
                 }

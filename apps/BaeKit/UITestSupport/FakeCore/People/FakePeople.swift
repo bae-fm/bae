@@ -246,7 +246,7 @@
             personId: String,
             edit: BridgePersonEdit
         ) async throws {
-            try await line.call("editPerson", "\(personId), \(edit)") {
+            try await line.write("editPerson", "\(personId), \(edit)") {
                 _ = try fixture(for: "editPerson(\(personId))")
                 if let error = editPersonError.value { throw error }
                 if let editor { publishHead(editor.editedHead, for: personId) }
@@ -258,7 +258,7 @@
             otherPersonId: String,
             kept: BridgeKeptName
         ) async throws {
-            try await line.call(
+            try await line.write(
                 "mergePeople",
                 "\(personId), \(otherPersonId), \(kept)"
             ) {
@@ -274,7 +274,7 @@
             catalog: BridgeLookupCatalog,
             recordId: String
         ) async throws {
-            try await line.call(
+            try await line.write(
                 "linkPersonCatalogRecord",
                 "\(personId), \(catalog), \(recordId)"
             ) { [self] in

@@ -83,7 +83,7 @@
         public override func addSavePreset(preset: BridgeSavePreset)
             async throws -> BridgeSavePresetWrite
         {
-            try await line.call("addSavePreset", presetArguments(preset)) {
+            try await line.write("addSavePreset", presetArguments(preset)) {
                 try updateSaving { value in
                     guard
                         !value.savePresets.contains(where: {
@@ -99,7 +99,7 @@
         public override func replaceSavePreset(preset: BridgeSavePreset)
             async throws -> BridgeSavePresetWrite
         {
-            try await line.call("replaceSavePreset", presetArguments(preset)) {
+            try await line.write("replaceSavePreset", presetArguments(preset)) {
                 try updateSaving { value in
                     guard
                         !value.savePresets.contains(where: {
@@ -121,7 +121,7 @@
             format: BridgeSaveFormat,
             zeroDigit: String
         ) async throws {
-            try await line.call(
+            try await line.write(
                 "changeSavePresetFormat",
                 "\(id), \(format), \(zeroDigit)"
             ) {
@@ -164,7 +164,7 @@
         public override func setFilenamePieces(
             pieces: [BridgeSaveFilenamePiece]
         ) async throws {
-            try await line.call("setFilenamePieces", "\(pieces)") {
+            try await line.write("setFilenamePieces", "\(pieces)") {
                 guard let answer = saving.value.filenameWrites[pieces] else {
                     throw line.fail(
                         "The test gave no answer for setFilenamePieces: \(pieces)"
@@ -177,7 +177,7 @@
         public override func setFolderPieces(pieces: [BridgeSaveFolderPiece])
             async throws
         {
-            try await line.call("setFolderPieces", "\(pieces)") {
+            try await line.write("setFolderPieces", "\(pieces)") {
                 guard let answer = saving.value.folderWrites[pieces] else {
                     throw line.fail(
                         "The test gave no answer for setFolderPieces: \(pieces)"
@@ -188,7 +188,7 @@
         }
 
         public override func deleteSavePreset(id: String) async throws {
-            try await line.call("deleteSavePreset", id) {
+            try await line.write("deleteSavePreset", id) {
                 try updateSaving { value in
                     let index = try presetIndex(id, in: value)
                     guard value.canDeleteSavePreset else {

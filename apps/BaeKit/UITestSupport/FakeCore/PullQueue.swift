@@ -34,6 +34,8 @@
             var authorized = 0
             /// Whether the last answer handed on has not been taken yet.
             var isOnItsWay = false
+            /// How many answers the reader has taken.
+            var taken = 0
             /// Whether the read has handed its reader an answer since the app
             /// made it.
             var hasAnswered = false
@@ -112,6 +114,14 @@
         private var owed: Open? {
             guard isWaiting, let open, !open.pending.isEmpty else { return nil }
             return open
+        }
+
+        func untaken() -> (() -> Bool)? {
+            guard let open, puller != nil || open.isOnItsWay else { return nil }
+            let values = open.pending.count + (open.isOnItsWay ? 1 : 0)
+            guard values > 0 else { return nil }
+            let last = open.taken + values
+            return { self.open !== open || open.taken >= last }
         }
 
         func takeWaiting() -> (() -> Void)? {
@@ -314,6 +324,7 @@
         private func takeLast() {
             if let open = slot.open, open.isOnItsWay {
                 open.isOnItsWay = false
+                open.taken += 1
                 slot.line.answerTaken()
             }
         }

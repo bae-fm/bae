@@ -28,6 +28,19 @@ extension WorkBudgets {
                     "MacAlbumGrid": [.body: 3]
                 ]
             ),
+            (
+                "the open page draws the album's remaining release as its reads answer, which they do before the delete returns and closes the page",
+                [
+                    "AlbumDetailView": [.body: 4],
+                    "MacAlbumActions": [.body: 4],
+                    "MacAlbumHeader": [.body: 4],
+                    "MacAlbumHeaderContainer": [.body: 4],
+                    "MacAlbumPanel": [.body: 4],
+                    "MacMoreMenu": [.body: 4],
+                    "MacTrackColumns": [.body: 4],
+                    "VisibleTrackColumn": [.body: 4],
+                ]
+            ),
         ]
     )
 }

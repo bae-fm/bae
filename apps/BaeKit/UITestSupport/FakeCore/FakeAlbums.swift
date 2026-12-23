@@ -241,7 +241,7 @@
                 releaseId: String,
                 selection: BridgeCoverSelection
             ) async throws {
-                try await line.cancellableCall(
+                try await line.cancellableWrite(
                     "changeCover",
                     "\(releaseId), \(selection)"
                 ) {
@@ -623,8 +623,10 @@
             albumId: String,
             releaseId: String
         ) async throws {
-            try await line.call("setPrimaryRelease", "\(albumId), \(releaseId)")
-            {
+            try await line.write(
+                "setPrimaryRelease",
+                "\(albumId), \(releaseId)"
+            ) {
                 guard case .primaryRelease(let updated) = change else {
                     preconditionFailure(
                         "the test gave no primary release answer"
@@ -636,7 +638,7 @@
 
         #if os(macOS)
             public override func deleteRelease(releaseId: String) async throws {
-                try await line.call("deleteRelease", releaseId) {
+                try await line.write("deleteRelease", releaseId) {
                     if case .refuseDelete(let error) = change { throw error }
                     guard case .deleteRelease(let updated) = change,
                         let albumId = pages.value.first(where: {
@@ -657,7 +659,7 @@
         @MainActor
 
         public override func deleteAlbum(albumId: String) async throws {
-            try await line.callOnMainActor("deleteAlbum", albumId) {
+            try await line.writeOnMainActor("deleteAlbum", albumId) {
                 if case .refuseDelete(let error) = change { throw error }
                 removeFromList(albumId)
                 missingAlbums.change { $0.insert(albumId) }

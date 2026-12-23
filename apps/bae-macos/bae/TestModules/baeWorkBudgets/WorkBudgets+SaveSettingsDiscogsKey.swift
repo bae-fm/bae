@@ -1,6 +1,13 @@
 import BaeKitViews
 
 extension WorkBudgets {
+    static let saveSettingsDiscogsKeyTurns = TurnException(
+        interaction: .saveSettingsDiscogsKey,
+        turns: 3,
+        reason:
+            "the form lays out as the validation spinner appears, as the saved status arrives and as the save returns, which ends the spinner"
+    )
+
     static let saveSettingsDiscogsKeyExceptions = exceptions(
         of: .saveSettingsDiscogsKey,
         [

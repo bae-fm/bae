@@ -115,47 +115,30 @@
             role: BridgeMemberRole
         ) async throws {
             let asked = "\(member), \(role)"
-            try await write("setMemberRole", asked, failing: memberRoleError)
-            changePeople { view in
-                for index in view.others.indices
-                where view.others[index].membership.id == member {
-                    view.others[index].membership.role = role
-                    view.others[index].membership.roleChange =
-                        BridgeMemberRoleChange(
-                            role: role == .admin ? .member : .admin,
-                            enabled: true
-                        )
-                }
+            try await write("setMemberRole", asked, failing: memberRoleError) {
+                setRole(role, of: member)
             }
         }
 
         public override func removeMember(member: String) async throws {
-            try await line.call("removeMember", member) {}
-            changePeople { view in
-                view.others.removeAll { $0.membership.id == member }
+            try await line.write("removeMember", member) {
+                dropMember(member)
             }
         }
 
         public override func removeDevice(device: UInt64) async throws
             -> BridgeDeviceRemoval
         {
-            let answer = try await line.call("removeDevice", "\(device)") {
-                removalState.value
+            try await line.write("removeDevice", "\(device)") {
+                dropDevice(device)
+                return removalState.value
             }
-            changePeople { view in
-                view.own?.membership.activeDevices.removeAll { $0.id == device }
-                for index in view.others.indices {
-                    view.others[index].membership.activeDevices
-                        .removeAll { $0.id == device }
-                }
-            }
-            return answer
         }
 
         public override func confirmDeviceCutOff(device: UInt64) async throws
             -> BridgeDeviceCutOff
         {
-            try await line.call("confirmDeviceCutOff", "\(device)") {
+            try await line.write("confirmDeviceCutOff", "\(device)") {
                 cutOffState.value
             }
         }
@@ -170,22 +153,31 @@
 
         public override func renameProfile(name: String) async throws {
             try await write("renameProfile", name, failing: renameProfileError)
-            changePeople { view in view.own?.profile?.name = name }
+            {
+                changePeople { view in view.own?.profile?.name = name }
+            }
         }
 
         public override func setAvatar(bytes: Data?) async throws {
             let picture = bytes == nil ? "none" : "picture"
-            try await write("setAvatar", picture, failing: avatarError)
-            if bytes == nil {
-                changePeople { view in view.own?.profile?.avatarVersion = nil }
+            let removes = bytes == nil
+            try await write("setAvatar", picture, failing: avatarError) {
+                if removes {
+                    changePeople { view in
+                        view.own?.profile?.avatarVersion = nil
+                    }
+                }
             }
         }
 
         public override func setHistorySharing(sharing: BridgeHistorySharing)
             async throws
         {
-            try await line.call("setHistorySharing", "\(sharing)") {}
-            changePeople { view in view.own?.profile?.historySharing = sharing }
+            try await line.write("setHistorySharing", "\(sharing)") {
+                changePeople { view in
+                    view.own?.profile?.historySharing = sharing
+                }
+            }
         }
 
         public override func inviteMember(
@@ -194,43 +186,49 @@
             lifetime: BridgeInviteLifetime
         ) async throws -> String {
             let asked = "\(role), \(lifetime)"
-            try await write("inviteMember", asked, failing: inviteError)
+            try await write("inviteMember", asked, failing: inviteError) {}
             return "invite-1"
         }
 
         public override func cancelInvite(invite: String) async throws {
             try await write("cancelInvite", invite, failing: cancelInviteError)
-            invites.removeOpen(invite)
+            {
+                invites.removeOpen(invite)
+            }
         }
 
         public override func dismissRefusedInvite(operation: Int64)
             async throws
         {
-            try await line.call("dismissRefusedInvite", "\(operation)") {}
-            invites.removeRefused(operation)
+            try await line.write("dismissRefusedInvite", "\(operation)") {
+                invites.removeRefused(operation)
+            }
         }
 
         public override func approveJoinRequest(request: BridgeJoinRequest)
             async throws
         {
             let invite = request.info().invite
-            try await line.call("approveJoinRequest", invite) {}
-            for (_, read) in waitingReads.all { read.values.owe(nil) }
+            try await line.write("approveJoinRequest", invite) {
+                for (_, read) in waitingReads.all { read.values.owe(nil) }
+            }
         }
 
         public override func declineJoinRequest(request: BridgeJoinRequest)
             async throws
         {
             let invite = request.info().invite
-            try await line.call("declineJoinRequest", invite) {}
-            for (_, read) in waitingReads.all { read.values.owe(nil) }
+            try await line.write("declineJoinRequest", invite) {
+                for (_, read) in waitingReads.all { read.values.owe(nil) }
+            }
         }
 
         public override func acknowledgeAdminChange(operation: Int64)
             async throws
         {
-            try await line.call("acknowledgeAdminChange", "\(operation)") {}
-            oweAdminChanges(BridgeAdminChanges(changes: [], any: false))
+            try await line.write("acknowledgeAdminChange", "\(operation)") {
+                oweAdminChanges(BridgeAdminChanges(changes: [], any: false))
+            }
         }
 
         public override func holdInviteScreenSync() -> BridgeInviteScreenHold {
@@ -239,7 +237,7 @@
         }
 
         public override func addDevice() async throws -> BridgeAddDevice {
-            try await line.call("addDevice") {
+            try await line.write("addDevice") {
                 BridgeAddDevice(
                     id: "1",
                     code: "PAIR-CODE",
@@ -259,21 +257,23 @@
         public override func approveAddDevice(request: BridgeAddDeviceRequest)
             async throws
         {
-            try await line.call("approveAddDevice") {}
-            oweAddDeviceStatus(
-                .approved(deviceName: request.info().deviceName)
-            )
+            try await line.write("approveAddDevice") {
+                oweAddDeviceStatus(
+                    .approved(deviceName: request.info().deviceName)
+                )
+            }
         }
 
         public override func declineAddDevice(request: BridgeAddDeviceRequest)
             async throws
         {
-            try await line.call("declineAddDevice") {}
-            oweAddDeviceStatus(.ended(end: .declined))
+            try await line.write("declineAddDevice") {
+                oweAddDeviceStatus(.ended(end: .declined))
+            }
         }
 
         public override func endAddDevice(pairing: String) async throws {
-            try await line.call("endAddDevice", pairing) {}
+            try await line.write("endAddDevice", pairing) {}
         }
 
         public init(
@@ -384,6 +384,36 @@
             owePeople(view)
         }
 
+        private func setRole(_ role: BridgeMemberRole, of member: String) {
+            changePeople { view in
+                for index in view.others.indices
+                where view.others[index].membership.id == member {
+                    view.others[index].membership.role = role
+                    view.others[index].membership.roleChange =
+                        BridgeMemberRoleChange(
+                            role: role == .admin ? .member : .admin,
+                            enabled: true
+                        )
+                }
+            }
+        }
+
+        private func dropMember(_ member: String) {
+            changePeople { view in
+                view.others.removeAll { $0.membership.id == member }
+            }
+        }
+
+        private func dropDevice(_ device: UInt64) {
+            changePeople { view in
+                view.own?.membership.activeDevices.removeAll { $0.id == device }
+                for index in view.others.indices {
+                    view.others[index].membership.activeDevices
+                        .removeAll { $0.id == device }
+                }
+            }
+        }
+
         private func member(_ id: String, in view: BridgeMembersView?)
             -> BridgeLibraryMember?
         {
@@ -397,10 +427,12 @@
         func write(
             _ name: String,
             _ argument: String,
-            failing error: Recorded<BridgeError?>
+            failing error: Recorded<BridgeError?>,
+            change: @Sendable () -> Void
         ) async throws {
-            try await line.cancellableCall(name, argument) {
+            try await line.cancellableWrite(name, argument) {
                 if let error = error.value { throw error }
+                change()
             }
         }
 

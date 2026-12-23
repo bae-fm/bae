@@ -87,7 +87,7 @@
         /// Starts a typed search of `key`: its head, sources and cards reads
         /// owe the search's `answer`.
         func start(_ key: Data, _ query: BridgeSearchQuery) async throws {
-            try await line.call(
+            try await line.write(
                 "import.startCandidateSearch",
                 "\(key.base64EncodedString()), \(query)"
             ) {

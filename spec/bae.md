@@ -10085,10 +10085,12 @@ Each answer that a fake owes waits in one line until the test hands it on, one
 answer at a time, and the test waits for the screen to settle before it hands
 on the next. The line hands on reads before calls: reads in the order the app
 made them, and calls by name and arguments, then by arrival. An answer counts
-as on its way from its hand-on until the app has taken it. A test of what the
-app does over a host, such as opening, creating, restoring or removing a
-library, uses the fake host, which hands out its own progress objects, since
-the bridge makes the real ones from a real host.
+as on its way from its hand-on until the app has taken it. A save, a call that
+writes the library's rows, makes its change on its turn. When the change gives
+a read a new value, the save answers on a later turn, after the app took that
+value. A test of what the app does over a host, such as opening, creating,
+restoring or removing a library, uses the fake host, which hands out its own
+progress objects, since the bridge makes the real ones from a real host.
 
 The tests and the shots are split the same way, into the folders in
 `apps/bae-macos/bae/TestModules`, all of which are test-only code. A folder of

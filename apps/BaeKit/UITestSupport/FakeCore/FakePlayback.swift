@@ -64,7 +64,7 @@
         public override func playLibraryShuffled() async throws
             -> BridgePlayOutcome
         {
-            try await line.call(.playLibraryShuffled) {
+            try await line.write(.playLibraryShuffled) {
                 try play(call: "playLibraryShuffled")
             }
         }
@@ -76,7 +76,7 @@
         )
             async throws -> BridgePlayOutcome
         {
-            try await line.call(
+            try await line.write(
                 .playRelease,
                 "\(releaseId), \(String(describing: startTrackId)), \(shuffle)"
             ) {
@@ -87,7 +87,7 @@
         public override func playReleases(releaseIds: [String]) async throws
             -> BridgePlayOutcome
         {
-            try await line.call(.playReleases, "\(releaseIds)") {
+            try await line.write(.playReleases, "\(releaseIds)") {
                 try play(call: "playReleases")
             }
         }
@@ -107,14 +107,14 @@
         public override func addToQueue(trackIds: [String]) async throws
             -> UInt32
         {
-            try await line.call(.addToQueue, "\(trackIds)") {
+            try await line.write(.addToQueue, "\(trackIds)") {
                 tracksAdded(trackIds)
             }
         }
 
         public override func addNext(trackIds: [String]) async throws -> UInt32
         {
-            try await line.call(.addNext, "\(trackIds)") {
+            try await line.write(.addNext, "\(trackIds)") {
                 tracksAdded(trackIds)
             }
         }
@@ -122,7 +122,7 @@
         public override func insertInQueue(trackIds: [String], index: UInt32)
             async throws -> UInt32
         {
-            try await line.call(.insertInQueue, "\(trackIds), \(index)") {
+            try await line.write(.insertInQueue, "\(trackIds), \(index)") {
                 tracksAdded(trackIds)
             }
         }
@@ -180,16 +180,16 @@
         }
 
         public override func setVolume(volume: Float) async throws {
-            try await line.call(.setVolume, "\(volume)") {}
+            try await line.write(.setVolume, "\(volume)") {}
         }
 
         public override func setRepeatMode(mode: BridgeRepeatMode) async throws
         {
-            try await line.call(.setRepeatMode, "\(mode)") {}
+            try await line.write(.setRepeatMode, "\(mode)") {}
         }
 
         public override func setShuffle(on: Bool) async throws {
-            try await line.call(.setShuffle, "\(on)") {}
+            try await line.write(.setShuffle, "\(on)") {}
         }
 
         // MARK: Queue
@@ -214,11 +214,11 @@
         }
 
         public override func skipToEntry(entryId: String) async throws {
-            try await line.call(.skipToEntry, entryId) {}
+            try await line.write(.skipToEntry, entryId) {}
         }
 
         public override func removeEntry(entryId: String) async throws {
-            try await line.call(.removeEntry, entryId) {}
+            try await line.write(.removeEntry, entryId) {}
         }
 
         public override func reorderEntry(
@@ -226,7 +226,7 @@
             lane: BridgeQueueLane,
             position: UInt64
         ) async throws -> Bool {
-            try await line.call(
+            try await line.write(
                 .reorderEntry,
                 "\(entryId), \(lane), \(position)"
             ) {
@@ -235,11 +235,11 @@
         }
 
         public override func clearUpNext() async throws {
-            try await line.call(.clearUpNext) {}
+            try await line.write(.clearUpNext) {}
         }
 
         public override func clearPlayingFrom() async throws {
-            try await line.call(.clearPlayingFrom) {}
+            try await line.write(.clearPlayingFrom) {}
         }
 
         public override func startCastDiscovery(asker: BridgeBrowsingFor) {
@@ -348,12 +348,12 @@
             record(command.rawValue, arguments)
         }
 
-        func call<Value: Sendable>(
+        func write<Value: Sendable>(
             _ command: PlaybackCommand,
             _ arguments: String = "",
-            answer: @Sendable () throws -> Value
+            change: @Sendable () throws -> Value
         ) async throws -> Value {
-            try await call(command.rawValue, arguments, answer: answer)
+            try await write(command.rawValue, arguments, change: change)
         }
     }
 
@@ -435,7 +435,7 @@
             _ trackIds: [String],
             returning value: Value
         ) async throws -> Value {
-            try await line.call(command, "\(list), \(trackIds.sorted())") {
+            try await line.write(command, "\(list), \(trackIds.sorted())") {
                 value
             }
         }

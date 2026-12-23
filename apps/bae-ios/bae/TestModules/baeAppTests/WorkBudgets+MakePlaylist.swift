@@ -6,8 +6,8 @@ extension WorkBudgets {
         of: .makePlaylist,
         [
             (
-                "the containers run as they are made and again as each read they open answers",
-                ["LiveReadContainer": [.body: 4]]
+                "the containers run as they are made and as each read they open answers, and again as the playlists and their count under the sheet answer with the new playlist before the write returns",
+                ["LiveReadContainer": [.body: 9]]
             ),
             (
                 "the navigation bar and swipe target update as the sheet closes and the playlist page opens",
