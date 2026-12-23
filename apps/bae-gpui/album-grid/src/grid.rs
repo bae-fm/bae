@@ -382,6 +382,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if offset == self.offset {
             return;
         }
+        if let Some(motion) = &mut self.motion {
+            motion.scroll(offset - self.offset);
+        }
         self.offset = offset;
         self.anchor = self.top_slot();
         cx.emit(AlbumGridScrolled(px(offset as f32)));

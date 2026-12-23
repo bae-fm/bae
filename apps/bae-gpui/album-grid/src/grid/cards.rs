@@ -349,13 +349,13 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 };
                 if let Some(spring) = spring {
                     let from = mem::take(&mut self.posed);
-                    self.motion = (!cx.reduce_motion())
-                        .then(|| GridMotion::new(spring, rows, offset, self.offset, from));
+                    self.motion =
+                        (!cx.reduce_motion()).then(|| GridMotion::new(spring, rows, offset, from));
                 }
             }
         }
         if let Some(motion) = &mut self.motion {
-            motion.sample_at(now, self.offset);
+            motion.sample_at(now);
         }
         self.posed.clear();
     }

@@ -72,6 +72,36 @@ async fn scroll_during_a_motion_keeps_the_cards_together(_cx: &mut TestAppContex
     fixture.finish();
 }
 
+/// A card first drawn after a resize that keeps the column count starts where
+/// the old rows had it: the offset the grid moves to hold the card on top is no
+/// scroll.
+#[gpui::test]
+async fn a_held_card_during_a_motion_is_no_scroll(_cx: &mut TestAppContext) {
+    /// The first card of the eighth row of three, which only the scroll brings
+    /// near the view.
+    const LATE: &str = "album-card-album-22-";
+    /// The offset with the fourth row of three on top.
+    const TOP: f32 = 969.;
+    const SCROLL: f32 = 1500.;
+    let mut fixture = GridFixture::open(Albums::flat(30)).await;
+    fixture.allow_motion();
+    let first = fixture.top_of("album-card-album-1-");
+    let row = fixture.top_of("album-card-album-4-") - first;
+    fixture.scroll(TOP);
+    // Two columns, then narrower cards in the same two.
+    fixture.resize_to_first_draw(560.);
+    fixture.resize_to_first_draw(500.);
+    assert!(fixture.bounds(LATE).is_none());
+    fixture.scroll_before_answers(SCROLL);
+    fixture.answer_before_any_frame();
+    let late = fixture.top_of(LATE);
+    // Seven rows add up the rounding of one row's pitch to a whole point.
+    let expected = first + row * 7. - px(TOP) - px(SCROLL);
+    assert!((late - expected).abs() <= px(3.), "the card stands at {late}, not {expected}");
+    fixture.settle();
+    fixture.finish();
+}
+
 /// A width the side pane takes without another column count moves the cards on
 /// the spring, and the same width from the window moves them at once.
 #[gpui::test]

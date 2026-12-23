@@ -108,15 +108,14 @@ pub(crate) struct GridMotion {
     /// The rows and the offset drawn before the change.
     rows: AlbumGridRows,
     offset: f64,
-    /// The offset of the first draw after the change.
-    changed_at: f64,
     /// Where the draw before the change put each slot.
     from: HashMap<MotionKey, Posed>,
     /// What each slot had to travel as the change began.
     starts: HashMap<MotionKey, [SpringState; 4]>,
     /// The time since the springs began, at this draw.
     elapsed: f32,
-    /// How far the grid has scrolled since the change, at this draw.
+    /// How far the person has scrolled since the change. The offset also
+    /// moves to hold a card in place, which scrolls nothing.
     scrolled: f64,
     /// Whether a slot of this draw has yet to arrive.
     moving: bool,
@@ -124,12 +123,11 @@ pub(crate) struct GridMotion {
 
 impl GridMotion {
     /// A motion from `rows` at `offset`, where the draw before the change put
-    /// the slots `from`, to the rows drawn at `changed_at`.
+    /// the slots `from`.
     pub(crate) fn new(
         spring: AlbumGridSpring,
         rows: AlbumGridRows,
         offset: f64,
-        changed_at: f64,
         from: HashMap<MotionKey, Posed>,
     ) -> Self {
         Self {
@@ -137,7 +135,6 @@ impl GridMotion {
             began: None,
             rows,
             offset,
-            changed_at,
             from,
             starts: HashMap::new(),
             elapsed: 0.,
@@ -146,11 +143,15 @@ impl GridMotion {
         }
     }
 
-    /// Start a draw at `now`, with the grid scrolled to `offset`.
-    pub(crate) fn sample_at(&mut self, now: Instant, offset: f64) {
+    /// Start a draw at `now`.
+    pub(crate) fn sample_at(&mut self, now: Instant) {
         self.elapsed = self.began.map_or(0., |began| (now - began).as_secs_f32());
-        self.scrolled = offset - self.changed_at;
         self.moving = false;
+    }
+
+    /// The person scrolls the grid `by` points.
+    pub(crate) fn scroll(&mut self, by: f64) {
+        self.scrolled += by;
     }
 
     /// The draw has built the views it moves: the springs begin at `now`,
