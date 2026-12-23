@@ -572,6 +572,7 @@ rust_binary(
     deps = [
         ":bae-gpui",
         "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
+        "//apps/bae-gpui/services:bae-gpui-services",
         "@crates//:gpui-0.3.0",
         "@crates//:gpui_platform-0.3.0",
         "@crates//:libloading-0.8.9",
