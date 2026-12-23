@@ -1,7 +1,8 @@
 import BaeKit
 import Observation
 
-/// A value a live read returned, with the key the read asked for.
+/// What a live read returned, a value or why it failed, with the key the
+/// read asked for.
 public struct Shown<Key, Value> {
     public let key: Key
     public let value: Value
@@ -20,13 +21,12 @@ public final class KeyedRead<Key: Equatable & Sendable, Value> {
     /// before the first read returns and after `hide`.
     public private(set) var shown: Shown<Key, Value>?
     /// Why the read of its key failed, until that read answers again.
-    public private(set) var failure: DisplayError?
+    public var failure: DisplayError? { failed?.value }
+    /// The failure of a read, with the key that read asked for.
+    private var failed: Shown<Key, DisplayError>?
     /// The key the screen asks to read, until `stop` or `hide`.
     @ObservationIgnored
     private(set) var key: Key?
-    /// The key of the read that `failure` is of.
-    @ObservationIgnored
-    private var failedKey: Key?
     @ObservationIgnored
     private var subscription: AnyObject?
 
@@ -47,13 +47,13 @@ public final class KeyedRead<Key: Equatable & Sendable, Value> {
         guard self.key != key || subscription == nil else { return }
         subscription = nil
         self.key = key
-        if failedKey != key { failure = nil }
+        if let failed, failed.key != key { self.failed = nil }
         subscription = try subscribe(
             { [weak self] value in
                 // A value of a read that another key replaced is dropped.
                 guard let self, self.key == key else { return }
                 shown = Shown(key: key, value: value)
-                failure = nil
+                if failed != nil { failed = nil }
             },
             { [weak self] error in self?.fail(error, reading: key) }
         )
@@ -63,8 +63,7 @@ public final class KeyedRead<Key: Equatable & Sendable, Value> {
     func fail(_ error: any Error, reading key: Key) {
         // A failure of a read that another key replaced is dropped.
         guard self.key == key else { return }
-        failedKey = key
-        failure = DisplayError(error)
+        failed = DisplayError(error).map { Shown(key: key, value: $0) }
     }
 
     /// End the read and keep what it returned, while another screen covers
@@ -78,6 +77,6 @@ public final class KeyedRead<Key: Equatable & Sendable, Value> {
     func hide() {
         stop()
         shown = nil
-        failure = nil
+        failed = nil
     }
 }
