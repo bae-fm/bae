@@ -385,3 +385,17 @@ async fn ok_on_an_invite_typed_after_a_resumed_restore_shows_enter_code(_cx: &mu
     assert!(has(&mut app, "welcome-code-continue"));
     app.finish();
 }
+
+#[gpui::test]
+async fn a_request_that_leaves_no_join_under_way_says_something_went_wrong(
+    _cx: &mut TestAppContext,
+) {
+    let host = codes();
+    host.bootstrap.answer(Ok(BootstrapOutcome::JoinRequestSent));
+    let mut app = name_step(host).await;
+    press(&mut app, "welcome-join-confirm");
+    assert!(has(&mut app, "welcome-code-continue"));
+    let texts = app.window.painted_texts();
+    assert!(texts.iter().any(|(text, _)| text.starts_with("Something went wrong")), "{texts:?}");
+    app.finish();
+}

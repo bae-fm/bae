@@ -2,8 +2,9 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     available_cloud_providers, bridge_words::BridgeErrorDetails, code_as_entered, code_in_groups,
-    BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError, BridgeErrorCategory,
-    BridgeInviteInfo, BridgeS3Credentials, BridgeStorageFailure, BugReporter, CancellableTaskSlot,
+    diagnostics::report_bug, BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError,
+    BridgeErrorCategory, BridgeInviteInfo, BridgeS3Credentials, BridgeStorageFailure, BugReporter,
+    CancellableTaskSlot,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Entity, EventEmitter, Subscription};
@@ -197,7 +198,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
 
     pub fn resume_unfinished(&mut self, cx: &mut Context<Self>) {
         if !self.is_under_way() {
-            self.find_unfinished(cx);
+            self.find_unfinished(|form, _| form.step = CodeStep::Entering, cx);
         }
     }
 
@@ -350,7 +351,8 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.start(run, running, cx);
     }
 
-    fn find_unfinished(&mut self, cx: &mut Context<Self>) {
+    /// Go on with the first unfinished join, then restore, and run `none` when there is none.
+    fn find_unfinished(&mut self, none: fn(&mut Self, &mut Context<Self>), cx: &mut Context<Self>) {
         let host = self.host.clone();
         self.check(
             async move {
@@ -368,7 +370,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                         cx,
                     );
                 }
-                None => form.step = CodeStep::Entering,
+                None => none(form, cx),
             },
             cx,
         );
@@ -421,16 +423,16 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                 RunningCode::Invite(invite) => CodeStep::InviteEnded(invite),
                 RunningCode::Pairing => CodeStep::PairingEnded,
                 RunningCode::Restore => {
-                    self.show_error(
-                        BridgeError::internal("A restore returned a declined result"),
-                        cx,
-                    );
+                    self.report_broken_promise("A restore returned a declined result", cx);
                     return;
                 }
             },
             // The installation is kept, so go on with it.
             Ok(BootstrapOutcome::JoinRequestSent | BootstrapOutcome::CallUnderWay) => {
-                self.find_unfinished(cx);
+                let missing = |form: &mut Self, cx: &mut Context<Self>| {
+                    form.report_broken_promise("The setup left no unfinished join or restore", cx)
+                };
+                self.find_unfinished(missing, cx);
                 return;
             }
             Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => CodeStep::Entering,
@@ -468,6 +470,12 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             })
         });
         cx.notify();
+    }
+
+    /// Core answered what it promises it never answers: report the bug and show it.
+    fn report_broken_promise(&mut self, detail: &str, cx: &mut Context<Self>) {
+        report_bug(self.reporter.as_ref(), "Set up a library", detail, detail);
+        self.show_error(BridgeError::internal(detail), cx);
     }
 
     fn show_error(&mut self, error: BridgeError, cx: &mut Context<Self>) {
