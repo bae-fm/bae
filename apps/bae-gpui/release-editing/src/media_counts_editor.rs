@@ -10,10 +10,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeMediaCount, BridgeMedium, BridgePressingFactEdit,
 };
-use bae_gpui_bae_kit_views::{
-    control::{kept_focus, Control},
-    shot_elements::shot_text,
-};
+use bae_gpui_bae_kit_views::{control::Control, focus::kept_focus, shot_elements::shot_text};
 use bae_gpui_components::GpuiStepper;
 use gpui::{div, App, ElementId, IntoElement, ParentElement, RenderOnce, Styled, Window};
 

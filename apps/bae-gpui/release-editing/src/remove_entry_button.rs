@@ -7,10 +7,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeIcon},
 };
-use bae_gpui_bae_kit_views::{
-    control::{kept_focus, Control},
-    ButtonAction, WindowAction,
-};
+use bae_gpui_bae_kit_views::{control::Control, focus::kept_focus, ButtonAction, WindowAction};
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use gpui::{App, ElementId, IntoElement, RenderOnce, Window};
 

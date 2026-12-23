@@ -6,8 +6,8 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    control::{kept_focus, Control},
-    ButtonAction, ButtonKind, ButtonTone, GpuiButton, Presentations, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, ButtonTone, GpuiButton,
+    Presentations, WindowAction,
 };
 use bae_gpui_bae_kit_views::{NoticeLook, NoticeRow};
 use bae_gpui_components::{

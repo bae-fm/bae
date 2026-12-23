@@ -19,9 +19,9 @@ pub fn bind_keys(cx: &mut App) {
     ]);
 }
 
-/// The focus handle the window keeps under `key` while it draws the control.
+/// The focus handle the window keeps for the control under `key` while it is drawn.
 pub fn kept_focus(key: impl Into<ElementId>, window: &mut Window, cx: &mut App) -> FocusHandle {
-    window.use_keyed_state(key, cx, |_, cx| cx.focus_handle()).read(cx).clone()
+    window.use_keyed_state((key.into(), "focus"), cx, |_, cx| cx.focus_handle()).read(cx).clone()
 }
 
 /// Declare the view in `element` on its way out: its controls take no focus

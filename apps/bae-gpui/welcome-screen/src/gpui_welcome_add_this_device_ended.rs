@@ -1,7 +1,6 @@
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiTheme};
 use bae_gpui_bae_kit_views::{
-    control::{kept_focus, Control},
-    ButtonAction, ButtonKind, GpuiButton, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{GpuiStep, GpuiStepActions};
 use gpui::{App, Entity, IntoElement, RenderOnce, SharedString, Window};

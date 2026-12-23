@@ -8,7 +8,8 @@ use bae_gpui_bae_kit::{
     BridgeSortDirection,
 };
 use bae_gpui_bae_kit_views::{
-    control::{kept_focus, symbol, Control},
+    control::{symbol, Control},
+    focus::kept_focus,
     GpuiMenuItem, MenuEntry, Presentations,
 };
 use bae_gpui_services::{

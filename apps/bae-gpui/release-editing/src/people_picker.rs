@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::kept_focus, view_work_counter::ViewWorkCounter, Presentations, WindowAction,
+    focus::kept_focus, view_work_counter::ViewWorkCounter, Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiPickList, GpuiSearchSection, PickListContent};
 use bae_gpui_form_fields::TextEditor;

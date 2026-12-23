@@ -225,7 +225,7 @@ fn dismiss_button<H: LibrarySessionHandle + LibraryCalls>(
     cx: &mut App,
 ) -> AnyElement {
     let id = ElementId::from(("admin-change-dismiss", operation as u64));
-    let focus = kept_focus((id.clone(), "focus"), window, cx);
+    let focus = kept_focus(id.clone(), window, cx);
     let section = section.downgrade();
     GpuiButton::default().element(
         Control::new(id, label, &focus).enabled(enabled),

@@ -10,7 +10,8 @@ use bae_gpui_bae_kit::{
     BridgePressingFactEdit,
 };
 use bae_gpui_bae_kit_views::{
-    control::{kept_focus, Control},
+    control::Control,
+    focus::kept_focus,
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     GpuiButton, GpuiMenuItem, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement,
     MenuRequest, Presentations, WindowAction,

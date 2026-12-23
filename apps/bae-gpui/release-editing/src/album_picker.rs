@@ -12,7 +12,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AlbumSearchOpener, AsyncSubscriptionReader};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::{kept_focus, Control},
+    control::Control,
+    focus::kept_focus,
     shot_elements::{self, shot_button, shot_text, Semantics},
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiMenuItem, GpuiPopUpButton, MenuEntry, PopoverPlacement, PopoverRequest,

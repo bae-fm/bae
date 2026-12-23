@@ -8,9 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{LibraryBootstrap, LibraryBootstrapHost};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
-    control::{kept_focus, Control},
-    error_details_opener,
-    shot_elements::shot_text,
+    control::Control, error_details_opener, focus::kept_focus, shot_elements::shot_text,
     ButtonAction, GpuiButton, GpuiSpinner, Presentations,
 };
 use gpui::{

@@ -1,7 +1,6 @@
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiTheme};
 use bae_gpui_bae_kit_views::{
-    control::{kept_focus, Control},
-    ButtonAction, ButtonKind, GpuiButton, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use gpui::{px, AnyElement, App, Entity, IntoElement, RenderOnce, Window};

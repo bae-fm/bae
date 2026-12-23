@@ -5,9 +5,8 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    control::{kept_focus, Control},
-    ButtonAction, ButtonKind, GpuiButton, GpuiRow, NoticeLook, NoticeRow, Presentations, RowText,
-    RowValue, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, ButtonKind, GpuiButton, GpuiRow, NoticeLook,
+    NoticeRow, Presentations, RowText, RowValue, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use bae_gpui_form_fields::TextEditor;

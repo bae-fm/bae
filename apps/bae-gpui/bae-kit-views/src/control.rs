@@ -217,11 +217,6 @@ pub struct ControlElement {
     modal: bool,
 }
 
-/// The focus handle the window keeps for the control under `key` while it is drawn.
-pub fn kept_focus(key: impl Into<ElementId>, window: &mut Window, cx: &mut App) -> FocusHandle {
-    crate::focus::kept_focus((key.into(), "focus"), window, cx)
-}
-
 impl ControlElement {
     pub fn state(view: Stateful<Div>, enabled: bool) -> Self {
         Self { view: Ringed::new(view, None), enabled, press: None, menu: false, modal: false }

@@ -4,8 +4,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::{kept_focus, Control},
-    ButtonAction, GpuiButton, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, GpuiButton, WindowAction,
 };
 use bae_gpui_components::GpuiProgressContainer;
 use gpui::{div, px, App, Entity, IntoElement, ParentElement, Pixels, RenderOnce, Styled, Window};

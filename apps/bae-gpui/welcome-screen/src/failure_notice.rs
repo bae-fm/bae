@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    control::kept_focus, error_details_opener, GpuiNotice, NoticeAction, NoticeDetails,
+    error_details_opener, focus::kept_focus, GpuiNotice, NoticeAction, NoticeDetails,
     NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
 };
 use bae_gpui_services::load_error::{LoadAction, LoadError};

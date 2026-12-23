@@ -8,11 +8,10 @@ use bae_gpui_bae_kit::{
     BridgeLibrary, BridgeLibraryState,
 };
 use bae_gpui_bae_kit_views::{
-    control::{kept_focus, Control},
-    shot_elements::shot_text,
-    AnchorBounds, ButtonAction, ButtonKind, ButtonTone, ContextMenu, GpuiButton, GpuiMenuItem,
-    GpuiRow, GpuiSpinner, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest,
-    NoticeButtons, NoticeLook, NoticeRow, Presentations, RowPress, RowPressKind, RowText,
+    control::Control, focus::kept_focus, shot_elements::shot_text, AnchorBounds, ButtonAction,
+    ButtonKind, ButtonTone, ContextMenu, GpuiButton, GpuiMenuItem, GpuiRow, GpuiSpinner, MenuEntry,
+    MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest, NoticeButtons, NoticeLook,
+    NoticeRow, Presentations, RowPress, RowPressKind, RowText,
 };
 use bae_gpui_components::{
     BoxRow, GpuiBox, GpuiMoreMenu, GpuiProgressContainer, GpuiSheetFooter, MoreMenuLook,
