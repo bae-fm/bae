@@ -351,8 +351,8 @@ impl LibraryBrowseSession {
     }
 
     fn album_list_changed(&mut self, list: Entity<AlbumGridList>, cx: &mut Context<Self>) {
-        let list = list.read(cx);
-        let failure = list.initial_error().or(list.read_error()).cloned();
+        // A failed first read is the grid's to show in its place, not the window's alert.
+        let failure = list.read(cx).read_error().cloned();
         if failure != self.album_list_failure {
             if let Some(error) = &failure {
                 (self.report)("Read the album list", error, cx);

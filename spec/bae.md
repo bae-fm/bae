@@ -10102,7 +10102,9 @@ the loop silently. The session counts a screen read until its first value,
 error or end. When a read of the library's playback, casting, configuration,
 saving settings, recorded storage, uploads, downloads, watched folders, imports,
 exports or Subsonic server status fails, the window that opened the library also
-shows the error in its alert.
+shows the error in its alert. The window does the same when the album list fails
+to read after its first answer. The album grid shows a failed first read in its
+own place, with no alert.
 
 The host reports opening and closing progress through separate streams.
 The view receives changes for its key on the UI thread without notifying

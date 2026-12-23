@@ -294,6 +294,17 @@ fn session_end_cancels_observation(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn failed_first_album_list_read_is_left_to_the_grid(cx: &mut TestAppContext) {
+    let browse = Browse::new(&["album-a"], cx);
+    // Core answers the album list with another list's rows, which the read refuses.
+    browse.listing.change(|_| BridgeAlbumsListRows::Artists { rows: Vec::new() }, Vec::new());
+    browse.session().update(cx, |session, cx| session.start(cx));
+    browse.settle(cx);
+
+    assert!(browse.reports.take().is_empty());
+}
+
+#[gpui::test]
 fn failed_album_list_read_is_shown(cx: &mut TestAppContext) {
     let browse = Browse::new(&["album-a"], cx);
     browse.session().update(cx, |session, cx| session.start(cx));
