@@ -18,3 +18,10 @@ build --features=swift.use_explicit_swift_module_map --host_features=swift.use_e
 # optimized and with no debug info; the apps' own code stays as Xcode's Debug
 # builds it.
 build --per_file_copt=external/rules_swift_package_manager.*swiftpkg_.*@-O2,-g0
+
+# A development build compiles Swift with no debug info. Under
+# --compilation_mode=dbg, rules_swift passes -g to each Swift compile, and this
+# flag comes after it. The Mac release takes it out again for its dSYM
+# (bazel/macos/release.bzl). Each C module that Swift precompiles keeps a small
+# debug section: the compiler writes it under -Xcc -gno-modules and -Xcc -g0 too.
+build --@rules_swift//swift:copt=-gnone

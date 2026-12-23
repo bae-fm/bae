@@ -67,6 +67,12 @@ build --@rules_rust//rust/settings:extra_rustc_flag=-Zunstable-options
 build --@rules_rust//rust/settings:extra_rustc_flag=-Csymbol-mangling-version=legacy
 build --@rules_rust//rust/settings:extra_rustc_env=RUSTC_BOOTSTRAP=1
 
+# No debug info in development's C, C++ and Objective-C either: under
+# --compilation_mode=dbg, the C toolchain passes -g, and this flag comes after
+# it. The C that build scripts compile has its own setting (MODULE.bazel,
+# THIRD_PARTY_C), and the Mac release takes this flag out again for its dSYM.
+build --copt=-g0
+
 # The settings of the Swift compiles and of the Apple links (bazel/swift.bazelrc).
 import %workspace%/bazel/swift.bazelrc
 
@@ -139,6 +145,9 @@ common --java_language_version=17
 common --java_runtime_version=remotejdk_17
 common --tool_java_language_version=17
 common --tool_java_runtime_version=remotejdk_17
+# javac writes the lines of a stack trace and no other debug info: the names and
+# places of local variables are for a debugger.
+build --javacopt=-g:source,lines
 
 # The APK is for arm64 phones (apps/bae-android/app/BUILD.bazel), under every config.
 # Without this option, rules_android builds the APK's native code for the build's

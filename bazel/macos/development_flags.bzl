@@ -8,6 +8,8 @@ never keeps one unnoticed.
 
 EXTRA_RUSTC_FLAG = "@rules_rust//rust/settings:extra_rustc_flag"
 EXTRA_RUSTC_ENV = "@rules_rust//rust/settings:extra_rustc_env"
+COPT = "//command_line_option:copt"
+SWIFT_COPT = "@rules_swift//swift:copt"
 
 def _without(settings, setting, flags):
     values = settings[setting]
@@ -24,4 +26,12 @@ def without_legacy_symbols(settings):
             "-Csymbol-mangling-version=legacy",
         ]),
         EXTRA_RUSTC_ENV: _without(settings, EXTRA_RUSTC_ENV, ["RUSTC_BOOTSTRAP=1"]),
+    }
+
+def with_native_debug_info(settings):
+    """The debug info of C and Swift that the compilation mode and dSYMs ask for
+    (bazel/shared.bazelrc and bazel/swift.bazelrc)."""
+    return {
+        COPT: _without(settings, COPT, ["-g0"]),
+        SWIFT_COPT: _without(settings, SWIFT_COPT, ["-gnone"]),
     }
