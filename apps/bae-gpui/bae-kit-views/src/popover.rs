@@ -25,6 +25,8 @@ pub enum PopoverPlacement {
     Trailing,
     /// Under the middle of the control.
     Centred,
+    /// Over the middle of the control.
+    Above,
 }
 
 /// Which of a popover's edges has the arrow, and where along it.
@@ -156,6 +158,11 @@ pub(crate) fn anchored_popover(
             if direction.is_rtl() { Anchor::TopLeft } else { Anchor::TopRight },
         ),
         PopoverPlacement::Centred => (control, Anchor::BottomCenter, Anchor::TopCenter),
+        PopoverPlacement::Above => (control, Anchor::TopCenter, Anchor::BottomCenter),
+    };
+    let gap = match request.placement {
+        PopoverPlacement::Trailing | PopoverPlacement::Centred => ThemeSpace::RELATED,
+        PopoverPlacement::Above => -ThemeSpace::RELATED,
     };
     let popover = GpuiPopover {
         theme,
@@ -168,6 +175,6 @@ pub(crate) fn anchored_popover(
         .snap_to_window_with_margin(WINDOW_MARGIN)
         .attach(target, corner)
         .anchor(edge)
-        .offset(point(px(0.), ThemeSpace::RELATED))
+        .offset(point(px(0.), gap))
         .child(popover)
 }

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    AirPlayCodePromptCallback, BridgeAirPlayCodeAnswer, BridgeAirPlayCodeRequest,
-    BridgeBrowsingFor, BridgeCastTranscodeFormat, BridgeError,
+    AirPlayCodePromptCallback, BridgeAirPlayCodeAnswer, BridgeAirPlayCodeRefused,
+    BridgeAirPlayCodeRequest, BridgeBrowsingFor, BridgeCastTranscodeFormat, BridgeError,
 };
 use bae_gpui_bae_kit_services::Cast;
 
@@ -13,6 +13,9 @@ pub struct FakeCast {
     pub line: OwedAnswers,
     pub owner_decides: bool,
     pub expects_code: Option<(BridgeAirPlayCodeRequest, String)>,
+    /// Why the receiver refuses the first code, after which it asks for it again. It checks each
+    /// code in a `receiver_checks` call, which a test holds to keep the code out.
+    pub refuses_first: Option<BridgeAirPlayCodeRefused>,
     /// How a cast ends.
     pub outcome: Option<Result<(), BridgeError>>,
     /// What a write of a casting setting answers.
@@ -40,9 +43,18 @@ impl Cast for FakeCast {
             prompt.owner_deciding(false).await;
         }
         if let Some((request, expected)) = &self.expects_code {
-            match prompt.code(*request).await {
-                BridgeAirPlayCodeAnswer::Entered { code } => assert_eq!(&code, expected),
-                BridgeAirPlayCodeAnswer::Cancelled => return Err(BridgeError::Cancelled),
+            let mut ask = *request;
+            let mut refusal = self.refuses_first;
+            loop {
+                match prompt.code(ask).await {
+                    BridgeAirPlayCodeAnswer::Entered { code } => assert_eq!(&code, expected),
+                    BridgeAirPlayCodeAnswer::Cancelled => return Err(BridgeError::Cancelled),
+                }
+                if self.refuses_first.is_some() {
+                    self.line.call("receiver_checks", &device_id, || Ok(())).await?;
+                }
+                let Some(refused) = refusal.take() else { break };
+                ask.last_try = Some(refused);
             }
         }
         self.line.write_answer("cast_answer", &device_id, &self.outcome).await

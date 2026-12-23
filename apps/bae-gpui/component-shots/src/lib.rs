@@ -29,6 +29,8 @@ mod gpui_box;
 #[cfg(target_os = "linux")]
 mod gpui_button;
 #[cfg(target_os = "linux")]
+mod gpui_cast_popover;
+#[cfg(target_os = "linux")]
 mod gpui_cast_row;
 #[cfg(target_os = "linux")]
 mod gpui_checkbox;
@@ -277,6 +279,7 @@ mod scenes {
             &super::gpui_button::SCENES,
             &super::gpui_checkbox::SCENES,
             &super::gpui_cast_row::SCENES,
+            &super::gpui_cast_popover::SCENES,
             &super::gpui_play_pause::SCENES,
             &super::gpui_transport::SCENES,
             &super::gpui_switch::SCENES,

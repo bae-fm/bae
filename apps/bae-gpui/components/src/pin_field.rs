@@ -20,13 +20,13 @@ impl GpuiPinField {
         value: String,
         count: usize,
         theme: Entity<GpuiWindowTheme>,
-        strings: &Strings,
+        strings: &Entity<Strings>,
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
         let options = EditorOptions {
             id: id.into(),
-            label: text!(strings, Localizable, "PIN").into(),
+            label: text!(strings.read(cx), Localizable, "PIN").into(),
             placeholder: SharedString::default(),
             input: InputKind::Digits(count),
         };

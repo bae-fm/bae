@@ -971,6 +971,19 @@ task_types = [
     "bae_gpui_album_grid::grid::cards::Slot",
     "bae_gpui_album_grid::grid::cards::Draw",
     "bae_gpui_album_grid::grid::element::GridElement",
+    # The Play on button takes the cast services from its host for as long as
+    # the host draws it, and its popover keeps them while it is open. The
+    # button's element is built for each draw.
+    "bae_gpui_now_playing::cast_button::CastControls",
+    "bae_gpui_now_playing::cast_button::GpuiCastButton",
+    "bae_gpui_now_playing::cast_button::CastButton",
+    "bae_gpui_now_playing::cast_button::CastPicker",
+    # The code sheet follows the window's cast for as long as the window is
+    # open, and keeps each sheet it shows until core asks for no code.
+    "bae_gpui_now_playing::playback_cast_pin::CastPinParts",
+    "bae_gpui_now_playing::playback_cast_pin::GpuiPlaybackCastPin",
+    "bae_gpui_now_playing::playback_cast_pin::OpenSheet",
+    "bae_gpui_now_playing::playback_cast_pin::CodeSheet",
     # The Settings window and its panes are built over the open library's stores and
     # writes for as long as the window is open.
     "bae_gpui_settings_window::settings_appearance::GpuiSettingsAppearance",

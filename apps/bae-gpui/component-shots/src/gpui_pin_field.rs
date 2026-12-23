@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::theme::GpuiWindowTheme;
 use bae_gpui_components::GpuiPinField;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{AnyElement, App, Focusable, Window};
+use gpui::{AnyElement, App, AppContext, Focusable, Window};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
@@ -31,8 +31,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
 fn draw(count: usize, value: &str, state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
     let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-    let field =
-        GpuiPinField::new("pin", value.to_owned(), count, theme, &look.strings(), window, cx);
+    let strings = cx.new(|_| look.strings());
+    let field = GpuiPinField::new("pin", value.to_owned(), count, theme, &strings, window, cx);
     let invalid = matches!(state, State::Error | State::ErrorSelected);
     field.editor.update(cx, |editor, cx| {
         editor.freeze_caret();

@@ -36,7 +36,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
     }),
 ];
 
-fn listed(name: &str, kind: BridgeRendererKind, is_casting: bool) -> BridgeListedCastReceiver {
+pub(crate) fn listed(
+    name: &str,
+    kind: BridgeRendererKind,
+    is_casting: bool,
+) -> BridgeListedCastReceiver {
     BridgeListedCastReceiver {
         receiver: BridgeCastReceiver {
             id: name.into(),

@@ -7667,9 +7667,10 @@ receiver that shows a PIN shows that name with it, and a receiver that asks
 its owner to accept the connection, as a Mac's AirPlay Receiver does, names this
 device in that prompt.
 A receiver that asks for a PIN or a password does not fail
-playing on it: bae asks the person for the code in a sheet (macOS) or a dialog
-(Android), and playback on it goes on when the receiver accepts the code. On macOS the
-app presents the sheet even after the picker or settings closes. On
+playing on it: bae asks the person for the code in a sheet (the desktops) or a
+dialog (Android), and playback on it goes on when the receiver accepts the
+code. On the desktops the app presents the sheet even after the picker or
+settings closes. On
 Android the app shows the dialog from the Play on picker or Playback
 settings if one is open, and elsewhere in the app otherwise. On iOS the
 sheet opens over the Play on sheet while it is open, over the full player
@@ -7702,7 +7703,7 @@ sheet says "That PIN did not match." and "Enter the PIN it shows now.",
 since a wrong PIN makes the receiver show a new one. For a password it says
 "That password did not work." bae never tries again by itself. While bae
 pairs, the sheet says "Pairing…" and disables the field and Pair. Cancel
-still works. On a Mac, when the receiver refuses the code, the field takes
+still works. On a desktop, when the receiver refuses the code, the field takes
 the keyboard again and selects the refused code, so typing replaces it. When
 the receiver answers a wrong code with a wait before the next try, the
 sheet takes the next code at once and says "Pairing…" until bae sends it
@@ -7891,9 +7892,12 @@ Playback settings' receivers share: it returns one row for each receiver, the
 one playback is cast to first and marked as that one, then every receiver
 discovery found, by name in the device's language, then id, and no rows when
 nothing is listed. Each app draws those rows as they come. Whether the picker
-lists nothing, which the apps show as the spinner, is a live query of its own,
+lists nothing, which the phone apps show as the spinner and the desktop apps
+as "No receivers found", is a live query of its own,
 one row with a flag that is true until a receiver is cast to or found; the
-apps never test the rows for emptiness.
+apps never test the rows for emptiness. On the desktops the picker is a
+popover above its button. On Windows and Linux, when bae cannot read the
+receivers, the popover says why in the list's place.
 
 **Play on in the Playback settings.** Settings has no Casting section: the
 receivers sit in Playback, as a group under the pause and restore settings. The

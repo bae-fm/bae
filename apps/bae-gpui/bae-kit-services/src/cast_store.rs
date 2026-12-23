@@ -1,4 +1,5 @@
 use bae_bridge_playback::{BridgeCastReceiver, BridgeListedCastReceiver, BridgeRemotePlayback};
+use bae_gpui_bae_kit::BridgeError;
 use gpui::{App, AppContext, Entity};
 
 use crate::playback_store::write;
@@ -13,6 +14,8 @@ pub struct CastStore {
     status: Entity<BridgeRemotePlayback>,
     receivers: Entity<Vec<BridgeListedCastReceiver>>,
     lists_nothing: Entity<bool>,
+    receivers_read_failure: Entity<Option<BridgeError>>,
+    lists_nothing_read_failure: Entity<Option<BridgeError>>,
 }
 
 impl CastStore {
@@ -21,6 +24,8 @@ impl CastStore {
             status: cx.new(|_| BridgeRemotePlayback::Local),
             receivers: cx.new(|_| Vec::new()),
             lists_nothing: cx.new(|_| true),
+            receivers_read_failure: cx.new(|_| None),
+            lists_nothing_read_failure: cx.new(|_| None),
         }
     }
 
@@ -32,10 +37,20 @@ impl CastStore {
         &self.receivers
     }
 
-    /// Whether the picker lists nothing, which its own read answers. The apps show a spinner while
-    /// it does, before the first answer too.
+    /// Whether the picker lists nothing, which its own read answers, true before the first answer
+    /// too. The desktop picker then says no receivers were found.
     pub fn lists_nothing(&self) -> &Entity<bool> {
         &self.lists_nothing
+    }
+
+    /// Why the read of the receivers failed, until it answers again.
+    pub fn receivers_read_failure(&self) -> &Entity<Option<BridgeError>> {
+        &self.receivers_read_failure
+    }
+
+    /// Why the read of whether the picker lists nothing failed, until it answers again.
+    pub fn lists_nothing_read_failure(&self) -> &Entity<Option<BridgeError>> {
+        &self.lists_nothing_read_failure
     }
 
     /// The device playback is on, else `None`.
@@ -71,11 +86,27 @@ impl CastStore {
         write(&self.status, remote, cx);
     }
 
-    pub(crate) fn set_receivers(&self, receivers: Vec<BridgeListedCastReceiver>, cx: &mut App) {
-        write(&self.receivers, receivers, cx);
+    pub(crate) fn apply_receivers(
+        &self,
+        answer: Result<Vec<BridgeListedCastReceiver>, BridgeError>,
+        cx: &mut App,
+    ) {
+        match answer {
+            Ok(receivers) => {
+                write(&self.receivers_read_failure, None, cx);
+                write(&self.receivers, receivers, cx);
+            }
+            Err(error) => write(&self.receivers_read_failure, Some(error), cx),
+        }
     }
 
-    pub(crate) fn set_lists_nothing(&self, lists_nothing: bool, cx: &mut App) {
-        write(&self.lists_nothing, lists_nothing, cx);
+    pub(crate) fn apply_lists_nothing(&self, answer: Result<bool, BridgeError>, cx: &mut App) {
+        match answer {
+            Ok(lists_nothing) => {
+                write(&self.lists_nothing_read_failure, None, cx);
+                write(&self.lists_nothing, lists_nothing, cx);
+            }
+            Err(error) => write(&self.lists_nothing_read_failure, Some(error), cx),
+        }
     }
 }

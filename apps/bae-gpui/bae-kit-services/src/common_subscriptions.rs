@@ -196,11 +196,7 @@ impl CommonSubscriptions {
                 "Read cast receivers",
                 &failures,
                 cx,
-                |this, answer, cx| {
-                    if let Ok(receivers) = answer {
-                        this.cast_store.set_receivers(receivers, cx);
-                    }
-                },
+                |this, answer, cx| this.cast_store.apply_receivers(answer, cx),
             ),
             read(
                 playback.picker_empty,
@@ -208,11 +204,7 @@ impl CommonSubscriptions {
                 "Read cast availability",
                 &failures,
                 cx,
-                |this, answer, cx| {
-                    if let Ok(lists_nothing) = answer {
-                        this.cast_store.set_lists_nothing(lists_nothing, cx);
-                    }
-                },
+                |this, answer, cx| this.cast_store.apply_lists_nothing(answer, cx),
             ),
             read(
                 playback.queue_status,
