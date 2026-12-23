@@ -38,7 +38,7 @@ impl crate::BridgeReleaseUpload {
                 .into_iter()
                 .map(crate::BridgeTransferCount::from_core)
                 .collect(),
-            missing: upload.missing,
+            step: crate::BridgeUploadStep::from_core(upload.step),
         }
     }
 }
@@ -201,9 +201,9 @@ pub struct BridgeReleaseUpload {
     /// How many of the release's files are uploading, queued and stored,
     /// each left out at zero.
     pub summary: Vec<crate::BridgeTransferCount>,
-    /// The name of the file whose missing original its move waits for,
-    /// while none of its files is being sent.
-    pub missing: Option<String>,
+    /// Whether its files are being sent, wait their turn, or wait for a
+    /// missing original.
+    pub step: crate::BridgeUploadStep,
 }
 
 /// The heading that names a side or disc on every screen, prompt and error:

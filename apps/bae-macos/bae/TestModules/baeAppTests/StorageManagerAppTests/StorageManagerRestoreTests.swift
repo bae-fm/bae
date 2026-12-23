@@ -126,7 +126,7 @@ struct StorageManagerRestoreTests {
                         activity: .queued
                     ),
                     summary: [],
-                    missing: missing
+                    step: .waitingForFile(fileName: missing)
                 )
             )
         }

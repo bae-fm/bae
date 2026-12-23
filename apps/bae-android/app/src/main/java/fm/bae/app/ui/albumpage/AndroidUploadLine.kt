@@ -19,6 +19,7 @@ import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_shared.BridgeUploadProgress
+import uniffi.bae_bridge_shared.BridgeUploadStep
 import uniffi.bae_bridge_shared.bridgeUploadActivityKey
 
 /** The release's upload line over its download control. */
@@ -29,7 +30,7 @@ internal fun ReleaseTransferLines(
     storage: BridgeReleaseStorageBand,
 ) {
     Column(modifier = Modifier.countsLayout("ReleaseTransferLines")) {
-        storage.upload?.let { AndroidUploadLineContainer(it.progress, it.missing) }
+        storage.upload?.let { AndroidUploadLineContainer(it.progress, it.step) }
         AndroidDownloadControlContainer(session = session, releaseId = releaseId, status = storage.downloadStatus)
     }
 }
@@ -42,11 +43,11 @@ internal fun ReleaseTransferLines(
 @Composable
 internal fun AndroidUploadLineContainer(
     progress: BridgeUploadProgress,
-    missing: String?,
+    step: BridgeUploadStep,
 ) {
     AndroidUploadLine(
         LocalContext.current.coreString(bridgeUploadActivityKey(progress.activity)),
-        missing,
+        (step as? BridgeUploadStep.WaitingForFile)?.fileName,
         modifier = Modifier.countsLayout("AndroidUploadLineContainer"),
     )
 }

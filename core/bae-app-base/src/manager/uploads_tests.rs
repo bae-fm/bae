@@ -185,7 +185,7 @@ async fn a_listed_release_reads_its_queued_upload_from_the_queue() {
                 },
                 stage: bae_transfers::TransferStage::Waiting,
             }],
-            missing: None,
+            step: bae_records::UploadStep::Queued,
         })
     );
     assert!(queued.actions.transitioning);

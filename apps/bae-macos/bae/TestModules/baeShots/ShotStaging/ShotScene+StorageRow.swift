@@ -26,8 +26,7 @@ extension ShotScene {
         picture: BridgeImageRef? = nil
     ) -> BridgeStorageRow {
         let transitioning =
-            upload != nil || row.status == .uploading
-            || row.status == .pinning(step: .running)
+            upload != nil || row.status == .pinning(step: .running)
         guard
             let added = ISO8601DateFormatter()
                 .date(from: "\(row.added)T12:00:00Z")

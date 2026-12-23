@@ -37,7 +37,7 @@ extension ShotScene {
             title: "Field Recordings",
             artist: "Mara Quill",
             media: PreviewData.media(.cd, 2),
-            status: .uploading,
+            status: .uploading(step: .sending),
             files: 24,
             megabytes: 902,
             added: "2026-11-06"
@@ -124,8 +124,9 @@ extension ShotScene {
                 row,
                 releaseId: "rel-row-\(offset + 1)",
                 albumId: "album-row-\(offset + 1)",
-                upload: row.status == .uploading
-                    ? shotUpload(queued: 0, uploading: 1) : nil,
+                upload: row.status == .uploading(step: .sending)
+                    ? shotUpload(queued: 0, uploading: 1, step: .sending)
+                    : nil,
                 picture: BridgeImageRef(
                     id: row.title,
                     version: "1",

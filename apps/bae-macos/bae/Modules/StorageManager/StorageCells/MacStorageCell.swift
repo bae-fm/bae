@@ -30,7 +30,6 @@ struct MacStorageCell: View {
             case .storage:
                 MacStorageChip(
                     releaseId: release.id,
-                    upload: release.upload,
                     status: status
                 )
             case .files:

@@ -1,6 +1,5 @@
 use bae_gpui_bae_kit::{
-    theme::ThemeSpace, BridgeDownloadEntryStep, BridgeReleaseUpload, BridgeStorageRowStatus,
-    BridgeUploadActivity, BridgeUploadProgress,
+    theme::ThemeSpace, BridgeDownloadEntryStep, BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_shots_harness::Scene;
 use bae_gpui_storage_cells::{GpuiStorageChip, StorageChipRelease};
@@ -9,17 +8,15 @@ use gpui::{div, AnyElement, App, ParentElement, Styled, Window};
 use crate::scenes::{component, preview, ComponentDraw};
 use crate::storage_preview::chip_parts;
 
-/// One chip of a preview: its release, the upload it waits in, its status, and whether it names
-/// its change in full.
+/// One chip of a preview: its release, its status, and whether it names its change in full.
 struct Chip {
     release: &'static str,
-    upload: Option<BridgeReleaseUpload>,
     status: BridgeStorageRowStatus,
     long: bool,
 }
 
 fn chip(release: &'static str, status: BridgeStorageRowStatus) -> Chip {
-    Chip { release, upload: None, status, long: false }
+    Chip { release, status, long: false }
 }
 
 fn long(chip: Chip) -> Chip {
@@ -31,22 +28,8 @@ fn at_rest(status: BridgeStorageRowStatus) -> Chip {
     chip("rel-store-1", status)
 }
 
-fn uploading(release: &'static str, queued: u32, sending: u32, missing: Option<&str>) -> Chip {
-    Chip {
-        upload: Some(upload(queued, sending, missing)),
-        ..chip(release, BridgeStorageRowStatus::Uploading)
-    }
-}
-
-/// An upload of `queued` files waiting and `sending` files being sent, held by `missing`.
-pub(super) fn upload(queued: u32, sending: u32, missing: Option<&str>) -> BridgeReleaseUpload {
-    let activity =
-        if sending > 0 { BridgeUploadActivity::Uploading } else { BridgeUploadActivity::Queued };
-    BridgeReleaseUpload {
-        progress: BridgeUploadProgress { queued, uploading: sending, activity },
-        summary: Vec::new(),
-        missing: missing.map(str::to_owned),
-    }
+fn uploading(release: &'static str, step: BridgeUploadStep) -> Chip {
+    chip(release, BridgeStorageRowStatus::Uploading { step })
 }
 
 fn pinning(release: &'static str, step: BridgeDownloadEntryStep) -> Chip {
@@ -74,7 +57,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
     component("gpui.component.storage-chip.moving", |window, cx| {
         draw(
             vec![
-                uploading("rel-chip-upload", 0, 1, None),
+                uploading("rel-chip-upload", BridgeUploadStep::Sending),
                 pinning("rel-chip-pin", BridgeDownloadEntryStep::Running),
             ],
             window,
@@ -94,12 +77,12 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
         draw(vec![at_rest(status)], window, cx)
     }),
     component("gpui.component.storage-chip.queued", |window, cx| {
-        draw(vec![uploading("rel-store-1", 3, 0, None)], window, cx)
+        draw(vec![uploading("rel-store-1", BridgeUploadStep::Queued)], window, cx)
     }),
     component("gpui.component.storage-chip.long", |window, cx| {
         draw(
             vec![
-                long(uploading("rel-store-1", 3, 0, None)),
+                long(uploading("rel-store-1", BridgeUploadStep::Queued)),
                 long(pinning("rel-store-1", BridgeDownloadEntryStep::Queued)),
                 long(moving("rel-store-1", BridgeDownloadEntryStep::Queued)),
                 long(moving("rel-chip-move", BridgeDownloadEntryStep::Running)),
@@ -112,7 +95,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
         draw(vec![moving("rel-store-1", BridgeDownloadEntryStep::Queued)], window, cx)
     }),
     component("gpui.component.storage-chip.upload-blocked", |window, cx| {
-        draw(vec![uploading("rel-store-1", 3, 0, Some("disc 2.flac"))], window, cx)
+        let step = BridgeUploadStep::WaitingForFile { file_name: "disc 2.flac".to_owned() };
+        draw(vec![uploading("rel-store-1", step)], window, cx)
     }),
 ];
 
@@ -136,7 +120,6 @@ fn draw(chips: Vec<Chip>, window: &mut Window, cx: &mut App) -> AnyElement {
             view.update(cx, |view, cx| {
                 let release = StorageChipRelease {
                     release_id: chip.release,
-                    upload: chip.upload.as_ref(),
                     status: &chip.status,
                     long: chip.long,
                 };

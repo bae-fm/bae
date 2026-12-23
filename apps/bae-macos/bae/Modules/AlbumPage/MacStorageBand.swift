@@ -48,7 +48,7 @@ struct MacStorageBand: View {
                 MacStorageState(state: storage.storageState)
                 pill
             }
-            if let missing = storage.upload?.missing {
+            if case .waitingForFile(let missing) = storage.upload?.step {
                 MacNotice(
                     title: String(localized: "\(missing) is missing"),
                     advice: String(
@@ -82,7 +82,6 @@ struct MacStorageBand: View {
         if let transfer {
             MacStorageChip(
                 releaseId: releaseId,
-                upload: storage.upload,
                 status: transfer,
                 long: true
             )
@@ -95,7 +94,9 @@ struct MacStorageBand: View {
     /// original shows as the queued upload beside the warning notice that
     /// names the file.
     private var transfer: BridgeStorageRowStatus? {
-        if storage.upload != nil { return .uploading }
+        if let upload = storage.upload {
+            return .uploading(step: upload.step)
+        }
         if let download = storage.downloadStatus {
             switch download {
             case .queued: return .pinning(step: .queued)

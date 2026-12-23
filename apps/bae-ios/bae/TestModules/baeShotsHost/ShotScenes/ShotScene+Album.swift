@@ -325,7 +325,7 @@ extension BoardAlbumDetail {
         detail.storage.upload = BridgeReleaseUpload(
             progress: BridgeUploadProgress(queued: 1, uploading: 0, activity: .queued),
             summary: [],
-            missing: missing
+            step: missing.map { .waitingForFile(fileName: $0) } ?? .queued
         )
         detail.storage.showsTransferLines = true
         return detail

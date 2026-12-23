@@ -36,6 +36,30 @@ impl UploadProgress {
     }
 }
 
+/// The step a release's upload is at.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UploadStep {
+    /// None of its files is being sent, and the original of this one is
+    /// missing: its move waits for the person to restore it.
+    WaitingForFile { file_name: String },
+    /// Its files are being sent.
+    Sending,
+    /// Its files wait their turn.
+    Queued,
+}
+
+impl UploadStep {
+    /// The step of the upload one read found as `raw`, which names a missing
+    /// original only while none of the files is being sent.
+    pub fn of_release(raw: &crate::DbReleaseUpload) -> Self {
+        match &raw.missing {
+            Some(file_name) => Self::WaitingForFile { file_name: file_name.clone() },
+            None if raw.sending > 0 => Self::Sending,
+            None => Self::Queued,
+        }
+    }
+}
+
 #[cfg(test)]
 #[path = "upload_progress_tests.rs"]
 mod tests;

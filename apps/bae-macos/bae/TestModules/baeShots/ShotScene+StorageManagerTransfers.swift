@@ -438,10 +438,13 @@ extension ShotScene {
                     .waiting
                 )
             ],
-            missing: missing
+            step: missing.map { .waitingForFile(fileName: $0) } ?? .queued
         )
         return inspectorStage(
-            rows: rows(glassHarbor: .uploading, upload: upload),
+            rows: rows(
+                glassHarbor: .uploading(step: upload.step),
+                upload: upload
+            ),
             transfers: [
                 .upload(release: inspectedGlassHarbor, upload: upload)
             ],
@@ -511,9 +514,14 @@ extension ShotScene {
                 "Long Weekend",
                 .moveToThisDeviceFailed(error: connectionLost)
             ),
-            row("Field Recordings", .uploading),
-            row("Harbor Bells", .uploading),
-            row("Small Hours", .uploading),
+            row("Field Recordings", .uploading(step: .sending)),
+            row("Harbor Bells", .uploading(step: .queued)),
+            row(
+                "Small Hours",
+                .uploading(
+                    step: .waitingForFile(fileName: "01 Small Hours.flac")
+                )
+            ),
             row("Late Arrivals", .pinning(step: .running)),
             row("Paper Lanterns", .pinning(step: .queued)),
             row("Blue Room Sessions", .movingToThisDevice(step: .queued)),
@@ -527,12 +535,20 @@ extension ShotScene {
 
     private static func everyRowStateStage() -> ShotStage {
         let uploads = [
-            "Field Recordings": shotUpload(queued: 0, uploading: 1),
-            "Harbor Bells": shotUpload(queued: 10, uploading: 0),
+            "Field Recordings": shotUpload(
+                queued: 0,
+                uploading: 1,
+                step: .sending
+            ),
+            "Harbor Bells": shotUpload(
+                queued: 10,
+                uploading: 0,
+                step: .queued
+            ),
             "Small Hours": shotUpload(
                 queued: 8,
                 uploading: 0,
-                missing: "01 Small Hours.flac"
+                step: .waitingForFile(fileName: "01 Small Hours.flac")
             ),
         ]
         let rows = everyState.enumerated()

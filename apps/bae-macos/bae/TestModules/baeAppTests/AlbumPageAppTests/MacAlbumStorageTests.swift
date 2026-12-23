@@ -39,7 +39,7 @@ struct MacAlbumStorageTests {
                 activity: .uploading
             ),
             summary: [],
-            missing: nil
+            step: .sending
         )
         let (reads, deliver) = AsyncStream.makeStream(
             of: BridgeReleaseStorageBand.self

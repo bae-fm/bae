@@ -78,7 +78,6 @@ impl<H: ImageCore> GpuiStorageCell<H> {
         if let Some(chip) = &self.chip {
             let release = StorageChipRelease {
                 release_id: &self.row.release.id,
-                upload: self.row.release.upload.as_ref(),
                 status: &self.row.status,
                 long: false,
             };

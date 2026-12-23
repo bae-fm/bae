@@ -61,6 +61,6 @@ pub use records::{
 #[cfg(any(test, feature = "test-utils", debug_assertions))]
 pub use records::{SeededAlbum, SeededAudio, SeededPicture, SeededRelease, SeededWorks};
 pub use resolved_track_audio::TrackAudioError;
-pub use upload_progress::{UploadActivity, UploadProgress};
+pub use upload_progress::{UploadActivity, UploadProgress, UploadStep};
 
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));

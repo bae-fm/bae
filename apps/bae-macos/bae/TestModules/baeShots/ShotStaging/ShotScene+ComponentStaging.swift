@@ -71,7 +71,8 @@ extension ShotScene {
         _ number: Int,
         upload: BridgeReleaseUpload = ShotScene.shotUpload(
             queued: 0,
-            uploading: 1
+            uploading: 1,
+            step: .sending
         ),
         picture: BridgeImageRef? = nil
     ) -> BridgeStorageRow {
@@ -80,7 +81,7 @@ extension ShotScene {
                 title: "Field Recordings",
                 artist: "Mara Quill",
                 media: PreviewData.media(.cd, 2),
-                status: .uploading,
+                status: .uploading(step: upload.step),
                 files: 24,
                 megabytes: 902,
                 added: "2026-11-06"
@@ -725,7 +726,7 @@ extension ShotScene {
     public static func shotUpload(
         queued: UInt32,
         uploading: UInt32,
-        missing: String? = nil
+        step: BridgeUploadStep
     ) -> BridgeReleaseUpload {
         BridgeReleaseUpload(
             progress: BridgeUploadProgress(
@@ -734,7 +735,7 @@ extension ShotScene {
                 activity: uploading > 0 ? .uploading : .queued
             ),
             summary: [],
-            missing: missing
+            step: step
         )
     }
 

@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSpace},
     BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeError, BridgeErrorCategory,
     BridgeOutputState, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
-    BridgeUploadActivity,
+    BridgeUploadActivity, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_services::StorageInspector;
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
@@ -390,7 +390,8 @@ impl GpuiStorageInspector {
             }
             BridgeStorageInspectorTransfer::Upload { release, upload } => {
                 let cancel = self.send(&commands.cancel_release_transition, &release.id);
-                let Some(missing) = upload.missing.clone() else {
+                let BridgeUploadStep::WaitingForFile { file_name: missing } = upload.step.clone()
+                else {
                     return GpuiTransferSummary {
                         id: "storage-cancel-upload".into(),
                         counts: upload.summary.clone(),

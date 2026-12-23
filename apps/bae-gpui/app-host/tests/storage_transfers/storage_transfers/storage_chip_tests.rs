@@ -2,9 +2,8 @@ use std::{any::type_name, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeOpacity},
-    BridgeReleaseUpload, BridgeReleaseUploadTransfer, BridgeStorageRowStatus,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadActivity,
-    BridgeUploadBar, BridgeUploadProgress, RecordingBugReporter,
+    BridgeReleaseUploadTransfer, BridgeStorageRowStatus, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadStep, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -38,22 +37,9 @@ impl Render for Chips {
 }
 
 fn bind(chip: &Entity<GpuiStorageChip>, release: &str, cx: &mut TestAppContext) {
-    let upload = BridgeReleaseUpload {
-        progress: BridgeUploadProgress {
-            queued: 0,
-            uploading: 1,
-            activity: BridgeUploadActivity::Uploading,
-        },
-        summary: Vec::new(),
-        missing: None,
-    };
+    let status = BridgeStorageRowStatus::Uploading { step: BridgeUploadStep::Sending };
     chip.update(cx, |chip, cx| {
-        let release = StorageChipRelease {
-            release_id: release,
-            upload: Some(&upload),
-            status: &BridgeStorageRowStatus::Uploading,
-            long: false,
-        };
+        let release = StorageChipRelease { release_id: release, status: &status, long: false };
         chip.bind(release, cx);
     });
 }

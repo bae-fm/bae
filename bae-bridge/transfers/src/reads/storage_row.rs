@@ -3,9 +3,11 @@
 
 use crate::types::{
     BridgeAlbum, BridgeDownloadEntryStep, BridgeReleaseSummary, BridgeStorageRowStatus,
+    BridgeUploadStep,
 };
 use bae_records::records::fragments::AlbumSummary;
 use bae_records::release_storage::ReleaseStorage;
+use bae_records::UploadStep;
 use bae_store::DbError;
 use bae_transfers::download_entry::QueuedDownloadEntry;
 use bae_transfers::storage_actions::ReleaseStorageActions;
@@ -110,15 +112,17 @@ pub(crate) fn date_added(added: String) -> Result<std::time::SystemTime, DbError
 }
 
 /// What the row's storage state shows, from the place the listing's
-/// `storage_order` names, the release's download queue entry and the file
-/// whose changed original made its move fail. A place that names the download
-/// queue without its entry is a row the listing and the queue disagree on.
+/// `storage_order` names, the release's download queue entry, the step of its
+/// upload and the file whose changed original made its move fail. A place that
+/// names a queue without the release in it is a row the listing and the queue
+/// disagree on.
 pub(crate) fn status(
     storage_order: i64,
     download: Option<QueuedDownloadEntry>,
     storage: ReleaseStorage,
 ) -> Result<BridgeStorageRowStatus, DbError> {
     let download = download.map(|queued| queued.entry()).transpose()?;
+    let upload = storage.upload()?.map(|raw| UploadStep::of_release(&raw));
     let failed_move_file = storage.failed_move().map(|(file, _cause)| file.to_string());
     let place = StoragePlace::of_storage_order(storage_order).ok_or_else(|| {
         DbError::unreadable(
@@ -126,16 +130,18 @@ pub(crate) fn status(
             format!("storage order {storage_order} names no place"),
         )
     })?;
-    status_of(place, download, failed_move_file)
+    status_of(place, download, upload, failed_move_file)
         .map_err(|reason| DbError::unreadable("a release's storage state", reason))
 }
 
-/// The status of a release at `place`, with its download queue entry and, while its move has failed, the name of the file
-/// whose original changed. When both a download and the move failed, the
-/// status is the failed download.
+/// The status of a release at `place`, with its download queue entry, the
+/// step of its upload while files of it wait in the upload queue and, while its
+/// move has failed, the name of the file whose original changed. When both a
+/// download and the move failed, the status is the failed download.
 fn status_of(
     place: StoragePlace,
     download: Option<DownloadEntry>,
+    upload: Option<UploadStep>,
     failed_move_file: Option<String>,
 ) -> Result<BridgeStorageRowStatus, String> {
     Ok(match (place, download, failed_move_file) {
@@ -155,7 +161,12 @@ fn status_of(
         (StoragePlace::Failed, ..) => {
             return Err("the listing says a download failed but the queue holds none".into())
         }
-        (StoragePlace::Uploading, ..) => BridgeStorageRowStatus::Uploading,
+        (StoragePlace::Uploading, ..) => {
+            let Some(step) = upload else {
+                return Err("the listing says an upload waits but the queue holds none".into());
+            };
+            BridgeStorageRowStatus::Uploading { step: BridgeUploadStep::from_core(step) }
+        }
         (StoragePlace::Pinning, Some(DownloadEntry { kind, step }), _) => {
             let step = match step {
                 DownloadStep::Queued => BridgeDownloadEntryStep::Queued,

@@ -376,7 +376,7 @@ extension ShotScene {
                             .done
                         ),
                     ],
-                    missing: nil
+                    step: .sending
                 ),
                 files: Dictionary(uniqueKeysWithValues: sending)
             ),

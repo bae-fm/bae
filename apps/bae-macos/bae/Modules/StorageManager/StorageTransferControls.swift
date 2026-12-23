@@ -130,7 +130,7 @@ struct StorageTransferControls: View {
         _ release: BridgeInspectedRelease,
         _ upload: BridgeReleaseUpload
     ) -> some View {
-        if let missing = upload.missing {
+        if case .waitingForFile(let missing) = upload.step {
             MacFailedTransferRow(
                 entry: .uploadWaiting(
                     title: release.title,

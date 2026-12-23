@@ -68,7 +68,10 @@ extension ShotScene {
         ),
         storageCell(
             "mac.component.storage-cell.upload-queued",
-            fieldRecordingsRow(1, upload: shotUpload(queued: 3, uploading: 0)),
+            fieldRecordingsRow(
+                1,
+                upload: shotUpload(queued: 3, uploading: 0, step: .queued)
+            ),
             .storage
         ),
         storageCell(
@@ -83,7 +86,7 @@ extension ShotScene {
                 upload: shotUpload(
                     queued: 3,
                     uploading: 0,
-                    missing: "disc 2.flac"
+                    step: .waitingForFile(fileName: "disc 2.flac")
                 )
             ),
             .storage

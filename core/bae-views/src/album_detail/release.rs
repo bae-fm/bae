@@ -70,15 +70,16 @@ pub struct ReleaseUpload {
     /// How many of the release's files are uploading, queued and stored,
     /// each left out at zero.
     pub summary: Vec<bae_transfers::TransferCount>,
-    /// The name of the file whose missing original its move waits for,
-    /// while none of its files is being sent.
-    pub missing: Option<String>,
+    /// Whether its files are being sent, wait their turn, or wait for a
+    /// missing original.
+    pub step: bae_records::UploadStep,
 }
 
 impl ReleaseUpload {
     /// The upload `raw` counts, with the summary its row shows.
     pub fn from_raw(raw: bae_records::DbReleaseUpload) -> Self {
         let progress = bae_records::UploadProgress::of_release(&raw);
+        let step = bae_records::UploadStep::of_release(&raw);
         use bae_transfers::TransferStage;
         Self {
             summary: bae_transfers::transfer_summary([
@@ -87,7 +88,7 @@ impl ReleaseUpload {
                 ("core.queue.stored", raw.stored, TransferStage::Done),
             ]),
             progress,
-            missing: raw.missing,
+            step,
         }
     }
 }

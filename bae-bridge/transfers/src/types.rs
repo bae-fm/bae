@@ -3,7 +3,7 @@
 
 pub(crate) use bae_bridge_shared::{
     BridgeAlbum, BridgeCountLabel, BridgeCreditLine, BridgeFactTerm, BridgeImageRef,
-    BridgeQueueWait, BridgeReleaseStorageAction, BridgeUploadQueueWait,
+    BridgeQueueWait, BridgeReleaseStorageAction, BridgeUploadQueueWait, BridgeUploadStep,
 };
 
 #[cfg(desktop)]

@@ -135,7 +135,11 @@ extension ShotScene {
                 ]
             )
         case .uploading:
-            storage.upload = shotUpload(queued: 0, uploading: 1)
+            storage.upload = shotUpload(
+                queued: 0,
+                uploading: 1,
+                step: .sending
+            )
             storage.transitioning = true
         case .askingToUnpin:
             storage.storageState = .inStorage(pinned: true)

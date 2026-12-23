@@ -11,8 +11,8 @@ use bae_gpui_bae_kit::{
         AppearanceColor, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity,
         ThemeRadius, ThemeSpace,
     },
-    BridgeDownloadEntryStep, BridgeDownloadKind, BridgeReleaseStorageAction, BridgeReleaseUpload,
-    BridgeStorageRowStatus, BridgeUploadActivity,
+    BridgeDownloadEntryStep, BridgeDownloadKind, BridgeReleaseStorageAction,
+    BridgeStorageRowStatus, BridgeUploadActivity, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_store::{
     DownloadStore, FastValueArrival, FastValueGlide, LatestSource, OutboxStore,
@@ -39,8 +39,6 @@ pub struct StorageChipParts {
 #[derive(Clone, Copy)]
 pub struct StorageChipRelease<'a> {
     pub release_id: &'a str,
-    /// What of the release waits in the upload queue.
-    pub upload: Option<&'a BridgeReleaseUpload>,
     pub status: &'a BridgeStorageRowStatus,
     /// Whether a change on its way names what it does, as a release's storage sheet does.
     pub long: bool,
@@ -102,18 +100,18 @@ impl Face {
             BridgeStorageRowStatus::MoveFailed { file_name } => {
                 Self::Word(Word::Error(Failure::Changed(file_name.clone())))
             }
-            BridgeStorageRowStatus::Uploading => {
-                let missing = release.upload.and_then(|upload| upload.missing.as_ref());
-                let sending = release.upload.is_some_and(|upload| {
-                    upload.progress.activity == BridgeUploadActivity::Uploading
-                });
-                match missing {
-                    Some(file) if !release.long => Self::Word(Word::Waiting(file.clone())),
-                    None if sending => transfer(Transfer::Upload),
-                    _ if release.long => Self::Word(Word::QueuedToUpload),
-                    _ => Self::Word(Word::Queued),
-                }
+            BridgeStorageRowStatus::Uploading {
+                step: BridgeUploadStep::WaitingForFile { file_name },
+            } if !release.long => Self::Word(Word::Waiting(file_name.clone())),
+            BridgeStorageRowStatus::Uploading { step: BridgeUploadStep::Sending } => {
+                transfer(Transfer::Upload)
             }
+            BridgeStorageRowStatus::Uploading {
+                step: BridgeUploadStep::Queued | BridgeUploadStep::WaitingForFile { .. },
+            } => match release.long {
+                true => Self::Word(Word::QueuedToUpload),
+                false => Self::Word(Word::Queued),
+            },
             BridgeStorageRowStatus::Pinning { step: BridgeDownloadEntryStep::Queued } => {
                 queued_download(BridgeDownloadKind::Pin)
             }

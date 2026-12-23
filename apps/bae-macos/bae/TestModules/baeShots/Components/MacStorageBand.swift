@@ -25,19 +25,23 @@ extension ShotScene {
         storageBand(
             "mac.component.storage-band.uploading",
             state: .onOneDevice,
-            upload: shotUpload(queued: 0, uploading: 1),
+            upload: shotUpload(queued: 0, uploading: 1, step: .sending),
             height: 90
         ),
         storageBand(
             "mac.component.storage-band.files-waiting",
             state: .onOneDevice,
-            upload: shotUpload(queued: 3, uploading: 0),
+            upload: shotUpload(queued: 3, uploading: 0, step: .queued),
             height: 90
         ),
         storageBand(
             "mac.component.storage-band.original-missing",
             state: .onOneDevice,
-            upload: shotUpload(queued: 3, uploading: 0, missing: "disc 2.flac"),
+            upload: shotUpload(
+                queued: 3,
+                uploading: 0,
+                step: .waitingForFile(fileName: "disc 2.flac")
+            ),
             height: 150
         ),
         storageBand(

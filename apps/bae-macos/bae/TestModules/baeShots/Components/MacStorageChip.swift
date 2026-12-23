@@ -117,7 +117,6 @@ extension ShotScene {
     ) -> MacStorageChip {
         MacStorageChip(
             releaseId: release.id,
-            upload: release.upload,
             status: status,
             long: long
         )
@@ -138,10 +137,8 @@ extension ShotScene {
     /// The chip of a release whose upload waits its turn.
     private static func queuedUploadChip(long: Bool = false) -> MacStorageChip {
         chip(
-            PreviewData.storageRelease(
-                upload: shotUpload(queued: 3, uploading: 0)
-            ),
-            status: .uploading,
+            PreviewData.storageRelease(),
+            status: .uploading(step: .queued),
             long: long
         )
     }
@@ -150,24 +147,17 @@ extension ShotScene {
     /// says as Waiting.
     private static func blockedUploadChip() -> MacStorageChip {
         chip(
-            PreviewData.storageRelease(
-                upload: shotUpload(
-                    queued: 3,
-                    uploading: 0,
-                    missing: "disc 2.flac"
-                )
-            ),
-            status: .uploading
+            PreviewData.storageRelease(),
+            status: .uploading(
+                step: .waitingForFile(fileName: "disc 2.flac")
+            )
         )
     }
 
     private static func uploadingChip() -> MacStorageChip {
         chip(
-            PreviewData.storageRelease(
-                id: chipUploadingId,
-                upload: shotUpload(queued: 0, uploading: 1)
-            ),
-            status: .uploading
+            PreviewData.storageRelease(id: chipUploadingId),
+            status: .uploading(step: .sending)
         )
     }
 

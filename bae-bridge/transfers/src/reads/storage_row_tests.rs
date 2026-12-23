@@ -2,7 +2,8 @@
 //! listing sorts it by and the download queue's entry for it.
 
 use super::status_of;
-use crate::types::{BridgeDownloadEntryStep, BridgeStorageRowStatus};
+use crate::types::{BridgeDownloadEntryStep, BridgeStorageRowStatus, BridgeUploadStep};
+use bae_records::UploadStep;
 use bae_transfers::{DownloadEntry, DownloadKind, DownloadStep};
 use bae_views::fragments::StoragePlace;
 
@@ -18,32 +19,34 @@ fn failed(kind: DownloadKind, error: &str) -> Option<DownloadEntry> {
     entry(kind, DownloadStep::Failed { error: error.to_string() })
 }
 
-/// The queues' places show a pin or a move-to-this-device by its entry, and a
-/// release at rest shows where its files are.
+/// The download queue's place shows a pin or a move-to-this-device by its
+/// entry, and a release at rest shows where its files are.
 #[test]
 fn a_running_entry_shows_by_what_it_does() {
     assert_eq!(
-        status_of(StoragePlace::Pinning, entry(DownloadKind::Pin, DownloadStep::Running), None),
+        status_of(
+            StoragePlace::Pinning,
+            entry(DownloadKind::Pin, DownloadStep::Running),
+            None,
+            None
+        ),
         Ok(BridgeStorageRowStatus::Pinning { step: BridgeDownloadEntryStep::Running })
     );
     assert_eq!(
         status_of(
             StoragePlace::Pinning,
             entry(DownloadKind::MoveToThisDevice, DownloadStep::Running),
+            None,
             None
         ),
         Ok(BridgeStorageRowStatus::MovingToThisDevice { step: BridgeDownloadEntryStep::Running })
     );
     assert_eq!(
-        status_of(StoragePlace::Uploading, None, None),
-        Ok(BridgeStorageRowStatus::Uploading)
-    );
-    assert_eq!(
-        status_of(StoragePlace::OnOneDevice, None, None),
+        status_of(StoragePlace::OnOneDevice, None, None, None),
         Ok(BridgeStorageRowStatus::OnOneDevice)
     );
     assert_eq!(
-        status_of(StoragePlace::InStorage, None, None),
+        status_of(StoragePlace::InStorage, None, None, None),
         Ok(BridgeStorageRowStatus::InStorage)
     );
 }
@@ -54,31 +57,48 @@ fn a_running_entry_shows_by_what_it_does() {
 fn a_waiting_download_shows_by_what_it_does_and_a_failed_one_its_error() {
     let waiting = BridgeDownloadEntryStep::Queued;
     assert_eq!(
-        status_of(StoragePlace::Pinning, queued(DownloadKind::Pin), None),
+        status_of(StoragePlace::Pinning, queued(DownloadKind::Pin), None, None),
         Ok(BridgeStorageRowStatus::Pinning { step: waiting.clone() })
     );
     assert_eq!(
-        status_of(StoragePlace::Pinning, queued(DownloadKind::MoveToThisDevice), None),
+        status_of(StoragePlace::Pinning, queued(DownloadKind::MoveToThisDevice), None, None),
         Ok(BridgeStorageRowStatus::MovingToThisDevice { step: waiting })
     );
     assert_eq!(
-        status_of(StoragePlace::Failed, failed(DownloadKind::Pin, "offline"), None),
+        status_of(StoragePlace::Failed, failed(DownloadKind::Pin, "offline"), None, None),
         Ok(BridgeStorageRowStatus::DownloadFailed { error: "offline".to_string() })
     );
     assert_eq!(
-        status_of(StoragePlace::Failed, failed(DownloadKind::MoveToThisDevice, "disk full"), None),
+        status_of(
+            StoragePlace::Failed,
+            failed(DownloadKind::MoveToThisDevice, "disk full"),
+            None,
+            None
+        ),
         Ok(BridgeStorageRowStatus::MoveToThisDeviceFailed { error: "disk full".to_string() })
     );
 }
 
-/// A place that names the download queue without its entry is a row the
-/// listing and the queue disagree on, not one to show.
 #[test]
-fn a_download_place_without_its_entry_is_refused() {
-    assert!(status_of(StoragePlace::Pinning, None, None).is_err());
-    assert!(status_of(StoragePlace::Failed, None, None).is_err());
-    assert!(status_of(StoragePlace::Failed, queued(DownloadKind::Pin), None).is_err());
-    assert!(status_of(StoragePlace::Pinning, failed(DownloadKind::Pin, "x"), None).is_err());
+fn an_uploading_release_shows_the_step_of_its_upload() {
+    let waiting = UploadStep::WaitingForFile { file_name: "a.flac".to_string() };
+    assert_eq!(
+        status_of(StoragePlace::Uploading, None, Some(waiting), None),
+        Ok(BridgeStorageRowStatus::Uploading {
+            step: BridgeUploadStep::WaitingForFile { file_name: "a.flac".to_string() }
+        })
+    );
+}
+
+/// A place that names a queue without the release in it is a row the listing
+/// and the queue disagree on, not one to show.
+#[test]
+fn a_queue_place_without_the_release_in_the_queue_is_refused() {
+    assert!(status_of(StoragePlace::Uploading, None, None, None).is_err());
+    assert!(status_of(StoragePlace::Pinning, None, None, None).is_err());
+    assert!(status_of(StoragePlace::Failed, None, None, None).is_err());
+    assert!(status_of(StoragePlace::Failed, queued(DownloadKind::Pin), None, None).is_err());
+    assert!(status_of(StoragePlace::Pinning, failed(DownloadKind::Pin, "x"), None, None).is_err());
     assert_eq!(StoragePlace::of_storage_order(6), None, "no place has the order 6");
 }
 
@@ -87,13 +107,14 @@ fn a_download_place_without_its_entry_is_refused() {
 #[test]
 fn a_failed_move_names_the_file_that_changed() {
     assert_eq!(
-        status_of(StoragePlace::Failed, None, Some("a.flac".to_string())),
+        status_of(StoragePlace::Failed, None, None, Some("a.flac".to_string())),
         Ok(BridgeStorageRowStatus::MoveFailed { file_name: "a.flac".to_string() })
     );
     assert_eq!(
         status_of(
             StoragePlace::Failed,
             failed(DownloadKind::Pin, "offline"),
+            None,
             Some("a.flac".to_string())
         ),
         Ok(BridgeStorageRowStatus::DownloadFailed { error: "offline".to_string() })

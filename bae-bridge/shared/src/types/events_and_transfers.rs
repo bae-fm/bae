@@ -13,6 +13,18 @@ pub enum BridgeUploadActivity {
     Queued,
 }
 
+/// The step a release's upload is at. Mirrors `UploadStep`.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeUploadStep {
+    /// None of its files is being sent, and the original of this one is
+    /// missing: its move waits for the person to restore it.
+    WaitingForFile { file_name: String },
+    /// Its files are being sent.
+    Sending,
+    /// Its files wait their turn.
+    Queued,
+}
+
 /// How many files wait and how many are being sent, and the phase that
 /// makes. How far they have gone is in the upload `FastValueStream`s.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -73,6 +85,12 @@ pub fn bridge_upload_activity_key(activity: BridgeUploadActivity) -> String {
         BridgeUploadActivity::Queued => "core.outbox.phase.queued",
     }
     .to_string()
+}
+
+mirror_enum! {
+    crate::BridgeUploadStep = bae_records::UploadStep,
+    from_core: pub fn,
+    variants: { WaitingForFile { file_name }, Sending, Queued },
 }
 
 mirror_enum! {

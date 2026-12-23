@@ -19,7 +19,10 @@ pub enum BridgeStorageRowStatus {
     MoveToThisDeviceFailed {
         error: String,
     },
-    Uploading,
+    /// Files of it are in this device's upload queue.
+    Uploading {
+        step: super::BridgeUploadStep,
+    },
     Pinning {
         step: BridgeDownloadEntryStep,
     },

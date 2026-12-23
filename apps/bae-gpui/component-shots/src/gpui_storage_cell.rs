@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     strings::DesktopTimeZone, BridgeDownloadEntryStep, BridgeStorageRow, BridgeStorageRowStatus,
+    BridgeUploadStep,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_fake_core::{fake_storage_row, FakeImages, OwedAnswers};
@@ -9,7 +10,6 @@ use bae_gpui_shots_harness::Scene;
 use bae_gpui_storage_cells::{GpuiStorageCell, StorageCellParts, StorageTableColumn};
 use gpui::{div, px, AnyElement, App, ParentElement, Pixels, Styled, Window};
 
-use crate::gpui_storage_chip::upload;
 use crate::scenes::{component, preview, ComponentDraw};
 use crate::storage_preview::chip_parts;
 
@@ -24,15 +24,9 @@ fn glass_harbor(status: BridgeStorageRowStatus) -> BridgeStorageRow {
     fake_storage_row("rel-shot-1", "Glass Harbor", "Ines Varga Trio", status)
 }
 
-/// Field Recordings, uploading as `release`, with `queued` files waiting.
-fn field_recordings(
-    release: &str,
-    queued: u32,
-    sending: u32,
-    missing: Option<&str>,
-) -> BridgeStorageRow {
-    let mut row = fake_storage_row(release, "Field Recordings", "Mara Quill", Uploading);
-    row.release.upload = Some(upload(queued, sending, missing));
+/// Field Recordings, uploading as `release`, its upload at `step`.
+fn field_recordings(release: &str, step: BridgeUploadStep) -> BridgeStorageRow {
+    let mut row = fake_storage_row(release, "Field Recordings", "Mara Quill", Uploading { step });
     row.release.file_count = 24;
     row.release.total_size = 902_000_000;
     row
@@ -53,7 +47,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 15] = [
     component("gpui.component.storage-cell.storage-moving", |window, cx| {
         draw(
             StorageTableColumn::Storage,
-            field_recordings("rel-shot-2", 0, 1, None),
+            field_recordings("rel-shot-2", BridgeUploadStep::Sending),
             px(380.),
             window,
             cx,
@@ -104,7 +98,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 15] = [
     component("gpui.component.storage-cell.upload-queued", |window, cx| {
         draw(
             StorageTableColumn::Storage,
-            field_recordings("rel-shot-1", 3, 0, None),
+            field_recordings("rel-shot-1", BridgeUploadStep::Queued),
             px(380.),
             window,
             cx,
@@ -120,9 +114,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 15] = [
         )
     }),
     component("gpui.component.storage-cell.upload-blocked", |window, cx| {
+        let step = BridgeUploadStep::WaitingForFile { file_name: "disc 2.flac".to_owned() };
         draw(
             StorageTableColumn::Storage,
-            field_recordings("rel-shot-1", 3, 0, Some("disc 2.flac")),
+            field_recordings("rel-shot-1", step),
             px(380.),
             window,
             cx,

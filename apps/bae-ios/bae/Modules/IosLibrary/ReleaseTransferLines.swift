@@ -28,13 +28,24 @@ struct ReleaseTransferLines: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let upload = storage.upload {
-                IosUploadLine(phase: upload.progress.activity.phaseText, missing: upload.missing)
+                IosUploadLine(
+                    phase: upload.progress.activity.phaseText,
+                    missing: missingFile(of: upload.step)
+                )
             }
             if let pin = pinState {
                 IosPinControl(pin, onCancel: cancel)
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// The file whose missing original the upload waits for, when it does.
+    private func missingFile(of step: BridgeUploadStep) -> String? {
+        switch step {
+        case .waitingForFile(let fileName): fileName
+        case .sending, .queued: nil
+        }
     }
 
     private var pinState: IosPinState? {

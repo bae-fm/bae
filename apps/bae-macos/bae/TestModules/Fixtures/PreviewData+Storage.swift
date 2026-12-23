@@ -209,7 +209,7 @@ extension PreviewData {
                 transferCount("core.queue.uploading", 1, .moving),
                 transferCount("core.queue.queued_to_upload", 1, .waiting),
             ],
-            missing: nil
+            step: .sending
         ),
         files: [
             "rel-row-1-audio": BridgeFileUpload(
@@ -237,7 +237,7 @@ extension PreviewData {
             summary: [
                 transferCount("core.queue.queued_to_upload", 1, .waiting)
             ],
-            missing: nil
+            step: .queued
         ),
         files: [
             "rel-row-2-audio": BridgeFileUpload(
@@ -264,7 +264,7 @@ extension PreviewData {
             var row = row
             row.release.upload = upload.upload
             row.cancelOnly = true
-            row.status = .uploading
+            row.status = .uploading(step: upload.upload.step)
             return row
         }
     }

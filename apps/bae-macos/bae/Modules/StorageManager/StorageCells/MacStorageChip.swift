@@ -21,19 +21,15 @@ public struct MacStorageChip: View {
     private var countsBody
 
     let releaseId: String
-    /// What of the release waits in the upload queue; nil when nothing does.
-    let upload: BridgeReleaseUpload?
     let status: BridgeStorageRowStatus
     var long = false
 
     public init(
         releaseId: String,
-        upload: BridgeReleaseUpload?,
         status: BridgeStorageRowStatus,
         long: Bool = false
     ) {
         self.releaseId = releaseId
-        self.upload = upload
         self.status = status
         self.long = long
     }
@@ -52,17 +48,13 @@ public struct MacStorageChip: View {
                                 "Could not move: \(fileName) changed after you imported it."
                         )
                     )
-            case .uploading:
-                if let missing = upload?.missing, !long {
-                    StorageWord("Waiting", tone: .warning)
-                        .help(String(localized: "Waiting for \(missing)"))
-                }
-                else if upload?.missing == nil,
-                    upload?.progress.activity == .uploading
-                {
-                    StorageUploadingChipContainer(releaseId: releaseId)
-                }
-                else if long {
+            case .uploading(.waitingForFile(let fileName)) where !long:
+                StorageWord("Waiting", tone: .warning)
+                    .help(String(localized: "Waiting for \(fileName)"))
+            case .uploading(.sending):
+                StorageUploadingChipContainer(releaseId: releaseId)
+            case .uploading(.queued), .uploading(.waitingForFile):
+                if long {
                     StorageWord(verbatim: BridgeUploadActivity.queued.phaseText)
                 }
                 else {

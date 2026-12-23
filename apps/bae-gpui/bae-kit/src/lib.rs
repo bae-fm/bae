@@ -250,9 +250,11 @@ pub use bae_bridge_shared::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary,
     BridgeCreditLine, BridgeFile, BridgeSortDirection,
 };
-pub use bae_bridge_shared::{BridgeReleaseUpload, BridgeUploadActivity, BridgeUploadProgress};
 pub use bae_bridge_shared::{
     BridgeSortCriterion, BridgeSortField, BridgeTrackList, BridgeTrackRow, BridgeWorkSummary,
+};
+pub use bae_bridge_shared::{
+    BridgeReleaseUpload, BridgeUploadActivity, BridgeUploadProgress, BridgeUploadStep,
 };
 pub use bae_bridge_transfers::{BridgeDownloadEntryStep, BridgeDownloadKind};
 pub use bae_bridge_transfers::{
