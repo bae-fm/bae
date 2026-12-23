@@ -42,6 +42,7 @@ pub use gpui_answer_action::GpuiAnswerAction;
 pub use gpui_search_source_line::{GpuiSearchSourceLine, SearchSourceStatus};
 pub use identifier_band::{
     CatalogCandidateFold, GpuiIdentifierBand, IdentifierBandActions, IdentifierBandWindow,
+    SendLookupChoiceEdit,
 };
 pub use identifier_chip::{
     ChipContent, ChipTrailing, ChipWait, GpuiIdentifierChip, GpuiIdentifierChipView,

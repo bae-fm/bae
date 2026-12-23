@@ -31,11 +31,13 @@ use crate::{
     title_search_chip::{TitleSearch, TitleSearchChip},
 };
 
+/// Sends a change to what the run asks about or counts.
+pub type SendLookupChoiceEdit = Rc<dyn Fn(BridgeLookupChoiceEdit, &mut Window, &mut App)>;
+
 /// What a press or a committed field in the band does.
 #[derive(Clone)]
 pub struct IdentifierBandActions {
-    /// Change what the run asks about or counts.
-    pub edit: Rc<dyn Fn(BridgeLookupChoiceEdit, &mut Window, &mut App)>,
+    pub edit: SendLookupChoiceEdit,
     /// Ask again only the lookups that failed.
     pub retry_failed: WindowAction,
 }
@@ -427,7 +429,8 @@ impl GpuiIdentifierBand {
         ));
         let control = Control::new("identifier-candidates", title.clone(), &self.candidates_focus)
             .enabled(self.enabled);
-        let chip = StatusChip { label: title.into(), tone: StatusTone::Neutral, icon: None };
+        let chip =
+            StatusChip { label: title.into(), tone: StatusTone::Neutral, icon: None, solid: false };
         let button = control
             .element(div(), Role::Button, theme)
             .aria_expanded(self.lists_catalog_candidates)
