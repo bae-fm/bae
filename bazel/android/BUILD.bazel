@@ -386,6 +386,14 @@ py_binary(
     visibility = ["//apps/bae-android:__subpackages__"],
 )
 
+# Compresses the native libraries of a release's APK (release.bzl).
+py_binary(
+    name = "compress_native_libs",
+    srcs = ["compress_native_libs.py"],
+    main = "compress_native_libs.py",
+    visibility = ["//apps/bae-android:__subpackages__"],
+)
+
 # The app's theme, from the design's theme and tokens (theme-gen, as
 # bae-bridge/build-android.sh runs it): its palette in Kotlin and its colors and
 # opacities as Android resources.

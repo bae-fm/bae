@@ -32,7 +32,14 @@ _release_transition = transition(
 def _release_apk_impl(ctx):
     app = ctx.attr.app[0]
     apk = ctx.actions.declare_file(ctx.label.name + ".apk")
-    ctx.actions.symlink(output = apk, target_file = app[ApkInfo].unsigned_apk)
+    ctx.actions.run(
+        executable = ctx.executable._compress_native_libs,
+        arguments = [app[ApkInfo].unsigned_apk.path, apk.path],
+        inputs = [app[ApkInfo].unsigned_apk],
+        outputs = [apk],
+        mnemonic = "CompressNativeLibs",
+        progress_message = "Compressing the native libraries of %{label}",
+    )
     mapping = ctx.actions.declare_file(ctx.label.name + "_symbols/mapping.txt")
     ctx.actions.symlink(output = mapping, target_file = app[ProguardMappingInfo].proguard_mapping)
     bridge = ctx.actions.declare_file(ctx.label.name + "_symbols/libbae_bridge.so")
@@ -49,7 +56,9 @@ has what reads the APK's crashes: the names that R8 changed, and the bridge
 with its symbols and line tables.
 
 Each CPU has an APK of its own. One for both would hold the bridge, FFmpeg and
-libvips twice, and they are most of the APK.""",
+libvips twice, and they are most of the APK. The APK compresses them, which
+nearly halves the download, and Android unpacks them when it installs the
+app.""",
     implementation = _release_apk_impl,
     attrs = {
         "app": attr.label(
@@ -65,6 +74,11 @@ libvips twice, and they are most of the APK.""",
         ),
         "cpu": attr.string(mandatory = True, values = _CPUS.keys()),
         "edition": attr.string(mandatory = True, values = ["bae", "baeium"]),
+        "_compress_native_libs": attr.label(
+            default = "//bazel/android:compress_native_libs",
+            executable = True,
+            cfg = "exec",
+        ),
         "_allowlist_function_transition": attr.label(
             default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
         ),

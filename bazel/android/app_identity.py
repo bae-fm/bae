@@ -61,15 +61,18 @@ def main():
             f'    android:versionCode="{code}"\n'
             f'    android:versionName="{version}">\n'
         )
-        if "BAE_R8_MAPPING_ID" in stamps:
-            # Sentry's SDK sends this id with a crash, and Sentry reads the
-            # crash with the R8 mapping that the release uploaded under it.
-            out.write(
-                "    <application>\n"
-                '        <meta-data android:name="io.sentry.proguard-uuid"\n'
-                f'            android:value="{stamps["BAE_R8_MAPPING_ID"]}" />\n'
-                "    </application>\n"
-            )
+        if args.status:
+            # A release's APK compresses its native libraries, and Android
+            # refuses such an APK without this (compress_native_libs.py).
+            out.write('    <application android:extractNativeLibs="true">\n')
+            if "BAE_R8_MAPPING_ID" in stamps:
+                # Sentry's SDK sends this id with a crash, and Sentry reads the
+                # crash with the R8 mapping that the release uploaded under it.
+                out.write(
+                    '        <meta-data android:name="io.sentry.proguard-uuid"\n'
+                    f'            android:value="{stamps["BAE_R8_MAPPING_ID"]}" />\n'
+                )
+            out.write("    </application>\n")
         out.write("</manifest>\n")
 
 
