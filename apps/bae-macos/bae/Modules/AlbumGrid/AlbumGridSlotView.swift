@@ -47,6 +47,8 @@ final class AlbumGridSlotView: NSView {
     final class DetailHost {
         let controller: NSHostingController<AnyView>
         var reveal = AlbumGridDetailReveal(fullHeight: 0)
+        /// Whether the detail is closing, which turns its controls off.
+        let departure = Departure()
         let onPanelFrame: () -> Void
 
         init(root: AnyView, onPanelFrame: @escaping () -> Void) {

@@ -473,6 +473,7 @@ extension AlbumGridDocumentView {
                 )
             else { continue }
             kept.insert(slot.id)
+            view.setLeaving(false)
             let to = metrics.documentFrame(slot.frame)
             switch view {
             case .card(let card, _):
@@ -510,7 +511,10 @@ extension AlbumGridDocumentView {
     /// the view on a spring (`keepsLeaving`).
     private func removeSlots(keeping kept: Set<AlbumGridCell.Identity>) {
         for (id, slot) in slots where !kept.contains(id) {
-            if !keepsLeaving(slot, id: id) {
+            if keepsLeaving(slot, id: id) {
+                slot.setLeaving(true)
+            }
+            else {
                 slot.remove()
                 slots[id] = nil
             }
@@ -657,11 +661,17 @@ extension AlbumGridDocumentView {
     }
 
     /// `view` in the grid's environment. A detail's slot also takes the
-    /// frame its panel reports.
-    private func root(_ view: AnyView, in detail: AlbumGridSlotView?) -> AnyView
-    {
-        hosted.installed(
-            on: detail.map { AnyView($0.reportingFrame(of: view)) } ?? view
+    /// frame its panel reports, and turns the detail's controls off while it
+    /// leaves.
+    private func root(_ view: AnyView, in slot: AlbumGridSlotView?) -> AnyView {
+        guard let slot, let detail = slot.detailHost else {
+            return hosted.installed(on: view)
+        }
+        return hosted.installed(
+            on: AnyView(
+                slot.reportingFrame(of: view)
+                    .turnedOffWhileLeaving(detail.departure)
+            )
         )
     }
 }

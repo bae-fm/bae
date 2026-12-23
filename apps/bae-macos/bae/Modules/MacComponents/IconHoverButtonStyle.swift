@@ -30,8 +30,8 @@ public struct IconHoverButtonStyle: ButtonStyle {
         let configuration: Configuration
         let isOn: Bool
         let faint: Bool
-        @Environment(\.isEnabled)
-        private var isEnabled
+        @Environment(\.drawsOff)
+        private var drawsOff
         @State
         private var hovering = false
 
@@ -40,7 +40,7 @@ public struct IconHoverButtonStyle: ButtonStyle {
                 .foregroundStyle(
                     isOn
                         ? Theme.accent
-                        : hovering && isEnabled
+                        : hovering && !drawsOff
                             ? Theme.textPrimary
                             : faint
                                 ? Theme.textTertiary : Theme.textSecondary
@@ -50,13 +50,13 @@ public struct IconHoverButtonStyle: ButtonStyle {
                         .fill(
                             isOn
                                 ? Theme.accentSoft
-                                : hovering && isEnabled
+                                : hovering && !drawsOff
                                     ? Theme.hover : Color.clear
                         ),
                 )
                 .opacity(
-                    isEnabled
-                        ? configuration.isPressed ? 0.6 : 1 : ThemeOpacity.off
+                    drawsOff
+                        ? ThemeOpacity.off : configuration.isPressed ? 0.6 : 1
                 )
                 .onHover { hovering = $0 }
                 .countsLayout(countsBody)

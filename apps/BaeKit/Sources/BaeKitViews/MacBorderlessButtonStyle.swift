@@ -8,8 +8,8 @@ import SwiftUI
 public struct MacBorderlessButtonStyle: ButtonStyle {
     @Environment(\.controlSize)
     private var controlSize
-    @Environment(\.isEnabled)
-    private var isEnabled
+    @Environment(\.drawsOff)
+    private var drawsOff
 
     public init() {}
 
@@ -19,7 +19,7 @@ public struct MacBorderlessButtonStyle: ButtonStyle {
             height: metrics.height,
             padding: metrics.padding,
             shape: metrics.shape,
-            enabled: isEnabled,
+            enabled: !drawsOff,
             size: controlSize
         )
     }

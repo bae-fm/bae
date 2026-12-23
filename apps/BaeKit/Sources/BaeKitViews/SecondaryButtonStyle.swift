@@ -10,8 +10,8 @@ public struct SecondaryButtonStyle: ButtonStyle {
     private var controlSize
     @Environment(\.colorScheme)
     private var colorScheme
-    @Environment(\.isEnabled)
-    private var isEnabled
+    @Environment(\.drawsOff)
+    private var drawsOff
 
     /// The edge a white button needs on a pale sheet; none in dark, where the
     /// fill is lighter than everything around it.
@@ -46,14 +46,14 @@ public struct SecondaryButtonStyle: ButtonStyle {
         .macButtonStateLayers(
             shape,
             isPressed: configuration.isPressed,
-            enabled: isEnabled
+            enabled: !drawsOff
         )
         .overlay {
             shape.stroke(Self.lightEdge, lineWidth: 0.5)
                 .opacity(colorScheme == .dark ? 0 : 1)
         }
         .contentShape(shape)
-        .opacity(isEnabled ? 1 : ThemeOpacity.off)
+        .opacity(drawsOff ? ThemeOpacity.off : 1)
     }
 
     private var shape: AnyShape {

@@ -19,6 +19,21 @@ enum WindowControlRole: String {
     case slider = "AXSlider"
 }
 
+/// An element of the window as the app's own process lists it.
+struct ProcessElement {
+    let object: NSObject
+    let names: [String]
+
+    /// Whether the element is turned on now.
+    @MainActor
+    var enabled: Bool {
+        guard
+            object.responds(to: NSSelectorFromString("isAccessibilityEnabled"))
+        else { return true }
+        return object.value(forKey: "isAccessibilityEnabled") as? Bool != false
+    }
+}
+
 struct WindowControlMissing: Error, CustomStringConvertible {
     let name: String
     let role: WindowControlRole
@@ -170,36 +185,40 @@ extension HarnessWindow {
         of role: Role = .button,
         named matches: @escaping (String) -> Bool
     ) throws {
-        var seen: [String] = []
-        func find(_ element: Any) -> NSObject? {
-            guard let element = element as? NSObject else { return nil }
+        let elements = processElements(of: role)
+        let element = try #require(
+            elements.first { $0.enabled && $0.names.contains(where: matches) },
+            "the window lists no enabled \(role) of that name: \(elements.flatMap(\.names))"
+        )
+        // The element answers whether it pressed; the screen shows the rest.
+        _ = element.object.perform(
+            NSSelectorFromString("accessibilityPerformPress")
+        )
+    }
+
+    /// The window's elements of `role` as the app's own process lists them:
+    /// those the accessibility API lists, and those of a view that has faded
+    /// out, such as a detail that is closing, which the API leaves out.
+    func processElements(of role: Role) -> [ProcessElement] {
+        func walk(_ element: Any) -> [ProcessElement] {
+            guard let element = element as? NSObject else { return [] }
             func read(_ key: String) -> Any? {
                 element.responds(to: NSSelectorFromString(key))
                     ? element.value(forKey: key) : nil
             }
-            let names = ["accessibilityLabel", "accessibilityTitle"]
-                .compactMap { read($0) as? String }
-            let found = read("accessibilityRole") as? String
-            if found == role.rawValue {
-                seen += names
-                if read("isAccessibilityEnabled") as? Bool
-                    != false, names.contains(where: matches)
-                {
-                    return element
-                }
-            }
-            let children = read("accessibilityChildren")
-            for child in children as? [Any] ?? [] {
-                if let found = find(child) { return found }
-            }
-            return nil
+            let own =
+                read("accessibilityRole") as? String == role.rawValue
+                ? [
+                    ProcessElement(
+                        object: element,
+                        names: ["accessibilityLabel", "accessibilityTitle"]
+                            .compactMap { read($0) as? String }
+                    )
+                ] : []
+            let children = read("accessibilityChildren") as? [Any] ?? []
+            return own + children.flatMap(walk)
         }
-        let element = try #require(
-            window.contentView.flatMap(find),
-            "the window lists no enabled \(role) of that name: \(seen)"
-        )
-        // The element answers whether it pressed; the screen shows the rest.
-        _ = element.perform(NSSelectorFromString("accessibilityPerformPress"))
+        return window.contentView.map(walk) ?? []
     }
 
     /// A double click at `point`, in points from the window's top left,

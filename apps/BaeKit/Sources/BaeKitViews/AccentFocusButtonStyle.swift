@@ -29,8 +29,8 @@ public struct AccentFocusButtonStyle<Base: ButtonStyle>: PrimitiveButtonStyle {
 /// the button is disabled: `.plain` dims a disabled button to its own 0.5,
 /// where every other bae control dims to `ThemeOpacity.off`.
 public struct PlainButtonLook: ButtonStyle {
-    @Environment(\.isEnabled)
-    private var isEnabled
+    @Environment(\.drawsOff)
+    private var drawsOff
 
     public init() {}
 
@@ -40,7 +40,7 @@ public struct PlainButtonLook: ButtonStyle {
             // draw it, not the ink of its glyph.
             .contentShape(.accessibility, Rectangle())
             .opacity(
-                !isEnabled
+                drawsOff
                     ? ThemeOpacity.off : configuration.isPressed ? 0.5 : 1
             )
     }

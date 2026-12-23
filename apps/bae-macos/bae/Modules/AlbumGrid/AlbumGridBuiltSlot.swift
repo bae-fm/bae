@@ -25,6 +25,13 @@ enum AlbumGridBuiltSlot {
         return hosted
     }
 
+    /// Turns the controls of a detail's slot off while it closes, and on again
+    /// when it comes back.
+    @MainActor
+    func setLeaving(_ leaving: Bool) {
+        hosted?.detailHost?.departure.setLeaving(leaving)
+    }
+
     /// Takes the slot out of the document. A hosted slot gives up its
     /// SwiftUI content first, while it is still in the window: content that
     /// left the window with its hosting view would update for the window it

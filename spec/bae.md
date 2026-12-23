@@ -861,6 +861,9 @@ Mac or another device, merged, or filtered out), the detail closes on that
 spring and nothing stays selected: the grid reacts to the album leaving its
 rows, not to what removed it.
 
+On a Mac, a closing detail's buttons are turned off while it closes, so they
+take no click and no keyboard focus, and they look as they did.
+
 When the person opens another album while a detail is open, the old detail
 closes and the new detail opens under the clicked card, both on the same spring,
 and the clicked card stays where it stands on screen. When the new album's card

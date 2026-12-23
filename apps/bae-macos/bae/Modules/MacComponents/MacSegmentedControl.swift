@@ -108,7 +108,8 @@ public struct MacSegmentedControl: View {
                     }
                     .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                // `.plain` would dim a leaving control.
+                .buttonStyle(PlainButtonLook())
                 .accentFocusRing(cornerRadius: .infinity)
                 .onGeometryChange(for: CGRect.self) {
                     $0.frame(in: .named(Self.space))

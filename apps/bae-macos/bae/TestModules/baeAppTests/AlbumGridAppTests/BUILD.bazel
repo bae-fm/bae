@@ -13,6 +13,7 @@ bae_swift_test_library(
         "AlbumGridRevealTests.swift",
         "AlbumLeavesTheListTests.swift",
         "CardMenuQueueInteractionTests.swift",
+        "ClosingDetailTests.swift",
         "DeleteAlbumInteractionTests.swift",
     ],
     module_name = "AlbumGridAppTests",

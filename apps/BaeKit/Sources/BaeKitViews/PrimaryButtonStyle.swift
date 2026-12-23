@@ -21,8 +21,8 @@ public struct PrimaryButtonStyle: ButtonStyle {
     private var accent
     @Environment(\.controlSize)
     private var controlSize
-    @Environment(\.isEnabled)
-    private var isEnabled
+    @Environment(\.drawsOff)
+    private var drawsOff
 
     public init() {}
 
@@ -36,11 +36,11 @@ public struct PrimaryButtonStyle: ButtonStyle {
         .macButtonStateLayers(
             metrics.shape,
             isPressed: configuration.isPressed,
-            enabled: isEnabled
+            enabled: !drawsOff
         )
         .contentShape(metrics.shape)
         .compositingGroup()
-        .opacity(isEnabled ? 1 : ThemeOpacity.off)
+        .opacity(drawsOff ? ThemeOpacity.off : 1)
     }
 
     private struct Face: View {
