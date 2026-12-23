@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeText,
+    bridge_words::{BridgeText, PressingText},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace},
@@ -128,7 +128,7 @@ impl GpuiArtistAlbumTile<'_> {
 /// The artists and the year, or the one of the two that the album has.
 fn detail_line(entry: &BridgeAlbumAppearance, strings: &Strings) -> Option<String> {
     let artists = entry.display_artist_line.as_ref().map(|line| line.text(strings));
-    let year = entry.album.year.map(|year| year.to_string());
+    let year = entry.album.year.map(|year| PressingText::year(year, strings));
     let parts: Vec<String> = artists.into_iter().chain(year).collect();
     (!parts.is_empty()).then(|| parts.join(&text!(strings, Core, "core.label.list_separator")))
 }

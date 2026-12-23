@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
+    strings::Strings,
     theme::{GpuiTheme, ThemeSpace},
     BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine, BridgeCreditedName, BridgeError,
     BridgeErrorCategory, ImageTurn,
@@ -20,7 +20,7 @@ use gpui::{
 
 use crate::{
     image_loading::{cover, png},
-    FakeApp,
+    test_strings, FakeApp,
 };
 
 const CALL: &str = "fetch_library_image_bytes";
@@ -104,11 +104,7 @@ impl TilesTest {
                 cx.new(|cx| Tiles {
                     albums: Vec::new(),
                     images: shown,
-                    strings: Strings::new(
-                        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
-                            .resolve(),
-                        MessageBugs::new(|detail| panic!("{detail}")),
-                    ),
+                    strings: test_strings::english(),
                     root: cx.focus_handle(),
                     opened: seen,
                 })
@@ -316,6 +312,8 @@ async fn a_tile_joins_its_artists_and_year(_cx: &mut TestAppContext) {
         test.button_names(),
         ["Album 1, Mara Quill, 1990", "Album 2, 1990", "Album 3, Mara Quill", "Album 4"]
     );
+    let persian = test_strings::strings_in("fa");
+    assert!(GpuiArtistAlbumTile::name(&album(2, None, Some(1990)), &persian).contains("۱۹۹۰"));
     // A tile with neither keeps the line's height.
     let height = |test: &mut TilesTest, id| test.input.visual.debug_bounds(id).unwrap().size.height;
     assert_eq!(height(&mut test, "album-4"), height(&mut test, "album-1"));
