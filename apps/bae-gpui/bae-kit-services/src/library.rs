@@ -541,10 +541,6 @@ impl Library<AppHandle> {
         self.handle.import()
     }
 
-    pub fn import_candidates(&self) -> crate::ImportCandidateHandle {
-        crate::ImportCandidateHandle::bridge(self.handle.import())
-    }
-
     /// The library release editor's commands and live reads.
     pub fn release_editing(
         &self,

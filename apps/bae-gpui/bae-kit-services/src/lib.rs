@@ -24,7 +24,6 @@ mod host_wiring;
 mod image_content;
 mod image_core;
 mod image_store;
-mod import_candidate_handle;
 mod import_folders_handle;
 mod import_list_handle;
 mod import_reads;
@@ -102,9 +101,6 @@ pub use host_wiring::{BaeHost, HostStartError, HostWiring};
 pub use image_content::ImageContent;
 pub use image_core::ImageCore;
 pub use image_store::{ImageFailure, ImageRequest, ImageResult, ImageStore};
-pub use import_candidate_handle::{
-    CandidateEdit, CatalogApply, ImportCandidateHandle, PaneCommand, ReleaseIdentification,
-};
 pub use import_folders_handle::{ImportFolderScansQuery, ImportFoldersHandle};
 pub use import_list_handle::{
     ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle, ImportListQueries,
@@ -157,7 +153,8 @@ pub use preview_audio::PreviewAudio;
 pub use progress_step::ProgressStep;
 pub use queue::Queue;
 pub use release_editing::{
-    ReleaseEditForm, ReleaseEditRead, ReleaseEditing, ReleaseFormChange, SavedReleaseEdit,
+    CatalogApply, ReleaseEditForm, ReleaseEditRead, ReleaseEditing, ReleaseFormChange,
+    SavedReleaseEdit,
 };
 pub use release_editor::ReleaseEditor;
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
@@ -185,9 +182,8 @@ use bae_bridge::{
 use bae_bridge_playback::BridgePlayback;
 use bae_bridge_shared::{BridgeError, BridgeLibraryStanding, BridgeOpenError};
 use bae_gpui_bae_kit::{
-    BridgeConfig, BridgeFastValueChange, BridgeImportDestination, BridgeLookupCatalog,
-    BridgePlaylists, BridgeRecordedStorage, BridgeSaving, BridgeSettings,
-    BridgeTrackBufferedChange, BridgeTransfersFastValueChange, TrackBufferedStream,
+    BridgeConfig, BridgeFastValueChange, BridgePlaylists, BridgeRecordedStorage, BridgeSaving,
+    BridgeSettings, BridgeTrackBufferedChange, BridgeTransfersFastValueChange, TrackBufferedStream,
     TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_store::{FastStream, PulledValues};
@@ -290,12 +286,6 @@ pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
     fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send;
 
     fn save_playback(&self) -> impl Future<Output = Result<(), BridgeError>> + Send;
-    /// Watch the folder at `path`, or read again the watched folder that covers it.
-    fn add_watched_folder(
-        &self,
-        path: Vec<u8>,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
-
     /// Blocks through shutdown. The handle closes even on failure.
     fn close_library(&self, closing: Option<Arc<Self::Closing>>) -> Result<(), BridgeError>;
 }
@@ -329,23 +319,6 @@ pub trait LibrarySettings: Send + std::marker::Sync + 'static {
     /// Ask Discogs again about a token saved while it could not be reached.
     fn revalidate_discogs_token(
         self: Arc<Self>,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
-    fn set_identify_automatically(
-        self: Arc<Self>,
-        enabled: bool,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
-    fn set_metadata_source_enabled(
-        self: Arc<Self>,
-        source: BridgeLookupCatalog,
-        enabled: bool,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
-    fn set_import_when_identified(
-        self: Arc<Self>,
-        enabled: bool,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
-    fn set_import_destination(
-        self: Arc<Self>,
-        destination: BridgeImportDestination,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send;
 }
 
@@ -560,10 +533,6 @@ impl LibrarySessionHandle for AppHandle {
         self.sync().get_uploads_paused()
     }
 
-    async fn add_watched_folder(&self, path: Vec<u8>) -> Result<(), BridgeError> {
-        self.import().add_watched_folder(path).await
-    }
-
     async fn save_playback(&self) -> Result<(), BridgeError> {
         self.playback().save_playback_state().await
     }
@@ -639,35 +608,6 @@ impl LibrarySettings for BridgeSettings {
         self: Arc<Self>,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send {
         BridgeSettings::revalidate_discogs_token(self)
-    }
-
-    fn set_identify_automatically(
-        self: Arc<Self>,
-        enabled: bool,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send {
-        BridgeSettings::set_identify_automatically(self, enabled)
-    }
-
-    fn set_metadata_source_enabled(
-        self: Arc<Self>,
-        source: BridgeLookupCatalog,
-        enabled: bool,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send {
-        BridgeSettings::set_metadata_source_enabled(self, source, enabled)
-    }
-
-    fn set_import_when_identified(
-        self: Arc<Self>,
-        enabled: bool,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send {
-        BridgeSettings::set_import_when_identified(self, enabled)
-    }
-
-    fn set_import_destination(
-        self: Arc<Self>,
-        destination: BridgeImportDestination,
-    ) -> impl Future<Output = Result<(), BridgeError>> + Send {
-        BridgeSettings::set_import_destination(self, destination)
     }
 }
 

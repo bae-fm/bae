@@ -6,6 +6,7 @@ use bae_gpui_bae_kit_services::{LibraryHost, LibrarySessionHandle, StorageReads,
 use crate::{
     automation::Automation,
     cloud_sync_setup::CloudSyncSetup,
+    importer::{AppHandleImporter, Importer},
     library_name_store::LibraryNameCalls,
     outputs::{AppHandleOutputs, OutputCalls},
     rating_systems_store::RatingSystemsCalls,
@@ -16,7 +17,8 @@ use crate::{
 /// The desktop-only services of one open library: the preview player and the reads that
 /// [`LibrarySessionHandle`] gives, the Storage Manager's reads of a release's files, export and
 /// the save formats, the Automation and Subsonic servers' calls, storage setup with a provider,
-/// Save as, and the rating systems and the library name that Settings shows.
+/// Save as, the import flow's calls, and the rating systems and the library name that Settings
+/// shows.
 pub trait DesktopServices: LibrarySessionHandle {
     /// The host, which makes a new save preset.
     type Host: LibraryHost<Handle = Self>;
@@ -27,6 +29,7 @@ pub trait DesktopServices: LibrarySessionHandle {
     type CloudSyncSetup: CloudSyncSetup<Run = <Self::Sync as Sync>::Run>;
     type RatingSystems: RatingSystemsCalls;
     type LibraryName: LibraryNameCalls;
+    type Importer: Importer;
 
     /// The Storage Manager inspector's and the Storage sheet's reads of a release's files.
     fn storage_reads(&self) -> StorageReads;
@@ -37,6 +40,7 @@ pub trait DesktopServices: LibrarySessionHandle {
     fn cloud_sync_setup(&self) -> Arc<Self::CloudSyncSetup>;
     fn rating_systems_calls(&self) -> Arc<Self::RatingSystems>;
     fn library_name_calls(&self) -> Arc<Self::LibraryName>;
+    fn importer(&self) -> Arc<Self::Importer>;
 }
 
 impl DesktopServices for AppHandle {
@@ -48,6 +52,7 @@ impl DesktopServices for AppHandle {
     type CloudSyncSetup = BridgeSync;
     type RatingSystems = BridgeSettings;
     type LibraryName = BridgeSettings;
+    type Importer = AppHandleImporter;
 
     fn storage_reads(&self) -> StorageReads {
         StorageReads::bridge(self.transfers(), self.albums())
@@ -79,5 +84,9 @@ impl DesktopServices for AppHandle {
 
     fn library_name_calls(&self) -> Arc<BridgeSettings> {
         AppHandle::settings(self)
+    }
+
+    fn importer(&self) -> Arc<AppHandleImporter> {
+        Arc::new(AppHandleImporter::new(self.import(), AppHandle::settings(self)))
     }
 }

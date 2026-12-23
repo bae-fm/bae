@@ -27,11 +27,11 @@ mod images;
 #[cfg(any(test, feature = "test-utils"))]
 mod import_candidates;
 #[cfg(any(test, feature = "test-utils"))]
-mod import_commands;
 #[cfg(any(test, feature = "test-utils"))]
 mod import_folders;
 #[cfg(any(test, feature = "test-utils"))]
 mod import_list;
+mod importer;
 #[cfg(any(test, feature = "test-utils"))]
 mod library_bootstrap;
 #[cfg(any(test, feature = "test-utils"))]
@@ -82,9 +82,9 @@ pub use {
         FakeCandidateSearch, FakeImportCandidateQueries, FakeImportPictures,
         FakeInvalidCandidateQueries,
     },
-    import_commands::FakeImportCommands,
     import_folders::FakeImportFolders,
     import_list::{FakeImportList, FakeImportListFixtures, FakeImportListPage},
+    importer::FakeImporter,
     library_bootstrap::{FakeBootstrap, FakeJoinControl},
     library_setup::{FakeLibraryRemovals, FakeLibrarySetup},
     membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberReplies, FakeMemberSettings},

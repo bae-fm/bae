@@ -1,4 +1,4 @@
-use std::{collections::HashMap, rc::Rc};
+use std::{collections::HashMap, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
@@ -6,11 +6,11 @@ use bae_gpui_bae_kit::{
     BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory, BridgeLookupRef, BridgePaneOutcome,
     BridgePressingLink,
 };
-use bae_gpui_bae_kit_services::{
-    ImportAnswer, ImportCandidateHandle, ImportErrorReporter, PaneCommand,
-};
+use bae_gpui_bae_kit_services::{ImportAnswer, ImportErrorReporter};
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
 use gpui::{Context, Entity, EventEmitter, Task};
+
+use crate::importer::Importer;
 
 /// Why the pressing the person picked could not be applied, which its row shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,8 +53,8 @@ struct Pick {
 /// about one folder, so looking at another candidate neither cancels its read nor loses its
 /// failure. It ends when its command does, and is cancelled when the folder is gone or holds
 /// other audio.
-pub struct CandidatePicks {
-    handle: Rc<ImportCandidateHandle>,
+pub struct CandidatePicks<I: Importer> {
+    importer: Arc<I>,
     strings: Entity<Strings>,
     unanswered: UnansweredCount,
     report: ImportErrorReporter,
@@ -62,18 +62,18 @@ pub struct CandidatePicks {
     picks: HashMap<Vec<u8>, Pick>,
 }
 
-impl EventEmitter<PickApplied> for CandidatePicks {}
+impl<I: Importer> EventEmitter<PickApplied> for CandidatePicks<I> {}
 
-impl CandidatePicks {
+impl<I: Importer> CandidatePicks<I> {
     pub fn new(
-        handle: Rc<ImportCandidateHandle>,
+        importer: Arc<I>,
         strings: Entity<Strings>,
         unanswered: UnansweredCount,
         report: ImportErrorReporter,
         on_cancel_error: impl Fn(BridgeError) + 'static,
     ) -> Self {
         Self {
-            handle,
+            importer,
             strings,
             unanswered,
             report,
@@ -91,9 +91,13 @@ impl CandidatePicks {
         link: BridgePressingLink,
         cx: &mut Context<Self>,
     ) {
-        let apply = (self.handle.catalog_apply)();
+        let apply = self.importer.catalog_apply();
         let release = link.record.clone();
-        let command = (self.handle.select_release)(key.clone(), link, apply.apply);
+        let command = Box::pin(self.importer.clone().apply_candidate_external_metadata(
+            key.clone(),
+            link,
+            apply.apply,
+        ));
         let mut steps = ScreenSubscription::default();
         let on_cancel_error = self.on_cancel_error.clone();
         let step_key = key.clone();
@@ -110,7 +114,7 @@ impl CandidatePicks {
 
     /// Read the candidate's files' own tags into its draft.
     pub fn read_file_tags(&mut self, key: Vec<u8>, audio: String, cx: &mut Context<Self>) {
-        let command = (self.handle.run)(key.clone(), PaneCommand::ReadFileTags);
+        let command = Box::pin(self.importer.clone().apply_candidate_file_metadata(key.clone()));
         self.apply(key, audio, None, ScreenSubscription::default(), command, cx);
     }
 

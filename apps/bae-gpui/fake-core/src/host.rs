@@ -291,7 +291,9 @@ impl FakeLibrary {
             session.close();
             return Err(error.clone());
         }
+        let settings = Arc::new(FakeSettings::new(session.clone(), self.clone()));
         Ok(Arc::new(FakeAppHandle {
+            importer: crate::FakeImporter::for_settings(settings.clone()),
             browse: self.browse.for_session(session.clone()),
             search: Arc::new(FakeSearch::new(session.clone())),
             albums: self.albums.for_session(session.clone()),
@@ -301,7 +303,7 @@ impl FakeLibrary {
             people: Arc::new(FakePeople::new(session.clone(), self.people.clone())),
             images: self.images.for_session(session.clone()),
             storage: crate::FakeStorage::new(session.clone()),
-            settings: Arc::new(FakeSettings::new(session, self.clone())),
+            settings,
         }))
     }
 }
@@ -317,6 +319,7 @@ pub struct FakeAppHandle {
     pub(super) settings: Arc<FakeSettings>,
     storage: crate::FakeStorage,
     images: Arc<FakeImages>,
+    importer: Arc<crate::FakeImporter>,
 }
 
 impl FakeAppHandle {
@@ -501,10 +504,6 @@ impl LibrarySessionHandle for FakeAppHandle {
         self.settings.line.call("save_playback", "", || Ok(())).await
     }
 
-    async fn add_watched_folder(&self, path: Vec<u8>) -> Result<(), BridgeError> {
-        self.settings.line.call("add_watched_folder", &format!("{path:?}"), || Ok(())).await
-    }
-
     fn close_library(&self, closing: Option<Arc<FakeClosing>>) -> Result<(), BridgeError> {
         let request = RecordedCall::new("close_library", &closing.is_some().to_string());
         self.settings.line.record(&request)?;
@@ -595,6 +594,7 @@ impl DesktopServices for FakeAppHandle {
     type CloudSyncSetup = crate::FakeSync;
     type RatingSystems = crate::FakeRatingSystems;
     type LibraryName = FakeSettings;
+    type Importer = crate::FakeImporter;
 
     fn storage_reads(&self) -> StorageReads {
         self.storage.reads()
@@ -627,6 +627,10 @@ impl DesktopServices for FakeAppHandle {
     fn library_name_calls(&self) -> Arc<FakeSettings> {
         self.settings.clone()
     }
+
+    fn importer(&self) -> Arc<crate::FakeImporter> {
+        self.importer.clone()
+    }
 }
 
 pub struct FakeSettings {
@@ -641,7 +645,7 @@ pub struct FakeSettings {
 }
 
 impl FakeSettings {
-    fn new(line: OwedAnswers, library: Arc<FakeLibrary>) -> Self {
+    pub(super) fn new(line: OwedAnswers, library: Arc<FakeLibrary>) -> Self {
         let storage =
             library.seed.as_ref().map(|seed| seed.recorded_storage.clone()).map_err(Clone::clone);
         let saving = library.seed.as_ref().map(|seed| seed.saving.clone()).map_err(Clone::clone);
@@ -731,28 +735,6 @@ impl LibrarySettings for FakeSettings {
     }
     async fn revalidate_discogs_token(self: Arc<Self>) -> Result<(), BridgeError> {
         self.config.revalidate_discogs_token().await
-    }
-    async fn set_identify_automatically(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
-        self.config.set_identify_automatically(enabled).await
-    }
-
-    async fn set_metadata_source_enabled(
-        self: Arc<Self>,
-        source: BridgeLookupCatalog,
-        enabled: bool,
-    ) -> Result<(), BridgeError> {
-        self.config.set_metadata_source_enabled(source, enabled).await
-    }
-
-    async fn set_import_when_identified(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
-        self.config.set_import_when_identified(enabled).await
-    }
-
-    async fn set_import_destination(
-        self: Arc<Self>,
-        destination: BridgeImportDestination,
-    ) -> Result<(), BridgeError> {
-        self.config.set_import_destination(destination).await
     }
 }
 

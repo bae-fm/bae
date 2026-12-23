@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncStatusWord, BridgeSyncTone,
 };
 use bae_gpui_bae_kit_services::{
-    CommonSources, LibrarySessionHandle, LibrarySettings, PreparedLibrary,
+    CommonSources, LibrarySessionHandle, PreparedLibrary,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -14,6 +14,7 @@ use bae_gpui_fake_core::{
     fake_config, FakeAppHandle, FakeBridgeHost, FakeStorageSetupRun, FakeSync, OwedAnswers,
     PullQueue,
 };
+use bae_gpui_services::{desktop_services::DesktopServices, importer::Importer};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
@@ -149,10 +150,10 @@ fn a_config_value_does_not_change_the_state(cx: &mut TestAppContext) {
     test.sync.status.owe(Ok(snapshot(BridgeSyncStatusWord::Synced)));
     test.settle(cx);
 
-    let settings = test.handle.settings();
+    let importer = test.handle.importer();
     cx.foreground_executor()
         .spawn(async move {
-            settings.set_identify_automatically(false).await.unwrap();
+            importer.set_identify_automatically(false).await.unwrap();
         })
         .detach();
     test.settle(cx);

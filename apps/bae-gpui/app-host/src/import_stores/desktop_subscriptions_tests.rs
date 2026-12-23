@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
-    FakeImportCandidateQueries, FakeImportCommands, FakeImportList, FakeImportListFixtures,
+    FakeImportCandidateQueries, FakeImportList, FakeImportListFixtures, FakeImporter,
     FakeInvalidCandidateQueries, OwedAnswers,
 };
 use bae_gpui_services::{
@@ -273,11 +273,10 @@ fn the_same_selection_again_keeps_the_pane(cx: &mut TestAppContext) {
 fn a_gone_folder_cancels_the_pick(cx: &mut TestAppContext) {
     let test = Test::new(cx);
     let key = b"candidate";
-    let commands = FakeImportCommands::new(test.line.clone());
-    let handle = Rc::new(commands.candidates());
+    let commands = FakeImporter::new(test.line.clone());
     let picks = cx.new(|cx| {
         CandidatePicks::new(
-            handle,
+            commands.clone(),
             cx.new(|_| crate::test_strings::english()),
             test.count.clone(),
             Rc::new(|error, _| panic!("{error}")),

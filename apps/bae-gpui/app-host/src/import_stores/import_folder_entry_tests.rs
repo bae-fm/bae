@@ -1,11 +1,11 @@
-use std::{path::PathBuf, rc::Rc};
+use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_bae_kit::{
     path_bytes,
     strings::{LocalePreferences, MessageBugs, Strings},
     BridgeError, BridgeErrorCategory,
 };
-use bae_gpui_fake_core::{FakeImportFolders, OwedAnswers};
+use bae_gpui_fake_core::{FakeImporter, OwedAnswers};
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     import_folder_entry::{open_targets, ImportFolderEntry, OpenTarget},
@@ -17,7 +17,7 @@ use gpui::{AppContext, Entity, TestAppContext, WindowId};
 struct Test {
     line: OwedAnswers,
     settling: Settling,
-    folders: Rc<FakeImportFolders>,
+    importer: Arc<FakeImporter>,
     ui: Entity<UiStore>,
     alert: Entity<AppErrorAlert>,
     entry: ImportFolderEntry,
@@ -30,7 +30,7 @@ impl Test {
     fn new(cx: &mut TestAppContext) -> Self {
         let line = OwedAnswers::default();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-        let folders = FakeImportFolders::new(line.clone());
+        let importer = FakeImporter::new(line.clone());
         let alert = cx.new(AppErrorAlert::new);
         let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
         let strings = cx.new(|_| {
@@ -40,12 +40,11 @@ impl Test {
                 MessageBugs::new(|message| panic!("{message}")),
             )
         });
-        let add = folders.handle().add_watched_folder;
-        let entry = ImportFolderEntry::new(add, ui.clone(), strings);
+        let entry = ImportFolderEntry::new(importer.clone(), ui.clone(), strings);
         let directory = tempfile::tempdir().unwrap();
         let window = WindowId::from(1);
         alert.update(cx, |alert, cx| alert.place_pending(window, cx));
-        Self { line, settling, folders, ui, alert, entry, directory, window }
+        Self { line, settling, importer, ui, alert, entry, directory, window }
     }
 
     #[expect(clippy::disallowed_methods, reason = "the test chooses folders outside any library")]
@@ -103,9 +102,8 @@ fn a_folder_goes_to_import_at_once(cx: &mut TestAppContext) {
 #[gpui::test]
 fn failure_is_reported(cx: &mut TestAppContext) {
     let test = Test::new(cx);
-    test.folders
-        .add_failure
-        .replace(Some(BridgeError::diagnostic(BridgeErrorCategory::Config, "refused")));
+    *test.importer.add_failure.lock().unwrap() =
+        Some(BridgeError::diagnostic(BridgeErrorCategory::Config, "refused"));
     let folder = test.folder("Album");
     test.take(&folder, cx);
     test.settle(cx);
@@ -117,9 +115,8 @@ fn failure_is_reported(cx: &mut TestAppContext) {
 fn an_overlap_shows_both_folders(cx: &mut TestAppContext) {
     let test = Test::new(cx);
     let detail = "watched folders cannot overlap: /Music/Album conflicts with /Music";
-    test.folders
-        .add_failure
-        .replace(Some(BridgeError::diagnostic(BridgeErrorCategory::WatchedFolderOverlap, detail)));
+    *test.importer.add_failure.lock().unwrap() =
+        Some(BridgeError::diagnostic(BridgeErrorCategory::WatchedFolderOverlap, detail));
     let folder = test.folder("Album");
     test.take(&folder, cx);
     test.settle(cx);

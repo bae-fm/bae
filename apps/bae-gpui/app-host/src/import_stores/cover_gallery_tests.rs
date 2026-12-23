@@ -9,8 +9,11 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ImportPictureReads;
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeImportCommands, FakeImportPictures, OwedAnswers};
-use bae_gpui_services::cover_gallery_state::{CoverGalleryOwner, CoverGalleryState};
+use bae_gpui_fake_core::{FakeImportPictures, FakeImporter, OwedAnswers};
+use bae_gpui_services::{
+    cover_gallery_state::{CoverGalleryOwner, CoverGalleryState},
+    importer::Importer,
+};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, TestAppContext};
 
@@ -31,12 +34,12 @@ fn a_focused_picture_is_read_and_a_failed_lookup_is_stated(cx: &mut TestAppConte
     let count = UnansweredCount::default();
     let settling = cx.update(|cx| Settling::install(cx, line.clone()));
     let pictures = Rc::new(FakeImportPictures::new(line.clone()));
-    let commands = FakeImportCommands::new(line.clone());
-    commands
+    let importer = FakeImporter::new(line.clone());
+    importer
         .failures
-        .borrow_mut()
+        .lock()
+        .unwrap()
         .push_back(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline"));
-    let handle = Rc::new(commands.candidates());
     let reads = pictures.clone();
     let owner = CoverGalleryOwner::Candidate {
         key: KEY.to_vec(),
@@ -47,7 +50,7 @@ fn a_focused_picture_is_read_and_a_failed_lookup_is_stated(cx: &mut TestAppConte
         CoverGalleryState::new(
             owner,
             None,
-            move || (handle.refresh_candidate_covers)(KEY.to_vec()),
+            move || Box::pin(importer.clone().refresh_candidate_covers(KEY.to_vec())),
             strings,
             count.clone(),
             |error| panic!("{error}"),

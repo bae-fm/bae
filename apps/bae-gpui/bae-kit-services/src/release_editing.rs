@@ -2,14 +2,15 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeAlbumPick, BridgeArtistField, BridgeCandidateEditField, BridgeCatalogApply,
-    BridgeCredited, BridgeDraftAlbum, BridgeEditing, BridgeError, BridgeMappingFileRow,
-    BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers, BridgeRawLabelEdit,
-    BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseEditForm, BridgeReleaseEditHead,
-    BridgeReleaseImage, BridgeSheetPlace, BridgeTrackTableSide, BridgeValidationReason,
+    BridgeCatalogApplyStep, BridgeCredited, BridgeDraftAlbum, BridgeEditing, BridgeError,
+    BridgeMappingFileRow, BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers,
+    BridgeRawLabelEdit, BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseEditForm,
+    BridgeReleaseEditHead, BridgeReleaseImage, BridgeSheetPlace, BridgeTrackTableSide,
+    BridgeValidationReason,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{CatalogApply, ImportAnswer};
+use crate::ImportAnswer;
 
 /// One change the person makes to a release editor's form.
 #[derive(Clone, Debug)]
@@ -91,6 +92,14 @@ pub struct ReleaseEditRead<F, V> {
 pub struct SavedReleaseEdit<F> {
     pub album_id: String,
     pub form: F,
+}
+
+/// One apply of a catalog release the app follows: the bridge's apply, which core writes the
+/// apply's steps to, and the step the apply waits on.
+pub struct CatalogApply {
+    /// `None` where no core runs the apply.
+    pub apply: Option<Arc<BridgeCatalogApply>>,
+    pub steps: Arc<PulledValues<Option<BridgeCatalogApplyStep>>>,
 }
 
 /// A library release editor's commands and live reads.

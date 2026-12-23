@@ -5,7 +5,9 @@ use bae_gpui_bae_kit_services::{
     AddDeviceCalls, LibrarySessionHandle, LibrarySettings, MembershipReads, RestoreCodeCalls,
 };
 use bae_gpui_bae_kit_store::PulledSubscription;
-use bae_gpui_services::rating_systems_store::RatingSystemsCalls;
+use bae_gpui_services::{
+    desktop_services::DesktopServices, importer::Importer, rating_systems_store::RatingSystemsCalls,
+};
 
 use crate::fake_core_contract::{answer, open, poll};
 use crate::{FakeBridgeHost, FakeSync, OwedAnswers};
@@ -111,11 +113,12 @@ fn import_settings() {
     let host = host();
     let handle = open(&host, "library-1");
     let settings = handle.settings();
+    let importer = handle.importer();
     change(
         handle.answers(),
         "set_identify_automatically",
         settings.subscribe_config(),
-        || settings.clone().set_identify_automatically(false),
+        || importer.clone().set_identify_automatically(false),
         |row, ()| assert!(!row.identify_automatically),
     );
 }

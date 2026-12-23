@@ -1,0 +1,165 @@
+//! The import flow's calls: the watched folders, identification and search, the edits of one
+//! candidate's draft, the import itself and the import settings.
+
+use std::{future::Future, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    BridgeAlbumPick, BridgeCandidateEditField, BridgeCatalogApply, BridgeCoverSelection,
+    BridgeCredited, BridgeError, BridgeFolderReleaseDecisionKey, BridgeImport,
+    BridgeImportDestination, BridgeLookupCatalog, BridgeLookupChoiceEdit, BridgePaneOutcome,
+    BridgePressingFactEdit, BridgePressingLink, BridgeRawLabelEdit, BridgeRawTrackEdit,
+    BridgeSearchQuery, BridgeSettings, BridgeSheetPlace, BridgeTrackPersonAssignments,
+};
+use bae_gpui_bae_kit_services::CatalogApply;
+use bae_gpui_bae_kit_store::PulledValues;
+
+/// The bridge's objects behind an open library's [`Importer`].
+pub struct AppHandleImporter {
+    import: Arc<BridgeImport>,
+    settings: Arc<BridgeSettings>,
+}
+
+impl AppHandleImporter {
+    pub(crate) fn new(import: Arc<BridgeImport>, settings: Arc<BridgeSettings>) -> Self {
+        Self { import, settings }
+    }
+}
+
+/// Declares [`Importer`] and its bridge implementation from one list, where each call names the
+/// part of [`AppHandleImporter`] and the call of it that it makes.
+macro_rules! importer {
+    ($(
+        $(#[$doc:meta])*
+        fn $name:ident($($arg:ident: $type:ty),*) -> $value:ty = $part:ident.$call:ident;
+    )+) => {
+        pub trait Importer: Send + Sync + 'static {
+            /// A new apply of a catalog release, which the pick that follows its step names.
+            fn catalog_apply(&self) -> CatalogApply;
+            fn rerun_identify_for_candidate(&self, candidate_key: Vec<u8>);
+            fn cancel_all_imports(&self);
+            $(
+                $(#[$doc])*
+                fn $name(
+                    self: Arc<Self>,
+                    $($arg: $type),*
+                ) -> impl Future<Output = Result<$value, BridgeError>> + Send + 'static;
+            )+
+        }
+
+        impl Importer for AppHandleImporter {
+            fn catalog_apply(&self) -> CatalogApply {
+                let apply = self.import.catalog_apply();
+                let source = self.import.subscribe_catalog_apply_step(apply.clone());
+                let cancel = source.clone();
+                let steps = PulledValues::new(
+                    move || source.clone().next(),
+                    move || cancel.clone().cancel(),
+                );
+                CatalogApply { apply: Some(apply), steps }
+            }
+
+            fn rerun_identify_for_candidate(&self, candidate_key: Vec<u8>) {
+                self.import.rerun_identify_for_candidate(candidate_key)
+            }
+
+            fn cancel_all_imports(&self) {
+                self.import.cancel_all_imports()
+            }
+
+            $(
+                async fn $name(
+                    self: Arc<Self>,
+                    $($arg: $type),*
+                ) -> Result<$value, BridgeError> {
+                    self.$part.clone().$call($($arg),*).await
+                }
+            )+
+        }
+    };
+}
+
+importer! {
+    /// Watch the folder at `path`, or read again the watched folder that covers it.
+    fn add_watched_folder(path: Vec<u8>) -> () = import.add_watched_folder;
+    fn remove_watched_folder(path: Vec<u8>) -> () = import.remove_watched_folder;
+    fn refresh_watched_folder(path: Vec<u8>) -> () = import.refresh_watched_folder;
+    fn combine_folder(key: BridgeFolderReleaseDecisionKey) -> Vec<u8> = import.combine_folder;
+    fn separate_candidate(candidate_key: Vec<u8>) -> () = import.separate_candidate;
+    fn apply_candidate_external_metadata(
+        candidate_key: Vec<u8>,
+        link: BridgePressingLink,
+        apply: Option<Arc<BridgeCatalogApply>>
+    ) -> BridgePaneOutcome = import.select_candidate_release;
+    fn apply_candidate_file_metadata(candidate_key: Vec<u8>) -> BridgePaneOutcome =
+        import.read_candidate_file_tags;
+    fn keep_candidate_draft(candidate_key: Vec<u8>) -> BridgePaneOutcome =
+        import.keep_candidate_draft;
+    fn link_candidate_shared_album(candidate_key: Vec<u8>) -> BridgePaneOutcome =
+        import.link_candidate_shared_album;
+    fn unlink_candidate_release(candidate_key: Vec<u8>) -> BridgePaneOutcome =
+        import.unlink_candidate_release;
+    fn start_import(candidate_key: Vec<u8>) -> BridgePaneOutcome = import.start_import;
+    fn edit_candidate_lookup_choices(
+        candidate_key: Vec<u8>,
+        edit: BridgeLookupChoiceEdit
+    ) -> BridgePaneOutcome = import.edit_candidate_lookup_choices;
+    fn clear_candidate_metadata(candidate_key: Vec<u8>) -> u64 = import.clear_candidate_metadata;
+    fn read_candidate_document(candidate_key: Vec<u8>, file_id: String) -> String =
+        import.read_candidate_document;
+    fn set_candidate_cover(candidate_key: Vec<u8>, cover: BridgeCoverSelection) -> () =
+        import.set_candidate_cover;
+    fn set_candidate_edit_field(
+        candidate_key: Vec<u8>,
+        field: BridgeCandidateEditField,
+        value: String
+    ) -> () = import.set_candidate_edit_field;
+    fn set_candidate_labels(candidate_key: Vec<u8>, labels: Vec<BridgeRawLabelEdit>) -> () =
+        import.set_candidate_labels;
+    fn set_candidate_barcodes(candidate_key: Vec<u8>, barcodes: Vec<String>) -> () =
+        import.set_candidate_barcodes;
+    fn set_candidate_pressing_fact(candidate_key: Vec<u8>, fact: BridgePressingFactEdit) -> () =
+        import.set_candidate_pressing_fact;
+    fn set_candidate_album(candidate_key: Vec<u8>, pick: BridgeAlbumPick) -> () =
+        import.set_candidate_album;
+    fn set_candidate_album_people(candidate_key: Vec<u8>, people: Vec<BridgeCredited>) -> () =
+        import.set_candidate_album_people;
+    fn set_candidate_track_edit(candidate_key: Vec<u8>, track: BridgeRawTrackEdit) -> () =
+        import.set_candidate_track_edit;
+    fn set_candidate_track_people(
+        candidate_key: Vec<u8>,
+        track_ids: Vec<String>,
+        assignments: BridgeTrackPersonAssignments
+    ) -> () = import.set_candidate_track_people;
+    fn set_sheet_binding(
+        candidate_key: Vec<u8>,
+        sheet_file_id: String,
+        file_reference: String,
+        audio_file_id: Option<String>
+    ) -> () = import.set_sheet_binding;
+    fn set_sheet_place(
+        candidate_key: Vec<u8>,
+        sheet_file_id: String,
+        place: BridgeSheetPlace
+    ) -> () = import.set_sheet_place;
+    fn start_candidate_search(candidate_key: Vec<u8>, query: BridgeSearchQuery) -> () =
+        import.start_candidate_search;
+    fn retry_candidate_search(candidate_key: Vec<u8>) -> () = import.retry_candidate_search;
+    fn identify_automatically(candidate_key: Vec<u8>) -> () = import.identify_automatically;
+    fn cancel_candidate_identification(candidate_key: Vec<u8>) -> () =
+        import.cancel_candidate_identification;
+    fn cancel_all_identification() -> () = import.cancel_all_identification;
+    fn auto_identify_release(release_id: String) -> () = import.auto_identify_release;
+    fn edit_release_lookup_choices(release_id: String, edit: BridgeLookupChoiceEdit) -> () =
+        import.edit_release_lookup_choices;
+    fn end_release_identification(release_id: String) -> () = import.end_release_identification;
+    /// Fetch what the catalogs offer the candidate's cover picker and store it.
+    fn refresh_candidate_covers(candidate_key: Vec<u8>) -> () = import.refresh_candidate_covers;
+    /// Fetch what the catalogs offer the library release's cover picker and store it.
+    fn refresh_release_covers(release_id: String) -> () = import.refresh_release_covers;
+    fn set_identify_automatically(enabled: bool) -> () = settings.set_identify_automatically;
+    fn set_metadata_source_enabled(source: BridgeLookupCatalog, enabled: bool) -> () =
+        settings.set_metadata_source_enabled;
+    fn set_import_when_identified(enabled: bool) -> () = settings.set_import_when_identified;
+    fn set_import_destination(destination: BridgeImportDestination) -> () =
+        settings.set_import_destination;
+}

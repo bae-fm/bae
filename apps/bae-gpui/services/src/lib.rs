@@ -26,6 +26,7 @@ pub mod import_list_slot;
 pub mod import_panes;
 pub mod import_selection;
 pub mod import_store;
+pub mod importer;
 pub mod kept_scroll;
 pub mod library_name_store;
 pub mod library_removal_confirmation;

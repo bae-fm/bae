@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeMetadataPresentation,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeImportCandidateQueries, FakeImportCommands, OwedAnswers};
+use bae_gpui_fake_core::{FakeImportCandidateQueries, FakeImporter, OwedAnswers};
 use bae_gpui_services::{
     candidate_pane_state::{FindOnlineSection, PaneMove},
     candidate_picks::CandidatePicks,
@@ -54,9 +54,9 @@ struct Test {
     count: UnansweredCount,
     settling: Settling,
     reads: Arc<FakeImportCandidateQueries>,
-    commands: Rc<FakeImportCommands>,
+    commands: Arc<FakeImporter>,
     pane: Entity<ImportSelectionObservation>,
-    picks: Entity<CandidatePicks>,
+    picks: Entity<CandidatePicks<FakeImporter>>,
     _following: [Subscription; 2],
 }
 
@@ -67,7 +67,7 @@ impl Test {
         let count = UnansweredCount::default();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let reads = Arc::new(FakeImportCandidateQueries::new(line.clone()));
-        let commands = FakeImportCommands::new(line.clone());
+        let commands = FakeImporter::new(line.clone());
         let strings = cx.new(|_| english());
         let pane = cx.new(|_| {
             ImportSelectionObservation::new(
@@ -76,10 +76,9 @@ impl Test {
                 |error| panic!("{error}"),
             )
         });
-        let handle = Rc::new(commands.candidates());
         let picks = cx.new(|_| {
             CandidatePicks::new(
-                handle,
+                commands.clone(),
                 strings,
                 count.clone(),
                 Rc::new(|error, _| panic!("{error}")),
@@ -198,7 +197,8 @@ fn failing_with_nothing_selected_keeps_its_line(cx: &mut TestAppContext) {
     let test = Test::showing_the_candidate(cx);
     test.commands
         .outcomes
-        .borrow_mut()
+        .lock()
+        .unwrap()
         .push_back(Err(BridgeError::internal("Release details unavailable")));
     test.pick(cx);
     test.select(None, cx);

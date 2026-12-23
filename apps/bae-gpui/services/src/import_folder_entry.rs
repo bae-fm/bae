@@ -4,6 +4,7 @@ use std::{
     ffi::OsString,
     path::{Path, PathBuf},
     rc::Rc,
+    sync::Arc,
 };
 
 use bae_gpui_bae_kit::{
@@ -17,6 +18,7 @@ use gpui::{App, Entity, Window, WindowId};
 
 use crate::{
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
+    importer::Importer,
     ui_store::{MainSection, UiStore},
 };
 
@@ -89,11 +91,13 @@ pub struct ImportFolderEntry {
 }
 
 impl ImportFolderEntry {
-    pub fn new(
-        add: impl Fn(Vec<u8>) -> ImportAnswer<()> + 'static,
+    pub fn new<I: Importer>(
+        importer: Arc<I>,
         ui: Entity<UiStore>,
         strings: Entity<Strings>,
     ) -> Self {
+        let add =
+            move |path| -> ImportAnswer<()> { Box::pin(importer.clone().add_watched_folder(path)) };
         Self { add: Rc::new(add), ui, strings }
     }
 

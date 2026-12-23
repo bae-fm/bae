@@ -10,8 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_services::{
-    ImportAnswer, Library, LibraryCalls, LibraryRemovalHost, LibrarySession, LibrarySessionHandle,
-    LibrarySettings,
+    Library, LibraryCalls, LibraryRemovalHost, LibrarySession, LibrarySettings,
 };
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
@@ -95,11 +94,8 @@ impl<H: DesktopServices> AppService<H> {
         let handle = shared.handle();
         handle.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
         let settings = handle.settings();
-        let import_folder_entry = ImportFolderEntry::new(
-            watched_folder_adder(handle.clone()),
-            ui_store.clone(),
-            root.strings.clone(),
-        );
+        let import_folder_entry =
+            ImportFolderEntry::new(handle.importer(), ui_store.clone(), root.strings.clone());
         let mut subsonic_read = ScreenSubscription::default();
         let subsonic_store = cx.new(|cx| {
             let report = report.clone();
@@ -291,16 +287,6 @@ impl<H: DesktopServices> AppService<H> {
             }
             shared.await
         }
-    }
-}
-
-/// The command that takes a chosen folder into the library.
-fn watched_folder_adder<H: LibrarySessionHandle>(
-    handle: Arc<H>,
-) -> impl Fn(Vec<u8>) -> ImportAnswer<()> {
-    move |path| {
-        let handle = handle.clone();
-        Box::pin(async move { handle.add_watched_folder(path).await })
     }
 }
 

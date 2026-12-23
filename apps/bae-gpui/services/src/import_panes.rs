@@ -15,6 +15,7 @@ use crate::{
     candidate_pane_state::{CandidatePaneState, PaneMove},
     candidate_picks::{CandidatePicks, PickApplied},
     import_selection::ImportSelection,
+    importer::Importer,
 };
 
 type ReportError = dyn Fn(BridgeError, &mut App);
@@ -51,8 +52,8 @@ impl EventEmitter<CandidateHeadArrived> for ImportSelectionObservation {}
 
 /// End the picks the candidate pane's reads say are over, and move the pane back to the draft
 /// when the pick of the candidate it shows lands.
-pub fn follow_picks(
-    picks: &Entity<CandidatePicks>,
+pub fn follow_picks<I: Importer>(
+    picks: &Entity<CandidatePicks<I>>,
     pane: &Entity<ImportSelectionObservation>,
     cx: &mut App,
 ) -> [Subscription; 2] {
