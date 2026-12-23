@@ -471,3 +471,31 @@ pub(crate) enum CreditJoinPart {
 pub fn shipped_locales() -> &'static [&'static str] {
     &catalog::LOCALES
 }
+
+/// Gives `$each` each shipped locale as `test_name: "locale"`, for the tests it makes of each,
+/// and adds the test that fails when this table and the shipped locales differ.
+#[cfg(any(test, feature = "test-utils"))]
+#[macro_export]
+macro_rules! shipped_locale_tests {
+    ($each:ident) => {
+        $crate::shipped_locale_tests! { @table $each,
+            ar: "ar", bg: "bg", cs: "cs", da: "da", de: "de", el: "el", en: "en",
+            es: "es", fi: "fi", fr: "fr", he: "he", hr: "hr", hu: "hu", it: "it",
+            ja: "ja", ko: "ko", nb: "nb", nl: "nl", pl: "pl", pt_br: "pt-BR",
+            pt_pt: "pt-PT", ro: "ro", sk: "sk", sv: "sv", tr: "tr", uk: "uk",
+            zh_hans: "zh-Hans", zh_hant: "zh-Hant"
+        }
+    };
+    (@table $each:ident, $($test:ident: $locale:literal),+) => {
+        $each! { $($test: $locale),+ }
+
+        #[test]
+        fn covers_shipped_locales() {
+            let mut tested = [$($locale),+];
+            tested.sort_unstable();
+            let mut shipped = $crate::strings::shipped_locales().to_vec();
+            shipped.sort_unstable();
+            assert_eq!(tested.as_slice(), shipped.as_slice());
+        }
+    };
+}

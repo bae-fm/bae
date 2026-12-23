@@ -3,8 +3,8 @@ use std::{cell::RefCell, rc::Rc};
 use bae_gpui_bae_kit_views::shot_elements::{Paint, Role, ShotPaint};
 use gpui::{
     accesskit::{ActionRequest, NodeId, TreeId},
-    px, AccessibleAction, AnyWindowHandle, Bounds, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
-    Pixels, Point, ScrollDelta, ScrollEvent, Size, TestAppContext, VisualTestContext,
+    px, AccessibleAction, AnyWindowHandle, Background, Bounds, KeyDownEvent, KeyUpEvent, Keystroke,
+    Modifiers, Pixels, Point, ScrollDelta, ScrollEvent, Size, TestAppContext, VisualTestContext,
 };
 use serde_json::Value;
 
@@ -168,6 +168,15 @@ impl HarnessWindow {
     /// The words the window paints, in the order it paints them.
     pub fn painted_words(&mut self) -> Vec<String> {
         self.painted_texts().into_iter().map(|(words, _)| words).collect()
+    }
+
+    /// Whether the window paints a quad with `fill` at `target`, an element's bounds.
+    pub fn paints_fill(&mut self, target: Bounds<Pixels>, fill: Background) -> bool {
+        self.visual.update(|window, _| {
+            let target = target.scale(window.scale_factor());
+            let quads = window.painted_quads();
+            quads.iter().any(|quad| quad.bounds == target && quad.background == fill)
+        })
     }
 
     pub fn set_viewport(&mut self) {

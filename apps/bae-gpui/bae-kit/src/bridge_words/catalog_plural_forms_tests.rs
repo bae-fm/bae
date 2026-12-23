@@ -26,32 +26,17 @@ mod every_locale_has_its_categories {
     }
 
     macro_rules! locales {
-        ($($test:ident: $locale:literal),+ $(,)?) => {
+        ($($test:ident: $locale:literal),+) => {
             $(
                 mod $test {
                     counts!($locale, zero: 0, one: 1, two: 2, three: 3, five: 5,
                         eleven: 11, hundred: 100, million: 1_000_000);
                 }
             )+
-
-            #[test]
-            fn covers_shipped_locales() {
-                let mut tested = [$($locale),+];
-                tested.sort_unstable();
-                let mut shipped = crate::strings::shipped_locales().to_vec();
-                shipped.sort_unstable();
-                assert_eq!(tested.as_slice(), shipped.as_slice());
-            }
         };
     }
 
-    locales! {
-        ar: "ar", bg: "bg", cs: "cs", da: "da", de: "de", el: "el", en: "en",
-        es: "es", fi: "fi", fr: "fr", he: "he", hr: "hr", hu: "hu", it: "it",
-        ja: "ja", ko: "ko", nb: "nb", nl: "nl", pl: "pl", pt_br: "pt-BR",
-        pt_pt: "pt-PT", ro: "ro", sk: "sk", sv: "sv", tr: "tr", uk: "uk",
-        zh_hans: "zh-Hans", zh_hant: "zh-Hant",
-    }
+    crate::shipped_locale_tests!(locales);
 }
 
 #[test]

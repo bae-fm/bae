@@ -82,12 +82,8 @@ async fn boxed_icon_button_mixes_primary_text_into_its_fill_on_hover(_cx: &mut T
         .control
         .blend(theme.color(GpuiThemeColor::TEXT_PRIMARY).opacity(0.15))
         .into();
-    input.visual.update(|window, _| {
-        assert!(window.painted_quads().iter().any(|quad| {
-            quad.bounds == bounds.scale(window.scale_factor()) && quad.background == expected
-        }));
-        window.remove_window();
-    });
+    assert!(input.paints_fill(bounds, expected));
+    input.visual.update(|window, _| window.remove_window());
     app.finish();
 }
 

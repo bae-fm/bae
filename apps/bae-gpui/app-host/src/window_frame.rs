@@ -17,10 +17,10 @@ use bae_gpui_components::{GpuiWindow, WindowFrame, WindowToolbar};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    bounds, div, point, px, size, AppContext, Background, Bounds, Context, Decorations, EmptyView,
-    Entity, FocusHandle, InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent,
-    MouseUpEvent, Pixels, Render, Styled, TestAppContext, Tiling, Window, WindowAppearance,
-    WindowBounds, WindowHandle, WindowOptions,
+    bounds, div, point, px, size, AppContext, Context, Decorations, EmptyView, Entity, FocusHandle,
+    InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels,
+    Render, Styled, TestAppContext, Tiling, Window, WindowAppearance, WindowBounds, WindowHandle,
+    WindowOptions,
 };
 
 use crate::FakeApp;
@@ -174,18 +174,6 @@ async fn closing_lets_the_window_go(_: &mut TestAppContext) {
     app.finish();
 }
 
-fn paints_caption_fill(
-    window: &mut HarnessWindow,
-    target: Bounds<Pixels>,
-    fill: Background,
-) -> bool {
-    window.visual.update(|window, _| {
-        window.painted_quads().iter().any(|quad| {
-            quad.bounds == target.scale(window.scale_factor()) && quad.background == fill
-        })
-    })
-}
-
 #[gpui::test]
 async fn caption_buttons_paint_hover_and_press_states(_: &mut TestAppContext) {
     let mut app = framed_app().await;
@@ -199,25 +187,25 @@ async fn caption_buttons_paint_hover_and_press_states(_: &mut TestAppContext) {
     for id in ["window-minimize", "window-zoom", "window-close"] {
         let target = app.window.visual.debug_bounds(id).unwrap();
         let position = target.center();
-        assert!(!paints_caption_fill(&mut app.window, target, hover), "{id} starts hovered");
-        assert!(!paints_caption_fill(&mut app.window, target, pressed), "{id} starts pressed");
+        assert!(!app.window.paints_fill(target, hover), "{id} starts hovered");
+        assert!(!app.window.paints_fill(target, pressed), "{id} starts pressed");
 
         app.interaction(WorkBudget::discrete("Hover over a caption button"), |window| {
             window.visual.simulate_mouse_move(position, None, modifiers);
         });
-        assert!(paints_caption_fill(&mut app.window, target, hover), "{id} hover fill");
+        assert!(app.window.paints_fill(target, hover), "{id} hover fill");
 
         app.interaction(WorkBudget::discrete("Press a caption button"), |window| {
             window.visual.simulate_mouse_down(position, left, modifiers);
         });
-        assert!(paints_caption_fill(&mut app.window, target, pressed), "{id} press fill");
+        assert!(app.window.paints_fill(target, pressed), "{id} press fill");
 
         app.interaction(WorkBudget::discrete("Release outside the caption button"), |window| {
             window.visual.simulate_mouse_move(outside, Some(left), modifiers);
             window.visual.simulate_mouse_up(outside, left, modifiers);
         });
-        assert!(!paints_caption_fill(&mut app.window, target, hover), "{id} kept its hover fill");
-        assert!(!paints_caption_fill(&mut app.window, target, pressed), "{id} kept its press fill");
+        assert!(!app.window.paints_fill(target, hover), "{id} kept its hover fill");
+        assert!(!app.window.paints_fill(target, pressed), "{id} kept its press fill");
     }
     app.finish();
 }

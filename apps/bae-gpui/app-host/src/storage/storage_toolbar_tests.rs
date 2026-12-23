@@ -162,10 +162,7 @@ fn inspector_is_on(test: &mut ComponentWindow<ToolbarHost>) -> bool {
     let bounds =
         test.input.visual.debug_bounds("storage-inspector").expect("the button is painted");
     let tint = dark_theme(AccentChoice::Mint).accent().opacity(ThemeOpacity::TINT).into();
-    test.input.visual.update(|window, _| {
-        let bounds = bounds.scale(window.scale_factor());
-        window.painted_quads().iter().any(|quad| quad.bounds == bounds && quad.background == tint)
-    })
+    test.input.paints_fill(bounds, tint)
 }
 
 #[gpui::test]

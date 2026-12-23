@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, UploadQueueWaitText},
-    strings::{shipped_locales, DesktopTimeZone},
+    strings::DesktopTimeZone,
     BridgeCountLabel, BridgePausedBy, BridgeQueueWait, BridgeUploadQueueWait,
 };
 
@@ -10,32 +10,17 @@ mod queue_messages_resolve_from_bae_kit_catalog {
     use super::*;
 
     macro_rules! locales {
-        ($($test:ident: $locale:literal),+ $(,)?) => {
+        ($($test:ident: $locale:literal),+) => {
             $(
                 #[test]
                 fn $test() {
                     resolve_in($locale);
                 }
             )+
-
-            #[test]
-            fn covers_shipped_locales() {
-                let mut tested = [$($locale),+];
-                tested.sort_unstable();
-                let mut shipped = shipped_locales().to_vec();
-                shipped.sort_unstable();
-                assert_eq!(tested.as_slice(), shipped.as_slice());
-            }
         };
     }
 
-    locales! {
-        ar: "ar", bg: "bg", cs: "cs", da: "da", de: "de", el: "el", en: "en",
-        es: "es", fi: "fi", fr: "fr", he: "he", hr: "hr", hu: "hu", it: "it",
-        ja: "ja", ko: "ko", nb: "nb", nl: "nl", pl: "pl", pt_br: "pt-BR",
-        pt_pt: "pt-PT", ro: "ro", sk: "sk", sv: "sv", tr: "tr", uk: "uk",
-        zh_hans: "zh-Hans", zh_hant: "zh-Hant",
-    }
+    bae_gpui_bae_kit::shipped_locale_tests!(locales);
 
     #[test]
     fn counts_the_uploads_in_english() {
