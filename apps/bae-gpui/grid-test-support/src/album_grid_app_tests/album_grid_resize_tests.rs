@@ -1,7 +1,6 @@
 use gpui::{px, Pixels, TestAppContext};
 
-use crate::grid_fixture::{scroll_budget, Albums, GridFixture, WIDTH};
-use bae_gpui_bae_kit_views::view_work_counter::ElementWork;
+use crate::grid_fixture::{scroll_budget, shaped_cards, Albums, GridFixture, NEAR, WIDTH};
 use bae_gpui_work_budgets::WorkBudget;
 
 /// The card on top stays where it stands when the columns change, and a width
@@ -27,8 +26,6 @@ async fn column_change_keeps_top_slot(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn column_change_moves_the_cards_on_the_spring(_cx: &mut TestAppContext) {
     const CARD: &str = "album-card-album-4-";
-    /// The most cards the rows near the view have before and after the change.
-    const NEAR: usize = 12;
     let mut fixture = GridFixture::open(Albums::flat(30)).await;
     fixture.allow_motion();
     let before = fixture.bounds(CARD).unwrap().origin;
@@ -40,10 +37,7 @@ async fn column_change_moves_the_cards_on_the_spring(_cx: &mut TestAppContext) {
     fixture.settle();
     let work = fixture.work();
     budget.check(&work).unwrap();
-    let shaped: usize = work
-        .values()
-        .filter_map(|work| work.element_work.get(&("album grid", ElementWork::Shaping)))
-        .sum();
+    let shaped = shaped_cards(&work);
     assert!(shaped <= NEAR, "the grid shaped {shaped} cards' words");
     assert_ne!(fixture.bounds(CARD).unwrap().origin, before);
     fixture.finish();

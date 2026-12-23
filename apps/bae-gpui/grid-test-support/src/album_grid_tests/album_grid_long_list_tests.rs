@@ -1,14 +1,11 @@
 //! The grid's work over a list of 100,000 albums: it builds the cards of the
 //! rows near its view and no others.
 
-use bae_gpui_bae_kit_views::view_work_counter::ElementWork;
 use gpui::TestAppContext;
 
-use crate::grid_fixture::{Albums, GridFixture};
+use crate::grid_fixture::{shaped_cards, Albums, GridFixture, NEAR};
 
 const COUNT: usize = 100_000;
-/// The most cards the rows near an 800 by 600 view have: four rows of three.
-const NEAR: usize = 12;
 
 #[gpui::test]
 async fn flat_pass(_cx: &mut TestAppContext) {
@@ -29,12 +26,7 @@ async fn pass(albums: Albums, by_artist: bool, first_card: &'static str) {
     assert!(fixture.bounds(first_card).is_some());
     fixture.work();
     fixture.scroll(3_000_000.);
-    // Each card shapes its words once, when the grid first builds it.
-    let built: usize = fixture
-        .work()
-        .values()
-        .filter_map(|work| work.element_work.get(&("album grid", ElementWork::Shaping)))
-        .sum();
+    let built = shaped_cards(&fixture.work());
     assert!((1..=NEAR).contains(&built), "the grid built {built} cards");
     assert!(fixture.bounds(first_card).is_none());
     fixture.finish();

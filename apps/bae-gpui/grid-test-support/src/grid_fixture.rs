@@ -2,6 +2,7 @@
 
 use std::{
     cell::{Cell, RefCell},
+    collections::HashMap,
     rc::Rc,
     sync::Arc,
 };
@@ -24,7 +25,7 @@ use bae_gpui_bae_kit_services::{AlbumGrouping, ImageStore, Library, PreparedLibr
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     focus,
-    view_work_counter::{ViewWorkCounter, WindowWork},
+    view_work_counter::{ElementWork, ViewWorkCounter, WindowWork},
     Presentations,
 };
 use bae_gpui_fake_core::{
@@ -220,6 +221,17 @@ pub(crate) struct GridFixture {
     details: TestDetails,
     counter: ViewWorkCounter,
     _preferences: TempDir,
+}
+
+/// The most cards the rows near an 800 by 600 view have: four rows of three.
+pub(crate) const NEAR: usize = 12;
+
+/// How many cards' words the grid shaped in `work`, which it does once as it
+/// first builds a card.
+pub(crate) fn shaped_cards(work: &HashMap<gpui::WindowId, WindowWork>) -> usize {
+    work.values()
+        .filter_map(|work| work.element_work.get(&("album grid", ElementWork::Shaping)))
+        .sum()
 }
 
 /// The view the tests draw the grid in.
@@ -516,7 +528,7 @@ impl GridFixture {
     }
 
     /// The work the test's window has done since it was last taken.
-    pub(crate) fn work(&self) -> std::collections::HashMap<gpui::WindowId, WindowWork> {
+    pub(crate) fn work(&self) -> HashMap<gpui::WindowId, WindowWork> {
         self.counter.take()
     }
 
