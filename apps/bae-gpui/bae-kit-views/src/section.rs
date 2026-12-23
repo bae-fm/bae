@@ -11,12 +11,8 @@ pub struct GpuiSection {
     pub eyebrow: Option<AnyElement>,
     pub title: Option<SharedString>,
     pub content: AnyElement,
-    pub footer: Option<SectionFooter>,
-}
-
-pub enum SectionFooter {
-    Note(AnyElement),
-    Block(AnyElement),
+    /// What the section says under its content, such as a note or a notice.
+    pub footer: Option<AnyElement>,
 }
 
 impl GpuiSection {
@@ -37,13 +33,7 @@ impl GpuiSection {
             })
             .child(self.content)
             .when_some(self.footer, |section, footer| {
-                let (gap, content) = match footer {
-                    SectionFooter::Note(content) => (ThemeSpace::COMPACT, content),
-                    SectionFooter::Block(content) => {
-                        (ThemeSpace::GROUP + ThemeSpace::LINE, content)
-                    }
-                };
-                section.child(div().mt(gap).child(content))
+                section.child(div().mt(ThemeSpace::COMPACT).child(footer))
             })
     }
 }

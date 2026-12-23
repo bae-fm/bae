@@ -13,8 +13,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::S3KeyLine;
 use bae_gpui_bae_kit_views::{
     control::Control, ButtonAction, GpuiButton, GpuiNotice, GpuiRow, GpuiSection, NoticeDetails,
-    NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, SectionFooter,
-    WindowAction,
+    NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, WindowAction,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::web_links::WebLinkError;
@@ -119,9 +118,7 @@ impl GpuiCloudHome {
             let address = folder.web_url.clone();
             rows.extend(self.open_in_browser(address, theme, strings, window, cx));
         }
-        let footer = key
-            .and_then(|key| self.key_line(key, theme, strings, window, cx))
-            .map(SectionFooter::Block);
+        let footer = key.and_then(|key| self.key_line(key, theme, strings, window, cx));
         GpuiSection {
             eyebrow: None,
             title: Some(text!(strings, Localizable, "Cloud home").into_owned().into()),
