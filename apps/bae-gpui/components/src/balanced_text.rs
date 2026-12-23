@@ -1,19 +1,20 @@
 use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use gpui::{
-    div, AnyElement, App, Element, ElementId, GlobalElementId, InspectorElementId, IntoElement,
-    LayoutId, ParentElement, Pixels, SharedString, Styled, TextAlign, TextStyle, Window,
+    div, size, AnyElement, App, AvailableSpace, Bounds, Element, ElementId, GlobalElementId,
+    InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, SharedString, Size, Style,
+    Styled, TextAlign, TextStyle, Window,
 };
 
-/// Wrapping text no wider than `max_width`, at the narrowest width that keeps
-/// its number of lines, so the lines come out near equal.
+/// Wrapping text no wider than `max_width` or the space its parent offers, at the narrowest
+/// width that keeps its number of lines, so the lines come out near equal.
 pub struct GpuiBalancedText {
     pub text: SharedString,
     pub max_width: Pixels,
 }
 
 impl Element for GpuiBalancedText {
-    type RequestLayoutState = AnyElement;
-    type PrepaintState = ();
+    type RequestLayoutState = ();
+    type PrepaintState = AnyElement;
 
     fn id(&self) -> Option<ElementId> {
         None
@@ -28,39 +29,51 @@ impl Element for GpuiBalancedText {
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
         window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, AnyElement) {
+        _: &mut App,
+    ) -> (LayoutId, ()) {
+        let text = self.text.clone();
+        let max_width = self.max_width;
+        // Layout measures after the parents' text styles have left the window.
         let style = window.text_style();
-        let width = balanced_width(&self.text, &style, self.max_width, window);
-        let mut child = div()
-            .w(width)
-            .max_w_full()
-            .text_align(TextAlign::Center)
-            .child(shot_text(self.text.clone(), cx))
-            .into_any_element();
-        let layout = child.request_layout(window, cx);
-        (layout, child)
+        let layout =
+            window.request_measured_layout(Style::default(), move |known, available, window, _| {
+                let offered = known.width.or(match available.width {
+                    AvailableSpace::Definite(width) => Some(width),
+                    AvailableSpace::MinContent | AvailableSpace::MaxContent => None,
+                });
+                let widest = offered.map_or(max_width, |width| width.min(max_width));
+                let balanced = balanced_size(&text, &style, widest, window);
+                size(known.width.unwrap_or(balanced.width), balanced.height)
+            });
+        (layout, ())
     }
 
     fn prepaint(
         &mut self,
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
-        _: gpui::Bounds<Pixels>,
-        child: &mut AnyElement,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
         window: &mut Window,
         cx: &mut App,
-    ) {
-        child.prepaint(window, cx);
+    ) -> AnyElement {
+        let mut child = div()
+            .w(bounds.size.width)
+            .text_align(TextAlign::Center)
+            .child(shot_text(self.text.clone(), cx))
+            .into_any_element();
+        let space = bounds.size.map(AvailableSpace::Definite);
+        child.prepaint_as_root(bounds.origin, space, window, cx);
+        child
     }
 
     fn paint(
         &mut self,
         _: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
-        _: gpui::Bounds<Pixels>,
-        child: &mut AnyElement,
+        _: Bounds<Pixels>,
         _: &mut (),
+        child: &mut AnyElement,
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -68,15 +81,17 @@ impl Element for GpuiBalancedText {
     }
 }
 
-/// The narrowest width, within half a point, at which the text wraps into as
-/// many lines as at `max_width`; text of one line takes its own width.
-fn balanced_width(
+/// The text's size at the narrowest width, within half a point, at which it wraps into as
+/// many lines as at `widest`; text of one line takes its own width.
+fn balanced_size(
     text: &SharedString,
     style: &TextStyle,
-    max_width: Pixels,
+    widest: Pixels,
     window: &mut Window,
-) -> Pixels {
+) -> Size<Pixels> {
     let font_size = style.font_size.to_pixels(window.rem_size());
+    let line_height =
+        window.pixel_snap(style.line_height.to_pixels(font_size.into(), window.rem_size()));
     let run = style.to_run(text.len());
     let measure = |width: Pixels, window: &mut Window| {
         let lines = window
@@ -84,15 +99,16 @@ fn balanced_width(
             .shape_text(text.clone(), font_size, std::slice::from_ref(&run), Some(width), None)
             .expect("shaping the text succeeds");
         let count: usize = lines.iter().map(|line| line.wrap_boundaries().len() + 1).sum();
-        let widest = lines.iter().map(|line| line.width()).fold(Pixels::ZERO, Pixels::max);
-        (count, widest)
+        let longest = lines.iter().map(|line| line.width()).fold(Pixels::ZERO, Pixels::max);
+        (count, longest)
     };
-    let (lines, widest) = measure(max_width, window);
+    let (lines, longest) = measure(widest, window);
+    let height = line_height * lines as f32;
     if lines == 1 {
-        return widest.ceil();
+        return size(longest.ceil(), height);
     }
     let mut narrow = Pixels::ZERO;
-    let mut wide = max_width;
+    let mut wide = widest;
     while wide - narrow > gpui::px(0.5) {
         let middle = (narrow + wide) / 2.;
         if measure(middle, window).0 > lines {
@@ -101,5 +117,5 @@ fn balanced_width(
             wide = middle;
         }
     }
-    wide
+    size(wide, height)
 }
