@@ -273,8 +273,13 @@ extension MacAlbumGrid {
         held.drawnCard.map(drawn.placeRequest(of:))
     }
 
-    private var expandedSectionId: String? {
-        openPlace?.sectionId
+    /// The group whose card of `albumId` shows the album's detail under it:
+    /// the drawn detail's, or until the grid draws it, core's.
+    private func openSectionId(of albumId: String) -> String? {
+        if let drawn = held.placedDetail, drawn.card.albumId == albumId {
+            return drawn.listing.sectionId
+        }
+        return openPlace?.sectionId
     }
 }
 
@@ -801,12 +806,11 @@ extension MacAlbumGrid {
     /// A detail closes: its album's card stays where it is on screen, as it
     /// does when the person clicks the card.
     private func keepOpenCardInPlace() {
-        guard let card = detailCard else { return }
+        guard let detail = held.placedDetail else { return }
         viewport.anchorCard(
-            albumId: card.albumId,
-            position: card.position,
-            sectionId: openedCard?.albumId == card.albumId
-                ? openedCard?.sectionId : nil
+            albumId: detail.card.albumId,
+            position: detail.card.position,
+            sectionId: detail.listing.sectionId
         )
         followAnchor()
     }
@@ -962,7 +966,7 @@ extension MacAlbumGrid {
     /// album's detail open under it.
     private func isOpen(_ albumId: String, in sectionId: String?) -> Bool {
         uiStore.selectedAlbumId == albumId
-            && (!groupByArtist || expandedSectionId == sectionId)
+            && (!groupByArtist || openSectionId(of: albumId) == sectionId)
     }
 
     /// The card's menu, acting on the whole selection when the card is in it.

@@ -19,8 +19,9 @@ struct AlbumGridDetails {
         var open: AlbumGridState.PlacedDetail?
         /// The drawn detail, while it is another album's than `open`'s.
         var closing: AlbumGridState.PlacedDetail?
-        /// The place of each card with a detail, which an anchor on that card
-        /// takes, so that the anchor and the detail move together.
+        /// The place an anchor on a card with a detail takes, under each
+        /// group the anchor may have the card in, so that the anchor and the
+        /// detail move together.
         var places: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)] = []
         /// Whether the grid keeps drawing what it drew: the reads that place
         /// a detail answer from different states of the library.
@@ -49,20 +50,28 @@ struct AlbumGridDetails {
             case .at(let position):
                 // The detail that stands for this album keeps its slot's
                 // name.
+                let standing =
+                    drawn?.card.albumId == openCard.albumId ? drawn : nil
+                let sectionId = sectionId(at: position)
                 shown.open = AlbumGridState.PlacedDetail(
                     card: AlbumGridOpenCard(
                         albumId: openCard.albumId,
                         position: position,
-                        key: drawn?.card.albumId == openCard.albumId
-                            ? drawn?.card.key : nil
+                        key: standing?.card.key
                     ),
                     page: page,
                     listing: AlbumGridState.Listing(
                         asked: openCard,
-                        epoch: source.list.loadEpoch
+                        epoch: source.list.loadEpoch,
+                        sectionId: sectionId
                     )
                 )
-                shown.places.append(anchorPlace(openCard, at: position))
+                shown.places += anchorPlaces(
+                    openCard,
+                    drawnIn: standing?.listing.sectionId,
+                    at: position,
+                    in: sectionId
+                )
             case .wait:
                 shown.waits = true
             case .unplaced:
@@ -81,8 +90,11 @@ struct AlbumGridDetails {
                     page: drawn.page,
                     listing: drawn.listing
                 )
-                shown.places.append(
-                    anchorPlace(drawn.listing.asked, at: position)
+                shown.places += anchorPlaces(
+                    drawn.listing.asked,
+                    drawnIn: drawn.listing.sectionId,
+                    at: position,
+                    in: sectionId(at: position)
                 )
             case .wait:
                 shown.waits = true
@@ -103,23 +115,37 @@ struct AlbumGridDetails {
         held.lists.openPlaces.place(source.placeRequest(of: asked))
     }
 
-    private func anchorPlace(_ asked: BridgeAlbumCard, at position: Int)
-        -> (card: BridgeAlbumCard, place: BridgeAlbumPlace)
-    {
-        // The group core places the card in, or until core answers, the one
-        // it was opened in. Only a grouped grid's card has a section, so the
-        // flat grid asks core nothing here.
-        let sectionId =
-            source.groupByArtist
-            ? corePlace(of: asked).flatMap { $0?.sectionId } ?? asked.sectionId
-            : nil
-        return (
-            BridgeAlbumCard(albumId: asked.albumId, sectionId: sectionId),
-            BridgeAlbumPlace(
-                position: UInt64(position),
-                sectionId: sectionId
-            )
+    /// The artist's group that the rows about to be drawn put `position` in;
+    /// nil in a flat grid.
+    private func sectionId(at position: Int) -> String? {
+        guard source.groupByArtist else { return nil }
+        return BridgeLibraryBrowseSection.containing(
+            UInt64(position),
+            in: source.list.sections
+        )?
+        .id
+    }
+
+    /// The place at `position`, in the group `sectionId`, for an anchor on the
+    /// card of `asked`'s album: the card in the group it was opened in, in
+    /// `drawnIn`, where the grid drew its detail, or in `sectionId`.
+    private func anchorPlaces(
+        _ asked: BridgeAlbumCard,
+        drawnIn: String?,
+        at position: Int,
+        in sectionId: String?
+    ) -> [(card: BridgeAlbumCard, place: BridgeAlbumPlace)] {
+        let place = BridgeAlbumPlace(
+            position: UInt64(position),
+            sectionId: sectionId
         )
+        return [asked.sectionId, drawnIn, sectionId]
+            .map {
+                (
+                    BridgeAlbumCard(albumId: asked.albumId, sectionId: $0),
+                    place
+                )
+            }
     }
 
     private func place(of asked: BridgeAlbumCard) -> AlbumGridDetailPlace {

@@ -1,7 +1,10 @@
+import AppKit
 import BaeKit
 import FakeCore
 import Testing
 
+@testable import AlbumGrid
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -93,20 +96,7 @@ struct AlbumDetailAfterWriteTests {
             // last group ends its row and the list.
             let rows = pages.prefix(2 * columns).map(\.appearance)
             func sections(last: Int) -> [BridgeLibraryBrowseSection] {
-                [
-                    .fixture(
-                        "artist-a",
-                        title: "Artist A",
-                        firstPosition: 0,
-                        albumCount: UInt64(columns)
-                    ),
-                    .fixture(
-                        "artist-b",
-                        title: "Artist B",
-                        firstPosition: UInt64(columns),
-                        albumCount: UInt64(last)
-                    ),
-                ]
+                Self.artistSections([columns, last])
             }
             let albums = try #require(run.handle.albumArea)
             albums.changeList(rows: rows, sections: sections(last: columns))
@@ -124,6 +114,62 @@ struct AlbumDetailAfterWriteTests {
             try expectDetail(under: open, in: run)
             try await run.settled("every read of the write to answer")
             try expectDetail(under: open, in: run)
+        }
+    }
+
+    @Test(
+        "The open album moves to another artist's group, and on to a third",
+        arguments: First.allCases
+    )
+    func theOpenAlbumMovesToAnotherArtistsGroup(first: First) async throws {
+        let pages = Self.pages(0..<30)
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: Self.handle(pages)
+        ) { run in
+            let columns = run.recording.cardRows()[0].count
+            let rows = pages.map(\.appearance)
+            // Artists A and B have a full row each, and C the rest.
+            func sections(b: Int) -> [BridgeLibraryBrowseSection] {
+                Self.artistSections([columns, b, rows.count - columns - b])
+            }
+            let albums = try #require(run.handle.albumArea)
+            albums.changeList(
+                rows: rows,
+                sections: sections(b: columns)
+            )
+            try await run.groupByArtist()
+            // The heading above the grid has collapsed, and every row the
+            // test moves the album to keeps it so.
+            try await run.scroll(by: 80)
+            let open = rows[columns].album.title
+            _ = try await run.click(card: open, then: .open)
+            let top = try cardTop(open, in: run)
+
+            /// Writes `moved`, after which the open card stands where it did,
+            /// open and with its detail under it.
+            @MainActor
+            func expectFollows(
+                _ moved: [BridgeAlbumAppearance],
+                _ sections: [BridgeLibraryBrowseSection]
+            ) async throws {
+                albums.changeList(rows: moved, sections: sections)
+                try await run.handOn(read: first.rawValue)
+                try expectOpenCard(open, at: top, in: run)
+                try await run.settled("every read of the write to answer")
+                try expectOpenCard(open, at: top, in: run)
+            }
+
+            // From B to C's second row.
+            var moved = rows
+            let album = moved.remove(at: columns)
+            moved.insert(album, at: 3 * columns)
+            try await expectFollows(moved, sections(b: columns - 1))
+            // Back to the end of B's row.
+            moved.remove(at: 3 * columns)
+            moved.insert(album, at: 2 * columns - 1)
+            try await expectFollows(moved, sections(b: columns))
         }
     }
 
@@ -156,6 +202,55 @@ struct AlbumDetailAfterWriteTests {
             #expect(try #require(run.recording.passes().last).detail == nil)
             #expect(run.target.uiStore.selectedAlbumId == left.album.id)
         }
+    }
+
+    /// The groups of artists A, B and C, in that order down the list, with
+    /// `counts` albums each.
+    private nonisolated static func artistSections(_ counts: [Int])
+        -> [BridgeLibraryBrowseSection]
+    {
+        var first = 0
+        return zip(["A", "B", "C"], counts)
+            .map { artist, count in
+                defer { first += count }
+                return .fixture(
+                    "artist-\(artist.lowercased())",
+                    title: "Artist \(artist)",
+                    firstPosition: UInt64(first),
+                    albumCount: UInt64(count)
+                )
+            }
+    }
+
+    /// The top of the card titled `title` in the window, as the last pass
+    /// draws it.
+    private func cardTop(_ title: String, in run: GridWindow) throws -> CGFloat
+    {
+        let pass = try #require(run.recording.passes().last)
+        return try run.slot(of: title, in: pass).minY
+    }
+
+    /// Checks that the card titled `title` stands at `top`, as the one open
+    /// tile, with the detail under it.
+    private func expectOpenCard(
+        _ title: String,
+        at top: CGFloat,
+        in run: GridWindow,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) throws {
+        let now = try cardTop(title, in: run)
+        #expect(
+            abs(now - top) < 0.5,
+            "the card moved from \(top) to \(now)",
+            sourceLocation: sourceLocation
+        )
+        let content = try #require(run.window.contentView)
+        let open = SnapshotTestSupport.descendants(of: content)
+            .compactMap { $0 as? MacAlbumTile }
+            .filter(\.props.open)
+            .map(\.props.title)
+        #expect(open == [title], sourceLocation: sourceLocation)
+        try expectDetail(under: title, in: run, sourceLocation: sourceLocation)
     }
 
     /// Checks that the last pass draws the detail in the row right under the

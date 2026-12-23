@@ -64,11 +64,14 @@ public final class AlbumGridState {
         let listing: Listing
     }
 
-    /// What a placed detail stands in: the card it was opened as, and the
-    /// list whose rows it is among.
+    /// What a placed detail stands in: the card it was opened as, the list
+    /// whose rows it is among, and the artist's group of those rows it is in,
+    /// nil in a flat grid. A write can put the album in another group than the
+    /// card was opened in.
     struct Listing: Equatable {
         let asked: BridgeAlbumCard
         let epoch: LoadEpoch
+        let sectionId: String?
     }
 
     /// Starts the detail's live reads before the grid builds its view.
