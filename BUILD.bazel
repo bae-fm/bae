@@ -74,12 +74,14 @@ exports_files([
 ])
 
 # The board artwork that the Android unit tests read from their classpath, by
-# file name.
+# file name. It is manual, so that it is built for those tests' platform and not
+# a second time for the command's.
 java_library(
     name = "android_test_artwork",
     testonly = True,
     resource_strip_prefix = "design/system/assets/Artwork",
     resources = glob(["design/system/assets/Artwork/**"]),
+    tags = ["manual"],
     visibility = ["//apps/bae-android:__subpackages__"],
 )
 

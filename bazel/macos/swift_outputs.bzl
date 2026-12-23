@@ -8,6 +8,8 @@ the module. `swift_outputs` gathers the one group of every module under its
 `deps`, so that a check reads the compiles of the whole app as one input.
 """
 
+load("//bazel:platform_independent.bzl", "platform_independent")
+
 SwiftOutputsInfo = provider(
     doc = "The files of one output group of a swift_library and of its deps.",
     fields = {"files": "depset of the files"},
@@ -37,11 +39,16 @@ def _impl(ctx):
 swift_index_stores = rule(
     implementation = _impl,
     doc = "The index store of every Swift module of `deps` and of the modules they import.",
+    cfg = platform_independent,
     attrs = {"deps": attr.label_list(aspects = [_index_store_aspect])},
 )
 
 swift_localized_strings = rule(
     implementation = _impl,
     doc = "The localizable strings that the compile of every Swift module of `deps` and of the modules they import found.",
-    attrs = {"deps": attr.label_list(aspects = [_localized_strings_aspect])},
+    cfg = platform_independent,
+    attrs = {
+        "by_edition": attr.bool(default = True, doc = "Read by the transition: baeium compiles other strings."),
+        "deps": attr.label_list(aspects = [_localized_strings_aspect]),
+    },
 )

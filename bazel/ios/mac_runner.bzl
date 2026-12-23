@@ -5,6 +5,7 @@ It is rules_apple's iOS runner (`runner`) with a start of its own
 """
 
 load("@rules_apple//apple:providers.bzl", "AppleTestRunnerInfo", "apple_provider")
+load("//bazel:platform_independent.bzl", "platform_independent")
 
 def _mac_runner_impl(ctx):
     runner = ctx.attr.runner[AppleTestRunnerInfo]
@@ -31,6 +32,7 @@ def _mac_runner_impl(ctx):
 
 mac_runner = rule(
     implementation = _mac_runner_impl,
+    cfg = platform_independent,
     attrs = {
         "runner": attr.label(
             mandatory = True,

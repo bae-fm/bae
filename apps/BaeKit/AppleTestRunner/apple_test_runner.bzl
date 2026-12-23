@@ -1,6 +1,7 @@
 """Report the result of the Apple runner, including failures before its post_action."""
 
 load("@rules_apple//apple:providers.bzl", "AppleDeviceTestRunnerInfo", "AppleTestRunnerInfo", "apple_provider")
+load("//bazel:platform_independent.bzl", "platform_independent")
 
 # Bazel's seconds for each test size.
 _SIZE_SECONDS = {"short": 60, "moderate": 300}
@@ -111,6 +112,7 @@ def _apple_test_runner_impl(ctx):
 
 apple_test_runner = rule(
     implementation = _apple_test_runner_impl,
+    cfg = platform_independent,
     attrs = {
         "host_environment": attr.string_dict(),
         # How the run takes the Mac's foreground (apple_test_focus.py): as

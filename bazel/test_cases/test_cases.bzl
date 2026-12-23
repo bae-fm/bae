@@ -10,6 +10,8 @@ and android_class_test in its own (bazel/android/robolectric.bzl).
 list_test_cases.py says how it reads each language and names each case.
 """
 
+load("//bazel:platform_independent.bzl", "platform_independent")
+
 _SwiftTestSourcesInfo = provider(
     doc = "The Swift of a target that a test bundle links, or of the bundle.",
     fields = {
@@ -95,6 +97,8 @@ def _lists_impl(ctx):
 
 _test_case_lists = rule(
     implementation = _lists_impl,
+    # The bundle sets its own platform, and the lists read its source files.
+    cfg = platform_independent,
     attrs = {
         "language": attr.string(mandatory = True, values = ["swift", "kotlin"]),
         "lists": attr.string_list_dict(
