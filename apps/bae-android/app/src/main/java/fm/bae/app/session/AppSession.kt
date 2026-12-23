@@ -197,9 +197,9 @@ class OpenLibrary(
                 onValue = { value -> stores.syncStatus.apply(value, runtime.errors) },
                 onError = { error -> subscriptionFailed("sync status", error)?.let { stores.syncStatus.fail() } },
             )
-        subscribeToSyncActivity(scope)
-        streamFeeds +=
-            stores.syncActivity.bars.feed(appHandle, scope) { bugs.report("read the Activity transfer bars", it) }
+        val activity = SyncActivityPulls(appHandle, stores.syncActivity, bugs, ::subscriptionFailed)
+        screenSubscriptions += activity.subscribe(scope)
+        streamFeeds += activity.feedBars(scope)
         screenSubscriptions += playbackValues(scope)
         screenSubscriptions += playbackTimeline(scope)
         streamFeeds +=
@@ -225,39 +225,6 @@ class OpenLibrary(
         screenSubscriptions += queueStatus(scope)
         screenSubscriptions += upNext(scope)
         screenSubscriptions += sessionUpNext(scope)
-    }
-
-    /** What sync is doing: each of the indicator and the Activity lines is a read of its own. */
-    private fun subscribeToSyncActivity(scope: CoroutineScope) {
-        val activity = stores.syncActivity
-        screenSubscriptions +=
-            ScreenSubscription(
-                appHandle.syncArea.subscribeSyncIndicator().let { pulled(it::next, it::cancel) },
-                scope,
-                onValue = activity::applyIndicator,
-                onError = { error -> failedActivityRead("sync indicator", SyncActivityStore.Read.INDICATOR, error) },
-            )
-        screenSubscriptions +=
-            ScreenSubscription(
-                appHandle.syncArea.subscribeSyncing().let { pulled(it::next, it::cancel) },
-                scope,
-                onValue = { activity.applySyncing(it.syncing) },
-                onError = { error -> failedActivityRead("syncing", SyncActivityStore.Read.SYNCING, error) },
-            )
-        screenSubscriptions +=
-            ScreenSubscription(
-                appHandle.syncArea.subscribeUploadingLine().let { pulled(it::next, it::cancel) },
-                scope,
-                onValue = activity::applyUploads,
-                onError = { error -> failedActivityRead("Uploading line", SyncActivityStore.Read.UPLOADS, error) },
-            )
-        screenSubscriptions +=
-            ScreenSubscription(
-                appHandle.syncArea.subscribePinningLine().let { pulled(it::next, it::cancel) },
-                scope,
-                onValue = activity::applyPins,
-                onError = { error -> failedActivityRead("Pinning line", SyncActivityStore.Read.PINS, error) },
-            )
     }
 
     /** The downloads and uploads: the download counts, whether files wait for Wi-Fi, and their fast transfers. */
@@ -355,15 +322,6 @@ class OpenLibrary(
         val shown = runtime.errors.display(error)
         if (shown == null) logger.debug("the $subscription subscription was cancelled; its value stays")
         return shown
-    }
-
-    /** The sync activity's read [read] failed: the Activity sheet lists it unless it is a cancellation. */
-    private fun failedActivityRead(
-        name: String,
-        read: SyncActivityStore.Read,
-        error: uniffi.bae_bridge_shared.BridgeException,
-    ) {
-        subscriptionFailed(name, error)?.let { stores.syncActivity.fail(read, it) }
     }
 
     /**

@@ -18,6 +18,7 @@ kt_jvm_library(
         "PlaybackService.kt",
         "SessionStartSubscriptions.kt",
         "SortLanguage.kt",
+        "SyncActivityPulls.kt",
         "WidgetContent.kt",
     ],
     deps = [

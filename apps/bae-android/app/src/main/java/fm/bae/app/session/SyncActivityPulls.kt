@@ -1,0 +1,66 @@
+package fm.bae.app.session
+
+import fm.bae.app.BugReports
+import fm.bae.app.DisplayError
+import fm.bae.app.OpenLibraryHandle
+import fm.bae.app.data.SyncActivityStore
+import fm.bae.fastvalues.LatestFeed
+import fm.bae.fastvalues.feed
+import fm.bae.screensubscription.ScreenSubscription
+import fm.bae.screensubscription.pulled
+import kotlinx.coroutines.CoroutineScope
+import uniffi.bae_bridge_shared.BridgeException
+
+/**
+ * An open library's pulls of what sync is doing into [activity]: the indicator, whether a pass moves, each
+ * transfer line and the lines' bars.
+ */
+internal class SyncActivityPulls(
+    private val appHandle: OpenLibraryHandle,
+    private val activity: SyncActivityStore,
+    private val bugs: BugReports,
+    /** Logs a failed read of a live subscription and words it, or answers null for a cancellation. */
+    private val subscriptionFailed: (String, BridgeException) -> DisplayError?,
+) {
+    /** Subscribe to the indicator and the Activity lines, each a read of its own. */
+    fun subscribe(scope: CoroutineScope): List<ScreenSubscription<*>> =
+        listOf(
+            ScreenSubscription(
+                appHandle.syncArea.subscribeSyncIndicator().let { pulled(it::next, it::cancel) },
+                scope,
+                onValue = activity::applyIndicator,
+                onError = { error -> failedRead("sync indicator", SyncActivityStore.Read.INDICATOR, error) },
+            ),
+            ScreenSubscription(
+                appHandle.syncArea.subscribeSyncing().let { pulled(it::next, it::cancel) },
+                scope,
+                onValue = { activity.applySyncing(it.syncing) },
+                onError = { error -> failedRead("syncing", SyncActivityStore.Read.SYNCING, error) },
+            ),
+            ScreenSubscription(
+                appHandle.syncArea.subscribeUploadingLine().let { pulled(it::next, it::cancel) },
+                scope,
+                onValue = activity::applyUploads,
+                onError = { error -> failedRead("Uploading line", SyncActivityStore.Read.UPLOADS, error) },
+            ),
+            ScreenSubscription(
+                appHandle.syncArea.subscribePinningLine().let { pulled(it::next, it::cancel) },
+                scope,
+                onValue = activity::applyPins,
+                onError = { error -> failedRead("Pinning line", SyncActivityStore.Read.PINS, error) },
+            ),
+        )
+
+    /** Fill the lines' bars from core's stream. */
+    fun feedBars(scope: CoroutineScope): LatestFeed =
+        activity.bars.feed(appHandle, scope) { bugs.report("read the Activity transfer bars", it) }
+
+    /** The read [read] failed: the Activity sheet lists it unless it is a cancellation. */
+    private fun failedRead(
+        name: String,
+        read: SyncActivityStore.Read,
+        error: BridgeException,
+    ) {
+        subscriptionFailed(name, error)?.let { activity.fail(read, it) }
+    }
+}
