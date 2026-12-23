@@ -16,11 +16,12 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter,
     TickingLabel,
 };
+use bae_gpui_components::line_width;
 use bae_gpui_services::output_store::OutputStore;
 use gpui::{
     div, size, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
     Pixels, Render, Role, SharedString, Size, StatefulInteractiveElement, Styled, Subscription,
-    TextAlign, TextRun, Window,
+    TextAlign, Window,
 };
 
 use crate::{QueuePauseButton, QueuePausePlacement, QueuePauses, StorageBarLook, StorageQueueKind};
@@ -157,10 +158,7 @@ impl GpuiTransferQueueRate {
     pub fn size(&self, window: &mut Window, cx: &mut App) -> Size<Pixels> {
         let style = GpuiThemeTextStyle::BODY;
         let words = match self.queue.hold(&self.look, cx) {
-            Some(hold) => {
-                let run = TextRun { len: hold.len(), font: style.font(), ..TextRun::default() };
-                window.text_system().shape_line(hold, style.size, &[run], None).width().ceil()
-            }
+            Some(hold) => line_width(hold, GpuiThemeTextStyle::BODY, window),
             None => self.rate.update(cx, |rate, _| rate.width(window)) + ThemeSpace::LINE * 2.,
         };
         size(
