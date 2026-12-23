@@ -1,6 +1,7 @@
 # The bridge for each platform the apps run on, and the bindings and screen
 # fields generated from each, as the bridge scripts in bae-bridge/ build them.
 
+load("@bazel_skylib//lib:selects.bzl", "selects")
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
@@ -34,9 +35,23 @@ COMPONENTS = [
 # build with LTO links the static library instead: rustc optimizes the whole
 # graph in the one compile that makes it, and the .rlib files hold only LLVM
 # bitcode, which neither the link nor the generators read.
-config_setting(
+[
+    config_setting(
+        name = "lto_" + kind,
+        flag_values = {"@rules_rust//rust/settings:lto": kind},
+    )
+    for kind in [
+        "fat",
+        "thin",
+    ]
+]
+
+selects.config_setting_group(
     name = "lto",
-    flag_values = {"@rules_rust//rust/settings:lto": "fat"},
+    match_any = [
+        ":lto_fat",
+        ":lto_thin",
+    ],
 )
 
 APPLE_LIBRARY = select({

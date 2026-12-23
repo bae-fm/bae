@@ -14,7 +14,7 @@ load("//bazel:release.bzl", "EDITION", "KIND", "RELEASE_INPUTS", "RELEASE_OUTPUT
 _CPUS = "//command_line_option:macos_cpus"
 
 def _release_transition_impl(settings, attr):
-    return release_settings(settings) | {
+    return release_settings(settings, lto = "thin") | {
         EDITION: attr.edition,
         KIND: "release",
         _CPUS: [attr.cpu],
