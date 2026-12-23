@@ -549,10 +549,8 @@ extension WorkBudgets {
         .cancelLibraryRename: 0,
         .cancelPlaylistEdit: 0,
         // The window lays out its persistent stack as it switches to
-        // MacWelcomeLibraries and resizes to fit it. The stack includes the
-        // host of the notice that no library is open to take a folder, an
-        // alert of its own so that it can't replace a failed close's error.
-        .closeLibrary: 360,
+        // MacWelcomeLibraries and resizes to fit it.
+        .closeLibrary: 351,
         .openCloudHomeSetup: 317,
         .chooseAlbumRatingSystem: 33,
         .chooseTrackRatingSystem: 33,

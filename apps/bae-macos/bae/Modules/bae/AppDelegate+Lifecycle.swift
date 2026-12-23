@@ -188,7 +188,13 @@ extension AppDelegate {
             if ErrorAlertWindow.frontmost() != .main {
                 showMainWindow()
             }
-            reportsFolderWithoutLibrary = true
+            uiStore.showError(
+                DisplayError(
+                    line: localizedCoreString("ui.folder_open.no_library")
+                ),
+                title: localizedCoreString("ui.folder_open.no_library.title"),
+                in: .main
+            )
             return
         }
         for folder in folders {

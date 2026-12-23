@@ -347,9 +347,16 @@ public class UiStore: @unchecked Sendable {
         )
     }
 
+    /// `showError(_:title:)` in `window`.
     @MainActor
-    public func showError(_ error: DisplayError, in window: ErrorAlertWindow) {
-        alert.report(WindowError(error: error, window: window))
+    public func showError(
+        _ error: DisplayError,
+        title: String? = nil,
+        in window: ErrorAlertWindow
+    ) {
+        alert.report(
+            WindowError(error: error, title: title, window: window)
+        )
     }
 
     /// Surface a caught error. An error core says has no line — a cancellation —

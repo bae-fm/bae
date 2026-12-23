@@ -71,7 +71,6 @@ struct MainWindowRoot: View {
         .onChange(of: Self.windowLimits(of: appDelegate)) { _, limits in
             showLimits(limits)
         }
-        .folderWithoutLibraryAlert(appDelegate)
         .mainWindowErrorsAndAppearance(appDelegate.uiStore)
         .layerEnvironment { [appDelegate, searchFocusRequests] content in
             content.mainWindowEnvironment(

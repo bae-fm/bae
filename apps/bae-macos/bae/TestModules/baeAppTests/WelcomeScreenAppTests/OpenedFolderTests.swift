@@ -104,9 +104,15 @@ struct OpenedFolderTests {
                     delegate.closeLibrary()
                     delegate.application(NSApp, open: [folder])
                     try await welcome.settle {
-                        let words = try Self.words(of: welcome)
-                        return words.contains("No library open")
-                            && words.contains("Error")
+                        try Self.words(of: welcome)
+                            .contains("No library open")
+                    }
+                    try welcome.press("OK")
+                    try await welcome.settle {
+                        try Self.words(of: welcome).contains("Error")
+                    }
+                    try await welcome.settle {
+                        try Self.words(of: welcome).contains("Error")
                     }
                 }
                 #expect(welcome.calls("import.addWatchedFolder").isEmpty)
