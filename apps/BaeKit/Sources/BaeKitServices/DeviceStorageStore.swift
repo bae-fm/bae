@@ -32,6 +32,9 @@ public final class DeviceStorageStore {
     /// Where a failed command is shown.
     @ObservationIgnored
     private let showError: @MainActor (any Error) -> Void
+    /// Where a bug the store finds is reported.
+    @ObservationIgnored
+    private let bugReporter: any BridgeBugReporter
     /// How many screens follow the storage now.
     @ObservationIgnored
     private var followers = 0
@@ -41,6 +44,7 @@ public final class DeviceStorageStore {
     public convenience init(
         handle: AppHandle,
         unanswered: UnansweredCount?,
+        bugReporter: any BridgeBugReporter,
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.init(
@@ -57,6 +61,7 @@ public final class DeviceStorageStore {
             deleteDataFromBeforeReset: {
                 try await handle.settings().deleteDataFromBeforeReset()
             },
+            bugReporter: bugReporter,
             showError: showError
         )
     }
@@ -67,12 +72,14 @@ public final class DeviceStorageStore {
         setCacheLimit:
             @escaping @Sendable (BridgeCacheLimitChoice) async throws -> Void,
         deleteDataFromBeforeReset: @escaping @Sendable () async throws -> Void,
+        bugReporter: any BridgeBugReporter,
         showError: @escaping @MainActor (any Error) -> Void
     ) {
         self.subscribe = subscribe
         clear = clearCache
         limit = setCacheLimit
         deleteBeforeReset = deleteDataFromBeforeReset
+        self.bugReporter = bugReporter
         self.showError = showError
     }
 
@@ -92,7 +99,7 @@ public final class DeviceStorageStore {
 
     /// Read again after a failure, while a screen follows the storage.
     public func retry() {
-        read.retry()
+        read.retry(reportingTo: bugReporter)
     }
 
     /// Remove the cached tracks, covers and pictures; pinned releases stay.
@@ -139,6 +146,7 @@ public final class DeviceStorageStore {
                 clearCache: {},
                 setCacheLimit: { _ in },
                 deleteDataFromBeforeReset: {},
+                bugReporter: CoreBugReporter(),
                 showError: { _ in }
             )
         }

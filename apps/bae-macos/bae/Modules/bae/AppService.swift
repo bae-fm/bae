@@ -145,6 +145,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         deviceStorageStore = DeviceStorageStore(
             handle: appHandle,
             unanswered: unanswered,
+            bugReporter: bugReports,
             showError: { uiStore.showError($0) }
         )
         self.desktop = desktop

@@ -259,6 +259,7 @@ enum BoardSettings {
             clearCache: {},
             setCacheLimit: { _ in },
             deleteDataFromBeforeReset: {},
+            bugReporter: CoreBugReporter(),
             showError: { _ in }
         )
     }

@@ -116,10 +116,10 @@ struct IosSettingsLibrary: View {
             )
         }
         if case .failed(let error) = name.state {
-            failure(error, retry: name.retry)
+            failure(error, retry: { name.retry(reportingTo: bugReports) })
         }
         if case .failed(let error) = ratingSystems.state {
-            failure(error, retry: ratingSystems.retry)
+            failure(error, retry: { ratingSystems.retry(reportingTo: bugReports) })
         }
         if let error = membership.error {
             failure(error, retry: nil)
@@ -219,6 +219,8 @@ private struct RatingSystemChoicesContent: View {
     private var calls
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(BugReports.self)
+    private var bugReports
 
     var body: some View {
         Group {
@@ -228,7 +230,9 @@ private struct RatingSystemChoicesContent: View {
             case .failed(let error):
                 GeometryReader { _ in
                     ScrollView {
-                        SettingsReadFailure(error: error, retry: ratingSystems.retry)
+                        SettingsReadFailure(error: error) {
+                            ratingSystems.retry(reportingTo: bugReports)
+                        }
                     }
                     .iosFillsScrollView()
                 }

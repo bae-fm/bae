@@ -64,6 +64,7 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         deviceStorage = DeviceStorageStore(
             handle: appHandle,
             unanswered: unanswered,
+            bugReporter: bugReports,
             showError: { messages.show($0) }
         )
         albumDetailsReads = AlbumDetailsReads(handle: appHandle, unanswered: unanswered)

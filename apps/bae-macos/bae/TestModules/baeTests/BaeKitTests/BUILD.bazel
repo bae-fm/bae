@@ -62,6 +62,7 @@ bae_swift_test_library(
         "SavedRestoreCodesTests.swift",
         "ScratchDefaultsTests.swift",
         "ScreenSubscriptionTests.swift",
+        "SettingsReadTests.swift",
         "SidePauseCountdownTests.swift",
         "StillLayerTests.swift",
         "StoppingAlignmentQuestionsTests.swift",

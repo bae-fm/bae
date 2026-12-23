@@ -347,6 +347,9 @@ struct McpStatusNotice: View {
 
     let read: SettingsRead<BridgeServerStatus>
 
+    @Environment(BugReports.self)
+    private var bugReports
+
     var body: some View {
         // The notice counts its body runs alone, as the row above it does.
         // swiftlint:disable:next redundant_discardable_let
@@ -365,7 +368,9 @@ struct McpStatusNotice: View {
         case .failed(let failure):
             MacNotice(
                 error: failure,
-                action: failure.retryAction(perform: read.retry)
+                action: failure.retryAction {
+                    read.retry(reportingTo: bugReports)
+                }
             )
         case .loading, .loaded:
             EmptyView()

@@ -25,6 +25,8 @@ public struct IosStoragePinning: View {
     private var downloads
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(BugReports.self)
+    private var bugReports
 
     @State
     private var counts = SettingsRead<BridgeDownloadCounts>("download counts")
@@ -63,7 +65,9 @@ public struct IosStoragePinning: View {
                     case .loading:
                         EmptyView()
                     case .failed(let error):
-                        SettingsReadFailure(error: error, retry: counts.retry)
+                        SettingsReadFailure(error: error) {
+                            counts.retry(reportingTo: bugReports)
+                        }
                     case .loaded(let counts):
                         IosStoragePinningList(summary: Self.summary(counts))
                     }
