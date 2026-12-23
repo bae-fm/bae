@@ -9,101 +9,6 @@ import os.log
 
 private let logger = Logger.bae("MacSettingsPeople")
 
-/// The provider step a removed device needs. Its own person, who did the
-/// step, tells the library it is done, when their account holds the
-/// library's storage.
-private struct CutOffStep {
-    let device: UInt64
-    let instruction: BridgeProviderSignOut
-    let offersCutOff: Bool
-}
-
-enum CutOffReason {
-    case providerRequestRunning
-    case deviceNotGone
-
-    /// What happened to the confirmation.
-    var title: String {
-        switch self {
-        case .providerRequestRunning:
-            String(localized: "This device is still syncing with the cloud")
-        case .deviceNotGone:
-            String(
-                localized: "This device’s removal has not reached this Mac yet"
-            )
-        }
-    }
-
-    /// What to do before confirming again.
-    var message: String {
-        switch self {
-        case .providerRequestRunning:
-            String(localized: "Wait for the sync to end.")
-        case .deviceNotGone:
-            String(localized: "Try again after the next sync.")
-        }
-    }
-}
-
-/// A removed device whose cut-off confirmation changed nothing, and why.
-private struct CutOffRetry {
-    let device: UInt64
-    let reason: CutOffReason
-}
-
-/// The alerts of cutting a removed device off from the provider.
-enum CutOffAlerts {
-    /// The step still to do in the provider, `instruction`. When this
-    /// person's account holds the library's storage (`offersCutOff`), they say
-    /// they did it; otherwise OK.
-    static func step(
-        _ instruction: BridgeProviderSignOut,
-        offersCutOff: Bool,
-        onCutOff: @escaping @MainActor () -> Void
-    ) -> (MacAlertWords, [MacAlertButton]) {
-        let words = MacAlertWords(
-            String(localized: "bae will remove the device"),
-            message: instruction.text
-        )
-        guard offersCutOff else {
-            return (words, [MacAlertButton(String(localized: "OK"))])
-        }
-        return (
-            words,
-            [
-                MacAlertButton(
-                    String(localized: "I cut off this device"),
-                    action: onCutOff
-                ),
-                MacAlertButton(String(localized: "Not yet"), role: .cancel),
-            ]
-        )
-    }
-
-    /// Why confirming the cut-off changed nothing, with Try again.
-    static func retry(
-        _ reason: CutOffReason,
-        onRetry: @escaping @MainActor () -> Void
-    ) -> (MacAlertWords, [MacAlertButton]) {
-        let dismiss =
-            switch reason {
-            case .providerRequestRunning: String(localized: "Cancel")
-            case .deviceNotGone: String(localized: "Not yet")
-            }
-        return (
-            MacAlertWords(
-                reason.title,
-                message: reason.message,
-                statesFailure: true
-            ),
-            [
-                MacAlertButton(String(localized: "Try again"), action: onRetry),
-                MacAlertButton(dismiss, role: .cancel),
-            ]
-        )
-    }
-}
-
 /// The library's people and devices, on pages of their own. The first page has
 /// You (name, role, listening history, devices) and People, one row for each
 /// other person, with the invites this device has open; an admin's person row
@@ -154,14 +59,6 @@ struct MacSettingsPeople: View {
     private var showAddDevice = false
     @State
     private var removal: Removal?
-    /// What the person still has to do in the provider after removing a
-    /// device.
-    @State
-    private var signOut: CutOffStep?
-    /// The removed device whose cut-off confirmation changed nothing, and why:
-    /// confirming again works once it ends or after the next sync.
-    @State
-    private var cutOffRetry: CutOffRetry?
     @State
     private var task: Task<Void, Never>?
     @State
@@ -330,15 +227,6 @@ struct MacSettingsPeople: View {
                     MacAlertButton(String(localized: "Cancel"), role: .cancel),
                 ]
             )
-        }
-        .macAlert(item: $signOut) { step in
-            CutOffAlerts.step(
-                step.instruction,
-                offersCutOff: step.offersCutOff
-            ) { confirmCutOff(step.device) }
-        }
-        .macAlert(item: $cutOffRetry) { retry in
-            CutOffAlerts.retry(retry.reason) { confirmCutOff(retry.device) }
         }
         .tracksPresence(presence)
         .countsLayout(countsBody)
@@ -691,36 +579,26 @@ extension MacSettingsPeople {
             subpage = .people
         case .device(let device):
             run(failing: String(localized: "Removal failed")) {
-                let removed = try await sync.removeDevice(device.id)
-                signOut = removed.instruction.map {
-                    CutOffStep(
-                        device: device.id,
-                        instruction: $0,
-                        offersCutOff: removed.offersCutOff
-                    )
+                if let step = try await sync.removeDeviceLeavingStep(device.id)
+                {
+                    ask(step)
                 }
             }
         }
     }
 
+    /// Asks the person about `step` in the app's alert, which shows whichever
+    /// page they are on by then.
+    private func ask(_ step: DeviceCutOffStep) {
+        uiStore.askAboutCutOff(step) { confirmCutOff($0) }
+    }
+
     /// Tell the library the person cut a removed device off at the provider.
-    /// A confirmation that changed nothing says why, with Try again on the
-    /// page, and in the app's alert once the person has left the page.
     private func confirmCutOff(_ device: UInt64) {
-        let (presence, uiStore) = (presence, uiStore)
         run(failing: String(localized: "Confirmation failed")) {
-            let reason: CutOffReason
-            switch try await sync.confirmDeviceCutOff(device) {
-            case .confirmed: return
-            case .providerRequestRunning: reason = .providerRequestRunning
-            case .deviceNotGone: reason = .deviceNotGone
-            }
-            presence.show(
-                DisplayError(line: reason.message),
-                orAlertIn: uiStore,
-                title: reason.title
-            ) { _ in
-                cutOffRetry = CutOffRetry(device: device, reason: reason)
+            if let step = try await sync.confirmDeviceCutOffLeavingStep(device)
+            {
+                ask(step)
             }
         }
     }

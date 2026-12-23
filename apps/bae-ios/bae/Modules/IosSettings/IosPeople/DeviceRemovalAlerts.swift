@@ -5,10 +5,9 @@ import IosComponents
 import IosServices
 import SwiftUI
 
-/// The alerts of removing a device: the question, with Remove in red; the
-/// step left to do at the provider, which the device's own person confirms
-/// with I cut off this device and another person's device only closes; and
-/// why that confirmation changed nothing, with Retry.
+/// The question of removing a device, with Remove in red. The step that a
+/// removal leaves at the provider is the session's message
+/// (`DeviceCutOffAlert`), which shows after the person left this page too.
 struct DeviceRemovalAlerts: View {
     @CountsBody(DeviceRemovalAlerts.self)
     private var countsBody
@@ -22,67 +21,89 @@ struct DeviceRemovalAlerts: View {
 
     var body: some View {
         Group {
-            if let step = removal.step {
-                alert(step)
+            if let device = removal.asked {
+                IosAlert(
+                    Text("Remove this device?"),
+                    message: Text("\(device.name) loses access to this library."),
+                    isPresented: isPresented,
+                    buttons: [
+                        IosAlertButton(Text("Cancel")),
+                        IosAlertButton(Text("Remove"), destructive: true) { remove(device) },
+                    ]
+                )
             }
         }
         .countsLayout(countsBody)
     }
 
     private var isPresented: Binding<Bool> {
-        Binding(get: { true }, set: { _ in removal.step = nil })
+        Binding(get: { true }, set: { _ in removal.asked = nil })
     }
 
-    @ViewBuilder
-    private func alert(_ step: DeviceRemoval.Step) -> some View {
-        switch step {
-        case .confirm(let device):
-            IosAlert(
-                Text("Remove this device?"),
-                message: Text("\(device.name) loses access to this library."),
-                isPresented: isPresented,
-                buttons: [
-                    IosAlertButton(Text("Cancel")),
-                    IosAlertButton(Text("Remove"), destructive: true) { remove(device) },
-                ]
-            )
-        case .cutOff(let cutOff):
-            cutOffAlert(cutOff)
-        case .retry(let device, let reason):
-            retryAlert(device: device, reason: reason)
+    private func remove(_ device: BridgeActiveDevice) {
+        messages.perform("remove a device") {
+            // With no step left, the question has already closed.
+            if let step = try await sync.removeDeviceLeavingStep(device.id) {
+                messages.show(step)
+            }
         }
     }
+}
 
-    @ViewBuilder
-    private func cutOffAlert(_ cutOff: DeviceRemoval.CutOff) -> some View {
-        if cutOff.offersCutOff {
-            IosAlert(
-                Text("bae will remove the device"),
-                message: Text(verbatim: cutOff.instruction.text),
-                isPresented: isPresented,
-                buttons: [
-                    IosAlertButton(Text("I cut off this device"), preferred: true) {
-                        confirmCutOff(cutOff.device)
-                    },
-                    IosAlertButton(Text("Not yet")),
-                ],
-                stacked: true
-            )
-        }
-        else {
-            IosAlert(
-                Text("bae will remove the device"),
-                message: Text(verbatim: cutOff.instruction.text),
-                isPresented: isPresented,
-                buttons: [IosAlertButton(Text("Close"), preferred: true)]
-            )
-        }
+/// The alert of a removed device's cut-off: the step left to do at the
+/// provider, which the device's own person confirms with I cut off this
+/// device and another person's device only closes; or why that confirmation
+/// changed nothing, with Retry.
+public struct DeviceCutOffAlert: View {
+    @CountsBody(DeviceCutOffAlert.self)
+    private var countsBody
+
+    private let step: DeviceCutOffStep
+    private let isPresented: Binding<Bool>
+
+    @Environment(Sync.self)
+    private var sync
+    @Environment(SessionMessages.self)
+    private var messages
+
+    public init(_ step: DeviceCutOffStep, isPresented: Binding<Bool>) {
+        self.step = step
+        self.isPresented = isPresented
     }
 
-    @ViewBuilder
-    private func retryAlert(device: UInt64, reason: BridgeDeviceCutOff) -> some View {
+    public var body: some View {
+        Group {
+            switch step {
+            case .provider(let device, let instruction, true):
+                IosAlert(
+                    Text("bae will remove the device"),
+                    message: Text(verbatim: instruction.text),
+                    isPresented: isPresented,
+                    buttons: [
+                        IosAlertButton(Text("I cut off this device"), preferred: true) {
+                            confirmCutOff(device)
+                        },
+                        IosAlertButton(Text("Not yet")),
+                    ],
+                    stacked: true
+                )
+            case .provider(_, let instruction, false):
+                IosAlert(
+                    Text("bae will remove the device"),
+                    message: Text(verbatim: instruction.text),
+                    isPresented: isPresented,
+                    buttons: [IosAlertButton(Text("Close"), preferred: true)]
+                )
+            case .retry(let device, let reason):
+                retryAlert(device: device, reason: reason)
+            }
+        }
+        .countsLayout(countsBody)
+    }
+
+    private func retryAlert(device: UInt64, reason: DeviceCutOffRefusal) -> some View {
         let running = reason == .providerRequestRunning
-        IosAlert(
+        return IosAlert(
             running
                 ? Text("This device is still syncing with the cloud")
                 : Text("The removal has not reached this device yet"),
@@ -96,27 +117,10 @@ struct DeviceRemovalAlerts: View {
         )
     }
 
-    private func remove(_ device: BridgeActiveDevice) {
-        messages.perform("remove a device") {
-            let removed = try await sync.removeDevice(device.id)
-            // With no step left, the question has already closed.
-            if let instruction = removed.instruction {
-                removal.step = .cutOff(
-                    DeviceRemoval.CutOff(
-                        device: device.id,
-                        instruction: instruction,
-                        offersCutOff: removed.offersCutOff
-                    )
-                )
-            }
-        }
-    }
-
     private func confirmCutOff(_ device: UInt64) {
         messages.perform("confirm a device cut off") {
-            switch try await sync.confirmDeviceCutOff(device) {
-            case .confirmed: break
-            case let reason: removal.step = .retry(device: device, reason: reason)
+            if let step = try await sync.confirmDeviceCutOffLeavingStep(device) {
+                messages.show(step)
             }
         }
     }

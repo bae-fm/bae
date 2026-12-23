@@ -35,16 +35,6 @@ public struct IosSettingsDevices: View {
         _removal = State(initialValue: DeviceRemoval())
     }
 
-    #if DEBUG
-    // periphery:ignore - called by baeShots
-    /// The screen with `removal` at the step a board shows.
-    public init(back: Text, removal: DeviceRemoval) {
-        self.back = back
-        self.adding = false
-        _removal = State(initialValue: removal)
-    }
-    #endif
-
     public var body: some View {
         IosScreen(Text("Your devices"), back: back) {
             iosSectionScroll {
@@ -92,7 +82,7 @@ struct DeviceRows: View {
             if device.canRemove {
                 IosRow(Text(verbatim: device.name)) {
                     IosMoreMenu(label: Text("Options for \(device.name)")) {
-                        Button("Remove…") { removal.step = .confirm(device) }
+                        Button("Remove…") { removal.asked = device }
                     }
                 }
             }

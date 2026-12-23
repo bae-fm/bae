@@ -54,6 +54,38 @@ final class DeviceCutOffFlowTests: PeopleScreenTestCase {
         people.calls.filter { $0 == RecordedCall("confirmDeviceCutOff", "2") }.count
     }
 
+    func testARemovalThatEndsAfterLeavingThePageStillAsks() async throws {
+        let people = try await open(.devices(adding: false), showing: .button("Add device"))
+        people.settings.deviceRemoval = BridgeDeviceRemoval(
+            instruction: Self.signOut,
+            offersCutOff: true
+        )
+        let screen = people.screen
+        try await screen.tap(.button("Options for \(Fixture.otherDevice)"))
+        try await screen.settledTap(.button("Remove…"))
+        people.library.line.hold(call: "removeDevice")
+        let remove = try await screen.element(.button("Remove"))
+        let over = try await screen.performing(
+            .people(.leavePageWhileRemovingADevice),
+            settling: "the step at the provider to show"
+        ) {
+            try await screen.activate(remove)
+            try await screen.untilSettled("the removal to be asked for") {
+                people.calls.contains(RecordedCall("removeDevice", "2"))
+            }
+            let back = try await screen.element(.button("Albums"))
+            try await screen.activate(back)
+            try await screen.untilSettled("the devices page to close")
+            XCTAssertTrue(
+                people.library.line.handOnHeld(call: "removeDevice"),
+                "Leaving the page ended the removal"
+            )
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        _ = try await screen.element(.text(Self.step))
+        _ = try await screen.element(.button("I cut off this device"))
+    }
+
     func testICutOffThisDeviceConfirmsTheStep() async throws {
         let people = try await openOwnStep()
         try await people.screen.checkWork(

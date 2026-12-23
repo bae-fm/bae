@@ -3,6 +3,7 @@ import SwiftUI
 
 @testable import BaeKit
 @testable import IosPeople
+@testable import IosServices
 @testable import ShotsHarness
 
 extension ShotScene {
@@ -135,10 +136,10 @@ extension ShotScene {
             devicesPage(ana: BoardPeople.ana(removedDevices: true))
         },
         ShotScene(id: "ios.settings.devices.cut-off") {
-            devicesPage(step: .cutOff(cutOff(offersCutOff: true)))
+            devicesPage(step: cutOff(offersCutOff: true))
         },
         ShotScene(id: "ios.settings.devices.cut-off-other") {
-            devicesPage(step: .cutOff(cutOff(offersCutOff: false)))
+            devicesPage(step: cutOff(offersCutOff: false))
         },
         ShotScene(id: "ios.settings.devices.cut-off-not-here") {
             devicesPage(step: .retry(device: 2, reason: .deviceNotGone))
@@ -281,18 +282,19 @@ extension ShotScene {
     /// Your devices, with `step` of removing a device showing.
     private static func devicesPage(
         ana: BridgeLibraryMember = BoardPeople.ana(),
-        step: DeviceRemoval.Step? = nil
+        step: DeviceCutOffStep? = nil
     ) -> ShotStage {
         let shot = peopleLibrary(ana: ana)
-        return shot.stage(
-            IosSettingsDevices(back: Text("Back"), removal: DeviceRemoval(step: step))
-        )
+        if let step {
+            shot.messages.show(step)
+        }
+        return shot.stage(IosSettingsDevices(back: Text("Back"), adding: false))
     }
 
     /// Laptop, removed from the library of a person with Dropbox storage,
     /// whose step in Dropbox is still to do.
-    private static func cutOff(offersCutOff: Bool) -> DeviceRemoval.CutOff {
-        DeviceRemoval.CutOff(
+    private static func cutOff(offersCutOff: Bool) -> DeviceCutOffStep {
+        .provider(
             device: 2,
             instruction: .removeAppAccess(provider: .dropbox),
             offersCutOff: offersCutOff

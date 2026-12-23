@@ -5,6 +5,7 @@ bae_swift_library(
     srcs = [
         "AlbumDragPayload.swift",
         "AlbumGridSelection.swift",
+        "AppCutOffAlert.swift",
         "AppErrorAlert.swift",
         "Automation.swift",
         "BridgeCandidateAction+Label.swift",
@@ -78,6 +79,7 @@ bae_swift_library(
         "TrackDragPayload.swift",
         "TrackSave.swift",
         "UiStore.swift",
+        "UiStore+Alerts.swift",
         "UiStore+PersonLink.swift",
         "UserDefaults+Codable.swift",
         "VisionArtworkAnalyzer.swift",

@@ -1,13 +1,15 @@
 import BaeKit
 import BaeKitViews
 import IosComponents
+import IosPeople
 import IosServices
 import SwiftUI
 
 /// The session's message as an alert over the whole screen: a failure, with
 /// Retry when making the same call again can get past it and its causes to
 /// copy; a bug, which asks for the causes in a bug report; how many tracks an
-/// add put in the queue; or a problem the Activity sheet lists.
+/// add put in the queue; a problem the Activity sheet lists; or what a removed
+/// device's cut-off leaves to do.
 struct SessionAlertContainer: View {
     @CountsBody(SessionAlertContainer.self)
     private var countsBody
@@ -51,6 +53,8 @@ struct SessionAlertContainer: View {
             ) {
                 IosErrorDetails(problem.error.detailText)
             }
+        case .cutOff(let step):
+            DeviceCutOffAlert(step, isPresented: isPresented)
         }
     }
 }

@@ -132,6 +132,7 @@ extension PeoplePageLeavingTests {
                         containing: "removal has not reached this Mac yet",
                         in: alert
                     )
+                    _ = try settings.screen.button("Try again", of: alert)
                 }
             }
         }
@@ -180,9 +181,46 @@ extension PeoplePageLeavingTests {
         }
     }
 
-    /// Removes the other device from Your devices, and returns the button of
-    /// the step that shows which confirms that it was cut off.
-    private static func removeDeviceToItsStep(
+    @Test("A removal that ends after the pane closes still asks to cut off")
+    func removingADeviceAsksAfterThePaneCloses() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            settings.app.handle.fakeSettings.deviceRemoval =
+                BridgeDeviceRemoval(
+                    instruction: .removeFromAppleAccount,
+                    offersCutOff: true
+                )
+            try await settings.withKeyFocus {
+                settings.app.line.hold(call: "removeDevice")
+                HostedInput.press(try await Self.askToRemoveDevice(settings))
+                try await settings.settled("the removal to be asked for") {
+                    settings.window.attachedSheet == nil
+                        && !settings.screen.calls("removeDevice").isEmpty
+                }
+                try await Self.goBack(to: "People and devices", settings)
+                try await Self.goBack(to: "Library", settings)
+                try await settings.interact(
+                    .leaving(.removeADeviceAfterLeavingThePeoplePane)
+                ) {
+                    #expect(
+                        settings.app.line.handOnHeld(call: "removeDevice")
+                    )
+                } check: {
+                    let step = try #require(
+                        settings.window.attachedSheet,
+                        "The removal showed no step"
+                    )
+                    _ = try settings.screen.button(
+                        "I cut off this device",
+                        of: step
+                    )
+                }
+            }
+        }
+    }
+
+    /// Asks to remove the other device on Your devices, and returns the
+    /// question's Remove button.
+    private static func askToRemoveDevice(
         _ settings: SettingsInteractionWindow
     ) async throws -> NSButton {
         try settings.click(
@@ -193,9 +231,15 @@ extension PeoplePageLeavingTests {
             settings.window.attachedSheet != nil
         }
         let question = try #require(settings.window.attachedSheet)
-        HostedInput.press(
-            try settings.screen.button("Remove", of: question)
-        )
+        return try settings.screen.button("Remove", of: question)
+    }
+
+    /// Removes the other device from Your devices, and returns the button of
+    /// the step that shows which confirms that it was cut off.
+    private static func removeDeviceToItsStep(
+        _ settings: SettingsInteractionWindow
+    ) async throws -> NSButton {
+        HostedInput.press(try await askToRemoveDevice(settings))
         try await settings.settled("the step to show") {
             try settings.window.attachedSheet.map {
                 try settings.nodes(in: $0)

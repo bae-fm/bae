@@ -5,6 +5,9 @@ enum PeopleInteraction {
     /// A tap on Remove picture, then back to the Library page before core
     /// refuses the removal.
     case leavePageWhileRemovingPicture
+    /// A tap on Remove in the question of removing a device, then back to the
+    /// Library page before core answers.
+    case leavePageWhileRemovingADevice
     /// A tap on Create invite, then the form's sheet closes before core
     /// refuses the invite.
     case closeInviteFormWhileCreating
@@ -308,7 +311,7 @@ extension WorkBudgets {
             (
                 "the step closes on the tap, and the message that asks to retry shows as core answers",
                 [
-                    "DeviceRemovalAlerts": [.body: 2]
+                    "SessionAlertContainer": [.body: 2]
                 ]
             )
         ]
@@ -320,7 +323,7 @@ extension WorkBudgets {
             (
                 "the step closes on the tap, and the message that asks to retry shows as core answers",
                 [
-                    "DeviceRemovalAlerts": [.body: 2]
+                    "SessionAlertContainer": [.body: 2]
                 ]
             )
         ]

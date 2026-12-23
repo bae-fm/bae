@@ -137,6 +137,7 @@ extension WorkBudgets {
         .leaving(.failARoleChangeAfterLeavingThePeoplePane): 0,
         .leaving(.answerPictureChangesInTurn): 9,
         .leaving(.refuseACutOffAfterLeavingThePeoplePane): 0,
+        .leaving(.removeADeviceAfterLeavingThePeoplePane): 0,
         .leaving(.failAPersonSaveAfterClosingTheEditor): 0,
         .leaving(.submitALibraryRename): 0,
         // The release list and its table are counted views of their own, so

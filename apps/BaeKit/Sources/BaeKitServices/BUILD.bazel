@@ -30,6 +30,7 @@ baekit_swift_library(
         "ConfigStore.swift",
         "CreateLibraryForm.swift",
         "DetailReader.swift",
+        "DeviceCutOffStep.swift",
         "DeviceStorageStore.swift",
         "DeviceTimeZone.swift",
         "Downloads.swift",

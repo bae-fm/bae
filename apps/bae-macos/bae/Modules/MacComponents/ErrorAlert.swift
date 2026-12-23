@@ -25,12 +25,37 @@ private struct ErrorAlert: View {
                     error: shown.error
                 )
             }
-            .onAppear { uiStore.placePendingError() }
+            .onAppear { uiStore.placePendingAlerts() }
             .onReceive(
                 NotificationCenter.default.publisher(
                     for: NSWindow.didBecomeKeyNotification
                 )
-            ) { _ in uiStore.placePendingError() }
+            ) { _ in uiStore.placePendingAlerts() }
+            .countsLayout(countsBody)
+    }
+}
+
+/// The app's cut-off question, in the window the store asks it in.
+private struct CutOffQuestionAlert: View {
+    @CountsBody(CutOffQuestionAlert.self)
+    private var countsBody
+
+    let uiStore: UiStore
+    let window: ErrorAlertWindow
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .macAlert(
+                item: uiStore.cutOffQuestion(in: window),
+                replacingIn: uiStore.cutOffAlertGroup,
+                dismiss: uiStore.dismissCutOffQuestion
+            ) { question in
+                CutOffAlerts.alert(
+                    for: question.step,
+                    confirm: question.confirm
+                )
+            }
             .countsLayout(countsBody)
     }
 }
@@ -103,11 +128,15 @@ private struct CastRefusalAlert: View {
 }
 
 extension View {
-    /// Hosts the shared alert when the error belongs to this window.
+    /// Hosts the app's own alerts in this window: the shared error alert when
+    /// the error belongs to it, and the cut-off questions asked in it.
     public func errorAlert(_ uiStore: UiStore, in window: ErrorAlertWindow)
         -> some View
     {
         background { ErrorAlert(uiStore: uiStore, window: window) }
+            .background {
+                CutOffQuestionAlert(uiStore: uiStore, window: window)
+            }
     }
 
     /// Shows an alert for why playback last failed while

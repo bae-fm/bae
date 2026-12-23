@@ -16,6 +16,8 @@ public enum SessionMessage {
     /// A problem the Activity sheet lists: what failed, what to do next, and
     /// the error behind it.
     case problem(AppProblem)
+    /// What a removed device's cut-off leaves for the person to do.
+    case cutOff(DeviceCutOffStep)
 }
 
 /// What a library's screens tell the person, one alert at a time: a later
@@ -55,6 +57,11 @@ public final class SessionMessages {
     /// Show a problem the Activity sheet lists, with its causes.
     public func show(_ problem: AppProblem) {
         send(.problem(problem))
+    }
+
+    /// Ask about `step` of a removed device's cut-off.
+    public func show(_ step: DeviceCutOffStep) {
+        send(.cutOff(step))
     }
 
     /// Close the message showing, and show the next that waits.
