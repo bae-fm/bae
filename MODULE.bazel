@@ -516,7 +516,7 @@ git_override(
 bazel_dep(name = "shots")
 git_override(
     module_name = "shots",
-    commit = "1d856e21a2d8e0e5da64d751ab9cb3baa2529467",
+    commit = "7e437beb3214474c594af7aa1de79915c5b013a0",
     remote = "https://github.com/bae-fm/shots.git",
 )
 
