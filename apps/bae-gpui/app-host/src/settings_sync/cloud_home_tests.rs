@@ -136,11 +136,6 @@ impl Caller {
     }
 }
 
-/// The words the window paints, in the order it paints them.
-fn words(window: &mut HarnessWindow) -> Vec<String> {
-    window.painted_texts().into_iter().map(|(text, _)| text).collect()
-}
-
 #[gpui::test]
 async fn a_failed_open_shows_under_the_button_until_the_next_try(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
@@ -155,7 +150,7 @@ async fn a_failed_open_shows_under_the_button_until_the_next_try(_cx: &mut TestA
     window.click("cloud-home-open-browser");
     app.cx.run_until_parked();
     open_budget().check(&counter.take()).unwrap();
-    let shown = words(&mut window);
+    let shown = window.painted_words();
     assert_eq!(shown[shown.len() - 2..], ["Open in browser".to_owned(), failure.clone()]);
 
     refuses.set(false);
@@ -163,7 +158,7 @@ async fn a_failed_open_shows_under_the_button_until_the_next_try(_cx: &mut TestA
     window.click("cloud-home-open-browser");
     app.cx.run_until_parked();
     open_budget().check(&counter.take()).unwrap();
-    assert!(!words(&mut window).contains(&failure));
+    assert!(!window.painted_words().contains(&failure));
     assert_eq!(*opened.borrow(), [FOLDER_PAGE, FOLDER_PAGE]);
     close(window);
     app.finish();
@@ -207,7 +202,7 @@ async fn check_rows(location: BridgeStorageLocation, provider: &str, rows: &[&st
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let mut window = Caller::new(location).show(&app).await;
     let wanted = [&["Cloud home", "Provider", provider][..], rows].concat();
-    assert_eq!(words(&mut window), wanted);
+    assert_eq!(window.painted_words(), wanted);
     close(window);
     app.finish();
 }
@@ -301,7 +296,7 @@ async fn check_saved_key(old_key: Option<&str>, notice: &[&str]) {
     let old_key = old_key.map(str::to_owned);
     caller.line.replace(Some(Box::new(move || S3KeyLine::Saved { old_key: old_key.clone() })));
     let mut window = caller.show(&app).await;
-    let shown = words(&mut window);
+    let shown = window.painted_words();
     let replace = shown.iter().position(|word| word == "Replace key…").unwrap();
     assert_eq!(shown[replace + 1..], *notice);
 
@@ -310,7 +305,7 @@ async fn check_saved_key(old_key: Option<&str>, notice: &[&str]) {
     app.cx.run_until_parked();
     WorkBudget::discrete("Dismiss the key's line").check(&counter.take()).unwrap();
     assert_eq!(caller.asked.take(), ["dismiss"]);
-    assert_eq!(words(&mut window).last().unwrap(), "Replace key…");
+    assert_eq!(window.painted_words().last().unwrap(), "Replace key…");
     close(window);
     app.finish();
 }
@@ -336,7 +331,7 @@ async fn a_refused_key_shows_its_line_and_opens_its_causes(_cx: &mut TestAppCont
     let caller = Caller::new(s3(None));
     caller.line.replace(Some(Box::new(move || S3KeyLine::Failed(failure.clone()))));
     let mut window = caller.show(&app).await;
-    let shown = words(&mut window);
+    let shown = window.painted_words();
     assert!(shown.contains(&title.to_owned()) && shown.contains(&line), "{shown:?}");
 
     counter.take();
@@ -367,7 +362,7 @@ async fn an_address_that_does_not_parse_reports_a_bug(_cx: &mut TestAppContext) 
     assert_eq!(reports.len(), 1, "{reports:?}");
     assert!(!reports[0].1.contains("mara.quill"), "{reports:?}");
     let internal = BridgeErrorCategory::Internal.text(&english());
-    assert_eq!(words(&mut window).last(), Some(&internal));
+    assert_eq!(window.painted_words().last(), Some(&internal));
     close(window);
     app.finish();
 }
@@ -388,7 +383,7 @@ async fn an_address_that_no_browser_may_open_reports_a_bug(_cx: &mut TestAppCont
     assert_eq!(reports.len(), 1, "{reports:?}");
     assert!(!reports[0].1.contains("mara.quill"), "{reports:?}");
     let internal = BridgeErrorCategory::Internal.text(&english());
-    assert_eq!(words(&mut window).last(), Some(&internal));
+    assert_eq!(window.painted_words().last(), Some(&internal));
     close(window);
     app.finish();
 }
@@ -411,7 +406,7 @@ async fn the_provider_rows_fit_a_box_with_other_rows(_cx: &mut TestAppContext) {
     .await;
 
     let wanted = ["Status", "Synced", "Provider", "Dropbox", "Account", ACCOUNT, "Folder", "Music"];
-    assert_eq!(words(&mut window), wanted);
+    assert_eq!(window.painted_words(), wanted);
     close(window);
     app.finish();
 }

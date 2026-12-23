@@ -7,7 +7,8 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{AddDiscogsKeyButton, GpuiContentUnavailable};
 use bae_gpui_services::ui_store::{LibraryBrowserMode, UiStore};
 use gpui::{
-    AnyElement, App, Context, Entity, FocusHandle, IntoElement, Render, SharedString, Window,
+    App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
+    SharedString, Window,
 };
 
 use crate::LibraryBrowseSession;
@@ -21,13 +22,9 @@ type OpenKeySettings = Rc<dyn Fn(&mut Window, &mut App)>;
 pub struct LibraryEmptyState {
     mode: LibraryBrowserMode,
     session: Entity<LibraryBrowseSession>,
-    ui: Entity<UiStore>,
-    config: Entity<BridgeConfig>,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    open_key_settings: OpenKeySettings,
-    import_focus: FocusHandle,
-    key_focus: FocusHandle,
+    import_actions: Entity<ImportActions>,
 }
 
 impl LibraryEmptyState {
@@ -41,25 +38,43 @@ impl LibraryEmptyState {
         open_key_settings: impl Fn(&mut Window, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
-        cx.observe(&session, |_, _, cx| cx.notify()).detach();
-        cx.observe(&config, |_, _, cx| cx.notify()).detach();
+        LibraryBrowseSession::observe_album_total(&session, cx).detach();
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
-        Self {
-            mode,
-            session,
-            ui,
-            config,
-            strings,
-            theme,
-            open_key_settings: Rc::new(open_key_settings),
-            import_focus: cx.focus_handle(),
-            key_focus: cx.focus_handle(),
-        }
+        let import_actions = cx.new(|cx| {
+            cx.observe(&config, |_, _, cx| cx.notify()).detach();
+            cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+            cx.observe(&theme, |_, _, cx| cx.notify()).detach();
+            ImportActions {
+                ui,
+                config,
+                strings: strings.clone(),
+                theme: theme.clone(),
+                open_key_settings: Rc::new(open_key_settings),
+                import_focus: cx.focus_handle(),
+                key_focus: cx.focus_handle(),
+            }
+        });
+        Self { mode, session, strings, theme, import_actions }
     }
+}
 
-    /// The buttons that start a library with nothing imported.
-    fn import_actions(&self, cx: &App) -> Vec<AnyElement> {
+/// The buttons that start a library with nothing imported. They are a view of their own, which
+/// alone reads the config, so that a config change draws nothing while the empty view offers no
+/// button.
+struct ImportActions {
+    ui: Entity<UiStore>,
+    config: Entity<BridgeConfig>,
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+    open_key_settings: OpenKeySettings,
+    import_focus: FocusHandle,
+    key_focus: FocusHandle,
+}
+
+impl Render for ImportActions {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
         let strings = self.strings.read(cx);
         let theme = self.theme.read(cx).theme();
         let ui = self.ui.clone();
@@ -84,7 +99,7 @@ impl LibraryEmptyState {
             move |window, cx| open(window, cx),
             cx,
         );
-        std::iter::once(import).chain(add_key).collect()
+        GpuiContentUnavailable::actions_row().child(import).children(add_key)
     }
 }
 
@@ -107,7 +122,7 @@ impl Render for LibraryEmptyState {
         };
         let title = SharedString::from(title.into_owned());
         let nothing_credited = nothing_credited.map(|words| SharedString::from(words.into_owned()));
-        let pane = match (self.session.read(cx).album_total(), nothing_credited) {
+        let pane = match (self.session.read(cx).album_total(cx), nothing_credited) {
             (Some(0), _) | (_, None) => GpuiContentUnavailable {
                 title,
                 description: Some(
@@ -115,7 +130,7 @@ impl Render for LibraryEmptyState {
                         .into_owned()
                         .into(),
                 ),
-                actions: self.import_actions(cx),
+                actions: vec![self.import_actions.clone().into_any_element()],
             },
             (Some(_), Some(nothing_credited)) => GpuiContentUnavailable {
                 title: nothing_credited,

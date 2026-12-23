@@ -1,8 +1,8 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, IntoElement, ParentElement, SharedString,
-    Styled,
+    div, prelude::FluentBuilder, px, AnyElement, App, Div, IntoElement, ParentElement,
+    SharedString, Styled,
 };
 
 /// Center the words and actions a pane offers while it has no content to show.
@@ -13,6 +13,12 @@ pub struct GpuiContentUnavailable {
 }
 
 impl GpuiContentUnavailable {
+    /// The row that lays out a pane's actions, which a view among the actions also uses for
+    /// buttons of its own.
+    pub fn actions_row() -> Div {
+        div().flex().flex_wrap().justify_center().gap(ThemeSpace::EDGE + ThemeSpace::HAIRLINE)
+    }
+
     pub fn element(self, theme: GpuiTheme, cx: &App) -> impl IntoElement {
         let has_description = self.description.is_some();
         let has_actions = !self.actions.is_empty();
@@ -49,11 +55,7 @@ impl GpuiContentUnavailable {
             }))
             .when(has_actions, |pane| {
                 pane.child(
-                    div()
-                        .flex()
-                        .flex_wrap()
-                        .justify_center()
-                        .gap(ThemeSpace::EDGE + ThemeSpace::HAIRLINE)
+                    Self::actions_row()
                         .when(has_description, |row| {
                             row.mt(ThemeSpace::GROUP)
                                 .pl(ThemeSpace::FIELD_INSET + ThemeSpace::HAIRLINE)

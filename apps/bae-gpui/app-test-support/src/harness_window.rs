@@ -121,6 +121,11 @@ impl HarnessWindow {
         painted.take()
     }
 
+    /// The words the window paints, in the order it paints them.
+    pub fn painted_words(&mut self) -> Vec<String> {
+        self.painted_texts().into_iter().map(|(words, _)| words).collect()
+    }
+
     pub fn set_viewport(&mut self) {
         self.resize(gpui::size(px(800.), px(600.)));
         self.scale(1.);

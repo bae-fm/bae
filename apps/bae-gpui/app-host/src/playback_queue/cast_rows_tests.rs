@@ -129,7 +129,7 @@ impl Stage {
     }
 
     fn words(&mut self) -> Vec<String> {
-        self.layers.component.input.painted_texts().into_iter().map(|(words, _)| words).collect()
+        self.layers.component.input.painted_words()
     }
 
     /// The words the open details paint, from their title on.
