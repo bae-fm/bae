@@ -31,10 +31,10 @@ fn setting_up_s3_storage_writes_its_steps() {
             .await
             .expect("the test library's services start")
     });
-    let sync = BridgeSync::new(
-        services.clone(),
-        OperationRuntime::new(runtime.handle().clone(), bae_diagnostics::Diagnostics::noop()),
-    );
+    let operations =
+        OperationRuntime::new(runtime.handle().clone(), bae_diagnostics::Diagnostics::noop())
+            .with_changes(services.manager().undelivered_changes());
+    let sync = BridgeSync::new(services.clone(), operations);
     let run = sync.new_storage_setup_run();
 
     runtime

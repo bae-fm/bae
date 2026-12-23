@@ -147,6 +147,7 @@ forward! { BridgeTransfers: save this => {
     }
 } }
 
+#[cfg(desktop)]
 forward! { BridgeTransfers: read this => {
     /// The default filename stem (no extension) a single-track "Save as…"
     /// suggests for `track_id`, rendered from the library's one filename

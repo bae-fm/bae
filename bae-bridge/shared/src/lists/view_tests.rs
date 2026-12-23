@@ -88,7 +88,7 @@ async fn a_value_that_gives_way_keeps_its_saves_waiting_for_the_newer_one() {
     }
     let changes = UndeliveredChanges::new();
     let screen = changes.read(None);
-    screen.hand_to_app();
+    screen.hand_to_app_as("TestListSubscription");
     // Two answers of the view's reads, each on its way to the screen.
     let read = async |answer| {
         let mut results = LiveResults::new(
@@ -96,7 +96,7 @@ async fn a_value_that_gives_way_keeps_its_saves_waiting_for_the_newer_one() {
             coven::task::HeardBugs::shared(),
             changes.clone(),
         );
-        results.delivery().hand_to_app();
+        results.delivery().hand_to_app_as("TestRowsSubscription");
         let (_, part) = results.next_counted().await.expect("the query answers once").into_parts();
         (results, part)
     };

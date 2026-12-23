@@ -28,8 +28,7 @@ pub trait PulledRead: Send + Sync + 'static {
     /// save waits for it, and a save that waits long names it.
     fn hand_to_app(&self, screen: &'static str) {
         if let Some(read) = self.delivery() {
-            read.hand_to_app();
-            read.name(screen);
+            read.hand_to_app_as(screen);
         }
     }
 

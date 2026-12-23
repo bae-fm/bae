@@ -11,7 +11,7 @@
 
 use super::counting::{self, ScreenPull};
 use std::convert::Infallible;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use tokio::sync::mpsc;
 
 /// Whether a commit has marked one live query to run again, asked from any
@@ -67,8 +67,11 @@ impl UndeliveredChanges {
         ReadDelivery(Arc::new(Read {
             tally: self.tally.read(waits),
             screens: Arc::clone(&self.screens),
-            screen: Arc::default(),
-            delivering: Mutex::default(),
+            delivering: Mutex::new(Delivering {
+                marked: None,
+                screen: None,
+                open: Some(Open { run: Run::NotBegun, waiting: Vec::new(), parts: Vec::new() }),
+            }),
         }))
     }
 
@@ -202,38 +205,62 @@ impl UndeliveredChanges {
 struct Read {
     tally: counting::ReadTally,
     screens: Arc<Mutex<Screens>>,
-    /// The name of the screen read this is, which the reads that feed it share.
-    screen: Arc<OnceLock<&'static str>>,
     delivering: Mutex<Delivering>,
 }
 
 /// Where a read's delivery stands, and the saves that wait for it.
-#[derive(Default)]
 struct Delivering {
     /// Whether a commit has marked the read's query to run again; `None` for a
     /// read of no live query.
     marked: Option<Marked>,
-    /// Whether the read feeds a screen, so that a save waits for it.
-    feeds_screen: bool,
-    /// The screen read this one feeds, and which of its reads this is.
-    feeds: Option<(Arc<OnceLock<&'static str>>, &'static str)>,
-    /// Whether a run of the query has begun.
-    begun: bool,
-    /// Whether a run is under way.
-    running: bool,
-    /// Whether the reader dropped a result because its request was replaced,
-    /// so that the next run owes it.
-    owed: bool,
-    /// Whether the read ended, and keeps no save waiting.
-    ended: bool,
-    /// The saves that wait for the next run.
-    next: Vec<Waiter>,
-    /// The saves that waited when the run under way began.
-    this_run: Vec<Waiter>,
-    /// The saves that asked while the run was under way.
-    during_run: Vec<Waiter>,
+    /// Where the read's rows show, which has a save wait for it; `None` for a
+    /// read that no save waits for.
+    screen: Option<Screen>,
+    /// `None` once the read ended, from when it keeps no save waiting.
+    open: Option<Open>,
+}
+
+/// Where the rows of a read that a save waits for show.
+enum Screen {
+    /// The read is the screen read of this name, which the app pulls.
+    Own(&'static str),
+    /// The rows show in the screen read `of`, as its `read`.
+    Part { of: Arc<Read>, read: &'static str },
+}
+
+impl Screen {
+    /// The name the log of a save that waits long gives the read; `None` while
+    /// the app pulls no read that shows the rows.
+    fn name(&self) -> Option<String> {
+        match self {
+            Self::Own(name) => Some((*name).to_string()),
+            Self::Part { of, read } => match &locked(&of.delivering).screen {
+                Some(Self::Own(name)) => Some(format!("{name} {read}")),
+                Some(Self::Part { .. }) | None => None,
+            },
+        }
+    }
+}
+
+/// What a read that has not ended keeps for the saves.
+struct Open {
+    run: Run,
+    /// The saves that wait for the run under way, or between two runs for the
+    /// next one.
+    waiting: Vec<Waiter>,
     /// The parts of the read's results that still exist, the latest last.
     parts: Vec<Weak<Delivery>>,
+}
+
+/// Where the runs of a read's query stand.
+enum Run {
+    /// No run has begun, so the screen shows no row of the read.
+    NotBegun,
+    /// No run is under way. The next run is `owed` when the reader dropped a
+    /// result because its request was replaced.
+    Between { owed: bool },
+    /// A run is under way, and these saves asked since it began.
+    UnderWay { asked_during: Vec<Waiter> },
 }
 
 impl Read {
@@ -242,44 +269,32 @@ impl Read {
     fn wait_on(&self, sender: &mpsc::Sender<Infallible>) -> Option<WaitedRead> {
         let mut delivering = locked(&self.delivering);
         let delivering = &mut *delivering;
-        if delivering.ended || !delivering.feeds_screen {
-            return None;
-        }
+        let name = delivering.screen.as_ref()?.name()?;
+        let open = delivering.open.as_mut()?;
         let waiter: Waiter = Arc::new(sender.clone());
         let waits = Arc::downgrade(&waiter);
-        if delivering.running {
-            delivering.during_run.push(waiter);
-        } else if !delivering.begun {
+        match &mut open.run {
             // Its first run reads what is committed, and the screen shows no
             // row of it yet.
-            return None;
-        } else if delivering.owed || delivering.marked.as_ref().is_some_and(|marked| marked()) {
-            delivering.next.push(waiter);
-        } else {
-            let part = delivering.parts.last()?.upgrade()?;
-            locked(&part.0).push(waiter);
+            Run::NotBegun => return None,
+            Run::UnderWay { asked_during } => asked_during.push(waiter),
+            Run::Between { owed } => {
+                if *owed || delivering.marked.as_ref().is_some_and(|marked| marked()) {
+                    open.waiting.push(waiter);
+                } else {
+                    let part = open.parts.last()?.upgrade()?;
+                    locked(&part.0).push(waiter);
+                }
+            }
         }
-        Some(WaitedRead { name: self.name(delivering), waiter: waits })
-    }
-
-    fn name(&self, delivering: &Delivering) -> String {
-        let unnamed = "a screen read";
-        match &delivering.feeds {
-            Some((screen, read)) => format!("{} {read}", screen.get().unwrap_or(&unnamed)),
-            None => self.screen.get().unwrap_or(&unnamed).to_string(),
-        }
+        Some(WaitedRead { name, waiter: waits })
     }
 
     fn end(&self) {
-        let parts = {
-            let mut delivering = locked(&self.delivering);
-            delivering.ended = true;
-            delivering.next.clear();
-            delivering.this_run.clear();
-            delivering.during_run.clear();
-            std::mem::take(&mut delivering.parts)
-        };
-        for part in parts.iter().filter_map(Weak::upgrade) {
+        // The senders the read keeps drop with `open`, and those in its parts
+        // are dropped here.
+        let open = locked(&self.delivering).open.take();
+        for part in open.iter().flat_map(|open| &open.parts).filter_map(Weak::upgrade) {
             locked(&part.0).clear();
         }
     }
@@ -295,34 +310,38 @@ impl ReadDelivery {
         Undelivered { _tally: self.0.tally.part(), deliveries: Vec::new() }
     }
 
-    /// The app pulls this read: from now on it is a screen read, which a save
-    /// waits for, and whose parts and marked query wait for the app's turn
-    /// while no pull is under way.
+    /// The app pulls this read: from now on its parts and its marked query wait
+    /// for the app's turn while no pull is under way.
     pub fn hand_to_app(&self) {
         self.0.tally.hand_to_app();
-        self.feed_screen(None);
     }
 
-    /// Name the screen read, for the log of a save that waits long for it.
-    pub fn name(&self, screen: &'static str) {
-        // The one object the app pulls a read through names it.
-        let _named_already = self.0.screen.set(screen);
+    /// [`Self::hand_to_app`] for a live read whose rows the app shows: it is
+    /// the screen read `screen` from now on, which a save waits for.
+    pub fn hand_to_app_as(&self, screen: &'static str) {
+        self.hand_to_app();
+        self.show_in(Screen::Own(screen));
     }
 
     /// This read, core's in the counts, reads rows that the screen read
-    /// `screen` shows, as its `read`, so that a save waits for it.
+    /// `screen` shows, as its `read`, so that a save waits for it once the app
+    /// pulls `screen`.
     pub fn feeds(&self, screen: &ReadDelivery, read: &'static str) {
-        self.feed_screen(Some((Arc::clone(&screen.0.screen), read)));
+        self.show_in(Screen::Part { of: Arc::clone(&screen.0), read });
     }
 
-    fn feed_screen(&self, feeds: Option<(Arc<OnceLock<&'static str>>, &'static str)>) {
+    fn show_in(&self, screen: Screen) {
         {
             let mut delivering = locked(&self.0.delivering);
-            if delivering.feeds_screen {
+            if let Some(first) = &delivering.screen {
+                tracing::error!(
+                    first = ?first.name(),
+                    second = ?screen.name(),
+                    "one live read was given to two screen reads"
+                );
                 return;
             }
-            delivering.feeds_screen = true;
-            delivering.feeds = feeds;
+            delivering.screen = Some(screen);
         }
         let closed = {
             let mut screens = locked(&self.0.screens);
@@ -347,14 +366,12 @@ impl ReadDelivery {
         locked(&self.0.delivering).marked = Some(marked);
     }
 
-    /// A run of the read's query begins, and takes the saves that waited for
-    /// it.
+    /// A run of the read's query begins, and the saves that waited for it wait
+    /// for its result.
     pub(super) fn begin_run(&self) -> RunUnderWay<'_> {
-        let mut delivering = locked(&self.0.delivering);
-        delivering.running = true;
-        delivering.begun = true;
-        delivering.owed = false;
-        delivering.this_run = std::mem::take(&mut delivering.next);
+        if let Some(open) = &mut locked(&self.0.delivering).open {
+            open.run = Run::UnderWay { asked_during: Vec::new() };
+        }
         RunUnderWay { read: self, finished: false }
     }
 
@@ -368,14 +385,14 @@ impl ReadDelivery {
             waiters.append(&mut locked(&delivery.0));
         }
         let mut delivering = locked(&self.0.delivering);
-        if delivering.ended {
-            return;
-        }
-        if delivering.running {
-            delivering.during_run.append(&mut waiters);
-        } else {
-            delivering.owed = true;
-            delivering.next.append(&mut waiters);
+        // An ended read delivers nothing more, so its saves stop waiting.
+        let Some(open) = &mut delivering.open else { return };
+        match &mut open.run {
+            Run::UnderWay { asked_during } => asked_during.append(&mut waiters),
+            run => {
+                *run = Run::Between { owed: true };
+                open.waiting.append(&mut waiters);
+            }
         }
     }
 
@@ -404,26 +421,30 @@ impl RunUnderWay<'_> {
         let read = &self.read.0;
         let mut delivering = locked(&read.delivering);
         let delivering = &mut *delivering;
-        delivering.running = false;
-        let mut waiters = std::mem::take(&mut delivering.this_run);
-        let mut during_run = std::mem::take(&mut delivering.during_run);
-        if delivering.ended {
+        let Some(open) = &mut delivering.open else {
             return has_result.then(|| self.read.part());
-        }
+        };
+        let asked_during = match std::mem::replace(&mut open.run, Run::Between { owed: false }) {
+            Run::UnderWay { asked_during } => asked_during,
+            Run::NotBegun | Run::Between { .. } => {
+                unreachable!("a run under way leaves its read so until it finishes")
+            }
+        };
+        let mut waiters = std::mem::take(&mut open.waiting);
         if delivering.marked.as_ref().is_some_and(|marked| marked()) {
-            delivering.next.append(&mut during_run);
+            open.waiting = asked_during;
         } else {
-            waiters.append(&mut during_run);
+            waiters.extend(asked_during);
         }
-        delivering.parts.retain(|part| part.strong_count() > 0);
+        open.parts.retain(|part| part.strong_count() > 0);
         if !has_result {
-            if let Some(last) = delivering.parts.last().and_then(Weak::upgrade) {
+            if let Some(last) = open.parts.last().and_then(Weak::upgrade) {
                 locked(&last.0).append(&mut waiters);
             }
             return None;
         }
         let delivery = Arc::new(Delivery(Mutex::new(waiters)));
-        delivering.parts.push(Arc::downgrade(&delivery));
+        open.parts.push(Arc::downgrade(&delivery));
         Some(Undelivered { _tally: read.tally.part(), deliveries: vec![delivery] })
     }
 }

@@ -30,7 +30,7 @@ async fn screen_read<T: Clone + PartialEq + Send + 'static>(
     query: coven::LiveQuery<T, DbError>,
 ) -> LiveResults<coven::LiveQuery<T, DbError>> {
     let mut results = store.results(query);
-    results.delivery().hand_to_app();
+    results.delivery().hand_to_app_as("notes");
     drop(take(&mut results).await);
     results
 }
@@ -44,6 +44,26 @@ async fn take<L: crate::live_results::CovenLiveQuery>(
 
 fn notes(store: &Store) -> coven::LiveQuery<i64, DbError> {
     store.subscribe_row(Count::from(&topic("a")))
+}
+
+/// A save waits for a read that feeds a screen read, as a list's window does,
+/// once the app pulls that screen read, and names both.
+#[tokio::test]
+async fn a_save_waits_for_a_read_that_feeds_a_screen_read() {
+    let (store, _tmp) = notes_store().await;
+    let screen = store.undelivered_changes().read(None);
+    let mut results = store.results(notes(&store));
+    results.delivery().feeds(&screen, "window");
+    drop(take(&mut results).await);
+    add_note(&store, "a", "one").await;
+    assert!(returned(&mut save(&store)).await, "the app pulls no list yet");
+
+    screen.hand_to_app_as("NotesListSubscription");
+    let mut save = save(&store);
+    assert_eq!(save.waiting_for(), ["NotesListSubscription window"]);
+    assert!(!returned(&mut save).await);
+    drop(take(&mut results).await);
+    assert!(returned(&mut save).await);
 }
 
 /// A read of topic "a"'s notes whose every run stops, once it has read, until
@@ -126,7 +146,7 @@ async fn a_save_waits_for_the_value_the_app_has_yet_to_ask_past() {
 async fn a_save_does_not_wait_for_a_read_with_nothing_to_deliver() {
     let (store, _tmp) = notes_store().await;
     let unrun = store.results(notes(&store));
-    unrun.delivery().hand_to_app();
+    unrun.delivery().hand_to_app_as("unrun notes");
     let delivered = screen_read(&store, notes(&store)).await;
     assert!(returned(&mut save(&store)).await, "nothing changed");
     drop(delivered);
@@ -184,7 +204,7 @@ async fn a_save_waits_for_two_runs_at_most_under_continuous_commits() {
 async fn a_run_with_an_equal_result_leaves_its_saves_with_the_last_value() {
     let changes = UndeliveredChanges::new();
     let read = changes.read(None);
-    read.hand_to_app();
+    read.hand_to_app_as("notes");
     let marked = Arc::new(AtomicBool::new(false));
     let mark = Arc::clone(&marked);
     read.follows(Box::new(move || mark.load(Ordering::SeqCst)));
@@ -248,7 +268,7 @@ async fn requested_notes(store: &Store) -> CancellableLiveQuery<Topic, Vec<i64>>
         coven::task::HeardBugs::shared(),
         store.undelivered_changes(),
     );
-    read.delivery().hand_to_app();
+    read.delivery().hand_to_app_as("notes");
     drop(read.next_counted().await.expect("the query answers"));
     read
 }

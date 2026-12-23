@@ -111,10 +111,9 @@ impl OperationRuntime {
     {
         let changes = self.changes.clone();
         self.call(operation, move || async move {
+            let changes = changes.expect("a save runs over an open library");
             let result = build().await;
-            if let Some(changes) = changes {
-                delivered(&changes, operation).await;
-            }
+            delivered(&changes, operation).await;
             result
         })
         .await

@@ -818,6 +818,8 @@ non_owner_types = [
     # as it starts and drops.
     "bae_store::live_results::delivery::Read",
     "bae_store::live_results::delivery::Delivering",
+    "bae_store::live_results::delivery::Open",
+    "bae_store::live_results::delivery::Run",
     "bae_store::live_results::counting::Holder",
     # One change's part, which goes with the value it stands for and drops
     # with it, what it carries for the saves that wait for that value, and

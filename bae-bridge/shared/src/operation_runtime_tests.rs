@@ -270,8 +270,7 @@ fn a_save_that_waits_long_logs_the_read_it_waits_for() {
                 coven::task::HeardBugs::shared(),
                 changes.clone(),
             );
-            results.delivery().hand_to_app();
-            results.delivery().name("StuckSubscription");
+            results.delivery().hand_to_app_as("StuckSubscription");
             // The reader takes the value and never asks past it.
             let taken = results.next_counted().await.expect("the query answers once");
             let operations = OperationRuntime::new(runtime.handle().clone(), Diagnostics::noop())

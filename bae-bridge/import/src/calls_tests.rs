@@ -51,7 +51,8 @@ impl TestImport {
         let operations = bae_bridge_shared::OperationRuntime::new(
             runtime.handle().clone(),
             bae_diagnostics::Diagnostics::noop(),
-        );
+        )
+        .with_changes(library.store().undelivered_changes());
         let services =
             std::sync::Arc::new(crate::ImportServices::new(library.clone(), operations.clone()));
         let import = BridgeImport::new(services, library.clone(), operations);
@@ -117,6 +118,25 @@ fn until_selected(
     })
 }
 
+/// Run `save` while the test pulls the view and the selection as the app does,
+/// which a save that changes them waits for. Answers what `save` answered and
+/// the last view value taken meanwhile.
+fn saved<T>(
+    handle: &TestImport,
+    window: &Arc<ImportListViewSubscription>,
+    selection: &Arc<crate::ImportSelectionSubscription>,
+    save: impl std::future::Future<Output = T>,
+) -> (T, Option<BridgeImportListWindow>) {
+    let changes = handle.library.store().undelivered_changes();
+    let (answer, pulled) = handle.runtime.block_on(changes.save_while_pulling(save, || async {
+        tokio::select! {
+            value = window.clone().next() => value.map(Some),
+            value = selection.clone().next() => value.map(|_| None),
+        }
+    }));
+    (answer, pulled.into_iter().flatten().last())
+}
+
 /// Combining the selected releases answers with the release it makes, and
 /// keeping it as separate releases answers with the releases it returns:
 /// the keys the app selects next.
@@ -156,20 +176,18 @@ fn separating_the_selection_selects_the_releases_it_returns() {
 
     selection.set_selected(parts.clone()).unwrap();
     until_selected(&handle, &selection, |summary| summary.count == 2);
-    let combined = handle
-        .runtime
-        .block_on(list.clone().combine_selection(request.clone(), parts.clone()))
-        .unwrap();
+    let combine = list.clone().combine_selection(request.clone(), parts.clone());
+    let (combined, shown) = saved(&handle, &window, &selection, combine);
+    let combined = combined.unwrap();
+    assert_eq!(rows(&shown.expect("the save waited for the view")), vec![combined.clone()]);
     selection.set_selected(vec![combined.clone()]).unwrap();
     until_selected(&handle, &selection, |summary| summary.count == 1);
-    until(&handle, &window, |value| rows(value) == vec![combined.clone()]);
 
-    let returned = handle
-        .runtime
-        .block_on(list.clone().separate_selection(request.clone(), vec![combined.clone()]))
-        .unwrap();
+    let separate = list.clone().separate_selection(request.clone(), vec![combined.clone()]);
+    let (returned, shown) = saved(&handle, &window, &selection, separate);
+    let returned = returned.unwrap();
     assert_eq!(returned, parts);
-    until(&handle, &window, |value| rows(value) == parts);
+    assert_eq!(rows(&shown.expect("the save waited for the view")), parts);
     selection.set_selected(returned).unwrap();
     let separated = until_selected(&handle, &selection, |summary| summary.count == 2);
     assert_eq!(separated.count, 2);
@@ -208,14 +226,14 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
     until_selected(&handle, &selection, |summary| summary.count == 1);
 
     let progress = list.selection_action_progress();
-    handle
-        .runtime
-        .block_on(list.clone().run_selection_action(
+    let skip = || {
+        list.clone().run_selection_action(
             request.clone(),
             crate::types::BridgeCandidateAction::Skip,
             vec![key.clone()],
-        ))
-        .unwrap();
+        )
+    };
+    saved(&handle, &window, &selection, skip()).0.unwrap();
     let written = progress.written();
     assert!(
         matches!(
@@ -236,14 +254,7 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
     assert_eq!(progress.latest(Vec::new()), None);
 
     progress.cancel();
-    handle
-        .runtime
-        .block_on(list.clone().run_selection_action(
-            request.clone(),
-            crate::types::BridgeCandidateAction::Skip,
-            vec![key.clone()],
-        ))
-        .unwrap();
+    saved(&handle, &window, &selection, skip()).0.unwrap();
     assert_eq!(
         handle.runtime.block_on(progress.clone().next()),
         Err(bae_bridge_shared::BridgeError::Cancelled),

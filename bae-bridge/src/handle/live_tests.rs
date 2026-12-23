@@ -110,24 +110,21 @@ fn desktop_work_counts_settle_after_a_fixture_library_write() {
 /// them, so a control that lets go at the save's return draws the new value.
 #[test]
 fn a_save_returns_after_the_app_took_its_rows() {
-    let root = bae_util::test_files::TestFolder::new();
-    let app = open_library(&root);
+    let test = crate::handle::tests::fresh_bridge_handle();
+    let app = test.handle();
     let changes = app.library.store().undelivered_changes();
     let config = app.settings().subscribe_config();
-    // A loopback port that was free a moment ago, for the server to listen on.
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
 
     app.runtime.block_on(async {
         config.clone().next().await.unwrap();
         let (saved, taken) = changes
-            .save_after_the_app_takes(app.settings().set_mcp_server_config(true, port), || {
+            .save_after_the_app_takes(app.settings().set_mcp_server_config(false, 4321), || {
                 config.clone().next()
             })
             .await;
         saved.unwrap();
-        assert!(taken.mcp.enabled);
+        assert_eq!(taken.mcp.port, 4321);
     });
-    app.close_library(None).unwrap();
 }
 
 /// The album, its release and its two tracks that [`saved_tracks`] writes.
@@ -149,8 +146,8 @@ fn a_heart_returns_after_the_album_page_took_it() {
     use bae_bridge_albums::BridgeAlbumRating;
     use bae_bridge_settings::{BridgeRatedItems, BridgeRatingSystem, BridgeRatingTarget};
 
-    let root = bae_util::test_files::TestFolder::new();
-    let app = open_library(&root);
+    let test = crate::handle::tests::fresh_bridge_handle();
+    let app = test.handle();
     let changes = app.library.store().undelivered_changes();
 
     app.runtime.block_on(async {
@@ -158,7 +155,7 @@ fn a_heart_returns_after_the_album_page_took_it() {
             .set_rating_system(BridgeRatedItems::Albums, BridgeRatingSystem::Heart)
             .await
             .unwrap();
-        let (album, _) = saved_tracks(&app).await;
+        let (album, _) = saved_tracks(app).await;
         let head = app.albums().subscribe_album_head();
         head.set_id(album.clone()).unwrap();
         head.clone().next().await.unwrap();
@@ -169,19 +166,18 @@ fn a_heart_returns_after_the_album_page_took_it() {
         let rating = taken.value.expect("the album stands").rating;
         assert!(matches!(rating, BridgeAlbumRating::Heart { hearted: true, .. }), "{rating:?}");
     });
-    app.close_library(None).unwrap();
 }
 
 #[test]
 fn a_moved_playlist_entry_returns_after_the_entries_took_it() {
     use bae_bridge_playlists::{BridgeEntryPlace, BridgeSharing};
 
-    let root = bae_util::test_files::TestFolder::new();
-    let app = open_library(&root);
+    let test = crate::handle::tests::fresh_bridge_handle();
+    let app = test.handle();
     let changes = app.library.store().undelivered_changes();
 
     app.runtime.block_on(async {
-        let (_, tracks) = saved_tracks(&app).await;
+        let (_, tracks) = saved_tracks(app).await;
         let playlist = app
             .playlists()
             .create_playlist("Evening".into(), BridgeSharing::Private, tracks.to_vec())
@@ -199,14 +195,13 @@ fn a_moved_playlist_entry_returns_after_the_entries_took_it() {
         saved.unwrap();
         assert_eq!(taken.value.expect("the playlist stands")[1].position_id, first);
     });
-    app.close_library(None).unwrap();
 }
 
 /// A call that writes no row returns while a save waits for the app.
 #[test]
 fn a_read_call_does_not_wait() {
-    let root = bae_util::test_files::TestFolder::new();
-    let app = open_library(&root);
+    let test = crate::handle::tests::fresh_bridge_handle();
+    let app = test.handle();
     let changes = app.library.store().undelivered_changes();
     let config = app.settings().subscribe_config();
 
@@ -228,7 +223,6 @@ fn a_read_call_does_not_wait() {
         }
         changes.save_while_pulling(save, || config.clone().next()).await.0.unwrap();
     });
-    app.close_library(None).unwrap();
 }
 
 /// Says it was dropped, so a test knows the delivery holding it ended.
