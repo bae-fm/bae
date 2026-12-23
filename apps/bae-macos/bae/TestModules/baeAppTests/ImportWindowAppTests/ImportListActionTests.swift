@@ -54,7 +54,7 @@ struct ImportListActionTests {
             let command = "Keep as separate releases"
             // The row's menu takes the Mac's key focus for its life.
             let over = try await run.withKeyFocus {
-                try await openFirstRowMenu(containing: command, in: run)
+                try await Self.openFirstRowMenu(containing: command, in: run)
                 return try await run.overBudget(
                     .importList(.separateRow),
                     settling: "the separate rows to arrive",
@@ -89,7 +89,7 @@ struct ImportListActionTests {
 
     /// Opens the first row's menu, in the case's key focus scope: the menu
     /// takes the Mac's key focus.
-    private func openFirstRowMenu(
+    static func openFirstRowMenu(
         containing command: String,
         in run: HarnessWindow
     )

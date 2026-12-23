@@ -129,7 +129,13 @@ public struct MacSettingsInviteCode: View {
                     "invite cancel failed: \(String(reflecting: error))"
                 )
                 guard let failure = DisplayError(error) else { return }
-                presence.show(failure, orAlertIn: uiStore) { self.error = $0 }
+                presence.show(
+                    failure,
+                    orAlertIn: uiStore,
+                    as: failure.rewording {
+                        String(localized: "Could not cancel the invite: \($0)")
+                    }
+                ) { self.error = $0 }
             }
         }
     }

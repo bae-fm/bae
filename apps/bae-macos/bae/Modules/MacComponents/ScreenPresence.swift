@@ -123,8 +123,9 @@ private struct SheetPresence: ViewModifier {
     private var sheetId
 
     func body(content: Content) -> some View {
-        content.tracksPresence(presence) { [uiStore, sheetId] in
-            guard let sheetId else { return true }
+        content.tracksPresence(presence) {
+            [uiStore, sheetId, anchor = presence.anchor] in
+            guard let sheetId else { return anchor.window != nil }
             return uiStore.sheets.contains { $0.id == sheetId }
         }
     }

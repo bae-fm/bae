@@ -75,9 +75,8 @@ public struct IosNameSheet<Failure: View>: View {
                 notice
             }
         }
-        .background { IosSheetDismissal.Anchor(dismissal: dismissal).allowsHitTesting(false) }
+        .tracksDismissal(dismissal)
         .onAppear { isFocused = true }
-        .onDisappear { dismissal.finished(closed: true) }
         .countsLayout(countsBody)
     }
 
@@ -100,12 +99,7 @@ public struct IosNameSheet<Failure: View>: View {
             catch {
                 guard let failure = DisplayError(error) else { return }
                 logger.error("Failed to save the name: \(String(reflecting: error))")
-                if await dismissal.waitForOutcome() {
-                    messages.show(failure)
-                }
-                else {
-                    onFailure(failure)
-                }
+                await dismissal.show(failure, orAlertIn: messages) { onFailure(failure) }
             }
         }
     }

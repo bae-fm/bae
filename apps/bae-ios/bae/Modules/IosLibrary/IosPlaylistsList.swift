@@ -51,9 +51,6 @@ public struct IosPlaylistsList: View {
             let writes = library.playlistWrites
             IosPlaylistsNewPlaylist(title: Text("New playlist")) { name, sharing in
                 let id = try await writes.createOfPicked(.release, name, sharing, [])
-                // A sheet that closed while core made the playlist opens
-                // nothing.
-                guard isCreating else { return }
                 creationDismissal.afterDismissal { open(.playlist(id: id)) }
             }
         }

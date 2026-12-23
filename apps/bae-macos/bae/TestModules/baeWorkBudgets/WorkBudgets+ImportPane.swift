@@ -18,6 +18,9 @@ enum ImportPaneInteraction: Hashable {
     case startImport
     /// Import, then the Library tab before core starts the import.
     case leaveImportWhileStarting
+    /// Save on an imported folder's editor, then the Library tab before core
+    /// refuses the save.
+    case leaveImportWhileSavingRelease
 }
 
 extension WorkBudgets {

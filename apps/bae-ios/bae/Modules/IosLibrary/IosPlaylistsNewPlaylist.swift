@@ -112,8 +112,7 @@ struct IosPlaylistsNewPlaylist: View {
             .disabled(locksDismissal)
         }
         .interactiveDismissDisabled(locksDismissal)
-        .background { IosSheetDismissal.Anchor(dismissal: dismissal).allowsHitTesting(false) }
-        .onDisappear { dismissal.finished(closed: true) }
+        .tracksDismissal(dismissal)
         .countsLayout(countsBody)
     }
 
@@ -143,10 +142,13 @@ struct IosPlaylistsNewPlaylist: View {
                     isSaving = false
                     return
                 }
-                if await dismissal.waitForOutcome() {
-                    messages.show(failed)
-                }
-                else {
+                await dismissal.show(
+                    failed,
+                    orAlertIn: messages,
+                    as: failed.rewording {
+                        String(localized: "Could not save the playlist: \($0)")
+                    }
+                ) {
                     failure = failed
                     isSaving = false
                     if hadFocus { focus.wrappedValue = true }

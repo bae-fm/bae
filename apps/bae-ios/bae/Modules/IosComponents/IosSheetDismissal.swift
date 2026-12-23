@@ -1,10 +1,12 @@
+import BaeKit
+import IosServices
 import SwiftUI
 import UIKit
 
 /// Whether a sheet closed, for a write that ends after the sheet may have. A
 /// system dismissal can begin before SwiftUI's onDisappear and end with
-/// either the sheet gone or the person back in it. The sheet puts `Anchor`
-/// behind its content.
+/// either the sheet gone or the person back in it. The sheet's content takes
+/// `tracksDismissal(_:)`.
 @MainActor
 public final class IosSheetDismissal {
     private enum Phase {
@@ -38,18 +40,31 @@ public final class IosSheetDismissal {
         }
     }
 
-    public struct Anchor: UIViewControllerRepresentable {
-        private let dismissal: IosSheetDismissal
-
-        public init(dismissal: IosSheetDismissal) {
-            self.dismissal = dismissal
+    /// Show `failure` where the person looks once a swipe in progress ends:
+    /// `messages`' alert shows it when the sheet closed, as `alert` words it
+    /// there, and `here` shows it in the sheet otherwise.
+    public func show(
+        _ failure: DisplayError,
+        orAlertIn messages: SessionMessages,
+        as alert: DisplayError? = nil,
+        here: () -> Void
+    ) async {
+        if await waitForOutcome() {
+            messages.show(alert ?? failure)
         }
+        else {
+            here()
+        }
+    }
 
-        public func makeUIViewController(context _: Context) -> UIViewController {
+    fileprivate struct Anchor: UIViewControllerRepresentable {
+        let dismissal: IosSheetDismissal
+
+        func makeUIViewController(context _: Context) -> UIViewController {
             Appearance(dismissal: dismissal)
         }
 
-        public func updateUIViewController(_: UIViewController, context _: Context) {}
+        func updateUIViewController(_: UIViewController, context _: Context) {}
     }
 
     private final class Appearance: UIViewController {
@@ -77,5 +92,13 @@ public final class IosSheetDismissal {
             super.viewDidAppear(animated)
             dismissal.finished(closed: false)
         }
+    }
+}
+
+extension View {
+    /// Records in `dismissal` whether the sheet of this content closed.
+    public func tracksDismissal(_ dismissal: IosSheetDismissal) -> some View {
+        background { IosSheetDismissal.Anchor(dismissal: dismissal).allowsHitTesting(false) }
+            .onDisappear { dismissal.finished(closed: true) }
     }
 }

@@ -27,10 +27,7 @@ public struct ImportCandidateCombineAction {
         do {
             let key = try await selection.combine()
             try Task.checkCancellation()
-            // A person who left Import stays where they are.
-            if uiStore.activeSection == .importing {
-                uiStore.navigateToImportCandidate(key)
-            }
+            uiStore.revealImportCandidateIfImporting(key)
         }
         catch is CancellationError {}
         catch {

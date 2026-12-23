@@ -31,6 +31,10 @@ struct SettingsInteractionWindow {
     var window: NSWindow { screen.window }
     var app: FakeApp { screen.app }
 
+    /// Opens Settings on `pane` and runs `body`. With `withMainWindow`, the
+    /// library's window opens beside it, and a control there that opens
+    /// Settings brings forward the window under test, as the app does with
+    /// the one Settings window a person has.
     static func open(
         _ pane: SettingsPage = .appearance,
         config: BridgeConfig = .fake(),
@@ -133,7 +137,10 @@ struct SettingsInteractionWindow {
                 main: main?.window,
                 navigation: navigation
             )
-            if main != nil {
+            if let main {
+                main.delegate.settingsWindow = settingsController(
+                    over: screen.window
+                )
                 // The app's service keeps the chosen pane.
                 try #require(choices.pane == .library)
                 try settings.click(
@@ -143,6 +150,27 @@ struct SettingsInteractionWindow {
             }
             try await body(settings)
         }
+    }
+
+    /// The controller of an open Settings window, over the window under
+    /// test, whose content stays as it is.
+    private static func settingsController(over window: NSWindow)
+        -> HostingWindowController
+    {
+        HostingWindowController(
+            content: EmptyView()
+                .modalWindows(
+                    ModalWindows(
+                        animates: false,
+                        bugReporter: BugReports.recording()
+                    )
+                ),
+            contentSize: window.contentRect(forFrameRect: window.frame).size,
+            sizing: [],
+            bridging: [],
+            window: { _ in window },
+            onClose: {}
+        )
     }
 
     /// The window as the app sets up its Settings window.

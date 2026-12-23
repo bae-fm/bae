@@ -82,7 +82,10 @@ struct PeoplePageLeavingTests {
                         "Closing the sheet ended the cancel"
                     )
                 } check: {
-                    try Self.expectRefusalAlert(settings)
+                    try Self.expectRefusalAlert(
+                        settings,
+                        after: "Could not cancel the invite: "
+                    )
                 }
             }
         }
@@ -90,7 +93,7 @@ struct PeoplePageLeavingTests {
 
     @Test("An invite's creation goes on after the pane closes")
     func invitingGoesOnAfterThePaneCloses() async throws {
-        try await PeoplePageWindow.open { settings in
+        try await PeoplePageWindow.open(withMainWindow: true) { settings in
             settings.app.handle.fakeSettings.inviteError.change {
                 $0 = Self.refusal
             }
@@ -149,7 +152,7 @@ struct PeoplePageLeavingTests {
 
     @Test("A rename goes on after the pane closes")
     func renamingGoesOnAfterThePaneCloses() async throws {
-        try await PeoplePageWindow.open { settings in
+        try await PeoplePageWindow.open(withMainWindow: true) { settings in
             settings.app.handle.fakeSettings.renameProfileError.change {
                 $0 = Self.refusal
             }
@@ -205,7 +208,9 @@ struct PeoplePageLeavingTests {
             }
         }
     }
+}
 
+extension PeoplePageLeavingTests {
     /// Opens the invite's sheet and its question whether to cancel, and
     /// returns the sheet and the question's button that cancels.
     private static func askToCancel(_ settings: SettingsInteractionWindow)
@@ -244,27 +249,49 @@ struct PeoplePageLeavingTests {
         try settings.screen.element(startingWith: address, as: .button)
     }
 
-    /// Shows another pane, as a command of the main window's menus does while
-    /// a sheet is up.
+    /// Shows the Subsonic pane from the library's window, as the person does
+    /// while a sheet covers the sidebar: the Activity button, then the button
+    /// of its panel's Subsonic line.
     private static func leaveThePane(_ settings: SettingsInteractionWindow)
         async throws
     {
-        settings.navigation.selectedPage = .appearance
-        try await settings.settled("Appearance to show") {
-            try settings.window.attachedSheet == nil
-                && settings.nodes().contains { $0.textWords == "Detail" }
+        let main = try #require(settings.main)
+        try settings.click(
+            settings.control("Activity", role: kAXButtonRole, in: main),
+            in: main
+        )
+        // The click gives the library's window the keys, so the Settings
+        // sheet holds none until the panel's button shows Settings again,
+        // and `settled` would wait for it.
+        try await Wait.untilLaidOut(#require(main.contentView)) {
+            main.childWindows?.isEmpty == false
+        }
+        let panel = try #require(main.childWindows?.first)
+        try await SnapshotTestSupport.settle(#require(panel.contentView))
+        try settings.click(
+            settings.control(
+                "Open Subsonic settings",
+                role: kAXButtonRole,
+                in: panel
+            ),
+            in: panel
+        )
+        try await settings.settled("the Subsonic pane to show") {
+            settings.window.attachedSheet == nil
         }
     }
 
+    /// The app's alert is over the window and says core's line after `words`.
     private static func expectRefusalAlert(
-        _ settings: SettingsInteractionWindow
+        _ settings: SettingsInteractionWindow,
+        after words: String = ""
     ) throws {
         let alert = try #require(
             settings.window.attachedSheet,
             "The failure showed no alert"
         )
         try settings.expectLabel(
-            containing: try #require(DisplayError(refusal)).line,
+            containing: words + (try #require(DisplayError(refusal))).line,
             in: alert
         )
     }

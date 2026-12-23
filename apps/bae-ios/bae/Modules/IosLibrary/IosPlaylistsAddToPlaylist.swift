@@ -62,9 +62,7 @@ struct IosPlaylistsAddToPlaylist: View {
                     sharing,
                     [trackId]
                 )
-                // Closing this sheet closes the New playlist sheet over it. A
-                // New playlist sheet that already closed leaves this one up.
-                guard creating else { return }
+                // Closing this sheet closes the New playlist sheet over it.
                 dismiss()
             }
         }

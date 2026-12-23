@@ -24,11 +24,11 @@ enum LeavingInteraction: Hashable, Sendable {
     case openSettingsPageWhileRenaming
     /// Cancel invite, then Done, then core refuses the cancel.
     case closeInviteCodeWhileCancelling
-    /// Create invite, then another Settings pane, then core refuses the
-    /// invite.
+    /// Create invite, then the Activity panel's Subsonic button, then core
+    /// refuses the invite.
     case leavePeoplePaneWhileInviting
-    /// Save on the rename sheet, then another Settings pane, then core
-    /// refuses the name.
+    /// Save on the rename sheet, then the Activity panel's Subsonic button,
+    /// then core refuses the name.
     case leavePeoplePaneWhileRenaming
 }
 
@@ -179,17 +179,24 @@ extension WorkBudgets {
         of: .leaving(.leavePeoplePaneWhileInviting),
         [
             (
-                "Create invite turns Cancel and Create invite off as the creation starts, and the click on Appearance opens that pane, whose accent and Detail pickers run again once their swatches and sketches report where they are.",
+                "Create invite turns Cancel and Create invite off as the creation starts, and the Activity panel's button opens the Subsonic pane, whose scroll view sizes itself to the pane's content.",
                 [
-                    "MacAccentPicker": [.body: 2],
-                    "MacButton": [.body: 4],
-                    "MacPictureChoice": [.body: 2],
+                    "ContentSizedScrollView": [.body: 2],
+                    "IconHoverButtonStyle.Hovering": [.body: 2],
+                    "MacButton": [.body: 5],
                     "MacSettingsInvite": [.body: 2],
                     "MacSettingsInviteContent": [.body: 2],
                     "MacSheet": [.body: 2],
                     "MacSheetFooter": [.body: 2],
                 ]
-            )
+            ),
+            (
+                "The Activity panel holds the keys as the Subsonic pane opens, and SwiftUI runs the switch's row again each time it reads the row's closure binding while the keys move to Settings and the sheet ends.",
+                [
+                    "MacSwitch": [.body: 4],
+                    "SettingToggleRow": [.body: 4],
+                ]
+            ),
         ]
     )
 
@@ -197,18 +204,25 @@ extension WorkBudgets {
         of: .leaving(.leavePeoplePaneWhileRenaming),
         [
             (
-                "Save turns the name field, Cancel and Save off as the rename starts, and the click on Appearance opens that pane, whose accent and Detail pickers run again once their swatches and sketches report where they are.",
+                "Save turns the name field, Cancel and Save off as the rename starts, and the Activity panel's button opens the Subsonic pane, whose scroll view sizes itself to the pane's content.",
                 [
+                    "ContentSizedScrollView": [.body: 2],
                     "FieldColumn": [.body: 2],
-                    "MacAccentPicker": [.body: 2],
-                    "MacButton": [.body: 2],
-                    "MacPictureChoice": [.body: 2],
+                    "IconHoverButtonStyle.Hovering": [.body: 2],
+                    "MacButton": [.body: 3],
                     "MacSettingsYourName": [.body: 2],
                     "MacSheet": [.body: 2],
                     "MacSheetFooter": [.body: 2],
                     "MacTextField": [.body: 2],
                 ]
-            )
+            ),
+            (
+                "The Activity panel holds the keys as the Subsonic pane opens, and SwiftUI runs the switch's row again each time it reads the row's closure binding while the keys move to Settings and the sheet ends.",
+                [
+                    "MacSwitch": [.body: 4],
+                    "SettingToggleRow": [.body: 4],
+                ]
+            ),
         ]
     )
 

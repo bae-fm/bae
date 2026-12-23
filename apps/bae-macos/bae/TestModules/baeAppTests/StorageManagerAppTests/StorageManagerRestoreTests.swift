@@ -73,7 +73,9 @@ struct StorageManagerRestoreTests {
                 let line = try #require(DisplayError(refusal)).line
                 #expect(
                     try run.alertWords(in: alert)
-                        .contains { $0.contains(line) }
+                        .contains {
+                            $0.contains("Could not retry the upload: \(line)")
+                        }
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }

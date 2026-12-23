@@ -142,8 +142,7 @@ struct IosSettingsInvite: View {
             )
             dismiss()
         }
-        .background { IosSheetDismissal.Anchor(dismissal: dismissal).allowsHitTesting(false) }
-        .onDisappear { dismissal.finished(closed: true) }
+        .tracksDismissal(dismissal)
         .countsLayout(countsBody)
     }
 
@@ -170,12 +169,11 @@ struct IosSettingsInvite: View {
             catch {
                 logger.error("invite creation failed: \(String(reflecting: error))")
                 guard let failed = DisplayError(error) else { return }
-                if await dismissal.waitForOutcome() {
-                    messages.show(failed.rewording { String(localized: "Could not invite: \($0)") })
-                }
-                else {
-                    failure = failed
-                }
+                await dismissal.show(
+                    failed,
+                    orAlertIn: messages,
+                    as: failed.rewording { String(localized: "Could not invite: \($0)") }
+                ) { failure = failed }
             }
         }
     }

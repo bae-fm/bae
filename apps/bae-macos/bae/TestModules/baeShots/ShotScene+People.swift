@@ -356,6 +356,7 @@ extension ShotScene {
                         onDismiss: {}
                     )
                     .environment(PreviewData.previewSync())
+                    .environment(UiStore())
                 )
             },
             isDrawn: typing.isDone(in:)

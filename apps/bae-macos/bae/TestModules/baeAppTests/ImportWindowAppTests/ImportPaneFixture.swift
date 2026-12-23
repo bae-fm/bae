@@ -53,6 +53,7 @@ enum ImportPaneFixture {
     /// A fake core whose Found folder is this fixture's, with `prepare`'s
     /// answers on its import and `pictureBytes` as its pictures.
     static func handle(
+        candidate: FakeImportCandidates.Candidate = ImportPaneFixture.candidate,
         pictureBytes: Data? = nil,
         prepare: (FakeImport) -> Void = { _ in }
     ) -> FakeAppHandle {

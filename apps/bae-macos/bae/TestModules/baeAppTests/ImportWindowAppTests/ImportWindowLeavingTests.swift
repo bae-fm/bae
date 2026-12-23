@@ -72,7 +72,10 @@ struct ImportWindowLeavingTests {
             run.app.line.hold(call: "import.combineFolder")
             // The row's menu takes the Mac's key focus for its life.
             try await run.withKeyFocus {
-                try await Self.openHeaderMenu(containing: command, in: run)
+                try await ImportListActionTests.openFirstRowMenu(
+                    containing: command,
+                    in: run
+                )
                 let over = try await run.overBudget(
                     .importList(.leaveImportWhileCombining),
                     settling: "the Library to stay",
@@ -94,28 +97,100 @@ struct ImportWindowLeavingTests {
         }
     }
 
+    @Test("A save refused for track data after the person leaves shows why")
+    func aPaneSaveRefusedAfterSwitchingShows() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .trackDataWouldBeLost,
+            detail: "The save deletes track data."
+        )
+        try await GridWindow.openFake(
+            .landscape,
+            handle: Self.imported { _, _ in throw refusal },
+            minimumCardRows: 0
+        ) { run in
+            run.target.uiStore.navigateToImport()
+            try await run.settled()
+            let table = try ImportSelectionInteractionTests.table(in: run)
+            // The table takes a click as the key window's, and the alert
+            // takes the keys.
+            try await run.withKeyFocus {
+                try HostedInput.click(row: 0, in: table)
+                try await run.settled("the imported release's editor") {
+                    try run.element(named: "Save", as: .button) != nil
+                }
+                let save = try run.control("Save")
+                run.app.line.hold(call: "saveReleaseEdit")
+                let over = try await run.overBudget(
+                    .importPane(.leaveImportWhileSavingRelease),
+                    settling: "the failed save to show",
+                    until: { run.window.attachedSheet != nil }
+                ) {
+                    try HostedInput.click(save, in: run.window)
+                    try await run.settled("the save to be asked for") {
+                        !run.calls("saveReleaseEdit").isEmpty
+                    }
+                    try await Self.showLibrary(in: run)
+                    #expect(
+                        run.app.line.handOnHeld(call: "saveReleaseEdit"),
+                        "Leaving Import ended the save"
+                    )
+                }
+                let alert = try #require(
+                    run.window.attachedSheet,
+                    "The failure showed no alert"
+                )
+                let line = try #require(DisplayError(refusal)).line
+                #expect(
+                    try run.alertWords(in: alert)
+                        .contains { $0.contains("Save failed: \(line)") }
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                HostedInput.press(try run.button("OK", of: alert))
+                try await run.settled("the alert to close") {
+                    run.window.attachedSheet == nil
+                }
+            }
+        }
+    }
+
+    /// The pane fixture's folder once imported, whose editor saves with
+    /// `save`.
+    private static func imported(save: @escaping FakeReleaseEditing.Save)
+        -> FakeAppHandle
+    {
+        let releaseId = "release-1"
+        var candidate = ImportPaneFixture.candidate
+        candidate.head.importStatus = .complete(
+            release: BridgeImportedRelease(
+                releaseId: releaseId,
+                albumId: "album-1"
+            )
+        )
+        let handle = ImportPaneFixture.handle(candidate: candidate)
+        let preview = PreviewData.releaseEdit(trackCount: 2)
+        var opening = FakeReleaseEditSnapshot(
+            values: preview.values,
+            pressingOffers: PreviewData.pressingOffers
+        )
+        // Save is on from the start, with nothing to type first.
+        opening.changed = true
+        opening.head = preview.draft.head
+        handle.seedReleaseEditing(
+            FakeReleaseEditing(
+                line: handle.line,
+                releaseId: releaseId,
+                opening: opening,
+                change: { form, _ in form },
+                save: save
+            )
+        )
+        return handle
+    }
+
     private static func showLibrary(in run: HarnessWindow) async throws {
         try run.press("Library", as: .tab)
         try await run.settled("the Library to show") {
             run.target.uiStore.activeSection == .library
-        }
-    }
-
-    private static func openHeaderMenu(
-        containing command: String,
-        in run: HarnessWindow
-    ) async throws {
-        let table = try ImportSelectionInteractionTests.table(in: run)
-        let bounds = table.rect(ofRow: 0)
-        let point = table.convert(
-            NSPoint(x: bounds.midX, y: bounds.midY),
-            to: nil
-        )
-        try run.rightClick(
-            at: CGPoint(x: point.x, y: run.window.frame.height - point.y)
-        )
-        try await run.settled("the header's menu to open") {
-            OpenMenu.line(command) != nil
         }
     }
 

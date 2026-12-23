@@ -15,15 +15,31 @@ import Testing
 /// People and devices page and its subpages open from it.
 @MainActor
 enum PeoplePageWindow {
-    /// The Library pane, before the People and devices page opens.
+    /// The Library pane, before the People and devices page opens. With
+    /// `withMainWindow`, the library's window opens beside it and its Activity
+    /// button lists the Subsonic server as not running.
     static func openLibrary(
+        withMainWindow: Bool = false,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
         try await SettingsInteractionWindow.open(
             .library,
             seed: .withStorage(.fakeS3()),
             restoreCode: .fake,
+            withMainWindow: withMainWindow,
             prepare: { app in
+                if withMainWindow {
+                    app.handle.fakeSettings.oweSubsonic(
+                        BridgeSubsonicView(
+                            status: .notRunning(
+                                causes: [.portTaken],
+                                tone: .warning
+                            ),
+                            networks: [],
+                            passwordSaved: false
+                        )
+                    )
+                }
                 app.handle.fakeSettings.owePeople(
                     PreviewData.members(reaching: PreviewData.previewStorage)
                 )
@@ -47,9 +63,10 @@ enum PeoplePageWindow {
 
     /// The People and devices page.
     static func open(
+        withMainWindow: Bool = false,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
-        try await openLibrary { settings in
+        try await openLibrary(withMainWindow: withMainWindow) { settings in
             try settings.click(
                 #require(
                     try settings.screen.element(

@@ -3887,7 +3887,7 @@ another of the release's audio files first reads that file and every other
 file the sheet's lines then play from. During the read, the editor shows
 *Reading <file name>…* with progress and disables *Cancel* and *Save*.
 The cover, Unlink, the Metadata menu and the album
-pop-up stay disabled too, since a click on any of them would cancel the save.
+pop-up stay disabled too, as they do while the editor writes anything.
 The album's title, artists and year, the pressing's fields, the track table
 and the *Files* list stay disabled during the read as well. On the Mac, the
 editor dims the medium count stepper during the read. On the Mac, a field that
@@ -5423,8 +5423,9 @@ system's photo picker and *Remove picture* clears a picture. The removal
 control appears only while the person has a picture. When the phone cannot
 read a picked image, it shows "Could not read that picture." in a snackbar on
 Android and in an alert with OK on iOS. On iOS, leaving the page leaves a
-change of the picture running, and the app writes the person's picture changes
-one at a time, in the order they made them.
+change of the picture running. A newer pick does not cancel an earlier
+picture's write: the app writes the person's picture changes one at a time, in
+the order they made them.
 Next, *Change…* lets the person
 rename themselves. The sheet says everyone in the library sees the name.
 When a rename fails, the sheet keeps the name as typed and offers *Details*

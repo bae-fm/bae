@@ -656,6 +656,7 @@ extension EditorFixture {
     static func open(
         handle: @autoclosure () throws -> FakeAppHandle,
         debounceClock: any Clock<Duration> = ContinuousClock(),
+        shown: AlbumPageScreen.Shown = AlbumPageScreen.Shown(),
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await ForegroundTest.run(using: RunningApp.host.foreground) {
@@ -663,6 +664,7 @@ extension EditorFixture {
                 albumId: album.album.id,
                 handle: handle(),
                 debounceClock: debounceClock,
+                shown: shown,
                 body
             )
         }

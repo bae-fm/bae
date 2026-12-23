@@ -69,7 +69,11 @@ extension ReleaseEditorInteractionTests {
             category: .config,
             detail: "Test refusal"
         )
-        try await EditorFixture.open(handle: EditorMedia.handle()) { run in
+        let page = AlbumPageScreen.Shown()
+        try await EditorFixture.open(
+            handle: EditorMedia.handle(),
+            shown: page
+        ) { run in
             let albums = try #require(run.app.handle.albumArea)
             albums.changeCoverError.change { $0 = refusal }
             try await EditorFixture.openEditor(in: run)
@@ -108,10 +112,10 @@ extension ReleaseEditorInteractionTests {
                 try await run.settled("the cover to be asked for") {
                     !run.calls("changeCover").isEmpty
                 }
-                // The album page closes its sheets when it closes.
-                run.target.uiStore.dismissAllSheets()
-                try await run.settled("the sheets to close") {
-                    run.window.attachedSheet == nil
+                // The album page closes its sheets as it closes.
+                page.isShown = false
+                try await run.settled("the page and its sheets to close") {
+                    page.hasClosed && run.window.attachedSheet == nil
                 }
                 #expect(
                     run.app.line.handOnHeld(call: "changeCover"),

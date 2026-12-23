@@ -51,6 +51,6 @@ final class PlaylistEditLeavingTests: HostedTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         let line = try XCTUnwrap(DisplayError(refusal)).line
-        _ = try await screen.element(.any(containing: line))
+        _ = try await screen.element(.any(containing: "Could not save the playlist: \(line)"))
     }
 }

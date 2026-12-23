@@ -263,17 +263,6 @@ public class UiStore: @unchecked Sendable {
         albumReveals.send(AlbumReveal(albumId: albumId, trackId: trackId))
     }
 
-    public func navigateToImport() {
-        activeSection = .importing
-    }
-
-    /// Go to the import tab with `candidateKey` selected alone, scrolled to
-    /// wherever the list places it.
-    public func navigateToImportCandidate(_ candidateKey: Data) {
-        activeSection = .importing
-        importCandidateReveals.send(candidateKey)
-    }
-
     /// Flash `trackId`'s row, once the grid has shown it.
     public func flashTrack(_ trackId: String) {
         flashes.send(trackId)
@@ -578,6 +567,29 @@ public struct PresentedSheet: Identifiable {
     public let id: UUID
     public let size: (@Sendable (CGSize) -> CGSize)?
     public let content: AnyView
+}
+
+// MARK: - Import
+
+extension UiStore {
+    public func navigateToImport() {
+        activeSection = .importing
+    }
+
+    /// Go to the import tab with `candidateKey` selected alone, scrolled to
+    /// wherever the list places it.
+    public func navigateToImportCandidate(_ candidateKey: Data) {
+        activeSection = .importing
+        importCandidateReveals.send(candidateKey)
+    }
+
+    /// `navigateToImportCandidate(_:)` while Import shows. A command that
+    /// selects what it made calls this as it ends, so a person who left
+    /// Import stays where they are.
+    public func revealImportCandidateIfImporting(_ candidateKey: Data) {
+        guard activeSection == .importing else { return }
+        navigateToImportCandidate(candidateKey)
+    }
 }
 
 // MARK: - Library pages
