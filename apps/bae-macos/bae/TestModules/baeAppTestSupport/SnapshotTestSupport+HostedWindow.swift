@@ -118,8 +118,11 @@ extension SnapshotTestSupport {
             // the process. XCTest drains an autorelease pool after each test,
             // which lets go of whatever that test's own AppKit calls kept;
             // Swift Testing drains none until the run ends, so under it a window
-            // not let go here would stay for the rest of the run.
-            if Test.current != nil, !retired {
+            // not let go here would stay for the rest of the run. macOS 27.0's
+            // AppKit adds each listed window to that undrained pool whenever
+            // XCTest asks it for the next event, so its windows stay, held by
+            // no code of bae's.
+            if #available(macOS 27.2, *), Test.current != nil, !retired {
                 do {
                     try await Wait.untilIdle(
                         before: ContinuousClock.now.advanced(by: releaseLimit),
