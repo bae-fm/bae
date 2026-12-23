@@ -5,7 +5,7 @@ load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
-load(":defs.bzl", "bridge_library", "generator_config")
+load(":defs.bzl", "bridge_library", "generator_config", "mac_bridge_library")
 load(":features.bzl", "MACOS_BRIDGE_CONFIGS")
 
 package(default_visibility = ["//visibility:public"])
@@ -55,15 +55,11 @@ APPLE_COMPONENTS = select({
 
 # The Mac app's bridge (build-macos.sh, debug, or --release under `-c opt`, or
 # the release's own for each edition).
-bridge_library(
+mac_bridge_library(
     name = "macos_library",
-    apple_arch = "arm64",
-    apple_platform_type = "macos",
     components = APPLE_COMPONENTS,
     config = select(MACOS_BRIDGE_CONFIGS),
     library = APPLE_LIBRARY,
-    minimum_os = "15.0",
-    platform = "@apple_support//platforms:macos_arm64",
 )
 
 # The iOS app's bridge, device and simulator (build-ios.sh, debug, or --release

@@ -578,11 +578,12 @@ exports_files([
 
 
 def _mac_bridge_crate_configs(gen):
-    """The first Mac bridge configuration with each library's compile graph."""
+    """The first Mac configuration with each library's compile graph: `dev`,
+    which the GPUI app's Mac program takes, or a bridge's."""
     configs = {
         config.name: config
         for config in gen["CONFIGS"]
-        if config.name in ("macos", "macos_release", "macos_baeium_release")
+        if config.name in ("dev", "macos", "macos_release", "macos_baeium_release")
     }
     members = gen["MEMBERS"]
     member_ids = gen["MEMBER_IDS"]
@@ -664,7 +665,7 @@ def EXTRA_FILES(gen):
 
     return {
         "bazel/config/mac_bridge_crate_configs.bzl": header
-        + '"""The Mac bridge configurations that share a Rust library and its dependencies."""\n\n'
+        + '"""The Mac configurations that share a Rust library and its dependencies."""\n\n'
         + f"MAC_BRIDGE_CRATE_CONFIGS = {json.dumps(_mac_bridge_crate_configs(gen), indent=4)}\n",
         "bazel/config/features.bzl": header
         + '"""The bridge\'s cargo features in each bridge configuration."""\n\n'

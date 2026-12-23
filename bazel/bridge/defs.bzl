@@ -50,6 +50,16 @@ _OPTIONS = _APPLE_OPTIONS + _ANDROID_OPTIONS + [
 _EDITION = "//bazel/macos:edition"
 _KIND = "//bazel/macos:kind"
 
+# The Mac app's build of its bridge, as bridge_library's attributes. The GPUI
+# app's Mac program builds with it too, so that the crates that the bridge
+# configuration does not change compile once for both.
+_MAC_APP_BUILD = {
+    "apple_arch": "arm64",
+    "apple_platform_type": "macos",
+    "minimum_os": "15.0",
+    "platform": Label("@apple_support//platforms:macos_arm64"),
+}
+
 def _bridge_transition_impl(settings, attr):
     out = {option: settings[option] for option in _OPTIONS}
     out["//bazel/config:bridge"] = attr.config
@@ -96,10 +106,23 @@ def _bridge_transition_impl(settings, attr):
         })
     return out
 
+_OUTPUTS = _OPTIONS + ["//bazel/config:bridge", _EDITION, _KIND]
+
 _bridge_transition = transition(
     implementation = _bridge_transition_impl,
     inputs = _OPTIONS,
-    outputs = _OPTIONS + ["//bazel/config:bridge", _EDITION, _KIND],
+    outputs = _OUTPUTS,
+)
+
+def _mac_program_transition_impl(settings, _attr):
+    return _bridge_transition_impl(settings, struct(config = "dev", **_MAC_APP_BUILD))
+
+# The configuration of a program for this Mac that links bae's crates as the
+# workspace's tests do (bazel/mac.bzl).
+mac_program_transition = transition(
+    implementation = _mac_program_transition_impl,
+    inputs = _OPTIONS,
+    outputs = _OUTPUTS,
 )
 
 def _bridge_library_impl(ctx):
@@ -135,6 +158,15 @@ bindings generators read, are those of `components` when it names them, and
         ),
     },
 )
+
+def mac_bridge_library(name, **kwargs):
+    """A bridge_library that builds as the Mac app's bridge does.
+
+    Args:
+        name: the target's name.
+        **kwargs: bridge_library's other attributes.
+    """
+    bridge_library(name = name, **(_MAC_APP_BUILD | kwargs))
 
 def generator_config(crate_roots, kind, features):
     """The command that writes a Swift generator's configuration.

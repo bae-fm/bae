@@ -12,6 +12,7 @@ another language runs through it, since no transition reaches all of a
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@with_cfg.bzl", "with_cfg")
+load("//bazel/bridge:defs.bzl", "mac_program_transition")
 
 _mac_sh_test, _mac_sh_test_internal = with_cfg(sh_test).set(
     "platforms",
@@ -61,11 +62,16 @@ def mac_sh_binary(name, **kwargs):
 # the Rust, a Mac links it and runs the build scripts that need Apple's tools,
 # and the run has the steps of CI's build of the app, so the cache serves the
 # outputs of one to the other. The app says itself that it builds for this Mac,
-# since the box config builds for Linux.
-_mac_app_sh_binary, _mac_app_sh_binary_internal = with_cfg(sh_binary).set(
-    "platforms",
-    [Label("@bazel_tools//tools:host_platform")],
-).set(Label("//bazel/config:bridge"), "dev").build()
+# since the box config builds for Linux, and with the options of the Mac app's
+# bridge, so that the crates both use compile once.
+def _mac_app_sh_binary_impl(ctx):
+    return ctx.super()
+
+_mac_app_sh_binary = rule(
+    implementation = _mac_app_sh_binary_impl,
+    cfg = mac_program_transition,
+    parent = sh_binary,
+)
 
 def mac_app_sh_binary(name, **kwargs):
     _mac_app_sh_binary(name = name, tags = ["person-app"], **kwargs)
