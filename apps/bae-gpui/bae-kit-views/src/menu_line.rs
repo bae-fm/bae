@@ -14,7 +14,8 @@ use gpui::{
 
 use crate::{
     control::{help_tip, symbol, ControlElement},
-    shot_elements::{shot_text, Role as ShotRole, Semantics},
+    shot_elements::{labelled_image, shot_text, Role as ShotRole, Semantics},
+    stars::menu_line_stars,
     ButtonSize, GpuiSpinner, MenuAccessory, MenuDetail, MenuEntry, MenuKind,
 };
 
@@ -144,7 +145,15 @@ pub(crate) fn menu_line(
                 secondary
             };
             let words = match detail {
-                None => div().child(shot_text(item.title.clone(), cx)),
+                None => div().child(match item.stars {
+                    Some(rating) => labelled_image(
+                        "rating",
+                        item.title.clone(),
+                        menu_line_stars(rating, on, theme),
+                        cx,
+                    ),
+                    None => shot_text(item.title.clone(), cx),
+                }),
                 Some(detail) => {
                     let under = match detail {
                         MenuDetail::Text(words) => div()

@@ -6,9 +6,11 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeStars,
 };
-use gpui::{div, svg, AnyElement, App, ParentElement, Pixels, Rgba, Styled, Svg};
+use gpui::{div, px, svg, AnyElement, App, Div, ParentElement, Pixels, Rgba, Styled, Svg};
 
 use crate::shot_elements::labelled_image;
+
+const MENU_STAR: Pixels = px(11.);
 
 pub enum Stars {
     Scale(Option<BridgeStars>),
@@ -42,15 +44,10 @@ impl Stars {
         };
         let row = direction.row(div()).items_center().gap(ThemeSpace::LINE);
         let graphic = match self {
-            Self::Scale(_) => row.children((1..=5).map(|index| {
-                let filled = index <= rating;
-                let color = if filled {
-                    theme.accent()
-                } else {
-                    theme.color(GpuiThemeColor::HAIRLINE_STRONG)
-                };
-                star(filled, side, color)
-            })),
+            Self::Scale(_) => {
+                let empty = theme.color(GpuiThemeColor::HAIRLINE_STRONG);
+                scale(row, rating, side, theme.accent(), empty)
+            }
             Self::Number(_) => {
                 let style = GpuiThemeTextStyle::BODY;
                 let number = strings.ungrouped_integer(i128::from(rating));
@@ -63,6 +60,27 @@ impl Stars {
         };
         labelled_image("rating", label.into(), graphic, cx)
     }
+}
+
+/// The stars of a menu line, which take the line's ink while the highlight is
+/// on it, where the accent would not show.
+pub(crate) fn menu_line_stars(rating: BridgeStars, highlighted: bool, theme: GpuiTheme) -> Div {
+    let (filled, empty) = if highlighted {
+        let ink = theme.color(GpuiThemeColor::ON_FILL);
+        (ink, theme.color(GpuiThemeColor::ON_FILL_SECONDARY))
+    } else {
+        (theme.accent(), theme.color(GpuiThemeColor::HAIRLINE_STRONG))
+    };
+    let row = div().flex().items_center().gap(ThemeSpace::LINE);
+    scale(row, StarsNumber::number(&rating), MENU_STAR, filled, empty)
+}
+
+/// Five stars in `row`, the first `rating` of them filled.
+fn scale(row: Div, rating: u8, side: Pixels, filled: Rgba, empty: Rgba) -> Div {
+    row.children((1..=5).map(|index| {
+        let lit = index <= rating;
+        star(lit, side, if lit { filled } else { empty })
+    }))
 }
 
 fn star(filled: bool, side: Pixels, color: Rgba) -> Svg {

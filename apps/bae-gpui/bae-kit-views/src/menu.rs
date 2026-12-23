@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::BridgeStars;
 use gpui::{App, SharedString, Window};
 
 use crate::WindowAction;
@@ -33,6 +34,9 @@ pub struct GpuiMenuItem {
     pub title: SharedString,
     pub checked: bool,
     pub enabled: bool,
+    /// The rating whose stars the line shows in place of its title, which a
+    /// screen reader still reads.
+    pub stars: Option<BridgeStars>,
     /// The second line of a two-line item.
     pub detail: Option<MenuDetail>,
     pub choose: WindowAction,
@@ -47,6 +51,7 @@ impl GpuiMenuItem {
             title: title.into(),
             checked: false,
             enabled: true,
+            stars: None,
             detail: None,
             choose: Rc::new(choose),
         }
@@ -59,6 +64,11 @@ impl GpuiMenuItem {
 
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
+        self
+    }
+
+    pub fn stars(mut self, stars: BridgeStars) -> Self {
+        self.stars = Some(stars);
         self
     }
 }
@@ -139,6 +149,7 @@ pub fn pop_up_entries<V: Clone + PartialEq + 'static>(
                     title: option.title,
                     checked,
                     enabled: !reading,
+                    stars: None,
                     detail: option.detail,
                     choose: Rc::new(move |window, cx| choose(&value, window, cx)),
                 })
