@@ -276,7 +276,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let mut drawn = Drawn::default();
         let Some(frame) = &self.frame else { return drawn };
         let rows = frame.rows.clone();
-        let height = frame.height;
+        let (height, count) = (frame.height, frame.listed.count);
         let near = rows.visible_rows((self.offset - SHADOW_REACH).max(0.)..self.offset + height);
         let mut near: Vec<_> = near.filter_map(|index| rows.row(index)).collect();
         // A slot on its way out of view is drawn until it arrives.
@@ -354,7 +354,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.give_focus_back(&replaced, window, cx);
         }
         // The closing details go under the open one.
-        self.place_closing(&rows, height, &draw, &mut drawn, window, cx);
+        self.place_closing(&rows, count, height, &draw, &mut drawn, window, cx);
         if let Some(row) = rows.detail() {
             let shown = self.shown.as_ref().expect("a detail row is a shown detail's");
             let place = SlotPlace::Detail(shown.position());
@@ -401,7 +401,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// a spring, and so does a detail that opens, closes, switches or takes
     /// another height. Any other change shows at once.
     fn begin_motion(&mut self, before: DrawnBefore, cx: &Context<Self>) {
-        let Some(frame) = &self.frame else { return };
+        let frame = self.frame.as_ref().expect("a grid that drew before has a frame");
         let (rows, metrics) = (&frame.rows, frame.rows.metrics());
         let reordered = before.listed.order != frame.listed.order;
         let same_rows = before.listed.same_rows(&frame.listed);
@@ -473,6 +473,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     fn place_closing(
         &mut self,
         rows: &AlbumGridRows,
+        count: usize,
         height: f64,
         draw: &Draw<H>,
         drawn: &mut Drawn,
@@ -481,7 +482,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     ) {
         let Some(moving) = &mut self.motion else { return };
         let details = mem::take(&mut moving.closing);
-        let count = self.frame.as_ref().map_or(0, |frame| frame.listed.count);
         let metrics = rows.metrics();
         let mut closing = Vec::new();
         for detail in details {
