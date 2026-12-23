@@ -506,23 +506,29 @@ fn set_folder_pieces_reaches_the_library(cx: &mut TestAppContext) {
 #[gpui::test]
 fn set_save_embed_cover_reaches_the_library(cx: &mut TestAppContext) {
     let test = ServiceTest::new(cx);
-    let call = test.outputs(cx).read_with(cx, |outputs, _| outputs.set_save_embed_cover(true));
-    test.reaches("set_save_embed_cover", "true", call, cx);
+    let call = test.outputs(cx).read_with(cx, |outputs, _| outputs.set_save_embed_cover(false));
+    test.reaches("set_save_embed_cover", "false", call, cx);
+    let config = test.answered(test.handle.settings().get_config(), cx).unwrap();
+    assert!(!config.save_extras.embed_cover);
     test.finish("Embed the cover in saved files");
 }
 
 #[gpui::test]
 fn set_save_cover_file_reaches_the_library(cx: &mut TestAppContext) {
     let test = ServiceTest::new(cx);
-    let call = test.outputs(cx).read_with(cx, |outputs, _| outputs.set_save_cover_file(true));
-    test.reaches("set_save_cover_file", "true", call, cx);
+    let call = test.outputs(cx).read_with(cx, |outputs, _| outputs.set_save_cover_file(false));
+    test.reaches("set_save_cover_file", "false", call, cx);
+    let config = test.answered(test.handle.settings().get_config(), cx).unwrap();
+    assert!(!config.save_extras.cover_file);
     test.finish("Write the cover beside a saved release");
 }
 
 #[gpui::test]
 fn set_save_loudness_tags_reaches_the_library(cx: &mut TestAppContext) {
     let test = ServiceTest::new(cx);
-    let call = test.outputs(cx).read_with(cx, |outputs, _| outputs.set_save_loudness_tags(true));
-    test.reaches("set_save_loudness_tags", "true", call, cx);
+    let call = test.outputs(cx).read_with(cx, |outputs, _| outputs.set_save_loudness_tags(false));
+    test.reaches("set_save_loudness_tags", "false", call, cx);
+    let config = test.answered(test.handle.settings().get_config(), cx).unwrap();
+    assert!(!config.save_extras.loudness_tags);
     test.finish("Write ReplayGain tags in saved files");
 }

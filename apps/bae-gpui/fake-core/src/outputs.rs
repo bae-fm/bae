@@ -9,8 +9,8 @@ use bae_gpui_services::outputs::{OutputCalls, SaveChoiceRead};
 
 use crate::FakeSettings;
 
-/// The export queue's controls record their calls. The save formats are the library's stored
-/// settings.
+/// The export queue's controls record their calls. The save formats and the save extras are the
+/// library's stored settings.
 pub struct FakeOutputs {
     settings: Arc<FakeSettings>,
 }
@@ -117,14 +117,14 @@ impl OutputCalls for FakeOutputs {
     }
 
     async fn set_save_embed_cover(self: Arc<Self>, on: bool) -> Result<(), BridgeError> {
-        self.command("set_save_embed_cover", on.to_string()).await
+        self.settings.config.set_save_embed_cover(on).await
     }
 
     async fn set_save_cover_file(self: Arc<Self>, on: bool) -> Result<(), BridgeError> {
-        self.command("set_save_cover_file", on.to_string()).await
+        self.settings.config.set_save_cover_file(on).await
     }
 
     async fn set_save_loudness_tags(self: Arc<Self>, on: bool) -> Result<(), BridgeError> {
-        self.command("set_save_loudness_tags", on.to_string()).await
+        self.settings.config.set_save_loudness_tags(on).await
     }
 }
