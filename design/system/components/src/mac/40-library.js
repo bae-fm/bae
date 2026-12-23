@@ -151,8 +151,8 @@
         props.artist ? h('div', { className: 'bae-m-tile-artist' }, props.artist) : null,
         h('div', { className: 'bae-m-tile-year' }, props.year || ' '),
         // The menu follows the words, so a screen reader reads what the album is before its menu, and draws over the cover's top trailing corner.
-        // Without the pointer the button draws nothing, and a screen reader still reads it, over the whole cover.
-        props.hover ? h('span', { className: 'bae-m-tile-menu' }, h(P.MoreMenu, { overlay: true, label: 'Album options' }))
+        // Without the pointer or keyboard focus the button draws nothing, and a screen reader still reads it, over the whole cover.
+        props.hover || props.focused ? h('span', { className: cx('bae-m-tile-menu', props.focused && 'bae-m-tile-menu-focused') }, h(P.MoreMenu, { overlay: true, label: 'Album options' }))
           : h('button', { type: 'button', className: 'bae-plainbtn bae-m-tile-menu-off', 'aria-label': 'Album options' }));
     }
     // A track row's lead: the track's number; under the pointer (`hover`) a Play button, or Pause on the current track while it plays; on the current track otherwise the speaker, which a screen reader names Now playing.

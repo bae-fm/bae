@@ -2,7 +2,7 @@ use bae_gpui_album_grid::{AlbumGridMetrics, GpuiAlbumTile};
 use bae_gpui_bae_kit::{text, theme::ThemeSpace};
 use bae_gpui_bae_kit_views::control::Control;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, ParentElement, Styled, Window};
+use gpui::{div, px, AnyElement, App, FocusHandle, Keystroke, ParentElement, Styled, Window};
 
 use crate::scenes::{board_picture, component, preview, ComponentDraw};
 
@@ -11,6 +11,7 @@ enum Row {
     Resting,
     Unplayable,
     Hover,
+    Focused,
     Open,
     Selected,
     NoCover,
@@ -18,12 +19,13 @@ enum Row {
     NoArtists,
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
     component("gpui.component.album-tile.resting", |window, cx| draw(Row::Resting, window, cx)),
     component("gpui.component.album-tile.unplayable", |window, cx| {
         draw(Row::Unplayable, window, cx)
     }),
     component("gpui.component.album-tile.hover", |window, cx| draw(Row::Hover, window, cx)),
+    component("gpui.component.album-tile.focused", |window, cx| draw(Row::Focused, window, cx)),
     component("gpui.component.album-tile.open", |window, cx| draw(Row::Open, window, cx)),
     component("gpui.component.album-tile.selected", |window, cx| draw(Row::Selected, window, cx)),
     component("gpui.component.album-tile.no-cover", |window, cx| draw(Row::NoCover, window, cx)),
@@ -48,12 +50,12 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         selected: matches!(row, Row::Selected),
         unplayable: matches!(row, Row::Unplayable),
     };
+    let focus = match row {
+        Row::Focused => keyboard_focus(window, cx),
+        _ => cx.focus_handle(),
+    };
     let options = GpuiAlbumTile::options_button(
-        Control::new(
-            "album-options",
-            text!(&strings, Localizable, "Album options"),
-            &cx.focus_handle(),
-        ),
+        Control::new("album-options", text!(&strings, Localizable, "Album options"), &focus),
         matches!(row, Row::Hover),
         width,
         theme,
@@ -67,4 +69,20 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         strings.locales().translation().into(),
         Some(options),
     )))
+}
+
+/// A focus handle the keyboard has moved to, so that the control it belongs
+/// to draws its focus ring.
+fn keyboard_focus(window: &mut Window, cx: &mut App) -> FocusHandle {
+    let focus = window.use_keyed_state("keyboard-focus", cx, |window, cx| {
+        let handle = cx.focus_handle();
+        let focus = handle.clone();
+        window.defer(cx, move |window, cx| {
+            focus.focus(window, cx);
+            let key = Keystroke::parse("f19").expect("a key the keymap leaves alone");
+            window.dispatch_keystroke(key, cx);
+        });
+        handle
+    });
+    focus.read(cx).clone()
 }
