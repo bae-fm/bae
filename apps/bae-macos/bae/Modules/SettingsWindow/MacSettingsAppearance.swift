@@ -37,6 +37,8 @@ private struct AlbumDetailChoice: View {
     @CountsBody(AlbumDetailChoice.self)
     private var countsBody
 
+    @Environment(BugReports.self)
+    private var bugReports
     @Environment(ConfigStore.self)
     private var configStore
     @Environment(Library.self)
@@ -60,7 +62,8 @@ private struct AlbumDetailChoice: View {
     }
 
     private func setDetail(_ detail: BridgeAlbumHeadDetail) {
-        write.select(detail, library: library) { error in
+        write.select(detail, library: library, bugReporter: bugReports) {
+            error in
             uiStore.showError(error)
         }
     }
@@ -83,6 +86,7 @@ final class AlbumDetailWrite {
     func select(
         _ detail: BridgeAlbumHeadDetail,
         library: Library,
+        bugReporter: any BridgeBugReporter,
         report: @escaping (any Error) -> Void
     ) {
         write.replace(task: {
@@ -99,8 +103,14 @@ final class AlbumDetailWrite {
                     try await submitted.value
                 }
                 catch is CancellationError {
-                    logger.warning(
-                        "The write of the Detail choice \(String(describing: detail)) was cancelled; Appearance shows the stored choice"
+                    // Nothing cancels `submitted`, so a cancellation is a bug.
+                    report(
+                        logger.reportBug(
+                            operation: "Save the Detail choice",
+                            detail:
+                                "the write of \(String(describing: detail)) ended as cancelled",
+                            to: bugReporter
+                        )
                     )
                 }
                 catch {
