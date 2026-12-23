@@ -10,7 +10,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    ButtonKind, GpuiButton,
+    ButtonKind, GpuiButton, GpuiDivider,
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
@@ -38,7 +38,8 @@ enum ViewedPicture {
 pub(crate) struct PickRemoved;
 
 const PICTURE: Pixels = px(300.);
-const WIDTH: Pixels = px(400.);
+/// The width of the viewer's column, with the hairline on its left.
+pub(crate) const COLUMN: Pixels = px(449.);
 
 /// The picture picked in the pictures sheet, large, with whose it is and where it is from, then
 /// its actions: a kept picture offers Remove and Use as main, a source's picture offers Keep.
@@ -87,8 +88,7 @@ where
     /// The viewer as the sheet embeds it: a column of the sheet's height, drawn again only when
     /// what it shows changes.
     pub(crate) fn column(viewer: Entity<Self>) -> impl IntoElement {
-        let style = StyleRefinement::default().flex_none().w(WIDTH + ThemeSpace::SECTION * 2.);
-        viewer.cached(style.h_full())
+        viewer.cached(StyleRefinement::default().flex_none().w(COLUMN).h_full())
     }
 
     pub fn show(&mut self, pick: Option<PicturePick>, window: &Window, cx: &mut Context<Self>) {
@@ -274,12 +274,18 @@ where
         ViewWorkCounter::render(window, cx);
         let detail = self.detail(window, cx);
         let theme = self.services.theme.read(cx).theme();
+        let well = div()
+            .flex_1()
+            .min_w_0()
+            .p(ThemeSpace::SECTION)
+            .bg(theme.surfaces().well)
+            .children(detail);
         div()
             .h_full()
             .flex_none()
-            .w(WIDTH + ThemeSpace::SECTION * 2.)
-            .p(ThemeSpace::SECTION)
-            .bg(theme.surfaces().well)
-            .children(detail)
+            .w(COLUMN)
+            .flex()
+            .child(GpuiDivider::vertical().element(theme, window))
+            .child(well)
     }
 }

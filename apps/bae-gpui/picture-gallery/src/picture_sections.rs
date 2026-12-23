@@ -12,7 +12,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
-    GpuiButton, GpuiDivider, GpuiSpinner,
+    GpuiButton, GpuiSpinner,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiModalHeader, PictureTile, PictureTileChip};
 use gpui::{
@@ -23,7 +23,7 @@ use gpui::{
 
 use crate::{
     kept_pictures::kept_face,
-    picture_viewer::{GpuiPictureViewer, PickRemoved},
+    picture_viewer::{GpuiPictureViewer, PickRemoved, COLUMN},
     picture_writer::PictureAdded,
     KeptPictures, PictureDialog, PicturePick, PictureServices, PictureWriter, RemotePicture,
 };
@@ -33,8 +33,6 @@ const WIDTH: Pixels = px(1100.);
 const HEIGHT: Pixels = px(760.);
 /// The side of a tile, kept or from a source.
 const TILE: Pixels = px(112.);
-/// The width the picked picture takes beside the sections, with the divider before it.
-const VIEWER: Pixels = px(449.);
 /// How far past the view the list lays out rows.
 const OVERDRAW: Pixels = px(136.);
 
@@ -469,7 +467,7 @@ where
         let viewport = window.viewport_size();
         let width = WIDTH.min(viewport.width);
         // Tiles keep their size, so a narrower sheet has fewer of them to a row.
-        let across = width - VIEWER - ThemeSpace::SECTION * 2.;
+        let across = width - COLUMN - ThemeSpace::SECTION * 2.;
         let columns = ((across + ThemeSpace::EDGE) / (TILE + ThemeSpace::EDGE)).floor() as usize;
         let rows = self.sections(columns.max(1), cx);
         self.lay_out(rows);
@@ -486,7 +484,6 @@ where
                         .size_full(),
                     ),
                 )
-                .child(GpuiDivider::vertical().element(theme, window))
                 .child(GpuiPictureViewer::column(self.viewer.clone()))
             }),
         )
