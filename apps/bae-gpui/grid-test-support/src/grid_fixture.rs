@@ -441,14 +441,23 @@ impl GridFixture {
         self.app.cx.run_until_parked();
     }
 
+    /// Hand the grid the answers it waits for, and draw each, before any frame
+    /// of a motion.
+    pub(crate) fn answer_before_any_frame(&mut self) {
+        self.app.cx.run_until_parked();
+        while self.line.hand_on_next() {
+            self.app.cx.run_until_parked();
+        }
+    }
+
     /// Let the grid's motions run, which the fake app holds still.
     pub(crate) fn allow_motion(&mut self) {
         self.app.cx.update(|cx| cx.set_reduce_motion(false));
     }
 
-    /// Tell the grid that the side pane is about to change its width.
-    pub(crate) fn move_with_pane(&mut self) {
-        self.grid.update(&mut self.app.cx, |grid, cx| grid.move_with_pane(cx));
+    /// Tell the grid whether the side pane is open beside it.
+    pub(crate) fn set_side_pane_open(&mut self, open: bool) {
+        self.grid.update(&mut self.app.cx, |grid, _| grid.set_side_pane_open(open));
     }
 
     /// The album whose detail the app is to show.

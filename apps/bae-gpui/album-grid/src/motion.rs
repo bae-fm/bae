@@ -6,7 +6,7 @@ use std::{collections::HashMap, f32::consts::TAU, time::Instant};
 use bae_gpui_bae_kit_services::AlbumCard;
 use gpui::{SpringConfig, SpringState};
 
-use crate::{AlbumGridRow, AlbumGridRows};
+use crate::{AlbumGridMetrics, AlbumGridRow, AlbumGridRows, PlacedAlbumGridRow};
 
 /// The springs the grid moves on.
 #[derive(Clone, Copy, Debug)]
@@ -53,7 +53,7 @@ pub(crate) enum SlotPlace {
 
 impl SlotPlace {
     /// The row of `rows` that has the slot.
-    pub(crate) fn row(self, rows: &AlbumGridRows) -> Option<crate::PlacedAlbumGridRow> {
+    pub(crate) fn row(self, rows: &AlbumGridRows) -> Option<PlacedAlbumGridRow> {
         match self {
             Self::Card(position) => rows.row(rows.row_for_position(position)?),
             Self::Heading(section) => rows.heading(section),
@@ -63,15 +63,24 @@ impl SlotPlace {
 
     /// Where `rows` at the scroll `offset` put the slot.
     fn destination(self, rows: &AlbumGridRows, offset: f64) -> Option<Axes> {
-        let row = self.row(rows)?;
-        let metrics = rows.metrics();
+        Some(self.in_row(&self.row(rows)?, rows.metrics(), offset))
+    }
+
+    /// Where the slot stands in `row`, the row that has it, at the scroll
+    /// `offset`.
+    pub(crate) fn in_row(
+        self,
+        row: &PlacedAlbumGridRow,
+        metrics: AlbumGridMetrics,
+        offset: f64,
+    ) -> Axes {
         let (left, width) = match (self, &row.kind) {
             (Self::Card(position), AlbumGridRow::Cards { positions, .. }) => {
                 (metrics.card_left(position - positions.start), metrics.card_width)
             }
             _ => (metrics.row_left, metrics.row_width),
         };
-        Some([left as f32, (row.top - offset) as f32, width as f32, row.height as f32])
+        [left as f32, (row.top - offset) as f32, width as f32, row.height as f32]
     }
 }
 
@@ -93,44 +102,61 @@ const REST_SPEED: f32 = 10.;
 /// meanwhile.
 pub(crate) struct GridMotion {
     spring: SpringConfig,
-    began: Instant,
+    /// When the springs began: once the first draw after the change had built
+    /// the views they move.
+    began: Option<Instant>,
     /// The rows and the offset drawn before the change.
     rows: AlbumGridRows,
     offset: f64,
+    /// The offset of the first draw after the change.
+    changed_at: f64,
     /// Where the draw before the change put each slot.
     from: HashMap<MotionKey, Posed>,
     /// What each slot had to travel as the change began.
     starts: HashMap<MotionKey, [SpringState; 4]>,
-    /// The time since the change began, at this draw.
+    /// The time since the springs began, at this draw.
     elapsed: f32,
+    /// How far the grid has scrolled since the change, at this draw.
+    scrolled: f64,
     /// Whether a slot of this draw has yet to arrive.
     moving: bool,
 }
 
 impl GridMotion {
+    /// A motion from `rows` at `offset`, where the draw before the change put
+    /// the slots `from`, to the rows drawn at `changed_at`.
     pub(crate) fn new(
         spring: AlbumGridSpring,
-        began: Instant,
         rows: AlbumGridRows,
         offset: f64,
+        changed_at: f64,
         from: HashMap<MotionKey, Posed>,
     ) -> Self {
         Self {
             spring: spring.config(),
-            began,
+            began: None,
             rows,
             offset,
+            changed_at,
             from,
             starts: HashMap::new(),
             elapsed: 0.,
+            scrolled: 0.,
             moving: false,
         }
     }
 
-    /// Start a draw at `now`.
-    pub(crate) fn sample_at(&mut self, now: Instant) {
-        self.elapsed = (now - self.began).as_secs_f32();
+    /// Start a draw at `now`, with the grid scrolled to `offset`.
+    pub(crate) fn sample_at(&mut self, now: Instant, offset: f64) {
+        self.elapsed = self.began.map_or(0., |began| (now - began).as_secs_f32());
+        self.scrolled = offset - self.changed_at;
         self.moving = false;
+    }
+
+    /// The draw has built the views it moves: the springs begin at `now`,
+    /// unless an earlier draw began them.
+    pub(crate) fn built(&mut self, now: Instant) {
+        self.began.get_or_insert(now);
     }
 
     pub(crate) fn is_moving(&self) -> bool {
@@ -154,8 +180,11 @@ impl GridMotion {
                 .map(|posed| (posed.at, posed.velocity))
                 .or_else(|| place.destination(&self.rows, self.offset).map(|at| (at, [0.; 4])));
             before.map_or_else(Default::default, |(at, velocity)| {
+                // Where the slot's destination stood as the change began,
+                // before any scroll since.
+                let changed = [to[0], to[1] + self.scrolled as f32, to[2], to[3]];
                 std::array::from_fn(|axis| SpringState {
-                    position: at[axis] - to[axis],
+                    position: at[axis] - changed[axis],
                     velocity: velocity[axis],
                 })
             })

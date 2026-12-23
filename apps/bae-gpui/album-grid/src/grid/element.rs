@@ -92,6 +92,7 @@ impl<H: ImageCore> Element for GridElement<H> {
                 (mask, element)
             })
             .collect();
+        self.grid.update(cx, |grid, cx| grid.built(cx));
         Built(built)
     }
 

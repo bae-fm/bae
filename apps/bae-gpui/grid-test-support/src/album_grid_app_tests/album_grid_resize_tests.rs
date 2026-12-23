@@ -1,6 +1,7 @@
-use gpui::{Pixels, TestAppContext};
+use gpui::{px, Pixels, TestAppContext};
 
 use crate::grid_fixture::{scroll_budget, Albums, GridFixture, WIDTH};
+use bae_gpui_bae_kit_views::view_work_counter::ElementWork;
 use bae_gpui_work_budgets::WorkBudget;
 
 /// The card on top stays where it stands when the columns change, and a width
@@ -21,21 +22,53 @@ async fn column_change_keeps_top_slot(_cx: &mut TestAppContext) {
 }
 
 /// A card that another column count moves starts where it stood and springs to
-/// its new place, in the draws of one crossing at 60 Hz.
+/// its new place, in the draws of one crossing at 60 Hz. Its words are shaped
+/// once, for the width it moves to.
 #[gpui::test]
 async fn column_change_moves_the_cards_on_the_spring(_cx: &mut TestAppContext) {
     const CARD: &str = "album-card-album-4-";
+    /// The most cards the rows near the view have before and after the change.
+    const NEAR: usize = 12;
     let mut fixture = GridFixture::open(Albums::flat(30)).await;
     fixture.allow_motion();
     let before = fixture.bounds(CARD).unwrap().origin;
     let budget = WorkBudget::discrete("Change the grid's columns on the spring")
         .allow_draws(34, "the resize, the list's rows and a draw on each frame of the spring");
-    fixture.within(budget, |fixture| {
-        fixture.resize_to_first_draw(560.);
-        assert_eq!(fixture.bounds(CARD).unwrap().origin, before);
-        fixture.settle();
-    });
+    fixture.work();
+    fixture.resize_to_first_draw(560.);
+    assert_eq!(fixture.bounds(CARD).unwrap().origin, before);
+    fixture.settle();
+    let work = fixture.work();
+    budget.check(&work).unwrap();
+    let shaped: usize = work
+        .values()
+        .filter_map(|work| work.element_work.get(&("album grid", ElementWork::Shaping)))
+        .sum();
+    assert!(shaped <= NEAR, "the grid shaped {shaped} cards' words");
     assert_ne!(fixture.bounds(CARD).unwrap().origin, before);
+    fixture.finish();
+}
+
+/// A card that a scroll brings into view while the cards move stands as far
+/// from the others as it did before the change.
+#[gpui::test]
+async fn scroll_during_a_motion_keeps_the_cards_together(_cx: &mut TestAppContext) {
+    /// The first card of the fourth row of three, which only the scroll brings
+    /// near the view.
+    const LATE: &str = "album-card-album-10-";
+    const SCROLL: f32 = 1200.;
+    let mut fixture = GridFixture::open(Albums::flat(30)).await;
+    fixture.allow_motion();
+    let first = fixture.top_of("album-card-album-1-");
+    let row = fixture.top_of("album-card-album-4-") - first;
+    assert!(fixture.bounds(LATE).is_none());
+    fixture.resize_to_first_draw(560.);
+    fixture.scroll_before_answers(SCROLL);
+    fixture.answer_before_any_frame();
+    let late = fixture.top_of(LATE);
+    let expected = first + row * 3. - px(SCROLL);
+    assert!((late - expected).abs() <= px(1.), "the card stands at {late}, not {expected}");
+    fixture.settle();
     fixture.finish();
 }
 
@@ -52,13 +85,20 @@ async fn side_pane_moves_the_cards_on_the_spring(_cx: &mut TestAppContext) {
     assert!(narrow.origin.x < wide.origin.x, "a window resize draws at once");
     fixture.settle();
     let budget = WorkBudget::discrete("Move the grid with the side pane")
-        .allow_draws(28, "the pane's toggle, the resize and a draw on each frame of the spring");
+        .allow_draws(28, "the resize and a draw on each frame of the spring");
     fixture.within(budget, |fixture| {
-        fixture.move_with_pane();
+        fixture.set_side_pane_open(true);
         fixture.resize_to_first_draw(WIDTH);
         assert_eq!(fixture.bounds(CARD).unwrap(), narrow);
         fixture.settle();
     });
     assert_eq!(fixture.bounds(CARD).unwrap(), wide);
+    // A pane that closes and opens again before a layout moves nothing, so the
+    // next resize is the window's.
+    fixture.set_side_pane_open(false);
+    fixture.set_side_pane_open(true);
+    fixture.resize_to_first_draw(WIDTH - 40.);
+    assert_eq!(fixture.bounds(CARD).unwrap(), narrow);
+    fixture.settle();
     fixture.finish();
 }

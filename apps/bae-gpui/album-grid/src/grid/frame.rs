@@ -75,6 +75,8 @@ pub(super) struct Frame {
     pub rows: AlbumGridRows,
     /// The view's height.
     pub height: f64,
+    /// Whether the side pane was open beside these rows.
+    pub side_pane_open: bool,
     pub cards: BTreeMap<usize, BridgeAlbumAppearance>,
     /// The artist whose group core places the open album's card in, when the
     /// grid groups by artist.
@@ -362,7 +364,15 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             match carried {
                 AlbumGridCarry::Ready => {
                     let cards = BTreeMap::new();
-                    self.frame = Some(Frame { listed, rows, height, cards, open_section: None });
+                    let side_pane_open = self.side_pane_open;
+                    self.frame = Some(Frame {
+                        listed,
+                        rows,
+                        height,
+                        side_pane_open,
+                        cards,
+                        open_section: None,
+                    });
                 }
                 AlbumGridCarry::Wait { position } => {
                     self.waiting = true;
@@ -391,6 +401,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.settle(height, detail.as_ref(), cx);
         let frame = self.frame.as_mut().expect("the grid has a frame");
         frame.open_section = open_section;
+        frame.side_pane_open = self.side_pane_open;
         let visible = wanted_rows.or_else(|| {
             let visible = frame.rows.visible_positions(self.offset..self.offset + height);
             // The grid follows a detail on top by its card, whose row stays

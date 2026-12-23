@@ -161,8 +161,8 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     /// Where the last draw put each slot.
     posed: HashMap<MotionKey, Posed>,
     motion: Option<GridMotion>,
-    /// Whether the side pane is about to change the grid's width.
-    pane_moves: bool,
+    /// Whether the side pane is open beside the grid.
+    side_pane_open: bool,
     hovered: Option<AlbumCard>,
     pointer_over: bool,
     /// How far below the thumb's top the pointer holds it.
@@ -259,7 +259,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             slots: HashMap::new(),
             posed: HashMap::new(),
             motion: None,
-            pane_moves: false,
+            side_pane_open: false,
             hovered: None,
             pointer_over: false,
             thumb_grab: px(0.),
@@ -281,11 +281,13 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
     }
 
-    /// The side pane is about to change the grid's width: the cards move to
-    /// their new places on the pane's spring.
-    pub fn move_with_pane(&mut self, cx: &mut Context<Self>) {
-        self.pane_moves = true;
-        cx.notify();
+    /// Follow whether the side pane is open. When the grid's width changes
+    /// with it, the cards move to their new places on the pane's spring.
+    ///
+    /// The pane alone changes nothing the grid draws, so the next width's draw
+    /// reads it.
+    pub fn set_side_pane_open(&mut self, open: bool) {
+        self.side_pane_open = open;
     }
 
     fn redraw_words(&mut self, cx: &mut Context<Self>) {
