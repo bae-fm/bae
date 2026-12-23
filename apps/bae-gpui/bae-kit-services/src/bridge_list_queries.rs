@@ -59,17 +59,8 @@ use crate::list_answers::{counts_albums, counts_history, counts_transfers, own_a
 
 macro_rules! values {
     ($source:expr, $map:expr) => {{
-        let source = $source;
-        let cancel = source.clone();
-        let map = Arc::new($map);
-        PulledValues::new(
-            move || {
-                let read = source.clone();
-                let map = map.clone();
-                async move { read.next().await.map(|value| map(value)) }
-            },
-            move || cancel.clone().cancel(),
-        )
+        let map = $map;
+        crate::bridge_list_queries::checked_values!($source, move |value| Ok(map(value)))
     }};
 }
 pub(crate) use values;
@@ -90,6 +81,7 @@ macro_rules! checked_values {
         )
     }};
 }
+pub(crate) use checked_values;
 
 /// `rows` answers the rows of a window, or why the read fails.
 macro_rules! window {
