@@ -492,7 +492,7 @@ struct MacMainWindowLayout: NSViewRepresentable {
         _ view: MacMainWindowLayoutView,
         coordinator _: ()
     ) {
-        MainActor.assumeIsolated { view.dismantle() }
+        view.dismantle()
     }
 }
 
