@@ -255,7 +255,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             offset: self.offset,
             side_pane_open: frame.side_pane_open,
             listed: frame.listed.clone(),
-            detail: self.shown.clone(),
+            detail: self.drawn_detail().cloned(),
         });
         let mut detail = self.lay(view, window, cx);
         // The details the draw before had, open or closing, that these rows
@@ -264,7 +264,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let closing = self.motion.iter().flat_map(|moving| moving.closing.iter().cloned());
         let mut left: Vec<_> = closing.chain(drawn_before).collect();
         left.retain(|detail| {
-            self.shown.as_ref().is_none_or(|shown| shown.scope() != detail.scope())
+            self.drawn_detail().is_none_or(|drawn| drawn.scope() != detail.scope())
         });
         self.follow_motion(before, cx);
         let mut drawn = Drawn::default();
@@ -409,7 +409,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             (before.rows.metrics().columns != metrics.columns).then_some(AlbumGridSpring::Grid)
         };
         let switched = before.detail.as_ref().map(ShownDetail::album_id)
-            != self.shown.as_ref().map(ShownDetail::album_id);
+            != self.drawn_detail().map(ShownDetail::album_id);
         let height = |rows: &AlbumGridRows| rows.detail().map(|row| row.height);
         let grew = same_rows && !relaid && height(&before.rows) != height(rows);
         let spring = columns_or_pane.or((switched || grew).then_some(AlbumGridSpring::Grid));
@@ -424,13 +424,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if cx.reduce_motion() {
             return;
         }
+        let is = self.drawn_detail();
         // Albums that come or go move to their places at once, so only the
         // details move from where they stood.
         if !same_rows && !relaid {
             from.retain(|key, _| matches!(key, MotionKey::Detail(_)));
         }
         if let Some(was) = before.detail.filter(|_| switched) {
-            match &self.shown {
+            match is {
                 // The slot stays in its row and shows the new album.
                 Some(is)
                     if rows.row_for_position(was.position())
@@ -441,18 +442,22 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                         from.insert(MotionKey::Detail(is.album_id().to_owned()), posed);
                     }
                 }
-                // A detail no draw put on the screen has nothing to close.
-                _ if from.contains_key(&MotionKey::Detail(was.album_id().to_owned())) => {
-                    closing.push(was)
-                }
-                _ => {}
+                _ => closing.push(was),
             }
         }
-        if let Some(is) = &self.shown {
+        if let Some(is) = is {
             closing.retain(|closing| closing.album_id() != is.album_id());
         }
         let springs = GridMotion::new(spring, before.rows, before.offset, from);
         self.motion = Some(Moving { springs, closing });
+    }
+
+    /// The detail the rows have. A chosen detail has no row while the list
+    /// ends before its card's position.
+    fn drawn_detail(&self) -> Option<&ShownDetail> {
+        self.shown.as_ref().filter(|_| {
+            self.frame.as_ref().is_some_and(|frame| frame.rows.detail().is_some())
+        })
     }
 
     /// A control of `detail`, which the rows no longer have, gives the focus it
