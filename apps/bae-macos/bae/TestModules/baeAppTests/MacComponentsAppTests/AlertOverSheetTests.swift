@@ -107,7 +107,8 @@ struct AlertOverSheetTests {
                 "the alert is key"
             )
 
-            uiStore.clearError()
+            let shown = try #require(uiStore.error(in: .main))
+            uiStore.dismissError(shown.id)
             #expect(
                 await SnapshotTestSupport.windowsHold {
                     sheet.attachedSheet == nil

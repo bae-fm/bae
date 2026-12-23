@@ -5,6 +5,7 @@ bae_swift_library(
     srcs = [
         "AlbumDragPayload.swift",
         "AlbumGridSelection.swift",
+        "AppErrorAlert.swift",
         "Automation.swift",
         "BridgeCandidateAction+Label.swift",
         "BridgeCoverChoice+ImageContent.swift",

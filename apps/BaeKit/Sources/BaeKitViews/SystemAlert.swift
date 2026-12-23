@@ -280,6 +280,10 @@ import BaeKit
                 leave(alert, parent)
                 return
             }
+            // AppKit can still list an answered alert as its window's sheet
+            // when the next alert is raised, which would then show on it and
+            // go with it. Ordered out here, it is no window's sheet.
+            alert.window.orderOut(nil)
             end()
             let pressed =
                 buttons.indices.contains(index)

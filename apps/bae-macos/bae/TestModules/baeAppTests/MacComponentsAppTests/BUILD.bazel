@@ -15,6 +15,7 @@ bae_swift_test_library(
         "SheetStackResizeTests.swift",
         "StepProgressLineTests.swift",
         "SystemAlertTests.swift",
+        "SystemAlertTests+ErrorOrder.swift",
         "SystemAlertTests+Failures.swift",
         "WindowNoticeWatchTests.swift",
         "WindowsOnTheLeasedDisplayTests.swift",

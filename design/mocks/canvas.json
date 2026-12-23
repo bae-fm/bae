@@ -397,7 +397,7 @@
   "mac.errors.alert.dc.html": {
    "h": 760,
    "page": "home",
-   "title": "MacOS: the Error alert (one slot; a second error replaces the first)",
+   "title": "MacOS: the Error alert (further errors follow, one at a time)",
    "w": 1200,
    "x": 0,
    "y": 22608
@@ -10804,7 +10804,7 @@
    "fill": "blue",
    "page": "home",
    "size": 24,
-   "text": "What looks unintended:\n- One error slot: a second error replaces the first, even while its alert is up.\n- With Settings or Storage Manager open, one error raises an alert in each window.\n- \u201cThere are no tracks to play.\u201d is titled Error.\n- The load-error notice at the window's bottom has no fill, over the grid.",
+   "text": "What looks unintended:\n- \u201cThere are no tracks to play.\u201d is titled Error.\n- The load-error notice at the window's bottom has no fill, over the grid.",
    "w": 460,
    "x": 7680,
    "y": 22608

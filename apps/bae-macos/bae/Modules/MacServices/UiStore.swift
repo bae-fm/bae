@@ -63,62 +63,6 @@ public struct AlbumReveal: Equatable, Sendable {
     public let trackId: String?
 }
 
-/// The windows that can host the app's shared error alert. The app opens one
-/// window of each kind.
-public enum ErrorAlertWindow: String {
-    case main = "bae.main-window"
-    case settings = "bae.settings-window"
-    case storageManager = "bae.storage-manager-window"
-
-    public var identifier: NSUserInterfaceItemIdentifier {
-        NSUserInterfaceItemIdentifier(rawValue)
-    }
-
-    @MainActor
-    public static func frontmost() -> Self? {
-        // The window getters hand back autoreleased windows, and a caller
-        // with no pool of its own would keep them alive for its whole run.
-        return autoreleasepool {
-            // A sheet or alert can be key. Its window owns the shared error;
-            // an alert shows as a sheet on whichever sheet or alert is open.
-            var key = NSApp.keyWindow
-            while let window = key {
-                if let host = host(of: window) { return host }
-                key = window.sheetParent ?? window.parent
-            }
-            return NSApp.orderedWindows.lazy
-                .filter { $0.isVisible && !$0.isMiniaturized }
-                .compactMap { host(of: $0) }.first
-        }
-    }
-
-    @MainActor
-    private static func host(of window: NSWindow) -> Self? {
-        window.identifier.flatMap { Self(rawValue: $0.rawValue) }
-    }
-}
-
-public struct WindowError: Identifiable {
-    public let id = UUID()
-    public let error: DisplayError
-    /// The alert's title, which says what failed when the window the alert
-    /// is in doesn't: "Error" when none.
-    public var title: String?
-    var window: ErrorAlertWindow?
-}
-
-/// The app's error alert: the error it shows, or that waits for a window. It
-/// lasts as long as the app, and each library's `UiStore` writes the same one,
-/// so a failure that arrives after its library closed still shows.
-@Observable
-private final class AppErrorAlert: @unchecked Sendable {
-    let group = UUID()
-    @MainActor
-    var error: WindowError?
-
-    nonisolated init() {}
-}
-
 // MARK: - UiStore
 
 /// Shared UI-originated state. Views read properties, call methods to mutate.
@@ -226,7 +170,7 @@ public class UiStore: @unchecked Sendable {
     #if DEBUG
         @MainActor
         // periphery:ignore - read by baeTests
-        public var lastError: DisplayError? { alert.error?.error }
+        public var lastError: DisplayError? { alert.errors.last?.error }
     #endif
 
     // ── Search ─────────────────────────────────────────────────────────
@@ -394,16 +338,18 @@ public class UiStore: @unchecked Sendable {
     /// that window doesn't show it.
     @MainActor
     public func showError(_ error: DisplayError, title: String? = nil) {
-        alert.error = WindowError(
-            error: error,
-            title: title,
-            window: ErrorAlertWindow.frontmost()
+        alert.report(
+            WindowError(
+                error: error,
+                title: title,
+                window: ErrorAlertWindow.frontmost()
+            )
         )
     }
 
     @MainActor
     public func showError(_ error: DisplayError, in window: ErrorAlertWindow) {
-        alert.error = WindowError(error: error, window: window)
+        alert.report(WindowError(error: error, window: window))
     }
 
     /// Surface a caught error. An error core says has no line — a cancellation —
@@ -433,33 +379,22 @@ public class UiStore: @unchecked Sendable {
         showError(error, title: String(localized: "Delete failed"))
     }
 
+    /// The error `window`'s alert shows now.
     @MainActor
     public func error(in window: ErrorAlertWindow) -> WindowError? {
-        guard let shown = alert.error, shown.window == window else {
-            return nil
-        }
-        return shown
+        alert.shown(in: window)
     }
 
     /// An error that arrived with every window closed waits for a window.
     @MainActor
     public func placePendingError() {
-        guard var error = alert.error, error.window == nil,
-            let window = ErrorAlertWindow.frontmost()
-        else { return }
-        error.window = window
-        alert.error = error
+        alert.placePending()
     }
 
+    /// Ends the alert of the error with `id`, and shows the next one waiting.
     @MainActor
     public func dismissError(_ id: UUID) {
-        guard alert.error?.id == id else { return }
-        clearError()
-    }
-
-    @MainActor
-    func clearError() {
-        alert.error = nil
+        alert.dismiss(id)
     }
 
     // MARK: - Overlay methods

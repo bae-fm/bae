@@ -57,7 +57,6 @@ struct ErrorAlertWindowTests {
             ) { front, _ in
                 front.identifier = ErrorAlertWindow.main.identifier
                 uiStore.showError("Could not reach the cloud.")
-                defer { uiStore.clearError() }
                 try await SnapshotTestSupport.untilWindows {
                     front.attachedSheet != nil
                 }
@@ -74,11 +73,15 @@ struct ErrorAlertWindowTests {
                     DisplayError(line: "Could not save the window position."),
                     in: .settings
                 )
-                // The error's alert moves to the window it belongs to.
+                // Once the person dismisses the first error, the second's
+                // alert shows in the window it belongs to.
+                let first = try #require(uiStore.error(in: .main))
+                uiStore.dismissError(first.id)
                 try await SnapshotTestSupport.untilWindows {
                     back.attachedSheet != nil && front.attachedSheet == nil
                 }
-                uiStore.clearError()
+                let second = try #require(uiStore.error(in: .settings))
+                uiStore.dismissError(second.id)
                 try await SnapshotTestSupport.untilWindows {
                     back.attachedSheet == nil
                 }
