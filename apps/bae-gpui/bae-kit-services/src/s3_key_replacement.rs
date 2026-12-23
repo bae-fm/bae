@@ -100,16 +100,16 @@ impl S3KeyReplacement {
         self.request += 1;
         let request = self.request;
         let cancel = BridgeCancellation::new();
-        let command = calls.use_access_key(access_key.clone(), secret_key.clone(), cancel.clone());
+        let check = calls.use_access_key(access_key.clone(), secret_key.clone(), cancel.clone());
         self.sheet = Some(Sheet::Checking(Checking {
             request,
             cancel,
             fields: S3KeyFields { access_key, secret_key, failure: None },
         }));
-        let pending = unanswered.begin();
+        let mut command = unanswered.command();
         // Cancel stops the provider check. The command still reports a result if the check passed.
         cx.spawn(async move |owner, cx| {
-            let outcome = match command.await {
+            let outcome = match command.run(check).await {
                 Ok(outcome) => outcome,
                 Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
                     BridgeAccessKeyOutcome::Cancelled
@@ -117,7 +117,7 @@ impl S3KeyReplacement {
                 Err(error) => BridgeAccessKeyOutcome::Failed { error },
             };
             drop(owner.update(cx, |model, cx| model.finish(request, outcome, cx)));
-            drop(pending);
+            drop(command);
         })
         .detach();
         cx.notify();

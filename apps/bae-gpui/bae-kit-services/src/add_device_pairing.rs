@@ -118,9 +118,9 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
         self.phase = AddDevicePhase::Starting;
         let calls = self.calls.clone();
         let on_end_error = self.on_end_error.clone();
-        let pending = self.unanswered.begin();
+        let mut command = self.unanswered.command();
         cx.spawn(async move |owner, cx| {
-            match calls.clone().add_device().await {
+            match command.run(calls.clone().add_device()).await {
                 Ok(adding) => {
                     let id = adding.id.clone();
                     let accepted = owner.update(cx, |model, cx| {
@@ -134,7 +134,7 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
                     });
                     // The start may commit after the sheet closes. This task still owns that pairing.
                     if !matches!(accepted, Ok(true)) {
-                        if let Err(error) = calls.end_add_device(id).await {
+                        if let Err(error) = command.run(calls.end_add_device(id)).await {
                             on_end_error(error);
                         }
                     }
@@ -155,7 +155,7 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
                     }));
                 }
             }
-            drop(pending);
+            drop(command);
         })
         .detach();
         cx.notify();
@@ -189,10 +189,10 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
             return;
         };
         self.decision_error = None;
-        let command = self.calls.clone().decide_add_device(request.clone(), approve);
-        let pending = self.unanswered.begin();
+        let decide = self.calls.clone().decide_add_device(request.clone(), approve);
+        let mut command = self.unanswered.command();
         self.decision = Some(cx.spawn(async move |owner, cx| {
-            let error = match command.await {
+            let error = match command.run(decide).await {
                 Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
                 Err(error) => Some(error),
             };
@@ -201,7 +201,7 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
                 model.decision_error = error;
                 cx.notify();
             }));
-            drop(pending);
+            drop(command);
         }));
         cx.notify();
     }
@@ -228,14 +228,16 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
     fn end(&self, id: String, read: SubscriptionEnd, cx: &App) {
         let calls = self.calls.clone();
         let on_end_error = self.on_end_error.clone();
-        let pending = self.unanswered.begin();
+        let mut command = self.unanswered.command();
         cx.foreground_executor()
             .spawn(async move {
-                read.wait().await;
-                if let Err(error) = calls.end_add_device(id).await {
+                let ended = command.run(async {
+                    read.wait().await;
+                    calls.end_add_device(id).await
+                });
+                if let Err(error) = ended.await {
                     on_end_error(error);
                 }
-                drop(pending);
             })
             .detach();
     }

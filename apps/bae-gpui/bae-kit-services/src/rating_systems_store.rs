@@ -109,9 +109,9 @@ impl RatingSystemsStore {
         }
         self.pending[slot] = Some(system);
         self.write_error = None;
-        let pending = count.begin();
+        let mut command = count.command();
         cx.spawn(async move |owner, cx| {
-            let failure = match calls.set_rating_system(items, system).await {
+            let failure = match command.run(calls.set_rating_system(items, system)).await {
                 Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
                 Err(error) => Some(error),
             };
@@ -120,7 +120,7 @@ impl RatingSystemsStore {
                 store.write_error = failure;
                 cx.notify();
             }));
-            drop(pending);
+            drop(command);
         })
         .detach();
         cx.notify();

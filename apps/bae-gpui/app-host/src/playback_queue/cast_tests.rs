@@ -5,6 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeRendererKind,
 };
 use bae_gpui_bae_kit_services::{Cast, CastStore};
+use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeCast, OwedAnswers, RecordedCall};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, TestAppContext};
@@ -42,7 +43,7 @@ fn cast_to_names_the_receiver(cx: &mut TestAppContext) {
     let settling = cx.update(|cx| Settling::install(cx, line.clone()));
     let cast =
         Arc::new(FakeCast { line: line.clone(), outcome: Some(Ok(())), ..Default::default() });
-    let store = cx.new(|_| CastStore::default());
+    let store = cx.new(|_| CastStore::new(UnansweredCount::default()));
     let receiver = BridgeCastReceiver {
         id: "desk".into(),
         name: "Desk".into(),

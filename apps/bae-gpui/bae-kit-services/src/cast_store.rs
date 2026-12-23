@@ -6,6 +6,7 @@ use bae_bridge_playback::{
     BridgeCastReceiver,
 };
 use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
 use gpui::{Context, Task};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,8 +44,9 @@ struct Casting {
 }
 
 /// Connects on behalf of the library, including when the view that asked closes.
-#[derive(Default)]
 pub struct CastStore {
+    /// Where each cast counts.
+    unanswered: UnansweredCount,
     next: u64,
     casting: Option<Casting>,
     started: Option<CastAttempt>,
@@ -52,6 +54,10 @@ pub struct CastStore {
 }
 
 impl CastStore {
+    pub fn new(unanswered: UnansweredCount) -> Self {
+        Self { unanswered, next: 0, casting: None, started: None, failure: None }
+    }
+
     pub fn start<F: Future<Output = Result<(), BridgeError>> + 'static>(
         &mut self,
         receiver: BridgeCastReceiver,
@@ -65,9 +71,11 @@ impl CastStore {
         let id = CastAttempt(self.next);
         let (send, events) = async_channel::unbounded();
         let request = start(receiver.id.clone(), Box::new(Prompt { send }));
+        let mut cast = self.unanswered.command();
         let command = cx.spawn(async move |store, app| {
-            let outcome = request.await;
+            let outcome = cast.run(request).await;
             drop(store.update(app, |store, cx| store.finish(id, outcome, cx)));
+            drop(cast);
         });
         let prompts = cx.spawn(async move |store, app| {
             while let Ok(event) = events.recv().await {
@@ -205,7 +213,9 @@ impl AirPlayCodePromptCallback for Prompt {
             return BridgeAirPlayCodeAnswer::Cancelled;
         }
         let mut waiting = WithdrawOnDrop { send: &self.send, id: Some(id) };
-        let answer = receive.recv().await.unwrap_or(BridgeAirPlayCodeAnswer::Cancelled);
+        // The person answers, which the cast's command waits for.
+        let answer =
+            await_answer(receive.recv()).await.unwrap_or(BridgeAirPlayCodeAnswer::Cancelled);
         waiting.id = None;
         answer
     }

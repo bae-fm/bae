@@ -7,6 +7,7 @@ mod library_progress;
 mod outbox_store;
 mod recorded;
 mod screen_subscription;
+mod unanswered_count;
 
 pub use album_detail::{AlbumDetail, ReleaseDetail, ReleaseSummary, Track, TrackGroup};
 pub use download_store::{DownloadFeeds, DownloadStore};
@@ -15,8 +16,9 @@ pub use latest_values::{
 };
 pub use library_progress::{LibraryProgress, ProgressStep};
 pub use outbox_store::{OutboxFeeds, OutboxStore};
-pub use recorded::{PendingAnswer, Recorded, UnansweredCount};
+pub use recorded::Recorded;
 pub use screen_subscription::{Delivery, ScreenSubscription, SubscriptionEnd};
+pub use unanswered_count::{await_answer, PendingAnswer, UnansweredCommand, UnansweredCount};
 
 pub use bae_gpui_bae_kit::BridgePlaybackContext as QueuePlaybackContext;
 

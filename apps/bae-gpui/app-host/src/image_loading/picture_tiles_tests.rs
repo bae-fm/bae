@@ -116,6 +116,27 @@ pub(super) fn show(
 }
 
 #[gpui::test]
+fn reads_keep_the_app_unsettled(cx: &mut TestAppContext) {
+    let f = Fixture::new(cx);
+    let source = source(&f, cx);
+    f.fake.answer_tile(&picture(), key(2, 0, 0), Ok(png()));
+    let tiles = |cx: &TestAppContext| source.read_with(cx, |source, _| source.tiles().count());
+    show_at_scale(&source, 2.1, area(0.0, 0.0, 10.0, 10.0), cx);
+    // The levels' read has yet to run.
+    assert_eq!(f.store.unanswered_images(), 1);
+    cx.run_until_parked();
+    assert_eq!((f.store.unanswered_images(), f.line.snapshot().images_owed), (1, 1));
+    assert!(f.line.hand_on_next());
+    cx.run_until_parked();
+    assert_eq!((f.store.unanswered_images(), f.line.snapshot().images_owed), (1, 1));
+    assert!(f.line.hand_on_next());
+    // A picture worker decodes the tile, and the app stays unsettled until the
+    // tile is drawn.
+    f.settle(cx);
+    assert_eq!((tiles(cx), f.store.unanswered_images()), (1, 0));
+}
+
+#[gpui::test]
 fn leaving_tiles_stop_their_reads(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let source = source(&f, cx);

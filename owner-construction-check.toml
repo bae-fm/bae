@@ -1286,7 +1286,9 @@ task_types = [
 # and keeps it for its one piece of work.
 [handles]
 # A guard counts one outstanding GPUI answer while its request runs.
-"bae_gpui_bae_kit_store::recorded::PendingAnswer" = "bae_gpui_bae_kit_store::recorded::UnansweredCount"
+"bae_gpui_bae_kit_store::unanswered_count::PendingAnswer" = "bae_gpui_bae_kit_store::unanswered_count::UnansweredCount"
+# A guard counts one GPUI command while it runs.
+"bae_gpui_bae_kit_store::unanswered_count::UnansweredCommand" = "bae_gpui_bae_kit_store::unanswered_count::UnansweredCount"
 # Where one close or removal writes its steps: the send end of the stream
 # the app pulls from the closing it made.
 "bae_bridge::screens::closing::ClosingSteps" = "bae_bridge::screens::closing::ClosingFeed"
@@ -1471,7 +1473,8 @@ task_types = [
     "BridgeHost::close_released",
 ]
 # The session composes its counter and the recorded value it shares with its readers.
-"apps/bae-gpui/bae-kit-store/src/recorded.rs" = ["Recorded::new", "UnansweredCount::default"]
+"apps/bae-gpui/bae-kit-store/src/recorded.rs" = ["Recorded::new"]
+"apps/bae-gpui/bae-kit-store/src/unanswered_count.rs" = ["UnansweredCount::default"]
 # The GPUI app opens a library through these calls. Each starts the bridge's
 # bootstrap and returns the new session handle to the opener.
 "apps/bae-gpui/bae-kit-services/src/lib.rs" = ["BridgeHost::open_library", "OpenedLibrary::open"]
@@ -1502,6 +1505,8 @@ task_types = [
     "Library::device_storage",
     "Library::outputs",
 ]
+# The GPUI session's cast store starts each cast and counts it.
+"apps/bae-gpui/bae-kit-services/src/cast_store.rs" = ["CastStore::new"]
 # The GPUI session composes its preference and membership reads.
 "apps/bae-gpui/bae-kit-services/src/config_store.rs" = ["ConfigStore::new"]
 "apps/bae-gpui/bae-kit-services/src/membership_store.rs" = ["MembershipStore::new"]

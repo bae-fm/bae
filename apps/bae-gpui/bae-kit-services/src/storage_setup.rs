@@ -135,10 +135,10 @@ impl StorageReconnection {
         let following =
             cx.new(|cx| StorageSetupFollowing::new(run.as_ref(), unanswered, on_read_error, cx));
         let finishing = cx.observe(&following, |_, _, cx| cx.notify());
-        let pending = unanswered.begin();
+        let mut command = unanswered.command();
         let operation = operation(run);
         let task = cx.spawn(async move |owner, cx| {
-            let error = match operation.await {
+            let error = match command.run(operation).await {
                 Ok(_) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
                 Err(error) => Some(error),
             };
@@ -147,7 +147,7 @@ impl StorageReconnection {
                 state.error = error;
                 cx.notify();
             }));
-            drop(pending);
+            drop(command);
         });
         self.reconnecting = Some(Reconnecting {
             following,

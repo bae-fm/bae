@@ -358,18 +358,18 @@ impl<H: LibraryRemovalHost> LibraryRemovals<H> {
     fn run<T: 'static>(
         &mut self,
         progress: LibraryRemovalProgress,
-        command: impl Future<Output = Result<T, BridgeError>> + 'static,
+        removal: impl Future<Output = Result<T, BridgeError>> + 'static,
         apply: impl FnOnce(&mut Self, Result<T, BridgeError>, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) {
-        let pending = self.unanswered.begin();
+        let mut command = self.unanswered.command();
         let task = cx.spawn(async move |owner, cx| {
-            let result = command.await;
+            let result = command.run(removal).await;
             drop(owner.update(cx, |model, cx| {
                 apply(model, result, cx);
                 cx.notify();
             }));
-            drop(pending);
+            drop(command);
         });
         self.state = RemovalState::Running { progress, task };
         cx.notify();

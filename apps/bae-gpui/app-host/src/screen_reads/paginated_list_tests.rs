@@ -455,3 +455,41 @@ fn failed_sections_after_a_retry_leave_the_old_ones_unanswered(cx: &mut TestAppC
         assert!(!list.answers_the_request());
     });
 }
+
+#[gpui::test]
+fn a_command_waiting_for_answers_counts_nothing(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let settled = cx.update(|cx| Settling::install(cx, line.clone()));
+    let (probe, queries) = Probe::new(&line);
+    let count = UnansweredCount::default();
+    let list = cx.new(|_| {
+        List::new(
+            queries,
+            count.clone(),
+            |row| *row,
+            |error| panic!("The list cancellation failed with {error}"),
+        )
+    });
+    list.update(cx, |list, cx| list.open(cx));
+
+    let answers = list.read_with(cx, |list, _| list.wait_for_answers());
+    let commands = UnansweredCount::default();
+    let mut command = commands.command();
+    let ended = Rc::new(RefCell::new(false));
+    let record = ended.clone();
+    cx.foreground_executor()
+        .spawn(async move {
+            command.run(answers).await;
+            *record.borrow_mut() = true;
+        })
+        .detach();
+    assert_eq!(commands.commands_running(), 1);
+    cx.run_until_parked();
+    assert_eq!(commands.commands_running(), 0);
+    assert!(!*ended.borrow());
+
+    probe.deliver(vec!["first"], 1);
+    settled.wait(cx, |_| count.value()).unwrap();
+    assert!(*ended.borrow());
+    assert_eq!(commands.commands_running(), 0);
+}

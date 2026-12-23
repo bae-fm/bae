@@ -99,9 +99,9 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
             move |error, _| on_feed_error(error),
             cx,
         );
-        let pending = unanswered.begin();
+        let mut command = unanswered.command();
         let task = cx.spawn(async move |form, cx| {
-            let answer = host.create_library(creator, device_name, setup).await;
+            let answer = command.run(host.create_library(creator, device_name, setup)).await;
             drop(form.update(cx, |form, cx| {
                 form.state = match answer {
                     Ok(prepared) => CreateState::Created(Some(prepared)),
@@ -110,7 +110,7 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
                 };
                 cx.notify();
             }));
-            drop(pending);
+            drop(command);
         });
         self.state = CreateState::Creating { progress, _task: task };
         cx.notify();

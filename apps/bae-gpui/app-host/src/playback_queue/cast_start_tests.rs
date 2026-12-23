@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeRendererKind,
 };
 use bae_gpui_bae_kit_services::{Cast, CastAttempt, CastStore};
+use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeCast, OwedAnswers, RecordedCall};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
@@ -15,13 +16,15 @@ struct Fixture {
     store: Entity<CastStore>,
     line: OwedAnswers,
     settling: Settling,
+    count: UnansweredCount,
 }
 
 impl Fixture {
     fn new(cx: &mut TestAppContext) -> Self {
         let line = OwedAnswers::default();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-        Self { store: cx.new(|_| CastStore::default()), line, settling }
+        let count = UnansweredCount::default();
+        Self { store: cx.new(|_| CastStore::new(count.clone())), line, settling, count }
     }
 
     fn fake(&self) -> FakeCast {
@@ -43,7 +46,7 @@ impl Fixture {
     }
 
     fn settle(&self, cx: &TestAppContext) {
-        self.settling.wait(cx, |_| 0).unwrap();
+        self.settling.wait(cx, |_| self.count.value()).unwrap();
     }
 }
 
@@ -56,6 +59,16 @@ fn code_request() -> (BridgeAirPlayCodeRequest, String) {
         },
         "1234".into(),
     )
+}
+
+#[gpui::test]
+fn counts_from_the_press(cx: &mut TestAppContext) {
+    let test = Fixture::new(cx);
+    let attempt = test.start("Kitchen", test.fake(), cx);
+    assert_eq!(test.count.commands_running(), 1);
+    test.settle(cx);
+    assert_eq!(test.count.commands_running(), 0);
+    test.store.read_with(cx, |store, _| assert!(store.did_start(attempt)));
 }
 
 #[gpui::test]

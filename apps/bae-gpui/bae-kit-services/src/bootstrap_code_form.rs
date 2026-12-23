@@ -206,12 +206,12 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     pub fn confirm_discard(&mut self, cx: &mut Context<Self>) {
         let CodeStep::Damaged(library_id) = &self.step else { return };
         let id = library_id.clone();
-        let command = self.host.clone().discard_unfinished_installation(id.clone());
-        let pending = self.unanswered.begin();
+        let discard = self.host.clone().discard_unfinished_installation(id.clone());
+        let mut command = self.unanswered.command();
         self.step = CodeStep::Checking;
         self.routing.replace(|| {
             cx.spawn(async move |form, cx| {
-                let answer = command.await;
+                let answer = command.run(discard).await;
                 drop(form.update(cx, |form, cx| match answer {
                     Ok(()) => form.resume_unfinished(cx),
                     Err(error) => {
@@ -220,7 +220,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                         cx.notify();
                     }
                 }));
-                drop(pending);
+                drop(command);
             })
         });
         cx.notify();
@@ -465,10 +465,10 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     ) {
         self.step = CodeStep::Checking;
         self.error = None;
-        let pending = self.unanswered.begin();
+        let mut command = self.unanswered.command();
         self.routing.replace(|| {
             cx.spawn(async move |form, cx| {
-                let answer = read.await;
+                let answer = command.run(read).await;
                 drop(form.update(cx, |form, cx| {
                     match answer {
                         Ok(value) => apply(form, value, cx),
@@ -479,7 +479,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
                     }
                     cx.notify();
                 }));
-                drop(pending);
+                drop(command);
             })
         });
         cx.notify();

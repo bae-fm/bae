@@ -181,16 +181,16 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
             },
             move |error| report_error(error),
         );
-        let pending = unanswered.begin();
+        let mut sent = unanswered.command();
         let operation = cx.spawn(async move |model, cx| {
-            let answer = command.await;
+            let answer = sent.run(command).await;
             drop(model.update(cx, |model, cx| {
                 model.running.take();
                 model.answer = Some(answer);
                 cx.emit(BootstrapFinished);
                 cx.notify();
             }));
-            drop(pending);
+            drop(sent);
         });
         self.running = Some(Running {
             control,

@@ -108,6 +108,8 @@ pub use pull_queue::FakeStream;
 mod config_settings;
 #[cfg(test)]
 mod fake_core_contract;
+#[cfg(test)]
+mod owed_answers_tests;
 #[cfg(any(test, feature = "test-utils"))]
 mod session_read;
 #[cfg(any(test, feature = "test-utils"))]

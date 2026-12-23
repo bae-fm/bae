@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::task::{Poll, Waker};
 
 use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit_store::await_answer;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct RecordedCall {
@@ -301,7 +302,7 @@ impl OwedAnswers {
         let ticket = self.wait_for_answer(RecordedCall::new(name, arguments), false).await?;
         let result = change()?;
         let mut queued = false;
-        poll_fn(|cx| {
+        await_answer(poll_fn(|cx| {
             let mut state = self.state.lock().unwrap();
             let reads_waiting = state.reads.values().any(Read::owed);
             let Some(call) = state.calls.get_mut(&ticket.id) else {
@@ -317,7 +318,7 @@ impl OwedAnswers {
             } else {
                 Poll::Ready(Ok(()))
             }
-        })
+        }))
         .await?;
         Ok(result)
     }
@@ -348,7 +349,7 @@ impl OwedAnswers {
         image: bool,
     ) -> Result<Ticket<'_>, BridgeError> {
         let mut ticket = None;
-        poll_fn(|cx| {
+        await_answer(poll_fn(|cx| {
             let mut state = self.state.lock().unwrap();
             if let Some(Ticket { id, .. }) = &ticket {
                 match state.calls.get_mut(id) {
@@ -372,7 +373,7 @@ impl OwedAnswers {
                 ticket = Some(Ticket { line: self, id });
             }
             Poll::Pending
-        })
+        }))
         .await
     }
 

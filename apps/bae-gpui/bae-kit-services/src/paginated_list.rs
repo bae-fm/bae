@@ -1,7 +1,9 @@
 use std::{future::Future, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::BridgeError;
-use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount};
+use bae_gpui_bae_kit_store::{
+    await_answer, Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount,
+};
 use gpui::{Context, Pixels};
 
 use crate::waiting::Waiting;
@@ -338,7 +340,10 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
 
     fn wait_for(&self, key: ListWait) -> impl Future<Output = ()> + use<Row, Id, Extra, Sections> {
         let ready = self.is_settled(&key);
-        self.waiting.wait(key, ready)
+        let answered = self.waiting.wait(key, ready);
+        // The list's reads count themselves, so a command that waits for their
+        // answers doesn't.
+        await_answer(answered)
     }
 
     fn is_settled(&self, key: &ListWait) -> bool {

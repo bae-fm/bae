@@ -65,8 +65,7 @@ impl ReconnectionTest {
     }
 
     fn finish_sign_in(&self, cx: &TestAppContext) {
-        self.settling.wait(cx, |_| 0).unwrap();
-        assert_eq!(self.count.value(), 1);
+        self.settling.wait(cx, |_| self.count.value()).unwrap();
         self.line.release("sign_in_again");
         assert!(self.line.hand_on_next());
         self.settling.wait(cx, |_| self.count.value()).unwrap();
@@ -135,6 +134,21 @@ fn steps_while_running(cx: &mut TestAppContext) {
         assert!(model.error().is_none());
     });
     test.check("Show steps while storage reconnects");
+}
+
+#[gpui::test]
+fn counts_from_the_press(cx: &mut TestAppContext) {
+    let test = ReconnectionTest::new(cx);
+    test.run(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "offline")), cx);
+    assert_eq!(test.count.commands_running(), 1);
+    // While the sign-in waits for core, nothing counts.
+    test.settling.wait(cx, |_| test.count.value()).unwrap();
+    assert_eq!(test.count.commands_running(), 0);
+    test.line.release("sign_in_again");
+    assert!(test.line.hand_on_next());
+    test.settling.wait(cx, |_| test.count.value()).unwrap();
+    test.model.read_with(cx, |model, _| assert!(!model.is_running()));
+    test.check("Count a sign-in from its press until it ends");
 }
 
 #[gpui::test]

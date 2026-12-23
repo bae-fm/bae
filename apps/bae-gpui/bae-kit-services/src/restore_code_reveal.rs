@@ -41,9 +41,9 @@ impl RestoreCodeReveal {
     ) {
         self.state = RestoreCodeState::Loading;
         self.generation.replace(|| {
-            let pending = unanswered.begin();
+            let mut command = unanswered.command();
             cx.spawn(async move |owner, cx| {
-                let state = match calls.generate_restore_code().await {
+                let state = match command.run(calls.generate_restore_code()).await {
                     Ok(share) => RestoreCodeState::Masked(share),
                     Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
                         RestoreCodeState::Closed
@@ -54,7 +54,7 @@ impl RestoreCodeReveal {
                     model.state = state;
                     cx.notify();
                 }));
-                drop(pending);
+                drop(command);
             })
         });
         cx.notify();

@@ -166,7 +166,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             profile,
             _playback: playback,
             playback_reads,
-            casting: cx.new(|_| CastStore::default()),
+            casting: cx.new(|_| CastStore::new(unanswered.clone())),
             _track_buffered: track_buffered,
             buffered_read,
             zone_refresh: None,

@@ -213,7 +213,7 @@ impl StorageFolderBrowser {
     fn run<V: 'static>(
         &mut self,
         work: StorageFolderWork,
-        command: ProviderAnswer<V>,
+        answer: ProviderAnswer<V>,
         apply: impl FnOnce(&mut Self, V, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
     ) {
@@ -223,9 +223,9 @@ impl StorageFolderBrowser {
         self.error = None;
         self.name_taken = false;
         self.not_empty = None;
-        let pending = self.count.begin();
+        let mut command = self.count.command();
         let task = cx.spawn(async move |owner, cx| {
-            let answer = command.await;
+            let answer = command.run(answer).await;
             drop(owner.update(cx, |browser, cx| {
                 let making = matches!(browser.working(), Some(StorageFolderWork::MakingFolder(_)));
                 browser.task = None;
@@ -250,7 +250,7 @@ impl StorageFolderBrowser {
                 }
                 cx.notify();
             }));
-            drop(pending);
+            drop(command);
         });
         self.task = Some((work, task));
         cx.notify();

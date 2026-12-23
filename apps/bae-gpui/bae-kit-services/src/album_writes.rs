@@ -81,10 +81,10 @@ impl PendingHeart {
         }
         self.choices.push((target.clone(), hearted));
         cx.notify();
-        let pending = count.begin();
+        let mut command = count.command();
         let write = writes.set_hearted(target.clone(), hearted);
         cx.spawn(async move |owner, cx| {
-            let result = write.await;
+            let result = command.run(write).await;
             drop(owner.update(cx, |store, cx| {
                 store.choices.retain(|(key, _)| *key != target);
                 if let Err(error) = result {
@@ -94,7 +94,7 @@ impl PendingHeart {
                 }
                 cx.notify();
             }));
-            drop(pending);
+            drop(command);
         })
         .detach();
     }

@@ -3,7 +3,7 @@ use std::{cell::Cell, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::BridgeError;
 use gpui::{Context, Task};
 
-use crate::{PendingAnswer, PulledSubscription, UnansweredCount};
+use crate::{await_answer, PendingAnswer, PulledSubscription, UnansweredCount};
 
 /// A live answer may change the view, repeat its state, or belong to an earlier request.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -184,9 +184,10 @@ impl Drop for ScreenSubscription {
 pub struct SubscriptionEnd(Option<Task<()>>);
 
 impl SubscriptionEnd {
+    /// A command that waits here waits for core's answer to the cancellation.
     pub async fn wait(mut self) {
         if let Some(task) = &mut self.0 {
-            task.await;
+            await_answer(task).await;
             self.0 = None;
         }
     }

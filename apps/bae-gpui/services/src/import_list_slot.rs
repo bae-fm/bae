@@ -404,9 +404,9 @@ impl ImportListSlot {
             reveal,
         };
         let handle = self.handle.clone();
-        let pending = self.count.begin();
+        let mut command = self.count.command();
         self.transition = Some(cx.spawn(async move |slot, cx| {
-            let planned = change.opening(&handle).await;
+            let planned = command.run(change.opening(&handle)).await;
             let opening = match planned {
                 Ok(Some(opening)) => opening,
                 Ok(None) => {
@@ -425,7 +425,7 @@ impl ImportListSlot {
             let Ok(answers) = slot.update(cx, |slot, cx| slot.read(&opening, cx)) else {
                 return;
             };
-            drop(pending);
+            drop(command);
             answers.await;
             drop(slot.update(cx, |slot, cx| slot.answered(opening, cx)));
         }));
