@@ -5,3 +5,35 @@
 [[deliberate]]
 settings = ["is exec configuration"]
 why = "Bazel compiles the tools that a build runs, such as proc macros and build scripts, optimized and in a configuration of their own, so that they run fast. The tests compile with the repo's own settings, which optimize the repo's code less, so that an edit compiles fast."
+
+[[deliberate]]
+settings = ["//bazel/config:bridge"]
+why = "The crates' tests turn on test helpers and other features that the apps' bridges leave out, and each app's bridge has features of its own, so a crate compiles once for each set of features. The check compares two bridges of one platform by this setting."
+
+[[deliberate]]
+settings = ["crate repository"]
+why = "The phones' bridges take the third-party crates with the features that a shipped app has, and the tests and the desktop builds take them with the features that the tests turn on too. The typed lints pin the crates of the compiler version they are built for."
+
+[[deliberate]]
+settings = ["//bazel/macos:edition"]
+why = "The baeium edition leaves out features of bae, so its bindings differ, and its strings check compiles the app's Swift as baeium to list the strings that edition shows."
+
+[[deliberate]]
+settings = ["//bazel/macos:kind"]
+why = "The Mac release's bridge leaves out the features for development, and a check compares the bindings of the release's bridge with the development bridge's."
+
+[[deliberate]]
+settings = ["apple_split_cpu", "cpu", "ios_multi_cpus", "platforms"]
+why = "The iPhone app builds for the simulator and for a device. Each build generates its bindings from the library that it links, so that a build for one compiles no Rust for the other."
+
+[[deliberate]]
+settings = ["ios_minimum_os", "minimum_os_version"]
+why = "Xcode's Swift Testing modules compile for the deployment target of the code that imports them, and the Swift packages have other deployment targets than the iPhone app."
+
+[[deliberate]]
+settings = ["macos_minimum_os", "minimum_os_version"]
+why = "Xcode's Swift Testing modules compile for the deployment target of the code that imports them, and the Swift packages have other deployment targets than the Mac app."
+
+[[deliberate]]
+settings = ["//bazel/rust:rust_exec", "extra_execution_platforms"]
+why = "The programs that a person or an agent runs on this Mac, such as the formatter, build with the Mac's tools, and the rest of the build runs its tools on Linux first."
