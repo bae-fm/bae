@@ -258,13 +258,8 @@ impl PlaybackStore {
         cx: &mut Context<T>,
     ) -> (Option<PlaybackLine>, Subscription) {
         let store = store.read(cx);
-        let line = match subject {
-            PlaybackSubject::Track(_) => store.track_line.clone(),
-            PlaybackSubject::Preview(_) => store.preview_line.clone(),
-        };
-        let followed = move |line: &Option<PlaybackLine>| {
-            line.as_ref().filter(|line| line.subject == subject).cloned()
-        };
+        let line = line_slot(&subject, &store.track_line, &store.preview_line).clone();
+        let followed = move |line: &Option<PlaybackLine>| line_of(line, &subject);
         let initial = followed(line.read(cx));
         let mut last = initial.clone();
         let subscription = cx.observe(&line, move |leaf, line, cx| {
@@ -502,6 +497,22 @@ fn side_pause_prompt(state: &BridgePlaybackValueState) -> Option<&BridgeSidePaus
         } => Some(prompt),
         _ => None,
     }
+}
+
+/// Of the track's and the preview's, the one that keeps the line of `subject`'s kind.
+pub(crate) fn line_slot<T>(subject: &PlaybackSubject, track: T, preview: T) -> T {
+    match subject {
+        PlaybackSubject::Track(_) => track,
+        PlaybackSubject::Preview(_) => preview,
+    }
+}
+
+/// `line` when it is `subject`'s.
+pub(crate) fn line_of(
+    line: &Option<PlaybackLine>,
+    subject: &PlaybackSubject,
+) -> Option<PlaybackLine> {
+    line.as_ref().filter(|line| &line.subject == subject).cloned()
 }
 
 /// Write `value` into `entity`, telling its observers only when it differs.

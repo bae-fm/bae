@@ -11,7 +11,10 @@ use bae_bridge_playback::{
 use bae_bridge_shared::{BridgeCreditLine, BridgeImageRef};
 use bae_gpui_bae_kit::playback_line::{PlaybackLine, PlaybackSubject};
 
-use crate::{ElapsedAnchor, Playback, PreviewAudio};
+use crate::{
+    playback_store::{line_of, line_slot},
+    ElapsedAnchor, Playback, PreviewAudio,
+};
 
 /// Allocates track paths across library sessions in one player process.
 #[derive(Clone, Default)]
@@ -289,19 +292,12 @@ impl MediaControlService {
     }
 
     fn matching_line(&self, subject: &PlaybackSubject) -> Option<PlaybackLine> {
-        let line = match subject {
-            PlaybackSubject::Track(_) => &self.track_line,
-            PlaybackSubject::Preview(_) => &self.preview_line,
-        };
-        line.as_ref().filter(|line| &line.subject == subject).cloned()
+        line_of(line_slot(subject, &self.track_line, &self.preview_line), subject)
     }
 
     fn discard_line_for(&mut self, subject: &PlaybackSubject) {
         if self.matching_line(subject).is_some() {
-            match subject {
-                PlaybackSubject::Track(_) => self.track_line = None,
-                PlaybackSubject::Preview(_) => self.preview_line = None,
-            }
+            *line_slot(subject, &mut self.track_line, &mut self.preview_line) = None;
         }
     }
 }
