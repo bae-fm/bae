@@ -17,6 +17,7 @@ use gpui::{
 
 use crate::{GpuiLightboxCaption, GpuiThumbnailStrip};
 
+mod shown_picture;
 mod stage;
 mod zoom;
 
@@ -99,8 +100,10 @@ struct Bound<Item: LightboxImage, H> {
     /// What the caller last gave the lightbox.
     asked: GpuiLightbox<Item, H>,
     /// The shown picture, which outlasts a stage whose arrows or theme it does not follow.
-    picture: Entity<stage::ShownPicture<H>>,
-    /// The view of what the lightbox shows over its foot, which each bind makes or keeps.
+    picture: Entity<shown_picture::ShownPicture<H>>,
+    /// The view of the picture's pixels and the view of what the lightbox shows over them and
+    /// over its foot, which each bind makes or keeps together.
+    pixels: Entity<shown_picture::PictureView<H>>,
     stage: Entity<stage::Stage<Item, H>>,
 }
 
@@ -121,7 +124,7 @@ where
         let source = lightbox.place.current.image();
         let (picture, stage) = match self.bound.take() {
             Some(bound) if bound.picture.read(cx).shows(source) => {
-                (bound.picture, Some(bound.stage))
+                (bound.picture, Some((bound.pixels, bound.stage)))
             }
             replaced => {
                 // A failed picture's controls leave with it, so the lightbox takes back their
@@ -129,18 +132,22 @@ where
                 if replaced.is_some() && self.controls.failure_focused(window) {
                     window.focus(&lightbox.focus, cx);
                 }
-                (cx.new(|_| stage::ShownPicture::new(source.clone())), None)
+                (cx.new(|_| shown_picture::ShownPicture::new(source.clone())), None)
             }
         };
-        let stage = match stage {
-            Some(stage) if stage.read(cx).draws(&lightbox, &picture) => stage,
+        let (pixels, stage) = match stage {
+            Some((pixels, stage)) if stage.read(cx).draws(&lightbox, &picture) => (pixels, stage),
             _ => {
+                let (images, theme) = (lightbox.images.clone(), lightbox.theme);
+                let pixels = cx
+                    .new(|cx| shown_picture::PictureView::new(picture.clone(), images, theme, cx));
                 let (picture, controls) = (picture.clone(), self.controls.clone());
                 let owner = cx.weak_entity();
-                cx.new(|cx| stage::Stage::new(&lightbox, picture, controls, owner, cx))
+                let stage = cx.new(|cx| stage::Stage::new(&lightbox, picture, controls, owner, cx));
+                (pixels, stage)
             }
         };
-        self.bound = Some(Bound { asked: lightbox, picture, stage });
+        self.bound = Some(Bound { asked: lightbox, picture, pixels, stage });
         cx.notify();
     }
 
@@ -208,8 +215,9 @@ where
         });
         let strip =
             strip.map(|strip| strings.update(cx, |s, cx| strip.element("strip", s, window, cx)));
-        let stage =
-            AnyView::from(bound.stage.clone()).cached(StyleRefinement::default().size_full());
+        let filling = StyleRefinement::default().size_full();
+        let pixels = AnyView::from(bound.pixels.clone()).cached(filling.clone());
+        let stage = AnyView::from(bound.stage.clone()).cached(filling);
         let view = div()
             .id("lightbox")
             .role(Role::Dialog)
@@ -227,7 +235,15 @@ where
                     on_dismiss(window, cx);
                 }
             })
-            .child(div().w_full().flex_grow(1.).min_h_0().child(stage))
+            .child(
+                div()
+                    .relative()
+                    .w_full()
+                    .flex_grow(1.)
+                    .min_h_0()
+                    .child(div().absolute().inset_0().child(pixels))
+                    .child(stage),
+            )
             .child(GpuiLightboxCaption::element(label, theme, cx))
             .when_some(strip, |view, strip| view.child(strip));
         ControlElement::modal(view)

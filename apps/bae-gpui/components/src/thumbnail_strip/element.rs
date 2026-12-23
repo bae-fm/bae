@@ -22,7 +22,7 @@ impl<Item: LightboxImage, H> StripElement<Item, H> {
 }
 
 /// A group's title over its pictures.
-fn height() -> Pixels {
+pub(super) fn height() -> Pixels {
     let title = GpuiThemeTextStyle::DETAIL.line_height.expect("detail line height");
     title + ThemeSpace::COMPACT + THUMBNAIL
 }

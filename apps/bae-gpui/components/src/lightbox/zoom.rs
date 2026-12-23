@@ -1,8 +1,10 @@
 //! Where a zoomed picture stands in the area it zooms in. A zoom keeps one point of the picture
 //! at one point of the window, so that a zoom about the pointer keeps what is under it there.
 
-use bae_gpui_bae_kit::BridgePictureTiles;
-use gpui::{point, Bounds, Pixels, Point, Size};
+use bae_gpui_bae_kit::{theme::ThemeSpace, BridgePictureTiles};
+use gpui::{point, size, Bounds, ObjectFit, Pixels, Point, RenderImage, Size};
+
+use super::stage::top_row;
 
 /// How far a zoom goes before the picture's levels say how far its own pixels reach.
 const BEFORE_LEVELS: f32 = 8.;
@@ -20,6 +22,21 @@ pub(super) struct Frame {
 }
 
 impl Frame {
+    /// The frame of `picture` in the stage at `stage`: the area under Close's row, with room at
+    /// its edges, and the picture's size fitted in it.
+    pub(super) fn in_stage(stage: Bounds<Pixels>, picture: &RenderImage, density: f32) -> Self {
+        let area = Bounds::new(
+            stage.origin + point(ThemeSpace::PAGE, top_row() + ThemeSpace::EDGE),
+            size(
+                stage.size.width - ThemeSpace::PAGE * 2.,
+                stage.size.height - top_row() - ThemeSpace::EDGE * 2.,
+            ),
+        );
+        let room = Bounds::new(Point::default(), area.size);
+        let fitted = ObjectFit::Contain.get_bounds(room, picture.size(0)).size;
+        Self { area, fitted: fitted.map(|side| side.round()), density }
+    }
+
     /// Where the picture stands at rest.
     pub(super) fn rest(&self) -> Bounds<Pixels> {
         Bounds::new(

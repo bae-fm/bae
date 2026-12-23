@@ -933,6 +933,7 @@ task_types = [
     # when it leaves the window. Its one element is built for each draw.
     "bae_gpui_components::thumbnail_strip::GpuiThumbnailStrip",
     "bae_gpui_components::thumbnail_strip::Strip",
+    "bae_gpui_components::thumbnail_strip::StripView",
     "bae_gpui_components::thumbnail_strip::Bound",
     "bae_gpui_components::thumbnail_strip::element::StripElement",
     "bae_gpui_components::thumbnail_strip::Thumbnail",
@@ -941,7 +942,8 @@ task_types = [
     "bae_gpui_components::lightbox::GpuiLightbox",
     "bae_gpui_components::lightbox::Lightbox",
     "bae_gpui_components::lightbox::Bound",
-    "bae_gpui_components::lightbox::stage::ShownPicture",
+    "bae_gpui_components::lightbox::shown_picture::ShownPicture",
+    "bae_gpui_components::lightbox::shown_picture::PictureView",
     "bae_gpui_components::lightbox::stage::Stage",
     "bae_gpui_components::lightbox::stage::StageElement",
     # A viewer closes the source and its reads when it leaves the picture.

@@ -18,9 +18,10 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_services::lightbox_place::{LightboxGroup, LightboxImage};
 use gpui::{
-    div, ease_in_out, img, prelude::FluentBuilder, px, AnyElement, App, Context, ElementId,
-    FocusHandle, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, Render, Role,
-    ScrollEvent, SharedString, StatefulInteractiveElement, Styled, StyledImage, Window,
+    div, ease_in_out, img, prelude::FluentBuilder, px, AnyElement, AnyView, App, AppContext,
+    Context, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement, ObjectFit,
+    ParentElement, Pixels, Render, Role, ScrollEvent, SharedString, StatefulInteractiveElement,
+    StyleRefinement, Styled, StyledImage, WeakEntity, Window,
 };
 
 use crate::{artwork::LoadWords, line_width::line_width, Artwork, ArtworkMask, PictureLoad};
@@ -83,8 +84,31 @@ where
         let words = LoadWords::new(strings);
         let waiting = SharedString::from(text!(strings, Controls, "Loading"));
         let leaf = window.use_keyed_state(id.into(), cx, |_, _| Strip::<Item, H>::new());
-        leaf.update(cx, |leaf, cx| leaf.bind(self, words, waiting, window, cx));
-        leaf.into_any_element()
+        let view = leaf.update(cx, |leaf, cx| {
+            leaf.bind(self, words, waiting, window, cx);
+            let strip = cx.weak_entity();
+            leaf.view.get_or_insert_with(|| cx.new(|_| StripView { strip })).clone()
+        });
+        let height = element::height() + ThemeSpace::COMPACT * 2.;
+        let style = StyleRefinement::default().w_full().h(height).flex_none();
+        AnyView::from(view).cached(style).into_any_element()
+    }
+}
+
+/// The view a caller draws, which GPUI reuses while the strip stays as it is. The strip makes a
+/// new one when it is bound to something else, because GPUI finds a view's last drawing by the
+/// view's id and drops a notice sent while the window draws, which is when a caller binds it.
+struct StripView<Item: LightboxImage, H> {
+    strip: WeakEntity<Strip<Item, H>>,
+}
+
+impl<Item: LightboxImage + 'static, H: ImageCore> Render for StripView<Item, H>
+where
+    Item::Id: 'static,
+{
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        self.strip.upgrade().expect("a strip lasts while its view is drawn")
     }
 }
 
@@ -94,6 +118,8 @@ struct Strip<Item: LightboxImage, H> {
     thumbnails: Vec<Thumbnail<Item::Id, H>>,
     next_key: usize,
     position: Option<Position<Item::Id>>,
+    /// None until the next draw of a strip bound to something new.
+    view: Option<Entity<StripView<Item, H>>>,
 }
 
 /// What the caller last gave the strip, and what the strip measured of it.
@@ -105,6 +131,23 @@ struct Bound<Item: LightboxImage, H> {
     /// Each group's title as wide as it is written.
     titles: Vec<Pixels>,
     row: Row,
+}
+
+impl<Item: LightboxImage, H: ImageCore> Bound<Item, H> {
+    /// Whether the strip already draws what `strip` and its words would have it draw.
+    fn draws(
+        &self,
+        strip: &GpuiThumbnailStrip<Item, H>,
+        words: &LoadWords,
+        waiting: &SharedString,
+    ) -> bool {
+        self.strip.groups == strip.groups
+            && self.strip.current == strip.current
+            && self.strip.theme == strip.theme
+            && self.strip.images.same_store(&strip.images)
+            && self.words == *words
+            && self.waiting == *waiting
+    }
 }
 
 struct Thumbnail<Id, H> {
@@ -235,7 +278,7 @@ where
     Item::Id: 'static,
 {
     fn new() -> Self {
-        Self { bound: None, thumbnails: Vec::new(), next_key: 0, position: None }
+        Self { bound: None, thumbnails: Vec::new(), next_key: 0, position: None, view: None }
     }
 
     fn bind(
@@ -246,6 +289,9 @@ where
         window: &Window,
         cx: &mut Context<Self>,
     ) {
+        if !self.bound.as_ref().is_some_and(|bound| bound.draws(&strip, &words, &waiting)) {
+            self.view = None;
+        }
         // Twice the height, so that a wide picture is decoded sharp across its width.
         let side = THUMBNAIL * 2.;
         let scale = window.scale_factor();
@@ -309,8 +355,21 @@ where
                 .collect(),
         };
         let row = Row::measure(&strip, &titles, &self.thumbnails);
+        // A strip bound to something new has a new view, which draws it. A notice from here
+        // would draw a strip that stays as it is on the next frame.
         self.bound = Some(Bound { strip, words, waiting, titles, row });
-        cx.notify();
+    }
+
+    /// Read what the caller last gave `strip`, for a control of its view, which outlasts a
+    /// bind that changes nothing it draws.
+    fn asked<T>(
+        strip: &WeakEntity<Self>,
+        cx: &App,
+        read: impl FnOnce(&GpuiThumbnailStrip<Item, H>) -> T,
+    ) -> T {
+        let strip = strip.upgrade().expect("a strip lasts while its view is drawn");
+        let bound = strip.read(cx).bound.as_ref();
+        read(&bound.expect("a strip binds before it draws").strip)
     }
 
     fn answered(&mut self, key: usize, answer: ImageResult, cx: &mut Context<Self>) {
@@ -507,9 +566,10 @@ where
             .element(div().size_full().child(face), Role::Button, theme)
             .rounded(radius)
             .aria_selected(selected);
-        let (on_select, id) = (bound.strip.on_select.clone(), item.id().clone());
+        let (leaf, id) = (cx.weak_entity(), item.id().clone());
         let button = control.action(button, false, move |window, cx| {
             cx.stop_propagation();
+            let on_select = Self::asked(&leaf, cx, |strip| strip.on_select.clone());
             on_select(id.clone(), window, cx);
         });
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
@@ -562,14 +622,16 @@ where
 {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let bound = self.bound.as_ref().expect("a strip binds before it renders");
-        let on_click_beside = bound.strip.on_click_beside.clone();
+        let leaf = cx.weak_entity();
         div()
             .id("thumbnail-strip")
             .w_full()
             .overflow_hidden()
             .py(ThemeSpace::COMPACT)
-            .on_click(move |_, window, cx| on_click_beside(window, cx))
+            .on_click(move |_, window, cx| {
+                let on_click_beside = Self::asked(&leaf, cx, |strip| strip.on_click_beside.clone());
+                on_click_beside(window, cx);
+            })
             .on_scroll(cx.listener(|leaf, event: &ScrollEvent, window, cx| {
                 let delta = event.delta.pixel_delta(window.line_height());
                 // A wheel that only turns up and down moves along the row too.

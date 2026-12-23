@@ -365,6 +365,27 @@ async fn a_frame_of_the_strips_glide_leaves_the_stage_as_it_is(_cx: &mut TestApp
 }
 
 #[gpui::test]
+async fn a_pan_draws_the_pictures_pixels_and_leaves_the_stage_and_the_strip(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = Stage::open(PAIR).await;
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
+    let middle = stage.bounds("lightbox-picture").center();
+    stage.double_click(middle);
+
+    let pan = stage.scroll(middle, point(px(-30.), px(-20.)), Modifiers::none(), 1);
+    let rendered = |view: &str| {
+        pan.values().any(|window| window.renders.keys().any(|name| name.ends_with(view)))
+    };
+    assert!(rendered("::shown_picture::PictureView"), "the picture moves");
+    let strip = ["::thumbnail_strip::Strip", "::thumbnail_strip::StripView"];
+    for view in ["::stage::Stage"].into_iter().chain(strip) {
+        assert!(!rendered(view), "a pan is the picture's alone: {view}");
+    }
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_screen_reader_keeps_the_stage_through_a_glide(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(PAIR).await;
     stage.layer.component.input.activate_accessibility();
@@ -374,7 +395,7 @@ async fn a_screen_reader_keeps_the_stage_through_a_glide(_cx: &mut TestAppContex
     let tree = stage.layer.component.input.tree();
     let nodes = tree["nodes"].as_object().expect("the tree lists its nodes");
     let names: Vec<_> = nodes.values().filter_map(|node| node["aria"]["label"].as_str()).collect();
-    for name in ["Close", "Previous", "Next", "back.jpg"] {
+    for name in ["Close", "Previous", "Next", "front.jpg", "back.jpg"] {
         assert!(names.contains(&name), "{name}: {names:?}");
     }
     stage.finish();
@@ -565,7 +586,13 @@ impl Stage {
 
     /// Turn the wheel, which draws once, and once more for each of the levels and the tile the
     /// first zoom reads.
-    fn scroll(&mut self, at: Point<Pixels>, by: Point<Pixels>, modifiers: Modifiers, draws: usize) {
+    fn scroll(
+        &mut self,
+        at: Point<Pixels>,
+        by: Point<Pixels>,
+        modifiers: Modifiers,
+        draws: usize,
+    ) -> HashMap<WindowId, WindowWork> {
         self.input("Turn the wheel", draws, "the zoom or the pan and its reads", |window| {
             window.visual.simulate_event(ScrollEvent {
                 position: at,
@@ -573,7 +600,7 @@ impl Stage {
                 modifiers,
                 ..Default::default()
             });
-        });
+        })
     }
 }
 
