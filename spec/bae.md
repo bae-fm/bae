@@ -3187,9 +3187,10 @@ cells picks the row. When a row's lead record names a pressing the library alrea
 holds, every list that shows that row says *In library*. The label follows
 the library as it gains and loses the release.
 
-When a pick fails, its row says why, with *Retry*, and with *Details* where the
-failure has causes its line doesn't state, which open with *Copy details*. The
-other rows stay pickable. A row whose record a run couldn't read says so, and its
+When a pick fails, its row says why, with *Retry* where making the same pick
+again can get past the failure (§9.6), and with *Details* where the failure has
+causes its line doesn't state, which open with *Copy details*. The other rows
+stay pickable. A row whose record a run couldn't read says so, and its
 *Retry* identifies the folder again.
 
 When the run doesn't pick, the pane says why: nothing found, several

@@ -32,16 +32,14 @@ impl GpuiPressingTable<'_> {
                 .kinds
                 .iter()
                 .map(|&(kind, _)| {
-                    Some(
-                        GpuiThemeTextStyle::DETAIL
-                            .styled_div(true)
-                            .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                            .child(shot_text(kind.title(strings), cx))
-                            .into_any_element(),
-                    )
+                    GpuiThemeTextStyle::DETAIL
+                        .styled_div(true)
+                        .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY))
+                        .child(shot_text(kind.title(strings), cx))
+                        .into_any_element()
                 })
                 .collect();
-            self.columns.line(PressingCells { kinds, ..Default::default() }, direction)
+            self.columns.line(PressingCells::Names(kinds), direction)
         });
         let albums = div().w_full().flex().flex_col().gap(ThemeSpace::SECTION).children(albums);
         div()

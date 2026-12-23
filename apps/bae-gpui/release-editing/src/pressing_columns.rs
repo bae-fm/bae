@@ -37,18 +37,29 @@ pub struct PressingColumns {
     pub(crate) kinds: Vec<(BridgeIdentifierKind, Pixels)>,
 }
 
-/// The cells of one line of the table. A line leaves empty the columns it has nothing in.
-#[derive(Default)]
-pub(crate) struct PressingCells {
-    pub(crate) year: Option<AnyElement>,
-    pub(crate) label: Option<AnyElement>,
-    pub(crate) catalog: Option<AnyElement>,
-    pub(crate) country: Option<AnyElement>,
-    pub(crate) format: Option<AnyElement>,
-    pub(crate) details: Option<AnyElement>,
-    /// One for each of the table's kinds, in order.
-    pub(crate) kinds: Vec<Option<AnyElement>>,
-    pub(crate) chevron: Option<AnyElement>,
+/// The cells of one line of the table.
+pub(crate) enum PressingCells {
+    /// The names that head the identifier columns, one for each of the table's kinds, in
+    /// order. The line leaves the other columns empty.
+    Names(Vec<AnyElement>),
+    /// A pressing's row.
+    Pressing {
+        facts: PressingFacts,
+        /// One for each of the table's kinds, in order, empty where the kind doesn't name
+        /// the pressing.
+        marks: Vec<Option<AnyElement>>,
+    },
+}
+
+/// The cells of a pressing's row outside the identifier columns.
+pub(crate) struct PressingFacts {
+    pub(crate) year: AnyElement,
+    pub(crate) label: AnyElement,
+    pub(crate) catalog: AnyElement,
+    pub(crate) country: AnyElement,
+    pub(crate) format: AnyElement,
+    pub(crate) details: AnyElement,
+    pub(crate) chevron: AnyElement,
 }
 
 impl PressingColumns {
@@ -99,16 +110,11 @@ impl PressingColumns {
 
     /// Lay one line out on the columns.
     pub(crate) fn line(&self, cells: PressingCells, direction: TextDirection) -> Div {
-        let fixed = |width: Pixels, cell: Option<AnyElement>| {
-            div()
-                .w(width)
-                .flex_none()
-                .overflow_hidden()
-                .whitespace_nowrap()
-                .text_ellipsis()
-                .children(cell)
+        let fixed = |width: Pixels| {
+            div().w(width).flex_none().overflow_hidden().whitespace_nowrap().text_ellipsis()
         };
-        let label = direction
+        let mut year = fixed(self.year);
+        let mut label = direction
             .pad(div(), Pixels::ZERO, ThemeSpace::RELATED)
             .flex_basis(self.label.max(LABEL_ROOMY))
             .flex_grow(0.)
@@ -116,24 +122,39 @@ impl PressingColumns {
             .min_w(self.label)
             .overflow_hidden()
             .whitespace_nowrap()
-            .text_ellipsis()
-            .children(cells.label);
-        let details = direction
+            .text_ellipsis();
+        let mut catalog = fixed(self.catalog);
+        let mut country = fixed(self.country);
+        let mut format = fixed(self.format);
+        let mut details = direction
             .pad(div(), Pixels::ZERO, ThemeSpace::GROUP)
             .flex_basis(DETAILS_LEAST)
             .flex_grow(1.)
             .flex_shrink(0.)
             .min_w(DETAILS_LEAST)
-            .overflow_hidden()
-            .children(cells.details);
-        let mut kinds = cells.kinds.into_iter();
-        let marks = self.kinds.iter().map(|&(_, width)| {
+            .overflow_hidden();
+        let mut chevron = direction.row(div()).w(CHEVRON_COLUMN).flex_none().justify_end();
+        let marks = match cells {
+            PressingCells::Names(names) => names.into_iter().map(Some).collect(),
+            PressingCells::Pressing { facts, marks } => {
+                year = year.child(facts.year);
+                label = label.child(facts.label);
+                catalog = catalog.child(facts.catalog);
+                country = country.child(facts.country);
+                format = format.child(facts.format);
+                details = details.child(facts.details);
+                chevron = chevron.child(facts.chevron);
+                marks
+            }
+        };
+        let mut marks = marks.into_iter();
+        let kinds = self.kinds.iter().map(|&(_, width)| {
             direction
                 .row(div())
                 .w(width)
                 .flex_none()
                 .justify_center()
-                .children(kinds.next().flatten())
+                .children(marks.next().flatten())
         });
         direction
             .row(div())
@@ -141,20 +162,13 @@ impl PressingColumns {
             .items_center()
             .gap(COLUMN_GAP)
             .px(INSET)
-            .child(fixed(self.year, cells.year))
+            .child(year)
             .child(label)
-            .child(fixed(self.catalog, cells.catalog))
-            .child(fixed(self.country, cells.country))
-            .child(fixed(self.format, cells.format))
+            .child(catalog)
+            .child(country)
+            .child(format)
             .child(details)
-            .children(marks)
-            .child(
-                direction
-                    .row(div())
-                    .w(CHEVRON_COLUMN)
-                    .flex_none()
-                    .justify_end()
-                    .children(cells.chevron),
-            )
+            .children(kinds)
+            .child(chevron)
     }
 }

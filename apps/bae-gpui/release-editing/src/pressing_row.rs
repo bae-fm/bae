@@ -3,7 +3,6 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_catalog_apply_step_line,
     bridge_words::{BridgeText, DisplayError, LookupFailureWords, Stated, StatedValue, StatusTone},
     strings::Strings,
     text,
@@ -22,7 +21,7 @@ use bae_gpui_bae_kit_views::{
     GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, StatusGlyph,
     WindowAction,
 };
-use bae_gpui_components::{GpuiProgress, GpuiProgressTrack, ProgressFill};
+use bae_gpui_components::{GpuiProgress, GpuiProgressTrack, ProgressFill, ProgressStep};
 use bae_gpui_services::candidate_picks::{LoadingPick, ReleaseSelectionFailure};
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Div, ElementId, Entity, FocusHandle,
@@ -30,7 +29,7 @@ use gpui::{
 };
 
 use crate::{
-    pressing_columns::{PressingCells, DOT, INSET},
+    pressing_columns::{PressingCells, PressingFacts, DOT, INSET},
     pressing_words::PressingWords,
     GpuiSourcedValue, IdentifierColumn, PickReading, PressingActions, PressingColumns,
 };
@@ -71,6 +70,7 @@ struct RowFocus {
 fn step_track(
     id: &ElementId,
     label: &SharedString,
+    fill: ProgressFill,
     theme: GpuiTheme,
     window: &mut Window,
     cx: &mut App,
@@ -79,7 +79,7 @@ fn step_track(
     let shown = label.clone();
     let track = window.use_keyed_state(key, cx, |_, cx| {
         let mut track = GpuiProgressTrack::new("pressing-step-track", theme, cx);
-        track.show(shown, ProgressFill::Indeterminate, FastValueArrival::Current, cx);
+        track.show(shown, fill, FastValueArrival::Current, cx);
         track
     });
     track.update(cx, |track, cx| track.set_theme(theme, cx));
@@ -186,15 +186,16 @@ fn step_line(
     window: &mut Window,
     cx: &mut App,
 ) -> Div {
-    let label: SharedString = strings.message(&bridge_catalog_apply_step_line(*step)).into();
-    let track = step_track(id, &label, theme, window, cx);
+    let step = ProgressStep::catalog(*step);
+    let label: SharedString = strings.message(&step.message).into();
+    let track = step_track(id, &label, step.fill, theme, window, cx);
     under_line(GpuiProgress::labelled(label, track, theme, cx).into_any_element())
 }
 
-/// What a row's failure says and what its Retry does.
+/// What a row's failure says and what its Retry does, where there is anything to repeat.
 struct RowFailure {
     error: DisplayError,
-    retry: WindowAction,
+    retry: Option<WindowAction>,
 }
 
 /// The row a notice is under, with what its buttons need of it.
@@ -216,12 +217,14 @@ fn row_failure(
         let (pick, link) = (actions.pick.clone(), pressing.pick.clone());
         return Some(RowFailure {
             error: failure.error.clone(),
-            retry: Rc::new(move |window, cx| pick(link.clone(), window, cx)),
+            retry: Some(Rc::new(move |window, cx| pick(link.clone(), window, cx))),
         });
     }
     let unread = pressing.document_failure.as_ref()?;
-    let retry = actions.retry_unread.clone()?;
-    Some(RowFailure { error: DisplayError::new(unread.unread_document_line(strings)), retry })
+    Some(RowFailure {
+        error: DisplayError::new(unread.unread_document_line(strings)),
+        retry: actions.retry_unread.clone(),
+    })
 }
 
 fn failure_notice(
@@ -239,7 +242,7 @@ fn failure_notice(
         StatusTone::Danger,
         NoticeLook::Filled(Default::default()),
     );
-    notice.action = error.offers_retry.then(|| {
+    notice.action = retry.filter(|_| error.offers_retry).map(|retry| {
         let label = text!(strings, Localizable, "Retry").into_owned();
         NoticeAction::new(
             Control::new(part("retry-button"), label, &row.focus.retry).enabled(row.pickable),
@@ -254,10 +257,9 @@ fn failure_notice(
             tab_stop: true,
             open: Rc::new(move |window, cx| {
                 let title = error.line.clone().into();
-                let request = error_details_alert(&error, title, None, strings.read(cx));
-                if let Some(request) = request {
-                    stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
-                }
+                let request = error_details_alert(&error, title, None, strings.read(cx))
+                    .expect("Details shows only for a failure with a detail");
+                stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
             }),
         }
     });
@@ -333,7 +335,7 @@ fn cells(
         GpuiThemeIcon::SMALL.symbol_size(),
         chevron_color,
     ));
-    let kinds = columns
+    let marks = columns
         .kinds
         .iter()
         .enumerate()
@@ -346,22 +348,20 @@ fn cells(
             })
         })
         .collect();
-    PressingCells {
-        year: Some(year.into_any_element()),
-        label: Some(
-            body(GpuiThemeColor::TEXT_SECONDARY)
-                .text_ellipsis()
-                .overflow_hidden()
-                .child(shot_text(words.label, cx))
-                .into_any_element(),
-        ),
-        catalog: Some(tertiary(words.catalog)),
-        country: Some(tertiary(words.country)),
-        format: Some(tertiary(words.format)),
-        details: Some(details(pressing, strings, theme, cx)),
-        kinds,
-        chevron: Some(chevron.into_any_element()),
-    }
+    let facts = PressingFacts {
+        year: year.into_any_element(),
+        label: body(GpuiThemeColor::TEXT_SECONDARY)
+            .text_ellipsis()
+            .overflow_hidden()
+            .child(shot_text(words.label, cx))
+            .into_any_element(),
+        catalog: tertiary(words.catalog),
+        country: tertiary(words.country),
+        format: tertiary(words.format),
+        details: details(pressing, strings, theme, cx),
+        chevron: chevron.into_any_element(),
+    };
+    PressingCells::Pressing { facts, marks }
 }
 
 /// The details, each a word of its own, then the notes in italics, then *In library*.

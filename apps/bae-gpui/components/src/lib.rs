@@ -89,7 +89,7 @@ pub use inline_menu::GpuiInlineMenu;
 pub use lightbox::GpuiLightbox;
 pub use lightbox_caption::GpuiLightboxCaption;
 pub use line_cut::LineCut;
-pub use link_text::GpuiLinkText;
+pub use link_text::{GpuiLinkText, LinkControl};
 pub use match_code::GpuiMatchCode;
 pub use modal_header::GpuiModalHeader;
 pub use more_menu::{GpuiMoreMenu, MoreMenuLook};

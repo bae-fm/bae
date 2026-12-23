@@ -11,7 +11,7 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::link_text::link;
+use crate::link_text::LinkControl;
 
 /// The arrow after a link's name: the Mac's 8.3 points at the desktop's symbol
 /// scale.
@@ -49,15 +49,15 @@ impl RenderOnce for GpuiRecordLinks {
                     .child(symbol("north_east.svg", ARROW.symbol_size(), color));
                 let open = self.open.clone();
                 let id = ElementId::from((ElementId::from("release-record"), name.clone()));
-                link(
+                let link = LinkControl {
                     id,
                     name,
+                    help: None,
                     view,
                     theme,
-                    Rc::new(move |window, cx| open(&record, window, cx)),
-                    window,
-                    cx,
-                )
+                    open: Rc::new(move |window, cx| open(&record, window, cx)),
+                };
+                link.element(window, cx)
             })
             .collect::<Vec<_>>();
         div().flex().flex_wrap().min_w_0().gap_x(px(12.)).gap_y(px(4.)).children(links)

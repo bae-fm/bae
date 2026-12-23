@@ -1,5 +1,7 @@
 //! One found album: its card with its pressings beneath.
 
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::{
     bridge_catalog_name,
     bridge_words::{BridgeText, PressingText},
@@ -9,14 +11,11 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
     BridgeAlbumHeading, BridgePressing, BridgeReleaseGroup, BridgeReleaseGroupSource,
 };
-use bae_gpui_bae_kit_views::{
-    control::{help_tip, symbol, Control},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
-};
+use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text};
+use bae_gpui_components::LinkControl;
 use bae_gpui_services::candidate_picks::{LoadingPick, ReleaseSelectionFailure};
 use gpui::{
-    div, AnyElement, App, ElementId, IntoElement, ParentElement, Role, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, AnyElement, App, ElementId, IntoElement, ParentElement, SharedString, Styled, Window,
 };
 
 use crate::{GpuiPressingRow, GpuiReleaseCard, PressingActions, PressingColumns};
@@ -119,12 +118,7 @@ fn section_heading(
         .text_ellipsis()
         .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
         .child(shot_text(album.title.clone(), cx));
-    let id: ElementId = SharedString::from(format!(
-        "album-link:{}:{:?}:{}",
-        group.id, album.source.source, album.title
-    ))
-    .into();
-    let link = source_link(id, &album.source, actions, theme, strings, window, cx);
+    let link = source_link(&group.id, &album.source, actions, theme, strings, window, cx);
     let row = direction.row(div()).items_center().gap(ThemeSpace::RELATED).child(title).child(link);
     direction
         .pad(div(), ThemeSpace::RELATED, gpui::Pixels::ZERO)
@@ -138,7 +132,7 @@ fn section_heading(
 /// One source's name, opening its editorial page for the album. A source that returned the
 /// release ungrouped has no page, so its name is text.
 fn source_link(
-    id: ElementId,
+    group_id: &str,
     source: &BridgeReleaseGroupSource,
     actions: &PressingActions,
     theme: GpuiTheme,
@@ -155,7 +149,9 @@ fn source_link(
     let Some(url) = source.group_url.clone() else {
         return words.child(shot_text(name, cx)).into_any_element();
     };
-    let focus = window.use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle()).read(cx).clone();
+    // A card holds two albums of one catalog and both can have one title, so the page
+    // tells their links apart.
+    let id = ElementId::from(SharedString::from(format!("album-link:{group_id}:{url}")));
     let help = text!(strings, Localizable, "Open this album on %@", &name).into_owned();
     let line = direction
         .row(words)
@@ -167,18 +163,14 @@ fn source_link(
             GpuiThemeIcon::SMALL.symbol_size(),
             theme.color(GpuiThemeColor::TEXT_TERTIARY),
         ));
-    let control = Control::new(id, name, &focus);
-    let view = control
-        .element(line, Role::Link, theme)
-        .aria_description(help.clone())
-        .tooltip(help_tip(help.into(), theme));
     let open = actions.open_link.clone();
-    let mut semantics = Semantics::new(ShotRole::Link, "Link");
-    semantics.label = Some(control.label.to_string());
-    shot_button(
-        control.action(view, false, move |window, cx| open(url.clone(), window, cx)),
-        semantics,
-        &control.focus,
-        cx,
-    )
+    LinkControl {
+        id,
+        name,
+        help: Some(help.into()),
+        view: line,
+        theme,
+        open: Rc::new(move |window, cx| open(url.clone(), window, cx)),
+    }
+    .element(window, cx)
 }
