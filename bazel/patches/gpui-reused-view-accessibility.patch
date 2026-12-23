@@ -1,0 +1,237 @@
+Keep a reused view's accessibility nodes in the tree, so a screen reader finds each control a window shows.
+
+diff --git a/src/window.rs b/src/window.rs
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -1084,6 +1084,7 @@
+     dispatch_tree_index: usize,
+     accessed_element_states_index: usize,
+     line_layout_index: LineLayoutIndex,
++    a11y_nodes_index: usize,
+ }
+ 
+ #[derive(Clone, Default)]
+@@ -4793,6 +4794,7 @@
+             dispatch_tree_index: self.next_frame.dispatch_tree.len(),
+             accessed_element_states_index: self.next_frame.accessed_element_states.len(),
+             line_layout_index: self.text_system.layout_index(),
++            a11y_nodes_index: self.a11y.nodes.finished_count(),
+         }
+     }
+ 
+@@ -4816,6 +4818,10 @@
+         );
+         self.text_system
+             .reuse_layouts(range.start.line_layout_index..range.end.line_layout_index);
++        self.a11y.reuse_nodes(
++            range.start.a11y_nodes_index..range.end.a11y_nodes_index,
++            self.focus,
++        );
+ 
+         let reused_subtree = self.next_frame.dispatch_tree.reuse_subtree(
+             range.start.dispatch_tree_index..range.end.dispatch_tree_index,
+diff --git a/src/window/a11y.rs b/src/window/a11y.rs
+--- a/src/window/a11y.rs
++++ b/src/window/a11y.rs
+@@ -66,6 +66,13 @@
+ //! a frame have been prepainted, we send the resulting [`TreeUpdate`] object to
+ //! the adapter and the screen reader can announce the changes.
+ //!
++//! #### Reused views
++//!
++//! A cached view that has not changed prepaints no elements, so it pushes no
++//! nodes. [`A11y::reuse_nodes`] copies the nodes that the view finished in the
++//! last frame into the new one, with their IDs, their focus and their action
++//! listeners.
++//!
+ //! #### Synthetic children
+ //!
+ //! Additionally, some nodes can register "synthetic children" using
+@@ -96,7 +103,8 @@
+ //! - [`Interactivity::paint`], which is called by:
+ //! - [`StatefulInteractiveElement::on_a11y_action`], which is a public-facing API
+ //!
+-//! These are cleared at the start of a frame, and re-populated during painting.
++//! These are cleared at the start of a frame, and re-populated during painting,
++//! or by [`A11y::reuse_nodes`] for a view that is not painted again.
+ //!
+ //! [`NodeId`]: accesskit::NodeId
+ 
+@@ -109,6 +117,7 @@
+ use gpui_util::collections::{FxHashMap, FxHashSet};
+ use smallvec::SmallVec;
+ use std::hash::{Hash, Hasher};
++use std::ops::Range;
+ use std::sync::{
+     Arc,
+     atomic::{AtomicBool, Ordering},
+@@ -151,6 +160,7 @@
+     pub(crate) focus_ids: FxHashMap<NodeId, FocusId>,
+     pub(crate) node_bounds: FxHashMap<NodeId, Bounds<Pixels>>,
+     pub(crate) action_listeners: FxHashMap<NodeId, Vec<(Action, A11yActionListener)>>,
++    rendered: RenderedTree,
+     /// The window's title, used to label the root node so assistive
+     /// technology can tell windows apart.
+     window_title: Option<SharedString>,
+@@ -163,6 +173,23 @@
+     /// Maps a view's [`EntityId`] to its `Render` type name
+     #[cfg(debug_assertions)]
+     pub(crate) view_type_names: FxHashMap<EntityId, &'static str>,
++}
++
++/// What the last frame with a tree produced, which [`A11y::reuse_nodes`] reads.
++/// Between frames it has the nodes alone: a frame moves the rest here when it
++/// starts and drops it when it ends.
++#[derive(Default)]
++struct RenderedTree {
++    /// In the order the frame finished them, which puts a node after its
++    /// descendants. The nodes that a view finished are one range.
++    nodes: Vec<(NodeId, accesskit::Node)>,
++    focus_ids: FxHashMap<NodeId, FocusId>,
++    node_bounds: FxHashMap<NodeId, Bounds<Pixels>>,
++    action_listeners: FxHashMap<NodeId, Vec<(Action, A11yActionListener)>>,
++    focus: Option<NodeId>,
++    active_descendant: Option<NodeId>,
++    #[cfg(debug_assertions)]
++    node_info: FxHashMap<NodeId, debug::NodeDebugInfo>,
+ }
+ 
+ impl A11y {
+@@ -179,6 +206,7 @@
+             focus_ids: FxHashMap::default(),
+             node_bounds: FxHashMap::default(),
+             action_listeners: FxHashMap::default(),
++            rendered: RenderedTree::default(),
+             window_title,
+             last_focus_without_node: None,
+             debug: debug::A11yDebug::default(),
+@@ -273,11 +301,78 @@
+         }
+     }
+ 
+-    /// Clear per-frame state and push the root node to start a new frame.
++    /// Copy the nodes at `range` of the last frame's tree, which are those of a
++    /// view whose prepaint is reused, into this frame's tree as descendants of
++    /// the current node. `window_focus` is the window's focus in this frame.
++    pub(crate) fn reuse_nodes(&mut self, range: Range<usize>, window_focus: Option<FocusId>) {
++        if !self.is_active() {
++            return;
++        }
++
++        let nodes = &self.rendered.nodes[range];
++        let nested: FxHashSet<NodeId> = nodes
++            .iter()
++            .flat_map(|(_, node)| node.children())
++            .copied()
++            .collect();
++        let mut focused = None;
++        let mut active_descendant = None;
++        for (id, node) in nodes {
++            let id = *id;
++            let pushed = if nested.contains(&id) {
++                self.nodes.push_finished(id, node.clone())
++            } else {
++                self.nodes.push_leaf(id, node.clone())
++            };
++            if !pushed {
++                continue;
++            }
++
++            if let Some(focus_id) = self.rendered.focus_ids.get(&id).copied() {
++                self.focus_ids.insert(id, focus_id);
++                if window_focus == Some(focus_id) {
++                    focused = Some(id);
++                }
++            }
++            if let Some(bounds) = self.rendered.node_bounds.get(&id).copied() {
++                self.node_bounds.insert(id, bounds);
++            }
++            if let Some(listeners) = self.rendered.action_listeners.remove(&id) {
++                self.action_listeners.insert(id, listeners);
++            }
++            if self.rendered.active_descendant == Some(id) {
++                active_descendant = Some(id);
++            }
++            #[cfg(debug_assertions)]
++            if let Some(info) = self.rendered.node_info.remove(&id) {
++                self.nodes.record_node_info(id, info);
++            }
++        }
++
++        if let Some(id) = focused {
++            self.set_focus(id);
++        }
++        // The last frame checked that the focused node is an ancestor of the
++        // active descendant, which holds while that node keeps the focus.
++        if let Some(id) = active_descendant
++            && self.nodes.focus == self.rendered.focus
++        {
++            self.nodes.set_active_descendant(id);
++        }
++    }
++
++    /// Move the last frame's state to [`Self::rendered`] and push the root node
++    /// to start a new frame.
+     pub(crate) fn begin_frame(&mut self) {
+-        self.focus_ids.clear();
+-        self.node_bounds.clear();
+-        self.action_listeners.clear();
++        self.rendered.focus_ids = std::mem::take(&mut self.focus_ids);
++        self.rendered.node_bounds = std::mem::take(&mut self.node_bounds);
++        self.rendered.action_listeners = std::mem::take(&mut self.action_listeners);
++        self.rendered.focus = self.nodes.focus;
++        self.rendered.active_descendant = self.nodes.active_descendant;
++        #[cfg(debug_assertions)]
++        {
++            self.rendered.node_info = std::mem::take(&mut self.nodes.node_info);
++        }
+         self.nodes.begin_frame(self.window_title.as_ref());
+     }
+ 
+@@ -293,6 +388,10 @@
+         );
+         #[cfg(debug_assertions)]
+         self.debug.capture_node_info(&self.nodes.node_info);
++        self.rendered = RenderedTree {
++            nodes: update.nodes.clone(),
++            ..Default::default()
++        };
+         update
+     }
+ 
+@@ -447,17 +546,34 @@
+     ///
+     /// Returns `true` if the node was successfully pushed.
+     pub(crate) fn push_leaf(&mut self, id: NodeId, node: accesskit::Node) -> bool {
+-        if !self.can_push(id) {
++        if !self.push_finished(id, node) {
+             return false;
+         }
+ 
+         if let Some(parent) = self.nodes_stack.last_mut() {
+             parent.push_child(id);
+         }
++        true
++    }
++
++    /// Add a node whose parent already names it as a child.
++    ///
++    /// Returns `true` if the node was successfully pushed.
++    fn push_finished(&mut self, id: NodeId, node: accesskit::Node) -> bool {
++        if !self.can_push(id) {
++            return false;
++        }
++
+         self.all_nodes.push((id, node));
+         true
+     }
+ 
++    /// How many nodes this frame has finished. The nodes that a view finishes
++    /// are those between its count before prepaint and its count after.
++    pub(crate) fn finished_count(&self) -> usize {
++        self.all_nodes.len()
++    }
++
+     pub(crate) fn current_node_mut(&mut self) -> Option<&mut accesskit::Node> {
+         self.nodes_stack.last_mut()
+     }

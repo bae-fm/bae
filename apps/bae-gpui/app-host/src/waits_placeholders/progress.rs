@@ -156,6 +156,28 @@ async fn step_running_at_first_layout(_cx: &mut TestAppContext) {
     app.finish();
 }
 
+/// A redraw of the window around the bar reuses the bar, which a screen reader
+/// still finds.
+#[gpui::test]
+async fn a_screen_reader_finds_the_bar_after_the_window_redraws(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (_source, handle, mut input, counter) = step_fixture(&app, ProgressLook::Line, true).await;
+    input.activate_accessibility();
+    app.settle().unwrap();
+    let before = input.accessible_node("ProgressIndicator", "Stopping sync…");
+    counter.take();
+
+    app.cx.update(|cx| handle.update(cx, |_, _, cx| cx.notify())).unwrap();
+    app.settle().unwrap();
+    WorkBudget::discrete("Redraw the window around a bar")
+        .allow_renders(std::any::type_name::<GpuiProgressTrack>(), 0, "The bar did not change")
+        .check(&counter.take())
+        .unwrap();
+    assert_eq!(input.accessible_node("ProgressIndicator", "Stopping sync…"), before);
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
 #[gpui::test]
 async fn step_starting_and_ending(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;

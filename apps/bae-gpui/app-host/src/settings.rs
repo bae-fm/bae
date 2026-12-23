@@ -81,6 +81,8 @@ mod appearance_settings_tab_tests;
 
 mod appearance_settings_tab_tests_order;
 
+mod screen_reader_tests;
+
 mod settings_pane_selection_tests;
 
 mod settings_window_error_tests;

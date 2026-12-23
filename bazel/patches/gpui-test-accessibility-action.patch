@@ -1,0 +1,40 @@
+Let a test send a window the action a screen reader asks a control for.
+
+diff --git a/src/app/test_context.rs b/src/app/test_context.rs
+--- a/src/app/test_context.rs
++++ b/src/app/test_context.rs
+@@ -1068,6 +1068,14 @@
+     pub fn simulate_accessibility_activation(&mut self) {
+         self.test_window(self.window)
+             .simulate_accessibility_activation();
++        self.background_executor.run_until_parked();
++    }
++
++    /// Simulates a connected screen reader asking a node of this window for an
++    /// action.
++    pub fn simulate_accessibility_action(&mut self, request: accesskit::ActionRequest) {
++        self.test_window(self.window)
++            .simulate_accessibility_action(request);
+         self.background_executor.run_until_parked();
+     }
+ 
+diff --git a/src/platform/test/window.rs b/src/platform/test/window.rs
+--- a/src/platform/test/window.rs
++++ b/src/platform/test/window.rs
+@@ -106,6 +106,16 @@
+             (callbacks.activation)();
+             self.0.lock().a11y_callbacks = Some(callbacks);
+         }
++    }
++
++    #[cfg(any(test, feature = "test-support"))]
++    pub(crate) fn simulate_accessibility_action(&self, request: accesskit::ActionRequest) {
++        let state = self.0.lock();
++        let callbacks = state
++            .a11y_callbacks
++            .as_ref()
++            .expect("the window has accessibility callbacks");
++        (callbacks.action)(request);
+     }
+ 
+     pub(crate) fn new(

@@ -2,8 +2,9 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit_views::shot_elements::{Paint, Role, ShotPaint};
 use gpui::{
-    px, AnyWindowHandle, Bounds, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, Pixels, Point,
-    ScrollDelta, ScrollEvent, Size, TestAppContext, VisualTestContext,
+    accesskit::{ActionRequest, NodeId, TreeId},
+    px, AccessibleAction, AnyWindowHandle, Bounds, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
+    Pixels, Point, ScrollDelta, ScrollEvent, Size, TestAppContext, VisualTestContext,
 };
 use serde_json::Value;
 
@@ -105,6 +106,19 @@ impl HarnessWindow {
         let element = node["element_id"].as_str().expect("The control has a stable ID");
         assert_eq!(element, format!("{:?}", gpui::ElementId::from(id)));
         self.click(id);
+    }
+
+    /// Asks the one control with `role` and `label` for a click as a screen reader
+    /// does, which sends the window no mouse event.
+    pub fn screen_reader_click(&mut self, role: &str, label: &str) {
+        let node = self.accessible_node(role, label);
+        let id = node["accesskit_id"].as_str().expect("GPUI reports each node's ID");
+        self.visual.simulate_accessibility_action(ActionRequest {
+            action: AccessibleAction::Click,
+            target_tree: TreeId::ROOT,
+            target_node: NodeId(id.parse().expect("a node's ID is a number")),
+            data: None,
+        });
     }
 
     /// The accessibility node of the one control with `role` and `label`, in the

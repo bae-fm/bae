@@ -298,8 +298,10 @@ at 40 percent opacity. Disabled switches draw at 45 percent. A checkbox or
 switch shows its new state on the input frame. A stepper accepts counts from
 1 through 99 and disables the step that would leave that range.
 Screen readers announce each control's name and state, including whether
-it can act. A menu button reports whether its menu is open. A glyph button
-offers help and a screen reader skips a decorative glyph within its control.
+it can act. When one part of a window redraws, a screen reader still finds and
+presses the controls of the other parts. A menu button reports whether its
+menu is open. A glyph button offers help and a screen reader skips a
+decorative glyph within its control.
 When a list changes, bae keeps the focused row visible by its identity.
 If the list removes that row, focus moves to the next surviving row, then the
 previous surviving row, then the list itself.
@@ -9512,8 +9514,9 @@ render method to start with the call that counts the render.
 An ordinary input test locates controls by their identities and measured
 bounds. It finishes counting before it activates accessibility and draws the
 tree. An accessibility case can locate a control by role and label, confirm
-its identity and press it at the bounds from that window. The tests open
-fresh app contexts for the active and inactive cases.
+its identity and press it at the bounds from that window, or ask the control
+for a click as a screen reader does. The tests open fresh app contexts for the
+active and inactive cases.
 
 ### 11.7 When the Mac and iOS apps have settled
 
