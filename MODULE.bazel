@@ -151,11 +151,16 @@ bazel_dep(name = "rules_shell", version = "0.6.1")
 bazel_dep(name = "toolchains_llvm", version = "1.14.0")
 
 # Python steps stage the runtime's files. Omit headers, pip, Tcl/Tk and
-# auxiliary tooling from that file set.
+# auxiliary tooling from that file set. No program here collects the bytecode
+# files that rules_python has a step write for each source, so those steps are
+# turned off.
 single_version_override(
     module_name = "rules_python",
     patch_strip = 1,
-    patches = ["//bazel/patches:rules_python-interpreter-without-what-steps-never-import.patch"],
+    patches = [
+        "//bazel/patches:rules_python-interpreter-without-what-steps-never-import.patch",
+        "//bazel/patches:rules_python-no-unused-bytecode.patch",
+    ],
 )
 
 # A hermetic Python for the bridge's generator config (tomllib needs 3.11).

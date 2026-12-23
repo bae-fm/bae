@@ -1,0 +1,12 @@
+diff --git a/python/config_settings/BUILD.bazel b/python/config_settings/BUILD.bazel
+--- a/python/config_settings/BUILD.bazel
++++ b/python/config_settings/BUILD.bazel
+@@ -76,7 +76,7 @@
+ 
+ string_flag(
+     name = "precompile",
+-    build_setting_default = PrecompileFlag.AUTO,
++    build_setting_default = PrecompileFlag.FORCE_DISABLED,
+     values = sorted(PrecompileFlag.__members__.values()),
+     # NOTE: Only public because it's an implicit dependency
+     visibility = NOT_ACTUALLY_PUBLIC,
