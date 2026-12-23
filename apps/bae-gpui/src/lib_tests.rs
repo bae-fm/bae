@@ -14,12 +14,13 @@ use super::*;
     clippy::disallowed_methods,
     reason = "the test supplies its own temporary device preferences"
 )]
-pub(super) fn install_test_appearance(cx: &mut TestAppContext) {
+pub(super) fn install_test_appearance(cx: &mut TestAppContext) -> tempfile::TempDir {
     let directory = tempfile::tempdir().unwrap();
     cx.update(|cx| {
         cx.set_reduce_motion(true);
         cx.set_global(GpuiAppearancePreferences::open(directory.path()).unwrap());
     });
+    directory
 }
 
 /// Runs `input` and holds the work it causes to `budget`.

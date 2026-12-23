@@ -1,11 +1,11 @@
 use std::{borrow::Cow, error::Error, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
+    appearance_preferences::GpuiAppearance,
     fonts::load_bundled_fonts,
     strings::{system_locale_preferences, LocalePreferences, Strings},
     text,
-    theme::GpuiTheme,
+    theme::GpuiWindowTheme,
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_views::{
     AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiErrorDetails,
 };
 use gpui::{
-    div, px, size, App, AppContext, Context, FocusHandle, InteractiveElement, IntoElement,
+    div, px, size, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, SharedString, Styled, Task, Window, WindowBounds, WindowHandle,
     WindowOptions,
 };
@@ -39,7 +39,10 @@ pub fn show_launch_error(
         .with_quit_mode(gpui::QuitMode::LastWindowClosed)
         .run(move |cx| {
             cx.set_app_identity(edition.app_id(), edition.name());
-            let opening = open_notice(cx, edition, copy, appearance, bundled_fonts, None);
+            let theme = move |window: &mut Window, cx: &mut App| {
+                GpuiWindowTheme::follow_system(appearance, window, cx)
+            };
+            let opening = open_notice(cx, edition, copy, theme, bundled_fonts, None);
             cx.spawn(async move |cx| {
                 if let Err(error) = opening.await {
                     diagnostics::window_open_failed(error.as_ref());
@@ -63,8 +66,7 @@ pub(super) fn show_folder_without_library(
         text!(strings, Core, "ui.folder_open.no_library"),
         None,
     );
-    let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
-    let opening = open_notice(cx, edition, copy, appearance, true, None);
+    let opening = open_notice(cx, edition, copy, GpuiWindowTheme::observe, true, None);
     cx.spawn(async move |_| {
         if let Err(error) = opening.await {
             diagnostics::window_open_failed(error.as_ref());
@@ -85,8 +87,7 @@ pub(super) fn show_reopen_error(
     reporter: &diagnostics::Reporter,
 ) {
     let copy = NoticeCopy::from_reopen_failure(&notice_strings(reporter), failure);
-    let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
-    let opening = open_notice(cx, edition, copy, appearance, true, None);
+    let opening = open_notice(cx, edition, copy, GpuiWindowTheme::observe, true, None);
     cx.spawn(async move |_| {
         if let Err(error) = opening.await {
             diagnostics::window_open_failed(error.as_ref());
@@ -104,8 +105,8 @@ pub(super) fn show_update_failure(
     dismiss: impl Fn() -> bool + 'static,
 ) {
     let copy = NoticeCopy::from_failed_update(&notice_strings(reporter), &version);
-    let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
-    let opening = open_notice(cx, edition, copy, appearance, true, Some(Rc::new(dismiss)));
+    let opening =
+        open_notice(cx, edition, copy, GpuiWindowTheme::observe, true, Some(Rc::new(dismiss)));
     cx.spawn(async move |_| {
         if let Err(error) = opening.await {
             diagnostics::window_open_failed(error.as_ref());
@@ -128,8 +129,7 @@ pub(super) fn show_media_failure(
         text!(strings, Core, "ui.gpui.media_controls.recovery"),
         Some(error_causes(error)),
     );
-    let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
-    let opening = open_notice(cx, edition, copy, appearance, true, None);
+    let opening = open_notice(cx, edition, copy, GpuiWindowTheme::observe, true, None);
     cx.spawn(async move |_| {
         if let Err(error) = opening.await {
             diagnostics::window_open_failed(error.as_ref());
@@ -153,7 +153,7 @@ fn open_notice(
     cx: &mut App,
     edition: Edition,
     copy: NoticeCopy,
-    appearance: GpuiAppearance,
+    window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
     bundled_fonts: bool,
     dismiss: Option<Rc<dyn Fn() -> bool>>,
 ) -> Task<gpui::Result<WindowHandle<LaunchNotice>>> {
@@ -164,14 +164,14 @@ fn open_notice(
         ..WindowOptions::default()
     };
     cx.open_window(options, move |window, cx| {
-        notice_root(edition, copy, appearance, bundled_fonts, dismiss, window, cx)
+        notice_root(edition, copy, window_theme, bundled_fonts, dismiss, window, cx)
     })
 }
 
 fn notice_root(
     edition: Edition,
     copy: NoticeCopy,
-    appearance: GpuiAppearance,
+    window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme>,
     bundled_fonts: bool,
     dismiss: Option<Rc<dyn Fn() -> bool>>,
     window: &mut Window,
@@ -181,7 +181,8 @@ fn notice_root(
     if let Some(dismiss) = dismiss.clone() {
         window.on_window_should_close(cx, move |_, _| dismiss());
     }
-    cx.new(|cx| LaunchNotice::new(copy, appearance, bundled_fonts, dismiss, window, cx))
+    let theme = window_theme(window, cx);
+    cx.new(|cx| LaunchNotice::new(copy, theme, bundled_fonts, dismiss, window, cx))
 }
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
@@ -209,7 +210,10 @@ pub fn launch_notice_for_shot(
             NoticeCopy::from_failed_update(strings, version)
         }
     };
-    let root = notice_root(Edition::Bae, copy, appearance, true, None, window, cx);
+    let theme = move |window: &mut Window, cx: &mut App| {
+        GpuiWindowTheme::follow_system(appearance, window, cx)
+    };
+    let root = notice_root(Edition::Bae, copy, theme, true, None, window, cx);
     if details {
         root.update(cx, |view, cx| view.show_details(cx));
     }
@@ -313,7 +317,7 @@ fn error_causes(error: &dyn Error) -> SharedString {
 
 struct LaunchNotice {
     copy: NoticeCopy,
-    appearance: GpuiAppearance,
+    theme: Entity<GpuiWindowTheme>,
     bundled_fonts: bool,
     close_focus: FocusHandle,
     root_focus: FocusHandle,
@@ -332,7 +336,7 @@ impl LaunchNotice {
 
     fn new(
         copy: NoticeCopy,
-        appearance: GpuiAppearance,
+        theme: Entity<GpuiWindowTheme>,
         bundled_fonts: bool,
         dismiss: Option<Rc<dyn Fn() -> bool>>,
         window: &mut Window,
@@ -340,9 +344,10 @@ impl LaunchNotice {
     ) -> Self {
         let close_focus = cx.focus_handle().tab_stop(true);
         window.focus(&close_focus, cx);
+        cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         Self {
             copy,
-            appearance,
+            theme,
             bundled_fonts,
             close_focus,
             root_focus: cx.focus_handle(),
@@ -362,7 +367,7 @@ impl LaunchNotice {
 impl Render for LaunchNotice {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
-        let theme = GpuiTheme::resolve(self.appearance, window.appearance());
+        let theme = self.theme.read(cx).theme();
         let details = self.copy.cause.clone().filter(|_| self.details_visible).map(|causes| {
             GpuiErrorDetails::new(causes, None, self.copy.copy.clone(), self.copy_focus.clone())
         });

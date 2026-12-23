@@ -67,7 +67,9 @@ impl GpuiTheme {
 /// The observed theme for a window and its overlays.
 pub struct GpuiWindowTheme {
     theme: GpuiTheme,
-    _subscriptions: Option<[Subscription; 2]>,
+    /// The choices of a window that reads no appearance preferences.
+    given: Option<GpuiAppearance>,
+    _subscriptions: Vec<Subscription>,
 }
 
 impl GpuiWindowTheme {
@@ -76,28 +78,49 @@ impl GpuiWindowTheme {
             let system = cx.observe_window_appearance(window, Self::update);
             let preferences =
                 cx.observe_global_in::<GpuiAppearancePreferences>(window, Self::update);
-            Self { theme: Self::resolve(window, cx), _subscriptions: Some([system, preferences]) }
+            Self {
+                theme: Self::resolve(None, window, cx),
+                given: None,
+                _subscriptions: vec![system, preferences],
+            }
+        })
+    }
+
+    /// Follows the system appearance with the person's `choices` as given, for a window of a
+    /// process that keeps no appearance preferences open.
+    pub fn follow_system(
+        choices: GpuiAppearance,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        cx.new(|cx| {
+            let system = cx.observe_window_appearance(window, Self::update);
+            Self {
+                theme: Self::resolve(Some(choices), window, cx),
+                given: Some(choices),
+                _subscriptions: vec![system],
+            }
         })
     }
 
     /// Uses a supplied appearance for a shot or test.
     pub fn fixed(theme: GpuiTheme, cx: &mut App) -> Entity<Self> {
-        cx.new(|_| Self { theme, _subscriptions: None })
+        cx.new(|_| Self { theme, given: None, _subscriptions: Vec::new() })
     }
 
     pub fn theme(&self) -> GpuiTheme {
         self.theme
     }
 
-    fn resolve(window: &Window, cx: &App) -> GpuiTheme {
+    fn resolve(given: Option<GpuiAppearance>, window: &Window, cx: &App) -> GpuiTheme {
         GpuiTheme::resolve(
-            cx.global::<GpuiAppearancePreferences>().appearance(),
+            given.unwrap_or_else(|| cx.global::<GpuiAppearancePreferences>().appearance()),
             window.appearance(),
         )
     }
 
     fn update(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let next = Self::resolve(window, cx);
+        let next = Self::resolve(self.given, window, cx);
         if self.theme != next {
             self.theme = next;
             cx.notify();

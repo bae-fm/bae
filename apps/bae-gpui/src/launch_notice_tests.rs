@@ -1,10 +1,18 @@
 use std::io;
 
-use bae_gpui_bae_kit::strings::MessageBugs;
+use bae_gpui_bae_kit::{
+    appearance_preferences::{GpuiAppearanceMode, GpuiAppearancePreferences},
+    strings::MessageBugs,
+    theme::GpuiTheme,
+};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use gpui::{Modifiers, QuitMode, TestAppContext, VisualTestContext};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{
+    BorrowAppContext, Modifiers, QuitMode, TestAppContext, VisualTestContext, WindowAppearance,
+};
 
 use super::*;
+use crate::tests::{counted, install_test_appearance};
 
 #[test]
 fn launch_notice_names_the_edition_and_explains_uncertain_delivery() {
@@ -45,7 +53,11 @@ fn reopen_notice_distinguishes_a_failed_window_from_a_stopped_listener() {
     assert_eq!(listener.cause.as_deref(), Some("The listener stopped"));
 }
 
-async fn open_test_notice(cx: &mut TestAppContext) -> (VisualTestContext, ViewWorkCounter) {
+/// Opens a notice as the running app does. The folder keeps the preferences it follows.
+async fn open_test_notice(
+    cx: &mut TestAppContext,
+) -> (VisualTestContext, ViewWorkCounter, tempfile::TempDir) {
+    let preferences = install_test_appearance(cx);
     let counter = cx.update(ViewWorkCounter::install);
     let locales = LocalePreferences::default().resolve();
     let strings = Strings::new(locales, MessageBugs::new(|detail| panic!("{detail}")));
@@ -55,12 +67,12 @@ async fn open_test_notice(cx: &mut TestAppContext) -> (VisualTestContext, ViewWo
         .update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
             cx.set_reduce_motion(true);
-            open_notice(cx, Edition::Bae, copy, GpuiAppearance::default(), false, None)
+            open_notice(cx, Edition::Bae, copy, GpuiWindowTheme::observe, false, None)
         })
         .await
         .unwrap();
     cx.run_until_parked();
-    (VisualTestContext::from_window(window.into(), cx), counter)
+    (VisualTestContext::from_window(window.into(), cx), counter, preferences)
 }
 
 fn click(cx: &mut VisualTestContext, counter: &ViewWorkCounter, control: &'static str) {
@@ -78,7 +90,7 @@ fn click(cx: &mut VisualTestContext, counter: &ViewWorkCounter, control: &'stati
 
 #[gpui::test]
 async fn launch_details_reveals_the_causes(cx: &mut TestAppContext) {
-    let (mut notice, counter) = open_test_notice(cx).await;
+    let (mut notice, counter, _preferences) = open_test_notice(cx).await;
     assert!(notice.debug_bounds("alert-causes").is_none());
     click(&mut notice, &counter, "launch-details");
     assert!(notice.debug_bounds("alert-causes").is_some());
@@ -86,7 +98,7 @@ async fn launch_details_reveals_the_causes(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn launch_copy_copies_the_causes(cx: &mut TestAppContext) {
-    let (mut notice, counter) = open_test_notice(cx).await;
+    let (mut notice, counter, _preferences) = open_test_notice(cx).await;
     click(&mut notice, &counter, "launch-details");
     click(&mut notice, &counter, "alert-copy");
     assert_eq!(
@@ -97,7 +109,25 @@ async fn launch_copy_copies_the_causes(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn launch_close_dismisses_the_notice(cx: &mut TestAppContext) {
-    let (mut notice, counter) = open_test_notice(cx).await;
+    let (mut notice, counter, _preferences) = open_test_notice(cx).await;
     click(&mut notice, &counter, "launch-close");
     assert!(cx.windows().is_empty());
+}
+
+#[gpui::test]
+async fn an_open_notice_follows_a_chosen_appearance(cx: &mut TestAppContext) {
+    let (mut notice, counter, _preferences) = open_test_notice(cx).await;
+    let dark = GpuiAppearance { mode: GpuiAppearanceMode::Dark, ..GpuiAppearance::default() };
+    let choosing = cx.clone();
+    counted(cx, &counter, WorkBudget::discrete("Choose the dark theme"), || {
+        choosing.update(|cx| {
+            cx.update_global::<GpuiAppearancePreferences, _>(|preferences, _| {
+                preferences.change(|appearance| *appearance = dark).unwrap();
+            });
+        });
+    });
+    let background = GpuiTheme::resolve(dark, WindowAppearance::Light).surfaces().background;
+    notice.update(|window, _| {
+        assert!(window.painted_quads().iter().any(|quad| quad.background == background.into()));
+    });
 }
