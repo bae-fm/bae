@@ -168,10 +168,10 @@ again, and takes in none of them.
 The Windows and Linux app draws the macOS app's
 screens with the same layout, colours and controls, with these differences:
 
-- The app loads Inter Variable before the first layout. It bundles Noto Sans
-  Arabic, Noto Sans Hebrew, Droid Sans Mono and Noto Sans faces for Simplified
-  Chinese, Traditional Chinese, Japanese and Korean. The app prefers the
-  translation's CJK face among the CJK fallbacks.
+- The app loads Inter Variable, upright and italic, before the first layout. It
+  bundles Noto Sans Arabic, Noto Sans Hebrew, Droid Sans Mono and Noto Sans
+  faces for Simplified Chinese, Traditional Chinese, Japanese and Korean. The
+  app prefers the translation's CJK face among the CJK fallbacks.
 - The app draws its glyphs from Material Symbols, because Apple licenses SF
   Symbols for Apple's platforms only. A status glyph takes its name from the
   state it represents when it appears without a label.
@@ -10080,7 +10080,7 @@ the runner verifies OS focus, sends Ctrl+W through the display server and
 checks that the process exits. A launch failure prints that launch's log tail.
 
 GPUI shots open an offscreen window at the preview's logical size. They load
-the bundled Inter Variable face and its ordered fallbacks, fix the locale and
+the bundled Inter Variable faces and their ordered fallbacks, fix the locale and
 appearance, and turn off motion before opening the window. The tagged test
 selects component and screen scenes together. A component scene refreshes and
 draws its window. A screen scene opens the app view and uses the hosted test's

@@ -135,7 +135,11 @@ if not styles:
     sys.exit(f"no style sheets in {components / 'src'}")
 stylesheet = "".join(path.read_text() for path in styles)
 fonts = components.parent / "assets" / "Fonts"
-for placeholder, file in [("/* Droid Sans Mono URL */", "DroidSansMono.ttf"), ("/* Inter URL */", "InterVariable.ttf")]:
+for placeholder, file in [
+    ("/* Droid Sans Mono URL */", "DroidSansMono.ttf"),
+    ("/* Inter URL */", "InterVariable.ttf"),
+    ("/* Inter Italic URL */", "InterVariable-Italic.ttf"),
+]:
     font_url = "data:font/ttf;base64," + base64.b64encode((fonts / file).read_bytes()).decode("ascii")
     stylesheet = fill(stylesheet, placeholder, font_url)
 

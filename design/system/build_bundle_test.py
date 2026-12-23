@@ -24,16 +24,18 @@ class BundleTest(unittest.TestCase):
             )
             css = (components / "bundle.css").read_text(encoding="utf-8")
 
-        # Android's monospaced face, and the face the Windows and Linux app draws its text in.
-        for family, file in [
-            ("Droid Sans Mono", "DroidSansMono.ttf"),
-            ("Inter Variable", "InterVariable.ttf"),
+        # Android's monospaced face, and the faces the Windows and Linux app draws its text in.
+        for family, italic, file in [
+            ("Droid Sans Mono", False, "DroidSansMono.ttf"),
+            ("Inter Variable", False, "InterVariable.ttf"),
+            ("Inter Variable", True, "InterVariable-Italic.ttf"),
         ]:
-            with self.subTest(family=family):
+            with self.subTest(family=family, italic=italic):
                 faces = [
                     face
                     for face in re.findall(r"@font-face\s*\{([^}]+)\}", css)
                     if re.search(r"""font-family:\s*['"]""" + family + r"""['"]\s*;""", face)
+                    and ("font-style: italic;" in face) == italic
                 ]
                 self.assertEqual(len(faces), 1, f"Expected one {family} font face")
                 sources = re.findall(

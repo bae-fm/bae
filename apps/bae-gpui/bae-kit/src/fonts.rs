@@ -31,6 +31,12 @@ static INTER: BundledFont = BundledFont {
     bytes: font_bytes!("InterVariable.ttf"),
 };
 
+static INTER_ITALIC: BundledFont = BundledFont {
+    file: "InterVariable-Italic.ttf",
+    family: TEXT_FAMILY,
+    bytes: font_bytes!("InterVariable-Italic.ttf"),
+};
+
 static FALLBACKS: &[BundledFont] = &[
     BundledFont {
         file: "NotoSansArabic.ttf",
@@ -76,7 +82,7 @@ static CJK: &[BundledFont] = &[
 
 /// Registers the shipped fonts before the app or test opens a window.
 pub fn load_bundled_fonts(text: &dyn PlatformTextSystem) -> io::Result<()> {
-    load_fonts(text, std::iter::once(&INTER).chain(FALLBACKS).chain(CJK))
+    load_fonts(text, [&INTER, &INTER_ITALIC].into_iter().chain(FALLBACKS).chain(CJK))
 }
 
 fn load_fonts<'a>(
