@@ -9,7 +9,7 @@ use gpui::{
     div, px, AnyElement, App, Entity, Focusable, IntoElement, ParentElement, Pixels, Styled, Window,
 };
 
-use crate::GpuiTextField;
+use crate::{FieldColumn, GpuiTextField};
 
 const LABEL_WIDTH: Pixels = px(120.);
 
@@ -62,23 +62,28 @@ impl GpuiS3KeyFields {
         strings: &Strings,
         direction: TextDirection,
         theme: GpuiTheme,
+        window: &Window,
         cx: &App,
     ) -> impl IntoElement {
-        let row =
-            |label: String, editor: &Entity<TextEditor>| {
-                GpuiTextField { label: Some(label.into()), editor: editor.clone(), note: None }
-                    .element(Some(LABEL_WIDTH), direction, theme, cx)
-            };
-        div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
-            .children(above)
-            .child(row(text!(strings, Localizable, "Access key ID").into_owned(), &self.access_key))
-            .child(row(
-                text!(strings, Localizable, "Secret access key").into_owned(),
-                &self.secret_key,
-            ))
+        let row = |label: String, editor: &Entity<TextEditor>| GpuiTextField {
+            label: Some(label.into()),
+            editor: editor.clone(),
+            note: None,
+        };
+        let rows = vec![
+            row(text!(strings, Localizable, "Access key ID").into_owned(), &self.access_key),
+            row(text!(strings, Localizable, "Secret access key").into_owned(), &self.secret_key),
+        ];
+        let spacing = ThemeSpace::RELATED + ThemeSpace::LINE;
+        div().w_full().flex().flex_col().gap(spacing).children(above).child(FieldColumn::element(
+            rows,
+            Some(LABEL_WIDTH),
+            spacing,
+            false,
+            direction,
+            theme,
+            window,
+            cx,
+        ))
     }
 }

@@ -67,6 +67,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         &strings,
         TextDirection::LeftToRight,
         theme,
+        window,
         cx,
     )))
 }

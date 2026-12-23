@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::text_direction::TextDirection;
+use bae_gpui_bae_kit::{text_direction::TextDirection, theme::ThemeSpace};
 use bae_gpui_components::{FieldColumn, FieldNote, GpuiTextField};
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -76,6 +76,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     preview(div().w_full().child(FieldColumn::element(
         vec![field],
         matches!(state, State::LabelColumn).then(|| px(90.)),
+        ThemeSpace::RELATED,
         false,
         TextDirection::LeftToRight,
         theme,

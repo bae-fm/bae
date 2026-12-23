@@ -47,8 +47,14 @@ impl Render for KeyWindow {
             )
             .element(self.theme, &self.strings, cx)
         });
-        let fields =
-            self.fields.element(refusal, &self.strings, TextDirection::LeftToRight, self.theme, cx);
+        let fields = self.fields.element(
+            refusal,
+            &self.strings,
+            TextDirection::LeftToRight,
+            self.theme,
+            window,
+            cx,
+        );
         ViewWorkCounter::root(
             focus::window_root(div().p_4().w(px(400.)), &self.root).child(fields),
             cx,
