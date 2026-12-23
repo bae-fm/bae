@@ -535,8 +535,8 @@ impl LatestStream<u32> {
         self.fill_kind(
             source,
             |change| (change.key, change.value),
-            |value| match value {
-                BridgeImportFastValue::ImportPercent { percent } => Ok(Ok(percent)),
+            |value, _| match value {
+                BridgeImportFastValue::ImportPercent { percent } => Ok(Some(percent)),
                 other => Err(other),
             },
             "import percent",
