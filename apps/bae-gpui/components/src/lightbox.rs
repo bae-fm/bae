@@ -213,7 +213,12 @@ where
             .pb(ThemeSpace::GROUP)
             .bg(theme.color(GpuiThemeColor::BACKDROP))
             .on_key_down(cx.listener(Self::key))
-            .on_click(move |_, window, cx| on_dismiss(window, cx))
+            .on_click(move |event, window, cx| {
+                // GPUI makes Space and Enter on the focused lightbox a click too.
+                if !event.is_keyboard() {
+                    on_dismiss(window, cx);
+                }
+            })
             .child(stage::StageElement::new(cx.entity()))
             .child(GpuiLightboxCaption::element(label, theme, cx))
             .when_some(strip, |view, strip| view.child(strip));

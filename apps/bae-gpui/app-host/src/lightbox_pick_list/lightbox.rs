@@ -303,6 +303,14 @@ impl Stage {
 }
 
 const PAIR: &[&str] = &["front", "back"];
+/// A failure that the lightbox offers to Retry.
+fn busy() -> BridgeError {
+    BridgeError::Diagnostic {
+        category: BridgeErrorCategory::DatabaseBusy,
+        detail: "busy".to_owned(),
+    }
+}
+
 /// A point of the stage beside a square picture.
 fn beside_the_picture() -> Point<Pixels> {
     point(px(120.), px(200.))
@@ -368,6 +376,17 @@ async fn a_click_beside_the_picture_closes_the_lightbox(_cx: &mut TestAppContext
 }
 
 #[gpui::test]
+async fn space_on_the_lightbox_leaves_it_open(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(PAIR).await;
+    stage.input("Press Space", 2, "GPUI handles the press and the release", |window| {
+        window.press_space();
+    });
+    assert_eq!(stage.told().1, 0);
+    assert!(stage.open_now());
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_click_beside_the_thumbnails_closes_the_lightbox_once(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(PAIR).await;
     stage.click_at("Click beside the thumbnails", point(px(20.), px(560.)));
@@ -413,11 +432,7 @@ async fn undecodable_bytes_offer_no_retry(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn retry_loads_the_picture_again(_cx: &mut TestAppContext) {
-    let busy = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::DatabaseBusy,
-        detail: "busy".to_owned(),
-    };
-    let mut stage = Stage::failing(Err(busy)).await;
+    let mut stage = Stage::failing(Err(busy())).await;
     stage.answer("front", Ok(picture(64, 64)));
     stage.input("Press Retry", 3, "the spinner and then the picture", |window| {
         window.click("lightbox-retry");
