@@ -33,6 +33,9 @@ enum LeavingInteraction: Hashable, Sendable {
     /// Core refuses a role change once the person went back to the Library
     /// page.
     case failARoleChangeAfterLeavingThePeoplePane
+    /// Core answers a picture change, and the one made after it, which waited
+    /// for that answer.
+    case answerPictureChangesInTurn
     /// Core says a removal has not arrived once the person who confirmed the
     /// cut-off went back to the Library page.
     case refuseACutOffAfterLeavingThePeoplePane
@@ -43,6 +46,29 @@ enum LeavingInteraction: Hashable, Sendable {
 }
 
 extension WorkBudgets {
+    static let answerPictureChangesInTurnExceptions = exceptions(
+        of: .leaving(.answerPictureChangesInTurn),
+        [
+            (
+                "The first answer publishes the people without a picture, which redraws the page, and the second ends the page's change, which turns its rows' buttons on again.",
+                [
+                    "MacBackButton": [.body: 3],
+                    "MacBoxRows": [.body: 9],
+                    "MacButton": [.body: 9],
+                    "MacPageHeading": [.body: 3],
+                    "MacPopUpButton": [.body: 3],
+                    "MacRow": [.body: 17],
+                    "MacSection": [.body: 8],
+                    "MacSettingsPeople": [.body: 3],
+                    "MacSheetFooter": [.body: 3],
+                    "PageLinkRow": [.body: 6],
+                    "PictureRow": [.body: 3],
+                    "SettingsFormSection": [.body: 9],
+                ]
+            )
+        ]
+    )
+
     static let leaveImportPaneWhileSavingKeyExceptions = exceptions(
         of: .leaving(.leaveImportPaneWhileSavingKey),
         [
@@ -223,6 +249,7 @@ extension WorkBudgets {
         closeInviteCodeWhileCancellingExceptions,
         leavePeoplePaneWhileInvitingExceptions,
         leavePeoplePaneWhileRenamingExceptions,
+        answerPictureChangesInTurnExceptions,
     ]
 
     static let leavingTurnExceptions: [TurnException] = [

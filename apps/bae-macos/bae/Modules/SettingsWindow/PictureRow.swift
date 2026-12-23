@@ -11,6 +11,10 @@ import UniformTypeIdentifiers
 /// image, and Remove, shown while they have a picture. The picked file's bytes
 /// go to bae, which makes the avatar from them; the row keeps drawing the
 /// current picture until the write returns.
+///
+/// Core does not keep the order of two picture writes, so the app writes them
+/// one at a time, in the order the person made them, after the pane closes
+/// too.
 struct PictureRow: View {
     @CountsBody(PictureRow.self)
     private var countsBody
@@ -25,6 +29,8 @@ struct PictureRow: View {
     private var filePanels
     @Environment(Sync.self)
     private var sync
+    @Environment(\.commandCount)
+    private var commandCount
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
@@ -32,10 +38,8 @@ struct PictureRow: View {
         MacRow("Picture") {
             HStack(spacing: ThemeSpace.related) {
                 if profile.avatarVersion != nil {
-                    MacButton("Remove") {
-                        run { try await sync.setAvatar(nil) }
-                    }
-                    .disabled(busy)
+                    MacButton("Remove") { write { nil } }
+                        .disabled(busy)
                 }
                 MacButton("Choose…") { choose() }
                     .disabled(busy)
@@ -51,10 +55,18 @@ struct PictureRow: View {
         panel.canChooseDirectories = false
         guard filePanels.runModal(panel) == .OK, let url = panel.url
         else { return }
+        write {
+            try await Task.detached { try Data(contentsOf: url) }.value
+        }
+    }
+
+    /// Write the picture `read` returns, or clear it with none.
+    private func write(_ read: @escaping @Sendable () async throws -> Data?) {
+        let (sync, commandCount) = (sync, commandCount)
         run {
-            let bytes = try await Task.detached { try Data(contentsOf: url) }
-                .value
-            try await sync.setAvatar(bytes)
+            try await sync.pictureWrites.perform(counting: commandCount) {
+                try await sync.setAvatar(try await read())
+            }
         }
     }
 }

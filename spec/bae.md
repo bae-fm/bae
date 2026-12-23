@@ -5440,8 +5440,8 @@ picker and *Remove* clears a picture. On Android and iOS, tapping *Picture* open
 system's photo picker and *Remove picture* clears a picture. The removal
 control appears only while the person has a picture. When the phone cannot
 read a picked image, it shows "Could not read that picture." in a snackbar on
-Android and in an alert with OK on iOS. On iOS, leaving the page leaves a
-change of the picture running. A newer pick does not cancel an earlier
+Android and in an alert with OK on iOS. On the Mac and iOS, leaving the page
+leaves a change of the picture running. A newer pick does not cancel an earlier
 picture's write: the app writes the person's picture changes one at a time, in
 the order they made them.
 Next, *Change…* lets the person

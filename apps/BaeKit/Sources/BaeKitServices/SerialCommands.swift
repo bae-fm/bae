@@ -15,6 +15,20 @@ public final class SerialCommands {
 
     public nonisolated init() {}
 
+    /// `enqueue` of work that may fail: returns once `work` has ended with
+    /// what it returned, or throws what it threw.
+    public func perform<Value: Sendable>(
+        counting unanswered: UnansweredCount?,
+        _ work: @escaping @MainActor () async throws -> Value
+    ) async throws -> Value {
+        try await enqueue(counting: unanswered) {
+            () async -> Result<Value, any Error> in
+            do { return .success(try await work()) }
+            catch { return .failure(error) }
+        }
+        .value.get()
+    }
+
     /// Run `work` after the work asked for before it has ended, counting it in
     /// `unanswered` from now.
     @discardableResult

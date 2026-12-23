@@ -44,6 +44,53 @@ extension PeoplePageLeavingTests {
         }
     }
 
+    @Test(
+        "Picture changes reach core one at a time, after leaving the pane too"
+    )
+    func pictureChangesKeepTheirOrder() async throws {
+        try await PeoplePageWindow.open { settings in
+            var people = PreviewData.members(
+                reaching: PreviewData.previewStorage
+            )
+            people.own?.profile?.avatarVersion = "picture-1"
+            settings.app.handle.fakeSettings.owePeople(people)
+            try await settings.settled("Remove to show") {
+                try settings.nodes().contains { $0.controlName == "Remove" }
+            }
+            try await settings.withKeyFocus {
+                settings.app.line.hold(call: "setAvatar")
+                try settings.click(
+                    settings.control("Remove", role: kAXButtonRole)
+                )
+                try await settings.settled("the first to be asked for") {
+                    !settings.screen.calls("setAvatar").isEmpty
+                }
+                try await Self.goBack(to: "Library", settings)
+                try await Self.openPeople(settings)
+                try settings.click(
+                    settings.control("Remove", role: kAXButtonRole)
+                )
+                try await settings.settled()
+                #expect(
+                    settings.screen.calls("setAvatar").count == 1,
+                    "The second change did not wait for the first"
+                )
+                try await settings.interact(
+                    .leaving(.answerPictureChangesInTurn),
+                    calls: [RecordedCall("setAvatar", "none")]
+                ) {
+                    #expect(settings.app.line.handOnHeld(call: "setAvatar"))
+                    try await settings.settled("the second to follow") {
+                        settings.screen.calls("setAvatar").count == 2
+                    }
+                    #expect(settings.app.line.handOnHeld(call: "setAvatar"))
+                } check: {
+                    #expect(settings.window.attachedSheet == nil)
+                }
+            }
+        }
+    }
+
     @Test("A cut-off that changed nothing says so after the pane closes")
     func confirmingACutOffGoesOnAfterThePaneCloses() async throws {
         try await PeoplePageWindow.openDevices { settings in
@@ -121,6 +168,23 @@ extension PeoplePageLeavingTests {
         try settings.click(settings.control(back, role: kAXButtonRole))
         try await settings.settled("\(page) to show") {
             try !settings.nodes().contains { $0.controlName == back }
+        }
+    }
+
+    /// Opens People and devices from the Library page.
+    private static func openPeople(_ settings: SettingsInteractionWindow)
+        async throws
+    {
+        try settings.click(
+            #require(
+                try settings.screen.element(
+                    startingWith: "People and devices",
+                    as: .button
+                )
+            )
+        )
+        try await settings.settled("the page to open") {
+            try settings.nodes().contains { $0.textWords == "People" }
         }
     }
 }

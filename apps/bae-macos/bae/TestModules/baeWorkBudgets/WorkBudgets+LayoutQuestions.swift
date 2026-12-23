@@ -133,6 +133,7 @@ extension WorkBudgets {
         .leaving(.leavePeoplePaneWhileInviting): 241,
         .leaving(.leavePeoplePaneWhileRenaming): 241,
         .leaving(.failARoleChangeAfterLeavingThePeoplePane): 0,
+        .leaving(.answerPictureChangesInTurn): 9,
         .leaving(.refuseACutOffAfterLeavingThePeoplePane): 0,
         .leaving(.failAPersonSaveAfterClosingTheEditor): 0,
         .leaving(.submitALibraryRename): 0,
