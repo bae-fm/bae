@@ -95,6 +95,20 @@ struct AlbumGridRowsTests {
         )
     }
 
+    @Test("no rows until the open album's detail is measured")
+    func noRowsBeforeTheDetailIsMeasured() {
+        let layout = layout(count: columns * 2, open: 0)
+        #expect(
+            AlbumGridRows(
+                fit: AlbumGridFit(metrics: metrics) { _ in layout },
+                heights: AlbumGridRowHeights(
+                    cardText: cardText,
+                    cardTextWithoutArtists: cardTextWithoutArtists
+                )
+            ) == nil
+        )
+    }
+
     @Test(
         "the open album's row ends an edge above its detail, and the rows under it make room"
     )

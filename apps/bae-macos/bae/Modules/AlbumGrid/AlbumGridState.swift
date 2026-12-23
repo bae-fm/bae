@@ -166,7 +166,6 @@ public final class AlbumGridState {
         readyPage = nil
         placedDetail = nil
         drawnCard = nil
-        viewport.heights.details = [:]
     }
 
     /// A detail opened where none stood.

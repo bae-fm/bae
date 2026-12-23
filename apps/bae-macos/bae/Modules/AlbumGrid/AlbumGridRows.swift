@@ -17,8 +17,7 @@ struct AlbumGridRowHeights: Equatable {
     /// The pinned strip's height, which every artist's strip shares.
     var pinned: CGFloat?
     /// The height of each detail, by its key, as it was last laid out once it
-    /// had what it shows. A detail with no height stands closed: its row
-    /// takes no room.
+    /// had what it shows.
     var details: [String: CGFloat] = [:]
 }
 
@@ -66,8 +65,7 @@ struct AlbumGridRows: Equatable {
         let cardHeight: CGFloat
     }
 
-    /// The row of a detail the layout holds, and the detail's height: 0
-    /// while it stands closed, when its row takes no room and no gap.
+    /// The row of a detail the layout holds, and the detail's height.
     private struct DetailRow: Equatable {
         let row: Int
         let height: CGFloat
@@ -98,8 +96,9 @@ struct AlbumGridRows: Equatable {
     private let detailRows: [DetailRow]
 
     /// Nil until the grid has measured a card, with and without its artist
-    /// line, and a heading when it shows one. The layout says whether a card
-    /// shows an artist line, whether or not its row has loaded.
+    /// line, a heading when it shows one, and each detail the layout holds.
+    /// The layout says whether a card shows an artist line, whether or not
+    /// its row has loaded.
     init?(fit: AlbumGridFit, heights: AlbumGridRowHeights) {
         guard let cardText = heights.cardText,
             let cardTextWithoutArtists = heights.cardTextWithoutArtists
@@ -123,12 +122,14 @@ struct AlbumGridRows: Equatable {
         self.artistLineCard = metrics.cardWidth + cardText
         self.plainCard = metrics.cardWidth + cardTextWithoutArtists
         self.heading = heading
-        self.detailRows = layout.details.map {
-            DetailRow(
-                row: $0.slot / columns,
-                height: heights.details[$0.key] ?? 0
+        var detailRows: [DetailRow] = []
+        for detail in layout.details {
+            guard let height = heights.details[detail.key] else { return nil }
+            detailRows.append(
+                DetailRow(row: detail.slot / columns, height: height)
             )
         }
+        self.detailRows = detailRows
         self.rowCount = AlbumGridShape.rowCount(
             of: layout.count,
             columns: columns
@@ -169,7 +170,7 @@ struct AlbumGridRows: Equatable {
             height = detail
         case .cards(let showArtistLine):
             card = showArtistLine ? artistLineCard : plainCard
-            let opensBelow = (detail(atRow: index + 1)?.height ?? 0) > 0
+            let opensBelow = detail(atRow: index + 1) != nil
             height =
                 card
                 + (opensBelow ? ThemeSpace.edge - AlbumGridMetrics.spacing : 0)
@@ -210,8 +211,7 @@ struct AlbumGridRows: Equatable {
     }
 
     /// The top of row `row`: the rows before any detail opens above it, a
-    /// gap after each, and each detail above it with the edge over it. A
-    /// detail that stands closed adds nothing.
+    /// gap after each, and each detail above it with the edge over it.
     private func top(ofRow row: Int) -> CGFloat {
         let spacing = AlbumGridMetrics.spacing
         let base = baseRow(row)
@@ -222,10 +222,10 @@ struct AlbumGridRows: Equatable {
             CGFloat(base) * spacing + CGFloat(headings) * heading
             + CGFloat(artistLines) * artistLineCard
             + CGFloat(cards - artistLines) * plainCard
-        for detail in detailRows where detail.row < row && detail.height > 0 {
+        for detail in detailRows where detail.row < row {
             top += ThemeSpace.edge + detail.height
         }
-        if let detail = detail(atRow: row), detail.height > 0 {
+        if detail(atRow: row) != nil {
             top += ThemeSpace.edge - spacing
         }
         return top

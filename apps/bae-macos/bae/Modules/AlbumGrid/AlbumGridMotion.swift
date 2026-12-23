@@ -25,10 +25,11 @@ enum AlbumGridMotion {
 
     /// Where the slot `id`, which stood at `before` and which the new rows
     /// put at `to`, starts a motion, and how opaque it is then: a slot moves
-    /// from where it stood, and a detail that the old rows held closed, or
-    /// did not hold, opens from the height 0 at the top it ends at, fading
-    /// in when it is new. Nil for a slot that stands where the new rows put
-    /// it, such as an album that is new to the list.
+    /// from where it stood. A detail that stood at no height, as one that is
+    /// still closing does, or that did not stand, opens from the height 0 at
+    /// the top it ends at, fading in when it is new. Nil for a slot that
+    /// stands where the new rows put it, such as an album that is new to the
+    /// list.
     static func start(
         of id: AlbumGridCell.Identity,
         before: CGRect?,
