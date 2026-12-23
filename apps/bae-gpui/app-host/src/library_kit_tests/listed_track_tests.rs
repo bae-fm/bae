@@ -37,7 +37,7 @@ use bae_gpui_services::{
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    Modifiers, MouseButton, ParentElement, Render, SharedString, StatefulInteractiveElement,
+    Modifiers, MouseButton, ParentElement, Render, Role, SharedString, StatefulInteractiveElement,
     Styled, TestAppContext, Window, WindowAppearance,
 };
 
@@ -147,6 +147,8 @@ impl Render for TrackRows {
                     let row = div()
                         .id(SharedString::from(id))
                         .debug_selector(move || id.into())
+                        .role(Role::ListItem)
+                        .aria_label(track.display.title.clone())
                         .h(px(30.))
                         .w(px(300.))
                         .child(track.display.title.clone());
@@ -647,6 +649,39 @@ async fn shift_f10_opens_the_focused_rows_menu(_cx: &mut TestAppContext) {
     stage.window.input("Ask for the row's menu", |window| window.shortcut("shift-f10"));
     stage.press_in_menu("down up", 0);
     assert_eq!(stage.calls("play_release"), [r#"release-1, Some("track-2"), false"#]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_reader_hears_the_picks_and_gets_the_row_back_from_its_menu(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(BridgeTrackRating::Hidden, |_| {}).await;
+    for row in ["row-1", "row-3"] {
+        stage.click_row(row, Modifiers::control());
+    }
+    stage.window.input.activate_accessibility();
+    stage.window.app.settle().unwrap();
+
+    stage.window.input("Ask for the row's menu", |window| window.shortcut("shift-f10"));
+    let tree = stage.window.input.tree();
+    let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+    let node = |role: &str, label: &str| {
+        nodes
+            .iter()
+            .find(|(_, node)| node["aria"]["role"] == role && node["aria"]["label"] == label)
+            .unwrap_or_else(|| panic!("no {role} named {label}: {tree}"))
+    };
+    for (row, selected) in [(1, true), (2, false), (3, true)] {
+        let (_, row) = node("ListItem", &format!("Track Title {row}"));
+        assert_eq!(row["aria"]["selected"], selected, "{row}");
+    }
+    for line in ["Play 2 tracks", "Play next", "Add to queue"] {
+        node("MenuItemRadio", line);
+    }
+
+    stage.window.input("Close the menu", |window| window.shortcut("escape"));
+    let tree = stage.window.input.tree();
+    let focused = tree["gpui_focus"].as_str().expect("a row has the keys");
+    assert_eq!(tree["nodes"][focused]["aria"]["label"], "Track Title 3", "{tree}");
     stage.finish();
 }
 
