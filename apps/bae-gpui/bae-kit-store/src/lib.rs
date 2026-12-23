@@ -11,12 +11,12 @@ mod screen_subscription;
 mod unanswered_count;
 
 pub use album_detail::{AlbumDetail, ReleaseDetail, ReleaseSummary, Track, TrackGroup};
-pub use download_store::{DownloadFeeds, DownloadStore};
+pub use download_store::DownloadStore;
 pub use fast_value_glide::FastValueGlide;
 pub use latest_values::{
     FastStream, FastValueArrival, LatestFeed, LatestSource, LatestStream, ValueFollowing,
 };
-pub use outbox_store::{OutboxFeeds, OutboxStore};
+pub use outbox_store::OutboxStore;
 pub use screen_subscription::{Delivery, ScreenSubscription, SubscriptionEnd};
 pub use unanswered_count::{await_answer, PendingAnswer, UnansweredCommand, UnansweredCount};
 

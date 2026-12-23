@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeDownloadCounts, BridgeDownloadProgress, BridgeDownloadTransferProgress,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, RecordingBugReporter,
+    BridgeDownloadTransferProgress, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -27,14 +27,7 @@ fn release_view_is_shown_its_progress(cx: &mut TestAppContext) {
     let (settling, work) =
         cx.update(|cx| (Settling::install(cx, line), ViewWorkCounter::install(cx)));
     let count = UnansweredCount::default();
-    let counts = fake.subscribe_counts();
-    fake.counts.owe(Ok(BridgeDownloadCounts {
-        total: BridgeDownloadProgress { queued: 0, active: 2, failed: 0 },
-        has_entries: true,
-        has_failures: false,
-        wait: None,
-    }));
-    fake.feeds.releases.owe(Ok(vec![
+    fake.releases.owe(Ok(vec![
         BridgeTransfersFastValueChange {
             key: b"release-a".to_vec(),
             value: Some(BridgeTransfersFastValue::Download { progress: progress(10) }),
@@ -44,13 +37,12 @@ fn release_view_is_shown_its_progress(cx: &mut TestAppContext) {
             value: Some(BridgeTransfersFastValue::Download { progress: progress(70) }),
         },
     ]));
-    let store = cx.new(|cx| {
-        DownloadStore::new(
-            fake.feeds,
-            counts,
-            &count,
+    let store = cx.new(|_| DownloadStore::new(false));
+    let _feed = store.read_with(cx, |store, cx| {
+        store.release_progress().fed(
+            fake.releases.clone(),
             Arc::new(RecordingBugReporter::default()),
-            |error| panic!("{error}"),
+            |error, _| panic!("{error}"),
             cx,
         )
     });

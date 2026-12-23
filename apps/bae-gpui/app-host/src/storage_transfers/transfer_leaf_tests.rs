@@ -73,26 +73,22 @@ async fn check_reused_slot(frame: Duration, draw_limit: usize, cx: &mut TestAppC
         (Settling::install(cx, line), ViewWorkCounter::install(cx))
     });
     let count = UnansweredCount::default();
-    let paused = fake.subscribe_uploads_paused();
-    let file_feed = fake.feeds.files.clone();
+    let file_feed = fake.files.clone();
     let publish = |key: &[u8], fraction| {
         file_feed.owe(Ok(vec![BridgeTransfersFastValueChange {
             key: key.to_vec(),
             value: Some(BridgeTransfersFastValue::FileShare { fraction }),
         }]))
     };
-    let store = cx.new(|cx| {
-        OutboxStore::new(
-            false,
-            fake.feeds,
-            paused,
-            &count,
+    let store = cx.new(|_| OutboxStore::new(false));
+    let _feed = store.read_with(cx, |store, cx| {
+        store.file_shares().fed(
+            fake.files,
             Arc::new(RecordingBugReporter::default()),
-            |error| panic!("{error}"),
+            |error, _| panic!("{error}"),
             cx,
         )
     });
-    fake.pause.owe(Ok(false));
     publish(b"previous-file", 0.25);
     publish(b"visible-file", 0.25);
 

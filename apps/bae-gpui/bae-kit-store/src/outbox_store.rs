@@ -1,96 +1,60 @@
-use std::{rc::Rc, sync::Arc};
+use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeReleaseUploadTransfer, BridgeTransfersFastValueChange, BridgeUploadTransfer,
     BugReporter,
 };
-use gpui::Context;
+use gpui::{App, Context};
 
-use crate::{
-    Delivery, FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, ScreenSubscription,
-    UnansweredCount,
-};
+use crate::{FastStream, LatestFeed, LatestSource, LatestStream};
 
-pub struct OutboxFeeds<S> {
-    pub releases: Arc<S>,
-    pub total: Arc<S>,
-    pub files: Arc<S>,
-}
-
+/// Whether uploads are paused, and the streams of how far and how fast they go. The subscriptions
+/// write the pause and fill the streams.
 pub struct OutboxStore {
-    release_progress: LatestStream<BridgeReleaseUploadTransfer>,
-    file_shares: LatestStream<f64>,
-    files_being_sent: LatestStream<BridgeUploadTransfer>,
     uploads_paused: bool,
-    _pause_read: ScreenSubscription,
-    _releases: LatestFeed<BridgeReleaseUploadTransfer>,
-    _total: LatestFeed<BridgeUploadTransfer>,
-    _files: LatestFeed<f64>,
+    file_shares: LatestStream<f64>,
+    release_progress: LatestStream<BridgeReleaseUploadTransfer>,
+    files_being_sent: LatestStream<BridgeUploadTransfer>,
 }
 
 impl OutboxStore {
-    pub fn new(
-        initial_uploads_paused: bool,
-        feeds: OutboxFeeds<impl FastStream<Change = BridgeTransfersFastValueChange>>,
-        paused: Arc<PulledValues<bool>>,
-        unanswered: &UnansweredCount,
-        reporter: Arc<dyn BugReporter>,
-        on_error: impl Fn(BridgeError) + 'static,
-        cx: &Context<Self>,
-    ) -> Self {
-        let errors: Rc<dyn Fn(BridgeError)> = Rc::new(on_error);
-        let release_error = errors.clone();
-        let total_error = errors.clone();
-        let file_error = errors.clone();
-        let (release_progress, release_feed) = LatestStream::release_uploads(
-            feeds.releases,
-            reporter.clone(),
-            move |error, _| release_error(error),
-            cx,
-        );
-        let (files_being_sent, total_feed) = LatestStream::upload_total(
-            feeds.total,
-            reporter.clone(),
-            move |error, _| total_error(error),
-            cx,
-        );
-        let (file_shares, file_feed) =
-            LatestStream::file_shares(feeds.files, reporter, move |error, _| file_error(error), cx);
-
-        let mut read = ScreenSubscription::default();
-        let on_cancel = errors.clone();
-        read.start_filtered(
-            paused,
-            unanswered,
-            cx,
-            move |store: &mut Self, answer| match answer {
-                Ok(paused) if store.uploads_paused == paused => Delivery::Unchanged,
-                Ok(paused) => {
-                    store.uploads_paused = paused;
-                    Delivery::Changed
-                }
-                Err(error) => {
-                    errors(error);
-                    Delivery::Unchanged
-                }
-            },
-            move |error| on_cancel(error),
-        );
-
+    pub fn new(uploads_paused: bool) -> Self {
         Self {
-            release_progress,
-            files_being_sent,
-            file_shares,
-            uploads_paused: initial_uploads_paused,
-            _pause_read: read,
-            _releases: release_feed,
-            _total: total_feed,
-            _files: file_feed,
+            uploads_paused,
+            file_shares: LatestStream::default(),
+            release_progress: LatestStream::default(),
+            files_being_sent: LatestStream::default(),
         }
+    }
+
+    pub fn apply_uploads_paused(&mut self, paused: bool, cx: &mut Context<Self>) {
+        if self.uploads_paused != paused {
+            self.uploads_paused = paused;
+            cx.notify();
+        }
+    }
+
+    /// Fill the releases' and the total's streams from one read of the outbox's transfers, telling
+    /// `on_error` each failed read.
+    pub fn feed_transfers<S: FastStream<Change = BridgeTransfersFastValueChange>>(
+        &self,
+        releases: Arc<S>,
+        total: Arc<S>,
+        reporter: Arc<dyn BugReporter>,
+        on_error: impl FnMut(BridgeError, &mut App) + Clone + 'static,
+        cx: &App,
+    ) -> (LatestFeed<BridgeReleaseUploadTransfer>, LatestFeed<BridgeUploadTransfer>) {
+        let releases = self.release_progress.fed(releases, reporter.clone(), on_error.clone(), cx);
+        (releases, self.files_being_sent.fed(total, reporter, on_error, cx))
     }
 
     pub fn uploads_paused(&self) -> bool {
         self.uploads_paused
+    }
+
+    /// The share of each file being sent, which a feed fills.
+    pub fn file_shares(&self) -> &LatestStream<f64> {
+        &self.file_shares
     }
 
     /// The transfer of a release with files being sent.

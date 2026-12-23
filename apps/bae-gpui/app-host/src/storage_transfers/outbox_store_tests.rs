@@ -1,19 +1,20 @@
-use std::sync::Arc;
+use std::{cell::Cell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeReleaseUploadTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
     BridgeUploadBar, BridgeUploadTransfer, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_store::{OutboxStore, UnansweredCount};
+use bae_gpui_bae_kit_store::{LatestFeed, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeOutbox, OwedAnswers, PullQueue};
+use bae_gpui_fake_core::{FakeOutbox, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AppContext, Entity, TestAppContext};
+use gpui::{App, AppContext, Entity, TestAppContext};
 
 struct TestOutbox {
     store: Entity<OutboxStore>,
-    pause: Arc<PullQueue<bool>>,
+    _transfers: (LatestFeed<BridgeReleaseUploadTransfer>, LatestFeed<BridgeUploadTransfer>),
+    _files: LatestFeed<f64>,
     count: UnansweredCount,
     settling: Settling,
     work: ViewWorkCounter,
@@ -27,23 +28,19 @@ impl TestOutbox {
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line), ViewWorkCounter::install(cx)));
         let count = UnansweredCount::default();
-        let paused = fake.subscribe_uploads_paused();
-        let store = cx.new(|cx| {
-            OutboxStore::new(
-                false,
-                fake.feeds,
-                paused,
-                &count,
-                Arc::new(RecordingBugReporter::default()),
-                |error| panic!("{error}"),
-                cx,
+        let store = cx.new(|_| OutboxStore::new(false));
+        let reporter = Arc::new(RecordingBugReporter::default());
+        let (transfers, files) = store.read_with(cx, |store, cx| {
+            let failed = |error, _: &mut App| panic!("{error}");
+            (
+                store.feed_transfers(fake.releases, fake.total, reporter.clone(), failed, cx),
+                store.file_shares().fed(fake.files, reporter.clone(), failed, cx),
             )
         });
-        Self { store, pause: fake.pause, count, settling, work }
+        Self { store, _transfers: transfers, _files: files, count, settling, work }
     }
 
-    fn deliver_pause(&self, paused: bool, cx: &TestAppContext) {
-        self.pause.owe(Ok(paused));
+    fn settle(&self, cx: &TestAppContext) {
         self.settling.wait(cx, |_| self.count.value()).unwrap();
     }
 
@@ -64,24 +61,30 @@ fn bar(bytes_done: u64) -> BridgeUploadBar {
 }
 
 #[gpui::test]
-fn uploads_paused_follows_each_delivery(cx: &mut TestAppContext) {
+fn only_a_changed_upload_pause_tells_observers(cx: &mut TestAppContext) {
     let test = TestOutbox::new(cx, |_| {});
-    test.deliver_pause(true, cx);
-    assert!(test.store.read_with(cx, |store, _| store.uploads_paused()));
-    test.deliver_pause(false, cx);
-    assert!(!test.store.read_with(cx, |store, _| store.uploads_paused()));
-    test.check("Follow the upload pause setting");
+    let told = Rc::new(Cell::new(0));
+    let count = told.clone();
+    cx.update(|cx| cx.observe(&test.store, move |_, _| count.set(count.get() + 1)).detach());
+    let apply = |paused, cx: &mut TestAppContext| {
+        test.store.update(cx, |store, cx| store.apply_uploads_paused(paused, cx));
+        test.settle(cx);
+        (test.store.read_with(cx, |store, _| store.uploads_paused()), told.get())
+    };
+    assert_eq!(apply(true, cx), (true, 1));
+    assert_eq!(apply(true, cx), (true, 1));
+    assert_eq!(apply(false, cx), (false, 2));
+    test.check("Apply the upload pause");
 }
 
 #[gpui::test]
 fn release_view_is_shown_its_transfer(cx: &mut TestAppContext) {
     let transfer = BridgeReleaseUploadTransfer { bar: bar(20), throughput_bps: 10 };
     let test = TestOutbox::new(cx, |fake| {
-        fake.feeds
-            .releases
+        fake.releases
             .owe(Ok(change(b"release-a", BridgeTransfersFastValue::ReleaseUpload { transfer })));
     });
-    test.deliver_pause(false, cx);
+    test.settle(cx);
     test.store.read_with(cx, |store, _| {
         let (shown, following) = store.upload_progress("release-a").follow(|_, _| {});
         assert_eq!(shown, Some(transfer));
@@ -96,14 +99,11 @@ fn release_view_is_shown_its_transfer(cx: &mut TestAppContext) {
 fn file_and_total_views_read_their_streams(cx: &mut TestAppContext) {
     let total = BridgeUploadTransfer { bar: Some(bar(10)), throughput_bps: 5 };
     let test = TestOutbox::new(cx, |fake| {
-        fake.feeds
-            .files
+        fake.files
             .owe(Ok(change(b"file-a", BridgeTransfersFastValue::FileShare { fraction: 0.25 })));
-        fake.feeds
-            .total
-            .owe(Ok(change(b"", BridgeTransfersFastValue::UploadTotal { transfer: total })));
+        fake.total.owe(Ok(change(b"", BridgeTransfersFastValue::UploadTotal { transfer: total })));
     });
-    test.deliver_pause(false, cx);
+    test.settle(cx);
     test.store.read_with(cx, |store, _| {
         let (share, _file) = store.file_share("file-a").follow(|_, _| {});
         let (sent, _total) = store.total_progress().follow(|_, _| {});
