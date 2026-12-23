@@ -14,6 +14,7 @@ use crate::pull_queue::detail_values;
 use crate::{FakeWorkReads, OwedAnswers, PullQueue, RecordedCall};
 
 /// The answers a fixture supplies for each request, in delivery order.
+#[derive(Clone)]
 pub struct FakeAnswers<K, V>(Vec<(K, Vec<Result<V, BridgeError>>)>);
 
 impl<K, V> Default for FakeAnswers<K, V> {

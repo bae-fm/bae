@@ -3,7 +3,7 @@ use std::{future::Future, rc::Rc, sync::Arc};
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 use bae_gpui_bae_kit::AppHandle;
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure,
+    bridge_words::{DisplayError, LocalizedFailure},
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
@@ -12,13 +12,16 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{
     Library, LibraryCalls, LibraryRemovalHost, LibrarySession, LibrarySettings,
 };
-use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
 use bae_gpui_services::{
     desktop_services::DesktopServices,
+    desktop_subscriptions::DesktopSubscriptions,
     drag_payload::DragSession,
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
     import_folder_entry::{ImportFolderEntry, OpenTarget},
+    import_store::ImportStore,
+    output_store::OutputStore,
     sort_language::SortLanguage,
     subsonic_store::SubsonicStore,
     ui_store::{self, UiStore},
@@ -37,8 +40,7 @@ pub(super) struct AppService<H: DesktopServices> {
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     media: Option<super::media_session::DesktopSession>,
     sort_language: SortLanguage,
-    _subsonic_store: Entity<SubsonicStore>,
-    subsonic_read: ScreenSubscription,
+    desktop_subscriptions: Entity<DesktopSubscriptions<H>>,
     discogs_check: Task<()>,
     file_panel_session: FilePanelSession,
     ui_store: Entity<UiStore>,
@@ -76,7 +78,7 @@ impl<H: DesktopServices> AppService<H> {
         );
         let lists = BrowseLists::new(
             library.clone(),
-            sorts,
+            sorts.clone(),
             &unanswered,
             report.clone(),
             |operation, error| super::diagnostics::log_failure(operation, error),
@@ -96,25 +98,24 @@ impl<H: DesktopServices> AppService<H> {
         let settings = handle.settings();
         let import_folder_entry =
             ImportFolderEntry::new(handle.importer(), ui_store.clone(), root.strings.clone());
-        let mut subsonic_read = ScreenSubscription::default();
-        let subsonic_store = cx.new(|cx| {
-            let report = report.clone();
-            subsonic_read.start_with_context(
-                settings.subscribe_subsonic(),
-                &unanswered,
-                cx,
-                move |store: &mut SubsonicStore, answer, cx| {
-                    match answer {
-                        Ok(view) => store.apply(view, cx),
-                        Err(error) => report("Follow Subsonic status", &error, cx),
-                    }
-                    Delivery::Unchanged
-                },
-                |_| {},
-                |error| super::diagnostics::log_failure("Follow Subsonic status", &error),
-            );
-            SubsonicStore::default()
-        });
+        let desktop_subscriptions = DesktopSubscriptions::new(
+            handle.clone(),
+            unanswered.clone(),
+            cx.new(|_| ImportStore::default()),
+            cx.new(|_| OutputStore::default()),
+            shared.outbox_store().clone(),
+            shared.download_store().clone(),
+            cx.new(|_| SubsonicStore::default()),
+            sorts,
+            ui_store.clone(),
+            root.strings.clone(),
+            Arc::new(root.reporter.clone()),
+            report.clone(),
+            |operation, error| super::diagnostics::log_failure(operation, error),
+            scan_alert(&ui_store, root.window.window_id()),
+            cx,
+        );
+        desktop_subscriptions.update(cx, |subscriptions, cx| subscriptions.start(cx));
         let profile = cx.new(|cx: &mut Context<CurrentProfile>| {
             cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
             cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
@@ -157,8 +158,7 @@ impl<H: DesktopServices> AppService<H> {
             #[cfg(any(target_os = "linux", target_os = "windows"))]
             media: None,
             sort_language,
-            _subsonic_store: subsonic_store,
-            subsonic_read,
+            desktop_subscriptions,
             discogs_check,
             file_panel_session: FilePanelSession::default(),
             ui_store,
@@ -271,14 +271,17 @@ impl<H: DesktopServices> AppService<H> {
         let browse_ends = self.browse.update(cx, LibraryBrowseSession::suspend);
         drop(self.browse);
         let sort_write = self.sort_language.close();
+        let desktop_ends = self.desktop_subscriptions.update(cx, DesktopSubscriptions::stop);
+        drop(self.desktop_subscriptions);
         drop(self.ui_store);
-        let subsonic_end = self.subsonic_read.stop();
         let shared = self.shared.close(background, progress, cx);
         async move {
             if let Some(media) = media {
                 media.await;
             }
-            subsonic_end.wait().await;
+            for read in desktop_ends {
+                read.wait().await;
+            }
             if let Some(write) = sort_write {
                 write.await;
             }
@@ -313,6 +316,16 @@ fn failure_report(
         super::diagnostics::log_failure(operation, error);
         if let Some(ui) = ui.upgrade() {
             ui_store::show_error(&ui, &strings, window, error, None, cx);
+        }
+    }
+}
+
+/// Shows a watched folder's problem in `window`.
+fn scan_alert(ui: &Entity<UiStore>, window: WindowId) -> impl Fn(DisplayError, &mut App) + 'static {
+    let ui = ui.downgrade();
+    move |error, cx| {
+        if let Some(ui) = ui.upgrade() {
+            ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
         }
     }
 }

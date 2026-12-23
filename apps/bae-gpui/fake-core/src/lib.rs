@@ -28,7 +28,6 @@ mod images;
 mod import_candidates;
 #[cfg(any(test, feature = "test-utils"))]
 #[cfg(any(test, feature = "test-utils"))]
-mod import_folders;
 #[cfg(any(test, feature = "test-utils"))]
 mod import_list;
 mod importer;
@@ -68,6 +67,7 @@ mod works;
 pub use {
     album_browse::{FakeAlbumBrowse, FakeAlbumListing},
     albums::{FakeAlbums, FakeDetailAnswers},
+    desktop_reads::FakeDesktopReads,
     fake_album_commands::FakeAlbumCommands,
     fake_cast::FakeCast,
     fake_playback::FakePlayback,
@@ -82,7 +82,6 @@ pub use {
         FakeCandidateSearch, FakeImportCandidateQueries, FakeImportPictures,
         FakeInvalidCandidateQueries,
     },
-    import_folders::FakeImportFolders,
     import_list::{FakeImportList, FakeImportListFixtures, FakeImportListPage},
     importer::FakeImporter,
     library_bootstrap::{FakeBootstrap, FakeJoinControl},
@@ -109,6 +108,8 @@ pub use scanner_camera::{code_picture, FakeScannerCamera};
 
 #[cfg(any(test, feature = "test-utils"))]
 mod config_settings;
+#[cfg(any(test, feature = "test-utils"))]
+mod desktop_reads;
 #[cfg(test)]
 mod fake_core_contract;
 #[cfg(test)]

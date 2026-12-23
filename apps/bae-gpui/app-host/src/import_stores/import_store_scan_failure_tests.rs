@@ -1,75 +1,51 @@
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+//! A watched folder's problem is raised from the folder scans' read, which is then handed every
+//! alert raised.
+
+use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError,
-    strings::{LocalePreferences, MessageBugs, Strings},
     BridgeFolderScanAlert, BridgeFolderScanProblem, BridgeFolderScans, BridgeImportCounts,
     BridgeImportFastValue, BridgeImportFastValueChange, BridgeUnwatchedCause,
-    BridgeUnwatchedReason, BridgeWatchedFolder, RecordingBugReporter,
+    BridgeUnwatchedReason, BridgeWatchedFolder,
 };
-use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeImportFolders, FakeStream, OwedAnswers};
+use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_services::import_store::ImportStore;
-use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
 
-use super::deliver;
+use super::desktop_subscriptions_tests::Subscribed;
 
-struct Test {
-    line: OwedAnswers,
-    settling: Settling,
-    folders: Rc<FakeImportFolders>,
-    progress: std::sync::Arc<FakeStream<BridgeImportFastValueChange>>,
-    alerts: Rc<RefCell<Vec<DisplayError>>>,
-    store: Entity<ImportStore>,
+type Raised = Rc<RefCell<Vec<BridgeFolderScanAlert>>>;
+type Requests = Rc<RefCell<Vec<Vec<BridgeFolderScanAlert>>>>;
+
+/// A store whose raised alerts, and the lists it hands the folder scans' read, are recorded.
+fn store(cx: &mut TestAppContext) -> (Entity<ImportStore>, Raised, Requests) {
+    let raised = Raised::default();
+    let requests = Requests::default();
+    let heard = raised.clone();
+    let handed = requests.clone();
+    let store = cx.new(|_| {
+        let mut store = ImportStore::default();
+        store.on_scan_failure = Some(Box::new(move |alert, _| heard.borrow_mut().push(alert)));
+        store.set_raised_scan_alerts = Some(Box::new(move |alerts| {
+            handed.borrow_mut().push(alerts);
+            Ok(())
+        }));
+        store
+    });
+    (store, raised, requests)
 }
 
-impl Test {
-    fn new(cx: &mut TestAppContext) -> Self {
-        let line = OwedAnswers::default();
-        let count = UnansweredCount::default();
-        let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-        let folders = FakeImportFolders::new(line.clone());
-        let progress = FakeStream::new(&line, "feed_import_percents");
-        let strings = cx.new(|_| {
-            Strings::new(
-                LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
-                    .resolve(),
-                MessageBugs::new(|message| panic!("{message}")),
-            )
-        });
-        let alerts: Rc<RefCell<Vec<DisplayError>>> = Rc::default();
-        let raised = alerts.clone();
-        let handle = folders.handle();
-        let store = cx.new(|cx| {
-            ImportStore::new(
-                &handle,
-                progress.clone(),
-                strings,
-                &count,
-                Rc::new(|error, _| panic!("{error}")),
-                Arc::new(RecordingBugReporter::default()),
-                move |error, _| raised.borrow_mut().push(error),
-                |error| panic!("{error}"),
-                cx,
-            )
-        });
-        Self { line, settling, folders, progress, alerts, store }
+fn scans(alerts: &[BridgeFolderScanAlert]) -> BridgeFolderScans {
+    BridgeFolderScans {
+        statuses: Vec::new(),
+        has_problem: true,
+        scanning: false,
+        alerts: alerts.to_vec(),
     }
+}
 
-    fn deliver_scans(&self, alerts: &[BridgeFolderScanAlert], cx: &TestAppContext) {
-        self.folders.owe_scans(BridgeFolderScans {
-            statuses: Vec::new(),
-            has_problem: true,
-            scanning: false,
-            alerts: alerts.to_vec(),
-        });
-        deliver(cx, &self.line);
-    }
-
-    fn lines(&self) -> Vec<String> {
-        self.alerts.borrow().iter().map(|alert| alert.line.clone()).collect()
-    }
+fn apply(store: &Entity<ImportStore>, alerts: &[BridgeFolderScanAlert], cx: &mut TestAppContext) {
+    store.update(cx, |store, cx| store.apply_folder_scans(scans(alerts), cx).unwrap());
 }
 
 fn alert(name: &str, problem: BridgeFolderScanProblem) -> BridgeFolderScanAlert {
@@ -87,53 +63,71 @@ fn failed(name: &str, error: &str) -> BridgeFolderScanAlert {
     alert(name, BridgeFolderScanProblem::Failed { error: error.into() })
 }
 
-#[gpui::test]
-fn the_store_raises_a_listed_alert_and_hands_it_to_the_query(cx: &mut TestAppContext) {
-    let test = Test::new(cx);
-    let offline = failed("Media", "no such column");
-    let not_watched = alert(
-        "Other",
+fn not_watched(name: &str) -> BridgeFolderScanAlert {
+    alert(
+        name,
         BridgeFolderScanProblem::NotWatched {
             reason: BridgeUnwatchedReason {
-                directory: b"/Other/a".to_vec(),
-                shown_directory: "Other/a".into(),
+                directory: format!("/{name}/a").into_bytes(),
+                shown_directory: format!("{name}/a"),
                 cause: BridgeUnwatchedCause::LimitReached,
                 message: "limit reached".into(),
             },
         },
-    );
+    )
+}
 
-    test.deliver_scans(&[offline.clone(), not_watched.clone()], cx);
+#[gpui::test]
+fn the_store_raises_a_listed_alert_and_hands_it_to_the_query(cx: &mut TestAppContext) {
+    let (store, raised, requests) = store(cx);
+    let offline = failed("Media", "no such column");
+    let not_watched = not_watched("Other");
 
-    assert_eq!(test.lines(), ["Could not scan Media", "Not watching Other for changes"]);
-    let alerts = test.alerts.borrow();
-    assert_eq!(alerts[0].detail.as_deref(), Some("no such column"));
-    assert!(alerts[1].detail.as_deref().unwrap().contains("Other/a"));
-    assert_eq!(test.folders.raised(), [vec![offline, not_watched]]);
+    apply(&store, &[offline.clone(), not_watched.clone()], cx);
+
+    assert_eq!(*raised.borrow(), [offline.clone(), not_watched.clone()]);
+    assert_eq!(*requests.borrow(), [vec![offline, not_watched]]);
 }
 
 #[gpui::test]
 fn the_store_hands_the_query_every_alert_it_raised(cx: &mut TestAppContext) {
-    let test = Test::new(cx);
+    let (store, raised, requests) = store(cx);
     let offline = failed("Media", "offline");
     let full = failed("Other", "the disk is full");
 
-    test.deliver_scans(std::slice::from_ref(&offline), cx);
-    test.deliver_scans(std::slice::from_ref(&full), cx);
-    test.deliver_scans(&[], cx);
+    apply(&store, std::slice::from_ref(&offline), cx);
+    apply(&store, std::slice::from_ref(&full), cx);
+    apply(&store, &[], cx);
 
-    assert_eq!(test.lines(), ["Could not scan Media", "Could not scan Other"]);
+    assert_eq!(*raised.borrow(), [offline.clone(), full.clone()]);
     assert_eq!(
-        test.folders.raised(),
+        *requests.borrow(),
         [vec![offline.clone()], vec![offline.clone(), full.clone()], vec![offline, full]]
     );
 }
 
 #[gpui::test]
+fn the_subscriptions_show_a_problem_in_words(cx: &mut TestAppContext) {
+    let test = Subscribed::start(FakeLibrary::new("library-1"), cx);
+    let alerts = [failed("Media", "no such column"), not_watched("Other")];
+
+    test.handle.desktop().owe_scans(scans(&alerts));
+    test.settle(cx);
+
+    let shown = test.alerts.borrow();
+    let lines: Vec<&str> = shown.iter().map(|alert| alert.line.as_str()).collect();
+    assert_eq!(lines, ["Could not scan Media", "Not watching Other for changes"]);
+    assert_eq!(shown[0].detail.as_deref(), Some("no such column"));
+    assert!(shown[1].detail.as_deref().unwrap().contains("Other/a"));
+    assert_eq!(test.handle.desktop().raised().last().map(Vec::as_slice), Some(&alerts[..]));
+    test.stop(cx);
+}
+
+#[gpui::test]
 fn the_counts_and_percents_follow_core(cx: &mut TestAppContext) {
-    let test = Test::new(cx);
+    let test = Subscribed::start(FakeLibrary::new("library-1"), cx);
     let shown = Rc::new(RefCell::new(Vec::new()));
-    let (current, _following) = test.store.read_with(cx, |store, _| {
+    let (current, _following) = test.import_store.read_with(cx, |store, _| {
         let shown = shown.clone();
         store
             .import_percents()
@@ -143,24 +137,18 @@ fn the_counts_and_percents_follow_core(cx: &mut TestAppContext) {
     assert_eq!(current, None);
     let counts = BridgeImportCounts { identified: 1, admitted: 3, imports_in_flight: 2 };
 
-    test.folders.owe_import_counts(counts.clone());
-    test.folders.owe_scanning_folders(Vec::new());
-    test.folders.owe_scans(BridgeFolderScans {
-        statuses: Vec::new(),
-        has_problem: false,
-        scanning: false,
-        alerts: Vec::new(),
-    });
-    test.progress.owe(Ok(vec![BridgeImportFastValueChange {
+    test.handle.desktop().owe_import_counts(counts.clone());
+    test.handle.desktop().import_percents().owe(Ok(vec![BridgeImportFastValueChange {
         key: b"folder".to_vec(),
         value: Some(BridgeImportFastValue::ImportPercent { percent: 40 }),
     }]));
-    test.settling.wait(cx, |_| 0).unwrap();
+    test.settle(cx);
 
     assert_eq!(*shown.borrow(), [Some(40)]);
-    test.store.read_with(cx, |store, _| {
+    test.import_store.read_with(cx, |store, _| {
         assert_eq!(store.counts(), Some(&counts));
         assert!(store.scanning_folders().is_empty());
         assert!(!store.folder_scans().unwrap().has_problem);
     });
+    test.stop(cx);
 }

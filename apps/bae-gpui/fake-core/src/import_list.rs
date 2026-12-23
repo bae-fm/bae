@@ -6,9 +6,11 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeCandidateAction, BridgeError, BridgeImportFastValueChange, BridgeImportListCount,
-    BridgeImportListItem, BridgeImportListOrder, BridgeImportListRequest, BridgeImportListReveal,
-    BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilterEntry,
-    BridgeSelectionActionFailure, BridgeSelectionSummary, RecordingBugReporter,
+    BridgeImportListFolds, BridgeImportListItem, BridgeImportListOrder, BridgeImportListRequest,
+    BridgeImportListReveal, BridgeImportListView, BridgeImportListViewChange,
+    BridgeImportQueueSummary, BridgePendingFilter, BridgePendingFilterEntry,
+    BridgeSelectionActionFailure, BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     ImportAnswer, ImportKeys, ImportListHandle, ImportListQueries, ImportSelectionQuery,
@@ -29,7 +31,7 @@ pub struct FakeImportListPage {
 type KeyInView = (BridgeImportListRequest, Vec<u8>);
 type SelectionInView = (BridgeImportListRequest, ImportKeys);
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct FakeImportListFixtures {
     pub pages: FakeAnswers<BridgeImportListRequest, FakeImportListPage>,
     pub summary: Option<BridgeImportQueueSummary>,
@@ -51,6 +53,43 @@ pub struct FakeImportListFixtures {
         (BridgeImportListRequest, BridgeCandidateAction, ImportKeys),
         Vec<BridgeSelectionActionFailure>,
     >,
+}
+
+impl FakeImportListFixtures {
+    /// What the import list of an empty library answers when it first opens.
+    pub(super) fn empty_library() -> Self {
+        let mut fixtures = Self {
+            summary: Some(BridgeImportQueueSummary {
+                has_watched_folders: false,
+                has_groups: false,
+            }),
+            filters: Some(Vec::new()),
+            ..Self::default()
+        };
+        fixtures.selection.set(
+            Vec::new(),
+            vec![Ok(BridgeSelectionSummary { count: 0, single: None, offers: Vec::new() })],
+        );
+        let request = BridgeImportListRequest {
+            view: BridgeImportListView {
+                tab: BridgeTriageTab::Pending,
+                filter_text: String::new(),
+                pending_filter: BridgePendingFilter::All,
+                order: BridgeImportListOrder::NewestFirst,
+            },
+            folds: BridgeImportListFolds::Only { groups: Vec::new() },
+        };
+        let page = FakeImportListPage {
+            rows: Vec::new(),
+            count: BridgeImportListCount {
+                rows: 0,
+                narrowed: None,
+                tabs: BridgeTriageTabCounts { pending: 0, done: 0, skipped: 0 },
+            },
+        };
+        fixtures.pages.set(request, vec![Ok(page)]);
+        fixtures
+    }
 }
 
 pub struct FakeImportList {

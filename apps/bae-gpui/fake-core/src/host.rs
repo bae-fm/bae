@@ -5,11 +5,11 @@ use crate::session_read::SessionRead;
 
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
-    DeviceTimeZone, ImageCore, LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle,
-    LibrarySessionSeed, LibrarySettings, PlaybackSources, PreparedLibrary, StorageReads,
-    SyncSources, TransferSources,
+    DeviceTimeZone, ImageCore, ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries,
+    LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle, LibrarySessionSeed,
+    LibrarySettings, PlaybackSources, PreparedLibrary, StorageReads, SyncSources, TransferSources,
 };
-use bae_gpui_services::desktop_services::DesktopServices;
+use bae_gpui_services::{desktop_services::DesktopServices, desktop_subscriptions::DesktopSources};
 
 use crate::FakeImages;
 use crate::{
@@ -212,6 +212,8 @@ pub struct FakeLibrary {
     pub tracks_of_choices: Option<Result<Vec<String>, BridgeError>>,
     /// What the Up Next read answers first.
     pub up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
+    /// What the import list's reads and calls answer.
+    pub import_list: crate::import_list::FakeImportListFixtures,
 }
 
 impl FakeLibrary {
@@ -254,6 +256,7 @@ impl FakeLibrary {
             track_lists: FakeTrackLists { line: OwedAnswers::default(), range: None },
             tracks_of_choices: None,
             up_next: Ok(Vec::new()),
+            import_list: crate::import_list::FakeImportListFixtures::empty_library(),
             membership: Ok(BridgeMembership {
                 members: vec![people
                     .own
@@ -294,6 +297,7 @@ impl FakeLibrary {
         let settings = Arc::new(FakeSettings::new(session.clone(), self.clone()));
         Ok(Arc::new(FakeAppHandle {
             importer: crate::FakeImporter::for_settings(settings.clone()),
+            desktop: crate::FakeDesktopReads::new(session.clone()),
             browse: self.browse.for_session(session.clone()),
             search: Arc::new(FakeSearch::new(session.clone())),
             albums: self.albums.for_session(session.clone()),
@@ -320,9 +324,15 @@ pub struct FakeAppHandle {
     storage: crate::FakeStorage,
     images: Arc<FakeImages>,
     importer: Arc<crate::FakeImporter>,
+    desktop: Arc<crate::FakeDesktopReads>,
 }
 
 impl FakeAppHandle {
+    /// The reads that the desktop subscriptions follow, for the test to answer.
+    pub fn desktop(&self) -> &crate::FakeDesktopReads {
+        &self.desktop
+    }
+
     #[cfg(test)]
     pub(super) fn answers(&self) -> &OwedAnswers {
         &self.settings.line
@@ -595,6 +605,33 @@ impl DesktopServices for FakeAppHandle {
     type RatingSystems = crate::FakeRatingSystems;
     type LibraryName = FakeSettings;
     type Importer = crate::FakeImporter;
+    type ImportPercents = FakeStream<BridgeImportFastValueChange>;
+
+    fn desktop_sources(
+        &self,
+    ) -> DesktopSources<FakeStream<BridgeTransfersFastValueChange>, Self::ImportPercents> {
+        self.desktop.sources(self.settings.config.subscribe_subsonic())
+    }
+
+    fn import_list(&self, _: Arc<dyn BugReporter>) -> ImportListHandle {
+        crate::import_list::FakeImportList::new(
+            self.settings.line.clone(),
+            self.settings.library.import_list.clone(),
+        )
+        .handle()
+    }
+
+    fn candidate_queries(&self) -> Arc<dyn ImportCandidateQueries> {
+        Arc::new(crate::import_candidates::FakeImportCandidateQueries::new(
+            self.settings.line.clone(),
+        ))
+    }
+
+    fn invalid_candidate_queries(&self) -> Arc<dyn InvalidCandidateQueries> {
+        Arc::new(crate::import_candidates::FakeInvalidCandidateQueries::new(
+            self.settings.line.clone(),
+        ))
+    }
 
     fn storage_reads(&self) -> StorageReads {
         self.storage.reads()

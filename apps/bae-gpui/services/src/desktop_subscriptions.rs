@@ -1,0 +1,616 @@
+//! The reads that last as long as the open library and the desktop app alone follows, and the
+//! reads behind the one selected row of the import list.
+
+use std::{rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    bridge_words::{DisplayError, ScanAlertWords},
+    strings::Strings,
+    BridgeArtistField, BridgeCandidateDraftSummary, BridgeCandidateImages, BridgeCandidateTracks,
+    BridgeCandidateUnplayedFiles, BridgeDraftAlbum, BridgeError, BridgeFolderScanAlert,
+    BridgeFolderScans, BridgeImportCandidateHead, BridgeImportCounts, BridgeImportFastValueChange,
+    BridgeImportListOrder, BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeLeftOutAudio,
+    BridgeMoveToThisDeviceProgress, BridgeScanningFolder, BridgeSingleSelection,
+    BridgeSubsonicView, BridgeTransfersFastValueChange, BugReporter,
+};
+use bae_gpui_bae_kit_services::{
+    read, CancelError, ImportCandidateQueries, ImportErrorReporter, InvalidCandidateQueries,
+    KeyedDetailReader, ReadError,
+};
+use bae_gpui_bae_kit_store::{
+    Delivery, DownloadStore, FastStream, LatestFeed, OutboxStore, PulledValues, ScreenSubscription,
+    SubscriptionEnd, UnansweredCount,
+};
+use gpui::{App, AppContext, Context, Entity, EventEmitter, Subscription};
+
+use crate::{
+    candidate_pane_state::CandidatePaneState,
+    desktop_services::DesktopServices,
+    import_list_slot::{ImportListSlot, ImportRows},
+    import_selection::ImportSelection,
+    import_store::ImportStore,
+    output_store::OutputStore,
+    subsonic_store::SubsonicStore,
+    ui_store::UiStore,
+    user_defaults_codable::BrowseSortPreferences,
+};
+
+type ReportError = dyn Fn(BridgeError, &mut App);
+
+/// The head of the selected candidate's folder, as its read just answered; no audio when the
+/// key names no scanned folder any more.
+pub struct CandidateHeadArrived {
+    pub key: Vec<u8>,
+    pub audio: Option<String>,
+}
+
+impl EventEmitter<CandidateHeadArrived> for ImportSelectionObservation {}
+
+macro_rules! candidate_pane {
+    (
+        $pane:ident, $candidate:ident, $first:ident, $reads:ident;
+        keeps { $($kept:ident: $kept_type:ty),* };
+        head: $head_read:ident => $head_value:ty;
+        $($part:ident: $read:ident => $value:ty),+ $(,)?
+    ) => {
+        pub struct $candidate {
+            pub key: Vec<u8>,
+            pub head: Entity<Option<$head_value>>,
+            $(pub $part: Entity<Option<$value>>,)+
+        }
+
+        #[derive(Default)]
+        struct $first {
+            head: Option<Option<$head_value>>,
+            $($part: Option<Option<$value>>,)+
+        }
+
+        pub struct $pane {
+            queries: Arc<dyn $reads>,
+            selected: Option<Vec<u8>>,
+            first: Option<$first>,
+            shown: Option<$candidate>,
+            $($kept: $kept_type,)*
+            count: UnansweredCount,
+            report: Rc<ReportError>,
+            on_cancel_error: Rc<dyn Fn(BridgeError)>,
+            head: KeyedDetailReader<Vec<u8>, $head_value>,
+            $($part: KeyedDetailReader<Vec<u8>, $value>,)+
+        }
+
+        impl $pane {
+            pub fn new(
+                queries: Arc<dyn $reads>,
+                count: UnansweredCount,
+                report: impl Fn(BridgeError, &mut App) + 'static,
+                on_cancel_error: impl Fn(BridgeError) + 'static,
+            ) -> Self {
+                Self {
+                    queries,
+                    selected: None,
+                    first: None,
+                    shown: None,
+                    $($kept: Default::default(),)*
+                    count,
+                    report: Rc::new(report),
+                    on_cancel_error: Rc::new(on_cancel_error),
+                    head: KeyedDetailReader::default(),
+                    $($part: KeyedDetailReader::default(),)+
+                }
+            }
+
+            pub fn shown(&self, cx: &App) -> Option<&$candidate> {
+                self.shown.as_ref().filter(|shown| shown.head.read(cx).is_some())
+            }
+
+            pub fn selection_changed(
+                &mut self,
+                key: Option<Vec<u8>>,
+                cx: &mut Context<Self>,
+            ) {
+                if self.selected == key {
+                    return;
+                }
+                self.selected = key;
+                if let Some(key) = self.selected.clone() {
+                    self.follow(key, cx);
+                } else {
+                    drop(self.close());
+                    self.first = None;
+                    self.shown = None;
+                    self.cleared();
+                    cx.notify();
+                }
+            }
+
+            pub fn retry(&mut self, cx: &mut Context<Self>) {
+                if let Some(key) = self.selected.clone() {
+                    drop(self.close());
+                    self.follow(key, cx);
+                }
+            }
+
+            /// Cancel the reads of the selected folder. The ends are what closing the library
+            /// waits for.
+            fn close(&mut self) -> Vec<SubscriptionEnd> {
+                vec![self.head.close(), $(self.$part.close()),+]
+            }
+
+            fn follow(&mut self, key: Vec<u8>, cx: &mut Context<Self>) {
+                self.first = Some($first::default());
+                candidate_pane!(@follow self, key, cx, head, $head_read);
+                $(candidate_pane!(@follow self, key, cx, $part, $read);)+
+            }
+
+            fn publish_first(&mut self, key: Vec<u8>, cx: &mut Context<Self>) -> Delivery {
+                if !matches!(&self.first, Some($first { head: Some(_), $($part: Some(_),)+ })) {
+                    return Delivery::Unchanged;
+                }
+                let first = self.first.take().expect("The candidate's reads have answered");
+                self.shown = Some($candidate {
+                    key,
+                    head: cx.new(|_| first.head.flatten()),
+                    $($part: cx.new(|_| first.$part.flatten()),)+
+                });
+                self.published(cx);
+                Delivery::Changed
+            }
+        }
+    };
+    (@follow $self:ident, $key:ident, $cx:ident, $part:ident, $read:ident) => {
+        let on_cancel_error = $self.on_cancel_error.clone();
+        let opened = $self.$part.show_with_context(
+            $key.clone(),
+            |key| $self.queries.$read(key.clone()),
+            &$self.count,
+            $cx,
+            |pane, key, answer, cx| match answer {
+                Ok(value) => {
+                    candidate_pane!(@heard $part, pane, key, value, cx);
+                    if let Some(first) = pane.first.as_mut() {
+                        first.$part = Some(value);
+                        pane.publish_first(key, cx)
+                    } else {
+                        let shown = pane.shown.as_ref().expect("The pane has published its reads");
+                        let changed = candidate_pane!(@visibility $part, shown, value, cx);
+                        shown.$part.update(cx, |part, cx| {
+                            *part = value;
+                            cx.notify();
+                        });
+                        changed
+                    }
+                }
+                Err(error) => {
+                    (pane.report)(error, cx);
+                    Delivery::Unchanged
+                }
+            },
+            move |error| on_cancel_error(error),
+        );
+        if let Err(error) = opened {
+            ($self.report)(error, $cx);
+        }
+    };
+    (@heard head, $pane:ident, $key:ident, $value:ident, $cx:ident) => {
+        $pane.head_arrived(&$key, $value.as_ref(), $cx)
+    };
+    (@heard $part:ident, $pane:ident, $key:ident, $value:ident, $cx:ident) => {};
+    (@visibility head, $shown:ident, $value:ident, $cx:ident) => {
+        if $shown.head.read($cx).is_some() == $value.is_some() {
+            Delivery::Unchanged
+        } else {
+            Delivery::Changed
+        }
+    };
+    (@visibility $part:ident, $shown:ident, $value:ident, $cx:ident) => {
+        Delivery::Unchanged
+    };
+}
+
+candidate_pane! {
+    ImportSelectionObservation, Candidate, FirstCandidate, ImportCandidateQueries;
+    keeps { state: Option<(Vec<u8>, Entity<CandidatePaneState>)> };
+    head: subscribe_import_candidate_head => BridgeImportCandidateHead;
+    summary: subscribe_import_candidate_summary => BridgeCandidateDraftSummary,
+    album_artists: subscribe_import_candidate_album_artists => BridgeArtistField,
+    tracks: subscribe_import_candidate_tracks => BridgeCandidateTracks,
+    files: subscribe_import_candidate_files => BridgeCandidateUnplayedFiles,
+    images: subscribe_import_candidate_images => BridgeCandidateImages,
+    filed_album: subscribe_import_candidate_filed_album => BridgeDraftAlbum,
+    left_out: subscribe_import_candidate_left_out => BridgeLeftOutAudio,
+}
+
+candidate_pane! {
+    InvalidCandidateSelectionObservation, InvalidFolder, FirstInvalidFolder, InvalidCandidateQueries;
+    keeps {};
+    head: subscribe_invalid_candidate_head => BridgeInvalidCandidate;
+    files: subscribe_invalid_candidate_files => BridgeInvalidCandidateFiles,
+    images: subscribe_invalid_candidate_images => BridgeCandidateImages,
+}
+
+impl ImportSelectionObservation {
+    /// What the pane holds of the candidate it shows: where the person moved it and what they
+    /// typed. None while it shows none.
+    pub fn state(&self) -> Option<&Entity<CandidatePaneState>> {
+        self.state.as_ref().map(|(_, state)| state)
+    }
+
+    pub(crate) fn state_of(&self, key: &[u8]) -> Option<Entity<CandidatePaneState>> {
+        self.state.as_ref().filter(|(shown, _)| shown == key).map(|(_, state)| state.clone())
+    }
+
+    fn head_arrived(
+        &mut self,
+        key: &[u8],
+        head: Option<&BridgeImportCandidateHead>,
+        cx: &mut Context<Self>,
+    ) {
+        let audio = head.map(|head| head.candidate.file_metadata_identity.clone());
+        cx.emit(CandidateHeadArrived { key: key.to_vec(), audio });
+    }
+
+    /// Keep the pane's own state for a candidate the selection left and came back to before
+    /// another returned; another candidate starts with none.
+    fn published(&mut self, cx: &mut Context<Self>) {
+        let Some(shown) = &self.shown else { return };
+        if self.state_of(&shown.key).is_none() {
+            self.state = Some((shown.key.clone(), cx.new(|_| CandidatePaneState::default())));
+        }
+    }
+
+    fn cleared(&mut self) {
+        self.state = None;
+    }
+}
+
+impl InvalidCandidateSelectionObservation {
+    fn head_arrived(
+        &mut self,
+        _key: &[u8],
+        _head: Option<&BridgeInvalidCandidate>,
+        _cx: &mut Context<Self>,
+    ) {
+    }
+
+    fn published(&mut self, _cx: &mut Context<Self>) {}
+
+    fn cleared(&mut self) {}
+}
+
+/// The read of the watched folders' scans, which takes the alerts the app raised.
+pub struct ImportFolderScansQuery {
+    pub set_raised: Box<dyn Fn(Vec<BridgeFolderScanAlert>) -> Result<(), BridgeError>>,
+    pub values: Arc<PulledValues<BridgeFolderScans>>,
+}
+
+/// What [`DesktopSubscriptions`] reads of the open library, beside the import list's reads,
+/// which the list's slot opens, and the selected row's, which the observations open.
+pub struct DesktopSources<
+    T: FastStream<Change = BridgeTransfersFastValueChange>,
+    I: FastStream<Change = BridgeImportFastValueChange>,
+> {
+    pub folder_scans: ImportFolderScansQuery,
+    pub scanning_folders: Arc<PulledValues<Vec<BridgeScanningFolder>>>,
+    pub import_counts: Arc<PulledValues<BridgeImportCounts>>,
+    pub subsonic: Arc<PulledValues<BridgeSubsonicView>>,
+    pub import_percents: Arc<I>,
+    pub export_percents: Arc<T>,
+    pub upload_file_shares: Arc<T>,
+    pub pin_file_shares: Arc<T>,
+    /// The releases moving to this device, and the files of theirs.
+    pub move_releases: Arc<T>,
+    pub move_file_shares: Arc<T>,
+}
+
+/// The fast streams' feeds, which stop with the subscriptions.
+struct Feeds {
+    _import_percents: LatestFeed<u32>,
+    _export_percents: LatestFeed<u8>,
+    _upload_file_shares: LatestFeed<f64>,
+    _pin_file_shares: LatestFeed<f64>,
+    _move_releases: LatestFeed<BridgeMoveToThisDeviceProgress>,
+    _move_file_shares: LatestFeed<f64>,
+}
+
+/// The desktop reads that last as long as the open library, which write into its stores, and the
+/// import list and its selection.
+pub struct DesktopSubscriptions<H: DesktopServices> {
+    handle: Arc<H>,
+    unanswered: UnansweredCount,
+    import_store: Entity<ImportStore>,
+    output_store: Entity<OutputStore>,
+    outbox_store: Entity<OutboxStore>,
+    download_store: Entity<DownloadStore>,
+    subsonic_store: Entity<SubsonicStore>,
+    bug_reporter: Arc<dyn BugReporter>,
+    report: Rc<ReadError>,
+    log: Rc<CancelError>,
+    import_list: Entity<ImportListSlot>,
+    import_rows: Entity<ImportRows>,
+    import_selection: Entity<ImportSelection>,
+    import_selection_observation: Entity<ImportSelectionObservation>,
+    invalid_selection_observation: Entity<InvalidCandidateSelectionObservation>,
+    /// Ties the observations to the selection until the reads stop.
+    selected: Option<Subscription>,
+    started: bool,
+    reads: Vec<ScreenSubscription>,
+    feeds: Option<Feeds>,
+}
+
+impl<H: DesktopServices> DesktopSubscriptions<H> {
+    /// `report` shows a failed read, `log` hears a failed cancellation, both with what was being
+    /// read, and `alert` shows a watched folder's problem.
+    pub fn new(
+        handle: Arc<H>,
+        unanswered: UnansweredCount,
+        import_store: Entity<ImportStore>,
+        output_store: Entity<OutputStore>,
+        outbox_store: Entity<OutboxStore>,
+        download_store: Entity<DownloadStore>,
+        subsonic_store: Entity<SubsonicStore>,
+        sort_preferences: BrowseSortPreferences,
+        ui_store: Entity<UiStore>,
+        strings: Entity<Strings>,
+        bug_reporter: Arc<dyn BugReporter>,
+        report: impl Fn(&'static str, &BridgeError, &mut App) + 'static,
+        log: impl Fn(&'static str, &BridgeError) + 'static,
+        alert: impl Fn(DisplayError, &mut App) + 'static,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        let report: Rc<ReadError> = Rc::new(report);
+        let log: Rc<CancelError> = Rc::new(log);
+        let reporting = |operation: &'static str| -> ImportErrorReporter {
+            let report = report.clone();
+            Rc::new(move |error, cx| report(operation, &error, cx))
+        };
+        let logging = |operation: &'static str| {
+            let log = log.clone();
+            move |error: BridgeError| log(operation, &error)
+        };
+        // Wired before anything delivers the folder scans, so the first delivery's alerts, which
+        // say what failed while the app was starting, are shown.
+        import_store.update(cx, |store, _| {
+            store.on_scan_failure = Some(Box::new(move |raised, cx| {
+                let words = raised.alert(strings.read(cx));
+                alert(words, cx);
+            }));
+        });
+        let order = sort_preferences.import_order().unwrap_or_else(|error| {
+            let error = BridgeError::config(error.to_string());
+            report("Read the import sort", &error, cx);
+            BridgeImportListOrder::NewestFirst
+        });
+        let list = Rc::new(handle.import_list(bug_reporter.clone()));
+        let import_selection = cx.new(|_| {
+            ImportSelection::new(
+                list.clone(),
+                unanswered.clone(),
+                reporting("Read the import selection"),
+                logging("Cancel an import selection read"),
+            )
+        });
+        let (import_list, import_rows) = ImportListSlot::new(
+            list,
+            import_store.clone(),
+            ui_store,
+            import_selection.clone(),
+            sort_preferences,
+            order,
+            unanswered.clone(),
+            reporting("Read the import list"),
+            logging("Cancel an import list read"),
+            cx,
+        );
+        let queries = handle.candidate_queries();
+        let candidate_report = reporting("Read the selected folder");
+        let import_selection_observation = cx.new(|_| {
+            ImportSelectionObservation::new(
+                queries,
+                unanswered.clone(),
+                move |error, cx| candidate_report(error, cx),
+                logging("Cancel a selected folder read"),
+            )
+        });
+        let queries = handle.invalid_candidate_queries();
+        let invalid_report = reporting("Read the selected folder");
+        let invalid_selection_observation = cx.new(|_| {
+            InvalidCandidateSelectionObservation::new(
+                queries,
+                unanswered.clone(),
+                move |error, cx| invalid_report(error, cx),
+                logging("Cancel a selected folder read"),
+            )
+        });
+        cx.new(|cx| {
+            let selected = cx.observe(&import_selection, Self::selection_changed);
+            Self {
+                handle,
+                unanswered,
+                import_store,
+                output_store,
+                outbox_store,
+                download_store,
+                subsonic_store,
+                bug_reporter,
+                report,
+                log,
+                import_list,
+                import_rows,
+                import_selection,
+                import_selection_observation,
+                invalid_selection_observation,
+                selected: Some(selected),
+                started: false,
+                reads: Vec::new(),
+                feeds: None,
+            }
+        })
+    }
+
+    /// The import sidebar's paged list, and the rows it shows.
+    pub fn import_list(&self) -> (&Entity<ImportListSlot>, &Entity<ImportRows>) {
+        (&self.import_list, &self.import_rows)
+    }
+
+    /// The import list's selection.
+    pub fn import_selection(&self) -> &Entity<ImportSelection> {
+        &self.import_selection
+    }
+
+    pub fn import_selection_observation(&self) -> &Entity<ImportSelectionObservation> {
+        &self.import_selection_observation
+    }
+
+    pub fn invalid_selection_observation(&self) -> &Entity<InvalidCandidateSelectionObservation> {
+        &self.invalid_selection_observation
+    }
+
+    /// Keep the observations on the one row the selection's read says is selected.
+    fn selection_changed(&mut self, selection: Entity<ImportSelection>, cx: &mut Context<Self>) {
+        let single = selection.read(cx).summary().and_then(|summary| summary.single.clone());
+        let (folder, failed) = match single {
+            Some(BridgeSingleSelection::Candidate { key }) => (Some(key), None),
+            Some(BridgeSingleSelection::InvalidCandidate { key }) => (None, Some(key)),
+            None => (None, None),
+        };
+        self.import_selection_observation
+            .update(cx, |observation, cx| observation.selection_changed(folder, cx));
+        self.invalid_selection_observation
+            .update(cx, |observation, cx| observation.selection_changed(failed, cx));
+    }
+
+    /// Start each read and feed, and load the import list.
+    pub fn start(&mut self, cx: &mut Context<Self>) {
+        assert!(!self.started, "The desktop subscriptions start once");
+        self.started = true;
+        let sources = self.handle.desktop_sources();
+        self.feeds = Some(self.start_feeds(&sources, cx));
+        let ImportFolderScansQuery { set_raised, values } = sources.folder_scans;
+        self.import_store.update(cx, |store, _| store.set_raised_scan_alerts = Some(set_raised));
+        let failures = (self.report.clone(), self.log.clone());
+        let unanswered = &self.unanswered;
+        self.reads = vec![
+            read(values, unanswered, "Read folder scans", &failures, cx, |this, answer, cx| {
+                let Ok(scans) = answer else { return };
+                let raised =
+                    this.import_store.update(cx, |store, cx| store.apply_folder_scans(scans, cx));
+                if let Err(error) = raised {
+                    if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
+                        (this.report)("Hand the folder scans the raised alerts", &error, cx);
+                    }
+                }
+            }),
+            read(
+                sources.scanning_folders,
+                unanswered,
+                "Read scanning folders",
+                &failures,
+                cx,
+                |this, answer, cx| {
+                    if let Ok(folders) = answer {
+                        this.import_store
+                            .update(cx, |store, cx| store.apply_scanning_folders(folders, cx));
+                    }
+                },
+            ),
+            read(
+                sources.subsonic,
+                unanswered,
+                "Follow Subsonic status",
+                &failures,
+                cx,
+                |this, answer, cx| {
+                    if let Ok(view) = answer {
+                        this.subsonic_store.update(cx, |store, cx| store.apply(view, cx));
+                    }
+                },
+            ),
+            read(
+                sources.import_counts,
+                unanswered,
+                "Read import counts",
+                &failures,
+                cx,
+                |this, answer, cx| {
+                    if let Ok(counts) = answer {
+                        this.import_store
+                            .update(cx, |store, cx| store.apply_import_counts(counts, cx));
+                    }
+                },
+            ),
+        ];
+        self.import_list.update(cx, ImportListSlot::show);
+    }
+
+    /// The fast streams core writes.
+    fn start_feeds(
+        &self,
+        sources: &DesktopSources<H::Transfers, H::ImportPercents>,
+        cx: &App,
+    ) -> Feeds {
+        let reporting = |operation: &'static str| {
+            let report = self.report.clone();
+            move |error: BridgeError, cx: &mut App| report(operation, &error, cx)
+        };
+        let reporter = &self.bug_reporter;
+        let import = self.import_store.read(cx);
+        let output = self.output_store.read(cx);
+        let outbox = self.outbox_store.read(cx);
+        let download = self.download_store.read(cx);
+        Feeds {
+            _import_percents: import.import_percents().fed(
+                sources.import_percents.clone(),
+                reporter.clone(),
+                reporting("Read import progress"),
+                cx,
+            ),
+            _export_percents: output.percents().fed(
+                sources.export_percents.clone(),
+                reporter.clone(),
+                reporting("Read export progress"),
+                cx,
+            ),
+            _upload_file_shares: outbox.file_shares().fed(
+                sources.upload_file_shares.clone(),
+                reporter.clone(),
+                reporting("Read upload progress"),
+                cx,
+            ),
+            _pin_file_shares: download.file_shares().fed(
+                sources.pin_file_shares.clone(),
+                reporter.clone(),
+                reporting("Read download progress"),
+                cx,
+            ),
+            _move_releases: download.move_to_this_device_transfers().fed(
+                sources.move_releases.clone(),
+                reporter.clone(),
+                reporting("Read move progress"),
+                cx,
+            ),
+            _move_file_shares: download.move_file_shares().fed(
+                sources.move_file_shares.clone(),
+                reporter.clone(),
+                reporting("Read move progress"),
+                cx,
+            ),
+        }
+    }
+
+    /// Stop each read and feed. The ends are of the reads, which closing the library waits for.
+    pub fn stop(&mut self, cx: &mut Context<Self>) -> Vec<SubscriptionEnd> {
+        drop(self.feeds.take());
+        drop(self.selected.take());
+        self.import_store.update(cx, |store, _| store.set_raised_scan_alerts = None);
+        let mut ends: Vec<SubscriptionEnd> =
+            self.reads.iter_mut().map(ScreenSubscription::stop).collect();
+        ends.extend(self.import_list.update(cx, ImportListSlot::suspend));
+        ends.extend(
+            self.import_selection_observation.update(cx, |observation, _| observation.close()),
+        );
+        ends.extend(
+            self.invalid_selection_observation.update(cx, |observation, _| observation.close()),
+        );
+        ends
+    }
+}

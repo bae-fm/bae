@@ -35,6 +35,8 @@ pub struct AppService<H: LibrarySessionHandle> {
     /// The cast the person started last, while it connects, whichever place started it.
     cast_start: Entity<CastStart>,
     membership_store: Entity<MembershipStore<H::MembershipReads>>,
+    outbox_store: Entity<OutboxStore>,
+    download_store: Entity<DownloadStore>,
     common_subscriptions: Entity<CommonSubscriptions>,
     library_projection_store: Entity<LibraryProjectionStore>,
     /// The system's media controls while this library has them.
@@ -103,8 +105,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 config_store.clone(),
                 sync_status_store,
                 sync_activity_store,
-                outbox_store,
-                download_store,
+                outbox_store.clone(),
+                download_store.clone(),
                 playback_store.clone(),
                 cast_store,
                 reporter.clone(),
@@ -157,6 +159,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
             config_store,
             cast_start,
             membership_store,
+            outbox_store,
+            download_store,
             common_subscriptions,
             library_projection_store,
             media_control_service: None,
@@ -176,6 +180,14 @@ impl<H: LibrarySessionHandle> AppService<H> {
     #[cfg(feature = "test-utils")]
     pub fn library(&self) -> &Library<H> {
         &self.library
+    }
+
+    pub fn outbox_store(&self) -> &Entity<OutboxStore> {
+        &self.outbox_store
+    }
+
+    pub fn download_store(&self) -> &Entity<DownloadStore> {
+        &self.download_store
     }
 
     pub fn membership_store(&self) -> &Entity<MembershipStore<H::MembershipReads>> {

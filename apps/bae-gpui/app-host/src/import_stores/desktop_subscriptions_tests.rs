@@ -1,26 +1,34 @@
-use std::{rc::Rc, sync::Arc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    bridge_words::DisplayError,
+    strings::{LocalePreferences, MessageBugs, Strings},
     BridgeCandidateImages, BridgeCandidateLiveState, BridgeCandidatePanePlacement,
     BridgeCandidateStage, BridgeFolderCandidate, BridgeImportCandidateHead, BridgeLeftOutAudio,
-    BridgeMetadataPresentation, BridgeSelectionSummary, BridgeSingleSelection,
+    BridgeMetadataPresentation, BridgeMoveToThisDeviceProgress, BridgeSelectionSummary,
+    BridgeSingleSelection, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    RecordingBugReporter,
 };
-use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_services::PreparedLibrary;
+use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
-    FakeImportCandidateQueries, FakeImportList, FakeImportListFixtures, FakeImporter,
-    FakeInvalidCandidateQueries, OwedAnswers,
+    FakeAppHandle, FakeBridgeHost, FakeImportCandidateQueries, FakeImporter, FakeLibrary,
+    OwedAnswers,
 };
 use bae_gpui_services::{
-    candidate_picks::CandidatePicks,
-    import_panes::{
-        follow_picks, follow_selected_row, ImportSelectionObservation,
-        InvalidCandidateSelectionObservation,
-    },
-    import_selection::ImportSelection,
+    app_error_alert::AppErrorAlert,
+    candidate_picks::{follow_picks, CandidatePicks},
+    desktop_subscriptions::{DesktopSubscriptions, ImportSelectionObservation},
+    import_store::ImportStore,
+    output_store::OutputStore,
+    subsonic_store::SubsonicStore,
+    ui_store::UiStore,
+    user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
+use tempfile::TempDir;
 
 use super::{check_work, deliver};
 
@@ -67,6 +75,96 @@ fn summary(single: Option<&[u8]>) -> BridgeSelectionSummary {
     }
 }
 
+/// A fake library's desktop subscriptions, started and answered, with the stores they write.
+pub(super) struct Subscribed {
+    pub(super) line: OwedAnswers,
+    pub(super) handle: Arc<FakeAppHandle>,
+    settling: Settling,
+    count: UnansweredCount,
+    pub(super) import_store: Entity<ImportStore>,
+    output_store: Entity<OutputStore>,
+    outbox_store: Entity<OutboxStore>,
+    download_store: Entity<DownloadStore>,
+    subscriptions: Entity<DesktopSubscriptions<FakeAppHandle>>,
+    /// The watched folders' problems shown.
+    pub(super) alerts: Rc<RefCell<Vec<DisplayError>>>,
+    _preferences: TempDir,
+}
+
+impl Subscribed {
+    #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
+    pub(super) fn start(library: FakeLibrary, cx: &mut TestAppContext) -> Self {
+        let host = FakeBridgeHost::with_library(library);
+        let line = host.line.clone();
+        let handle = host.prepared(host.libraries[0].clone()).open(false).unwrap();
+        let count = UnansweredCount::default();
+        let settling = cx.update(|cx| Settling::install(cx, line.clone()));
+        let preferences = tempfile::tempdir().unwrap();
+        let strings = cx.new(|_| {
+            Strings::new(
+                LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
+                    .resolve(),
+                MessageBugs::new(|message| panic!("{message}")),
+            )
+        });
+        let alert = cx.new(AppErrorAlert::new);
+        let ui = cx.new(|cx| UiStore::new(alert, cx));
+        let import_store = cx.new(|_| ImportStore::default());
+        let output_store = cx.new(|_| OutputStore::default());
+        let outbox_store = cx.new(|_| OutboxStore::new(false));
+        let download_store = cx.new(|_| DownloadStore::default());
+        let alerts: Rc<RefCell<Vec<DisplayError>>> = Rc::default();
+        let shown = alerts.clone();
+        let subscriptions = cx.update(|cx| {
+            DesktopSubscriptions::new(
+                handle.clone(),
+                count.clone(),
+                import_store.clone(),
+                output_store.clone(),
+                outbox_store.clone(),
+                download_store.clone(),
+                cx.new(|_| SubsonicStore::default()),
+                BrowseSortPreferences::new(preferences.path()),
+                ui,
+                strings,
+                Arc::new(RecordingBugReporter::default()),
+                |operation, error, _| panic!("{operation} failed ({error})"),
+                |operation, error| panic!("{operation} failed ({error})"),
+                move |error, _| shown.borrow_mut().push(error),
+                cx,
+            )
+        });
+        subscriptions.update(cx, |subscriptions, cx| subscriptions.start(cx));
+        let subscribed = Self {
+            line,
+            handle,
+            settling,
+            count,
+            import_store,
+            output_store,
+            outbox_store,
+            download_store,
+            subscriptions,
+            alerts,
+            _preferences: preferences,
+        };
+        subscribed.settle(cx);
+        subscribed
+    }
+
+    pub(super) fn settle(&self, cx: &TestAppContext) {
+        self.settling.wait(cx, |_| self.count.value()).unwrap();
+    }
+
+    /// Stop the subscriptions, which leaves none of their reads open.
+    pub(super) fn stop(&self, cx: &mut TestAppContext) {
+        drop(self.subscriptions.update(cx, |subscriptions, cx| subscriptions.stop(cx)));
+        self.settle(cx);
+        assert_eq!(self.line.snapshot(), Default::default());
+        self.line.check_for_failure().unwrap();
+    }
+}
+
 struct Test {
     line: OwedAnswers,
     count: UnansweredCount,
@@ -85,6 +183,7 @@ impl Test {
         let reads = Arc::new(FakeImportCandidateQueries::new(line.clone()));
         let pane = cx.new(|_| {
             ImportSelectionObservation::new(
+                reads.clone(),
                 count.clone(),
                 |error, _| panic!("{error}"),
                 |error| panic!("{error}"),
@@ -94,9 +193,7 @@ impl Test {
     }
 
     fn select(&self, key: Option<&[u8]>, cx: &mut TestAppContext) {
-        self.pane.update(cx, |pane, cx| {
-            pane.selection_changed(&*self.reads, key.map(<[u8]>::to_vec), cx)
-        });
+        self.pane.update(cx, |pane, cx| pane.selection_changed(key.map(<[u8]>::to_vec), cx));
     }
 
     fn answer_before_left_out(&self, key: &[u8]) {
@@ -203,55 +300,145 @@ fn a_later_value_of_one_read_changes_only_its_part(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_reads_follow_the_single_selection(cx: &mut TestAppContext) {
-    let test = Test::new(cx);
     let first = b"candidate-a".to_vec();
     let second = b"candidate-b".to_vec();
-    let mut fixtures = FakeImportListFixtures::default();
-    fixtures.selection.set(Vec::new(), vec![Ok(summary(None))]);
-    fixtures.selection.set(vec![first.clone()], vec![Ok(summary(Some(&first)))]);
-    fixtures.selection.set(vec![second.clone()], vec![Ok(summary(Some(&second)))]);
-    let list = FakeImportList::new(test.line.clone(), fixtures);
-    let selection = cx.new(|_| {
-        ImportSelection::new(
-            Rc::new(list.handle()),
-            test.count.clone(),
-            Rc::new(|error, _| panic!("{error}")),
-            |error| panic!("{error}"),
-        )
-    });
-    let invalid = cx.new(|_| {
-        InvalidCandidateSelectionObservation::new(
-            test.count.clone(),
-            |error, _| panic!("{error}"),
-            |error| panic!("{error}"),
-        )
-    });
-    let _following = cx.update(|cx| {
-        follow_selected_row(
-            &selection,
-            test.reads.clone(),
-            Arc::new(FakeInvalidCandidateQueries::new(test.line.clone())),
-            test.pane.clone(),
-            invalid,
-            cx,
-        )
-    });
-    selection.update(cx, |selection, cx| selection.open(cx).unwrap());
-    deliver(cx, &test.line);
+    let mut library = FakeLibrary::new("library-1");
+    for key in [&first, &second] {
+        library.import_list.selection.set(vec![key.clone()], vec![Ok(summary(Some(key)))]);
+    }
+    let test = Subscribed::start(library, cx);
+    let selection = test
+        .subscriptions
+        .read_with(cx, |subscriptions, _| subscriptions.import_selection().clone());
     for key in [&first, &second] {
         selection.update(cx, |selection, cx| selection.select_only([key.clone()].into(), cx));
         deliver(cx, &test.line);
     }
-    test.assert_requests(&[&first, &second]);
+    let requests = |part: &str| {
+        let name = format!("{part}.set_id");
+        let calls = test.line.calls();
+        calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
+    };
+    for part in PARTS {
+        let requests: Vec<String> = requests(part);
+        assert_eq!(requests, [format!("{first:?}"), format!("{second:?}")], "{part}");
+    }
 
     selection.update(cx, |selection, cx| selection.select_only(Default::default(), cx));
     test.settle(cx);
-    test.assert_shown(None, cx);
     let calls = test.line.calls();
     for part in PARTS {
         assert_eq!(calls.iter().filter(|call| call.name == format!("{part}.cancel")).count(), 1);
     }
-    check_work(&test.work);
+    test.stop(cx);
+}
+
+#[gpui::test]
+fn start_runs_each_read_once_and_stop_ends_each_one(cx: &mut TestAppContext) {
+    const READS: [&str; 15] = [
+        "subscribe_folder_scans",
+        "subscribe_scanning_folders",
+        "subscribe_import_counts",
+        "subscribe_subsonic",
+        "subscribe_summary",
+        "subscribe_filter_entries",
+        "subscribe_selection",
+        "feed_import_percents",
+        "feed_export_percents",
+        "feed_upload_file_shares",
+        "feed_pin_file_shares",
+        "feed_move_to_this_device_transfers",
+        "feed_move_to_this_device_transfers.files",
+        "subscribe_list_view",
+        "subscribe_list_count",
+    ];
+    let test = Subscribed::start(FakeLibrary::new("library-1"), cx);
+    for name in READS {
+        let calls = test.line.calls();
+        assert_eq!(calls.iter().filter(|call| call.name == name).count(), 1, "{name}");
+    }
+    test.import_store.read_with(cx, |store, _| {
+        assert_eq!(store.summary().map(|summary| summary.has_watched_folders), Some(false));
+    });
+    test.stop(cx);
+}
+
+#[gpui::test]
+fn each_feed_fills_its_store(cx: &mut TestAppContext) {
+    let test = Subscribed::start(FakeLibrary::new("library-1"), cx);
+    let shown = Rc::new(RefCell::new(Vec::new()));
+    let hear = |name: &'static str| {
+        let shown = shown.clone();
+        move || {
+            let shown = shown.clone();
+            move |value: String| shown.borrow_mut().push((name, value))
+        }
+    };
+    let export = hear("export")();
+    let (_, _export) = test.output_store.read_with(cx, |store, _| {
+        store.export_progress("release").follow(move |percent, _| export(format!("{percent:?}")))
+    });
+    let upload = hear("upload")();
+    let (_, _upload) = test.outbox_store.read_with(cx, |store, _| {
+        store.file_share("file").follow(move |share, _| upload(format!("{share:?}")))
+    });
+    let pin = hear("pin")();
+    let (_, _pin) = test.download_store.read_with(cx, |store, _| {
+        store.file_share("file").follow(move |share, _| pin(format!("{share:?}")))
+    });
+    let moved = Rc::new(RefCell::new(Vec::new()));
+    let received = moved.clone();
+    let (_, _moved) = test.download_store.read_with(cx, |store, _| {
+        store
+            .move_to_this_device_progress("release")
+            .follow(move |progress, _| received.borrow_mut().push(progress.cloned()))
+    });
+    let file = hear("moved file")();
+    let (_, _file) = test.download_store.read_with(cx, |store, _| {
+        store.move_file_shares().source("file").follow(move |share, _| file(format!("{share:?}")))
+    });
+    let progress = BridgeMoveToThisDeviceProgress {
+        file: None,
+        bytes_done: 1,
+        bytes_total: 4,
+        fraction: 0.25,
+    };
+
+    let change = |key: &str, value| {
+        Ok(vec![BridgeTransfersFastValueChange { key: key.into(), value: Some(value) }])
+    };
+    let desktop = test.handle.desktop();
+    desktop
+        .export_percents()
+        .owe(change("release", BridgeTransfersFastValue::ExportPercent { percent: 40 }));
+    desktop
+        .upload_file_shares()
+        .owe(change("file", BridgeTransfersFastValue::FileShare { fraction: 0.5 }));
+    desktop
+        .pin_file_shares()
+        .owe(change("file", BridgeTransfersFastValue::FileShare { fraction: 0.75 }));
+    desktop.move_releases().owe(change(
+        "release",
+        BridgeTransfersFastValue::MoveToThisDevice { progress: progress.clone() },
+    ));
+    desktop
+        .move_file_shares()
+        .owe(change("file", BridgeTransfersFastValue::FileShare { fraction: 0.125 }));
+    test.settle(cx);
+
+    let mut shown = shown.take();
+    shown.sort();
+    assert_eq!(
+        shown,
+        [
+            ("export", "Some(40)".to_owned()),
+            ("moved file", "Some(0.125)".to_owned()),
+            ("pin", "Some(0.75)".to_owned()),
+            ("upload", "Some(0.5)".to_owned()),
+        ]
+    );
+    assert_eq!(*moved.borrow(), [Some(progress)]);
+    test.stop(cx);
 }
 
 #[gpui::test]

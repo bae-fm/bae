@@ -3,16 +3,17 @@ use std::{future::Future, ops::Range, rc::Rc};
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListFolds,
     BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRequest,
-    BridgeImportListView, BridgeImportQueueSummary, BridgeNarrowedCount, BridgePendingFilterEntry,
+    BridgeImportListView, BridgeNarrowedCount,
 };
 use bae_gpui_bae_kit_services::{
     ImportErrorReporter, ImportKeys, ImportListHandle, ListAnchor, PaginatedList,
 };
-use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, Pixels, Task};
 
 use crate::{
     import_selection::ImportSelection,
+    import_store::ImportStore,
     ui_store::{ImportFilters, UiStore},
     user_defaults_codable::BrowseSortPreferences,
 };
@@ -112,6 +113,7 @@ fn at(position: usize) -> ImportListPlace {
 
 pub struct ImportListSlot {
     handle: Rc<ImportListHandle>,
+    import_store: Entity<ImportStore>,
     ui: Entity<UiStore>,
     selection: Entity<ImportSelection>,
     preferences: BrowseSortPreferences,
@@ -132,8 +134,6 @@ pub struct ImportListSlot {
     report: ImportErrorReporter,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
     failure: Option<BridgeError>,
-    summary: Option<BridgeImportQueueSummary>,
-    filters: Option<Vec<BridgePendingFilterEntry>>,
     summary_read: ScreenSubscription,
     filters_read: ScreenSubscription,
 }
@@ -141,6 +141,7 @@ pub struct ImportListSlot {
 impl ImportListSlot {
     pub fn new(
         handle: Rc<ImportListHandle>,
+        import_store: Entity<ImportStore>,
         ui: Entity<UiStore>,
         selection: Entity<ImportSelection>,
         preferences: BrowseSortPreferences,
@@ -161,6 +162,7 @@ impl ImportListSlot {
         });
         let slot = cx.new(|_| Self {
             handle,
+            import_store,
             ui,
             selection,
             preferences,
@@ -179,8 +181,6 @@ impl ImportListSlot {
             transition: None,
             saving: None,
             failure: None,
-            summary: None,
-            filters: None,
             summary_read: ScreenSubscription::default(),
             filters_read: ScreenSubscription::default(),
         });
@@ -198,14 +198,6 @@ impl ImportListSlot {
 
     pub fn failure(&self) -> Option<&BridgeError> {
         self.failure.as_ref()
-    }
-
-    pub fn summary(&self) -> Option<&BridgeImportQueueSummary> {
-        self.summary.as_ref()
-    }
-
-    pub fn filter_entries(&self) -> Option<&[BridgePendingFilterEntry]> {
-        self.filters.as_deref()
     }
 
     pub fn narrowed_count(&self, filters: &ImportFilters, cx: &App) -> Option<BridgeNarrowedCount> {
@@ -252,20 +244,20 @@ impl ImportListSlot {
         self.start_surroundings(cx);
     }
 
-    pub fn suspend(&mut self, cx: &mut Context<Self>) {
+    /// Stop the list's reads. The ends are what closing the library waits for.
+    pub fn suspend(&mut self, cx: &mut Context<Self>) -> Vec<SubscriptionEnd> {
         self.active = false;
         self.reveal = None;
         self.opening = None;
         self.transition = None;
         self.shown = None;
         self.reading = None;
-        self.rows.update(cx, |rows, _| drop(rows.suspend()));
-        self.summary = None;
-        self.filters = None;
-        drop(self.summary_read.stop());
-        drop(self.filters_read.stop());
-        self.selection.update(cx, |selection, cx| drop(selection.suspend(cx)));
+        let mut ends = Vec::from(self.rows.update(cx, |rows, _| rows.suspend()));
+        ends.push(self.summary_read.stop());
+        ends.push(self.filters_read.stop());
+        ends.push(self.selection.update(cx, |selection, cx| selection.suspend(cx)));
         cx.notify();
+        ends
     }
 
     pub fn retry(&mut self, cx: &mut Context<Self>) {
@@ -525,12 +517,16 @@ impl ImportListSlot {
             (self.handle.summary)(),
             &self.count,
             cx,
-            |slot, answer, cx| {
-                match answer {
-                    Ok(summary) => slot.summary = Some(summary),
-                    Err(error) => slot.failed(error, cx),
+            |slot, answer, cx| match answer {
+                // The store tells its observers.
+                Ok(summary) => {
+                    slot.import_store.update(cx, |store, cx| store.apply_summary(summary, cx));
+                    Delivery::Unchanged
                 }
-                Delivery::Changed
+                Err(error) => {
+                    slot.failed(error, cx);
+                    Delivery::Changed
+                }
             },
             |_| {},
             move |error| on_cancel_error(error),
@@ -540,12 +536,16 @@ impl ImportListSlot {
             (self.handle.filter_entries)(),
             &self.count,
             cx,
-            |slot, answer, cx| {
-                match answer {
-                    Ok(filters) => slot.filters = Some(filters),
-                    Err(error) => slot.failed(error, cx),
+            |slot, answer, cx| match answer {
+                Ok(entries) => {
+                    slot.import_store
+                        .update(cx, |store, cx| store.apply_pending_filter_entries(entries, cx));
+                    Delivery::Unchanged
                 }
-                Delivery::Changed
+                Err(error) => {
+                    slot.failed(error, cx);
+                    Delivery::Changed
+                }
             },
             |_| {},
             move |error| on_cancel_error(error),

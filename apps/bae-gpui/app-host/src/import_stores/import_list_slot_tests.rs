@@ -14,6 +14,7 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     import_list_slot::{ImportListPlace, ImportListSlot, ImportRows},
     import_selection::ImportSelection,
+    import_store::ImportStore,
     ui_store::{ImportFilters, UiStore},
     user_defaults_codable::BrowseSortPreferences,
 };
@@ -97,9 +98,11 @@ impl Test {
         });
         let directory = tempfile::tempdir().unwrap();
         let preferences = BrowseSortPreferences::new(directory.path());
+        let store = cx.new(|_| ImportStore::default());
         let (slot, rows) = cx.update(|cx| {
             ImportListSlot::new(
                 handle,
+                store,
                 ui.clone(),
                 selection.clone(),
                 preferences.clone(),

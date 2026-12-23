@@ -12,8 +12,8 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportCandidateQueries, FakeImporter, OwedAnswers};
 use bae_gpui_services::{
     candidate_pane_state::{FindOnlineSection, PaneMove},
-    candidate_picks::CandidatePicks,
-    import_panes::{follow_picks, ImportSelectionObservation},
+    candidate_picks::{follow_picks, CandidatePicks},
+    desktop_subscriptions::ImportSelectionObservation,
 };
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, Subscription, TestAppContext};
@@ -71,6 +71,7 @@ impl Test {
         let strings = cx.new(|_| english());
         let pane = cx.new(|_| {
             ImportSelectionObservation::new(
+                reads.clone(),
                 count.clone(),
                 |error, _| panic!("{error}"),
                 |error| panic!("{error}"),
@@ -95,9 +96,7 @@ impl Test {
     }
 
     fn select(&self, key: Option<&[u8]>, cx: &mut TestAppContext) {
-        self.pane.update(cx, |pane, cx| {
-            pane.selection_changed(&*self.reads, key.map(<[u8]>::to_vec), cx)
-        });
+        self.pane.update(cx, |pane, cx| pane.selection_changed(key.map(<[u8]>::to_vec), cx));
         cx.run_until_parked();
     }
 

@@ -72,7 +72,7 @@ macro_rules! command {
 }
 
 impl ImportListHandle {
-    pub(crate) fn bridge(list: Arc<ImportList>, reporter: Arc<dyn BugReporter>) -> Self {
+    pub fn bridge(list: Arc<ImportList>, reporter: Arc<dyn BugReporter>) -> Self {
         let queries = list.clone();
         let summary = list.clone();
         let filters = list.clone();

@@ -458,15 +458,15 @@ impl LatestStream<BridgeMoveToThisDeviceProgress> {
 }
 
 impl LatestStream<u8> {
-    /// Each exporting release's percent, by release id.
-    pub fn export_percents(
+    /// Fill with each exporting release's percent, by release id.
+    pub fn fed(
+        &self,
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
         reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
-    ) -> (Self, LatestFeed<u8>) {
-        let stream = Self::default();
-        let feed = stream.fill_transfers(
+    ) -> LatestFeed<u8> {
+        self.fill_transfers(
             source,
             |value| match value {
                 BridgeTransfersFastValue::ExportPercent { percent } => Ok(percent),
@@ -476,28 +476,29 @@ impl LatestStream<u8> {
             reporter,
             on_error,
             cx,
-        );
-        (stream, feed)
+        )
     }
 }
 
 impl LatestStream<u32> {
-    /// How far through its step each running import is, by candidate key.
-    pub fn import_percents(
+    /// Fill with how far through its step each running import is, by candidate key.
+    pub fn fed(
+        &self,
         source: Arc<impl FastStream<Change = BridgeImportFastValueChange>>,
         reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
-    ) -> (Self, LatestFeed<u32>) {
-        Self::feed_kind(
+    ) -> LatestFeed<u32> {
+        self.fill_kind(
             source,
             |change| (change.key, change.value),
             |value| match value {
-                BridgeImportFastValue::ImportPercent { percent } => Ok(percent),
+                BridgeImportFastValue::ImportPercent { percent } => Ok(Ok(percent)),
                 other => Err(other),
             },
             "import percent",
             reporter,
+            Err,
             on_error,
             cx,
         )

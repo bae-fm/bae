@@ -10,9 +10,7 @@ use bae_bridge_people::BridgeArtistSearchResult;
 use bae_bridge_shared::{
     BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary, BridgeSortCriterion,
 };
-use bae_gpui_bae_kit::{
-    AppHandle, BridgeAlbumHeadDetail, BridgeError, BridgeImportFastValueChange, BugReporter,
-};
+use bae_gpui_bae_kit::{AppHandle, BridgeAlbumHeadDetail, BridgeError, BugReporter};
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
@@ -512,21 +510,6 @@ impl Library<AppHandle> {
         &self,
     ) -> Arc<impl crate::MembershipReads<InviteHold = crate::InviteScreenSync>> {
         self.handle.settings()
-    }
-
-    pub fn import_list(&self, reporter: Arc<dyn BugReporter>) -> crate::ImportListHandle {
-        crate::ImportListHandle::bridge(self.handle.import().import_list(), reporter)
-    }
-
-    pub fn import_folders(&self) -> crate::ImportFoldersHandle {
-        crate::ImportFoldersHandle::bridge(self.handle.import())
-    }
-
-    /// The stream of each running import's percent.
-    pub fn feed_import_percents(
-        &self,
-    ) -> Arc<impl bae_gpui_bae_kit_store::FastStream<Change = BridgeImportFastValueChange>> {
-        self.handle.import().feed_import_percents()
     }
 
     /// The reads of the candidates the import pane shows.

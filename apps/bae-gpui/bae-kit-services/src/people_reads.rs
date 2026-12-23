@@ -1,3 +1,5 @@
+/// The pulled values of one of the bridge's live subscriptions, which dropping them cancels.
+#[macro_export]
 macro_rules! pulled {
     ($source:expr) => {{
         let source = $source;

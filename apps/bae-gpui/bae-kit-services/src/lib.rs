@@ -24,7 +24,6 @@ mod host_wiring;
 mod image_content;
 mod image_core;
 mod image_store;
-mod import_folders_handle;
 mod import_list_handle;
 mod import_reads;
 mod keyed_read;
@@ -84,7 +83,8 @@ pub use cast_start::CastStart;
 pub use cast_store::CastStore;
 pub use command_answer::{answer_command, CommandAnswer, SectionLoad};
 pub use common_subscriptions::{
-    CommonSources, CommonSubscriptions, PlaybackSources, TransferSources,
+    read, CancelError, CommonSources, CommonSubscriptions, PlaybackSources, ReadError,
+    TransferSources,
 };
 pub use config_store::ConfigStore;
 pub use detail_reader::{
@@ -101,7 +101,6 @@ pub use host_wiring::{BaeHost, HostStartError, HostWiring};
 pub use image_content::ImageContent;
 pub use image_core::ImageCore;
 pub use image_store::{ImageFailure, ImageRequest, ImageResult, ImageStore};
-pub use import_folders_handle::{ImportFolderScansQuery, ImportFoldersHandle};
 pub use import_list_handle::{
     ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle, ImportListQueries,
     ImportSelectionQuery,

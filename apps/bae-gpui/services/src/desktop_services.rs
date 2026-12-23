@@ -1,11 +1,20 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{AppHandle, BridgeHost, BridgeSettings, BridgeSync, BridgeTransfers};
-use bae_gpui_bae_kit_services::{LibraryHost, LibrarySessionHandle, StorageReads, Sync};
+use bae_gpui_bae_kit::{
+    AppHandle, BridgeHost, BridgeImportFastValueChange, BridgeMoveToThisDeviceFeeds,
+    BridgeSettings, BridgeSync, BridgeTransfers, BugReporter, ImportFastValueStream,
+    TransfersFastValueStream,
+};
+use bae_gpui_bae_kit_services::{
+    pulled, ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries, LibraryHost,
+    LibrarySessionHandle, StorageReads, Sync,
+};
+use bae_gpui_bae_kit_store::FastStream;
 
 use crate::{
     automation::Automation,
     cloud_sync_setup::CloudSyncSetup,
+    desktop_subscriptions::{DesktopSources, ImportFolderScansQuery},
     importer::{AppHandleImporter, Importer},
     library_name_store::LibraryNameCalls,
     outputs::{AppHandleOutputs, OutputCalls},
@@ -15,7 +24,8 @@ use crate::{
 };
 
 /// The desktop-only services of one open library: the preview player and the reads that
-/// [`LibrarySessionHandle`] gives, the Storage Manager's reads of a release's files, export and
+/// [`LibrarySessionHandle`] gives, the reads that last as long as the library, the import list's
+/// and the selected import row's reads, the Storage Manager's reads of a release's files, export and
 /// the save formats, the Automation and Subsonic servers' calls, storage setup with a provider,
 /// Save as, the import flow's calls, and the rating systems and the library name that Settings
 /// shows.
@@ -30,7 +40,13 @@ pub trait DesktopServices: LibrarySessionHandle {
     type RatingSystems: RatingSystemsCalls;
     type LibraryName: LibraryNameCalls;
     type Importer: Importer;
+    type ImportPercents: FastStream<Change = BridgeImportFastValueChange>;
 
+    /// What [`DesktopSubscriptions`](crate::desktop_subscriptions::DesktopSubscriptions) reads.
+    fn desktop_sources(&self) -> DesktopSources<Self::Transfers, Self::ImportPercents>;
+    fn import_list(&self, reporter: Arc<dyn BugReporter>) -> ImportListHandle;
+    fn candidate_queries(&self) -> Arc<dyn ImportCandidateQueries>;
+    fn invalid_candidate_queries(&self) -> Arc<dyn InvalidCandidateQueries>;
     /// The Storage Manager inspector's and the Storage sheet's reads of a release's files.
     fn storage_reads(&self) -> StorageReads;
     fn outputs(&self, host: Arc<Self::Host>) -> Arc<Self::Outputs>;
@@ -53,6 +69,43 @@ impl DesktopServices for AppHandle {
     type RatingSystems = BridgeSettings;
     type LibraryName = BridgeSettings;
     type Importer = AppHandleImporter;
+    type ImportPercents = ImportFastValueStream;
+
+    fn desktop_sources(&self) -> DesktopSources<TransfersFastValueStream, ImportFastValueStream> {
+        let import = self.import();
+        let transfers = self.transfers();
+        let scans = import.subscribe_folder_scans();
+        let control = scans.clone();
+        let BridgeMoveToThisDeviceFeeds::Streams { releases, files } =
+            transfers.feed_move_to_this_device_transfers();
+        DesktopSources {
+            folder_scans: ImportFolderScansQuery {
+                set_raised: Box::new(move |raised| control.set_raised(raised)),
+                values: pulled!(scans),
+            },
+            scanning_folders: pulled!(import.subscribe_scanning_folders()),
+            import_counts: pulled!(import.subscribe_import_counts()),
+            subsonic: pulled!(AppHandle::settings(self).subscribe_subsonic()),
+            import_percents: import.feed_import_percents(),
+            export_percents: transfers.feed_export_percents(),
+            upload_file_shares: transfers.feed_upload_file_shares(),
+            pin_file_shares: transfers.feed_pin_file_shares(),
+            move_releases: releases,
+            move_file_shares: files,
+        }
+    }
+
+    fn import_list(&self, reporter: Arc<dyn BugReporter>) -> ImportListHandle {
+        ImportListHandle::bridge(self.import().import_list(), reporter)
+    }
+
+    fn candidate_queries(&self) -> Arc<dyn ImportCandidateQueries> {
+        self.import()
+    }
+
+    fn invalid_candidate_queries(&self) -> Arc<dyn InvalidCandidateQueries> {
+        self.import()
+    }
 
     fn storage_reads(&self) -> StorageReads {
         StorageReads::bridge(self.transfers(), self.albums())

@@ -119,8 +119,9 @@ fn a_value_of_another_kind_is_reported_once_and_holds_nothing(cx: &mut TestAppCo
     let reporter = Arc::new(RecordingBugReporter::default());
     let failures = Rc::new(RefCell::new(Vec::new()));
     let recorded = failures.clone();
-    let (stream, _feed) = cx.update(|cx| {
-        LatestStream::import_percents(
+    let stream = LatestStream::<u32>::default();
+    let _feed = cx.update(|cx| {
+        stream.fed(
             source.clone(),
             reporter.clone(),
             move |error, _| recorded.borrow_mut().push(error),

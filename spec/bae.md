@@ -10094,8 +10094,9 @@ the phase. It reserves 48 points for the track.
 When a detail pane changes its item, it moves the open subscription to the
 new ID. The request waits for an answer to that ID, a failure or the end of
 the read. A delivery for a previous ID leaves the pane and the wait unchanged.
-Suspending a read, retrying it or closing the session invalidates the old
-request, drops the task and cancels the subscription. The session can wait
+The import pane keeps the previous candidate until each read of the new one has
+answered. Suspending a read, retrying it or closing the session invalidates the
+old request, drops the task and cancels the subscription. The session can wait
 for cancellation before closing the library. GPUI finishes the cancellation
 if the view disappears and cancels a subscription that opens after its
 request has ended.

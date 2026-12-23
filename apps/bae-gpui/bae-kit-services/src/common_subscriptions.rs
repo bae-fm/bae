@@ -120,8 +120,8 @@ struct Feeds {
     _download_releases: LatestFeed<BridgeDownloadTransferProgress>,
 }
 
-pub(crate) type ReadError = dyn Fn(&'static str, &BridgeError, &mut App);
-pub(crate) type CancelError = dyn Fn(&'static str, &BridgeError);
+pub type ReadError = dyn Fn(&'static str, &BridgeError, &mut App);
+pub type CancelError = dyn Fn(&'static str, &BridgeError);
 
 /// The reads that last as long as the open library, which write into its stores.
 pub struct CommonSubscriptions {
@@ -371,7 +371,9 @@ impl CommonSubscriptions {
     }
 }
 
-pub(crate) fn read<V: PartialEq + 'static, T: 'static>(
+/// Follow `source` into `T`: `apply` takes each answer, and a failed one also reaches
+/// `on_read_error`, as a failed cancellation reaches `on_cancel_error`, both with `operation`.
+pub fn read<V: PartialEq + 'static, T: 'static>(
     source: Arc<PulledValues<V>>,
     unanswered: &UnansweredCount,
     operation: &'static str,

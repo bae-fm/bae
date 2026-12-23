@@ -1,122 +1,37 @@
-use std::{rc::Rc, sync::Arc};
-
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, ScanAlertWords},
-    strings::Strings,
     BridgeError, BridgeFolderScanAlert, BridgeFolderScans, BridgeImportCounts,
-    BridgeImportFastValueChange, BridgeScanningFolder, BugReporter,
+    BridgeImportQueueSummary, BridgePendingFilterEntry, BridgeScanningFolder,
 };
-use bae_gpui_bae_kit_services::{ImportErrorReporter, ImportFoldersHandle};
-use bae_gpui_bae_kit_store::{
-    Delivery, FastStream, LatestFeed, LatestStream, ScreenSubscription, UnansweredCount,
-};
-use gpui::{App, Context, Entity};
+use bae_gpui_bae_kit_store::LatestStream;
+use gpui::{App, Context};
 
+type ScanFailure = dyn Fn(BridgeFolderScanAlert, &mut App);
 type SetRaised = dyn Fn(Vec<BridgeFolderScanAlert>) -> Result<(), BridgeError>;
-type Alert = dyn Fn(DisplayError, &mut App);
 
-/// What the open library follows about its watched folders and imports until it closes: each
-/// folder's scan, the counts of the identifications and imports in flight, and how far each
-/// running import has got.
+/// What the open library's reads say about its watched folders and imports: each folder's scan,
+/// the counts of the identifications and imports in flight, the import list's summary and filter
+/// entries, and how far each running import has got. The subscriptions write it.
+#[derive(Default)]
 pub struct ImportStore {
-    strings: Entity<Strings>,
-    report: ImportErrorReporter,
-    alert: Rc<Alert>,
+    summary: Option<BridgeImportQueueSummary>,
     folder_scans: Option<BridgeFolderScans>,
     scanning_folders: Vec<BridgeScanningFolder>,
+    pending_filter_entries: Vec<BridgePendingFilterEntry>,
     counts: Option<BridgeImportCounts>,
     raised: Vec<BridgeFolderScanAlert>,
-    set_raised: Box<SetRaised>,
+    /// Hears each watched folder whose scan failed or that is not watched, while the folder
+    /// scans list an alert for it. Whoever shows errors sets it.
+    pub on_scan_failure: Option<Box<ScanFailure>>,
+    /// Hands the folder scans' read every alert the store raised, so it stops listing them.
+    /// Whoever follows the folder scans sets it.
+    pub set_raised_scan_alerts: Option<Box<SetRaised>>,
     percents: LatestStream<u32>,
-    _percent_feed: LatestFeed<u32>,
-    _scans_read: ScreenSubscription,
-    _scanning_read: ScreenSubscription,
-    _counts_read: ScreenSubscription,
 }
 
 impl ImportStore {
-    /// `alert` shows a watched folder's problem on the app's alert.
-    pub fn new(
-        handle: &ImportFoldersHandle,
-        percents: Arc<impl FastStream<Change = BridgeImportFastValueChange>>,
-        strings: Entity<Strings>,
-        unanswered: &UnansweredCount,
-        report: ImportErrorReporter,
-        reporter: Arc<dyn BugReporter>,
-        alert: impl Fn(DisplayError, &mut App) + 'static,
-        on_cancel_error: impl Fn(BridgeError) + 'static,
-        cx: &Context<Self>,
-    ) -> Self {
-        let report_feed = report.clone();
-        let (percents, percent_feed) = LatestStream::import_percents(
-            percents,
-            reporter,
-            move |error, cx| report_feed(error, cx),
-            cx,
-        );
-        let scans = (handle.folder_scans)();
-        let on_cancel_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_cancel_error);
-        let mut scans_read = ScreenSubscription::default();
-        let cancel = on_cancel_error.clone();
-        scans_read.start_with_context(
-            scans.values,
-            unanswered,
-            cx,
-            |store: &mut Self, answer, cx| match answer {
-                Ok(scans) => store.apply_folder_scans(scans, cx),
-                Err(error) => store.failed(error, cx),
-            },
-            |_| {},
-            move |error| cancel(error),
-        );
-        let mut scanning_read = ScreenSubscription::default();
-        let cancel = on_cancel_error.clone();
-        scanning_read.start_with_context(
-            (handle.scanning_folders)(),
-            unanswered,
-            cx,
-            |store: &mut Self, answer, cx| match answer {
-                Ok(folders) if store.scanning_folders != folders => {
-                    store.scanning_folders = folders;
-                    Delivery::Changed
-                }
-                Ok(_) => Delivery::Unchanged,
-                Err(error) => store.failed(error, cx),
-            },
-            |_| {},
-            move |error| cancel(error),
-        );
-        let mut counts_read = ScreenSubscription::default();
-        counts_read.start_with_context(
-            (handle.import_counts)(),
-            unanswered,
-            cx,
-            |store: &mut Self, answer, cx| match answer {
-                Ok(counts) if store.counts.as_ref() != Some(&counts) => {
-                    store.counts = Some(counts);
-                    Delivery::Changed
-                }
-                Ok(_) => Delivery::Unchanged,
-                Err(error) => store.failed(error, cx),
-            },
-            |_| {},
-            move |error| on_cancel_error(error),
-        );
-        Self {
-            strings,
-            report,
-            alert: Rc::new(alert),
-            folder_scans: None,
-            scanning_folders: Vec::new(),
-            counts: None,
-            raised: Vec::new(),
-            set_raised: scans.set_raised,
-            percents,
-            _percent_feed: percent_feed,
-            _scans_read: scans_read,
-            _scanning_read: scanning_read,
-            _counts_read: counts_read,
-        }
+    /// None before the list's first delivery.
+    pub fn summary(&self) -> Option<&BridgeImportQueueSummary> {
+        self.summary.as_ref()
     }
 
     pub fn folder_scans(&self) -> Option<&BridgeFolderScans> {
@@ -127,36 +42,76 @@ impl ImportStore {
         &self.scanning_folders
     }
 
+    /// Every entry of Found's filter. Empty before the list's first delivery.
+    pub fn pending_filter_entries(&self) -> &[BridgePendingFilterEntry] {
+        &self.pending_filter_entries
+    }
+
     pub fn counts(&self) -> Option<&BridgeImportCounts> {
         self.counts.as_ref()
     }
 
-    /// How far through its step each running import is, by candidate key.
+    /// How far through its step each running import is, by candidate key, which a feed fills.
     pub fn import_percents(&self) -> &LatestStream<u32> {
         &self.percents
     }
 
-    /// Raise each alert the scans list, then tell the read every alert raised, so it stops
-    /// listing them.
-    fn apply_folder_scans(&mut self, scans: BridgeFolderScans, cx: &mut Context<Self>) -> Delivery {
-        for raised in &scans.alerts {
-            let alert = raised.alert(self.strings.read(cx));
-            (self.alert)(alert, cx);
-            if !self.raised.contains(raised) {
-                self.raised.push(raised.clone());
+    pub fn apply_summary(&mut self, summary: BridgeImportQueueSummary, cx: &mut Context<Self>) {
+        if self.summary.as_ref() != Some(&summary) {
+            self.summary = Some(summary);
+            cx.notify();
+        }
+    }
+
+    /// Take delivered folder scans, raise each alert they list, and hand their read every alert
+    /// raised so far. Handing it the alerts it already has reads nothing again.
+    pub fn apply_folder_scans(
+        &mut self,
+        scans: BridgeFolderScans,
+        cx: &mut Context<Self>,
+    ) -> Result<(), BridgeError> {
+        for alert in &scans.alerts {
+            if let Some(on_scan_failure) = &self.on_scan_failure {
+                on_scan_failure(alert.clone(), cx);
+            }
+            if !self.raised.contains(alert) {
+                self.raised.push(alert.clone());
             }
         }
         self.folder_scans = Some(scans);
-        if let Err(error) = (self.set_raised)(self.raised.clone()) {
-            self.failed(error, cx);
+        cx.notify();
+        match &self.set_raised_scan_alerts {
+            Some(set_raised) => set_raised(self.raised.clone()),
+            None => Ok(()),
         }
-        Delivery::Changed
     }
 
-    fn failed(&mut self, error: BridgeError, cx: &mut Context<Self>) -> Delivery {
-        if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
-            (self.report)(error, cx);
+    pub fn apply_scanning_folders(
+        &mut self,
+        folders: Vec<BridgeScanningFolder>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.scanning_folders != folders {
+            self.scanning_folders = folders;
+            cx.notify();
         }
-        Delivery::Unchanged
+    }
+
+    pub fn apply_pending_filter_entries(
+        &mut self,
+        entries: Vec<BridgePendingFilterEntry>,
+        cx: &mut Context<Self>,
+    ) {
+        if self.pending_filter_entries != entries {
+            self.pending_filter_entries = entries;
+            cx.notify();
+        }
+    }
+
+    pub fn apply_import_counts(&mut self, counts: BridgeImportCounts, cx: &mut Context<Self>) {
+        if self.counts.as_ref() != Some(&counts) {
+            self.counts = Some(counts);
+            cx.notify();
+        }
     }
 }

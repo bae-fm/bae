@@ -8,9 +8,13 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImportAnswer, ImportErrorReporter};
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
-use gpui::{Context, Entity, EventEmitter, Task};
+use gpui::{App, Context, Entity, EventEmitter, Subscription, Task};
 
-use crate::importer::Importer;
+use crate::{
+    candidate_pane_state::PaneMove,
+    desktop_subscriptions::{CandidateHeadArrived, ImportSelectionObservation},
+    importer::Importer,
+};
 
 /// Why the pressing the person picked could not be applied, which its row shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -260,4 +264,28 @@ fn row_error(error: &BridgeError, strings: &Strings) -> Option<DisplayError> {
         bae_gpui_bae_kit::text!(strings, Localizable, "Failed to load release details: %@", line)
             .into_owned()
     }))
+}
+
+/// End the picks the candidate pane's reads say are over, and move the pane back to the draft
+/// when the pick of the candidate it shows lands.
+pub fn follow_picks<I: Importer>(
+    picks: &Entity<CandidatePicks<I>>,
+    pane: &Entity<ImportSelectionObservation>,
+    cx: &mut App,
+) -> [Subscription; 2] {
+    let heard = picks.clone();
+    let heads = cx.subscribe(pane, move |_, head: &CandidateHeadArrived, cx| {
+        heard.update(cx, |picks, cx| match &head.audio {
+            Some(audio) => picks.check_audio(&head.key, audio, cx),
+            None => picks.cancel(&head.key, cx),
+        });
+    });
+    let pane = pane.downgrade();
+    let applied = cx.subscribe(picks, move |_, PickApplied(key), cx| {
+        match pane.upgrade().and_then(|pane| pane.read(cx).state_of(key)) {
+            Some(state) => state.update(cx, |state, cx| state.move_pane(PaneMove::Draft, cx)),
+            None => tracing::debug!("A pick landed for a candidate the pane no longer shows"),
+        }
+    });
+    [heads, applied]
 }
