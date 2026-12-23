@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
     div, px, AnyElement, Context, Entity, EventEmitter, FocusHandle, IntoElement, ParentElement,
-    Pixels, Render, Styled, Window,
+    Pixels, Render, StyleRefinement, Styled, Window,
 };
 
 use crate::{kept_pictures::kept_face, PictureServices, PictureWriter, RemotePicture};
@@ -82,6 +82,13 @@ where
             remove_focus: cx.focus_handle(),
             keep_focus: cx.focus_handle(),
         }
+    }
+
+    /// The viewer as the sheet embeds it: a column of the sheet's height, drawn again only when
+    /// what it shows changes.
+    pub(crate) fn column(viewer: Entity<Self>) -> impl IntoElement {
+        let style = StyleRefinement::default().flex_none().w(WIDTH + ThemeSpace::SECTION * 2.);
+        viewer.cached(style.h_full())
     }
 
     pub fn show(&mut self, pick: Option<PicturePick>, window: &Window, cx: &mut Context<Self>) {

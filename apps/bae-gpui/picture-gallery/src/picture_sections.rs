@@ -487,7 +487,7 @@ where
                     ),
                 )
                 .child(GpuiDivider::vertical().element(theme, window))
-                .child(self.viewer.clone())
+                .child(GpuiPictureViewer::column(self.viewer.clone()))
             }),
         )
     }
