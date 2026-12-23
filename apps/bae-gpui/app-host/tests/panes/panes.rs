@@ -1,3 +1,5 @@
 //! The side pane's cases.
 
+mod playback_progress_view_tests;
+mod progress_track_tests;
 mod queue_section_tests;

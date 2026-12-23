@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     playback_line::{PlaybackLine, SeekDrop},
     strings::Strings,
     text,
-    theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeTrackBuffered,
 };
 use bae_gpui_bae_kit_store::LatestSource;
@@ -16,12 +16,15 @@ use bae_gpui_bae_kit_views::{
     shot_elements::shot_painted_text, view_work_counter::ViewWorkCounter, TickingLabel,
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, App, AppContext, ClickEvent, Context, Div, Entity, Hsla,
+    div, prelude::FluentBuilder, px, App, AppContext, ClickEvent, Context, Div, Entity,
     InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString, Stateful,
     StatefulInteractiveElement, Styled, TextAlign, Window,
 };
 
-use crate::slim_track::{GpuiSlimTrack, SlimTrackEvent, TrackLevel};
+use crate::{
+    clock_label::{clock_color, clock_label},
+    slim_track::{GpuiSlimTrack, SlimTrackEvent, TrackLevel},
+};
 
 type ShowRemainingTime = Box<dyn Fn(bool, &mut App)>;
 type Seek = Box<dyn Fn(f64, &mut App)>;
@@ -266,36 +269,6 @@ impl GpuiSeekBar {
 
 fn position_label(strings: &Strings) -> String {
     text!(strings, Localizable, "Position").into_owned()
-}
-
-fn clock_color(theme: &Entity<GpuiWindowTheme>, cx: &App) -> Hsla {
-    theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY).into()
-}
-
-/// A clock as wide as the widest it can read in the person's language.
-fn clock_label(
-    counts_down: bool,
-    align: TextAlign,
-    strings: &Entity<Strings>,
-    theme: &Entity<GpuiWindowTheme>,
-    report_bug: &Rc<dyn Fn(&str)>,
-    cx: &mut Context<GpuiSeekBar>,
-) -> Entity<TickingLabel> {
-    let widest = strings.read(cx).widest_duration_clock(counts_down).into();
-    let color = clock_color(theme, cx);
-    let report_bug = report_bug.clone();
-    let style = GpuiThemeTextStyle::FINE;
-    cx.new(|_| {
-        TickingLabel::new(
-            widest,
-            style.tabular_font(),
-            style.size,
-            style.line_height.expect("fine line height"),
-            color,
-            align,
-            move |bug| report_bug(bug),
-        )
-    })
 }
 
 impl Render for GpuiSeekBar {
