@@ -41,6 +41,11 @@ load(
 EDITION = "//bazel:edition"
 KIND = "//bazel:kind"
 
+# The link of the Mac and iPhone releases' program, which no plug-in loads into:
+# it exports no symbol. The table of 32,000 names was 5 MB of the iPhone's
+# program, and `strip -x` keeps each exported name.
+APPLE_LINKOPTS = ["-no_exported_symbols"]
+
 _LTO = "@rules_rust//rust/settings:lto"
 _CODEGEN_UNITS = "@rules_rust//rust/settings:codegen_units"
 _PER_CRATE_FLAGS = "@rules_rust//rust/settings:per_crate_rustc_flag"

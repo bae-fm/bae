@@ -6,6 +6,7 @@ load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test", "mac_test_tool")
+load("//bazel:release.bzl", "APPLE_LINKOPTS")
 load("//bazel:swift_package.bzl", "edition_independent_swift_package")
 load("//bazel:test_host.bzl", "TEST_HOST_LINKOPTS")
 load("//bazel/macos:python_step.bzl", "python_step")
@@ -179,6 +180,7 @@ apple_bundle_version(
         bundle_id = bundle_id,
         bundle_name = product,
         infoplists = ["//bazel/macos:%s" % plist],
+        linkopts = APPLE_LINKOPTS,
         minimum_os_version = "15.0",
         resources = [":app_resources"],
         tags = ["manual"],

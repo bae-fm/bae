@@ -8,6 +8,7 @@ load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_apple//apple:versioning.bzl", "apple_bundle_version")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:release.bzl", "APPLE_LINKOPTS")
 load("//bazel/ios:release.bzl", "ios_release_app")
 load("//bazel/ios:swift.bzl", "IOS_ONLY", "IOS_SWIFT_COPTS")
 load("//bazel/macos:release.bzl", "release_info_plist")
@@ -164,6 +165,7 @@ ios_application(
     # No signature, and no error for the missing provisioning profile.
     features = ["disable_legacy_signing"],
     infoplists = [":release_info_plist"],
+    linkopts = APPLE_LINKOPTS,
     minimum_os_version = MINIMUM_OS,
     resources = [":app_resources"],
     tags = ["manual"],
