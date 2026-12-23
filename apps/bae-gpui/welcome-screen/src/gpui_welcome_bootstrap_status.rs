@@ -11,23 +11,66 @@ use bae_gpui_bae_kit_views::{
     control::Control, error_details_opener, focus::kept_focus, shot_elements::shot_text,
     ButtonAction, GpuiButton, GpuiSpinner, Presentations,
 };
+use bae_gpui_components::GpuiProgressContainer;
 use gpui::{
-    div, AnyElement, App, Context, Entity, IntoElement, ParentElement, Render, SharedString,
-    Styled, Subscription, Window,
+    div, AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
+    SharedString, Styled, Subscription, Window,
 };
 
 /// Where a restore or a join stands while it counts no step, and what it waits on.
 pub(crate) struct GpuiWelcomeBootstrapStatus<H: LibraryBootstrapHost> {
     bootstrap: Entity<LibraryBootstrap<H>>,
+    /// What shows until core says where the call stands.
+    waiting: Waiting,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     stack: Entity<Presentations>,
     _subscriptions: [Subscription; 3],
 }
 
+/// What a call's status shows before core says where it stands.
+#[derive(Clone, Copy)]
+pub(crate) enum Waiting {
+    /// It is connecting to the library's storage.
+    Connecting,
+    /// It is resetting this computer's copy.
+    Resetting,
+}
+
+/// The view of a reset's steps, which shows where the reset stands while no step runs.
+pub fn reset_progress<H: LibraryBootstrapHost>(
+    bootstrap: &Entity<LibraryBootstrap<H>>,
+    theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
+    stack: Entity<Presentations>,
+    cx: &mut App,
+) -> Option<Entity<GpuiProgressContainer>> {
+    let status = cx.new(|cx| {
+        GpuiWelcomeBootstrapStatus::new(
+            bootstrap.clone(),
+            Waiting::Resetting,
+            theme.clone(),
+            strings.clone(),
+            stack,
+            cx,
+        )
+    });
+    bootstrap.update(cx, |bootstrap, cx| {
+        let steps = bootstrap.steps()?;
+        Some(GpuiProgressContainer::following_steps(
+            move |_, _| status.clone().into_any_element(),
+            steps,
+            strings,
+            theme,
+            cx,
+        ))
+    })
+}
+
 impl<H: LibraryBootstrapHost> GpuiWelcomeBootstrapStatus<H> {
     pub(crate) fn new(
         bootstrap: Entity<LibraryBootstrap<H>>,
+        waiting: Waiting,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
         stack: Entity<Presentations>,
@@ -38,7 +81,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeBootstrapStatus<H> {
             cx.observe(&theme, |_, _, cx| cx.notify()),
             cx.observe(&strings, |_, _, cx| cx.notify()),
         ];
-        Self { bootstrap, theme, strings, stack, _subscriptions: subscriptions }
+        Self { bootstrap, waiting, theme, strings, stack, _subscriptions: subscriptions }
     }
 
     /// One record the call waits on: what it is about over why, with Details.
@@ -111,8 +154,12 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcomeBootstrapStatus<H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
-        let status = self.bootstrap.read(cx).status().cloned();
+        let bootstrap = self.bootstrap.read(cx);
+        let status = bootstrap.status().cloned();
         let spinner = |label: String| GpuiSpinner::new(label, theme).into_any_element();
+        if matches!(self.waiting, Waiting::Resetting) && bootstrap.state().is_none() {
+            return spinner(text!(strings, Localizable, "Resetting from cloud…").into_owned());
+        }
         match status {
             None | Some(BridgeBootstrapStatus::WaitingForApproval { .. }) => {
                 div().into_any_element()

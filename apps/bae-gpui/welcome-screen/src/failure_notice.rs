@@ -3,14 +3,16 @@ use std::{borrow::Cow, rc::Rc};
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, StatusTone},
     strings::Strings,
+    text,
     theme::GpuiTheme,
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
-    error_details_opener, focus::kept_focus, GpuiNotice, NoticeAction, NoticeDetails,
+    control::Control, error_details_opener, focus::kept_focus, GpuiNotice, NoticeAction,
+    NoticeDetails,
     NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
 };
-use bae_gpui_services::load_error::{LoadAction, LoadError};
+use bae_gpui_services::load_error::{LoadAction, LoadError, LoadStep};
 use gpui::{AnyElement, App, ElementId, Entity, SharedString, Window};
 
 use crate::{WelcomeChoice, WelcomeChoose};
@@ -23,9 +25,17 @@ pub(crate) struct FailureNotice<'a> {
     /// What the person can do, in place of the error's line under the title.
     pub(crate) advice: Option<String>,
     pub(crate) error: &'a BridgeError,
-    /// The Retry button's id and what it does, for a failure the same call can get past.
-    pub(crate) retry: Option<(&'static str, WindowAction)>,
+    /// The button that does something about the failure.
+    pub(crate) button: Option<FailureButton>,
     pub(crate) look: NoticeLook,
+}
+
+/// A failure notice's button: its id and what it does.
+pub(crate) enum FailureButton {
+    /// Retry, which shows only for a failure the same call can get past.
+    Retry(&'static str, WindowAction),
+    /// A fix the failed step names, under its label.
+    Offer(&'static str, String, WindowAction),
 }
 
 impl FailureNotice<'_> {
@@ -65,16 +75,27 @@ impl FailureNotice<'_> {
                 open,
             });
         }
-        notice.action = self.retry.and_then(|(id, press)| {
-            let focus = kept_focus(id, window, cx);
-            let strings = strings.read(cx);
-            NoticeAction::retry(&shown, id, &focus, strings, move |window, cx| press(window, cx))
+        notice.action = self.button.and_then(|button| match button {
+            FailureButton::Retry(id, press) => {
+                let focus = kept_focus(id, window, cx);
+                let strings = strings.read(cx);
+                NoticeAction::retry(&shown, id, &focus, strings, move |window, cx| {
+                    press(window, cx)
+                })
+            }
+            FailureButton::Offer(id, label, press) => {
+                let focus = kept_focus(id, window, cx);
+                Some(NoticeAction::new(Control::new(id, label, &focus), move |window, cx| {
+                    press(window, cx)
+                }))
+            }
         });
         Some(notice.element(theme, strings.read(cx), cx))
     }
 }
 
-/// A failed step the app ran for a library, with Retry when the same step can get past it.
+/// A failed step the app ran for a library, with the button that gets past it: Reset from cloud
+/// for a copy core says it can recover, else Retry when the same step can get past it.
 pub(crate) fn load_error_notice(
     failure: &LoadError,
     look: NoticeLook,
@@ -85,19 +106,35 @@ pub(crate) fn load_error_notice(
     window: &mut Window,
     cx: &mut App,
 ) -> Option<AnyElement> {
-    let title = failure.step.title(strings.read(cx)).into_owned();
-    let retry = (failure.action == Some(LoadAction::Retry)).then(|| {
-        let (choose, failure) = (choose.clone(), failure.clone());
-        let press: WindowAction =
-            Rc::new(move |window, cx| choose(WelcomeChoice::Retry(failure.clone()), window, cx));
-        ("retry-library", press)
-    });
+    let words = strings.read(cx);
+    let title = failure.step.title(words).into_owned();
+    let (advice, button) = match (&failure.action, &failure.step) {
+        (Some(LoadAction::Retry), _) => {
+            let (choose, failure) = (choose.clone(), failure.clone());
+            let press: WindowAction = Rc::new(move |window, cx| {
+                choose(WelcomeChoice::Retry(failure.clone()), window, cx)
+            });
+            (None, Some(FailureButton::Retry("retry-library", press)))
+        }
+        (Some(LoadAction::ResetFromCloud), LoadStep::Open { library_id }) => {
+            let advice = text!(words, Localizable, "Something is wrong with this library’s data.");
+            let label = text!(words, Localizable, "Reset from cloud…").into_owned();
+            let (choose, library_id) = (choose.clone(), library_id.clone());
+            let press: WindowAction = Rc::new(move |window, cx| {
+                choose(WelcomeChoice::ResetFromCloud(library_id.clone()), window, cx)
+            });
+            (Some(advice.into_owned()), Some(FailureButton::Offer("reset-library", label, press)))
+        }
+        // The app finishes a reset or restore under way itself, and records an unfinished
+        // removal in its own notice.
+        _ => (None, None),
+    };
     FailureNotice {
         id: "library",
         title: Some(title.into()),
-        advice: None,
+        advice,
         error: &failure.error,
-        retry,
+        button,
         look,
     }
     .element(stack, theme, strings, window, cx)

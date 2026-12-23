@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
-    BridgeClosingProgress, BridgeError, BridgeLibrary, BridgeLibraryState,
+    BridgeClosingProgress, BridgeError, BridgeLibrary, BridgeLibraryState, BridgeReplacedBy,
 };
 use bae_gpui_bae_kit_services::{
     HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryListing, LibraryRemovalProgress,
@@ -43,6 +43,9 @@ pub struct GpuiWelcomeContext {
     pub now: Rc<dyn Fn() -> SystemTime>,
     /// A failed step the app ran for a library.
     pub load_error: Option<LoadError>,
+    /// The library whose stopped restore the screen finishes over its list, which the app asks
+    /// for.
+    pub finish_restore: Option<String>,
     /// Where a setup step's progress that can't be read is logged.
     pub feed_failed: fn(BridgeError),
     pub theme: Entity<GpuiWindowTheme>,
@@ -57,6 +60,12 @@ pub enum WelcomeEvent<P> {
     Created(Arc<P>, Option<BridgeError>),
     /// Run the failed step again.
     Retry(LoadError),
+    /// Offer to reset this computer's copy of the library from the cloud.
+    ResetFromCloud(String),
+    /// Finish the reset or restore of the library's copy that stopped partway.
+    FinishReplacement(String, BridgeReplacedBy),
+    /// The restore the app asked to finish was left.
+    Left,
 }
 
 /// A flow that adds a library.
@@ -282,6 +291,11 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
     /// Look for an unfinished join, then a restore, on the screen's first showing, and show the
     /// one that goes on.
     fn resume_unfinished(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.looked_for_setup && self.context.finish_restore.is_some() {
+            self.looked_for_setup = true;
+            let library_id = self.context.finish_restore.clone().expect("checked above");
+            self.show_code(AddCodeStart::FinishRestore(library_id), window, cx);
+        }
         if !self.looked_for_setup {
             self.looked_for_setup = true;
             self.unfinished_setup = Some(self.code_flow(AddCodeStart::Resume, window, cx));
@@ -309,6 +323,9 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             cx.subscribe(&flow, |view, _, event, cx| match event {
                 AddCodeEvent::Closed => {
                     view.flow = None;
+                    if view.context.finish_restore.is_some() {
+                        cx.emit(WelcomeEvent::Left);
+                    }
                     cx.notify();
                 }
                 AddCodeEvent::Ready(prepared, warning) => {
@@ -384,6 +401,10 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             WelcomeChoice::DiscardInstallation => self.ask_to_discard(window, cx),
             WelcomeChoice::Open(id) => cx.emit(WelcomeEvent::Open(id)),
             WelcomeChoice::Retry(load) => cx.emit(WelcomeEvent::Retry(load)),
+            WelcomeChoice::ResetFromCloud(id) => cx.emit(WelcomeEvent::ResetFromCloud(id)),
+            WelcomeChoice::FinishReplacement(id, by) => {
+                cx.emit(WelcomeEvent::FinishReplacement(id, by))
+            }
             WelcomeChoice::Details { library, anchor } => {
                 let context = &self.context;
                 GpuiWelcomeLibraryDetails::open(

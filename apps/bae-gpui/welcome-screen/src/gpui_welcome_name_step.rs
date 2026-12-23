@@ -96,7 +96,7 @@ impl RenderOnce for GpuiWelcomeNameStep {
                 title: None,
                 advice: None,
                 error: &error,
-                retry: None,
+                button: None,
                 look: NoticeLook::Filled(NoticeRow::default()),
             }
             .element(&self.stack, theme, &self.strings, window, cx)

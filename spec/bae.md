@@ -8458,8 +8458,9 @@ library shows its own notice and offers *Retry* when the reported cause
 allows another attempt.
 
 The Windows and Linux welcome list refreshes after a removal. A row's ⋯ menu,
-or a right click, offers *Finish removing* for a library whose removal stopped
-partway, *Details…* for one that opens, and then *Delete…* for an openable
+or a right click, offers *Finish restoring* or *Finish reset from cloud* for a
+library whose reset or restore stopped partway, *Finish removing* for one whose
+removal stopped partway, *Details…* for one that opens, and then *Delete…* for an openable
 library kept on this computer or *Remove…* for a synced library or a copy it
 cannot open. *Details…* opens a popover beside the ⋯ with what the Mac's
 shows. A library whose name cannot be read has a *Remove…* button on its row
@@ -8540,10 +8541,17 @@ join that has found its approval can no longer be cancelled. A restore can be
 cancelled until it ends, a join while it opens or connects, and a reset never;
 the apps show Cancel only while it can.
 
-On Windows and Linux, a failed open offers *Reset from cloud* when core
-reports that reset can recover the copy. A busy database offers *Retry*.
-When a reset fails because Dropbox or OneDrive refused the saved sign-in,
-the app offers *Sign in*. A network failure offers *Retry*.
+On Windows and Linux, a failed open offers *Reset from cloud…* under its
+library's row, with "Something is wrong with this library’s data.", when core
+reports that reset can recover the copy. It opens the reset screen the Mac
+shows, whose button asks before it resets. A busy database offers *Retry*. An
+open that fails because a reset stopped partway finishes it at once, and one
+that fails because a restore did shows the sheet that asks for the person's
+current restore code, titled "Finish restoring this library", with *Scan code…*,
+*Cancel* and *Finish restoring*, over the library list, while the restore goes on
+from what core kept. When finishing a reset fails because Dropbox or OneDrive
+refused the saved sign-in, the screen offers *Sign in again…*. A network failure
+offers *Retry*.
 
 **Closing a library** stops the desktop's servers, then playback, saving where
 it was, then identification, import and sync, and then the library's store. A

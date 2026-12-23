@@ -62,6 +62,7 @@ pub use bae_bridge::{
 };
 pub use bae_bridge::{BridgeDay, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra};
 
+pub use bae_bridge::bridge_recovery_lines;
 pub use bae_bridge::{picture_extensions, picture_mime_types, BridgePictureTiles, BridgeTileLevel};
 
 pub use bae_bridge_playback::{

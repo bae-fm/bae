@@ -1,10 +1,13 @@
 //! The screens the main window shows besides the welcome and the open library.
+use std::rc::Rc;
+
 use bae_gpui_bae_kit::{text, theme::GpuiTheme};
 use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibraryClosingSteps, LibraryOpenProgress};
 use bae_gpui_bae_kit_views::{control::Control, ButtonAction, ButtonKind, GpuiButton};
 use bae_gpui_components::{GpuiProgressContainer, GpuiStep, GpuiStepActions};
 use bae_gpui_services::desktop_services::DesktopServices;
-use gpui::{AnyElement, Context, Entity, IntoElement};
+use bae_gpui_welcome_screen::{GpuiWelcomeReset, ResetChoice, ResetPrompt};
+use gpui::{AnyElement, App, Context, Entity, IntoElement, Window};
 
 use crate::{library_lifecycle::LibraryRequest, startup_failure::StartupFailure, RootView};
 
@@ -17,6 +20,18 @@ pub(super) enum AppScreen {
     KeychainLocked {
         library_id: String,
     },
+    /// Core says this computer's copy of the library can't be used: the person can reset it.
+    ResetRequired {
+        library_id: String,
+    },
+    /// A reset of this computer's copy stopped partway, and finishing it failed.
+    ResetUnfinished {
+        library_id: String,
+    },
+    /// A restore of this computer's copy stopped partway, which the welcome finishes.
+    RestoreUnfinished {
+        library_id: String,
+    },
 }
 
 /// What the loading screen waits on, which it names while no step of it runs.
@@ -25,6 +40,8 @@ pub(super) enum LoadingWork {
     FindingLibraries,
     Opening(ProgressScreen<LibraryOpenProgress>),
     Closing(ProgressScreen<LibraryClosingSteps>),
+    /// Resetting this computer's copy of a library.
+    Resetting(Entity<GpuiProgressContainer>),
 }
 
 /// The view of a call's steps, and what reads them while the view is shown.
@@ -39,6 +56,7 @@ impl LoadingWork {
             Self::FindingLibraries => None,
             Self::Opening(progress) => Some(&progress.view),
             Self::Closing(progress) => Some(&progress.view),
+            Self::Resetting(view) => Some(view),
         }
     }
 }
@@ -69,4 +87,30 @@ pub(super) fn keychain_locked<H: LibraryBootstrapHost<Handle: DesktopServices>>(
             [GpuiStepActions::element(vec![button]).into_any_element()],
         )
         .into_any_element()
+}
+
+/// The screen that asks to reset this computer's copy of a library, or to finish a reset that
+/// stopped partway.
+pub(super) fn reset<H: LibraryBootstrapHost<Handle: DesktopServices>>(
+    view: &RootView<H>,
+    library_id: &str,
+    prompt: ResetPrompt,
+    theme: GpuiTheme,
+    cx: &mut Context<RootView<H>>,
+) -> AnyElement {
+    let library_id = library_id.to_owned();
+    let weak = cx.entity().downgrade();
+    let choose = Rc::new(move |choice: ResetChoice, _: &mut Window, cx: &mut App| {
+        // A released screen has nothing left to reset.
+        drop(weak.update(cx, |root, cx| root.reset_chosen(&library_id, prompt, choice, cx)));
+    });
+    GpuiWelcomeReset {
+        prompt,
+        error: view.load_error().cloned(),
+        choose,
+        stack: view.presentations.clone(),
+        theme,
+        strings: view.strings.clone(),
+    }
+    .into_any_element()
 }

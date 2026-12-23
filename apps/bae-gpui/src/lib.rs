@@ -64,7 +64,7 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert, artwork::GpuiArtworkAnalyzer,
     desktop_services::DesktopServices, file_panels::FilePanels,
 };
-use bae_gpui_welcome_screen::GpuiWelcome;
+use bae_gpui_welcome_screen::{GpuiWelcome, ResetPrompt};
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
@@ -145,6 +145,16 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
             AppScreen::KeychainLocked { library_id } => {
                 app_screen::keychain_locked(self, library_id, theme, cx)
             }
+            AppScreen::ResetRequired { library_id } => {
+                app_screen::reset(self, library_id, ResetPrompt::Offered, theme, cx)
+            }
+            AppScreen::ResetUnfinished { library_id } => {
+                app_screen::reset(self, library_id, ResetPrompt::Unfinished, theme, cx)
+            }
+            AppScreen::RestoreUnfinished { .. } => match &self.welcome {
+                Some((welcome, _)) => welcome.clone().into_any_element(),
+                None => div().into_any_element(),
+            },
         };
         let body = div().min_h_0().flex_1().flex().items_center().justify_center().child(content);
         let frame = self.frame.frame(

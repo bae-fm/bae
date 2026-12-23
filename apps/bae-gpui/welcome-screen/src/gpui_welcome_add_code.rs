@@ -26,7 +26,7 @@ use crate::{
     gpui_welcome_add_code_s3_key::GpuiWelcomeAddCodeS3Key,
     gpui_welcome_add_this_device::GpuiWelcomeAddThisDevice,
     gpui_welcome_add_this_device_ended::GpuiWelcomeAddThisDeviceEnded,
-    gpui_welcome_bootstrap_status::GpuiWelcomeBootstrapStatus,
+    gpui_welcome_bootstrap_status::{GpuiWelcomeBootstrapStatus, Waiting},
     gpui_welcome_join::GpuiWelcomeJoin,
     gpui_welcome_join_ended::GpuiWelcomeJoinEnded,
     gpui_welcome_name_step::{name_editor, GpuiWelcomeNameStep},
@@ -39,6 +39,9 @@ pub(crate) enum AddCodeStart {
     Scan,
     /// Look for an unfinished join, then a restore, showing nothing until one goes on.
     Resume,
+    /// Finish the restore of this computer's copy of the library that stopped partway, which
+    /// begins at once from what core kept.
+    FinishRestore(String),
 }
 
 /// What the first screen shows of what this computer has under way.
@@ -83,6 +86,8 @@ pub(crate) struct GpuiWelcomeAddCode<H: LibraryBootstrapHost> {
     /// Whether the flow started by looking for what this computer had under way, so an ended join
     /// has no code to return to.
     resumed_at_launch: bool,
+    /// Whether the flow finishes a restore of a library's copy that stopped partway.
+    finishing_restore: bool,
     /// Whether the scanner shows in place of Enter code.
     scanning: bool,
     /// While the flow looks for unfinished setups, what it has found.
@@ -100,12 +105,17 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let target = match &start {
+            AddCodeStart::FinishRestore(library_id) => CodeTarget::RestoreOver(library_id.clone()),
+            AddCodeStart::Enter | AddCodeStart::Scan | AddCodeStart::Resume => CodeTarget::Add,
+        };
+        let finishing_restore = matches!(start, AddCodeStart::FinishRestore(_));
         let bootstrap = cx.new(|_| LibraryBootstrap::default());
         let form = cx.new(|cx| {
             BootstrapCodeForm::new(
                 wiring.host().clone(),
                 bootstrap.clone(),
-                CodeTarget::Add,
+                target,
                 context.device_name.clone(),
                 wiring.reporter().clone(),
                 wiring.unanswered().clone(),
@@ -129,6 +139,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         let status = cx.new(|cx| {
             GpuiWelcomeBootstrapStatus::new(
                 bootstrap.clone(),
+                Waiting::Connecting,
                 context.theme.clone(),
                 context.strings.clone(),
                 context.stack.clone(),
@@ -173,6 +184,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             status,
             sheet: None,
             resumed_at_launch,
+            finishing_restore,
             scanning,
             looking,
             _subscriptions: subscriptions,
@@ -180,6 +192,9 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         match start {
             AddCodeStart::Scan => view.open_scanner(window, cx),
             AddCodeStart::Resume => view.form.update(cx, |form, cx| form.resume_unfinished(cx)),
+            AddCodeStart::FinishRestore(_) => {
+                view.form.update(cx, |form, cx| form.resume_replacement(cx));
+            }
             AddCodeStart::Enter => {}
         }
         view.sync(window, cx);
@@ -369,7 +384,15 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             }
         });
         let dismiss: WindowAction = Rc::new(move |window, cx| {
-            drop(view.update(cx, |view, cx| view.close(window, cx)));
+            drop(view.update(cx, |view, cx| {
+                // Leaving the scanner keeps a restore under way on its sheet.
+                if view.finishing_restore {
+                    view.scanning = false;
+                    view.sync(window, cx);
+                } else {
+                    view.close(window, cx);
+                }
+            }));
         });
         let scan = ScanCode {
             camera: self.context.scanner_camera.clone(),
@@ -471,7 +494,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                     title: None,
                     advice: None,
                     error: &error,
-                    retry: None,
+                    button: None,
                     look: NoticeLook::Quiet(NoticeRow::default()),
                 }
                 .element(&self.context.stack, theme, &strings, window, cx)
@@ -496,7 +519,15 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             .resumed_join()
             .filter(|_| form.code().trim().is_empty())
             .map(|invite| SharedString::from(invite.library_name.clone()));
+        let scan = self.finishing_restore.then(|| {
+            Self::action(cx, |view, window, cx| {
+                view.scanning = true;
+                view.withdraw_sheet(window, cx);
+                view.open_scanner(window, cx);
+            })
+        });
         GpuiWelcomeAddCodeEntering {
+            scan,
             code: self.code.clone(),
             resumed_join,
             error: form.error().cloned(),

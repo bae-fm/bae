@@ -34,10 +34,22 @@ pub enum RestoreLibrary<R, O> {
     },
 }
 
+#[derive(Clone)]
 pub enum ResetLibrary {
     Confirm { library_id: String, device_name: String },
     Resume { library_id: String },
     ResumeSignedIn { library_id: String },
+}
+
+impl ResetLibrary {
+    /// The library whose copy the reset makes again.
+    pub fn library_id(&self) -> &str {
+        match self {
+            Self::Confirm { library_id, .. }
+            | Self::Resume { library_id }
+            | Self::ResumeSignedIn { library_id } => library_id,
+        }
+    }
 }
 
 pub enum BootstrapOutcome<P> {

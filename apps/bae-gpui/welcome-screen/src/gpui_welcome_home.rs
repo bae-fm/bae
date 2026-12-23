@@ -18,7 +18,7 @@ use gpui::{
 };
 
 use crate::{
-    failure_notice::{load_error_notice, FailureNotice},
+    failure_notice::{load_error_notice, FailureButton, FailureNotice},
     GpuiWelcomeActions, GpuiWelcomeLibraryList, WelcomeChoice, WelcomeChoose,
 };
 
@@ -209,7 +209,7 @@ impl GpuiWelcomeHome {
             title: Some(problem.title.as_str().into()),
             advice: problem.advice.clone(),
             error: &problem.error,
-            retry: None,
+            button: None,
             look: NoticeLook::Filled(NoticeRow::default()),
         }
         .element(&self.stack, self.theme, &self.strings, window, cx)
@@ -221,7 +221,7 @@ impl GpuiWelcomeHome {
             title: None,
             advice: None,
             error: self.setup_error.as_ref()?,
-            retry: None,
+            button: None,
             look: NoticeLook::Filled(NoticeRow::default()),
         }
         .element(&self.stack, self.theme, &self.strings, window, cx)
@@ -246,7 +246,7 @@ impl GpuiWelcomeHome {
             title: Some(title.into()),
             advice: None,
             error: &unfinished.error,
-            retry,
+            button: retry.map(|(id, press)| FailureButton::Retry(id, press)),
             look: NoticeLook::Filled(NoticeRow::default()),
         }
         .element(&self.stack, self.theme, &self.strings, window, cx)?;
@@ -282,7 +282,7 @@ fn listing_failure(
         title: Some(title.into()),
         advice: None,
         error,
-        retry: Some(("retry-listing", press)),
+        button: Some(FailureButton::Retry("retry-listing", press)),
         look: NoticeLook::Filled(NoticeRow::default()),
     }
     .element(stack, theme, strings, window, cx)

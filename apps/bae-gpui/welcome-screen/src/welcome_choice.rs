@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::BridgeLibrary;
+use bae_gpui_bae_kit::{BridgeLibrary, BridgeReplacedBy};
 use bae_gpui_services::load_error::LoadError;
 use gpui::{App, Bounds, Pixels, Window};
 
@@ -20,6 +20,10 @@ pub enum WelcomeChoice {
     },
     /// Ask to remove a library.
     Remove(BridgeLibrary),
+    /// Reset this computer's copy of the library from the cloud.
+    ResetFromCloud(String),
+    /// Finish the reset or restore of the library's copy that stopped partway.
+    FinishReplacement(String, BridgeReplacedBy),
     /// Finish a removal that stopped partway through the library's files.
     FinishDeletion(BridgeLibrary),
     /// Run the failed step again.

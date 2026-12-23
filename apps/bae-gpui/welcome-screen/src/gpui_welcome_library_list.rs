@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSize, ThemeSpace},
-    BridgeLibrary, BridgeLibraryState,
+    BridgeLibrary, BridgeLibraryState, BridgeReplacedBy,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shot_text, AnchorBounds, ButtonAction,
@@ -210,9 +210,22 @@ impl GpuiWelcomeLibraryList {
                         }),
                     ));
                 }
-                BridgeLibraryState::ReplacementUnfinished { .. }
-                | BridgeLibraryState::Unreadable { .. }
-                | BridgeLibraryState::NameUnreadable => {}
+                BridgeLibraryState::ReplacementUnfinished { by, .. } => {
+                    let title = match by {
+                        BridgeReplacedBy::Restore => {
+                            text!(strings, Localizable, "Finish restoring")
+                        }
+                        BridgeReplacedBy::Reset => {
+                            text!(strings, Localizable, "Finish reset from cloud")
+                        }
+                    };
+                    let id = library.id.clone();
+                    entries.push(item(
+                        title.into_owned(),
+                        Rc::new(move || WelcomeChoice::FinishReplacement(id.clone(), by)),
+                    ));
+                }
+                BridgeLibraryState::Unreadable { .. } | BridgeLibraryState::NameUnreadable => {}
             }
             let title = RemovalEnding::of(&library).menu_item(strings);
             let library = library.clone();

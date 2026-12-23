@@ -188,7 +188,7 @@ fn shows(app: &mut FakeApp, text: &str) -> bool {
 }
 
 /// Press the line of the open menu that says `title`.
-fn choose_line(window: &mut HarnessWindow, title: &str) {
+pub(super) fn choose_line(window: &mut HarnessWindow, title: &str) {
     let painted = window.painted_texts();
     let line = painted.iter().find(|(text, _)| text == title);
     let (_, bounds) = line.unwrap_or_else(|| panic!("No line says {title}: {painted:?}"));
