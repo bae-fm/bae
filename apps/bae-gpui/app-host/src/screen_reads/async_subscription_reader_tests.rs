@@ -20,7 +20,7 @@ fn cancels_a_source_that_opens_after_the_owner_disappears(cx: &mut TestAppContex
             &count,
             cx,
             |reader| reader,
-            |_, error| panic!("The open failed with {error}"),
+            |_, error, _| panic!("The open failed with {error}"),
             |error| panic!("The late read cancellation failed with {error}"),
         );
     });

@@ -175,6 +175,7 @@ deny = [
         "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-bae-kit-store", wrappers = [
+        "bae-gpui-picture-gallery",
         "bae-gpui-bae-kit-services",
         "bae-gpui-bae-kit-views",
         "bae-gpui-services",
@@ -363,6 +364,7 @@ deny = [
         "bae-gpui-shots",
     ] },
     { crate = "bae-gpui-picture-gallery", wrappers = [
+        "bae-gpui-app-host",
         "bae-gpui-library-kit",
         "bae-gpui-library-browse",
         "bae-gpui-shot-staging",

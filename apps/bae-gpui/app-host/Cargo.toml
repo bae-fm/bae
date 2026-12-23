@@ -22,6 +22,7 @@ bae-gpui-fake-core = { workspace = true }
 bae-gpui-library-browse = { workspace = true }
 bae-gpui-library-kit = { workspace = true }
 bae-gpui-now-playing = { workspace = true }
+bae-gpui-picture-gallery = { workspace = true }
 bae-gpui-playback-panes = { workspace = true }
 bae-gpui-release-editing = { workspace = true }
 bae-gpui-services = { workspace = true }

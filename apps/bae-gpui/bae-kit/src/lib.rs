@@ -173,6 +173,9 @@ pub use bae_bridge_people::{
     BridgePersonShownText, BridgePersonSource, BridgePersonSourceMenus, BridgePersonSourcePictures,
     BridgeTextMenu, BridgeTextRowState, BridgeWorkReleaseSummary, BridgeWorkSections,
 };
+pub use bae_bridge_people::{
+    BridgeFetchedSource, BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture,
+};
 pub use bae_bridge_shared::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary,
     BridgeCreditLine, BridgeFile, BridgeSortDirection,

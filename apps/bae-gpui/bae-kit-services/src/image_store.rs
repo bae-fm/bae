@@ -110,6 +110,24 @@ impl<H> ImageStore<H> {
     }
 }
 
+impl<H> Store<H> {
+    /// Decode `bytes` on a decode worker for a caller that waits for this one picture.
+    async fn decode_now(
+        &self,
+        bytes: Vec<u8>,
+        max_edge: u32,
+        turn: BridgePictureTurn,
+    ) -> Result<Arc<RenderImage>, ImageFailure> {
+        let turn = BridgePictureTurnSignal::new(turn);
+        let admission = Arc::<DecodeAdmission>::default();
+        self.queue
+            .run(turn, admission, move || ImageLoader::decode(&bytes, max_edge))
+            .await?
+            .expect("a live request admits its decode")
+            .map_err(|error| ImageFailure::Decode(error.to_string()))
+    }
+}
+
 impl<H: ImageCore> ImageStore<H> {
     /// Register demand before the caller gives control back to the executor.
     pub fn request(&self, content: ImageContent, pixels: u32, turn: ImageTurn) -> ImageRequest<H> {
@@ -214,6 +232,22 @@ impl<H: ImageCore> ImageStore<H> {
         }
     }
 
+    /// Decode the bytes of a picture its caller fetched itself, on a decode worker, in the turn
+    /// of a picture in view.
+    pub fn decode(
+        &self,
+        bytes: Vec<u8>,
+        pixels: u32,
+    ) -> impl Future<Output = Result<Arc<RenderImage>, ImageFailure>> + use<H> {
+        let store = self.0.clone();
+        let pending = self.0.unanswered.begin();
+        async move {
+            let result = store.decode_now(bytes, pixels, BridgePictureTurn::Visible).await;
+            drop(pending);
+            result
+        }
+    }
+
     pub(super) fn read_levels(
         &self,
         picture: BridgeCoverImageSource,
@@ -237,14 +271,7 @@ impl<H: ImageCore> ImageStore<H> {
         async move {
             let result = async {
                 let bytes = store.core.picture_tile(picture, key.level, key.x, key.y).await?;
-                let turn = BridgePictureTurnSignal::new(BridgePictureTurn::Focused);
-                let admission = Arc::<DecodeAdmission>::default();
-                store
-                    .queue
-                    .run(turn, admission, move || ImageLoader::decode(&bytes, u32::MAX))
-                    .await?
-                    .expect("a live tile request admits its decode")
-                    .map_err(|error| ImageFailure::Decode(error.to_string()))
+                store.decode_now(bytes, u32::MAX, BridgePictureTurn::Focused).await
             }
             .await;
             drop(pending);

@@ -1,0 +1,477 @@
+use std::{cell::RefCell, io::Cursor, rc::Rc, sync::Arc};
+
+use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::{
+    theme::GpuiWindowTheme, BridgeError, BridgeErrorCategory, BridgeFetchedSource,
+    BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures, BridgePictureSection,
+    BridgePictureSectionState, BridgeSourcePicture, BugReporter,
+};
+use bae_gpui_bae_kit_services::ImageStore;
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_fake_core::{
+    FakeBridgeHost, FakeImages, FakePeople, FakePeopleFixtures, RecordedCall,
+};
+use bae_gpui_picture_gallery::{
+    GpuiPictureSections, KeptPictures, PictureChosen, PictureDialog, PictureServices,
+};
+use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
+use bae_gpui_work_budgets::{picture_action, picture_pick};
+use gpui::{div, px, size, AppContext, Entity, IntoElement, TestAppContext, WindowId};
+use serde_json::Value;
+
+use crate::{
+    notices_rows_steps::{close, stage, theme},
+    test_strings::english,
+    FakeApp,
+};
+
+const PERSON: &str = "person";
+const COMMONS: &str = "https://commons.example/1.jpg";
+const DISCOGS: &str = "https://discogs.example/1.jpg";
+const FIRST_TILE: &str = "kept-picture:first";
+const COMMONS_TILE: &str = "source-picture:Wikimedia Commons:https://commons.example/1.jpg";
+const DISCOGS_TILE: &str = "source-picture:Discogs:https://discogs.example/1.jpg";
+
+type Sheet = GpuiPictureSections<FakePeople, FakeImages>;
+type Chosen = Rc<RefCell<Option<PictureChosen>>>;
+
+struct NoBugs;
+
+impl BugReporter for NoBugs {
+    fn report(&self, operation: &str, _: &str) {
+        panic!("The gallery reported a bug: {operation}");
+    }
+}
+
+fn picture(id: &str, is_main: bool) -> BridgePersonPicture {
+    BridgePersonPicture { picture_id: id.into(), image: None, is_main, origin_url: None }
+}
+
+fn pictures(listed: &[(&str, bool)]) -> BridgePersonPictures {
+    BridgePersonPictures {
+        pictures: listed.iter().map(|(id, is_main)| picture(id, *is_main)).collect(),
+        count: listed.len() as u32,
+    }
+}
+
+fn png() -> Vec<u8> {
+    let mut bytes = Vec::new();
+    image::RgbaImage::from_pixel(2, 2, image::Rgba([1, 2, 3, 255]))
+        .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::Png)
+        .expect("a PNG writes to memory");
+    bytes
+}
+
+fn section(source: BridgeFetchedSource, url: &str) -> BridgePictureSection {
+    let pictures = vec![BridgeSourcePicture { url: url.into(), kept: false }];
+    BridgePictureSection {
+        source,
+        state: BridgePictureSectionState::Pictures { pictures, count: 1 },
+    }
+}
+
+fn fixtures() -> FakePeopleFixtures {
+    let mut fixtures = FakePeopleFixtures::default();
+    let editor = &mut fixtures.editor;
+    let kept = pictures(&[("first", true), ("second", false)]);
+    editor.pictures.set(PERSON.into(), vec![Ok(kept)]);
+    let sections = BridgePersonSourcePictures {
+        sections: vec![
+            section(BridgeFetchedSource::Commons, COMMONS),
+            section(BridgeFetchedSource::Discogs, DISCOGS),
+        ],
+        asking: None,
+        unreachable: None,
+    };
+    editor.source_pictures.set(PERSON.into(), vec![Ok(sections)]);
+    for url in [COMMONS, DISCOGS] {
+        editor.picture_bytes.set(url.into(), vec![Ok(png())]);
+        editor.kept.set((PERSON.into(), url.into()), vec![Ok(false)]);
+    }
+    for (id, is_main) in [("first", true), ("second", false)] {
+        let answer = vec![Ok(Some(picture(id, is_main)))];
+        editor.picture.set((PERSON.into(), id.into()), answer);
+    }
+    fixtures
+}
+
+/// The pictures sheet in a window over the fake core.
+struct Gallery {
+    app: FakeApp,
+    window: HarnessWindow,
+    window_id: WindowId,
+    people: Arc<FakePeople>,
+    kept: Entity<KeptPictures>,
+    sheet: Rc<RefCell<Option<Entity<Sheet>>>>,
+    alert: Entity<AppErrorAlert>,
+    chosen: Chosen,
+}
+
+impl Gallery {
+    async fn open(fixtures: FakePeopleFixtures) -> Self {
+        let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+        let line = app.host.line.clone();
+        let people = Arc::new(FakePeople::new(line.clone(), Arc::new(fixtures)));
+        let sheet: Rc<RefCell<Option<Entity<Sheet>>>> = Rc::default();
+        let shown = sheet.clone();
+        let mut window = stage(&app, move |_, _| match shown.borrow().clone() {
+            Some(sheet) => sheet.into_any_element(),
+            None => div().into_any_element(),
+        })
+        .await;
+        window.resize(size(px(1100.), px(760.)));
+        let chosen: Chosen = Rc::default();
+        let dialog: PictureDialog = {
+            let chosen = chosen.clone();
+            Rc::new(move |answer, _, _| {
+                chosen.replace(Some(answer));
+                Ok(())
+            })
+        };
+        let service = people.clone();
+        let slot = sheet.clone();
+        let images = ImageStore::new(Arc::new(FakeImages::new(line)), app.cx.executor());
+        let decoding = images.clone();
+        app.also_await(move |_| decoding.unanswered_images());
+        let (window_id, alert, kept) = window.visual.update(|window, cx| {
+            let alert = cx.new(AppErrorAlert::new);
+            let services = PictureServices::new(
+                service,
+                images,
+                cx.new(|cx| UiStore::new(alert.clone(), cx)),
+                cx.new(|_| english()),
+                GpuiWindowTheme::fixed(theme(), cx),
+                Arc::new(NoBugs),
+                Rc::new(|error| panic!("A read did not cancel: {error}")),
+                UnansweredCount::default(),
+            );
+            let kept = cx.new(|cx| KeptPictures::new(&services, PERSON, window, cx));
+            let closed = slot.clone();
+            let shown_kept = kept.clone();
+            let opened = cx.new(|cx| {
+                GpuiPictureSections::new(
+                    services,
+                    shown_kept,
+                    PERSON.into(),
+                    "Juno Vale".into(),
+                    dialog,
+                    move |window, _| {
+                        closed.replace(None);
+                        window.refresh();
+                    },
+                    window,
+                    cx,
+                )
+            });
+            slot.replace(Some(opened));
+            window.refresh();
+            let window_id = window.window_handle().window_id();
+            // As the window's error box does, so the alert gives the window its errors.
+            alert.update(cx, |alert, cx| alert.place_pending(window_id, cx));
+            (window_id, alert, kept)
+        });
+        app.settle().expect("the sheet opens");
+        Self { app, window, window_id, people, kept, sheet, alert, chosen }
+    }
+
+    fn click(&mut self, budget: bae_gpui_work_budgets::WorkBudget, id: &'static str) {
+        let window = &mut self.window;
+        self.app.counted(budget, |_| window.click(id));
+    }
+
+    /// Answer the dialog that Add picture… opened.
+    fn choose(&mut self, file: Option<Vec<u8>>) {
+        let answer = self.chosen.borrow_mut().take().expect("the dialog is open");
+        self.window.visual.update(|window, cx| answer(Ok(file), window, cx));
+        self.app.settle().expect("the choice finishes");
+    }
+
+    fn called(&self, name: &str) -> Vec<RecordedCall> {
+        let calls = self.app.host.line.calls();
+        calls.into_iter().filter(|call| call.name == name).collect()
+    }
+
+    fn shown_error(&mut self) -> Option<String> {
+        let (alert, window_id) = (self.alert.clone(), self.window_id);
+        self.window
+            .visual
+            .update(|_, cx| alert.read(cx).shown(window_id).map(|shown| shown.error.line.clone()))
+    }
+
+    fn kept_ids(&mut self) -> Vec<String> {
+        let kept = self.kept.clone();
+        self.window.visual.update(|_, cx| {
+            let pictures = kept.read(cx).pictures().expect("the kept pictures answered");
+            pictures.pictures.iter().map(|picture| picture.picture_id.clone()).collect()
+        })
+    }
+
+    /// The accessibility nodes named `label`, in tree order of their rows.
+    fn nodes(&mut self, role: &str, label: &str) -> Vec<Value> {
+        if !self.window.visual.update(|window, _| window.is_a11y_active()) {
+            self.window.activate_accessibility();
+            self.app.settle().expect("the tree draws");
+        }
+        let tree = self.window.tree();
+        tree["nodes"]
+            .as_object()
+            .expect("GPUI reports nodes")
+            .values()
+            .filter(|node| node["aria"]["role"] == role && node["aria"]["label"] == label)
+            .cloned()
+            .collect()
+    }
+
+    /// The names of the window's buttons, in the order a screen reader walks them.
+    fn buttons(&mut self) -> Vec<String> {
+        let tree = self.window.tree();
+        let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+        let children: Vec<&str> = nodes
+            .values()
+            .filter_map(|node| node["children"].as_array())
+            .flatten()
+            .map(|child| child.as_str().expect("a child is named by its id"))
+            .collect();
+        let mut walk: Vec<&str> =
+            nodes.keys().map(String::as_str).filter(|id| !children.contains(id)).collect();
+        let mut names = Vec::new();
+        while let Some(id) = walk.pop() {
+            let node = &nodes[id];
+            if node["aria"]["role"] == "Button" {
+                names.push(node["aria"]["label"].as_str().expect("a button is named").to_owned());
+            }
+            if let Some(children) = node["children"].as_array() {
+                walk.extend(children.iter().rev().filter_map(Value::as_str));
+            }
+        }
+        names
+    }
+
+    fn finish(self) {
+        let Self { app, window, kept, sheet, .. } = self;
+        sheet.borrow_mut().take();
+        close(window);
+        app.cx.update(|_| drop(kept));
+        app.cx.run_until_parked();
+        app.finish();
+    }
+}
+
+#[gpui::test]
+async fn a_file_that_is_no_picture_is_refused(_cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    let bytes = b"not an image".to_vec();
+    let refused = BridgeError::diagnostic(BridgeErrorCategory::UnreadablePicture, "not an image");
+    fixtures.editor.keep_picture.set((PERSON.into(), bytes.clone()), vec![Err(refused)]);
+    let mut gallery = Gallery::open(fixtures).await;
+
+    gallery.click(picture_action("add a picture"), "pictures-add");
+    gallery.choose(Some(bytes));
+
+    assert_eq!(gallery.called("keep_person_picture").len(), 1);
+    assert_eq!(gallery.shown_error().as_deref(), Some("Could not read that picture."));
+    assert_eq!(gallery.kept_ids(), ["first", "second"]);
+    gallery.finish();
+}
+
+#[gpui::test]
+async fn picking_another_picture_moves_one_read(_cx: &mut TestAppContext) {
+    let mut gallery = Gallery::open(fixtures()).await;
+    gallery.click(picture_pick("pick a source picture"), DISCOGS_TILE);
+    assert_eq!(
+        gallery.called("subscribe_source_picture_kept"),
+        [RecordedCall::new("subscribe_source_picture_kept", &format!("{:?}", (PERSON, DISCOGS)))]
+    );
+    gallery.nodes("Button", "Keep");
+
+    // Before the next answer arrives, the earlier picture stays with its flag.
+    gallery.window.click(FIRST_TILE);
+    gallery.app.cx.run_until_parked();
+    assert_eq!(gallery.nodes("Button", "Keep").len(), 1);
+    assert!(gallery.nodes("Button", "Use as main").is_empty());
+
+    gallery.app.settle().expect("the new pick answers");
+    assert!(gallery.nodes("Button", "Keep").is_empty());
+    assert_eq!(gallery.nodes("Button", "Use as main").len(), 1);
+    assert_eq!(gallery.called("subscribe_person_picture").len(), 1);
+    let open: Vec<_> = gallery
+        .app
+        .host
+        .line
+        .snapshot()
+        .open_reads
+        .into_iter()
+        .map(|read| read.subscription.name)
+        .filter(|name| name.starts_with("subscribe_person_picture") || name.contains("source"))
+        .collect();
+    assert_eq!(
+        open,
+        ["subscribe_person_pictures", "subscribe_source_pictures", "subscribe_person_picture"]
+    );
+    gallery.finish();
+}
+
+#[gpui::test]
+async fn keeping_a_source_picture_turns_keep_off(_cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    let refused = BridgeError::internal("the library refused the write");
+    let keep = &mut fixtures.editor.keep_source_picture;
+    keep.set((PERSON.into(), COMMONS.into()), vec![Err(refused)]);
+    keep.set((PERSON.into(), DISCOGS.into()), vec![Ok("third".into())]);
+    let mut gallery = Gallery::open(fixtures).await;
+
+    gallery.click(picture_pick("pick a source picture"), COMMONS_TILE);
+    gallery.click(picture_action("keep a picture"), "picture-keep");
+    assert!(gallery.shown_error().is_some());
+    // A disabled button takes no action.
+    assert!(!gallery.nodes("Button", "Keep")[0]["aria"]["on_action"].is_null());
+
+    gallery.window.click(DISCOGS_TILE);
+    gallery.app.settle().expect("the pick answers");
+    gallery.window.click("picture-keep");
+    gallery.app.settle().expect("the write answers");
+    gallery.people.answer_kept(PERSON, DISCOGS, true);
+    gallery.app.settle().expect("the flag answers");
+
+    assert_eq!(
+        gallery.called("keep_person_source_picture"),
+        [COMMONS, DISCOGS].map(|url| RecordedCall::new(
+            "keep_person_source_picture",
+            &format!("{:?}", (PERSON, url))
+        ))
+    );
+    assert!(gallery.nodes("Button", "Kept")[0]["aria"]["on_action"].is_null());
+    assert!(gallery.nodes("Button", "Keep").is_empty());
+    gallery.finish();
+}
+
+#[gpui::test]
+async fn removing_the_main_picture_shows_the_next_main(_cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    fixtures.editor.remove_picture.set((PERSON.into(), "first".into()), vec![Ok(())]);
+    let mut gallery = Gallery::open(fixtures).await;
+
+    gallery.click(picture_pick("pick a kept picture"), FIRST_TILE);
+    gallery.click(picture_action("remove a picture"), "picture-remove");
+    gallery.people.answer_pictures(PERSON, pictures(&[("second", true)]));
+    gallery.app.settle().expect("the pictures answer");
+
+    assert_eq!(
+        gallery.called("remove_person_picture"),
+        [RecordedCall::new("remove_person_picture", &format!("{:?}", (PERSON, "first")))]
+    );
+    let kept = gallery.nodes("Button", "Kept in your library");
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0]["aria"]["value"], "Main");
+    assert!(gallery.nodes("Button", "Remove").is_empty());
+    gallery.finish();
+}
+
+#[gpui::test]
+async fn a_cancelled_dialog_writes_nothing(_cx: &mut TestAppContext) {
+    let mut gallery = Gallery::open(fixtures()).await;
+    gallery.click(picture_action("add a picture"), "pictures-add");
+    gallery.choose(None);
+    assert!(gallery.called("keep_person_picture").is_empty());
+    assert_eq!(gallery.shown_error(), None);
+    gallery.finish();
+}
+
+#[gpui::test]
+async fn closing_the_sheet_ends_its_reads_and_writes(_cx: &mut TestAppContext) {
+    let mut gallery = Gallery::open(fixtures()).await;
+    gallery.click(picture_pick("pick a source picture"), DISCOGS_TILE);
+    gallery.app.host.line.hold("keep_person_source_picture");
+    gallery.window.click("picture-keep");
+    gallery.app.cx.run_until_parked();
+    let pending = gallery.app.host.line.snapshot().pending_calls;
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0].name, "keep_person_source_picture");
+
+    gallery.window.click("pictures-done");
+    gallery.app.settle().expect("the sheet closes");
+
+    assert!(gallery.sheet.borrow().is_none());
+    let left = gallery.app.host.line.snapshot();
+    assert_eq!(left.pending_calls, []);
+    let open: Vec<_> = left
+        .open_reads
+        .into_iter()
+        .map(|read| read.subscription.name)
+        .filter(|name| name.contains("picture"))
+        .collect();
+    // The caller's read of the kept pictures is not the sheet's.
+    assert_eq!(open, ["subscribe_person_pictures"]);
+    gallery.app.host.line.release("keep_person_source_picture");
+    gallery.finish();
+}
+
+#[gpui::test]
+async fn a_late_source_picture_is_dropped(_cx: &mut TestAppContext) {
+    let mut gallery = Gallery::open(fixtures()).await;
+    gallery.app.host.line.hold("source_picture_bytes");
+    gallery.window.click(COMMONS_TILE);
+    gallery.app.settle().expect("the first pick's flag answers");
+    let waiting = |gallery: &Gallery| {
+        let calls = gallery.app.host.line.snapshot().pending_calls;
+        calls.into_iter().map(|call| call.arguments).collect::<Vec<_>>()
+    };
+    assert_eq!(waiting(&gallery), [COMMONS]);
+
+    gallery.window.click(DISCOGS_TILE);
+    gallery.app.settle().expect("the second pick's flag answers");
+    assert_eq!(waiting(&gallery), [DISCOGS]);
+
+    gallery.app.host.line.release("source_picture_bytes");
+    gallery.app.settle().expect("the picked picture arrives");
+    assert_eq!(gallery.shown_error(), None);
+    gallery.finish();
+}
+
+#[gpui::test]
+async fn a_tile_is_named_by_its_source_and_chip(_cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    let sections = BridgePersonSourcePictures {
+        sections: vec![BridgePictureSection {
+            source: BridgeFetchedSource::Discogs,
+            state: BridgePictureSectionState::Pictures {
+                pictures: vec![BridgeSourcePicture { url: DISCOGS.into(), kept: true }],
+                count: 1,
+            },
+        }],
+        asking: None,
+        unreachable: None,
+    };
+    fixtures.editor.source_pictures.set(PERSON.into(), vec![Ok(sections)]);
+    fixtures.editor.keep_picture.set((PERSON.into(), png()), vec![Ok("third".into())]);
+    let mut gallery = Gallery::open(fixtures).await;
+    gallery.click(picture_action("add a picture"), "pictures-add");
+    gallery.choose(Some(png()));
+    gallery
+        .people
+        .answer_pictures(PERSON, pictures(&[("first", true), ("second", false), ("third", false)]));
+    gallery.app.settle().expect("the added picture arrives");
+
+    let mut values: Vec<_> = gallery
+        .nodes("Button", "Kept in your library")
+        .iter()
+        .map(|node| node["aria"]["value"].as_str().unwrap_or_default().to_owned())
+        .collect();
+    values.sort();
+    assert_eq!(values, ["", "From this computer", "Main"]);
+    let source = gallery.nodes("Button", "Discogs");
+    assert_eq!(source.len(), 1);
+    assert_eq!(source[0]["aria"]["value"], "Kept");
+    assert_eq!(
+        gallery.buttons(),
+        [
+            "Add picture…",
+            "Done",
+            "Kept in your library",
+            "Kept in your library",
+            "Kept in your library",
+            "Discogs",
+        ]
+    );
+    gallery.finish();
+}

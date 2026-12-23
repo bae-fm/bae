@@ -1,1 +1,76 @@
 //! The library pages’ picture gallery.
+
+mod kept_pictures;
+mod picture_sections;
+mod picture_viewer;
+mod picture_writer;
+mod remote_picture;
+
+use std::{rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeError, BugReporter};
+use bae_gpui_bae_kit_services::ImageStore;
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_services::ui_store::{self, UiStore};
+use gpui::{App, Entity, WindowId};
+
+pub use kept_pictures::KeptPictures;
+pub use picture_sections::GpuiPictureSections;
+pub use picture_viewer::{GpuiPictureViewer, PicturePick};
+pub use picture_writer::{PictureChosen, PictureDialog, PictureWriter};
+pub use remote_picture::RemotePicture;
+
+/// What the gallery's views read and write with, and where their failures show.
+pub struct PictureServices<S, H> {
+    people: Arc<S>,
+    images: ImageStore<H>,
+    ui: Entity<UiStore>,
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+    reporter: Arc<dyn BugReporter>,
+    /// Takes the failure to cancel a live read.
+    cancel_failed: Rc<dyn Fn(BridgeError)>,
+    /// Counts the reads and writes that have not answered.
+    unanswered: UnansweredCount,
+}
+
+impl<S, H> Clone for PictureServices<S, H> {
+    fn clone(&self) -> Self {
+        Self {
+            people: self.people.clone(),
+            images: self.images.clone(),
+            ui: self.ui.clone(),
+            strings: self.strings.clone(),
+            theme: self.theme.clone(),
+            reporter: self.reporter.clone(),
+            cancel_failed: self.cancel_failed.clone(),
+            unanswered: self.unanswered.clone(),
+        }
+    }
+}
+
+impl<S, H> PictureServices<S, H> {
+    /// `cancel_failed` takes the failure to cancel a live read, and `unanswered` counts the reads
+    /// and writes that have not answered.
+    pub fn new(
+        people: Arc<S>,
+        images: ImageStore<H>,
+        ui: Entity<UiStore>,
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        reporter: Arc<dyn BugReporter>,
+        cancel_failed: Rc<dyn Fn(BridgeError)>,
+        unanswered: UnansweredCount,
+    ) -> Self {
+        Self { people, images, ui, strings, theme, reporter, cancel_failed, unanswered }
+    }
+
+    fn show_error(&self, window: WindowId, error: &BridgeError, cx: &mut App) {
+        ui_store::show_error(&self.ui, &self.strings, window, error, None, cx);
+    }
+
+    fn cancel_failed(&self) -> impl Fn(BridgeError) + 'static {
+        let failed = self.cancel_failed.clone();
+        move |error| failed(error)
+    }
+}

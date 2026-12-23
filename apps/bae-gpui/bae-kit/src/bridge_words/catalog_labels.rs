@@ -266,13 +266,21 @@ impl SourceNamed for BridgeLinkSite {
 }
 
 pub trait SourceNames {
+    /// The names joined as alternatives, "Discogs or MusicBrainz".
     fn named(&self, strings: &Strings) -> String;
+    /// The names joined as all of them, "Discogs and MusicBrainz".
+    fn named_together(&self, strings: &Strings) -> String;
 }
 
 impl<T: SourceNamed> SourceNames for [T] {
     fn named(&self, strings: &Strings) -> String {
         let names: Vec<_> = self.iter().map(|source| source.name(strings)).collect();
         strings.list_or().format_to_string(names.iter().map(AsRef::as_ref))
+    }
+
+    fn named_together(&self, strings: &Strings) -> String {
+        let names: Vec<_> = self.iter().map(|source| source.name(strings)).collect();
+        strings.list().format_to_string(names.iter().map(AsRef::as_ref))
     }
 }
 

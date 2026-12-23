@@ -1,6 +1,7 @@
 mod library_empty_state_tests;
 mod library_subscription_ownership_tests;
 mod person_page_back_tests;
+mod picture_gallery_tests;
 
 use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
 

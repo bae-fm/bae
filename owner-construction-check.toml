@@ -952,6 +952,15 @@ task_types = [
     # One candidate's metadata pick, until its command ends or its folder goes.
     "bae_gpui_services::candidate_picks::Pick",
     "bae_gpui_services::candidate_picks::PickState",
+    # The pictures sheet is built over the open library's services for as long as it shows,
+    # and it keeps a person's live reads and writes until it closes. A source's picture keeps
+    # its read while its window draws it.
+    "bae_gpui_picture_gallery::PictureServices",
+    "bae_gpui_picture_gallery::kept_pictures::KeptPictures",
+    "bae_gpui_picture_gallery::picture_sections::GpuiPictureSections",
+    "bae_gpui_picture_gallery::picture_viewer::GpuiPictureViewer",
+    "bae_gpui_picture_gallery::picture_writer::PictureWriter",
+    "bae_gpui_picture_gallery::remote_picture::RemotePicture",
     # A cover picker and a folder's lightbox keep their reads while they show.
     "bae_gpui_services::cover_gallery_state::CoverGalleryState",
     "bae_gpui_services::cover_gallery_state::Reading",
@@ -1417,6 +1426,9 @@ task_types = [
 # The thumbnail strip's screenshot scenes open their own picture store over a fake
 # library, so they give it the pictures and wait for the decodes themselves.
 "apps/bae-gpui/component-shots/src/gpui_thumbnail_strip.rs" = ["draw", "pictures"]
+# The picture gallery's screenshot scenes open their own picture store over a fake library, and
+# count their own reads' answers.
+"apps/bae-gpui/component-shots/src/gpui_picture_sections.rs" = ["services"]
 # Opens the library manager and the transfers over the store, and starts the
 # services that run while a library is open: its tables, views and cast
 # picker, playback, and on desktop the import service and the release editor.

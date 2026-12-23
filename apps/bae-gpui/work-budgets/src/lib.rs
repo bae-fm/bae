@@ -114,3 +114,18 @@ pub fn activity_bar_glide_at_120_hz() -> WorkBudget {
     WorkBudget::discrete("activity_bar_glides_at_120_hz")
         .allow_draws(GLIDE_AT_120_HZ_DRAWS, "A quarter-second glide includes its endpoints")
 }
+
+/// A press on a tile of the pictures sheet: the viewer's picture and flag arrive in one answer,
+/// and a source's picture in one more.
+#[cfg(debug_assertions)]
+pub fn picture_pick(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(4, "GPUI draws the press, the release, the flag and the picture")
+}
+
+/// A press on a button of the pictures sheet, whose write or dialog answers once.
+#[cfg(debug_assertions)]
+pub fn picture_action(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the answer")
+}

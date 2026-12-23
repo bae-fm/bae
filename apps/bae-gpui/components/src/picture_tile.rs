@@ -1,4 +1,7 @@
+use std::borrow::Cow;
+
 use bae_gpui_bae_kit::{
+    bridge_words::person_picture_from_computer,
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -19,6 +22,18 @@ use crate::{Artwork, ArtworkMask};
 pub enum PictureTileChip {
     Main,
     Kept,
+    /// The picture the person added from a file.
+    FromComputer,
+}
+
+impl PictureTileChip {
+    fn label(self, strings: &Strings) -> Cow<'static, str> {
+        match self {
+            Self::Main => text!(strings, Localizable, "Main"),
+            Self::Kept => text!(strings, Localizable, "Kept"),
+            Self::FromComputer => person_picture_from_computer(strings),
+        }
+    }
 }
 
 pub struct PictureTile {
@@ -50,9 +65,12 @@ impl PictureTile {
         semantics.label = Some(control.label.to_string());
         semantics.selected = Some(selected);
         semantics.enabled = control.enabled;
+        let value = self.chip.map(|chip| chip.label(strings).into_owned());
+        semantics.value = value.clone();
         let view = control
             .element(self.frame(draw, strings, cx), Role::Button, theme)
-            .aria_selected(selected);
+            .aria_selected(selected)
+            .when_some(value, |view, value| view.aria_value(value));
         shot_button(control.action(view, false, action), semantics, &control.focus, cx)
     }
 
@@ -82,17 +100,14 @@ impl PictureTile {
                 )
             })
             .when_some(self.chip, |tile, chip| {
-                let (label, background, color) = match chip {
-                    PictureTileChip::Main => (
-                        text!(strings, Localizable, "Main"),
-                        theme.accent_colors().fill,
-                        theme.accent_colors().on_fill,
-                    ),
-                    PictureTileChip::Kept => (
-                        text!(strings, Localizable, "Kept"),
-                        theme.color(GpuiThemeColor::SCRIM),
-                        theme.color(GpuiThemeColor::ON_FILL),
-                    ),
+                let label = chip.label(strings);
+                let (background, color) = match chip {
+                    PictureTileChip::Main => {
+                        (theme.accent_colors().fill, theme.accent_colors().on_fill)
+                    }
+                    PictureTileChip::Kept | PictureTileChip::FromComputer => {
+                        (theme.color(GpuiThemeColor::SCRIM), theme.color(GpuiThemeColor::ON_FILL))
+                    }
                 };
                 let rtl = TextDirection::translated(strings).is_rtl();
                 let style = GpuiThemeTextStyle::CHIP;
@@ -107,6 +122,7 @@ impl PictureTile {
                         .rounded(ThemeRadius::CHIP)
                         .px(ThemeSpace::COMPACT)
                         .py(ThemeSpace::LINE)
+                        .text_center()
                         .bg(background)
                         .text_color(color)
                         .child(shot_text(label, cx)),

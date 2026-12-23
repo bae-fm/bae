@@ -125,8 +125,37 @@ impl PersonHeads {
     }
 }
 
+/// The live reads a fixture can answer again, by what each asked.
+struct LiveReads<K, V>(Mutex<Vec<(K, Weak<PullQueue<V>>)>>);
+
+impl<K, V> Default for LiveReads<K, V> {
+    fn default() -> Self {
+        Self(Mutex::default())
+    }
+}
+
+impl<K: PartialEq, V: Clone> LiveReads<K, V> {
+    fn follow(&self, key: K, read: &Arc<PullQueue<V>>) {
+        let mut reads = self.0.lock().unwrap();
+        reads.retain(|(_, read)| read.strong_count() > 0);
+        reads.push((key, Arc::downgrade(read)));
+    }
+
+    fn owe(&self, key: &K, answer: V) {
+        for (asked, read) in self.0.lock().unwrap().iter() {
+            if asked == key {
+                if let Some(read) = read.upgrade() {
+                    read.owe(Ok(answer.clone()));
+                }
+            }
+        }
+    }
+}
+
 pub struct FakePeople {
     line: OwedAnswers,
+    pictures: LiveReads<String, BridgePersonPictures>,
+    kept: LiveReads<(String, String), bool>,
     fixtures: Arc<FakePeopleFixtures>,
     works: FakeWorkReads,
     heads: Arc<Mutex<PersonHeads>>,
@@ -136,7 +165,26 @@ pub struct FakePeople {
 impl FakePeople {
     pub fn new(line: OwedAnswers, fixtures: Arc<FakePeopleFixtures>) -> Self {
         let works = FakeWorkReads::with_pages(line.clone(), fixtures.works.clone());
-        Self { line, fixtures, works, heads: Arc::default(), edits: Mutex::default() }
+        Self {
+            line,
+            pictures: LiveReads::default(),
+            kept: LiveReads::default(),
+            fixtures,
+            works,
+            heads: Arc::default(),
+            edits: Mutex::default(),
+        }
+    }
+
+    /// Answer the live reads of the person's kept pictures again, as a write that changed them
+    /// does.
+    pub fn answer_pictures(&self, person_id: &str, pictures: BridgePersonPictures) {
+        self.pictures.owe(&person_id.to_owned(), pictures);
+    }
+
+    /// Answer the live reads of whether the library keeps the source picture at `url` again.
+    pub fn answer_kept(&self, person_id: &str, url: &str, kept: bool) {
+        self.kept.owe(&(person_id.to_owned(), url.to_owned()), kept);
     }
 
     pub fn edits(&self) -> Vec<BridgePersonEdit> {
@@ -149,8 +197,19 @@ impl FakePeople {
         key: K,
         fixture: &FakeAnswers<K, V>,
     ) -> Result<Arc<PulledValues<V>>, BridgeError> {
+        let read = self.queue(name, &key, fixture)?;
+        Ok(PulledValues::map(read, std::convert::identity))
+    }
+
+    /// The buffer of one live read, owing the fixture's answers for `key`.
+    fn queue<K: PartialEq + std::fmt::Debug, V: Clone + Send + 'static>(
+        &self,
+        name: &str,
+        key: &K,
+        fixture: &FakeAnswers<K, V>,
+    ) -> Result<Arc<PullQueue<V>>, BridgeError> {
         let request = RecordedCall::new(name, &format!("{key:?}"));
-        let answers = match fixture.get(name, &key) {
+        let answers = match fixture.get(name, key) {
             Ok(answers) => answers,
             Err(error) => {
                 self.line.record(&request)?;
@@ -161,7 +220,7 @@ impl FakePeople {
         for answer in answers {
             read.owe(answer);
         }
-        Ok(PulledValues::map(read, std::convert::identity))
+        Ok(read)
     }
 
     fn detail<
@@ -297,7 +356,10 @@ impl PersonEditorReads for FakePeople {
         &self,
         person_id: String,
     ) -> Result<Arc<PulledValues<BridgePersonPictures>>, BridgeError> {
-        self.read("subscribe_person_pictures", person_id, &self.fixtures.editor.pictures)
+        let name = "subscribe_person_pictures";
+        let read = self.queue(name, &person_id, &self.fixtures.editor.pictures)?;
+        self.pictures.follow(person_id, &read);
+        Ok(PulledValues::map(read, std::convert::identity))
     }
 
     fn person_picture(
@@ -317,7 +379,11 @@ impl PersonEditorReads for FakePeople {
         person_id: String,
         url: String,
     ) -> Result<Arc<PulledValues<bool>>, BridgeError> {
-        self.read("subscribe_source_picture_kept", (person_id, url), &self.fixtures.editor.kept)
+        let name = "subscribe_source_picture_kept";
+        let key = (person_id, url);
+        let read = self.queue(name, &key, &self.fixtures.editor.kept)?;
+        self.kept.follow(key, &read);
+        Ok(PulledValues::map(read, std::convert::identity))
     }
 
     fn merge_preview(

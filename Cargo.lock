@@ -1542,6 +1542,7 @@ dependencies = [
  "bae-gpui-library-browse",
  "bae-gpui-library-kit",
  "bae-gpui-now-playing",
+ "bae-gpui-picture-gallery",
  "bae-gpui-playback-panes",
  "bae-gpui-release-editing",
  "bae-gpui-services",
@@ -1924,6 +1925,7 @@ version = "0.0.0-dev"
 dependencies = [
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
+ "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
  "bae-gpui-services",

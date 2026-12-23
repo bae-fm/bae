@@ -80,7 +80,11 @@ mod gpui_pick_list;
 #[cfg(target_os = "linux")]
 mod gpui_picture_choice;
 #[cfg(target_os = "linux")]
+mod gpui_picture_sections;
+#[cfg(target_os = "linux")]
 mod gpui_picture_tile;
+#[cfg(target_os = "linux")]
+mod gpui_picture_viewer;
 #[cfg(target_os = "linux")]
 mod gpui_placeholder_line;
 #[cfg(target_os = "linux")]
@@ -250,6 +254,8 @@ mod scenes {
             &super::gpui_heart::SCENES,
             &super::gpui_logo::SCENES,
             &super::gpui_picture_tile::SCENES,
+            &super::gpui_picture_sections::SCENES,
+            &super::gpui_picture_viewer::SCENES,
             &super::gpui_playlist_picture::SCENES,
             &super::gpui_site_mark::SCENES,
             &super::gpui_stars::SCENES,
@@ -364,6 +370,10 @@ mod scenes {
             super::gpui_copy_text::settle_hovered
         } else if scene.name.starts_with("gpui.component.thumbnail-strip.") {
             super::gpui_thumbnail_strip::settle
+        } else if scene.name.starts_with("gpui.component.picture-sections.")
+            || scene.name.starts_with("gpui.component.picture-viewer.")
+        {
+            super::gpui_picture_sections::settle
         } else {
             component_settle
         };

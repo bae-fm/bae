@@ -5,4 +5,4 @@ linked source. Pick a picture to see it beside the sections in
 `GpuiPictureViewer`. Add picture… opens the file picker. The new picture
 shows *From this computer*. The sheet takes the props of `MacPictureSections`.
 
-**In the code:** Windows and Linux: none yet.
+**In the code:** Windows and Linux: `GpuiPictureSections` (`apps/bae-gpui/picture-gallery/src/picture_sections.rs`).

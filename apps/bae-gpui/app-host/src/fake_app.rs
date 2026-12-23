@@ -18,10 +18,13 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer}
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    Decorations, QuitMode, TestAppContext, TestDispatcher, Tiling, VisualTestContext,
+    App, Decorations, QuitMode, TestAppContext, TestDispatcher, Tiling, VisualTestContext,
     WindowAppearance, WindowHandle, WindowId,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
+
+/// Counts what a component that a test draws itself has not answered.
+type Awaited = Box<dyn Fn(&App) -> usize>;
 
 pub struct FakeApp {
     pub cx: TestAppContext,
@@ -31,6 +34,7 @@ pub struct FakeApp {
     settling: Settling,
     counter: ViewWorkCounter,
     _settings: tempfile::TempDir,
+    also_awaited: Vec<Awaited>,
 }
 
 impl FakeApp {
@@ -62,7 +66,16 @@ impl FakeApp {
         let root = opening.await.expect("the test window opened");
         let mut window = HarnessWindow::new(root.into(), &cx);
         window.set_viewport();
-        Self { cx, window, root, host, settling, counter, _settings: settings }
+        Self {
+            cx,
+            window,
+            root,
+            host,
+            settling,
+            counter,
+            _settings: settings,
+            also_awaited: Vec::new(),
+        }
     }
 
     pub fn capture(
@@ -145,7 +158,15 @@ impl FakeApp {
     }
 
     pub fn settle(&self) -> Result<(), String> {
-        self.settling.wait(&self.cx, |cx| self.root.read(cx).map_or(0, RootView::unanswered_reads))
+        self.settling.wait(&self.cx, |cx| {
+            let root = self.root.read(cx).map_or(0, RootView::unanswered_reads);
+            root + self.also_awaited.iter().map(|unanswered| unanswered(cx)).sum::<usize>()
+        })
+    }
+
+    /// Make [`Self::settle`] wait for `unanswered` too.
+    pub fn also_await(&mut self, unanswered: impl Fn(&App) -> usize + 'static) {
+        self.also_awaited.push(Box::new(unanswered));
     }
 
     pub fn interaction(

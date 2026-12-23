@@ -49,7 +49,7 @@ pub enum ArtworkMask {
 }
 
 impl ArtworkMask {
-    pub(crate) fn radius(self, side: Pixels) -> Pixels {
+    pub fn radius(self, side: Pixels) -> Pixels {
         match self {
             Self::Rounded(radius) => radius,
             Self::Round => side / 2.,

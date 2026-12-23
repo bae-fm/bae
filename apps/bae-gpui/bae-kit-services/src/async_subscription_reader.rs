@@ -30,7 +30,7 @@ impl<V: PartialEq + 'static> AsyncSubscriptionReader<V> {
         count: &UnansweredCount,
         cx: &Context<T>,
         slot: impl Fn(&mut T) -> &mut Self + 'static,
-        mut on_error: impl FnMut(&mut T, BridgeError) + 'static,
+        mut on_error: impl FnMut(&mut T, BridgeError, &mut Context<T>) + 'static,
         on_cancel_error: impl Fn(BridgeError) + 'static,
     ) {
         drop(self.suspend());
@@ -48,11 +48,11 @@ impl<V: PartialEq + 'static> AsyncSubscriptionReader<V> {
                     let Some(answer) = answer.take() else { return };
                     slot(owner).opening.take();
                     match answer {
-                        Ok(values) => slot(owner).read.start_filtered(
+                        Ok(values) => slot(owner).read.start_with_context(
                             values,
                             &count,
                             cx,
-                            move |owner, answer| match answer {
+                            move |owner, answer, cx| match answer {
                                 Ok(next) if slot(owner).value.as_ref() == Some(&next) => {
                                     Delivery::Unchanged
                                 }
@@ -61,15 +61,16 @@ impl<V: PartialEq + 'static> AsyncSubscriptionReader<V> {
                                     Delivery::Changed
                                 }
                                 Err(error) => {
-                                    on_error(owner, error);
+                                    on_error(owner, error, cx);
                                     Delivery::Changed
                                 }
                             },
+                            |_| {},
                             move |error| on_cancel_error(error),
                         ),
                         Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
                         Err(error) => {
-                            on_error(owner, error);
+                            on_error(owner, error, cx);
                             cx.notify();
                         }
                     }
