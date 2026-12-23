@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageLocation, BugReporter,
 };
 use bae_gpui_bae_kit_services::S3KeyLine;
-use bae_gpui_bae_kit_views::{GpuiRow, RowText};
+use bae_gpui_bae_kit_views::{GpuiRow, RowText, RowValue};
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::web_links::open_website;
 use bae_gpui_settings_window::{CloudHomeKey, GpuiCloudHome};
@@ -78,7 +78,10 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     };
     if let State::BareInABox = state {
         let mut status = GpuiRow::new("Status");
-        status.value = Some(RowText { text: "Synced".into(), tone: Some(StatusTone::Success) });
+        status.value = Some(RowValue::Line(RowText {
+            text: "Synced".into(),
+            tone: Some(StatusTone::Success),
+        }));
         let mut rows = vec![BoxRow::Row(Box::new(status))];
         rows.extend(GpuiCloudHome::provider_rows(&location, &strings));
         return preview(

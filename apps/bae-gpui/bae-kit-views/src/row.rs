@@ -51,12 +51,7 @@ pub struct GpuiRow {
     pub lead: Option<AnyElement>,
     /// The info button and its tip beside the name.
     pub info: Option<AnyElement>,
-    /// A tone colors the value and puts a dot of the tone before it.
-    pub value: Option<RowText>,
-    /// For a value with no limit on its length, such as text a device states about itself: the
-    /// name keeps its width, and the value wraps in the rest of the row. Any other row keeps its
-    /// value on one line.
-    pub wraps_value: bool,
+    pub value: Option<RowValue>,
     pub note: Option<RowText>,
     pub chip: Option<SharedString>,
     pub controls: Vec<AnyElement>,
@@ -72,7 +67,31 @@ pub struct GpuiRow {
     pub corners: Corners<Pixels>,
 }
 
-/// A row's value or note, and the tone that colors it.
+/// A row's value, and how it shares the row with the name. A tone colors the value and puts a dot
+/// of the tone before it.
+pub enum RowValue {
+    /// The value keeps to one line, and the name takes the rest of the row.
+    Line(RowText),
+    /// For a value with no limit on its length, such as text a device states about itself: the
+    /// name keeps its width, and the value wraps in the rest of the row.
+    Wrapping(RowText),
+}
+
+impl RowValue {
+    fn text(&self) -> &RowText {
+        match self {
+            Self::Line(text) | Self::Wrapping(text) => text,
+        }
+    }
+}
+
+impl<T: Into<SharedString>> From<T> for RowValue {
+    fn from(text: T) -> Self {
+        Self::Line(RowText::from(text))
+    }
+}
+
+/// The words of a row's value or note, and the tone that colors them.
 pub struct RowText {
     pub text: SharedString,
     pub tone: Option<StatusTone>,
@@ -91,7 +110,6 @@ impl GpuiRow {
             lead: None,
             info: None,
             value: None,
-            wraps_value: false,
             note: None,
             chip: None,
             controls: Vec::new(),
@@ -153,7 +171,8 @@ impl GpuiRow {
                     .element(theme, strings, cx)
             }))
             .children(self.info);
-        let wraps_value = self.wraps_value;
+        let value = self.value.filter(|value| !value.text().text.is_empty());
+        let wraps_value = matches!(value, Some(RowValue::Wrapping(_)));
         let words = div()
             .map(|words| if wraps_value { words.flex_none() } else { words.flex_1().min_w_0() })
             .flex()
@@ -170,7 +189,8 @@ impl GpuiRow {
                     .child(shot_text(note.text, cx))
             }));
 
-        let value = self.value.filter(|value| !value.text.is_empty()).map(|value| {
+        let value = value.map(|value| {
+            let (RowValue::Line(value) | RowValue::Wrapping(value)) = value;
             let color =
                 value.tone.map_or(inks.secondary, |tone| status_chip::text_color(tone, theme));
             let text = shot_text(value.text, cx);
@@ -281,7 +301,7 @@ impl GpuiRow {
     /// is the button.
     fn spoken_name(&self, whole_row: bool, strings: &Strings) -> SharedString {
         let separator = text!(strings, Core, "core.label.list_separator");
-        let value = self.value.as_ref().filter(|_| whole_row).map(|value| &value.text);
+        let value = self.value.as_ref().filter(|_| whole_row).map(|value| &value.text().text);
         let note = self.note.as_ref().map(|note| &note.text);
         [Some(&self.label), self.chip.as_ref(), note, value]
             .into_iter()

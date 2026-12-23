@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, GpuiRow, GpuiSection, PopoverPlacement, PopoverRequest,
-    Presentations,
+    Presentations, RowValue,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use gpui::{
@@ -77,8 +77,7 @@ impl Render for CastReceiverDetails {
         let receiver = &self.receiver;
         let row = |label, value: &str| {
             let mut row = GpuiRow::new(label);
-            row.value = Some(value.to_owned().into());
-            row.wraps_value = true;
+            row.value = Some(RowValue::Wrapping(value.to_owned().into()));
             BoxRow::Control(row.element(theme, strings, cx))
         };
         let mut rows = vec![row(text!(strings, Localizable, "Type"), receiver.kind.product_name())];

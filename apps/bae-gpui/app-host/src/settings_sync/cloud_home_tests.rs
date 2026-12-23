@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::S3KeyLine;
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiRow, RowText};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiRow, RowText, RowValue};
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::web_links::WebLinkError;
@@ -400,7 +400,10 @@ async fn the_provider_rows_fit_a_box_with_other_rows(_cx: &mut TestAppContext) {
     let location = dropbox(folder(FOLDER_PAGE));
     let mut window = stage(&app, move |window, cx| {
         let mut status = GpuiRow::new("Status");
-        status.value = Some(RowText { text: "Synced".into(), tone: Some(StatusTone::Success) });
+        status.value = Some(RowValue::Line(RowText {
+            text: "Synced".into(),
+            tone: Some(StatusTone::Success),
+        }));
         let mut rows = vec![BoxRow::Row(Box::new(status))];
         rows.extend(GpuiCloudHome::provider_rows(&location, &strings));
         GpuiBox { rows, empty: None }.element(theme(), &strings, window, cx).into_any_element()

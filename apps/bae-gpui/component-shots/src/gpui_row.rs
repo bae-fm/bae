@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::bridge_words::StatusTone;
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, GpuiButton, GpuiRow, RowPress, RowPressKind, RowText,
+    control::Control, ButtonAction, GpuiButton, GpuiRow, RowPress, RowPressKind, RowText, RowValue,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -58,7 +58,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 17] = [
 ];
 
 fn value(row: &mut GpuiRow, tone: Option<StatusTone>) {
-    row.value = Some(RowText { text: "Synced".into(), tone });
+    row.value = Some(RowValue::Line(RowText { text: "Synced".into(), tone }));
 }
 
 fn button(label: &'static str, enabled: bool, cx: &App) -> AnyElement {
