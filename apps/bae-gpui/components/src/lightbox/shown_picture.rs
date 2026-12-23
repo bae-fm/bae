@@ -12,18 +12,24 @@ use bae_gpui_bae_kit_services::{
     ImageContent, ImageCore, ImageResult, ImageStore, LightboxFailure, PictureTileSource,
 };
 use bae_gpui_bae_kit_views::{css_shadow, view_work_counter::ViewWorkCounter};
+use bae_gpui_services::artwork::PictureTextReader;
 use gpui::{
-    canvas, div, point, px, size, AnyElement, App, AppContext, AvailableSpace, Bounds, Context,
-    DispatchPhase, Entity, EventEmitter, InteractiveElement, IntoElement, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, PinchEvent, Pixels, Point, Render,
-    RenderImage, ScrollEvent, Styled, Window,
+    canvas, div, fill, point, px, size, AnyElement, App, AppContext, AvailableSpace, Bounds,
+    ContentMask, Context, CursorStyle, DispatchPhase, Entity, EventEmitter, HitboxBehavior,
+    InteractiveElement, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    ParentElement, PinchEvent, Pixels, Point, Render, RenderImage, ScrollEvent, Styled, Window,
 };
 
 use super::zoom::{Frame, Zoom};
 use crate::PictureLoad;
+use picture_text::{PictureText, Screen};
+
+mod picture_text;
 
 /// How far a Ctrl-wheel turns to zoom the picture by a factor of e.
 const WHEEL_ZOOM: f32 = 200.;
+/// How opaque the accent is over selected text.
+const SELECTION: f32 = 0.25;
 
 /// An image and where in the window it is painted.
 type Placed = (Bounds<Pixels>, Arc<RenderImage>);
@@ -47,11 +53,26 @@ pub(super) struct ShownPicture<H> {
     tiles: Option<Entity<PictureTileSource<H>>>,
     /// Whether the window failed to paint the picture, which is a bug in the viewer.
     unpainted: bool,
+    /// The text read of the picture, and what is selected of it.
+    text: PictureText,
 }
 
 impl<H: ImageCore> ShownPicture<H> {
-    pub(super) fn new(source: ImageContent) -> Self {
-        Self { source, load: None, zoom: None, drag: None, tiles: None, unpainted: false }
+    pub(super) fn new(source: ImageContent, reader: Arc<dyn PictureTextReader>) -> Self {
+        Self {
+            source,
+            load: None,
+            zoom: None,
+            drag: None,
+            tiles: None,
+            unpainted: false,
+            text: PictureText::new(reader),
+        }
+    }
+
+    /// The text the person selected in the picture.
+    pub(super) fn selected_text(&self) -> Option<String> {
+        self.text.selected()
     }
 
     pub(super) fn shows(&self, source: &ImageContent) -> bool {
@@ -85,7 +106,7 @@ impl<H: ImageCore> ShownPicture<H> {
     }
 
     pub(super) fn retry(&mut self, cx: &mut Context<Self>) {
-        *self = Self::new(self.source.clone());
+        *self = Self::new(self.source.clone(), self.text.reader());
         cx.emit(Changed);
         cx.notify();
     }
@@ -111,7 +132,8 @@ impl<H: ImageCore> ShownPicture<H> {
     }
 
     /// A press on the picture: the second of a double-click zooms it about the pointer, or fits
-    /// it again, and each press may start a drag.
+    /// it again. A press on recognized text starts a selection, and another press may start a
+    /// drag that pans.
     fn pressed(
         &mut self,
         frame: Frame,
@@ -125,11 +147,20 @@ impl<H: ImageCore> ShownPicture<H> {
                 None => Some(Zoom::double_click(frame, press.position)),
             };
             self.set_zoom(zoom, images, cx);
+        } else if self.text.press(self.placed(frame, cx), press.position) {
+            cx.notify();
+            return;
         }
+        self.text.clear();
         self.drag = Some(press.position);
     }
 
-    /// Pan by as far as the dragging pointer moved.
+    /// Where the whole picture stands in `frame`.
+    fn placed(&self, frame: Frame, cx: &App) -> Bounds<Pixels> {
+        Zoom::place(self.zoom, frame, self.levels(cx)).1
+    }
+
+    /// Extend the selection to the dragging pointer, or pan by as far as it moved.
     fn dragged(
         &mut self,
         frame: Frame,
@@ -137,6 +168,10 @@ impl<H: ImageCore> ShownPicture<H> {
         images: &ImageStore<H>,
         cx: &mut Context<Self>,
     ) {
+        if self.text.drag(self.placed(frame, cx), to) {
+            cx.notify();
+            return;
+        }
         let Some(from) = self.drag else { return };
         self.drag = Some(to);
         self.pan(frame, to - from, images, cx);
@@ -187,6 +222,12 @@ impl<H: ImageCore> ShownPicture<H> {
         }
         self.zoom = zoom;
         cx.notify();
+    }
+
+    /// The button is up: neither a pan nor a selection follows the pointer.
+    fn released(&mut self) {
+        self.drag = None;
+        self.text.release();
     }
 
     /// Where the picture is drawn in `frame`, after asking for the tiles that stand in its area
@@ -288,6 +329,18 @@ impl<H: ImageCore> PictureView<H> {
         let (drawn, tiles) =
             self.picture.update(cx, |picture, cx| picture.drawn(frame, &image, cx));
         let visible = frame.area.intersect(&drawn);
+        self.picture.update(cx, |picture, cx| {
+            let layers = std::iter::once((drawn, image.clone())).chain(tiles.iter().cloned());
+            let screen = Screen {
+                drawn,
+                visible,
+                layers: layers.collect(),
+                density: frame.density,
+                zoomed: picture.zoom.is_some(),
+                reading_tiles: picture.tiles.as_ref().is_some_and(|tiles| tiles.read(cx).reading()),
+            };
+            picture.text.show(screen, &image, &self.report_bug, cx);
+        });
         // The Mac app gives this shadow a SwiftUI radius of 20, a CSS blur of 40.
         let shadow = css_shadow(self.theme.color(GpuiThemeColor::SHADOW), px(0.), px(40.), px(0.));
         let mut painted = self
@@ -354,9 +407,18 @@ impl<H: ImageCore> PictureView<H> {
         let (dragged, released) = (self.picture.clone(), self.picture.clone());
         let (images, report_bug) = (self.images.clone(), self.report_bug.clone());
         let unpainted = self.picture.clone();
+        let (lined, marked) = (self.picture.clone(), self.picture.clone());
+        let mark = self.theme.accent().opacity(SELECTION);
         let pixels = canvas(
-            |_, _, _| (),
-            move |whole, (), window, cx| {
+            // A place for each line of text, where the pointer is a text cursor.
+            move |whole, window, cx| {
+                let lines = lined.read(cx).text.line_places(whole);
+                let lines = lines.into_iter().map(|line| line.intersect(&visible));
+                lines
+                    .map(|line| window.insert_hitbox(line, HitboxBehavior::Normal))
+                    .collect::<Vec<_>>()
+            },
+            move |whole, lines, window, cx| {
                 let painted =
                     std::iter::once((whole, copy)).chain(tiles).try_for_each(|(bounds, image)| {
                         paint_picture(window, cx, visible, bounds, image)
@@ -368,20 +430,29 @@ impl<H: ImageCore> PictureView<H> {
                         unpainted.update(cx, ShownPicture::failed_to_paint);
                     });
                 }
+                for line in &lines {
+                    window.set_cursor_style(CursorStyle::IBeam, line);
+                }
+                let marks = marked.read(cx).text.highlights(whole);
+                window.with_content_mask(Some(ContentMask { bounds: visible }), |window| {
+                    for place in marks {
+                        window.paint_quad(fill(place, mark));
+                    }
+                });
                 window.on_mouse_event(move |moved: &MouseMoveEvent, phase, _, cx| {
                     if phase == DispatchPhase::Bubble {
                         dragged.update(cx, |picture, cx| {
                             if moved.pressed_button == Some(MouseButton::Left) {
                                 picture.dragged(frame, moved.position, &images, cx);
                             } else {
-                                picture.drag = None;
+                                picture.released();
                             }
                         });
                     }
                 });
                 window.on_mouse_event(move |_: &MouseUpEvent, phase, _, cx| {
                     if phase == DispatchPhase::Bubble {
-                        released.update(cx, |picture, _| picture.drag = None);
+                        released.update(cx, |picture, _| picture.released());
                     }
                 });
             },

@@ -67,6 +67,11 @@ impl<H: ImageCore> PictureTileSource<H> {
         self.levels.as_ref()
     }
 
+    /// Whether the library still owes the levels or a tile of what is shown.
+    pub fn reading(&self) -> bool {
+        self.levels_read.is_some() || !self.reads.is_empty()
+    }
+
     /// Visible tiles from coarsest to finest. The caller draws the fit copy first.
     pub fn tiles(&self) -> impl Iterator<Item = (Bounds<Pixels>, &Arc<RenderImage>)> {
         self.grid().into_iter().flat_map(|grid| {

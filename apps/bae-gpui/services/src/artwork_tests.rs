@@ -70,3 +70,24 @@ fn shares_one_decode_between_barcode_and_text_readers() {
     assert_eq!(analysis.barcodes, ["0123456789012"]);
     assert!(!analysis.text_lines.is_empty());
 }
+
+#[test]
+fn composes_each_layer_scaled_into_its_place_over_the_earlier() {
+    // A RenderImage's pixels are BGRA, here two white, then two red.
+    let pixels = [[255, 255, 255, 255], [0, 0, 255, 255]];
+    let layer = |colour: usize| {
+        let buffer = image::RgbaImage::from_pixel(2, 2, image::Rgba(pixels[colour]));
+        Arc::new(RenderImage::new(vec![image::Frame::new(buffer)]))
+    };
+    let place = |x, y, side| {
+        Bounds::new(
+            point(DevicePixels(x), DevicePixels(y)),
+            size(DevicePixels(side), DevicePixels(side)),
+        )
+    };
+    let raster = size(DevicePixels(4), DevicePixels(2));
+    // The white layer reaches past the raster, and the red one covers its right half.
+    let composed = compose(raster, &[(place(-1, -1, 4), layer(0)), (place(2, 0, 2), layer(1))]);
+    assert_eq!(composed.dimensions(), (4, 2));
+    assert_eq!(composed.into_raw(), [255, 255, 76, 76, 255, 255, 76, 76]);
+}

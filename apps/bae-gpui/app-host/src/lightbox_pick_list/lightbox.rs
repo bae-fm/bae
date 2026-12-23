@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_views::{
     PresentationId, Presentations, SheetFace, SheetRequest,
 };
 use bae_gpui_components::GpuiLightbox;
-use bae_gpui_fake_core::FakeImages;
+use bae_gpui_fake_core::{FakeImages, FakePictureText};
 use bae_gpui_services::lightbox_place::{LightboxItem, LightboxNeighbors, LightboxPlace};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
@@ -30,6 +30,8 @@ use crate::{
 };
 
 use super::picture;
+
+mod picture_text;
 
 /// The window is 800 wide, its stage's longer side.
 const STAGE: f32 = 800.;
@@ -53,6 +55,7 @@ struct Fixture {
     causes: Vec<String>,
     /// The bugs the lightbox reported.
     bugs: Rc<RefCell<Vec<String>>>,
+    text_reader: Arc<FakePictureText>,
 }
 
 impl Fixture {
@@ -97,6 +100,7 @@ impl Fixture {
                 causes.update(cx, |fixture, _| fixture.causes.push(title.to_string())).unwrap();
             },
             move |bug| bugs.borrow_mut().push(bug.to_owned()),
+            self.text_reader.clone(),
         )
     }
 
@@ -168,6 +172,7 @@ impl Stage {
             dismissed: 0,
             causes: Vec::new(),
             bugs: Rc::default(),
+            text_reader: Arc::default(),
         })
         .await;
         let line = layer.component.app.host.line.clone();
@@ -305,6 +310,10 @@ impl Stage {
         for name in inside {
             assert!(reached.iter().any(|reached| reached == name), "{name}: {reached:?}");
         }
+    }
+
+    fn text_reader(&self) -> Arc<FakePictureText> {
+        self.layer.component.app.cx.read(|cx| self.layer.view.read(cx).text_reader.clone())
     }
 
     /// The bugs reported since the last call.

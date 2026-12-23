@@ -7,9 +7,10 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{ArtworkAnalyzerCallback, BridgeArtworkAnalysis, BridgeArtworkUnreadable};
-use image::{imageops, DynamicImage, GrayImage, ImageDecoder, ImageReader};
-use ocrs::{ImageSource, OcrEngine, OcrEngineParams};
-pub use ocrs::{TextItem, TextLine};
+use gpui::{point, size, Bounds, DevicePixels, RenderImage, Size};
+pub use image::GrayImage;
+use image::{imageops, DynamicImage, ImageDecoder, ImageReader, Luma};
+use ocrs::{ImageSource, OcrEngine, OcrEngineParams, TextItem, TextLine};
 use rten::Model;
 use rxing::{
     common::HybridBinarizer,
@@ -24,6 +25,18 @@ const IMPORT_LONG_SIDE: u32 = 800;
 const UNSHARP_RADIUS: f32 = 1.0;
 const UNSHARP_INTENSITY: f32 = 0.8;
 
+/// A line of a picture's text: each character and where it stands in the raster read.
+pub type ReadLine = Vec<(char, Bounds<DevicePixels>)>;
+
+/// Reads the text of a picture's pixels.
+pub trait PictureTextReader: Send + Sync {
+    /// The lines of text in `raster`, in reading order.
+    fn read_picture_text(
+        &self,
+        raster: &GrayImage,
+    ) -> Result<Vec<ReadLine>, BridgeArtworkUnreadable>;
+}
+
 #[derive(Clone)]
 pub struct GpuiArtworkAnalyzer {
     engine: Arc<OnceLock<Result<OcrEngine, BridgeArtworkUnreadable>>>,
@@ -34,12 +47,8 @@ impl GpuiArtworkAnalyzer {
         Self { engine: Arc::new(OnceLock::new()) }
     }
 
-    /// Recognize lines in reading order, with word rectangles in the supplied raster's pixels.
-    /// The lightbox supplies the raster it shows, and maps the rectangles to the viewport.
-    pub fn recognize_text(
-        &self,
-        raster: &GrayImage,
-    ) -> Result<Vec<TextLine>, BridgeArtworkUnreadable> {
+    /// Recognize lines in reading order, with their rectangles in the supplied raster's pixels.
+    fn recognize_text(&self, raster: &GrayImage) -> Result<Vec<TextLine>, BridgeArtworkUnreadable> {
         let engine = self
             .engine
             .get_or_init(|| load_models(DETECTION_MODEL, RECOGNITION_MODEL))
@@ -62,6 +71,27 @@ impl GpuiArtworkAnalyzer {
         recognize().map_err(|error| {
             unreadable("Could not recognize text in the artwork image", format_args!("{error:#}"))
         })
+    }
+}
+
+impl PictureTextReader for GpuiArtworkAnalyzer {
+    fn read_picture_text(
+        &self,
+        raster: &GrayImage,
+    ) -> Result<Vec<ReadLine>, BridgeArtworkUnreadable> {
+        let lines = self.recognize_text(raster)?;
+        let placed = |line: TextLine| {
+            line.chars()
+                .iter()
+                .map(|read| {
+                    let rect = read.rect;
+                    let origin = point(DevicePixels(rect.left()), DevicePixels(rect.top()));
+                    let area = size(DevicePixels(rect.width()), DevicePixels(rect.height()));
+                    (read.char, Bounds::new(origin, area))
+                })
+                .collect()
+        };
+        Ok(lines.into_iter().map(placed).collect())
     }
 }
 
@@ -92,6 +122,62 @@ fn load_models(
         ..Default::default()
     })
     .map_err(|error| unreadable("Could not start artwork text recognition", error))
+}
+
+/// What the screen shows of a picture as a gray raster of `raster` pixels: each layer's decoded
+/// image scaled into its place there, the later over the earlier.
+pub fn compose(
+    raster: Size<DevicePixels>,
+    layers: &[(Bounds<DevicePixels>, Arc<RenderImage>)],
+) -> GrayImage {
+    let mut composed = GrayImage::new(raster.width.0 as u32, raster.height.0 as u32);
+    let whole = Bounds::new(Default::default(), raster);
+    for (place, image) in layers {
+        let shown = place.intersect(&whole);
+        if shown.size.width.0 <= 0 || shown.size.height.0 <= 0 {
+            continue;
+        }
+        let source = image.size(0);
+        // A RenderImage's pixels are BGRA.
+        let pixels = image.as_bytes(0).expect("a decoded picture has a frame");
+        // The image's pixels that land on `length` pixels from `from` of a place `placed` long.
+        let span = |from: i32, length: i32, placed: i32, source: i32| {
+            let scale = f64::from(source) / f64::from(placed);
+            let start = (f64::from(from) * scale) as i32;
+            let end = (f64::from(from + length) * scale).ceil() as i32;
+            (start as u32, (end.min(source) - start).max(1) as u32)
+        };
+        let (left, width) = span(
+            shown.origin.x.0 - place.origin.x.0,
+            shown.size.width.0,
+            place.size.width.0,
+            source.width.0,
+        );
+        let (top, height) = span(
+            shown.origin.y.0 - place.origin.y.0,
+            shown.size.height.0,
+            place.size.height.0,
+            source.height.0,
+        );
+        let part = GrayImage::from_fn(width, height, |x, y| {
+            let at = ((top + y) * source.width.0 as u32 + left + x) as usize * 4;
+            let [blue, green, red] = [0, 1, 2].map(|channel| u32::from(pixels[at + channel]));
+            Luma([((299 * red + 587 * green + 114 * blue) / 1000) as u8])
+        });
+        let part = imageops::resize(
+            &part,
+            shown.size.width.0 as u32,
+            shown.size.height.0 as u32,
+            imageops::FilterType::Triangle,
+        );
+        imageops::replace(
+            &mut composed,
+            &part,
+            i64::from(shown.origin.x.0),
+            i64::from(shown.origin.y.0),
+        );
+    }
+    composed
 }
 
 fn decode_upright(bytes: &[u8]) -> Result<GrayImage, BridgeArtworkUnreadable> {

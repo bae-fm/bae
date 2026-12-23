@@ -49,6 +49,8 @@ mod owed_answers;
 #[cfg(any(test, feature = "test-utils"))]
 mod people;
 #[cfg(any(test, feature = "test-utils"))]
+mod picture_text;
+#[cfg(any(test, feature = "test-utils"))]
 mod pull_queue;
 #[cfg(any(test, feature = "test-utils"))]
 mod release_editing;
@@ -103,6 +105,8 @@ pub use {
     works::FakeWorkReads,
 };
 
+#[cfg(any(test, feature = "test-utils"))]
+pub use picture_text::FakePictureText;
 #[cfg(any(test, feature = "test-utils"))]
 pub use pull_queue::FakeStream;
 pub use scanner_camera::{code_picture, fake_now, FakeScannerCamera};

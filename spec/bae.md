@@ -4718,9 +4718,15 @@ zoom stops at twice 100%, or at twice the fitted size when that is more, and
 before core gives the picture's size at 8 times the fitted size. Android's pinch
 has no upper limit. The picture stays zoomed until the person zooms out or moves to another
 picture: it never snaps back. While it is zoomed, the person drags or scrolls
-across it. On the Mac, Live Text reads what is on screen at the
-current zoom, and the person selects the text it finds by dragging across it;
-the viewer shows no Live Text button.
+across it.
+
+On the Mac, Windows and Linux, the viewer reads the text of the fitted picture,
+and once the picture is zoomed, it reads what is on screen after the last zoom or
+pan has rested 300 ms and the tiles on screen have arrived. The person selects
+the text by dragging from it and copies it with the copy command; a drag from
+elsewhere moves a zoomed picture. The Mac reads with Live Text, and Windows and
+Linux read on the device with bae's own recognizer. A picture whose read fails
+shows with no text to select. The viewer shows no button for selecting text.
 
 Core keeps the tiles in this device's local cache, for library and import
 pictures alike, so reopening a recently zoomed picture shows its tiles at once.

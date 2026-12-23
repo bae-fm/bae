@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
@@ -6,13 +6,18 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, ThemeSpace},
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
-use bae_gpui_bae_kit_views::{control::ControlElement, view_work_counter::ViewWorkCounter};
-use bae_gpui_services::lightbox_place::{LightboxImage, LightboxPlace};
+use bae_gpui_bae_kit_views::{
+    control::ControlElement, view_work_counter::ViewWorkCounter, Pasteboard,
+};
+use bae_gpui_services::{
+    artwork::PictureTextReader,
+    lightbox_place::{LightboxImage, LightboxPlace},
+};
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, AnyView, App, AppContext, Context, ElementId,
-    Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels,
-    Render, Role, SharedString, StatefulInteractiveElement, StyleRefinement, Styled, WeakEntity,
-    Window,
+    Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, Modifiers, ParentElement,
+    Pixels, Render, Role, SharedString, StatefulInteractiveElement, StyleRefinement, Styled,
+    WeakEntity, Window,
 };
 
 use crate::{GpuiLightboxCaption, GpuiThumbnailStrip};
@@ -41,6 +46,7 @@ pub struct GpuiLightbox<Item: LightboxImage, H> {
     on_dismiss: Dismiss,
     open_causes: OpenCauses,
     report_bug: ReportBug,
+    text_reader: Arc<dyn PictureTextReader>,
 }
 
 impl<Item: LightboxImage + 'static, H: ImageCore> GpuiLightbox<Item, H>
@@ -50,7 +56,8 @@ where
     /// `focus` takes the lightbox's keys, and the caller focuses it as it opens the lightbox.
     /// `on_select` answers an arrow or a thumbnail, `on_dismiss` Close, Escape and a click
     /// beside what the lightbox shows, and `open_causes` the failed picture's Details.
-    /// `report_bug` takes a failure to draw the picture.
+    /// `report_bug` takes a failure to draw the picture or to read its text, which `text_reader`
+    /// reads.
     #[expect(
         clippy::too_many_arguments,
         reason = "what the lightbox shows with, and what it asks of its caller"
@@ -65,6 +72,7 @@ where
         on_dismiss: impl Fn(&mut Window, &mut App) + 'static,
         open_causes: impl Fn(SharedString, &DisplayError, &mut Window, &mut App) + 'static,
         report_bug: impl Fn(&str) + 'static,
+        text_reader: Arc<dyn PictureTextReader>,
     ) -> Self {
         Self {
             place,
@@ -76,6 +84,7 @@ where
             on_dismiss: Rc::new(on_dismiss),
             open_causes: Rc::new(open_causes),
             report_bug: Rc::new(report_bug),
+            text_reader,
         }
     }
 
@@ -137,7 +146,8 @@ where
                 if replaced.is_some() && self.controls.failure_focused(window) {
                     window.focus(&lightbox.focus, cx);
                 }
-                (cx.new(|_| shown_picture::ShownPicture::new(source.clone())), None)
+                let reader = lightbox.text_reader.clone();
+                (cx.new(|_| shown_picture::ShownPicture::new(source.clone(), reader)), None)
             }
         };
         let (pixels, stage) = match stage {
@@ -171,10 +181,18 @@ where
     }
 
     fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let bound = self.bound.as_ref().expect("a lightbox binds before its keys");
+        if event.keystroke.modifiers == Modifiers::secondary_key(cx) && event.keystroke.key == "c" {
+            if let Some(text) = bound.picture.read(cx).selected_text() {
+                cx.stop_propagation();
+                Pasteboard::copy(&text, cx);
+            }
+            return;
+        }
         if event.keystroke.modifiers.modified() {
             return;
         }
-        let lightbox = &self.bound.as_ref().expect("a lightbox binds before its keys").asked;
+        let lightbox = &bound.asked;
         let neighbors = lightbox.place.neighbors.as_ref();
         let (select, dismiss) = (lightbox.on_select.clone(), lightbox.on_dismiss.clone());
         let neighbor = match event.keystroke.key.as_str() {

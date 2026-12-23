@@ -1,7 +1,9 @@
+use std::sync::Arc;
+
 use bae_gpui_bae_kit::{strings::Strings, BridgeError, BridgeErrorCategory, ImageTurn};
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_components::GpuiLightbox;
-use bae_gpui_fake_core::FakeImages;
+use bae_gpui_fake_core::{FakeImages, FakePictureText};
 use bae_gpui_services::lightbox_place::{LightboxItem, LightboxNeighbors, LightboxPlace};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
@@ -208,6 +210,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         |_, _| (),
         |_, _, _, _| (),
         |bug| panic!("{bug}"),
+        Arc::new(FakePictureText::default()),
     )
     .element("lightbox", window, cx);
     preview(div().relative().flex_none().w(WIDTH).h(HEIGHT).child(lightbox).into_any_element())
