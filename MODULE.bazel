@@ -1304,6 +1304,15 @@ http_archive(
     url = "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.darwin.aarch64.tar.xz",
 )
 
+# cargo-machete for the Macs, and for Linux (`--config=box` in .bazelrc).
+http_archive(
+    name = "cargo_machete_linux_x86_64",
+    build_file_content = TOOL_BUILD,
+    sha256 = "640b0814480b401e4e72201e52a13e1311b8eb8d7c27faa08bbe9886f252f26d",
+    strip_prefix = "cargo-machete-v0.9.1-x86_64-unknown-linux-musl",
+    url = "https://github.com/bnjbvr/cargo-machete/releases/download/v0.9.1/cargo-machete-v0.9.1-x86_64-unknown-linux-musl.tar.gz",
+)
+
 http_archive(
     name = "cargo_machete",
     build_file_content = TOOL_BUILD,

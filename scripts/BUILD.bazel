@@ -215,21 +215,30 @@ check_sh_test(
     ],
 )
 
+# cargo-machete for the platform the build is for.
+alias(
+    name = "cargo_machete",
+    actual = select({
+        "//bazel/platforms:is_linux_x86_64": "@cargo_machete_linux_x86_64//:cargo-machete",
+        "//conditions:default": "@cargo_machete//:cargo-machete",
+    }),
+)
+
 # The dependencies that a crate declares and no code of it names. The
 # workspace's manifest says what each inherited dependency is.
 [
-    mac_sh_test(
+    sh_test(
         name = "machete/" + crate.replace("/", "+"),
         srcs = ["run-check.sh"],
         args = [
-            "$(rootpath @cargo_machete//:cargo-machete)",
+            "$(rootpath :cargo_machete)",
             crate,
         ],
         data = [
             "//%s:check_srcs_cargo" % crate,
             "//%s:check_srcs_rs" % crate,
             "//:Cargo.toml",
-            "@cargo_machete//:cargo-machete",
+            ":cargo_machete",
         ],
         tags = ["check"],
     )
