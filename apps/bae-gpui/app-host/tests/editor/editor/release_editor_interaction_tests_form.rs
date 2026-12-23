@@ -9,7 +9,7 @@ use bae_gpui_work_budgets::album_pick;
 use gpui::TestAppContext;
 
 use super::{
-    album_fixtures::{open, untitled, AlbumFixture, FOUND_TITLE},
+    album_fixtures::{open, untitled, AlbumFixture, FOUND_TITLE, RECORDS_TITLE},
     release_editor_interaction_tests_pressing::{commits_text, sent_field},
 };
 
@@ -45,6 +45,20 @@ async fn picks_existing_album(_cx: &mut TestAppContext) {
 
     let pick = BridgeAlbumPick::Album { album_id: "album-1".into() };
     assert_picked(&mut fixture, pick, "Album Title One · Artist Name");
+    fixture.window.finish();
+}
+
+#[gpui::test]
+async fn picks_the_releases_album_again(_cx: &mut TestAppContext) {
+    let mut fixture = open(BridgeDraftAlbum::PickedNew).await;
+    fixture.window.input.click("album-picker");
+    fixture.window.app.settle().unwrap();
+
+    fixture
+        .window
+        .counted(album_pick("Use the release's album"), |window| window.click("menu-line-1"));
+
+    assert_picked(&mut fixture, BridgeAlbumPick::Records, RECORDS_TITLE);
     fixture.window.finish();
 }
 

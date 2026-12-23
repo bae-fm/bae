@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeCatalogPeopleState, BridgeCatalogPerson, BridgeCatalogSays, BridgeCredited,
     BridgeExistingPerson, BridgeLookupCatalog, BridgePeopleList, BridgePeopleListCount,
     BridgePeopleListRows, BridgePeopleListView, BridgePeopleStanding, BridgePersonAssignment,
-    BridgePersonStanding, BridgeStandingCredit,
+    BridgePersonStanding, BridgeStandingCredit, BridgeSuggestedPerson,
 };
 use bae_gpui_fake_core::FakePeopleFixtures;
 
@@ -71,6 +71,14 @@ pub(super) fn field_of(credits: &[BridgeCredited]) -> Option<BridgeArtistField> 
         count => BridgePeopleStanding::SomeNew { count },
     };
     Some(BridgeArtistField { standing, credits })
+}
+
+/// The field of one new person typed as `name`, for whom the library suggests `suggested`.
+pub(super) fn suggesting(name: &str, suggested: &str) -> BridgeArtistField {
+    let suggestion = BridgeSuggestedPerson { artist: person(suggested), image: None };
+    let standing = BridgePersonStanding::New { suggested: Some(vec![suggestion]) };
+    let credits = vec![BridgeStandingCredit { credited: typed(name), standing }];
+    BridgeArtistField { standing: BridgePeopleStanding::New, credits }
 }
 
 /// The library's search for `text` finds the people named `names`.

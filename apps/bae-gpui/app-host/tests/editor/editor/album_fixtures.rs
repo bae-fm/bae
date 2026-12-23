@@ -16,6 +16,8 @@ use super::host::{opening, EditorHost};
 use crate::component_window::ComponentWindow;
 
 pub(super) const FOUND_TITLE: &str = "Album Title One";
+/// The title of the album that the release's records name.
+pub(super) const RECORDS_TITLE: &str = "Album Title Two";
 
 fn artist_line(name: &str) -> BridgeCreditLine {
     BridgeCreditLine {
@@ -54,7 +56,10 @@ fn change(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
             };
             BridgeDraftAlbum::Picked { album_id: album_id.clone(), line }
         }
-        BridgeAlbumPick::Records => panic!("no test goes back to the release's album"),
+        BridgeAlbumPick::Records => {
+            let line = BridgeAlbumLine::TitleAlone { title: RECORDS_TITLE.into() };
+            BridgeDraftAlbum::Named { album_id: "records".into(), line }
+        }
     });
 }
 

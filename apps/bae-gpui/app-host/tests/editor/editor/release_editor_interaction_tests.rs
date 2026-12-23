@@ -13,7 +13,7 @@ use gpui::{point, TestAppContext};
 
 use super::{
     host::{change_album_people, opening, EditorHost},
-    people_fixtures::{catalogs_find, field_of, library_finds, picked, typed},
+    people_fixtures::{catalogs_find, field_of, library_finds, picked, suggesting, typed},
 };
 use crate::component_window::ComponentWindow;
 
@@ -39,6 +39,17 @@ async fn open(
     credits: Vec<BridgeCredited>,
     fixtures: FakePeopleFixtures,
 ) -> ComponentWindow<EditorHost<Field>> {
+    let shown = shown(&credits);
+    open_showing(credits, shown, fixtures).await
+}
+
+/// The release's artist field over `credits` as a read found them in `found`, with its picker
+/// open.
+async fn open_showing(
+    credits: Vec<BridgeCredited>,
+    found: BridgeTrackArtistDisplay,
+    fixtures: FakePeopleFixtures,
+) -> ComponentWindow<EditorHost<Field>> {
     let mut form = opening();
     form.values.album_person_assignments = credits;
     let mut window = EditorHost::open(
@@ -51,7 +62,7 @@ async fn open(
                 secondary: true,
             };
             GpuiAlbumArtistField::new(
-                shown(&setup.values.album_person_assignments),
+                found,
                 look,
                 setup.people_services(fixtures, cx),
                 setup.stack.clone(),
@@ -125,6 +136,77 @@ async fn adds_release_artist(_cx: &mut TestAppContext) {
     let added = credits().into_iter().chain([typed(ADDED)]).collect();
     assert_eq!(calls(&window, "release_edit.change"), [sent(added)]);
     assert!(calls(&window, "save_release_edit").is_empty());
+    window.finish();
+}
+
+/// Type `text` into the open picker and let both searches answer.
+fn search(window: &mut ComponentWindow<EditorHost<Field>>, text: &str) {
+    for character in text.chars() {
+        window.input.type_text(&character.to_string());
+    }
+    window.app.cx.executor().advance_clock(Duration::from_millis(500));
+    window.app.settle().unwrap();
+}
+
+/// The dropdown closed, the field names the four artists, and the form took `added` after the
+/// three it had.
+fn assert_fourth_artist(window: &mut ComponentWindow<EditorHost<Field>>, added: BridgeCredited) {
+    assert!(window.input.visual.debug_bounds("popover").is_none());
+    let words = words(window);
+    let line = "Guest One, Guest Two, Guest Three, and Guest Four";
+    assert!(words.iter().any(|word| word == line), "{words:?}");
+    let sent_credits = credits().into_iter().chain([added]).collect();
+    assert_eq!(calls(window, "release_edit.change"), [sent(sent_credits)]);
+}
+
+#[gpui::test]
+async fn credits_a_found_library_person(_cx: &mut TestAppContext) {
+    let mut fixtures = FakePeopleFixtures::default();
+    library_finds(&mut fixtures, "Guest", &[ADDED]);
+    catalogs_find(&mut fixtures, "Guest", &[], None);
+    let mut window = open(credits(), fixtures).await;
+    search(&mut window, "Guest");
+
+    window.counted(credits_edit("Credit a library person"), |window| {
+        window.click("people-found-guest-four")
+    });
+
+    assert_fourth_artist(&mut window, picked(ADDED));
+    window.finish();
+}
+
+#[gpui::test]
+async fn credits_a_catalog_person(_cx: &mut TestAppContext) {
+    let mut fixtures = FakePeopleFixtures::default();
+    library_finds(&mut fixtures, "Guest", &[]);
+    catalogs_find(&mut fixtures, "Guest", &[ADDED], None);
+    let mut window = open(credits(), fixtures).await;
+    search(&mut window, "Guest");
+
+    window.counted(credits_edit("Credit a catalog's person"), |window| {
+        window.click("people-catalog-guest-four")
+    });
+
+    assert_fourth_artist(&mut window, typed(ADDED));
+    window.finish();
+}
+
+#[gpui::test]
+async fn credits_a_suggested_person_in_place_of_a_new_one(_cx: &mut TestAppContext) {
+    let field = suggesting("Mara Quil", "Mara Quill");
+    let found = BridgeTrackArtistDisplay::Own { field };
+    let mut window =
+        open_showing(vec![typed("Mara Quil")], found, FakePeopleFixtures::default()).await;
+
+    window.counted(credits_edit("Credit a suggested person"), |window| {
+        window.click("people-suggested-0-mara-quill")
+    });
+
+    assert!(window.input.visual.debug_bounds("popover").is_none());
+    let words = words(&mut window);
+    assert!(words.iter().any(|word| word == "Mara Quill"), "{words:?}");
+    assert!(!words.iter().any(|word| word == "New"), "{words:?}");
+    assert_eq!(calls(&window, "release_edit.change"), [sent(vec![picked("Mara Quill")])]);
     window.finish();
 }
 
