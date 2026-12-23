@@ -6,13 +6,14 @@ load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load("@rules_android//toolchains/android:toolchain.bzl", "android_toolchain")
 load("@rules_kotlin//kotlin:core.bzl", "define_kt_toolchain", "kt_compiler_plugin")
 load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_binary")
+load(":build_platform.bzl", "build_platform")
 load(":generated.bzl", "generated_outputs")
 load(":jni_libs.bzl", "android_jni_libs")
 load(":ndk_variables.bzl", "ndk_variables")
 load(":robolectric.bzl", "robolectric_runtimes")
 load("//bazel:check_srcs.bzl", "check_srcs")
-
 load("//bazel:generated_files.bzl", "generated_files")
+
 # The app's Maven lock, which Gazelle resolves imports against
 # (apps/bae-android/BUILD.bazel).
 exports_files(["maven_install.json"])
@@ -45,6 +46,15 @@ string_flag(
     ]
 ]
 
+# The toolchain type of a step that uses the NDK of the platform that
+# :android_exec names and nothing of the Android SDK (build_platform.bzl).
+toolchain_type(
+    name = "build_platform_type",
+    visibility = ["//visibility:public"],
+)
+
+build_platform(name = "build_platform")
+
 # The Android and SDK toolchains of each platform, with rules_android's rules
 # and the platform's SDK repository (MODULE.bazel). rules_android's own
 # registration, which matches every platform, is patched out.
@@ -68,6 +78,13 @@ string_flag(
             target_settings = [":android_exec_" + exec],
             toolchain = "@" + sdk + "//:sdk",
             toolchain_type = "@rules_android//toolchains/android_sdk:toolchain_type",
+        ),
+        toolchain(
+            name = "build_platform_" + exec,
+            exec_compatible_with = constraints,
+            target_settings = [":android_exec_" + exec],
+            toolchain = ":build_platform",
+            toolchain_type = ":build_platform_type",
         ),
     ]
     for exec, sdk, constraints in [
@@ -266,12 +283,15 @@ filegroup(
 
 # The Compose compiler plugin of the toolchain's Kotlin, which every library of
 # composables names in its plugins. Its stability configuration file names the
-# types Compose treats as stable.
+# types Compose treats as stable. It is manual, so that it and the Kotlin
+# toolchain are built for the app and not a second time for the command's
+# platform.
 kt_compiler_plugin(
     name = "compose_compiler_plugin",
     data = [":compose_stability"],
     id = "androidx.compose.compiler.plugins.kotlin",
     options = {"stabilityConfigurationPath": ["$(execpath :compose_stability)"]},
+    tags = ["manual"],
     target_embedded_compiler = True,
     visibility = ["//apps/bae-android:__subpackages__"],
     deps = ["@bae_android_build_maven//:org_jetbrains_kotlin_kotlin_compose_compiler_plugin"],
@@ -393,6 +413,9 @@ kt_jvm_binary(
     name = "logo_drawables_tool",
     srcs = ["logo/LogoDrawables.kt"],
     main_class = "fm.bae.build.logo.LogoDrawablesKt",
+    # Built as a tool of :logo_drawables, and not a second time for the command's
+    # platform.
+    tags = ["manual"],
     deps = ["@bae_android_build_maven//:com_android_tools_sdk_common"],
 )
 

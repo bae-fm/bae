@@ -7,7 +7,7 @@ libraries, and libvips' is scripts/build-libvips.sh. An action reaches no
 network: everything the two scripts would download is an input.
 """
 
-_ANDROID_TOOLCHAIN = "@rules_android//toolchains/android:toolchain_type"
+_BUILD_PLATFORM = "//bazel/android:build_platform_type"
 
 # What both builds run besides their sources: the NDK, its make, a C compiler
 # for the programs a build runs where it builds, and Python, all of the
@@ -61,7 +61,7 @@ def _build_dist(ctx, script, sources, inputs, outputs, arguments, message):
         env = {"PATH": "/usr/bin:/bin"},
         mnemonic = "AndroidNativeDist",
         progress_message = message,
-        toolchain = _ANDROID_TOOLCHAIN,
+        toolchain = _BUILD_PLATFORM,
     )
 
 def _android_ffmpeg_impl(ctx):
@@ -92,7 +92,7 @@ android_ffmpeg = rule(
         "_script": attr.label(default = "//bazel/deps:android_ffmpeg.sh", allow_single_file = True),
         "_sources": attr.label(default = "@android_dist_sources//:ffmpeg"),
     },
-    toolchains = [_ANDROID_TOOLCHAIN],
+    toolchains = [_BUILD_PLATFORM],
 )
 
 def _android_libvips_impl(ctx):
@@ -128,7 +128,7 @@ android_libvips = rule(
         "_script": attr.label(default = "//bazel/deps:android_libvips.sh", allow_single_file = True),
         "_sources": attr.label(default = "@android_dist_sources//:libvips"),
     },
-    toolchains = [_ANDROID_TOOLCHAIN],
+    toolchains = [_BUILD_PLATFORM],
 )
 
 def _android_dist_impl(ctx):
@@ -146,5 +146,5 @@ android_dist = rule(
         "output_group": attr.string(),
     },
     # Selects the platform of Android's build as the exec platform.
-    toolchains = [_ANDROID_TOOLCHAIN],
+    toolchains = [_BUILD_PLATFORM],
 )

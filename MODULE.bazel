@@ -75,15 +75,6 @@ bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")
 bazel_dep(name = "gazelle", version = "0.50.0")
 bazel_dep(name = "swift_gazelle_plugin", version = "0.2.2")
 
-# The plugin reads `import` anywhere in a line as an import, so an identifier
-# such as `importedRelease` adds a module named `edRelease`, and it knows
-# neither Swift Testing nor Synchronization as modules of the toolchain. It
-# also refuses to start without a `swift` program, which it never runs when it
-# writes BUILD files, so the Linux box could not run its check.
-single_version_override(
-    module_name = "swift_gazelle_plugin",
-    patch_strip = 1,
-    patches = [
 # rules_go builds its own tools with settings that change no compile of them, so
 # each Go package that Gazelle uses too would compile twice.
 single_version_override(
@@ -93,6 +84,15 @@ single_version_override(
     version = "0.60.0",
 )
 
+# The plugin reads `import` anywhere in a line as an import, so an identifier
+# such as `importedRelease` adds a module named `edRelease`, and it knows
+# neither Swift Testing nor Synchronization as modules of the toolchain. It
+# also refuses to start without a `swift` program, which it never runs when it
+# writes BUILD files, so the Linux box could not run its check.
+single_version_override(
+    module_name = "swift_gazelle_plugin",
+    patch_strip = 1,
+    patches = [
         "//bazel/patches:swift_gazelle_plugin-import-declarations.patch",
         "//bazel/patches:swift_gazelle_plugin-swift-optional.patch",
     ],
@@ -1061,6 +1061,15 @@ bazel_dep(name = "aspect_rules_lint", version = "2.9.1")
 # Android SDK's BUILD names (bazel/android/sdk.bzl).
 bazel_dep(name = "rules_java", version = "9.3.0")
 
+# The class path of a Java toolchain is the same for each platform, so its steps run
+# in one configuration (bazel/platform_independent.bzl).
+single_version_override(
+    module_name = "rules_java",
+    patch_strip = 1,
+    patches = ["//bazel/patches:rules_java-one-class-path.patch"],
+    version = "9.3.0",
+)
+
 java_toolchains = use_extension("@rules_java//java:extensions.bzl", "toolchains")
 use_repo(java_toolchains, "remote_java_tools", "remotejdk17_macos_aarch64")
 
@@ -1233,7 +1242,9 @@ bazel_dep(name = "rules_android", version = "0.8.2")
 
 # rules_android registers its Android and SDK toolchains for every platform.
 # bazel/android/BUILD.bazel registers one set for each platform that runs
-# Android's build instead, so that a build can move it off the Mac.
+# Android's build instead, so that a build can move it off the Mac. A toolchain
+# builds in the configuration of the APK's libraries, which take some of the same
+# files.
 single_version_override(
     module_name = "rules_android",
     patch_strip = 1,
@@ -1241,6 +1252,7 @@ single_version_override(
         "//bazel/patches:rules_android-no-unconstrained-toolchains.patch",
         "//bazel/patches:rules_android-one-exec-group.patch",
         "//bazel/patches:rules_android-one-library-configuration.patch",
+        "//bazel/patches:rules_android-one-toolchain-configuration.patch",
     ],
     version = "0.8.2",
 )
@@ -1249,13 +1261,15 @@ bazel_dep(name = "rules_kotlin", version = "2.4.21")
 # rules_kotlin 2.4.21 gives a compile none of a compiler plugin's data files, so
 # the Compose compiler could not read its stability configuration file. Its unit
 # tests take their libraries in the APK's configuration, as rules_android's
-# patch has each library build.
+# patch has each library build. Its toolchain builds in that configuration too, and
+# is manual, so that it is not built a second time for the command's platform.
 single_version_override(
     module_name = "rules_kotlin",
     patch_strip = 1,
     patches = [
         "//bazel/patches:rules_kotlin-plugin-data-inputs.patch",
         "//bazel/patches:rules_kotlin-test-libraries-as-the-apk.patch",
+        "//bazel/patches:rules_kotlin-toolchain-as-the-apk.patch",
     ],
     version = "2.4.21",
 )
@@ -1309,6 +1323,8 @@ register_toolchains(
     "//bazel/android:android_toolchain_macos",
     "//bazel/android:sdk_toolchain_linux",
     "//bazel/android:sdk_toolchain_macos",
+    "//bazel/android:build_platform_linux",
+    "//bazel/android:build_platform_macos",
 )
 
 maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")

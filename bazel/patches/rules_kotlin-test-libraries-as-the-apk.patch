@@ -26,7 +26,7 @@ diff --git a/kotlin/internal/jvm/kt_android_local_test.bzl b/kotlin/internal/jvm
      _TOOLCHAIN_TYPE = "TOOLCHAIN_TYPE",
  )
  load(
-@@ -40,6 +49,16 @@
+@@ -40,6 +49,17 @@
  )
  
  _ATTRS = _utils.add_dicts(_BASE_ATTRS, _attrs.runnable_common_attr, {
@@ -41,5 +41,6 @@ diff --git a/kotlin/internal/jvm/kt_android_local_test.bzl b/kotlin/internal/jvm
 +        ],
 +    ),
      "jacocorunner": attr.label(
++        cfg = _android_transition,
          default = Label("@remote_java_tools//:jacoco_coverage_runner"),
      ),

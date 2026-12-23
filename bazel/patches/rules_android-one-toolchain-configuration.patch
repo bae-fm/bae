@@ -1,0 +1,20 @@
+diff --git a/toolchains/android/toolchain.bzl b/toolchains/android/toolchain.bzl
+--- a/toolchains/android/toolchain.bzl
++++ b/toolchains/android/toolchain.bzl
+@@ -12,6 +12,8 @@
+ # See the License for the specific language governing permissions and
+ # limitations under the License.
+ """Android toolchain."""
++
++load("//rules:android_split_transition.bzl", "android_transition")
+ 
+ _ATTRS = dict(
+     aapt2 = attr.label(
+@@ -351,5 +353,7 @@
+ 
+ android_toolchain = rule(
+     implementation = _impl,
++    # As android_library, whose APK takes some of the same files.
++    cfg = android_transition,
+     attrs = _ATTRS,
+ )

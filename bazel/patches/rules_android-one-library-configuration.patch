@@ -1,3 +1,23 @@
+diff --git a/rules/aar_import/rule.bzl b/rules/aar_import/rule.bzl
+--- a/rules/aar_import/rule.bzl
++++ b/rules/aar_import/rule.bzl
+@@ -14,6 +14,7 @@
+ """aar_import rule."""
+ 
+ load("//providers:providers.bzl", "AndroidIdeInfo", "AndroidLibraryResourceClassJarProvider", "AndroidNativeLibsInfo")
++load("//rules:android_split_transition.bzl", "android_transition")
+ load(
+     "//rules:utils.bzl",
+     "ANDROID_SDK_TOOLCHAIN_TYPE",
+@@ -65,6 +66,8 @@
+ 
+ aar_import = rule(
+     attrs = _ATTRS,
++    # As android_library.
++    cfg = android_transition,
+     fragments = [
+         "android",
+         "bazel_android",  # NOTE: Only exists for Bazel
 diff --git a/rules/android_library/rule.bzl b/rules/android_library/rule.bzl
 --- a/rules/android_library/rule.bzl
 +++ b/rules/android_library/rule.bzl
@@ -41,6 +61,35 @@ diff --git a/rules/android_local_test/rule.bzl b/rules/android_local_test/rule.b
  
  def make_rule(
          attrs = ATTRS,
+diff --git a/rules/android_platforms_transition.bzl b/rules/android_platforms_transition.bzl
+--- a/rules/android_platforms_transition.bzl
++++ b/rules/android_platforms_transition.bzl
+@@ -51,6 +51,10 @@
+         new_settings[min_sdk_version.SETTING] = min_sdk_version.clamp(getattr(attrs, "min_sdk_version", 0))
+ 
+     new_settings[utils.add_cls_prefix("platforms")] = new_platforms
++
++    # As _cc_flags_from_android sets it for the APK's libraries, so that the APK
++    # and its libraries take the Android tools' files in one configuration.
++    new_settings[utils.add_cls_prefix("dynamic_mode")] = "off"
+     return new_settings
+ 
+ android_platforms_transition = transition(
+@@ -58,12 +62,14 @@
+     inputs = [
+         "//command_line_option:android_platforms",
+         _ANDROID_PLATFORMS_SETTING,
++        "//command_line_option:dynamic_mode",
+         "//command_line_option:platforms",
+         min_sdk_version.SETTING,
+     ],
+     outputs = [
+         "//command_line_option:android_platforms",
+         _ANDROID_PLATFORMS_SETTING,
++        "//command_line_option:dynamic_mode",
+         "//command_line_option:platforms",
+         min_sdk_version.SETTING,
+     ],
 diff --git a/rules/android_split_transition.bzl b/rules/android_split_transition.bzl
 --- a/rules/android_split_transition.bzl
 +++ b/rules/android_split_transition.bzl

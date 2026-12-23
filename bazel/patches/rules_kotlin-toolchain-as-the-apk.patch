@@ -1,0 +1,29 @@
+diff --git a/kotlin/internal/toolchains.bzl b/kotlin/internal/toolchains.bzl
+--- a/kotlin/internal/toolchains.bzl
++++ b/kotlin/internal/toolchains.bzl
+@@ -35,6 +35,7 @@
+ """
+ 
+ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
++load("@rules_android//rules:android_split_transition.bzl", "android_transition")
+ load("@rules_java//java:defs.bzl", "JavaInfo", "java_common")
+ load("//kotlin/internal:btapi_runtime.bzl", "BtapiRuntimeInfo")
+ load(
+@@ -388,6 +389,9 @@
+         "_jvm_emit_jdeps": attr.label(default = "//kotlin/settings:jvm_emit_jdeps"),
+     },
+     implementation = _kotlin_toolchain_impl,
++    # The configuration of the APK's libraries, which depend on the same standard
++    # library.
++    cfg = android_transition,
+     provides = [platform_common.ToolchainInfo],
+ )
+ 
+@@ -507,6 +511,7 @@
+         jvm_runtime = jvm_runtime if jvm_runtime != None else [
+             Label("//kotlin/compiler:kotlin-stdlib"),
+         ],
++        tags = ["manual"],
+     )
+     native.toolchain(
+         name = name,

@@ -1,0 +1,19 @@
+diff --git a/toolchains/bootclasspath.bzl b/toolchains/bootclasspath.bzl
+--- a/toolchains/bootclasspath.bzl
++++ b/toolchains/bootclasspath.bzl
+@@ -14,6 +14,7 @@
+ 
+ """Rules for extracting a platform classpath from Java runtimes."""
+ 
++load("@@//bazel:platform_independent.bzl", "platform_independent")
+ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+ load("//java/common:java_common.bzl", "java_common")
+ load(":utf8_environment.bzl", "Utf8EnvironmentInfo")
+@@ -248,6 +249,7 @@
+ 
+ _bootclasspath = rule(
+     implementation = _bootclasspath_impl,
++    cfg = platform_independent,
+     attrs = {
+         "java_runtime_alias": attr.label(
+             cfg = "exec",

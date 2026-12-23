@@ -44,7 +44,6 @@ android_jni_libs = rule(
             cfg = "exec",
         ),
     },
-    # The step runs on the platform of the Android toolchain, which
-    # //bazel/android:android_exec selects, as the NDK's tools do.
-    toolchains = ["@rules_android//toolchains/android:toolchain_type"],
+    # The step runs on the platform of Android's build, as the NDK's tools do.
+    toolchains = ["//bazel/android:build_platform_type"],
 )
