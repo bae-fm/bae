@@ -3,11 +3,11 @@ use std::{cell::RefCell, rc::Rc};
 use bae_gpui_bae_kit::theme::{
     GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSize, ThemeSpace,
 };
-use bae_gpui_bae_kit_services::HeaderCollapse;
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
     shot_elements::{Role, Semantics},
 };
+use bae_gpui_services::header_collapse::HeaderCollapse;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Bounds, Element, ElementId, GlobalElementId,
     InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, SharedString,

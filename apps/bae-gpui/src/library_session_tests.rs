@@ -361,7 +361,7 @@ mod interrupted_open {
 
         fn install_playback_time_zone(
             &self,
-            _: bae_gpui_bae_kit::strings::PlaybackTimeZone,
+            _: bae_gpui_bae_kit_services::PlaybackTimeZone,
         ) -> Result<(), BridgeError> {
             panic!("the seed stops before installing the playback time zone")
         }

@@ -1,9 +1,10 @@
 use std::{cell::RefCell, future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeTrackList};
-use bae_gpui_bae_kit_services::{PickedTracks, TrackListReads};
+use bae_gpui_bae_kit_services::TrackListReads;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeTrackLists, OwedAnswers, RecordedCall};
+use bae_gpui_services::picked_tracks::PickedTracks;
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, TestAppContext};
 

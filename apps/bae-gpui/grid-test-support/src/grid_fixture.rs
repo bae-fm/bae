@@ -14,16 +14,13 @@ use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearance,
-    browse_sort_preferences::BrowseSortPreferences,
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCreditLine,
     BridgeCreditedName, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortField,
     RecordingBugReporter,
 };
-use bae_gpui_bae_kit_services::{
-    AlbumGridSelection, AlbumGrouping, BrowseListSlot, ImageStore, Library, PreparedLibrary,
-};
+use bae_gpui_bae_kit_services::{AlbumGrouping, ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     focus,
@@ -34,7 +31,9 @@ use bae_gpui_fake_core::{
     FakeAlbumBrowse, FakeAlbumListing, FakeBridgeHost, FakeImages, FakeLibrary, OwedAnswers,
 };
 use bae_gpui_services::{
-    app_error_alert::AppErrorAlert, drag_payload::DragSession, ui_store::UiStore,
+    album_grid_selection::AlbumGridSelection, app_error_alert::AppErrorAlert,
+    browse_list_slot::BrowseListSlot, drag_payload::DragSession, ui_store::UiStore,
+    user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;

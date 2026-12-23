@@ -10,10 +10,8 @@ mod unanswered_count_tests;
 use std::{cell::RefCell, ops::Range, rc::Rc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit_store::FastValueArrival;
-use bae_gpui_bae_kit_views::{
-    view_work_counter::ViewWorkCounter, FastValueGlide, GlideFrames, VisiblePositions,
-};
+use bae_gpui_bae_kit_store::{FastValueArrival, FastValueGlide};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GlideFrames, VisiblePositions};
 use bae_gpui_fake_core::OwedAnswers;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::{

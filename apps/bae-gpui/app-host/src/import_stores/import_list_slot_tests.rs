@@ -1,12 +1,11 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    browse_sort_preferences::BrowseSortPreferences, BridgeError, BridgeFolderReleaseDecisionKey,
-    BridgeImportListCount, BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening,
-    BridgeImportListOrder, BridgeImportListRequest, BridgeImportListReveal,
-    BridgeImportListViewChange, BridgeImportQueueSummary, BridgeInvalidCandidate,
-    BridgeInvalidReason, BridgeNarrowedCount, BridgePendingFilter, BridgeSelectionSummary,
-    BridgeTriageTab, BridgeTriageTabCounts,
+    BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListFolds,
+    BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRequest,
+    BridgeImportListReveal, BridgeImportListViewChange, BridgeImportQueueSummary,
+    BridgeInvalidCandidate, BridgeInvalidReason, BridgeNarrowedCount, BridgePendingFilter,
+    BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -16,6 +15,7 @@ use bae_gpui_services::{
     import_list_slot::{ImportListPlace, ImportListSlot, ImportRows},
     import_selection::ImportSelection,
     ui_store::{ImportFilters, UiStore},
+    user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_test_support::Settling;
 use gpui::{px, AppContext, Entity, TestAppContext};

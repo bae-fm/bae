@@ -1,13 +1,14 @@
 use std::io;
 
-use bae_gpui_bae_kit::{
-    browse_sort_preferences::{BrowseSortField, BrowseSortPreferences, SortCriteria},
-    BridgeError,
-};
+use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit_services::{BridgeListQueries, PaginatedList};
 use bae_gpui_bae_kit_store::{SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, Task};
 
-use crate::{BridgeListQueries, PaginatedList};
+use crate::{
+    sort_criterion_representable::{BrowseSortField, SortCriteria},
+    user_defaults_codable::BrowseSortPreferences,
+};
 
 type BrowseList<Row, Extra, Sections> = PaginatedList<Row, String, Extra, Sections>;
 type Open<F, Row, Extra, Sections> =

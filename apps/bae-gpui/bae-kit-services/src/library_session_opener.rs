@@ -1,12 +1,12 @@
 use std::{future::Future, sync::Arc};
 
-use bae_gpui_bae_kit::{
-    strings::{DesktopTimeZone, PlaybackTimeZone},
-    BridgeConfig, BridgeError, BridgeOpenError,
-};
-use gpui::{App, AsyncApp, BackgroundExecutor, Task};
+use bae_gpui_bae_kit::{BridgeConfig, BridgeError, BridgeOpenError};
+use gpui::{App, AsyncApp, BackgroundExecutor};
 
-use crate::{HostWiring, LibraryHost, LibrarySessionHandle, LibrarySessionSeed, LibrarySettings};
+use crate::{
+    read_device_zone, HostWiring, LibraryHost, LibrarySessionHandle, LibrarySessionSeed,
+    LibrarySettings, PlaybackTimeZone,
+};
 
 /// How an open ended.
 #[derive(Debug)]
@@ -158,10 +158,4 @@ pub async fn close_library<H: LibrarySessionHandle>(
     closing: Option<Arc<H::Closing>>,
 ) -> Result<(), BridgeError> {
     background.spawn(async move { handle.close_library(closing) }).await
-}
-
-pub fn read_device_zone(
-    background: &BackgroundExecutor,
-) -> Task<Result<DesktopTimeZone, BridgeError>> {
-    background.spawn(async { DesktopTimeZone::try_system().map_err(BridgeError::config) })
 }

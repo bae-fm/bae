@@ -17,12 +17,15 @@ use bae_gpui_bae_kit::{
     BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumCard, AlbumGridFacts, AlbumGridSelection, AlbumGrouping, BrowseListSlot, ImageCore,
-    ImageStore, Library, LibraryCalls, LibrarySessionHandle, PaginatedList,
+    AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore, ImageStore, Library, LibraryCalls,
+    LibrarySessionHandle, PaginatedList,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::Presentations;
-use bae_gpui_services::{drag_payload::DragSession, ui_store::UiStore};
+use bae_gpui_services::{
+    album_grid_selection::AlbumGridSelection, browse_list_slot::BrowseListSlot,
+    drag_payload::DragSession, ui_store::UiStore,
+};
 use gpui::{
     div, px, App, AppContext, Context, Entity, EventEmitter, InteractiveElement, IntoElement,
     ParentElement, Pixels, Render, ScrollEvent, StatefulInteractiveElement, Styled, Window,

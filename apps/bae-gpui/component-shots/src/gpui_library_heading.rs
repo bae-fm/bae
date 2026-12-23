@@ -2,9 +2,9 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_album_grid::{GpuiLibraryHeading, GpuiLibraryViewTitle};
 use bae_gpui_bae_kit::text;
-use bae_gpui_bae_kit_services::HeaderCollapse;
 use bae_gpui_bae_kit_views::control::Control;
 use bae_gpui_components::GpuiBackButton;
+use bae_gpui_services::header_collapse::HeaderCollapse;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, ParentElement, Styled, Window};
 

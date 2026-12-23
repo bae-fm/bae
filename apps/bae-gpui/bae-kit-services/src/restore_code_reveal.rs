@@ -1,10 +1,8 @@
 use std::{future::Future, sync::Arc};
 
-use bae_gpui_bae_kit::{BridgeError, BridgeRestoreCodeShare};
+use bae_gpui_bae_kit::{BridgeError, BridgeRestoreCodeShare, CancellableTaskSlot};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::Context;
-
-use crate::CancellableTaskSlot;
 
 pub trait RestoreCodeCalls: Send + Sync + 'static {
     fn generate_restore_code(

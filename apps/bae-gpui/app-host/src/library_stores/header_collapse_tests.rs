@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit_services::HeaderCollapse;
+use bae_gpui_services::header_collapse::HeaderCollapse;
 use gpui::px;
 
 #[test]

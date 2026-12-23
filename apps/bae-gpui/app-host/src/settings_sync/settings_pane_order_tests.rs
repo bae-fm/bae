@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit_services::{SettingsNavigation, SettingsPage};
+use bae_gpui_services::settings_navigation::{SettingsNavigation, SettingsPage};
 
 #[test]
 fn the_sidebar_reads_in_declared_order() {

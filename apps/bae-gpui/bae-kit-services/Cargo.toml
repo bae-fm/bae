@@ -21,6 +21,7 @@ bae-bridge-transfers = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
 gpui = { workspace = true }
+jiff = { workspace = true }
 tokio = { workspace = true, features = ["sync"] }
 tracing = { workspace = true }
 

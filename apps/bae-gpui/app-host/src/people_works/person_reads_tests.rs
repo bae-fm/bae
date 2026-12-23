@@ -2,11 +2,10 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeMergePerson, BridgeMergePreview, BridgeMergedPage, BridgePersonHead,
-    BridgePersonSections, BridgePersonShownText, RecordingBugReporter,
+    BridgePersonSections, BridgePersonShownText, CancellableTaskSlot, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    answer_command, CancellableTaskSlot, CommandAnswer, KeyedRead, PersonEditorReads, PersonReads,
-    PersonSources,
+    answer_command, CommandAnswer, KeyedRead, PersonEditorReads, PersonReads, PersonSources,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures, OwedAnswers};

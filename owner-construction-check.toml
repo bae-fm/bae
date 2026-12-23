@@ -1527,7 +1527,7 @@ task_types = [
 "apps/bae-gpui/bae-kit-services/src/image_store.rs" = ["ImageStore::new"]
 "apps/bae-gpui/bae-kit/src/image_decode_queue.rs" = ["ImageDecodeQueue::default"]
 # Each library view builds its list and the slot that controls its read.
-"apps/bae-gpui/bae-kit-services/src/browse_list_slot.rs" = ["BrowseListSlot::new"]
+"apps/bae-gpui/services/src/browse_list_slot.rs" = ["BrowseListSlot::new"]
 # The app session groups its work, search and playlist reads.
 "apps/bae-gpui/bae-kit-services/src/library_projection_store.rs" = [
     "LibraryProjectionStore::new",

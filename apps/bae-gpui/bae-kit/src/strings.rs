@@ -4,7 +4,7 @@ mod duration_clock;
 mod locales;
 mod system;
 
-pub use dates::{DesktopTimeZone, HistoryWords, PlaybackTimeZone};
+pub use dates::{DesktopTimeZone, HistoryWords};
 pub use locales::{DesktopLocales, LocalePreferences};
 pub use system::{system_locale_preferences, LocaleReadError};
 

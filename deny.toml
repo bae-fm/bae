@@ -128,7 +128,7 @@ deny = [
     { crate = "bae-subsonic", wrappers = ["bae-app-desktop"], reason = "Subsonic is an interface; only the composition root's bae-app-desktop starts it" },
     { crate = "bae-app-desktop", wrappers = ["bae-bridge", "bae-bridge-settings"], reason = "bae-app-desktop runs the servers; bae-bridge opens libraries through it, and bae-bridge-settings sets and reports the servers through it" },
     { crate = "bae-cast", wrappers = ["bae-app-base"], reason = "Only bae-app-base starts the casting interface" },
-    { crate = "bae-bridge-albums", wrappers = ["bae-bridge", "bae-gpui-bae-kit", "bae-gpui-bae-kit-services"], reason = "bridge code and the GPUI kit use this part of the apps’ interface" },
+    { crate = "bae-bridge-albums", wrappers = ["bae-bridge", "bae-gpui-bae-kit", "bae-gpui-bae-kit-services", "bae-gpui-services"], reason = "bridge code and the GPUI kit use this part of the apps’ interface" },
     { crate = "bae-bridge-editing", wrappers = ["bae-bridge", "bae-gpui-bae-kit"], reason = "bridge code and the GPUI kit use this part of the apps’ interface" },
     { crate = "bae-bridge-import", wrappers = ["bae-bridge", "bae-gpui-bae-kit"], reason = "bridge code and the GPUI kit use this part of the apps’ interface" },
     { crate = "bae-bridge-people", wrappers = ["bae-bridge", "bae-gpui-bae-kit", "bae-gpui-bae-kit-services"], reason = "bridge code and the GPUI kit use this part of the apps’ interface" },

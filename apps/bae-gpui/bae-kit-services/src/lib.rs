@@ -5,7 +5,6 @@ mod album_page_reader;
 mod async_subscription_reader;
 mod bootstrap_code_form;
 mod bridge_list_queries;
-mod browse_list_slot;
 mod cast;
 pub mod cast_start;
 mod cast_store;
@@ -14,6 +13,7 @@ mod common_subscriptions;
 mod config_store;
 mod detail_reader;
 mod device_storage;
+mod device_time_zone;
 mod downloads;
 mod elapsed_anchor;
 #[cfg(debug_assertions)]
@@ -62,7 +62,6 @@ mod progress_step;
 mod queue;
 mod release_editing;
 mod release_editor;
-mod selection;
 mod source_menu_model;
 mod storage_folder_browser;
 mod storage_manager;
@@ -79,17 +78,17 @@ pub use bootstrap_code_form::{BootstrapCodeForm, CodeAction, CodeStep, CodeTarge
 pub use bridge_list_queries::{
     BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
 };
-pub use browse_list_slot::BrowseListSlot;
 pub use cast::Cast;
 pub use cast_start::CastStart;
 pub use cast_store::CastStore;
-pub use command_answer::{answer_command, CancellableTaskSlot, CommandAnswer, SectionLoad};
+pub use command_answer::{answer_command, CommandAnswer, SectionLoad};
 pub use common_subscriptions::{CommonSubscriptions, PlaybackSources};
 pub use config_store::ConfigStore;
 pub use detail_reader::{
     DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
 };
 pub use device_storage::{DeviceStorage, DeviceStorageStore};
+pub use device_time_zone::{read_device_zone, PlaybackTimeZone};
 pub use downloads::{AppHandleDownloads, Downloads};
 pub use elapsed_anchor::ElapsedAnchor;
 #[cfg(debug_assertions)]
@@ -114,7 +113,7 @@ pub use import_reads::{
 pub use keyed_read::{KeyedRead, Shown};
 pub use launch_problems::LaunchProblems;
 pub use library::{
-    AlbumGridFacts, AlbumGridQueries, AlbumGrouping, AlbumSelectionQuery, AlbumWrites,
+    AlbumCard, AlbumGridFacts, AlbumGridQueries, AlbumGrouping, AlbumSelectionQuery, AlbumWrites,
     BrowseQueries, Library, LibraryCalls, PendingHeart, PlaylistReads, TrackListReads,
 };
 pub use library_bootstrap::{BootstrapFinished, LibraryBootstrap};
@@ -131,9 +130,7 @@ pub use library_removals::{
     FailedRemoval, LibraryRemovalFinished, LibraryRemovalHost, LibraryRemovalProgress,
     LibraryRemovals, PendingRemoval, RemovalLoss,
 };
-pub use library_session_opener::{
-    close_library, read_device_zone, LibrarySession, LibrarySessionOpener, Outcome,
-};
+pub use library_session_opener::{close_library, LibrarySession, LibrarySessionOpener, Outcome};
 pub use library_setup_steps::{LibrarySetupObject, LibrarySetupSteps};
 pub use lightbox_failure::LightboxFailure;
 pub use live_search_results::{ArtistSearchResults, LiveSearchResults};
@@ -159,7 +156,6 @@ pub use release_editing::{
     ReleaseEditForm, ReleaseEditRead, ReleaseEditing, ReleaseFormChange, SavedReleaseEdit,
 };
 pub use release_editor::ReleaseEditor;
-pub use selection::{AlbumCard, AlbumGridSelection, HeaderCollapse, KeptScroll, PickedTracks};
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
 pub use storage_folder_browser::{
     StorageFolderBrowser, StorageFolderListing, StorageFolderOperations, StorageFolderProvider,
@@ -185,9 +181,9 @@ use bae_bridge::{
 use bae_bridge_playback::BridgePlayback;
 use bae_bridge_shared::{BridgeError, BridgeLibraryStanding, BridgeOpenError};
 use bae_gpui_bae_kit::{
-    strings::PlaybackTimeZone, BridgeConfig, BridgeFastValueChange, BridgeImportDestination,
-    BridgeLookupCatalog, BridgeMembersView, BridgePlaylists, BridgeRecordedStorage, BridgeSaving,
-    BridgeSettings, BridgeTrackBufferedChange, MembersViewSubscription, TrackBufferedStream,
+    BridgeConfig, BridgeFastValueChange, BridgeImportDestination, BridgeLookupCatalog,
+    BridgeMembersView, BridgePlaylists, BridgeRecordedStorage, BridgeSaving, BridgeSettings,
+    BridgeTrackBufferedChange, MembersViewSubscription, TrackBufferedStream,
 };
 use bae_gpui_bae_kit_store::{FastStream, PulledSubscription, PulledValues};
 
@@ -682,11 +678,9 @@ pub use s3_key_replacement::{S3KeyCalls, S3KeyFailure, S3KeyFields, S3KeyLine, S
 
 mod restore_code_reveal;
 mod s3_setup_fields;
-mod settings_navigation;
 
 pub use restore_code_reveal::{RestoreCodeCalls, RestoreCodeReveal, RestoreCodeState};
 pub use s3_setup_fields::{S3SetupField, S3SetupFields, S3SetupKeyRejection};
-pub use settings_navigation::{SettingsNavigation, SettingsPage};
 
 mod membership_store;
 mod settings_read;

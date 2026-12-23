@@ -7,11 +7,12 @@ use bae_gpui_bae_kit::{
     bridge_words::DisplayError, BridgeAlbumDetailRequest, BridgeError,
     BridgeFolderReleaseDecisionKey, BridgePendingFilter, BridgeTrackList, BridgeTriageTab,
 };
-use bae_gpui_bae_kit_services::PickedTracks;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, AppContext, Context, Entity, EventEmitter, WindowId};
 
-use crate::{app_error_alert::AppErrorAlert, held_requests::HeldRequests};
+use crate::{
+    app_error_alert::AppErrorAlert, held_requests::HeldRequests, picked_tracks::PickedTracks,
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum MainSection {

@@ -1,7 +1,4 @@
-use std::{
-    sync::{Arc, RwLock},
-    time::SystemTime,
-};
+use std::time::SystemTime;
 
 use bae_bridge::{BridgeDay, BridgeHistoryShown};
 use icu_calendar::Iso;
@@ -16,29 +13,6 @@ use icu_locale::Locale;
 use jiff::{civil, Timestamp};
 
 pub use jiff::tz::TimeZone as DesktopTimeZone;
-
-#[derive(Clone, Default)]
-pub struct PlaybackTimeZone(Arc<RwLock<Option<DesktopTimeZone>>>);
-
-impl PlaybackTimeZone {
-    pub fn set(&self, zone: Option<DesktopTimeZone>) {
-        *self.0.write().expect("the device time zone lock can be written") = zone;
-    }
-
-    pub fn snapshot(&self) -> Option<DesktopTimeZone> {
-        self.0.read().expect("the device time zone lock can be read").clone()
-    }
-}
-
-impl bae_bridge_playback::BridgeLocalTimeZone for PlaybackTimeZone {
-    fn utc_offset_seconds(&self, unix_millis: i64) -> i32 {
-        let Some(zone) = self.snapshot() else { return i32::MAX };
-        match Timestamp::from_millisecond(unix_millis) {
-            Ok(timestamp) => zone.to_offset(timestamp).seconds(),
-            Err(_) => i32::MAX,
-        }
-    }
-}
 
 use super::{DynamicMessageBug, Strings};
 

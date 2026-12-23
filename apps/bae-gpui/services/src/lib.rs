@@ -1,9 +1,11 @@
 //! Navigation, screen stores, actions and values for the lightbox and sort pills, and the desktop
 //! services of an open library.
 
+pub mod album_grid_selection;
 pub mod app_error_alert;
 pub mod artwork;
 pub mod automation;
+pub mod browse_list_slot;
 pub mod candidate_pane_state;
 pub mod candidate_picks;
 pub mod cloud_sync_setup;
@@ -15,6 +17,7 @@ pub mod drag_payload;
 pub mod file_panels;
 pub mod folder_images_lightbox;
 pub mod gallery_content;
+pub mod header_collapse;
 pub mod held_requests;
 pub mod identify_state;
 pub mod import_folder_entry;
@@ -23,6 +26,7 @@ pub mod import_list_slot;
 pub mod import_panes;
 pub mod import_selection;
 pub mod import_store;
+pub mod kept_scroll;
 pub mod library_name_store;
 pub mod library_removal_confirmation;
 pub mod lightbox_place;
@@ -30,13 +34,17 @@ pub mod load_error;
 pub mod oauth_linking;
 pub mod output_store;
 pub mod outputs;
+pub mod picked_tracks;
 pub mod rating_systems_store;
+pub mod settings_navigation;
 #[cfg(target_os = "windows")]
 pub mod share;
+pub mod sort_criterion_representable;
 pub mod subsonic_server;
 pub mod subsonic_store;
 pub mod track_save;
 pub mod ui_store;
+pub mod user_defaults_codable;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod web_links;
 #[cfg(target_os = "windows")]

@@ -5,8 +5,8 @@ use std::{
 };
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
-use bae_gpui_bae_kit_store::FastValueArrival;
-use bae_gpui_bae_kit_views::{FastValueGlide, MotionSettings};
+use bae_gpui_bae_kit_store::{FastValueArrival, FastValueGlide};
+use bae_gpui_bae_kit_views::MotionSettings;
 use gpui::{
     AnyWindowHandle, App, Context, ElementId, IntoElement, Pixels, Render, SharedString,
     WeakEntity, Window,

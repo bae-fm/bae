@@ -2,6 +2,7 @@
 
 mod album_detail;
 mod download_store;
+mod fast_value_glide;
 mod latest_values;
 mod outbox_store;
 mod recorded;
@@ -10,6 +11,7 @@ mod unanswered_count;
 
 pub use album_detail::{AlbumDetail, ReleaseDetail, ReleaseSummary, Track, TrackGroup};
 pub use download_store::{DownloadFeeds, DownloadStore};
+pub use fast_value_glide::FastValueGlide;
 pub use latest_values::{
     FastStream, FastValueArrival, LatestFeed, LatestSource, LatestStream, ValueFollowing,
 };

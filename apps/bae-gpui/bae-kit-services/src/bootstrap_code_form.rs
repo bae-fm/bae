@@ -3,14 +3,14 @@ use std::{future::Future, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     available_cloud_providers, bridge_words::BridgeErrorDetails, code_as_entered, code_in_groups,
     BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError, BridgeErrorCategory,
-    BridgeInviteInfo, BridgeS3Credentials, BridgeStorageFailure, BugReporter,
+    BridgeInviteInfo, BridgeS3Credentials, BridgeStorageFailure, BugReporter, CancellableTaskSlot,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Entity, Subscription};
 
 use crate::{
-    BootstrapOutcome, BootstrapRun, CancellableTaskSlot, JoinLibrary, LibraryBootstrap,
-    LibraryBootstrapHost, RestoreLibrary,
+    BootstrapOutcome, BootstrapRun, JoinLibrary, LibraryBootstrap, LibraryBootstrapHost,
+    RestoreLibrary,
 };
 
 pub enum CodeTarget {

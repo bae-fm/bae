@@ -1,10 +1,9 @@
 use std::{future::Future, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    browse_sort_preferences::BrowseSortPreferences, BridgeError, BridgeFolderReleaseDecisionKey,
-    BridgeImportListCount, BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening,
-    BridgeImportListOrder, BridgeImportListRequest, BridgeImportListView, BridgeImportQueueSummary,
-    BridgeNarrowedCount, BridgePendingFilterEntry,
+    BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportListCount, BridgeImportListFolds,
+    BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRequest,
+    BridgeImportListView, BridgeImportQueueSummary, BridgeNarrowedCount, BridgePendingFilterEntry,
 };
 use bae_gpui_bae_kit_services::{
     ImportErrorReporter, ImportKeys, ImportListHandle, ListAnchor, PaginatedList,
@@ -15,6 +14,7 @@ use gpui::{App, AppContext, Context, Entity, Pixels, Task};
 use crate::{
     import_selection::ImportSelection,
     ui_store::{ImportFilters, UiStore},
+    user_defaults_codable::BrowseSortPreferences,
 };
 
 pub type ImportRows = PaginatedList<BridgeImportListItem, String, BridgeImportListCount>;

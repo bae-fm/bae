@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeCoverImageSource, ImageTurn};
-use bae_gpui_bae_kit_services::{CancellableTaskSlot, ImageStore};
+use bae_gpui_bae_kit::{BridgeCoverImageSource, CancellableTaskSlot, ImageTurn};
+use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeImages, OwedAnswers};
 use bae_gpui_test_support::Settling;

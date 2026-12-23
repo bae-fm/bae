@@ -1,9 +1,12 @@
 use std::fs;
 
 use bae_gpui_bae_kit::{
-    browse_sort_preferences::{BrowseSortField, BrowseSortPreferences, SortCriteria},
     BridgeSortDirection::{Ascending, Descending},
     BridgeSortField::{self, Artist, DateAdded, Title, Year},
+};
+use bae_gpui_services::{
+    sort_criterion_representable::{BrowseSortField, SortCriteria},
+    user_defaults_codable::BrowseSortPreferences,
 };
 
 #[expect(

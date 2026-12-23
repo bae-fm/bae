@@ -1,13 +1,12 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeError, BridgeLibraryListing, BridgeLibraryStanding};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeLibraryListing, BridgeLibraryStanding, CancellableTaskSlot,
+};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Entity, Subscription, Task};
 
-use crate::{
-    answer_command, CancellableTaskSlot, CommandAnswer, LibraryHost, LibraryRemovalHost,
-    LibraryRemovals,
-};
+use crate::{answer_command, CommandAnswer, LibraryHost, LibraryRemovalHost, LibraryRemovals};
 
 pub enum LibraryListing {
     Loading,

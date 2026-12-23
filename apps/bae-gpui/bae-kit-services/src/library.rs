@@ -16,7 +16,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
-    bridge_list_queries::values, list_answers, AlbumCard, BridgeListQueries, HistoryQueries,
+    bridge_list_queries::values, list_answers, BridgeListQueries, HistoryQueries,
     KeyedDetailDelivery, KeyedDetailQuery, LibrarySearch, LibrarySessionHandle, PersonReads,
 };
 
@@ -45,6 +45,19 @@ pub struct AlbumGridFacts {
 
 /// The reads of the album grid's list.
 pub type AlbumGridQueries = BrowseQueries<BridgeAlbumAppearance, AlbumGridFacts>;
+
+/// The entry at one end of a range, including its artist when the grid groups by artist.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct AlbumCard {
+    pub album_id: String,
+    pub section_id: Option<String>,
+}
+
+impl AsRef<str> for AlbumCard {
+    fn as_ref(&self) -> &str {
+        &self.album_id
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AlbumGrouping {

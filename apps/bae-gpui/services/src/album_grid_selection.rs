@@ -1,26 +1,11 @@
 use std::{collections::BTreeSet, future::Future};
 
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{BridgeError, CancellableTaskSlot};
+use bae_gpui_bae_kit_services::{answer_command, AlbumCard, CommandAnswer};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use gpui::{Context, Pixels};
-
-use crate::{answer_command, CancellableTaskSlot, CommandAnswer, ListAnchor};
-
-/// The entry at one end of a range, including its artist when the grid groups by artist.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct AlbumCard {
-    pub album_id: String,
-    pub section_id: Option<String>,
-}
-
-impl AsRef<str> for AlbumCard {
-    fn as_ref(&self) -> &str {
-        &self.album_id
-    }
-}
+use gpui::Context;
 
 pub type AlbumGridSelection = RangeSelection<AlbumCard>;
-pub type PickedTracks = RangeSelection<String>;
 
 /// Membership survives window eviction. A later edit supersedes a pending range.
 pub struct RangeSelection<Anchor> {
@@ -116,30 +101,5 @@ impl<Anchor: AsRef<str> + Clone + 'static> RangeSelection<Anchor> {
         } else {
             vec![pointed.to_owned()]
         }
-    }
-}
-
-#[derive(Default)]
-pub struct KeptScroll<Id> {
-    pub anchor: Option<ListAnchor<Id>>,
-    pub offset: Pixels,
-}
-
-#[derive(Default)]
-pub struct HeaderCollapse(f32);
-
-impl HeaderCollapse {
-    pub fn progress(&self) -> f32 {
-        self.0
-    }
-
-    /// Returns the progress to apply in this scroll frame if it changed.
-    pub fn update(&mut self, offset: Pixels) -> Option<f32> {
-        let progress = (f32::from(offset) / 64.0).clamp(0.0, 1.0);
-        if progress == self.0 {
-            return None;
-        }
-        self.0 = progress;
-        Some(progress)
     }
 }

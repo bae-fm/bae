@@ -3,7 +3,7 @@
 pub mod app_icon;
 pub mod appearance_preferences;
 pub mod assets;
-pub mod browse_sort_preferences;
+mod cancellable_task_slot;
 pub mod diagnostics;
 pub mod fonts;
 mod held_while_writing;
@@ -22,6 +22,7 @@ pub mod bridge_words;
 
 pub use bae_bridge_playlists::BridgePlaylistCover;
 pub use bae_bridge_shared::{BridgeCatalog, BridgeLinkSite, BridgeStars};
+pub use cancellable_task_slot::CancellableTaskSlot;
 pub use held_while_writing::HeldWhileWriting;
 pub use image_decode_queue::{DecodeAdmission, ImageDecodeQueue};
 pub use image_loader::ImageLoader;
