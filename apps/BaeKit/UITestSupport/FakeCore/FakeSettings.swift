@@ -204,7 +204,8 @@
                 name,
                 failing: renameLibraryError
             )
-            deliverLibraryName(name)
+            libraryName = name
+            for read in nameReads.all { read.values.owe(name) }
         }
 
         public override func generateRestoreCode() async throws

@@ -248,11 +248,15 @@ extension WorkBudgets {
             of: .peoplePage(.dismissAdminChange),
             [
                 (
-                    "Changes from this Mac, its box and the form's sections draw again as the dismissed change leaves the list and the section closes",
+                    "Changes from this Mac, its box and the form's sections draw again as Dismiss turns off until the dismissal's answer comes and on again when it does, and as the dismissed change leaves the list and the section closes in the turn after it",
                     [
-                        "AdminChangesSection": [.body: 3],
-                        "MacBoxRows": [.body: 8],
-                        "SettingsFormSection": [.body: 8],
+                        "AdminChangeRow": [.body: 2],
+                        "AdminChangesSection": [.body: 4],
+                        "MacBoxRows": [.body: 11],
+                        "MacButton": [.body: 5],
+                        "MacRow": [.body: 2],
+                        "MacSection": [.body: 2],
+                        "SettingsFormSection": [.body: 11],
                     ]
                 )
             ]

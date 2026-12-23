@@ -82,7 +82,7 @@
             try await line.call("setUnmeteredOnly", "\(unmeteredOnly)") {}
             self.unmeteredOnly = unmeteredOnly
             for read in unmeteredReads.all {
-                read.values.deliver(unmeteredOnly)
+                read.values.owe(unmeteredOnly)
             }
         }
 

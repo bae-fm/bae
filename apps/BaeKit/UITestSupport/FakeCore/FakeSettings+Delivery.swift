@@ -7,12 +7,6 @@
             for read in membershipReads.all { read.values.deliver(value) }
         }
 
-        /// The library's name changed to `name`.
-        public func deliverLibraryName(_ name: String) {
-            libraryName = name
-            for read in nameReads.all { read.values.deliver(name) }
-        }
-
         public func setDeviceStorage(_ storage: BridgeDeviceStorage) {
             deviceStorage = storage
             for read in storageReads.all { read.values.deliver(storage) }

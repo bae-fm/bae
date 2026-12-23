@@ -215,7 +215,7 @@
         {
             let invite = request.info().invite
             try await line.call("approveJoinRequest", invite) {}
-            for (_, read) in waitingReads.all { read.values.deliver(nil) }
+            for (_, read) in waitingReads.all { read.values.owe(nil) }
         }
 
         public override func declineJoinRequest(request: BridgeJoinRequest)
@@ -223,14 +223,14 @@
         {
             let invite = request.info().invite
             try await line.call("declineJoinRequest", invite) {}
-            for (_, read) in waitingReads.all { read.values.deliver(nil) }
+            for (_, read) in waitingReads.all { read.values.owe(nil) }
         }
 
         public override func acknowledgeAdminChange(operation: Int64)
             async throws
         {
             try await line.call("acknowledgeAdminChange", "\(operation)") {}
-            deliverAdminChanges(BridgeAdminChanges(changes: [], any: false))
+            oweAdminChanges(BridgeAdminChanges(changes: [], any: false))
         }
 
         public override func holdInviteScreenSync() -> BridgeInviteScreenHold {
@@ -260,7 +260,7 @@
             async throws
         {
             try await line.call("approveAddDevice") {}
-            deliverAddDeviceStatus(
+            oweAddDeviceStatus(
                 .approved(deviceName: request.info().deviceName)
             )
         }
@@ -269,7 +269,7 @@
             async throws
         {
             try await line.call("declineAddDevice") {}
-            deliverAddDeviceStatus(.ended(end: .declined))
+            oweAddDeviceStatus(.ended(end: .declined))
         }
 
         public override func endAddDevice(pairing: String) async throws {
@@ -353,6 +353,20 @@
         /// The pairing's status moved to `status`.
         public func deliverAddDeviceStatus(_ status: BridgeAddDeviceStatus) {
             for read in addDeviceReadList.all { read.values.deliver(status) }
+        }
+
+        /// The admin changes changed to `changes`, which the fake owes to each
+        /// read of them.
+        private func oweAdminChanges(_ changes: BridgeAdminChanges) {
+            for (_, read) in adminChangeReadList.all {
+                read.values.owe(changes)
+            }
+        }
+
+        /// The pairing's status moved to `status`, which the fake owes to each
+        /// read of it.
+        private func oweAddDeviceStatus(_ status: BridgeAddDeviceStatus) {
+            for read in addDeviceReadList.all { read.values.owe(status) }
         }
 
         /// Applies a write to the people, as core does, and tells their reads.
