@@ -9,7 +9,9 @@ use bae_gpui_bae_kit::{
     configure_local_logging, configure_rust_diagnostics, BridgeAppDir, BridgeDiagnosticsConfig,
     BridgeError, BridgeHost, BridgeLibrarySetup, BugReporter,
 };
-use bae_gpui_bae_kit_services::{close_library, LibrarySessionOpener, Outcome, PreparedLibrary};
+use bae_gpui_bae_kit_services::{
+    close_library, LibrarySessionOpener, Outcome, PreparedLibrary, Sync as _,
+};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{TestAppContext, VisualTestContext};
@@ -225,7 +227,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     let rename = |cx: &TestAppContext, name: &str| {
         root.read_with(cx, |root, _| {
             let service = root.active_service().expect("the fixture is open");
-            service.library().rename_profile(name.into())
+            service.library().sync().rename_profile(name.into())
         })
     };
     let rename_after_close = rename(cx, "Closed");

@@ -564,11 +564,4 @@ impl Library<AppHandle> {
     pub fn device_storage(&self) -> crate::DeviceStorage {
         crate::DeviceStorage::bridge(self.handle.settings())
     }
-
-    pub fn rename_profile(
-        &self,
-        name: String,
-    ) -> impl Future<Output = Result<(), BridgeError>> + use<> {
-        self.handle.settings().rename_profile(name)
-    }
 }
