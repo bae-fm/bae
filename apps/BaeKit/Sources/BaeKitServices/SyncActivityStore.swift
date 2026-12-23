@@ -2,6 +2,9 @@ import BaeKit
 import BaeKitStore
 import Foundation
 import Observation
+import os.log
+
+private let logger = Logger.bae("SyncActivityStore")
 
 /// What sync is doing on this device, as core reports it: the title bar's
 /// button and the panel it opens read it here. Each read has its own live
@@ -95,7 +98,16 @@ public final class SyncActivityStore {
     }
 
     public func fail(_ error: any Error, in read: Read) {
+        logger.error(
+            "\(String(describing: read)) read failed: \(String(reflecting: error))"
+        )
         failures[read] = DisplayError(error)
+    }
+
+    /// The bars' stream answered. Bars arrive several times a second, so this
+    /// writes only a failure it clears, and no view runs for the others.
+    private func barsArrived() {
+        if failures[.bars] != nil { failures[.bars] = nil }
     }
 }
 
@@ -106,9 +118,11 @@ extension SyncActivityStore {
         from appHandle: AppHandle,
         bugReporter: any BridgeBugReporter
     ) -> LatestFeed {
-        bars.feedBars(from: appHandle, bugReporter: bugReporter) {
-            [self] error in
-            fail(error, in: .bars)
-        }
+        bars.feedBars(
+            from: appHandle,
+            bugReporter: bugReporter,
+            onRead: { [self] in barsArrived() },
+            onError: { [self] error in fail(error, in: .bars) }
+        )
     }
 }

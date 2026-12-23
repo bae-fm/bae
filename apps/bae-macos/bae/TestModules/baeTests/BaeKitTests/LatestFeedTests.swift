@@ -76,6 +76,23 @@ private final class QueuedChangeStream: TransfersFastValueStream,
     }
 }
 
+/// A handle-less `AppHandle` whose transfer lines' bars are `bars`.
+private final class ActivityBarsHandle: AppHandle, @unchecked Sendable {
+    let bars = FakeFastValueStream(line: OwedAnswers())
+
+    init() {
+        super.init(noHandle: AppHandle.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("an activity-bars handle is made by init()")
+    }
+
+    override func feedActivityBars() -> FastValueStream {
+        bars
+    }
+}
+
 /// A handle-less transfers area whose upload total and upload file shares are
 /// `stream`.
 private final class UploadTotalTransfers: BridgeTransfers, @unchecked Sendable {
@@ -258,5 +275,29 @@ struct LatestFeedTests {
         #expect(bugs.operations == ["TransfersFastValueStream.next"])
 
         for feed in feeds { feed.cancel() }
+    }
+
+    @Test("a failed read of the Activity bars shows until a bar arrives")
+    func anArrivingBarClearsTheFailedRead() async throws {
+        let handle = ActivityBarsHandle()
+        let store = SyncActivityStore()
+        let feed = store.feedBars(
+            from: handle,
+            bugReporter: RecordingBugReporter()
+        )
+        defer { feed.cancel() }
+
+        handle.bars.fail(
+            BridgeError.Diagnostic(category: .internal, detail: "no bars")
+        )
+        try await Wait.until { store.error != nil }
+
+        handle.bars.deliver([
+            BridgeFastValueChange(
+                key: Data("0".utf8),
+                value: .batchShare(fraction: 0.5)
+            )
+        ])
+        try await Wait.until { store.error == nil }
     }
 }

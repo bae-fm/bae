@@ -29,6 +29,16 @@
             keys.owe(changes)
         }
 
+        /// Answers the pull that waits, or the next one, with `changes`.
+        public func deliver(_ changes: [BridgeFastValueChange]) {
+            keys.deliver(changes)
+        }
+
+        /// Fails the read of the pull that waits, or of the next one.
+        public func fail(_ error: any Error) {
+            keys.fail(error)
+        }
+
         public override func next() async throws -> [BridgeFastValueChange] {
             try await keys.next()
         }
