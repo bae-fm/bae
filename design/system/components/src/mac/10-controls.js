@@ -63,9 +63,11 @@
         disabled: state === 'off',
         spellCheck: false
       });
+      // A secret's still caret follows its dots, so their row draws it.
       if (dots) input = h('span', { className: 'bae-m-secret' }, input,
-        h('span', { className: 'bae-m-secret-dots', 'aria-hidden': true }, Array.from(props.value, function (_, i) { return h('span', { key: i, className: 'bae-m-secret-dot' }); })));
-      if (P.face && focused && !props.code && !props.secret) input = gpuiFieldWithCaret(input, props.value, true);
+        h('span', { className: 'bae-m-secret-dots', 'aria-hidden': true }, Array.from(props.value, function (_, i) { return h('span', { key: i, className: 'bae-m-secret-dot' }); }),
+          P.face && focused ? h('span', { className: 'bae-g-secret-caret' }) : null));
+      if (P.face && focused && !props.code && !dots) input = gpuiFieldWithCaret(input, props.value, true);
       // A secret field that has focus and holds nothing shows macOS's AutoFill button under it, which opens the Mac's saved passwords. macOS draws the button, so readers skip the drawing.
       if (P.passwordAutoFill && props.secret && !props.value && state === 'focused' && !props.code) input = h('span', { className: 'bae-m-secret' }, input,
         h('span', { className: 'bae-m-autofill', 'aria-hidden': true }, 'Passwords\u2026'));

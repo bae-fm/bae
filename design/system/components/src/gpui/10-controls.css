@@ -32,6 +32,8 @@
   border-radius: 999px;
   background: var(--accent);
 }
+.bae-g-secret-caret { flex: none; width: 2px; height: var(--type-body-line-height); margin-block-start: calc(-1 * var(--space-hairline)); margin-inline-start: calc(-2 * var(--space-hairline)); border-radius: 999px; background: var(--accent); }
+.bae-m-secret:focus-within .bae-g-secret-caret { visibility: hidden; }
 
 /* A window without the library toolbar uses the same caption buttons. */
 .bae-g.bae-m-window { border-radius: var(--radius-gpui-window); corner-shape: round; }
