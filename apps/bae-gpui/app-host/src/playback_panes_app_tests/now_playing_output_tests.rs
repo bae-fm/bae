@@ -3,8 +3,8 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeCastReceiver, BridgeError, BridgeListedCastReceiver, BridgeRemotePlayback,
-    BridgeRendererKind,
+    BridgeCastReceiver, BridgeError, BridgeListedCastReceiver, BridgePlaybackValueState,
+    BridgePlaybackValues, BridgeRemotePlayback, BridgeRendererKind,
 };
 use bae_gpui_bae_kit_services::{CastStart, PlaybackSources};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
@@ -30,7 +30,7 @@ struct Output {
     stack: Entity<Presentations>,
     root: FocusHandle,
     /// The stores, and what keeps the reads of the receivers running.
-    followed: Followed,
+    _followed: Followed,
 }
 
 impl Render for Output {
@@ -62,6 +62,8 @@ struct Stage {
     start: Entity<CastStart>,
     receivers: Receivers,
     lists_nothing: Arc<PullQueue<bool>>,
+    /// Core's playback values, which say where playback is.
+    values: Arc<PullQueue<BridgePlaybackValues>>,
     failed_reads: Rc<RefCell<Vec<&'static str>>>,
 }
 
@@ -72,7 +74,9 @@ impl Stage {
         let reads = OwedAnswers::default();
         let receivers = PullQueue::new(&reads, "subscribe_cast_receivers");
         let lists_nothing = PullQueue::new(&reads, "subscribe_cast_picker_lists_nothing");
+        let values = PullQueue::new(&reads, "subscribe_playback_values");
         let sources = PlaybackSources {
+            values: PulledValues::map(values.clone(), std::convert::identity),
             receivers: PulledValues::map(receivers.clone(), std::convert::identity),
             picker_empty: PulledValues::map(lists_nothing.clone(), std::convert::identity),
             ..stopped_sources()
@@ -108,13 +112,23 @@ impl Stage {
                 shown: true,
                 stack: parts.stack,
                 root: parts.root,
-                followed,
+                _followed: followed,
             }
         })
         .await;
         let start = started.take().expect("the window made its cast start");
         let settling = layers.component.app.cx.update(|cx| Settling::install(cx, calls.clone()));
-        Self { layers, calls, settling, reads, start, receivers, lists_nothing, failed_reads }
+        Self {
+            layers,
+            calls,
+            settling,
+            reads,
+            start,
+            receivers,
+            lists_nothing,
+            values,
+            failed_reads,
+        }
     }
 
     fn press(&mut self, name: &'static str, id: &'static str) {
@@ -306,17 +320,17 @@ async fn a_failed_read_shows_in_the_list_s_place(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn the_popover_says_why_the_last_receiver_stopped(_cx: &mut TestAppContext) {
     let mut stage = Stage::open().await;
-    let view = stage.layers.view.clone();
-    stage.layers.component.input.visual.update(|_, cx| {
-        let store = view.read(cx).followed.stores.cast.clone();
-        store.apply_status(
-            BridgeRemotePlayback::Ended {
-                device: found("receiver").receiver,
-                detail: "The connection was reset".into(),
-            },
-            cx,
-        );
-    });
+    stage.values.owe(Ok(BridgePlaybackValues {
+        state: BridgePlaybackValueState::Stopped,
+        volume: 1.,
+        is_muted: false,
+        remote: BridgeRemotePlayback::Ended {
+            device: found("receiver").receiver,
+            detail: "The connection was reset".into(),
+        },
+        failure: None,
+    }));
+    stage.hand_on("Core says the receiver was lost", "subscribe_playback_values");
     stage.press("Press Play on", "cast");
     let painted = stage.layers.component.input.painted_texts();
     assert!(painted.iter().any(|(words, _)| words.contains("Test Room")), "{painted:?}");

@@ -91,22 +91,26 @@ impl CastStore {
         answer: Result<Vec<BridgeListedCastReceiver>, BridgeError>,
         cx: &mut App,
     ) {
-        match answer {
-            Ok(receivers) => {
-                write(&self.receivers_read_failure, None, cx);
-                write(&self.receivers, receivers, cx);
-            }
-            Err(error) => write(&self.receivers_read_failure, Some(error), cx),
-        }
+        apply_read(&self.receivers, &self.receivers_read_failure, answer, cx);
     }
 
     pub(crate) fn apply_lists_nothing(&self, answer: Result<bool, BridgeError>, cx: &mut App) {
-        match answer {
-            Ok(lists_nothing) => {
-                write(&self.lists_nothing_read_failure, None, cx);
-                write(&self.lists_nothing, lists_nothing, cx);
-            }
-            Err(error) => write(&self.lists_nothing_read_failure, Some(error), cx),
+        apply_read(&self.lists_nothing, &self.lists_nothing_read_failure, answer, cx);
+    }
+}
+
+/// Keep a read's answer: its value, which clears an earlier failure, or why the read failed.
+fn apply_read<V: PartialEq + 'static>(
+    value: &Entity<V>,
+    failure: &Entity<Option<BridgeError>>,
+    answer: Result<V, BridgeError>,
+    cx: &mut App,
+) {
+    match answer {
+        Ok(answered) => {
+            write(failure, None, cx);
+            write(value, answered, cx);
         }
+        Err(error) => write(failure, Some(error), cx),
     }
 }

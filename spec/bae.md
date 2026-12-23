@@ -7923,8 +7923,8 @@ On macOS, VoiceOver reads the title and the detail rows. The popover shows
 no status, since the row already says Playing. The picker shows each
 receiver once the same way, with no separate row for the connection under way, and
 keeps Disconnect on the row of the receiver playing, with no menu on any row.
-The picker reports that it is looking until it gets the first answers, and
-the phones' Playback settings say "Looking for receivers…" until then.
+The phones' picker reports that it is looking until it gets the first answers,
+and the Playback settings say "Looking for receivers…" until then.
 The search has no end state while the settings are open.
 
 A UPnP renderer is known by its UDN, so it stays the same entry when its
