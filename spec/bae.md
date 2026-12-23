@@ -9355,7 +9355,9 @@ accent and a system alert's glass as in use only for the window that holds the
 key focus, so a scene with a default button or a system alert takes a turn.
 The renderer settles the scene, takes a turn, makes its front window key,
 settles the scene again, captures it, closes its windows and releases the
-turn. The Mac test host launches as a background-only app and gives up the
+turn. The capture takes a picture of the test host's own windows, with their
+shadows, and macOS shows the person no screen recording prompt for it. The Mac
+test host launches as a background-only app and gives up the
 key focus after each such turn. The
 Mac's UI launch test drives the Mac's mouse and keyboard from XCTest's UI
 runner, outside the app, so its runner takes one turn before it calls Xcode and
