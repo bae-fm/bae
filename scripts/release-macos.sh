@@ -1,2 +1,2 @@
 #!/bin/bash
-gh workflow run release-macos.yml
+gh workflow run release-macos.yml -f publish=true
