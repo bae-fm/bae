@@ -60,8 +60,7 @@ enum CastRowWait {
 /// `connecting` saying so on its row.
 pub struct GpuiCastRows<'a> {
     pub place: CastRowPlace,
-    /// The receivers core lists, which a row's open details follow.
-    pub receivers: Entity<Vec<BridgeListedCastReceiver>>,
+    pub receivers: &'a [BridgeListedCastReceiver],
     pub connecting: Option<&'a Connecting>,
     pub on_cast: CastReceiverAction,
     pub on_disconnect: WindowAction,
@@ -71,9 +70,8 @@ pub struct GpuiCastRows<'a> {
 
 impl GpuiCastRows<'_> {
     /// One element for each receiver, for the list's container to stack.
-    pub fn elements(self, cx: &App) -> Vec<AnyElement> {
+    pub fn elements(self) -> Vec<AnyElement> {
         self.receivers
-            .read(cx)
             .iter()
             .map(|listed| {
                 let role = if listed.is_casting {
@@ -96,7 +94,6 @@ impl GpuiCastRows<'_> {
                     });
                 GpuiCastRow {
                     receiver: listed.receiver.clone(),
-                    receivers: self.receivers.clone(),
                     role,
                     place: self.place.clone(),
                     wait,
@@ -119,7 +116,6 @@ impl GpuiCastRows<'_> {
 #[derive(IntoElement)]
 struct GpuiCastRow {
     receiver: BridgeCastReceiver,
-    receivers: Entity<Vec<BridgeListedCastReceiver>>,
     role: CastRowRole,
     place: CastRowPlace,
     wait: Option<CastRowWait>,
@@ -142,8 +138,7 @@ impl RenderOnce for GpuiCastRow {
                 };
                 Some(
                     MoreMenu {
-                        receiver_id: self.receiver.id.clone(),
-                        receivers: self.receivers.clone(),
+                        receiver: &self.receiver,
                         disconnect,
                         stack: stack.clone(),
                         theme: self.theme.clone(),
@@ -275,18 +270,26 @@ impl RenderOnce for GpuiCastRow {
 
 /// The ⋯ menu of a row in the Playback settings, and where its button is, for the details that open
 /// under it.
-struct MoreMenu {
-    receiver_id: String,
-    receivers: Entity<Vec<BridgeListedCastReceiver>>,
+struct MoreMenu<'a> {
+    receiver: &'a BridgeCastReceiver,
     disconnect: Option<WindowAction>,
     stack: Entity<Presentations>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
 }
 
-impl MoreMenu {
+impl MoreMenu<'_> {
     fn element(self, theme: GpuiTheme, window: &mut Window, cx: &mut App) -> AnyElement {
-        let id = self.receiver_id.clone();
+        let id = self.receiver.id.clone();
+        let details = window.use_keyed_state(element_id(format!("details-{id}")), cx, |_, cx| {
+            CastReceiverDetails::new(
+                self.receiver.clone(),
+                self.theme.clone(),
+                self.strings.clone(),
+                cx,
+            )
+        });
+        details.update(cx, |details, _| details.follow(self.receiver));
         let focus = kept_focus(format!("more-focus-{id}"), window, cx);
         let anchor = window
             .use_keyed_state(element_id(format!("more-anchor-{id}")), cx, |_, _| {
@@ -299,23 +302,11 @@ impl MoreMenu {
         let stack = self.stack.clone();
         let entries: MenuLines = Rc::new(move |cx| {
             let strings = self.strings.read(cx);
-            let (receiver_id, receivers, theme) =
-                (self.receiver_id.clone(), self.receivers.clone(), self.theme.clone());
-            let (strings_entity, stack, anchor) =
-                (self.strings.clone(), self.stack.clone(), anchor.clone());
+            let (details, stack, anchor) = (details.clone(), self.stack.clone(), anchor.clone());
             let mut entries = vec![MenuEntry::Item(GpuiMenuItem::new(
                 text!(strings, Localizable, "Details…"),
                 move |window, cx| {
-                    CastReceiverDetails::open(
-                        receiver_id.clone(),
-                        receivers.clone(),
-                        theme.clone(),
-                        strings_entity.clone(),
-                        anchor.get(),
-                        &stack,
-                        window,
-                        cx,
-                    );
+                    CastReceiverDetails::open(&details, anchor.get(), &stack, window, cx);
                 },
             ))];
             if let Some(disconnect) = self.disconnect.clone() {

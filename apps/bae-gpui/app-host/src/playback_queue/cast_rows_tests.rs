@@ -9,8 +9,8 @@ use bae_gpui_bae_kit_services::cast_start::Connecting;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_now_playing::{CastRowPlace, GpuiCastRows};
 use gpui::{
-    div, px, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers,
-    ParentElement, Pixels, Render, Styled, TestAppContext, Window,
+    div, px, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement, Pixels,
+    Render, Styled, TestAppContext, Window,
 };
 
 use crate::layer_window::LayerWindow;
@@ -29,7 +29,7 @@ struct Rows {
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     place: Place,
-    receivers: Entity<Vec<BridgeListedCastReceiver>>,
+    receivers: Vec<BridgeListedCastReceiver>,
     connecting: Option<Connecting>,
     calls: Calls,
 }
@@ -43,7 +43,7 @@ impl Render for Rows {
                 Place::Picker => CastRowPlace::Picker,
                 Place::Page => CastRowPlace::Page { stack: self.stack.clone() },
             },
-            receivers: self.receivers.clone(),
+            receivers: &self.receivers,
             connecting: self.connecting.as_ref(),
             on_cast: Rc::new(move |receiver, _, _| {
                 casts.borrow_mut().push(format!("cast {}", receiver.id))
@@ -54,7 +54,7 @@ impl Render for Rows {
             theme: self.theme.clone(),
             strings: self.strings.clone(),
         }
-        .elements(cx);
+        .elements();
         let content = div()
             .size_full()
             .relative()
@@ -76,19 +76,15 @@ impl Stage {
     async fn open(place: Place, receivers: Vec<BridgeListedCastReceiver>) -> Self {
         let calls = Calls::default();
         let seen = calls.clone();
-        let layers = LayerWindow::open("en-US", move |parts, _, cx| {
-            let receivers = cx.new(|_| receivers);
-            cx.observe(&receivers, |_, _, cx| cx.notify()).detach();
-            Rows {
-                root: parts.root,
-                stack: parts.stack,
-                theme: parts.theme,
-                strings: parts.strings,
-                place,
-                receivers,
-                connecting: None,
-                calls: seen,
-            }
+        let layers = LayerWindow::open("en-US", move |parts, _, _| Rows {
+            root: parts.root,
+            stack: parts.stack,
+            theme: parts.theme,
+            strings: parts.strings,
+            place,
+            receivers,
+            connecting: None,
+            calls: seen,
         })
         .await;
         Self { layers, calls }
@@ -116,9 +112,8 @@ impl Stage {
     fn list(&mut self, receivers: Vec<BridgeListedCastReceiver>) {
         let view = self.layers.view.clone();
         self.layers.window.visual.update(|_, cx| {
-            let listed = view.read(cx).receivers.clone();
-            listed.update(cx, |listed, cx| {
-                *listed = receivers;
+            view.update(cx, |view, cx| {
+                view.receivers = receivers;
                 cx.notify();
             })
         });
