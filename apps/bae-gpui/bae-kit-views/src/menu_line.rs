@@ -94,13 +94,11 @@ pub(crate) fn menu_line(
                 .into_any_element(),
         ),
         MenuEntry::Heading(title) => MenuLine::Text(
-            GpuiThemeTextStyle::DETAIL
-                .styled_div(true)
+            look.direction
+                .row(GpuiThemeTextStyle::DETAIL.styled_div(true))
                 .flex_none()
                 .h(HEADING_HEIGHT)
-                .flex()
                 .items_center()
-                .when(look.direction.is_rtl(), |view| view.flex_row_reverse())
                 .px(ThemeSpace::RELATED)
                 .text_color(secondary)
                 .child(shot_text(title.clone(), cx))
