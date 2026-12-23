@@ -31,6 +31,9 @@ pub mod pictures;
 pub mod progress;
 
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod sort_row;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
 pub mod stage;
 
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]

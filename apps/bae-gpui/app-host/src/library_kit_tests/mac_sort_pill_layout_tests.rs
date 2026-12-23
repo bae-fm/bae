@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::BridgeSortField;
 use gpui::{px, TestAppContext};
 
-use crate::bae_app_tests::sort_row;
+use crate::sort_row::sort_row;
 
 #[gpui::test]
 async fn removable_pill_width(_cx: &mut TestAppContext) {
