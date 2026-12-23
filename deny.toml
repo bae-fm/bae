@@ -375,6 +375,7 @@ deny = [
     { crate = "bae-gpui-sort-pills", wrappers = [
         "bae-gpui-library-screen",
         "bae-gpui-component-shots",
+        "bae-gpui-app-host",
     ] },
     { crate = "bae-gpui-storage-cells", wrappers = [
         "bae-gpui-storage-manager",

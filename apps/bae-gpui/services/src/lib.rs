@@ -42,6 +42,7 @@ pub mod scanner_camera;
 pub mod settings_navigation;
 #[cfg(target_os = "windows")]
 pub mod share;
+pub mod sort_criterion_choices;
 pub mod sort_criterion_representable;
 pub mod sort_language;
 pub mod subsonic_server;

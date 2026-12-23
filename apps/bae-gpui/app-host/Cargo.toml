@@ -28,6 +28,7 @@ bae-gpui-playback-panes = { workspace = true }
 bae-gpui-release-editing = { workspace = true }
 bae-gpui-services = { workspace = true }
 bae-gpui-settings-window = { workspace = true }
+bae-gpui-sort-pills = { workspace = true }
 bae-gpui-shots-harness = { workspace = true }
 bae-gpui-test-support = { workspace = true }
 bae-gpui-work-budgets = { workspace = true }

@@ -1549,6 +1549,7 @@ dependencies = [
  "bae-gpui-services",
  "bae-gpui-settings-window",
  "bae-gpui-shots-harness",
+ "bae-gpui-sort-pills",
  "bae-gpui-test-support",
  "bae-gpui-work-budgets",
  "gpui",

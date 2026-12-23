@@ -140,6 +140,10 @@ mod gpui_site_links;
 #[cfg(target_os = "linux")]
 mod gpui_site_mark;
 #[cfg(target_os = "linux")]
+mod gpui_sort_criteria;
+#[cfg(target_os = "linux")]
+mod gpui_sort_pill;
+#[cfg(target_os = "linux")]
 mod gpui_spinner;
 #[cfg(target_os = "linux")]
 mod gpui_stars;
@@ -229,6 +233,8 @@ mod scenes {
             &super::gpui_stepper::SCENES,
             &super::gpui_accent_picker::SCENES,
             &super::gpui_back_button::SCENES,
+            &super::gpui_sort_pill::SCENES,
+            &super::gpui_sort_criteria::SCENES,
             &super::gpui_box::SCENES,
             &super::gpui_page_heading::SCENES,
             &super::gpui_settings_sidebar::SCENES,

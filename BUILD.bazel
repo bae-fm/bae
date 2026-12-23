@@ -71,6 +71,8 @@ gpui_theme_assets(
         "design/system/assets/Symbols/search.svg",
         "design/system/assets/Symbols/lan.svg",
         "design/system/assets/Symbols/unfold_more.svg",
+        "design/system/assets/Symbols/arrow_downward.svg",
+        "design/system/assets/Symbols/arrow_upward.svg",
     ],
     visibility = ["//apps/bae-gpui/bae-kit:__pkg__"],
 )

@@ -12,6 +12,12 @@ pub trait SortCriterionField: Copy + Eq + 'static {
     const DEFAULT: (Self, BridgeSortDirection);
 
     fn criterion(field: Self, direction: BridgeSortDirection) -> Self::Criterion;
+
+    /// The field's name in the saved sort, the same in every language.
+    fn name(self) -> &'static str {
+        let named = Self::FIELDS.iter().find(|(field, _)| *field == self);
+        named.expect("FIELDS lists every field").1
+    }
 }
 
 macro_rules! sort_fields {

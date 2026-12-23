@@ -657,6 +657,7 @@ keeps the collapsed heading's height while the page scrolls. On macOS, VoiceOver
 view's name alone. VoiceOver reads the menu for adding a sort criterion as
 *Add sort criterion*. VoiceOver reads a criterion's direction button as
 *Ascending* or *Descending*, and pressing the button reverses the direction.
+Screen readers on Windows and Linux read both controls by the same names.
 On macOS, Windows and Linux, each library view sorts by at least one field and
 uses each field once, and bae saves the view's sort on the device. The view uses
 its default sort when its saved criteria are empty or repeat a field. On Windows

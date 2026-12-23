@@ -92,6 +92,9 @@ mod library_stores;
 mod library_kit_tests;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod bae_app_tests;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod import_stores;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
