@@ -91,6 +91,77 @@ async fn boxed_icon_button_mixes_primary_text_into_its_fill_on_hover(_cx: &mut T
     app.finish();
 }
 
+struct OverlayButtonFixture {
+    root: FocusHandle,
+    focus: FocusHandle,
+    theme: GpuiTheme,
+}
+
+impl Render for OverlayButtonFixture {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let button = GpuiIconButton {
+            control: Control::new("options", "Options", &self.focus),
+            icon: "more_horiz.svg",
+            icon_size: GpuiThemeIcon::MEDIUM,
+            help: None,
+            look: IconButtonLook::Overlay,
+            theme: self.theme,
+        }
+        .element(ButtonAction::Press, |_, _| {}, cx);
+        ViewWorkCounter::root(focus::window_root(div().p_4(), &self.root).child(button), cx)
+    }
+}
+
+#[gpui::test]
+async fn keyboard_focus_rings_a_round_button_with_an_outline(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+    let (counter, opening) = app.cx.update(|cx| {
+        let counter = ViewWorkCounter::install(cx);
+        let opening = cx.open_window(Default::default(), move |window, cx| {
+            cx.new(|cx| {
+                let root = cx.focus_handle();
+                root.focus(window, cx);
+                OverlayButtonFixture { root, focus: cx.focus_handle(), theme }
+            })
+        });
+        (counter, opening)
+    });
+    app.cx.run_until_parked();
+    let window = opening.await.unwrap();
+    let mut input = HarnessWindow::new(window.into(), &app.cx);
+    input.set_viewport();
+    app.settle().unwrap();
+
+    let bounds = input.visual.debug_bounds("options").unwrap();
+    counter.take();
+    input.shortcut("tab");
+    app.settle().unwrap();
+    WorkBudget::discrete("Tab to the overlay button").check(&counter.take()).unwrap();
+
+    let ring = bounds.dilate(px(3.));
+    input.visual.update(|window, _| {
+        let scale = window.scale_factor();
+        let outlines = window
+            .painted_quads()
+            .into_iter()
+            .filter(|quad| quad.bounds == ring.scale(scale))
+            .collect::<Vec<_>>();
+        // GPUI paints a hollow quad as strips, each masked from the whole quad.
+        assert!(!outlines.is_empty(), "a ring 3 points outside the button");
+        let radius = (ring.size.width / 2.).scale(scale);
+        for outline in outlines {
+            assert!(outline.background.is_transparent(), "the ring leaves the button's fill");
+            assert_eq!(outline.border_widths, gpui::Edges::all(px(3.).scale(scale)));
+            assert_eq!(outline.corner_radii, gpui::Corners::all(radius), "the ring is a circle");
+        }
+        window.remove_window();
+    });
+    app.finish();
+}
+
 struct CheckboxFixture {
     focus: FocusHandle,
     enabled: bool,

@@ -267,6 +267,26 @@ async fn field_takes_the_keyboard(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn focused_field_rings_outside_its_own_outline(_cx: &mut TestAppContext) {
+    let mut fixture = Fixture::open("".into(), None, AccentChoice::Mint).await;
+    fixture.edit("Tab into the name field", |window| window.shortcut("tab"));
+    let ring = fixture.input.visual.debug_bounds("name").unwrap().dilate(px(3.));
+    fixture.input.visual.update(|window, _| {
+        let scale = window.scale_factor();
+        let outline = window
+            .painted_quads()
+            .into_iter()
+            .find(|quad| quad.bounds == ring.scale(scale))
+            .expect("the field paints a ring 3 points outside itself");
+        assert!(outline.background.is_transparent(), "the ring leaves the field's fill");
+        assert_eq!(outline.border_widths, gpui::Edges::all(px(3.).scale(scale)));
+        let radius = (bae_gpui_bae_kit::theme::ThemeRadius::FIELD + px(3.)).scale(scale);
+        assert_eq!(outline.corner_radii, gpui::Corners::all(radius));
+    });
+    fixture.finish();
+}
+
+#[gpui::test]
 async fn field_left_unfocused(_cx: &mut TestAppContext) {
     let mut fixture = Fixture::open("".into(), None, AccentChoice::Mint).await;
     fixture.edit("Type with no field focused", |window| window.type_text("A"));

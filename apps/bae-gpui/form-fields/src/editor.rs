@@ -638,6 +638,7 @@ impl Render for TextEditor {
         } else {
             text.into_any_element()
         };
+        let ring = self.chrome.ring(self.theme, self.is_focused(window), self.invalid);
         let element =
             self.chrome
                 .element(self.theme, self.is_focused(window), self.invalid)
@@ -738,7 +739,7 @@ impl Render for TextEditor {
                         )
                 });
         let enabled = self.enabled;
-        ControlElement::state(element, enabled).observed(semantics, cx)
+        ControlElement::state(element, enabled).ringed(ring).observed(semantics, cx)
     }
 }
 

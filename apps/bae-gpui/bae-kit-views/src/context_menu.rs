@@ -1,8 +1,7 @@
 //! The ways a row or a card opens its menu.
 
 use gpui::{
-    App, Entity, FocusHandle, InteractiveElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    Stateful, Window,
+    App, Entity, FocusHandle, InteractiveElement, KeyDownEvent, MouseButton, MouseDownEvent, Window,
 };
 
 use crate::{
@@ -22,7 +21,7 @@ pub struct ContextMenu {
 impl ContextMenu {
     /// Open the menu on a right click, the Menu key and Shift-F10. The view
     /// must track `self.focus` and draw `self.anchor`'s record.
-    pub fn attach(self, view: Stateful<gpui::Div>) -> Stateful<gpui::Div> {
+    pub fn attach<E: InteractiveElement>(self, view: E) -> E {
         let keys = self.clone();
         view.on_mouse_down(MouseButton::Right, move |event: &MouseDownEvent, window, cx| {
             cx.stop_propagation();

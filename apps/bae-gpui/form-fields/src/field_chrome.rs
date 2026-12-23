@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSize, ThemeSpace};
-use gpui::{point, prelude::FluentBuilder, px, BoxShadow, Div, InteractiveElement, Rgba, Styled};
+use gpui::{prelude::FluentBuilder, px, Div, InteractiveElement, Rgba, Styled};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum FieldChrome {
@@ -43,25 +43,26 @@ impl FieldChrome {
                     })
                     .bg(if focused { hover } else { theme.surfaces().field })
                     .hover(move |view| view.bg(hover))
-                    .when(invalid || focused, |view| {
-                        let color = if invalid {
-                            danger.opacity(0.35)
-                        } else {
-                            theme.accent().opacity(0.45)
-                        };
-                        view.shadow(vec![field_halo(color)])
-                    })
             }
+        }
+    }
+
+    /// The color of the ring around the field. The inline and bare fields
+    /// show none.
+    pub(super) fn ring(self, theme: GpuiTheme, focused: bool, invalid: bool) -> Option<Rgba> {
+        match self {
+            Self::Bare | Self::Inline => None,
+            Self::Boxed | Self::Multiline => ring_color(theme, focused, invalid),
         }
     }
 }
 
-pub(crate) fn field_halo(color: Rgba) -> BoxShadow {
-    BoxShadow {
-        color: color.into(),
-        offset: point(px(0.), px(0.)),
-        blur_radius: px(0.),
-        spread_radius: px(3.),
-        inset: false,
+/// The color of the ring around a field or one of its cells: danger on a refused
+/// value, the accent on the focused one and none otherwise.
+pub(crate) fn ring_color(theme: GpuiTheme, focused: bool, invalid: bool) -> Option<Rgba> {
+    if invalid {
+        Some(theme.color(GpuiThemeColor::DANGER).opacity(0.35))
+    } else {
+        focused.then(|| theme.accent().opacity(0.45))
     }
 }

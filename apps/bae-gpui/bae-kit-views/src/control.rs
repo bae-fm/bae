@@ -6,16 +6,16 @@ use std::{
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use gpui::{
     accesskit::{HasPopup, Node},
-    point,
     prelude::FluentBuilder,
-    px, AccessibleAction, AnyElement, App, AppContext, Bounds, BoxShadow, ClickEvent, Div, Element,
-    ElementId, FocusHandle, GlobalElementId, InspectorElementId, InteractiveElement, IntoElement,
-    KeyboardButton, LayoutId, MouseButton, Pixels, Role, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, Window, WindowControlArea,
+    AccessibleAction, AnyElement, App, AppContext, Bounds, ClickEvent, Div, Element, ElementId,
+    FocusHandle, GlobalElementId, InspectorElementId, InteractiveElement, Interactivity,
+    IntoElement, KeyboardButton, LayoutId, MouseButton, ParentElement, Pixels, Role, SharedString,
+    Stateful, StatefulInteractiveElement, StyleRefinement, Styled, Window, WindowControlArea,
 };
 
 use crate::{
     focus::ConfirmControl,
+    ring::{Ring, Ringed},
     shot_elements::{self, Semantics},
 };
 
@@ -51,28 +51,35 @@ impl Control {
         self
     }
 
-    pub fn element(&self, view: Div, role: Role, theme: GpuiTheme) -> Stateful<Div> {
+    pub fn element(&self, view: Div, role: Role, theme: GpuiTheme) -> ControlView {
         let debug_id = self.id.to_string();
-        view.id(self.id.clone())
+        let view = view
+            .id(self.id.clone())
             .debug_selector(|| debug_id)
             .role(role)
             .aria_label(self.label.clone())
-            .when(self.enabled, |view| {
-                view.track_focus(&self.focus).cursor_pointer().focus_visible(|style| {
-                    style.shadow(vec![BoxShadow {
-                        color: theme.accent().opacity(0.45).into(),
-                        offset: point(px(0.), px(0.)),
-                        blur_radius: px(0.),
-                        spread_radius: px(3.),
-                        inset: false,
-                    }])
-                })
-            })
+            .when(self.enabled, |view| view.track_focus(&self.focus).cursor_pointer());
+        let ring = self
+            .enabled
+            .then(|| Ring::KeyboardFocus(self.focus.clone(), theme.accent().opacity(0.45)));
+        ControlView { view, ring }
+    }
+
+    /// The element of a control that handles its input itself, as the stepper
+    /// does with its arrows and keys.
+    pub fn state(&self, view: ControlView) -> ControlElement {
+        ControlElement {
+            view: Ringed::with(view.view, view.ring),
+            enabled: self.enabled,
+            press: None,
+            menu: false,
+            modal: false,
+        }
     }
 
     pub fn action(
         &self,
-        view: Stateful<Div>,
+        view: ControlView,
         default: bool,
         action: impl Fn(&mut Window, &mut App) + 'static,
     ) -> ControlElement {
@@ -81,7 +88,7 @@ impl Control {
 
     pub fn native_caption_action(
         &self,
-        view: Stateful<Div>,
+        view: ControlView,
         area: WindowControlArea,
         action: impl Fn(&mut Window, &mut App) + 'static,
     ) -> ControlElement {
@@ -95,7 +102,7 @@ impl Control {
 
     fn bind_action(
         &self,
-        view: Stateful<Div>,
+        view: ControlView,
         default: bool,
         native_mouse: bool,
         action: impl Fn(&mut Window, &mut App) + 'static,
@@ -143,7 +150,7 @@ impl Control {
             })
         });
         ControlElement {
-            view,
+            view: Ringed::with(view.view, view.ring),
             enabled: self.enabled,
             press: Some(press),
             menu: false,
@@ -151,6 +158,36 @@ impl Control {
         }
     }
 }
+
+/// A control's view before its input is bound. It is no element:
+/// `Control::action`, `Control::native_caption_action` or `Control::state` makes
+/// it one, which rings it while it has keyboard focus.
+pub struct ControlView {
+    view: Stateful<Div>,
+    ring: Option<Ring>,
+}
+
+impl Styled for ControlView {
+    fn style(&mut self) -> &mut StyleRefinement {
+        self.view.style()
+    }
+}
+
+impl InteractiveElement for ControlView {
+    fn interactivity(&mut self) -> &mut Interactivity {
+        self.view.interactivity()
+    }
+}
+
+impl StatefulInteractiveElement for ControlView {}
+
+impl ParentElement for ControlView {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.view.extend(elements);
+    }
+}
+
+impl FluentBuilder for ControlView {}
 
 #[derive(Default)]
 struct Press {
@@ -160,7 +197,7 @@ struct Press {
 
 /// A div whose AccessKit node reports its disabled state.
 pub struct ControlElement {
-    view: Stateful<Div>,
+    view: Ringed<Stateful<Div>>,
     enabled: bool,
     press: Option<Rc<OnceCell<Rc<Press>>>>,
     menu: bool,
@@ -169,7 +206,13 @@ pub struct ControlElement {
 
 impl ControlElement {
     pub fn state(view: Stateful<Div>, enabled: bool) -> Self {
-        Self { view, enabled, press: None, menu: false, modal: false }
+        Self { view: Ringed::new(view, None), enabled, press: None, menu: false, modal: false }
+    }
+
+    /// Rings the element in `color`, when there is one.
+    pub fn ringed(mut self, color: Option<gpui::Rgba>) -> Self {
+        self.view.show(color);
+        self
     }
 
     /// A dialog that keeps assistive technology inside it while it is open.
@@ -188,8 +231,8 @@ impl ControlElement {
 }
 
 impl Element for ControlElement {
-    type RequestLayoutState = <Stateful<Div> as Element>::RequestLayoutState;
-    type PrepaintState = <Stateful<Div> as Element>::PrepaintState;
+    type RequestLayoutState = <Ringed<Stateful<Div>> as Element>::RequestLayoutState;
+    type PrepaintState = <Ringed<Stateful<Div>> as Element>::PrepaintState;
 
     fn id(&self) -> Option<ElementId> {
         Element::id(&self.view)

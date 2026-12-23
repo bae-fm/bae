@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::theme::{
     GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeOpacity, ThemeRadius, ThemeSpace,
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control, ControlElement},
+    control::{symbol, Control},
     shot_elements::{Role as ShotRole, Semantics},
 };
 use gpui::{
@@ -92,7 +92,7 @@ impl GpuiStepper {
         semantics.enabled = control.enabled;
         semantics.label = Some(control.label.to_string());
         semantics.value = Some(value.to_string());
-        ControlElement::state(view, control.enabled).observed(semantics, cx)
+        control.state(view).observed(semantics, cx)
     }
 }
 

@@ -1,0 +1,132 @@
+//! The ring around a focused control, or around a focused or refused field.
+
+use gpui::{
+    accesskit::Node, px, quad, transparent_black, App, BorderStyle, Bounds, Edges, Element,
+    ElementId, FocusHandle, GlobalElementId, Hitbox, InspectorElementId, InteractiveElement,
+    LayoutId, Pixels, Rgba, Role, Style, Visibility, Window,
+};
+
+/// The ring's width, which is also how far it reaches past the outline it follows.
+const WIDTH: Pixels = px(3.);
+
+/// When a view shows its ring, and in which color.
+pub(crate) enum Ring {
+    /// While the view's handle has keyboard focus.
+    KeyboardFocus(FocusHandle, Rgba),
+    /// For as long as the view's owner passes a color.
+    Shown(Rgba),
+}
+
+/// A view with a ring around it. The ring is an outline that follows the view's
+/// own, 3 points outside it, so it leaves the view's fill as it is. It takes no
+/// layout space and no pointer input.
+pub struct Ringed<E> {
+    view: E,
+    ring: Option<Ring>,
+}
+
+impl<E> Ringed<E> {
+    /// Rings `view` in `color`, when there is one.
+    pub fn new(view: E, color: Option<Rgba>) -> Self {
+        Self::with(view, color.map(Ring::Shown))
+    }
+
+    pub(crate) fn with(view: E, ring: Option<Ring>) -> Self {
+        Self { view, ring }
+    }
+
+    pub(crate) fn show(&mut self, color: Option<Rgba>) {
+        self.ring = color.map(Ring::Shown);
+    }
+}
+
+impl<E> Element for Ringed<E>
+where
+    E: Element<PrepaintState = Option<Hitbox>> + InteractiveElement,
+{
+    type RequestLayoutState = E::RequestLayoutState;
+    type PrepaintState = E::PrepaintState;
+
+    fn id(&self) -> Option<ElementId> {
+        Element::id(&self.view)
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        Element::source_location(&self.view)
+    }
+
+    fn a11y_role(&self) -> Option<Role> {
+        self.view.a11y_role()
+    }
+
+    fn write_a11y_info(&self, node: &mut Node) {
+        self.view.write_a11y_info(node);
+    }
+
+    fn request_layout(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        self.view.request_layout(id, inspector, window, cx)
+    }
+
+    fn prepaint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        layout: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self::PrepaintState {
+        self.view.prepaint(id, inspector, bounds, layout, window, cx)
+    }
+
+    fn paint(
+        &mut self,
+        id: Option<&GlobalElementId>,
+        inspector: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        layout: &mut Self::RequestLayoutState,
+        prepaint: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.view.paint(id, inspector, bounds, layout, prepaint, window, cx);
+        let color = match &self.ring {
+            Some(Ring::Shown(color)) => *color,
+            Some(Ring::KeyboardFocus(focus, color))
+                if focus.is_focused(window) && window.last_input_was_keyboard() =>
+            {
+                *color
+            }
+            _ => return,
+        };
+        let style = self.view.interactivity().compute_style(id, prepaint.as_ref(), window, cx);
+        paint_ring(&style, bounds, color, window);
+    }
+}
+
+/// Paints the outline around a view that drew `style` in `bounds`.
+fn paint_ring(style: &Style, bounds: Bounds<Pixels>, color: Rgba, window: &mut Window) {
+    if style.visibility == Visibility::Hidden {
+        return;
+    }
+    let bounds = bounds.dilate(WIDTH);
+    let radii = style
+        .corner_radii
+        .to_pixels(window.rem_size())
+        .map(|radius| *radius + WIDTH)
+        .clamp_radii_for_quad_size(bounds.size);
+    window.paint_quad(quad(
+        bounds,
+        radii,
+        transparent_black(),
+        Edges::all(WIDTH),
+        color.opacity(style.opacity.unwrap_or(1.)),
+        BorderStyle::Solid,
+    ));
+}

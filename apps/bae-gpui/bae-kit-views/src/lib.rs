@@ -31,6 +31,7 @@ mod pop_up_button;
 mod popover;
 mod presentations;
 mod progress_indicator;
+pub mod ring;
 mod section;
 pub mod shot_elements;
 mod spinner;
