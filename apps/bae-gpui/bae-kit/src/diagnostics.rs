@@ -1,6 +1,9 @@
 //! The GPUI app's nonfatal bug reports.
 
-use std::{backtrace::Backtrace, fmt::Display};
+use std::{
+    backtrace::Backtrace,
+    fmt::{Debug, Display},
+};
 
 use crate::BugReporter;
 
@@ -54,6 +57,11 @@ pub fn error_preference_save(path: &std::path::Path, error: &std::io::Error) {
 /// An error that the app's error alert already shows or has waiting.
 pub fn info_repeated_error(line: &str) {
     tracing::info!(line, "An error alert already says this");
+}
+
+/// A screen reader's request to set a slider that gives no number.
+pub fn warn_slider_value(slider: &str, data: impl Debug) {
+    tracing::warn!(slider, ?data, "A screen reader set a slider to no number");
 }
 
 /// A request to open something over a window that the window cannot show.

@@ -1,0 +1,448 @@
+//! A settled window of one of the now playing bar's views, over a fake playback.
+
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    sync::Arc,
+    time::{Duration, Instant},
+};
+
+use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::{
+    fonts::{load_bundled_fonts, TEXT_FAMILY},
+    line_clock::LineNow,
+    strings::Strings,
+    theme::{AccentChoice, GpuiWindowTheme, ThemeOpacity},
+    BridgeConfig, BridgeError, BridgePlaybackTimeline, BridgePlaybackValueState, BridgeQueueStatus,
+    BridgeRepeatMode, BridgeTimelinePoint, BridgeTrackBuffered, BridgeTrackBufferedChange,
+    BridgeTrackSpan,
+};
+use bae_gpui_bae_kit_services::{CastStore, PlaybackStore};
+use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, UnansweredCount};
+use bae_gpui_bae_kit_views::{shot_elements::Role, view_work_counter::ViewWorkCounter};
+use bae_gpui_components::{GpuiSeekBar, GpuiSlimTrack, SeekBarKind};
+use bae_gpui_fake_core::{
+    fake_config, fake_current_track, FakePlayback, FakeStream, OwedAnswers, RecordedCall,
+};
+use bae_gpui_now_playing::{GpuiPlaybackProgress, GpuiVolumeSlider};
+use bae_gpui_test_support::Settling;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{
+    div, point, AppContext, Context, Entity, IntoElement, Modifiers, MouseButton, ParentElement,
+    Pixels, Point, Render, Styled, TestAppContext, TestDispatcher, Window, WindowOptions,
+};
+use gpui_renderer_wgpu::CosmicTextSystem;
+use serde_json::Value;
+
+use crate::{component_window::dark_theme, test_strings::english};
+
+const FRAME: Duration = Duration::from_nanos(16_666_667);
+
+/// The moment the stage's clock reads as it opens.
+const START: i64 = 1_800_000_000_000;
+
+/// The track that the stage's lines and held parts belong to.
+pub(crate) const TRACK: &str = "track";
+
+struct Root<View> {
+    view: Entity<View>,
+    width: Pixels,
+}
+
+impl<View: Render> Render for Root<View> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        ViewWorkCounter::root(div().flex().w(self.width).child(self.view.clone()), cx)
+    }
+}
+
+/// What the views draw from, and what they ask of core.
+pub(crate) struct Sources {
+    pub(crate) store: Entity<PlaybackStore>,
+    pub(crate) config: Entity<BridgeConfig>,
+    pub(crate) cast: CastStore,
+    pub(crate) playback: Arc<FakePlayback>,
+    pub(crate) buffered: Arc<FakeStream<BridgeTrackBufferedChange>>,
+    pub(crate) now: LineNow,
+    /// Each share the seek bar asked to seek to.
+    pub(crate) seeks: Rc<RefCell<Vec<f64>>>,
+    /// Each choice a click on the first clock sent.
+    pub(crate) countdown_choices: Rc<RefCell<Vec<bool>>>,
+    /// Each failure of a volume write that the slider handed on.
+    pub(crate) volume_failures: Rc<RefCell<Vec<BridgeError>>>,
+    _feed: LatestFeed<BridgeTrackBuffered>,
+}
+
+impl Sources {
+    fn new(line: &OwedAnswers, cx: &mut gpui::App) -> Self {
+        let buffered = FakeStream::new(line, "feed_track_buffered");
+        let (track_buffered, feed) = LatestStream::track_buffered(
+            buffered.clone(),
+            |error, _| panic!("the buffered feed failed ({error})"),
+            cx,
+        );
+        let store = cx.new(|cx| {
+            PlaybackStore::new(
+                track_buffered,
+                UnansweredCount::default(),
+                |error| panic!("the upcoming list could not close its read ({error})"),
+                cx,
+            )
+        });
+        let executor = cx.background_executor().clone();
+        let opened: Instant = executor.now();
+        Self {
+            store,
+            config: cx.new(|_| fake_config("library")),
+            cast: CastStore::new(cx),
+            playback: Arc::new(FakePlayback {
+                line: line.clone(),
+                write: Some(Ok(())),
+                play: None,
+            }),
+            buffered,
+            now: Rc::new(move || {
+                START + executor.now().saturating_duration_since(opened).as_millis() as i64
+            }),
+            seeks: Rc::default(),
+            countdown_choices: Rc::default(),
+            volume_failures: Rc::default(),
+            _feed: feed,
+        }
+    }
+
+    pub(crate) fn progress(&self, cx: &mut Context<GpuiPlaybackProgress>) -> GpuiPlaybackProgress {
+        let (strings, theme) = look(cx);
+        let seeks = self.seeks.clone();
+        let choices = self.countdown_choices.clone();
+        GpuiPlaybackProgress::new(
+            &self.store,
+            &self.config,
+            strings,
+            theme,
+            self.now.clone(),
+            Rc::new(|bug| panic!("{bug}")),
+            move |share, _| seeks.borrow_mut().push(share),
+            move |show, _| choices.borrow_mut().push(show),
+            cx,
+        )
+    }
+
+    pub(crate) fn preview(&self, cx: &mut Context<GpuiSeekBar>) -> GpuiSeekBar {
+        let (strings, theme) = look(cx);
+        let seeks = self.seeks.clone();
+        GpuiSeekBar::new(
+            SeekBarKind::Preview,
+            strings,
+            theme,
+            self.now.clone(),
+            Rc::new(|bug| panic!("{bug}")),
+            move |share, _| seeks.borrow_mut().push(share),
+            cx,
+        )
+    }
+
+    /// A bare track that follows the held parts of the stage's track.
+    pub(crate) fn held_track(&self, cx: &mut Context<GpuiSlimTrack>) -> GpuiSlimTrack {
+        let (_, theme) = look(cx);
+        let mut track = GpuiSlimTrack::new("seek-bar-track", "Position".into(), theme, cx);
+        let source = self.store.read(cx).track_buffered(Some(TRACK));
+        track.hold(source, cx);
+        track
+    }
+
+    pub(crate) fn volume(
+        &self,
+        cx: &mut Context<GpuiVolumeSlider<FakePlayback>>,
+    ) -> GpuiVolumeSlider<FakePlayback> {
+        let (strings, theme) = look(cx);
+        let failures = self.volume_failures.clone();
+        GpuiVolumeSlider::new(
+            &self.store,
+            self.cast.clone(),
+            self.playback.clone(),
+            UnansweredCount::default(),
+            move |error, _| failures.borrow_mut().push(error),
+            strings,
+            theme,
+            cx,
+        )
+    }
+}
+
+fn look<View>(cx: &mut Context<View>) -> (Entity<Strings>, Entity<GpuiWindowTheme>) {
+    let theme = dark_theme(AccentChoice::Mint);
+    (cx.new(|_| english()), GpuiWindowTheme::fixed(theme, cx))
+}
+
+/// What the window shows.
+#[derive(Debug, Default)]
+pub(crate) struct Shown {
+    /// The words it paints, in paint order.
+    pub(crate) words: Vec<String>,
+    /// Each slider's and button's name, and a slider's percent.
+    pub(crate) controls: Vec<(String, Option<String>)>,
+}
+
+impl Shown {
+    pub(crate) fn percent(&self, name: &str) -> &str {
+        self.controls
+            .iter()
+            .find(|(label, _)| label == name)
+            .and_then(|(_, value)| value.as_deref())
+            .unwrap_or_else(|| panic!("no slider is named {name}: {self:?}"))
+    }
+
+    pub(crate) fn has(&self, name: &str) -> bool {
+        self.controls.iter().any(|(label, _)| label == name)
+    }
+}
+
+/// An 800 by 600 window of one view, settled.
+pub(crate) struct ViewStage<View: Render> {
+    pub(crate) cx: TestAppContext,
+    pub(crate) window: HarnessWindow,
+    pub(crate) view: Entity<View>,
+    pub(crate) sources: Sources,
+    pub(crate) line: OwedAnswers,
+    settling: Settling,
+    work: ViewWorkCounter,
+}
+
+impl<View: Render> ViewStage<View> {
+    /// Open the view that `build` makes, `width` wide, once `set_up` filled its sources.
+    pub(crate) async fn open(
+        width: Pixels,
+        set_up: impl FnOnce(&mut Sources, &mut gpui::App),
+        build: impl FnOnce(&Sources, &mut Context<View>) -> View,
+    ) -> Self {
+        let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
+        load_bundled_fonts(fonts.as_ref()).expect("the test uses the shipped fonts");
+        let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, fonts);
+        let line = OwedAnswers::default();
+        let (settling, work, sources, view, opening) = cx.update(|cx| {
+            let settling = Settling::install(cx, line.clone());
+            let work = ViewWorkCounter::install(cx);
+            let mut sources = Sources::new(&line, cx);
+            set_up(&mut sources, cx);
+            let view = cx.new(|cx| build(&sources, cx));
+            let shown = view.clone();
+            let opening = cx.open_window(WindowOptions::default(), move |_, cx| {
+                cx.new(|_| Root { view: shown, width })
+            });
+            (settling, work, sources, view, opening)
+        });
+        cx.run_until_parked();
+        let mut window = HarnessWindow::new(opening.await.unwrap().into(), &cx);
+        window.visual.update(|window, _| window.activate_window());
+        window.set_viewport();
+        let stage = Self { cx, window, view, sources, line, settling, work };
+        stage.settle();
+        stage.work.take();
+        stage
+    }
+
+    pub(crate) fn settle(&self) {
+        self.settling.wait(&self.cx, |_| 0).unwrap();
+    }
+
+    pub(crate) fn settle_at(&self, frame: Duration) {
+        self.settling.wait_with_frame_interval(&self.cx, frame, |_| 0).unwrap();
+    }
+
+    /// Hold the work done since the last check to `budget`.
+    pub(crate) fn check(&self, budget: WorkBudget) {
+        self.settle();
+        budget.check(&self.work.take()).unwrap();
+    }
+
+    /// The draws since the last check, once the window settles at `frame`.
+    pub(crate) fn draws_at(&self, frame: Duration) -> usize {
+        self.settle_at(frame);
+        self.work.take().values().map(|window| window.draws).sum()
+    }
+
+    /// Let `time` pass, as the line's clock and the clocks' timer both read it.
+    pub(crate) fn advance(&self, time: Duration) {
+        self.cx.executor().advance_clock(time);
+        self.cx.run_until_parked();
+    }
+
+    /// Run the window's frames for `time`, as a 60 Hz display does. A line that moves never lets
+    /// the window settle, so a test of one steps its frames.
+    pub(crate) fn run(&mut self, time: Duration) {
+        let mut left = time;
+        while !left.is_zero() {
+            let step = left.min(FRAME);
+            left -= step;
+            self.advance(step);
+            self.window.visual.update(|window, cx| {
+                window.simulate_next_frame(cx);
+            });
+            self.cx.run_until_parked();
+        }
+    }
+
+    /// The draws since the last check, without waiting for the window to settle.
+    pub(crate) fn drawn(&self) -> usize {
+        self.work.take().values().map(|window| window.draws).sum()
+    }
+
+    pub(crate) fn now(&self) -> i64 {
+        (self.sources.now)()
+    }
+
+    /// A line of the track, which was at `position_ms` as the stage's clock reads now.
+    pub(crate) fn point(
+        &self,
+        position_ms: i64,
+        duration_ms: Option<u64>,
+        moving: bool,
+        seeks: u64,
+    ) -> BridgeTimelinePoint {
+        BridgeTimelinePoint {
+            track_id: TRACK.into(),
+            position_ms,
+            duration_ms,
+            moving,
+            at_ms: self.now(),
+            seeks,
+        }
+    }
+
+    pub(crate) fn apply(&self, library: Option<BridgeTimelinePoint>) {
+        self.cx.update(|cx| {
+            self.sources.store.update(cx, |store, cx| {
+                store.apply_timeline(BridgePlaybackTimeline { library, preview: None }, cx)
+            })
+        });
+    }
+
+    /// Core's next buffered value of `track`, or that it has none.
+    pub(crate) fn hold_parts(&self, track: &str, spans: Option<&[(f64, f64)]>) {
+        let value = spans.map(|spans| BridgeTrackBuffered {
+            ranges: spans.iter().map(|&(start, end)| BridgeTrackSpan { start, end }).collect(),
+        });
+        self.sources.buffered.owe(Ok(vec![BridgeTrackBufferedChange { key: track.into(), value }]));
+    }
+
+    /// Core's volume, mute and queue status.
+    pub(crate) fn set_volume(sources: &Sources, volume: f32, muted: bool, cx: &mut gpui::App) {
+        sources.store.update(cx, |store, cx| {
+            store.apply_level(volume, muted, cx);
+            store.apply_queue_status(
+                BridgeQueueStatus {
+                    context: None,
+                    shuffled: false,
+                    repeat_mode: BridgeRepeatMode::Off,
+                    has_next: false,
+                    has_previous: false,
+                    up_next_count: 0,
+                    is_empty: true,
+                },
+                cx,
+            );
+        });
+    }
+
+    /// Core's playback value says the track plays.
+    pub(crate) fn play_track(sources: &Sources, cx: &mut gpui::App) {
+        sources.store.update(cx, |store, cx| {
+            store.apply(BridgePlaybackValueState::Playing { track: fake_current_track(TRACK) }, cx)
+        });
+    }
+
+    /// What the window shows. Reading it draws once, which no later check counts.
+    pub(crate) fn shown(&mut self) -> Shown {
+        self.cx.run_until_parked();
+        let mut shown = Shown::default();
+        for (semantics, _) in self.window.painted_semantics() {
+            match semantics.role {
+                Role::Text => shown.words.extend(semantics.label),
+                _ => shown.controls.extend(semantics.label.map(|label| (label, semantics.value))),
+            }
+        }
+        self.work.take();
+        shown
+    }
+
+    /// The point `share` of the way along the control named by `selector`.
+    pub(crate) fn along(&mut self, selector: &'static str, share: f32) -> Point<Pixels> {
+        let bounds = self
+            .window
+            .visual
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("the window has no {selector}"));
+        point(bounds.origin.x + bounds.size.width * share, bounds.center().y)
+    }
+
+    pub(crate) fn press(&mut self, at: Point<Pixels>) {
+        self.window.visual.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+    }
+
+    /// Move the pointer with no button held.
+    pub(crate) fn hover(&mut self, at: Point<Pixels>) {
+        self.window.visual.simulate_mouse_move(at, None, Modifiers::none());
+    }
+
+    pub(crate) fn drag_to(&mut self, at: Point<Pixels>) {
+        self.window.visual.simulate_mouse_move(at, Some(MouseButton::Left), Modifiers::none());
+    }
+
+    pub(crate) fn release(&mut self, at: Point<Pixels>) {
+        self.window.visual.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
+    }
+
+    /// The stretches the window paints in the held parts' tint, as shares of the `width` from
+    /// `left`: where each starts and how long it is.
+    pub(crate) fn painted_parts(&mut self, left: Pixels, width: Pixels) -> Vec<(f32, f32)> {
+        let tint: gpui::Background =
+            dark_theme(AccentChoice::Mint).accent().opacity(ThemeOpacity::TINT_STRONG).into();
+        let (left, width) = (f32::from(left), f32::from(width));
+        let mut parts: Vec<_> = self.window.visual.update(|window, _| {
+            window
+                .painted_quads()
+                .into_iter()
+                .filter(|quad| quad.background == tint)
+                .map(|quad| {
+                    let start = (quad.bounds.origin.x.as_f32() - left) / width;
+                    (start, quad.bounds.size.width.as_f32() / width)
+                })
+                .collect()
+        });
+        // GPUI paints a rounded quad as strips, each with the whole quad's bounds.
+        parts.dedup();
+        parts
+    }
+
+    /// The writes the views sent to playback, in order.
+    pub(crate) fn writes(&self) -> Vec<RecordedCall> {
+        let calls = self.line.calls();
+        calls.into_iter().filter(|call| call.name.starts_with("set_")).collect()
+    }
+
+    /// The role and name of each named node of the accessibility tree, in the order a screen
+    /// reader reads them.
+    pub(crate) fn read_order(&mut self) -> Vec<(String, String)> {
+        let named = |node: Value| {
+            let label = node["aria"]["label"].as_str()?;
+            let role = node["aria"]["role"].as_str().expect("a node has a role");
+            Some((role.into(), label.into()))
+        };
+        self.window.read_in_order().into_iter().filter_map(named).collect()
+    }
+
+    /// Move the keyboard to the next tab stop, and give the name of what takes it.
+    pub(crate) fn tab(&mut self) -> String {
+        self.window.visual.update(|window, cx| window.focus_next(cx));
+        self.settle();
+        let tree = self.window.tree();
+        let focused = tree["gpui_focus"].as_str().expect("a control has the keyboard");
+        let label = tree["nodes"][focused]["aria"]["label"].as_str();
+        label.unwrap_or_else(|| panic!("the focused node has no name: {tree}")).into()
+    }
+
+    pub(crate) fn finish(mut self) {
+        self.window.visual.update(|window, _| window.remove_window());
+    }
+}

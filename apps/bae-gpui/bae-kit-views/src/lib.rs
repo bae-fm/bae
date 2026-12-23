@@ -65,7 +65,7 @@ pub use divider::GpuiDivider;
 pub use error_details::{error_details_alert, GpuiErrorDetails, GpuiErrorDetailsText};
 pub use error_line::GpuiErrorLine;
 pub use eyebrow::GpuiEyebrow;
-pub use fast_value_glide::GlideFrames;
+pub use fast_value_glide::{playback_fill, GlideFrames};
 pub use heart::Heart;
 pub use help_tag::GpuiHelpTag;
 pub use item::GpuiItem;

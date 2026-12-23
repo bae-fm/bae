@@ -72,6 +72,8 @@ gpui_theme_assets(
         "design/system/assets/Symbols/repeat.svg",
         "design/system/assets/Symbols/repeat_one.svg",
         "design/system/assets/Symbols/speaker_fill.svg",
+        "design/system/assets/Symbols/volume_down.svg",
+        "design/system/assets/Symbols/volume_off.svg",
         "design/system/assets/Symbols/crop_square.svg",
         "design/system/assets/Symbols/remove.svg",
         "design/system/assets/Symbols/search.svg",

@@ -54,6 +54,11 @@ impl PlaybackLine {
         self.duration_ms.map_or(reached, |length| reached.min(signed_millis(length)))
     }
 
+    /// The position `share` of the way along the track, once its length is known.
+    pub fn position_of(&self, share: f64) -> Option<i64> {
+        Some((share * self.duration_ms? as f64) as i64)
+    }
+
     pub fn fill_at(&self, now_ms: i64) -> f64 {
         self.fill_sample(now_ms).0
     }
@@ -82,15 +87,15 @@ pub struct SeekDrop {
 
 impl SeekDrop {
     pub fn new(share: f64, line: &PlaybackLine, earlier: Option<&Self>) -> Option<Self> {
-        let length = line.duration_ms?;
         let share = share.clamp(0., 1.);
+        let position_ms = line.position_of(share)?;
         let last = earlier
             .filter(|drop| drop.subject == line.subject)
             .map_or(line.seeks, |drop| line.seeks.max(drop.taken_at));
         Some(Self {
             subject: line.subject.clone(),
             share,
-            position_ms: (share * length as f64) as i64,
+            position_ms,
             taken_at: last.saturating_add(1),
         })
     }

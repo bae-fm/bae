@@ -6,6 +6,9 @@ use gpui::{Context, Task};
 
 use crate::playback_line::PlaybackLine;
 
+/// The clock a view reads a playback line against, in milliseconds since the Unix epoch.
+pub type LineNow = std::rc::Rc<dyn Fn() -> i64>;
+
 pub fn line_now_ms() -> i64 {
     jiff::Timestamp::now().as_millisecond()
 }

@@ -1057,6 +1057,10 @@ task_types = [
     # its editor's services while it shows a candidate.
     "bae_gpui_import_window::import_candidate_commands::ImportCandidateCommands",
     "bae_gpui_release_editing::import_mapping_flow::ImportMappingServices",
+    # The now playing bar's seek bar and volume slider are built over the open library's
+    # playback stores and calls, and keep their reads while the bar shows them.
+    "bae_gpui_now_playing::playback_progress::GpuiPlaybackProgress",
+    "bae_gpui_now_playing::volume_slider::GpuiVolumeSlider",
     # The Settings Storage pane, Storage Manager and cloud home screens keep
     # these reads and commands while those screens show.
     "bae_gpui_bae_kit_services::device_storage::DeviceStorageStore",
@@ -1527,6 +1531,9 @@ task_types = [
 # The skipped folder's card shot reads its cover through the image store it builds over fake
 # covers.
 "apps/bae-gpui/component-shots/src/gpui_invalid_candidate_card.rs" = ["draw"]
+# The volume slider's screenshot scenes open their own playback store over a fake
+# feed and count the slider's writes themselves.
+"apps/bae-gpui/component-shots/src/gpui_volume_slider.rs" = ["slider", "store"]
 # The picture gallery's screenshot scenes open their own picture store over a fake library, and
 # count their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_picture_sections.rs" = ["services"]

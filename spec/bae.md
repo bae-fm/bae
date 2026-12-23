@@ -7519,6 +7519,9 @@ reads only the one opened last (§9.6), as it does for an alert. In the player i
 seek bar, then Play on, Queue, Mute and Volume when those controls are present.
 VoiceOver reads Volume as a slider. On iOS it reads the volume's value as a
 percent and the seek bar's as a slider whose value is the time played.
+On Windows and Linux, screen readers read the seek bar, named *Position*, and
+Volume as sliders with a whole percent. Tab reaches each, and the arrow keys
+move the focused one by five percent, as a screen reader's step does.
 In the queue's now-playing card, VoiceOver reads Now playing, the title and
 the artist, then Play or Pause, then the position strip.
 On iOS and Android, screen readers read the mini player's track as *Now
@@ -7536,7 +7539,7 @@ track belongs to the library.
 On iOS, the library stays visible until the full player knows the track and
 its playback settings. If the queue status read fails, bae closes the player
 and shows the read error.
-The seek bar of the Mac's now-playing bar and of Android's now-playing bar
+The seek bar of the now-playing bar on macOS, Windows, Linux and Android
 shows which ranges of the current track its file's buffer holds, as a lighter
 stretch under the played part. bae maps each buffered byte range to the track's timeline using
 its first and last bytes and its scrub points (§3.7), and spreads the bytes
@@ -7559,7 +7562,9 @@ playback takes the seek, including a seek that leaves the track or the clip
 where it was, and then shows the playing position again. A seek that fails
 ends playback with its error, as any failure of the player does (§7.6), and
 the bar then shows no time, as it does when nothing plays: the dropped
-position is never left standing.
+position is never left standing. On Windows and Linux, when playback ends or
+the track loses its length while the person drags, the drag ends and bae
+seeks nowhere.
 
 A label whose text changes over time while nothing else on screen does keeps
 its width as its text changes: the seek bars' times, the side pane's
@@ -7657,9 +7662,12 @@ a level: the set fails and is told to the person as a command the receiver
 refused, not taken as done. Each receiver says whether it takes a volume: a
 Chromecast and an AirPlay receiver do, a UPnP renderer does when its description
 has a RenderingControl service. For one that does not, the now-playing bar on
-macOS and the full player on Android and iOS show no mute and no slider, and say
+macOS, Windows and Linux and the full player on Android and iOS show no mute and
+no slider, and say
 "Volume is set on" the receiver's name in their place, so the refusal is never
-reached from the screen.
+reached from the screen. On Windows and Linux, when playback moves to such a
+receiver while the person drags the slider, the drag ends and bae stores no
+level for it.
 
 **Fetching receivers.** A Chromecast or UPnP renderer fetches each track from
 a small HTTP server bae runs for the session, on the local network, with a

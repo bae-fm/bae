@@ -162,3 +162,6 @@ mod track_actions;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod album_page;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod playback_panes_tests;

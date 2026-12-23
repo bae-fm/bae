@@ -180,6 +180,8 @@ mod gpui_search_source_line;
 #[cfg(target_os = "linux")]
 mod gpui_section;
 #[cfg(target_os = "linux")]
+mod gpui_seek_bar;
+#[cfg(target_os = "linux")]
 mod gpui_segmented_control;
 #[cfg(target_os = "linux")]
 mod gpui_settings_sidebar;
@@ -241,6 +243,8 @@ mod gpui_transfer_readout;
 mod gpui_transfer_summary;
 #[cfg(target_os = "linux")]
 mod gpui_transport;
+#[cfg(target_os = "linux")]
+mod gpui_volume_slider;
 #[cfg(target_os = "linux")]
 mod gpui_window;
 
@@ -434,6 +438,8 @@ mod scenes {
             &super::gpui_progress_ring::SCENES,
             &super::gpui_transfer_readout::SCENES,
             &super::gpui_transfer_summary::SCENES,
+            &super::gpui_seek_bar::SCENES,
+            &super::gpui_volume_slider::SCENES,
         ];
         COMPONENTS.iter().copied().flatten().copied()
     }
@@ -522,6 +528,8 @@ mod scenes {
             && scene.name.ends_with("hover")
         {
             super::gpui_library_row::settle_hovered
+        } else if scene.name.starts_with("gpui.component.seek-bar.") {
+            super::gpui_seek_bar::settle
         } else if scene.name.starts_with("gpui.component.thumbnail-strip.") {
             super::gpui_thumbnail_strip::settle
         } else if scene.name.starts_with("gpui.component.storage-") {

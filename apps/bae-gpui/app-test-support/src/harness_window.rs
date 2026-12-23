@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_bae_kit_views::shot_elements::{Paint, Role, ShotPaint};
+use bae_gpui_bae_kit_views::shot_elements::{Paint, Role, Semantics, ShotPaint};
 use gpui::{
     accesskit::{ActionRequest, NodeId, TreeId},
     px, AccessibleAction, AnyWindowHandle, Background, Bounds, KeyDownEvent, KeyUpEvent, Keystroke,
@@ -147,14 +147,20 @@ impl HarnessWindow {
     /// Each labelled element the window paints, with its role, label and box, as a
     /// shot records them.
     pub fn painted_elements(&mut self) -> Vec<(Role, String, Bounds<Pixels>)> {
+        let labelled =
+            |(semantics, bounds): (Semantics, _)| Some((semantics.role, semantics.label?, bounds));
+        self.painted_semantics().into_iter().filter_map(labelled).collect()
+    }
+
+    /// What each element the window paints says of itself, and its box, in paint order, as a
+    /// shot records them.
+    pub fn painted_semantics(&mut self) -> Vec<(Semantics, Bounds<Pixels>)> {
         let painted = Rc::new(RefCell::new(Vec::new()));
         let found = painted.clone();
         self.visual.update(|window, cx| {
             cx.set_global(ShotPaint::new(move |paint| {
                 if let Paint::Element(element) = paint {
-                    let (role, bounds) = (element.semantics.role, element.bounds);
-                    let labelled = element.semantics.label.map(|label| (role, label, bounds));
-                    found.borrow_mut().extend(labelled);
+                    found.borrow_mut().push((element.semantics, element.bounds));
                 }
                 None
             }));

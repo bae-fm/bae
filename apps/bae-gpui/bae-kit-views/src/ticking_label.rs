@@ -1,6 +1,6 @@
 use gpui::{
-    canvas, Context, Font, Hsla, IntoElement, Pixels, Render, SharedString, Styled, TextAlign,
-    TextRun, Window,
+    canvas, App, Context, Entity, Font, Hsla, IntoElement, Pixels, Render, SharedString,
+    StyleRefinement, Styled, TextAlign, TextRun, Window,
 };
 use std::rc::Rc;
 
@@ -56,6 +56,20 @@ impl TickingLabel {
         self
     }
 
+    /// The label as a cached view at its own size, so that a draw of the window renders it
+    /// only when it changed.
+    pub fn cached(label: &Entity<Self>, window: &Window, cx: &mut App) -> impl IntoElement {
+        let (width, height) = label.update(cx, |label, _| (label.width(window), label.height));
+        label.clone().cached(StyleRefinement::default().flex_none().w(width).h(height))
+    }
+
+    pub fn set_color(&mut self, color: Hsla, cx: &mut Context<Self>) {
+        if self.color != color {
+            self.color = color;
+            cx.notify();
+        }
+    }
+
     pub fn show(&mut self, text: SharedString, cx: &mut Context<Self>) {
         if self.text != text {
             self.text = text;
@@ -66,10 +80,10 @@ impl TickingLabel {
     pub fn show_clock(
         &mut self,
         clock: Option<BridgeDurationClock>,
-        strings: &Strings,
+        strings: &Entity<Strings>,
         cx: &mut Context<Self>,
     ) {
-        let text = self.clock_text.text(clock, strings, BridgeText::text);
+        let text = self.clock_text.text(clock, strings.read(cx), BridgeText::text);
         if self.text.as_ref() != text {
             let text = SharedString::from(text.to_owned());
             self.show(text, cx);

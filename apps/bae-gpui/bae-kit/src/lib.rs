@@ -63,7 +63,8 @@ pub use bae_bridge_playback::{
     BridgeMediaControlPlayback, BridgePlaybackContext, BridgePlaybackSourceKind,
     BridgePlaybackTimeline, BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState,
     BridgeQueueEntry, BridgeQueueStatus, BridgeRemotePlayback, BridgeRendererKind,
-    BridgeRepeatMode, BridgeTrackBuffered, BridgeTrackBufferedChange, TrackBufferedStream,
+    BridgeRepeatMode, BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackSpan,
+    TrackBufferedStream,
 };
 pub use bae_bridge_playback::{
     BridgeLoadingTrack, BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlaybackPauseReason,
