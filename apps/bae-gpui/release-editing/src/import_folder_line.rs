@@ -14,6 +14,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
+    focus::kept_focus,
     shot_elements::{shot_button, Role as ShotRole, Semantics},
     ButtonAction, StatusChip, WindowAction,
 };
@@ -23,8 +24,6 @@ use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, ElementId, IntoElement, ParentElement, Role,
     SharedString, Styled, Task, Window,
 };
-
-use crate::focus_of;
 
 /// What shows a folder in the file manager: `show_in_file_manager` with the app's bug reporter,
 /// outside tests.
@@ -62,7 +61,7 @@ impl GpuiImportFolderLine {
         let theme = self.theme;
         let direction = TextDirection::translated(strings);
         let placement = self.tab.map(|tab| {
-            let focus = focus_of((self.id.clone(), "tab").into(), window, cx);
+            let focus = kept_focus((self.id.clone(), "tab"), window, cx);
             let label: SharedString = Self::label(tab, strings).into_owned().into();
             let chip = StatusChip {
                 label: label.clone(),
@@ -88,7 +87,7 @@ impl GpuiImportFolderLine {
             );
             [shot_button(button, semantics, &focus, cx), chevron.into_any_element()]
         });
-        let focus = focus_of((self.id.clone(), "show").into(), window, cx);
+        let focus = kept_focus((self.id.clone(), "show"), window, cx);
         let show_label: SharedString =
             text!(strings, Core, "ui.gpui.file_manager.show_folder").into_owned().into();
         let (folder_paths, show_folder, report) =

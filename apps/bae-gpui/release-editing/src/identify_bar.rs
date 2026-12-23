@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, ButtonKind, GpuiButton, GpuiMenuItem,
-    GpuiSpinner, MenuEntry, MenuLines, Presentations, WindowAction,
+    control::Control, focus::kept_focus, shot_elements::shot_text, ButtonAction, ButtonKind,
+    GpuiButton, GpuiMenuItem, GpuiSpinner, MenuEntry, MenuLines, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
 use gpui::{
@@ -18,7 +18,7 @@ use gpui::{
     ParentElement, RenderOnce, SharedString, Styled, Window,
 };
 
-use crate::{focus_of, GpuiImportDestination};
+use crate::GpuiImportDestination;
 
 /// A command of the Metadata menu, which replaces the draft's metadata.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -102,7 +102,7 @@ impl GpuiIdentifyBar {
         let direction = TextDirection::translated(strings);
         let button = Buttons { bar: id.clone(), theme };
         let menu_id: ElementId = (id.clone(), "metadata").into();
-        let menu_focus = focus_of(menu_id.clone(), window, cx);
+        let menu_focus = kept_focus(menu_id.clone(), window, cx);
         let menu_label = text!(strings, Localizable, "Metadata").into_owned();
         let commands = ReleaseMetadataCommand::ALL.map(|command| (command, command.title(strings)));
         let entries: MenuLines = Rc::new(move |_| {
@@ -259,7 +259,7 @@ impl Buttons {
     fn element(&self, push: Push, window: &mut Window, cx: &mut App) -> AnyElement {
         let Push { name, label, kind, enabled, press } = push;
         let id: ElementId = (self.bar.clone(), name).into();
-        let focus = focus_of(id.clone(), window, cx);
+        let focus = kept_focus(id.clone(), window, cx);
         GpuiButton { kind, ..Default::default() }.element(
             Control::new(id, label, &focus).enabled(enabled),
             self.theme,

@@ -72,15 +72,15 @@ pub use identify_bar::{
 };
 pub use import_destination::GpuiImportDestination;
 pub use import_folder_line::{GpuiImportFolderLine, ReportFileManagerError, ShowFolder};
+pub use import_mapping_actions::{ImportMappingActions, OpenFile, SheetCaptionActions};
+pub use import_mapping_flow::{
+    ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate, OpenImagesOfCandidate,
+};
 pub use import_progress::{follow_import, import_progress, import_progress_line};
 pub use import_queued_line::GpuiImportQueuedLine;
 pub use import_release_summary::{
     DraftFacts, GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle,
     PressingLines, SourceAudioLine,
-};
-pub use import_mapping_actions::{ImportMappingActions, OpenFile, SheetCaptionActions};
-pub use import_mapping_flow::{
-    ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate, OpenImagesOfCandidate,
 };
 pub use import_search_form_view::ImportSearchFormView;
 pub use inline_field::{GpuiInlineField, InlineFieldOptions};
@@ -93,18 +93,9 @@ pub use pressing_note::GpuiPressingNote;
 pub use pressing_row::GpuiPressingRow;
 pub use pressing_table::GpuiPressingTable;
 pub use release_card::GpuiReleaseCard;
-pub use release_fields::{GpuiReleaseFields, ReleaseFieldsSetup};
 pub use release_cover_well::{ReleaseCoverWell, ReleaseMetadataLayout};
+pub use release_fields::{GpuiReleaseFields, ReleaseFieldsSetup};
 pub use release_group::GpuiReleaseGroup;
 pub use search_manually_button::SearchManuallyButton;
 pub use sourced_value::GpuiSourcedValue;
 pub use title_search_chip::{TitleSearch, TitleSearchChip};
-
-/// The focus of the control `id` names, kept from one render to the next.
-fn focus_of(
-    id: gpui::ElementId,
-    window: &mut gpui::Window,
-    cx: &mut gpui::App,
-) -> gpui::FocusHandle {
-    window.use_keyed_state(id, cx, |_, cx| cx.focus_handle()).read(cx).clone()
-}
