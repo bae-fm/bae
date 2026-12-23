@@ -239,7 +239,7 @@ object AppSessionHolder {
             val handle =
                 LibraryOpenProgress(app.libraries.newOpening(), appScope.counting(app), app.bugs).use { progress ->
                     onScreen(AppScreen.Opening(progress.steps))
-                    withContext(Dispatchers.IO) {
+                    openOffMain {
                         // The "Restore on launch" preference (default on): off
                         // starts with nothing in playback; the core keeps the
                         // resume row current either way.
@@ -415,7 +415,7 @@ object AppSessionHolder {
         onScreen: (AppScreen) -> Unit,
     ): OpenLibrary {
         val handle =
-            withContext(Dispatchers.IO) {
+            openOffMain {
                 (context.applicationContext as BaeApp).libraries.open(library, RestorePlaybackPref.load(context))
             }
         return installSession(library.libraryId(), handle, diagnostics, context, onScreen)
@@ -688,8 +688,8 @@ object AppSessionHolder {
      * session's calls on [opened] and its undelivered changes in the app's [fm.bae.app.CoreWaits], until the session
      * closes its handle; it counts no wait for a copy reset, which lasts while the library is open.
      *
-     * A failure or a cancel before the session is installed, the close of the replaced library included, closes
-     * [opened]'s library.
+     * A failure or a cancel before the session is installed, the close of the replaced library and a cancel that came
+     * while the library opened included, closes [opened]'s library.
      */
     private suspend fun installSession(
         libraryId: String,
@@ -702,6 +702,7 @@ object AppSessionHolder {
         val counted = opened.forSession()
         val started =
             try {
+                currentCoroutineContext().ensureActive()
                 if (counted.settingsArea.storeKeyState() == BridgeStoreKeyState.LOCKED) {
                     counted.settingsArea.unlockStoreKey()
                 }

@@ -81,6 +81,15 @@ interface LibraryOpener {
     ): OpenedApp
 }
 
+/**
+ * Run [open] off the main thread, and return its library to a caller cancelled meanwhile too, which then closes it:
+ * [open] blocks until core has opened the library, and only the returned handle can close it. The switch of threads is
+ * inside [NonCancellable], not part of it: a `withContext` that switches threads checks its caller's cancel as it
+ * returns, and would drop the library.
+ */
+internal suspend fun openOffMain(open: () -> OpenedApp): OpenedApp =
+    withContext(NonCancellable) { withContext(Dispatchers.IO) { open() } }
+
 /** The app's own opener: libraries open over core, on [bridgeHost]. */
 class CoreLibraryOpener(
     val bridgeHost: BridgeHost,
