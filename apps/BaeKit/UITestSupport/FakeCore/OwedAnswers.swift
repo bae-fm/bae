@@ -197,10 +197,7 @@
         @discardableResult
         public func handOnNext() -> Bool {
             let handed: (() -> Void)? = locking {
-                for read in reads {
-                    guard let resume = read.takeOwed() else { continue }
-                    onTheirWayNow += 1
-                    recount()
+                if let resume = takeOwedRead(where: { _ in true }) {
                     return resume
                 }
                 let waiting = parked.enumerated()
@@ -450,6 +447,21 @@
             finish?()
         }
 
+        /// Takes the owed answer of the first screen read whose name passes
+        /// `matches`, counts it on its way, and returns what hands it to its
+        /// reader. Call under the lock.
+        private func takeOwedRead(where matches: (String) -> Bool)
+            -> (() -> Void)?
+        {
+            for read in reads where matches(read.name) {
+                guard let resume = read.takeOwed() else { continue }
+                onTheirWayNow += 1
+                recount()
+                return resume
+            }
+            return nil
+        }
+
         /// Counts again what the line owes. Call under the lock after a change
         /// of what waits.
         func recount() {
@@ -508,14 +520,8 @@
         /// one.
         @discardableResult
         public func handOn(read name: String) -> Bool {
-            let handed: (() -> Void)? = locking {
-                for read in reads where read.name == name {
-                    guard let resume = read.takeOwed() else { continue }
-                    onTheirWayNow += 1
-                    recount()
-                    return resume
-                }
-                return nil
+            let handed = locking {
+                takeOwedRead { $0 == name }
             }
             handed?()
             return handed != nil
