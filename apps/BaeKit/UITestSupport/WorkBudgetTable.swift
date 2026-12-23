@@ -208,9 +208,18 @@
                 )
             }
             if questions > budget {
-                over.append(
+                let excess =
                     "SwiftUI asked the views \(questions) size, placement and alignment questions, over the budget of \(budget); the most went to \(mostAsked(countedBy: counter))"
-                )
+                // The budgets hold what macOS 27.2's SwiftUI asks. macOS 27.0's
+                // asks the views of a menu or a sheet more, as many on each run.
+                if #available(macOS 27.2, *) {
+                    over.append(excess)
+                }
+                else {
+                    print(
+                        "NOT CHECKED BEFORE macOS 27.2 | \(interaction) | \(excess)"
+                    )
+                }
             }
             over += overBudgetViews(counter: counter) { view, work, byDefault in
                 exceptions.first {
