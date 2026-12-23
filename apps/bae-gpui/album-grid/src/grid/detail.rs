@@ -13,7 +13,10 @@ use gpui::{
     Window,
 };
 
-use super::{cards::Placed, GpuiAlbumGrid};
+use super::{
+    cards::{Layer, Placed},
+    GpuiAlbumGrid,
+};
 use crate::{AlbumGridDetailPlace, AlbumGridRows, AlbumOrder};
 
 /// How far below the panel its shadow starts, and how far it blurs.
@@ -116,17 +119,18 @@ impl MeasuredDetail {
             .into_any_element();
         let view = self.content.downcast_mut::<DetailContent>().expect("`measure` built it");
         view.child.style().opacity = Some(opacity);
-        let content =
-            Placed { bounds: full, element: self.content, under_pinned: false, clip: Some(bounds) };
+        let layer = if closing { Layer::ClosingDetail } else { Layer::OpenDetail };
+        let part =
+            |element, bounds, clip| Placed { layer, bounds, element, under_pinned: false, clip };
         let mut placed = vec![
-            Placed { bounds, element: back, under_pinned: false, clip: None },
-            content,
-            Placed { bounds, element: border, under_pinned: false, clip: None },
+            part(back, bounds, None),
+            part(self.content, full, Some(bounds)),
+            part(border, bounds, None),
         ];
         if closing {
             // Over the view, so that no control of it takes the pointer.
             let cover = div().size_full().block_mouse_except_scroll().into_any_element();
-            placed.push(Placed { bounds, element: cover, under_pinned: false, clip: None });
+            placed.push(part(cover, bounds, None));
         }
         placed
     }

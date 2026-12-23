@@ -307,3 +307,18 @@ async fn a_detail_that_cant_be_placed_leaves_the_grid_on_its_card(_cx: &mut Test
     assert_eq!(fixture.bounds(CARD).map(|card| card.origin.y), Some(kept));
     fixture.finish();
 }
+
+#[gpui::test]
+async fn an_open_detail_is_read_and_tabbed_to_after_its_cards_row(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(6)).await;
+    // The last card of the first row.
+    fixture.click("album-card-album-3-");
+    let order =
+        ["album-card-album-1-", "album-card-album-3-", "test-detail-close", "album-card-album-4-"];
+    assert_eq!(fixture.read_order(&order), order);
+    // Past the card's Options button.
+    fixture.tab();
+    fixture.within(WorkBudget::discrete("Tab into the open detail"), GridFixture::tab);
+    assert!(fixture.detail_has_focus("album-3"));
+    fixture.finish();
+}

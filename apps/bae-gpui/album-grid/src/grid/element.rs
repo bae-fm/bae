@@ -7,7 +7,10 @@ use gpui::{
     GlobalElementId, InspectorElementId, LayoutId, Pixels, Style, Window,
 };
 
-use super::{cards::RING_REACH, GpuiAlbumGrid};
+use super::{
+    cards::{Layer, RING_REACH},
+    GpuiAlbumGrid,
+};
 
 pub(super) struct GridElement<H: ImageCore> {
     grid: Entity<GpuiAlbumGrid<H>>,
@@ -19,8 +22,16 @@ impl<H: ImageCore> GridElement<H> {
     }
 }
 
-/// The built elements, each with the mask it draws under.
-pub(super) struct Built(Vec<(ContentMask<Pixels>, AnyElement)>);
+/// The built elements in the order they paint.
+pub(super) struct Built(Vec<BuiltElement>);
+
+struct BuiltElement {
+    layer: Layer,
+    /// Where a screen reader and the Tab key come to it.
+    reading: isize,
+    mask: ContentMask<Pixels>,
+    element: AnyElement,
+}
 
 impl<H: ImageCore> Element for GridElement<H> {
     type RequestLayoutState = ();
@@ -67,10 +78,10 @@ impl<H: ImageCore> Element for GridElement<H> {
         // stop under the pinned strip.
         let top =
             drawn.pinned_foot.map_or(bounds.origin.y - RING_REACH, |foot| bounds.origin.y + foot);
-        let built = drawn
-            .elements
-            .into_iter()
-            .map(|placed| {
+        // A screen reader reads the elements in the order they are prepainted.
+        let mut built: Vec<_> = (0..)
+            .zip(drawn.elements)
+            .map(|(reading, placed)| {
                 let mut cut = view(if placed.under_pinned { top } else { bounds.origin.y });
                 if let Some(clip) = placed.clip {
                     cut = cut.intersect(&Bounds::new(bounds.origin + clip.origin, clip.size));
@@ -89,9 +100,11 @@ impl<H: ImageCore> Element for GridElement<H> {
                         cx,
                     );
                 });
-                (mask, element)
+                BuiltElement { layer: placed.layer, reading, mask, element }
             })
             .collect();
+        // The sort is stable: a layer paints in the reading order.
+        built.sort_by_key(|built| built.layer);
         self.grid.update(cx, |grid, cx| grid.built(cx));
         Built(built)
     }
@@ -106,8 +119,16 @@ impl<H: ImageCore> Element for GridElement<H> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        for (mask, element) in &mut built.0 {
-            window.with_content_mask(Some(*mask), |window| element.paint(window, cx));
-        }
+        // Tab reaches controls in the order they paint, unless tab groups say
+        // another. The grid's own group keeps its place in the window's order.
+        window.with_tab_group(Some(0), |window| {
+            for built in &mut built.0 {
+                window.with_tab_group(Some(built.reading), |window| {
+                    window.with_content_mask(Some(built.mask), |window| {
+                        built.element.paint(window, cx)
+                    });
+                });
+            }
+        });
     }
 }

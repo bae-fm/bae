@@ -750,6 +750,12 @@ impl GridFixture {
         self.click_holding(id, gpui::Modifiers::none());
     }
 
+    /// Press Tab, which moves the focus to the next control.
+    pub(crate) fn tab(&mut self) {
+        self.window.shortcut("tab");
+        self.settle();
+    }
+
     /// Press Shift-Tab, which moves the focus to the control before, and stop
     /// before any frame of a motion.
     pub(crate) fn tab_back(&mut self) {
@@ -865,6 +871,26 @@ impl GridFixture {
                 (text("role"), text("label"))
             })
             .collect()
+    }
+
+    /// The controls among `ids` in the order a screen reader reads them.
+    pub(crate) fn read_order(&mut self, ids: &[&'static str]) -> Vec<&'static str> {
+        self.window.activate_accessibility();
+        self.settle();
+        let tree = self.window.tree();
+        let elements: Vec<_> =
+            ids.iter().map(|id| (format!("{:?}", gpui::ElementId::from(*id)), *id)).collect();
+        let mut read = Vec::new();
+        let mut next = vec![&tree["root"]];
+        while let Some(id) = next.pop() {
+            let node = &tree["nodes"][id.as_str().expect("a node's ID")];
+            let found = elements.iter().find(|(element, _)| node["element_id"] == element.as_str());
+            read.extend(found.map(|(_, id)| *id));
+            if let Some(children) = node["children"].as_array() {
+                next.extend(children.iter().rev());
+            }
+        }
+        read
     }
 
     /// The text at the JSON pointer `text` of each node the accessibility

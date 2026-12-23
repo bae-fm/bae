@@ -154,6 +154,7 @@ impl<H: ImageCore> Slot<H> {
 
 /// An element and where it goes in the grid's view.
 pub(super) struct Placed {
+    pub layer: Layer,
     pub bounds: Bounds<Pixels>,
     pub element: AnyElement,
     /// Whether the pinned strip covers what the element draws under it.
@@ -165,8 +166,18 @@ pub(super) struct Placed {
 impl Placed {
     /// An element that fills `bounds`.
     fn new(bounds: Bounds<Pixels>, element: AnyElement, under_pinned: bool) -> Self {
-        Self { bounds, element, under_pinned, clip: None }
+        Self { layer: Layer::Rows, bounds, element, under_pinned, clip: None }
     }
+}
+
+/// What the grid draws over what, from the bottom.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Layer {
+    /// The pinned strip, the headings and the cards.
+    Rows,
+    ClosingDetail,
+    OpenDetail,
+    Thumb,
 }
 
 /// What the draw before this one drew, which this draw's changes move from.
@@ -195,6 +206,7 @@ impl Moving {
 /// What the grid draws this time.
 #[derive(Default)]
 pub(super) struct Drawn {
+    /// In the order a screen reader reads them and Tab reaches them.
     pub elements: Vec<Placed>,
     /// The foot of the pinned strip, which the rows draw below.
     pub pinned_foot: Option<Pixels>,
@@ -297,7 +309,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             drawn.elements.push(pinned);
         }
         let metrics = rows.metrics();
+        let open = rows.detail();
+        // The open detail is read after its card's row: before the first
+        // element of a row below it.
+        let mut below_open = None;
         for row in near {
+            if open.as_ref().is_some_and(|open| row.top > open.top) {
+                below_open.get_or_insert(drawn.elements.len());
+            }
             match &row.kind {
                 &AlbumGridRow::Heading { section: index } => {
                     if let Some(section) = self.section(index) {
@@ -346,7 +365,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         // The closing details go under the open one.
         self.place_closing(&rows, height, &draw, &mut drawn, window, cx);
-        if let Some(row) = rows.detail() {
+        if let Some(row) = open {
             let shown = self.shown.as_ref().expect("a detail row is a shown detail's");
             let place = SlotPlace::Detail(shown.position());
             let to = place.in_row(&row, metrics, self.offset);
@@ -354,13 +373,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             let at = self.pose(moved, place, to, window);
             if in_view(at, height) {
                 let detail = detail.take().expect("rows with a detail row come with its view");
-                drawn.elements.extend(detail.placed(
-                    bounds_of(at),
-                    px(metrics.row_width as f32),
-                    at[OPACITY],
-                    false,
-                    draw.theme,
-                ));
+                let at_reading = below_open.unwrap_or(drawn.elements.len());
+                drawn.elements.splice(
+                    at_reading..at_reading,
+                    detail.placed(
+                        bounds_of(at),
+                        px(metrics.row_width as f32),
+                        at[OPACITY],
+                        false,
+                        draw.theme,
+                    ),
+                );
             }
         }
         if let Some(thumb) = self.thumb(view, draw.theme, cx) {
@@ -928,7 +951,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             point(view.width - THUMB_WIDTH - ThemeSpace::LINE, px(top as f32)),
             size(THUMB_WIDTH, px(height as f32)),
         );
-        Some(Placed::new(bounds, element, false))
+        Some(Placed { layer: Layer::Thumb, ..Placed::new(bounds, element, false) })
     }
 }
 

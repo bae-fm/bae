@@ -599,6 +599,8 @@ On macOS, VoiceOver reads each tile's title, artist line and year in that
 order, then offers the tile's *Album options* button, which opens the tile's
 menu, before moving to the next tile. VoiceOver reads the grid row by row,
 each row from the left, and reads the pinned artist strip before the cards.
+An open album's detail comes after the row of its card. On Windows and Linux,
+Tab moves through the grid in the same order.
 Each artist heading, the pinned strip included, is one button named by the
 artist. The tile's ⋯ button shows over its cover while
 the pointer is over the tile, and stays while its menu is open.
