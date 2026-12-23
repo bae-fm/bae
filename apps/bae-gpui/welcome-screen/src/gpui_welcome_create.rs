@@ -1,7 +1,8 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::text;
-use bae_gpui_bae_kit_services::{CreateLibraryForm, LibraryBootstrapHost};
+use bae_gpui_bae_kit_services::{CreateLibraryForm, HostWiring, LibraryBootstrapHost};
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_form_fields::{EditorEvent, TextEditor};
@@ -23,7 +24,8 @@ pub(crate) enum CreateEvent<P> {
 /// The step before a library is made: it asks the creator's name, which becomes their profile,
 /// then creates the library and shows the steps the create runs.
 pub(crate) struct GpuiWelcomeCreate<H: LibraryBootstrapHost> {
-    context: GpuiWelcomeContext<H>,
+    wiring: HostWiring<H>,
+    context: GpuiWelcomeContext,
     form: Entity<CreateLibraryForm<H::Prepared>>,
     name: Entity<TextEditor>,
     progress: Option<Entity<GpuiProgressContainer>>,
@@ -34,7 +36,8 @@ impl<H: LibraryBootstrapHost> EventEmitter<CreateEvent<H::Prepared>> for GpuiWel
 
 impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
     pub(crate) fn new(
-        context: GpuiWelcomeContext<H>,
+        wiring: HostWiring<H>,
+        context: GpuiWelcomeContext,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -54,6 +57,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
         let themes = cx.observe(&context.theme, |_, _, cx| cx.notify());
         let languages = cx.observe(&context.strings, |_, _, cx| cx.notify());
         Self {
+            wiring,
             context,
             form,
             name,
@@ -63,7 +67,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
     }
 
     fn create(&mut self, cx: &mut Context<Self>) {
-        let wiring = &self.context.wiring;
+        let wiring = &self.wiring;
         let host = wiring.host().clone();
         let device_name = self.context.device_name.clone();
         let reporter = wiring.reporter().clone();
@@ -113,7 +117,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
 }
 
 impl<H: LibraryBootstrapHost> Render for GpuiWelcomeCreate<H> {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
         let strings = self.context.strings.read(cx);
         let title = text!(strings, Localizable, "Start a new library").into_owned();
         let create_label = text!(strings, Localizable, "Create").into_owned();

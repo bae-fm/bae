@@ -1,10 +1,14 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    text, text_direction::TextDirection, BridgeBootstrapStatus, BridgeError,
-    BridgeInviteInfo, BridgeS3Credentials,
+    bridge_words::BridgeErrorDetails, text, text_direction::TextDirection, BridgeBootstrapStatus,
+    BridgeError, BridgeInviteInfo, BridgeS3Credentials,
 };
-use bae_gpui_bae_kit_services::{BootstrapCodeForm, CodeStep, LibraryBootstrapHost, RunningCode};
+use bae_gpui_bae_kit_services::{
+    BootstrapCodeForm, CodeStep, CodeTarget, HostWiring, LibraryBootstrap, LibraryBootstrapHost,
+    RunningCode,
+};
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{PresentationId, SheetFace, SheetRequest, WindowAction};
 use bae_gpui_components::{GpuiProgressContainer, GpuiS3KeyFields};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
@@ -26,6 +30,23 @@ use crate::{
     GpuiWelcomeContext,
 };
 
+/// How the flow starts.
+pub(crate) enum AddCodeStart {
+    Enter,
+    Scan,
+    /// Look for an unfinished join, then a restore, showing nothing until one goes on.
+    Resume,
+}
+
+/// What the first screen shows of what this computer has under way.
+#[derive(Default, PartialEq)]
+pub(crate) struct UnfinishedSetupShown {
+    /// The library of an unfinished join or restore that can't be read.
+    pub(crate) unreadable: Option<String>,
+    /// Why the unfinished ones could not be read, or one could not be discarded.
+    pub(crate) error: Option<BridgeError>,
+}
+
 pub(crate) enum AddCodeEvent<P> {
     Closed,
     Ready(Arc<P>, Option<BridgeError>),
@@ -40,8 +61,10 @@ struct S3Key {
 /// key are sheets over the first screen; a name, a running setup and an ended request take the
 /// window.
 pub(crate) struct GpuiWelcomeAddCode<H: LibraryBootstrapHost> {
-    context: GpuiWelcomeContext<H>,
+    wiring: HostWiring<H>,
+    context: GpuiWelcomeContext,
     form: Entity<BootstrapCodeForm<H>>,
+    bootstrap: Entity<LibraryBootstrap<H>>,
     code: Entity<TextEditor>,
     name: Option<(Entity<TextEditor>, Subscription)>,
     key: Option<S3Key>,
@@ -50,20 +73,34 @@ pub(crate) struct GpuiWelcomeAddCode<H: LibraryBootstrapHost> {
     sheet: Option<PresentationId>,
     /// Whether the scanner shows in place of Enter code.
     scanning: bool,
+    /// While the flow looks for unfinished setups, what it has found.
+    looking: Option<UnfinishedSetupShown>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl<H: LibraryBootstrapHost> EventEmitter<AddCodeEvent<H::Prepared>> for GpuiWelcomeAddCode<H> {}
 
 impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
-    /// The flow of `form`, which shows what its step is at once.
     pub(crate) fn new(
-        context: GpuiWelcomeContext<H>,
-        form: Entity<BootstrapCodeForm<H>>,
-        scanning: bool,
+        wiring: HostWiring<H>,
+        context: GpuiWelcomeContext,
+        start: AddCodeStart,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let bootstrap = cx.new(|_| LibraryBootstrap::default());
+        let form = cx.new(|cx| {
+            BootstrapCodeForm::new(
+                wiring.host().clone(),
+                bootstrap.clone(),
+                CodeTarget::Add,
+                context.device_name.clone(),
+                wiring.reporter().clone(),
+                wiring.unanswered().clone(),
+                context.feed_failed,
+                cx,
+            )
+        });
         // A join asks for its approval every few seconds while its step shows.
         form.update(cx, |form, cx| form.set_waiting_screen_shown(true, cx));
         let strings = context.strings.read(cx);
@@ -80,7 +117,6 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             code.set_submit_handler();
             code.set_escape_handler();
         });
-        let bootstrap = form.read(cx).bootstrap().clone();
         let status = cx.new(|cx| {
             GpuiWelcomeBootstrapStatus::new(
                 bootstrap.clone(),
@@ -111,9 +147,13 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 }
             }),
         ];
+        let scanning = matches!(start, AddCodeStart::Scan);
+        let looking = matches!(start, AddCodeStart::Resume).then(UnfinishedSetupShown::default);
         let mut view = Self {
+            wiring,
             context,
             form,
+            bootstrap,
             code,
             name: None,
             key: None,
@@ -121,13 +161,25 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             status,
             sheet: None,
             scanning,
+            looking,
             _subscriptions: subscriptions,
         };
-        if scanning {
-            view.open_scanner(window, cx);
+        match start {
+            AddCodeStart::Scan => view.open_scanner(window, cx),
+            AddCodeStart::Resume => view.form.update(cx, |form, cx| form.resume_unfinished(cx)),
+            AddCodeStart::Enter => {}
         }
         view.sync(window, cx);
         view
+    }
+
+    /// What the flow has found while it looks for unfinished setups, none once one goes on.
+    pub(crate) fn looking(&self) -> Option<&UnfinishedSetupShown> {
+        self.looking.as_ref()
+    }
+
+    pub(crate) fn confirm_discard(&mut self, cx: &mut Context<Self>) {
+        self.form.update(cx, |form, cx| form.confirm_discard(cx));
     }
 
     /// Whether the flow's step takes the window in place of the first screen.
@@ -146,6 +198,29 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             self.withdraw_sheet(window, cx);
             cx.emit(AddCodeEvent::Ready(ready.library, ready.warning));
             return;
+        }
+        if let Some(shown) = &mut self.looking {
+            let form = self.form.read(cx);
+            if !matches!(form.step(), CodeStep::Running(_)) {
+                // The look changes the screen only when it finds something or fails.
+                let found = UnfinishedSetupShown {
+                    unreadable: match form.step() {
+                        CodeStep::Damaged(library_id) => Some(library_id.clone()),
+                        _ => None,
+                    },
+                    // The unreadable installation's row says why it is unreadable.
+                    error: form
+                        .error()
+                        .filter(|error| error.unreadable_installation_library_id().is_none())
+                        .cloned(),
+                };
+                if *shown != found {
+                    *shown = found;
+                    cx.notify();
+                }
+                return;
+            }
+            self.looking = None;
         }
         match self.form.read(cx).step() {
             CodeStep::Running(_) => {
@@ -199,8 +274,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         let status = self.status.clone();
         let strings = self.context.strings.clone();
         let theme = self.context.theme.clone();
-        let bootstrap = self.form.read(cx).bootstrap().clone();
-        self.progress = bootstrap.update(cx, |bootstrap, cx| {
+        self.progress = self.bootstrap.update(cx, |bootstrap, cx| {
             let steps = bootstrap.steps()?;
             Some(GpuiProgressContainer::following_steps(
                 move |_, _| status.clone().into_any_element(),
@@ -302,7 +376,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             accept,
             enter_code,
             dismiss,
-            bug_reporter: self.context.wiring.reporter().clone(),
+            bug_reporter: self.wiring.reporter().clone(),
         };
         let theme = self.context.theme.clone();
         let strings = self.context.strings.clone();
@@ -494,7 +568,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
     fn running(&self, running: &RunningCode, cx: &Context<Self>) -> AnyElement {
         let theme = self.context.theme.read(cx).theme();
         let strings = self.context.strings.clone();
-        let bootstrap = self.form.read(cx).bootstrap().read(cx);
+        let bootstrap = self.bootstrap.read(cx);
         let confirmation = match bootstrap.status() {
             Some(BridgeBootstrapStatus::WaitingForApproval { confirmation }) => {
                 Some(confirmation.clone())
@@ -529,7 +603,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
 }
 
 impl<H: LibraryBootstrapHost> Render for GpuiWelcomeAddCode<H> {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
         let form = self.form.read(cx);
         let content = match form.step() {
             CodeStep::Running(running) => self.running(running, cx),

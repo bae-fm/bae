@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, ButtonAction, GpuiButton, GpuiRow, RowPress,
-    RowPressKind, RowText,
+    RowPressKind, RowText, WindowAction,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::load_error::{LoadAction, LoadError};
@@ -137,7 +137,7 @@ impl GpuiWelcomeLibraryList {
         let title = failure.step.title(self.strings.read(cx)).into_owned();
         let retry = (failure.action == Some(LoadAction::Retry)).then(|| {
             let (choose, failure) = (self.choose.clone(), failure.clone());
-            let press: Rc<dyn Fn(&mut Window, &mut App)> = Rc::new(move |window, cx| {
+            let press: WindowAction = Rc::new(move |window, cx| {
                 choose(WelcomeChoice::Retry(failure.clone()), window, cx)
             });
             ("retry-library", press)

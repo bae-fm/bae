@@ -125,11 +125,6 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         }
     }
 
-    /// The setup this form runs, whose steps and status its screen follows.
-    pub fn bootstrap(&self) -> &Entity<LibraryBootstrap<H>> {
-        &self.bootstrap
-    }
-
     pub fn code(&self) -> &str {
         &self.code
     }

@@ -6,6 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeBootstrapStatus, BridgePendingRecord,
 };
 use bae_gpui_bae_kit_services::{LibraryBootstrap, LibraryBootstrapHost};
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_alert, shot_elements::shot_text, ButtonAction, GpuiButton,
     GpuiSpinner, Presentations,
@@ -115,6 +116,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeBootstrapStatus<H> {
 
 impl<H: LibraryBootstrapHost> Render for GpuiWelcomeBootstrapStatus<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
         let status = self.bootstrap.read(cx).status().cloned();

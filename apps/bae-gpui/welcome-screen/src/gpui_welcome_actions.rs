@@ -30,34 +30,25 @@ impl RenderOnce for GpuiWelcomeActions {
         let create = text!(strings, Localizable, "Create new library…").into_owned();
         let scan = text!(strings, Localizable, "Scan code").into_owned();
         let enter = text!(strings, Localizable, "Enter code").into_owned();
-        let create = Self::button(
-            "welcome-create",
-            create,
-            WelcomeChoice::Create,
-            ButtonKind::Primary,
-            ButtonAction::Default,
-            self.disabled,
-            &self.choose,
-            self.theme,
-            window,
-            cx,
-        );
-        let mut beside = |id, label, choice| {
-            div().flex_1().child(Self::button(
-                id,
-                label,
-                choice,
-                ButtonKind::Secondary,
-                ButtonAction::Press,
-                self.disabled,
-                &self.choose,
-                self.theme,
-                window,
-                cx,
-            ))
+        let create = ActionButton {
+            id: "welcome-create",
+            label: create,
+            choice: WelcomeChoice::Create,
+            kind: ButtonKind::Primary,
+            action: ButtonAction::Default,
         };
-        let scan = beside("welcome-scan-code", scan, WelcomeChoice::ScanCode);
-        let enter = beside("welcome-enter-code", enter, WelcomeChoice::EnterCode);
+        let code = |id, label, choice| ActionButton {
+            id,
+            label,
+            choice,
+            kind: ButtonKind::Secondary,
+            action: ButtonAction::Press,
+        };
+        let scan = code("welcome-scan-code", scan, WelcomeChoice::ScanCode);
+        let enter = code("welcome-enter-code", enter, WelcomeChoice::EnterCode);
+        let create = self.button(create, window, cx);
+        let scan = div().flex_1().child(self.button(scan, window, cx));
+        let enter = div().flex_1().child(self.button(enter, window, cx));
         div()
             .w(WIDTH)
             .flex()
@@ -68,26 +59,24 @@ impl RenderOnce for GpuiWelcomeActions {
     }
 }
 
+/// One of the actions, as its button shows it.
+struct ActionButton {
+    id: &'static str,
+    label: String,
+    choice: WelcomeChoice,
+    kind: ButtonKind,
+    action: ButtonAction,
+}
+
 impl GpuiWelcomeActions {
-    #[allow(clippy::too_many_arguments)]
-    fn button(
-        id: &'static str,
-        label: String,
-        choice: WelcomeChoice,
-        kind: ButtonKind,
-        action: ButtonAction,
-        disabled: bool,
-        choose: &WelcomeChoose,
-        theme: GpuiTheme,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> AnyElement {
+    fn button(&self, button: ActionButton, window: &mut Window, cx: &mut App) -> AnyElement {
+        let ActionButton { id, label, choice, kind, action } = button;
         let focus = focus_of(id, window, cx);
-        let choose = choose.clone();
+        let choose = self.choose.clone();
         GpuiButton { kind, size: ButtonSize::Large, fills_width: true, ..Default::default() }
             .element(
-                Control::new(id, label, &focus).enabled(!disabled),
-                theme,
+                Control::new(id, label, &focus).enabled(!self.disabled),
+                self.theme,
                 action,
                 move |window, cx| choose(choice.clone(), window, cx),
                 cx,

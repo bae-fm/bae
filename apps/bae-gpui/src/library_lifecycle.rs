@@ -431,9 +431,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     ) -> Option<(Entity<GpuiWelcome<H>>, Subscription)> {
         let services = self.lifecycle.services.as_ref()?;
         let context = GpuiWelcomeContext {
-            wiring: services.wiring.clone(),
             listings: services.library_listing.clone(),
-            removals: services.library_removals.clone(),
             launch_problems: services.launch_problems.clone(),
             device_name: services.device_name.clone(),
             scanner_camera: services.scanner_camera.clone(),
@@ -443,7 +441,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             strings: self.strings.clone(),
             stack: self.presentations.clone(),
         };
-        let welcome = cx.new(|cx| GpuiWelcome::new(context, cx));
+        let (wiring, removals) = (services.wiring.clone(), services.library_removals.clone());
+        let welcome = cx.new(|cx| GpuiWelcome::new(wiring, removals, context, cx));
         let events = cx.subscribe(&welcome, |root, _, event, cx| root.welcome_asked(event, cx));
         Some((welcome, events))
     }

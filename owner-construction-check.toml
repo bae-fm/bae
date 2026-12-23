@@ -1609,6 +1609,12 @@ task_types = [
 "apps/bae-gpui/bae-kit-services/src/app_service.rs" = ["AppService::new", "AppService::membership_store"]
 # The code form connects the process host to its setup attempt, and hands the opened store on once.
 "apps/bae-gpui/bae-kit-services/src/bootstrap_code_form.rs" = ["BootstrapCodeForm::new", "BootstrapCodeForm::take_ready"]
+# The welcome screen builds each flow that adds a library, with the form and setup the flow runs,
+# and drops them when the flow ends. A code flow takes the library its setup made.
+"apps/bae-gpui/welcome-screen/src/gpui_welcome.rs" = ["GpuiWelcome::new", "GpuiWelcome::code_flow", "GpuiWelcome::show_code", "GpuiWelcome::show_create", "GpuiWelcome::resume_unfinished"]
+"apps/bae-gpui/welcome-screen/src/gpui_welcome_add_code.rs" = ["GpuiWelcomeAddCode::new", "GpuiWelcomeAddCode::sync"]
+"apps/bae-gpui/welcome-screen/src/gpui_welcome_create.rs" = ["GpuiWelcomeCreate::new"]
+"apps/bae-gpui/welcome-screen/src/gpui_welcome_bootstrap_status.rs" = ["GpuiWelcomeBootstrapStatus::new"]
 # The welcome makes the one-attempt owner; a restore, join or reset starts there and returns its store.
 "apps/bae-gpui/bae-kit-services/src/library_bootstrap.rs" = ["LibraryBootstrap::default", "LibraryBootstrap::start", "LibraryBootstrap::take_answer"]
 # The GPUI app restores, joins and resets through these calls, as it opens a library through BridgeHost::open_library.
@@ -1652,7 +1658,7 @@ task_types = [
 "apps/bae-gpui/src/launch_window.rs" = ["receive_launches"]
 # The root starts the process host and composes each app session.
 "apps/bae-gpui/src/application_services.rs" = ["ApplicationServices::new", "ApplicationServices::start_host", "ApplicationServices::over_host"]
-"apps/bae-gpui/src/library_lifecycle.rs" = ["HostServices::new", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::make_service", "RootView::publish"]
+"apps/bae-gpui/src/library_lifecycle.rs" = ["HostServices::new", "LibraryLifecycle::new", "RootView::start", "RootView::open_prepared_library", "RootView::perform", "RootView::make_service", "RootView::publish", "RootView::set_screen", "RootView::make_welcome"]
 "apps/bae-gpui/src/app_service.rs" = [
     "AppService::new",
     "AppService::open_media",

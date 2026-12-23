@@ -1,6 +1,6 @@
 use bae_gpui_bae_kit::{
-    BridgeBootstrapStep, BridgeClosingProgress, BridgeOpenProgress, BridgeSetupProgress, BridgeStorageSetupProgress,
-    SetupLine,
+    BridgeBootstrapStep, BridgeClosingProgress, BridgeOpenProgress, BridgeSetupProgress,
+    BridgeStorageSetupProgress, SetupLine,
 };
 
 /// A step a long call runs, as a progress line shows it: its name, and how much of it is done,

@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeLibrary,
 };
 use bae_gpui_bae_kit_services::AppProblem;
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, Logo, Presentations};
+use bae_gpui_bae_kit_views::{shot_elements::shot_text, Logo, Presentations, WindowAction};
 use bae_gpui_services::load_error::{LoadAction, LoadError, LoadStep};
 use gpui::{
     div, px, AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement, Pixels,
@@ -214,7 +214,7 @@ impl GpuiWelcomeHome {
         let title = failure.step.title(self.strings.read(cx)).into_owned();
         let retry = (failure.action == Some(LoadAction::Retry)).then(|| {
             let (choose, failure) = (self.choose.clone(), failure.clone());
-            let press: Rc<dyn Fn(&mut Window, &mut App)> = Rc::new(move |window, cx| {
+            let press: WindowAction = Rc::new(move |window, cx| {
                 choose(WelcomeChoice::Retry(failure.clone()), window, cx)
             });
             ("retry-library", press)
@@ -239,7 +239,7 @@ impl GpuiWelcomeHome {
         // While finishing runs, its steps show and Retry waits.
         let retry = (unfinished.files_remain && unfinished.finishing.is_none()).then(|| {
             let choose = self.choose.clone();
-            let press: Rc<dyn Fn(&mut Window, &mut App)> =
+            let press: WindowAction =
                 Rc::new(move |window, cx| choose(WelcomeChoice::FinishRemoval, window, cx));
             ("retry-removal", press)
         });
@@ -276,7 +276,7 @@ fn listing_failure(
 ) -> Option<AnyElement> {
     let title = LoadStep::List.title(strings.read(cx)).into_owned();
     let choose = choose.clone();
-    let press: Rc<dyn Fn(&mut Window, &mut App)> =
+    let press: WindowAction =
         Rc::new(move |window, cx| choose(WelcomeChoice::RetryListing, window, cx));
     FailureNotice {
         id: "library-list",

@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     error_details_alert, GpuiErrorDetailsText, GpuiNotice, NoticeAction, NoticeDetails,
-    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations,
+    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations, WindowAction,
 };
 use gpui::{AnyElement, App, ElementId, Entity, FocusHandle, SharedString, Window};
 
@@ -21,7 +21,7 @@ pub(crate) struct FailureNotice<'a> {
     pub(crate) advice: Option<String>,
     pub(crate) error: &'a BridgeError,
     /// The Retry button's id and what it does, for a failure the same call can get past.
-    pub(crate) retry: Option<(&'static str, Rc<dyn Fn(&mut Window, &mut App)>)>,
+    pub(crate) retry: Option<(&'static str, WindowAction)>,
 }
 
 impl FailureNotice<'_> {
