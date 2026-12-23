@@ -65,11 +65,11 @@ mod gpui_library_heading;
 #[cfg(target_os = "linux")]
 mod gpui_library_page;
 #[cfg(target_os = "linux")]
+mod gpui_library_row;
+#[cfg(target_os = "linux")]
 mod gpui_lightbox;
 #[cfg(target_os = "linux")]
 mod gpui_lightbox_caption;
-#[cfg(target_os = "linux")]
-mod gpui_library_row;
 #[cfg(target_os = "linux")]
 mod gpui_logo;
 #[cfg(target_os = "linux")]

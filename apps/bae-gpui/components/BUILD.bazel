@@ -159,6 +159,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
+            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
@@ -169,6 +170,7 @@ rust_library(
             "//apps/bae-gpui/services:bae-gpui-services",
             "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
+            "@crates_bridge//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
             "//apps/bae-gpui/bae-kit-services:bae-gpui-bae-kit-services",
