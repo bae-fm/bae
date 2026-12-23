@@ -46,6 +46,7 @@ mod status_chip;
 mod status_glyph;
 mod switch;
 mod ticking_label;
+pub mod track_row_bounds;
 mod visible_positions;
 
 pub use accent_picker::GpuiAccentPicker;

@@ -3,8 +3,9 @@
 
 use gpui::{px, Pixels, TestAppContext};
 
-use crate::grid_fixture::{
-    height_of, spring_closing_budget, spring_opening_budget, Albums, GridFixture, DETAIL_HEIGHT,
+use crate::{
+    grid_fixture::{height_of, spring_closing_budget, spring_opening_budget, Albums, GridFixture},
+    test_detail::DETAIL_HEIGHT,
 };
 
 /// Open the detail of `card` and close it again. The card stays where it is,

@@ -3,8 +3,9 @@
 
 use gpui::{px, Pixels, TestAppContext};
 
-use crate::grid_fixture::{
-    height_of, opening_budget, spring_opening_budget, Albums, GridFixture, DETAIL_HEIGHT,
+use crate::{
+    grid_fixture::{height_of, opening_budget, spring_opening_budget, Albums, GridFixture},
+    test_detail::DETAIL_HEIGHT,
 };
 
 #[gpui::test]

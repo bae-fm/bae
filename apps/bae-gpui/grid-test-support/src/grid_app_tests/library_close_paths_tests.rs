@@ -6,8 +6,9 @@ use bae_gpui_bae_kit_services::AlbumGrouping;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, TestAppContext};
 
-use crate::grid_fixture::{
-    press_budget, spring_closing_budget, Albums, GridFixture, DETAIL_HEIGHT,
+use crate::{
+    grid_fixture::{press_budget, spring_closing_budget, Albums, GridFixture},
+    test_detail::DETAIL_HEIGHT,
 };
 
 #[gpui::test]

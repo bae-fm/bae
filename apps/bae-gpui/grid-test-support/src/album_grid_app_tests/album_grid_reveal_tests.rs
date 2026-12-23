@@ -1,0 +1,146 @@
+//! A reveal puts the album's card on top, and for a track puts its row in
+//! view and flashes it.
+
+use gpui::TestAppContext;
+
+use crate::grid_fixture::{reveal_budget, Albums, GridFixture};
+
+/// A library long enough that its later albums are far below the view, whose
+/// details list thirty tracks.
+async fn long_list() -> GridFixture {
+    let fixture = GridFixture::open(Albums::flat(60)).await;
+    fixture.list_tracks(30);
+    fixture
+}
+
+#[gpui::test]
+async fn far_track_scrolled_into_view(_cx: &mut TestAppContext) {
+    let mut fixture = long_list().await;
+    fixture.within(reveal_budget(), |fixture| fixture.reveal("album-45", Some(28)));
+    assert_eq!(fixture.open_album(), Some("album-45".into()));
+    assert_eq!(fixture.flashed(), ["album-45-track-28"]);
+    assert!(fixture.shows_whole("album-45-track-28"));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn grouped_track_scrolled_into_view(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::grouped(&[20, 20, 20])).await;
+    fixture.list_tracks(30);
+    fixture.group_by_artist(true);
+    fixture.reveal("album-45", Some(28));
+    assert_eq!(fixture.flashed(), ["album-45-track-28"]);
+    assert!(fixture.shows_whole("album-45-track-28"));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn track_in_view_flashed_in_place(_cx: &mut TestAppContext) {
+    let mut fixture = long_list().await;
+    fixture.click("album-card-album-1-");
+    let card = fixture.top_of("album-card-album-1-");
+    fixture.reveal("album-1", Some(0));
+    assert_eq!(fixture.flashed(), ["album-1-track-0"]);
+    assert_eq!(fixture.top_of("album-card-album-1-"), card);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn open_album_track_scrolled_into_view(_cx: &mut TestAppContext) {
+    let mut fixture = long_list().await;
+    fixture.click("album-card-album-1-");
+    fixture.reveal("album-1", Some(20));
+    assert_eq!(fixture.flashed(), ["album-1-track-20"]);
+    assert!(fixture.shows_whole("album-1-track-20"));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn reveal_waits_for_row(_cx: &mut TestAppContext) {
+    let mut fixture = long_list().await;
+    fixture.hold_details();
+    fixture.reveal("album-45", Some(28));
+    assert_eq!(fixture.flashed(), [""; 0]);
+    fixture.read_detail("album-45");
+    assert_eq!(fixture.flashed(), ["album-45-track-28"]);
+    assert!(fixture.shows_whole("album-45-track-28"));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn closing_album_ends_reveal(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(6)).await;
+    fixture.list_tracks(30);
+    fixture.hold_details();
+    fixture.reveal("album-1", Some(20));
+    fixture.click("album-card-album-1-");
+    assert_eq!(fixture.open_album(), None);
+    fixture.click("album-card-album-1-");
+    fixture.read_detail("album-1");
+    assert_eq!(fixture.flashed(), [""; 0]);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_scroll_ends_the_reveal(_cx: &mut TestAppContext) {
+    let mut fixture = long_list().await;
+    fixture.hold_details();
+    fixture.reveal("album-45", Some(28));
+    fixture.scroll(10.);
+    fixture.read_detail("album-45");
+    assert_eq!(fixture.flashed(), [""; 0]);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn album_alone_flashes_nothing(_cx: &mut TestAppContext) {
+    let mut fixture = long_list().await;
+    let top = fixture.top_of("album-card-album-1-");
+    fixture.reveal("album-45", None);
+    assert_eq!(fixture.open_album(), Some("album-45".into()));
+    assert_eq!(fixture.top_of("album-card-album-45-"), top);
+    assert_eq!(fixture.flashed(), [""; 0]);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn repeat_reveal_flashes_again(_cx: &mut TestAppContext) {
+    let mut fixture = long_list().await;
+    fixture.reveal("album-45", Some(3));
+    fixture.reveal("album-45", Some(3));
+    assert_eq!(fixture.flashed(), ["album-45-track-3", "album-45-track-3"]);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn album_with_no_card_ends_reveal(_cx: &mut TestAppContext) {
+    let mut fixture = long_list().await;
+    fixture.reveal("album-99", Some(3));
+    assert_eq!(fixture.open_album(), None);
+    assert_eq!(fixture.flashed(), [""; 0]);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn the_flash_waits_for_the_opening_to_rest(_cx: &mut TestAppContext) {
+    let mut fixture = long_list().await;
+    fixture.allow_motion();
+    fixture.reveal_to_first_draw("album-1", Some(20));
+    assert_eq!(fixture.flashed(), [""; 0]);
+    fixture.motion_frames(&[]);
+    assert_eq!(fixture.flashed(), ["album-1-track-20"]);
+    assert!(fixture.shows_whole("album-1-track-20"));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn the_opening_detail_brings_the_last_card_to_the_top(_cx: &mut TestAppContext) {
+    let mut fixture = long_list().await;
+    let top = fixture.top_of("album-card-album-1-");
+    fixture.hold_details();
+    fixture.reveal("album-60", None);
+    assert!(fixture.top_of("album-card-album-60-") > top);
+    fixture.read_detail("album-60");
+    assert_eq!(fixture.top_of("album-card-album-60-"), top);
+    fixture.finish();
+}

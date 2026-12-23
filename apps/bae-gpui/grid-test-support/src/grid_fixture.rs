@@ -26,24 +26,28 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     focus,
     view_work_counter::{ElementWork, ViewWorkCounter, WindowWork},
-    AnchorBounds, ContextMenu, GpuiMenuItem, MenuEntry, Presentations,
+    Presentations,
 };
 use bae_gpui_fake_core::{
     FakeAlbumBrowse, FakeAlbumListing, FakeBridgeHost, FakeImages, FakeLibrary, OwedAnswers,
 };
 use bae_gpui_services::{
-    album_grid_selection::AlbumGridSelection, app_error_alert::AppErrorAlert,
-    browse_list_slot::BrowseListSlot, drag_payload::DragSession, ui_store::UiStore,
+    album_grid_selection::AlbumGridSelection,
+    app_error_alert::AppErrorAlert,
+    browse_list_slot::BrowseListSlot,
+    drag_payload::DragSession,
+    ui_store::{TrackFlash, UiStore},
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, prelude::FluentBuilder, px, size, AnyView, AppContext, Context, Entity, FocusHandle,
-    InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels, Render,
-    StatefulInteractiveElement, Styled, WindowAppearance,
+    div, px, size, AppContext, Context, Entity, FocusHandle, IntoElement, MouseButton,
+    ParentElement, Pixels, Render, Styled, WindowAppearance,
 };
 use tempfile::TempDir;
+
+use crate::test_detail::{TestDetails, DETAIL_HEIGHT};
 
 /// The credit line that names `artists`.
 pub(crate) fn credits(artists: &[&str]) -> BridgeCreditLine {
@@ -156,87 +160,6 @@ const FRAME: std::time::Duration = std::time::Duration::from_nanos(16_666_667);
 /// More frames than the slowest spring takes.
 const MOTION_FRAMES: u32 = 40;
 
-/// The height of the test's detail of an album once it has read it.
-pub(crate) const DETAIL_HEIGHT: f32 = 200.;
-
-/// Stands in the grid for the album page's detail: nothing until it has read
-/// its album, then as tall as its height, with a button that closes it and has
-/// a menu.
-struct TestDetail {
-    album: String,
-    height: Option<Pixels>,
-    close: FocusHandle,
-    ui: Entity<UiStore>,
-    stack: Entity<Presentations>,
-}
-
-impl Render for TestDetail {
-    fn render(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let (album, ui) = (self.album.clone(), self.ui.clone());
-        let button = self.album.clone();
-        let menu = ContextMenu {
-            stack: self.stack.clone(),
-            focus: self.close.clone(),
-            anchor: AnchorBounds::default(),
-            entries: Rc::new(|_| vec![MenuEntry::Item(GpuiMenuItem::new("Test line", |_, _| {}))]),
-        };
-        div().debug_selector(move || format!("test-detail-{album}")).w_full().when_some(
-            self.height,
-            |detail, height| {
-                let close = div()
-                    .id("test-detail-close")
-                    .debug_selector(move || format!("test-detail-close-{button}"))
-                    .role(gpui::Role::Button)
-                    .aria_label("Close")
-                    .track_focus(&self.close)
-                    .size(px(32.))
-                    .bg(gpui::red())
-                    .on_click(move |_, _, cx| {
-                        ui.update(cx, |ui, cx| ui.select_album(None, cx));
-                    });
-                detail.h(height).child(menu.anchor.record()).child(menu.attach(close))
-            },
-        )
-    }
-}
-
-/// The details the grid has asked for.
-#[derive(Clone, Default)]
-struct TestDetails {
-    built: Rc<RefCell<Vec<Entity<TestDetail>>>>,
-    /// Whether a detail built from now on still has its album to read.
-    unread: Rc<Cell<bool>>,
-}
-
-impl TestDetails {
-    /// The detail of `album` built last.
-    fn newest(&self, album: &str, cx: &gpui::App) -> Entity<TestDetail> {
-        let built = self.built.borrow();
-        let detail = built.iter().rfind(|detail| detail.read(cx).album == album);
-        detail.unwrap_or_else(|| panic!("no detail of {album}")).clone()
-    }
-
-    fn build(
-        &self,
-        album: &str,
-        ui: &Entity<UiStore>,
-        stack: &Entity<Presentations>,
-        cx: &mut gpui::App,
-    ) -> AnyView {
-        let height = (!self.unread.get()).then_some(px(DETAIL_HEIGHT));
-        let detail = cx.new(|cx| TestDetail {
-            album: album.to_owned(),
-            height,
-            close: cx.focus_handle().tab_stop(true),
-            ui: ui.clone(),
-            stack: stack.clone(),
-        });
-        self.built.borrow_mut().push(detail.clone());
-        detail.into()
-    }
-}
-
 /// A window with the grid and the stack that shows its menus.
 struct GridHost {
     root: FocusHandle,
@@ -268,6 +191,8 @@ pub(crate) struct GridFixture {
     pub(crate) offsets: Rc<RefCell<Vec<Pixels>>>,
     commands: Rc<RefCell<Vec<AlbumCardCommand>>>,
     details: TestDetails,
+    /// The tracks the grid flashed, in order.
+    flashes: Rc<RefCell<Vec<String>>>,
     counter: ViewWorkCounter,
     _preferences: TempDir,
 }
@@ -329,6 +254,15 @@ pub(crate) fn scroll_budget() -> WorkBudget {
         .allow_draws(3, "the wheel's draw and the list's rows at the window the scroll asks for")
 }
 
+/// The work limit of a reveal from elsewhere in the app, with no motion.
+pub(crate) fn reveal_budget() -> WorkBudget {
+    WorkBudget::discrete("Reveal a track").allow_draws(
+        8,
+        "the reveal, core's place of the album's card, the rows at that place and the scroll to \
+         the track's row",
+    )
+}
+
 /// The work limit of turning grouping by artist on or off.
 pub(crate) fn grouping_budget() -> WorkBudget {
     WorkBudget::discrete("Group the albums by artist").allow_draws(
@@ -368,12 +302,18 @@ impl GridFixture {
         let offsets = Rc::new(RefCell::new(Vec::new()));
         let commands = Rc::new(RefCell::new(Vec::new()));
         let details = TestDetails::default();
+        let flashes: Rc<RefCell<Vec<String>>> = Rc::default();
         let (settling, ui, slot, counter, opening) = app.cx.update(|cx| {
             focus::bind_keys(cx);
             let counter = ViewWorkCounter::install(cx);
             let settling = Settling::install(cx, line.clone());
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert, cx));
+            let flashed = flashes.clone();
+            cx.subscribe(&ui, move |_, flash: &TrackFlash, _| {
+                flashed.borrow_mut().push(flash.0.clone())
+            })
+            .detach();
             let selection = cx.new(|_| AlbumGridSelection::default());
             let sort_preferences = BrowseSortPreferences::new(preferences.path());
             let sort = sort_preferences.read::<BridgeSortField>().unwrap();
@@ -424,7 +364,7 @@ impl GridFixture {
                     let grid = cx.new(|cx| {
                         let host = AlbumGridHost::new(
                             move |command, _, _| picked.borrow_mut().push(command),
-                            move |album, _, cx| asked.build(album, &closes, &menus, cx),
+                            move |album, rows, _, cx| asked.build(album, rows, &closes, &menus, cx),
                             |error| panic!("{error}"),
                         );
                         GpuiAlbumGrid::new(stores, look, library, unanswered, host, window, cx)
@@ -462,6 +402,7 @@ impl GridFixture {
             offsets,
             commands,
             details,
+            flashes,
             counter,
             _preferences: preferences,
         };
@@ -641,6 +582,44 @@ impl GridFixture {
     /// The album whose detail the app is to show.
     pub(crate) fn open_album(&self) -> Option<String> {
         self.read(|cx| self.ui.read(cx).album_request().map(|request| request.album_id))
+    }
+
+    /// List `tracks` tracks in each detail built from now on.
+    pub(crate) fn list_tracks(&self, tracks: usize) {
+        self.details.tracks.set(tracks);
+    }
+
+    /// Reveal `album`, and the track `track` of it, as the app's other places
+    /// do.
+    pub(crate) fn reveal(&mut self, album: &str, track: Option<usize>) {
+        self.ask_to_reveal(album, track);
+        self.settle();
+    }
+
+    /// Reveal as [`Self::reveal`] does, and stop at the first draw with every
+    /// answer it asks for, before any frame of a motion.
+    pub(crate) fn reveal_to_first_draw(&mut self, album: &str, track: Option<usize>) {
+        self.ask_to_reveal(album, track);
+        self.answer_before_any_frame();
+    }
+
+    fn ask_to_reveal(&mut self, album: &str, track: Option<usize>) {
+        self.app.cx.update(|cx| {
+            let track = track.map(|track| format!("{album}-track-{track}"));
+            self.ui.update(cx, |ui, cx| ui.navigate_to_album(album.into(), track, None, cx));
+        });
+    }
+
+    /// The tracks flashed since this was last asked.
+    pub(crate) fn flashed(&self) -> Vec<String> {
+        self.flashes.take()
+    }
+
+    /// Whether the whole of the control `id` shows in the window.
+    pub(crate) fn shows_whole(&mut self, id: &'static str) -> bool {
+        let bounds = self.bounds(id).unwrap_or_else(|| panic!("no control {id}"));
+        let height = self.window.visual.update(|window, _| window.viewport_size().height);
+        bounds.top() >= px(0.) && bounds.bottom() <= height
     }
 
     /// Leave each detail built from now on with its album to read.

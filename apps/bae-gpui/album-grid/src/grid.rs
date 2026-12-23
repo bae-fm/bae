@@ -6,6 +6,7 @@ mod detail;
 mod element;
 mod frame;
 mod menu;
+mod reveal;
 
 pub use cards::AlbumDrag;
 pub use menu::{AlbumCardCommand, AlbumTargets};
@@ -21,12 +22,13 @@ use bae_gpui_bae_kit_services::{
     LibrarySessionHandle, PaginatedList,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::Presentations;
+use bae_gpui_bae_kit_views::{track_row_bounds::TrackRowBounds, Presentations};
 use bae_gpui_services::{
     album_grid_selection::AlbumGridSelection,
     browse_list_slot::BrowseListSlot,
     drag_payload::DragSession,
-    ui_store::{self, UiStore},
+    held_requests::RequestListener,
+    ui_store::{self, AlbumReveal, UiStore},
 };
 use gpui::{
     div, px, AnyView, App, AppContext, Context, Entity, EventEmitter, InteractiveElement,
@@ -42,6 +44,7 @@ use crate::{
 use detail::{DetailBuilder, DetailView, ShownDetail};
 use frame::Frame;
 use menu::CommandHandler;
+use reveal::Reveal;
 
 /// The album list the grid draws.
 pub type AlbumGridList = PaginatedList<
@@ -95,11 +98,12 @@ impl AlbumGridHost {
     /// `command` runs what a person picks from a card's menu, `detail` builds
     /// the view of an album's detail and `on_cancel_error` takes the failure
     /// to end a read. A detail view reads its album itself, takes the width it
-    /// is given and has no height until it has read what it shows. The grid
+    /// is given and has no height until it has read what it shows. It reports
+    /// where it draws each track's row, so that a reveal finds it. The grid
     /// draws the panel around it.
     pub fn new(
         command: impl Fn(AlbumCardCommand, &mut Window, &mut App) + 'static,
-        detail: impl Fn(&str, &mut Window, &mut App) -> AnyView + 'static,
+        detail: impl Fn(&str, TrackRowBounds, &mut Window, &mut App) -> AnyView + 'static,
         on_cancel_error: impl Fn(BridgeError) + 'static,
     ) -> Self {
         Self {
@@ -182,6 +186,8 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     build_detail: DetailBuilder,
     /// The view of the open album's detail.
     detail: Option<DetailView>,
+    reveal: Option<Reveal>,
+    _reveals: RequestListener<AlbumReveal>,
     /// The detail the rows have, and the card it is under: the open album's,
     /// or while that one has nothing to show yet, the one before.
     shown: Option<ShownDetail>,
@@ -250,6 +256,15 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         })
         .detach();
         let album = stores.ui.read(cx).album_request().map(|request| request.album_id);
+        let grid = cx.weak_entity();
+        let reveals = stores.ui.update(cx, |ui, cx| {
+            ui.album_reveals().listen(
+                move |reveal, cx| {
+                    drop(grid.update(cx, |grid, cx| grid.reveal(reveal, cx)));
+                },
+                cx,
+            )
+        });
         Self {
             stores,
             look,
@@ -274,6 +289,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             album,
             build_detail: host.detail,
             detail: None,
+            reveal: None,
+            _reveals: reveals,
             shown: None,
         }
     }
@@ -308,6 +325,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return;
         }
         self.album = album;
+        self.reveal.take_if(|reveal| self.album.as_deref() != Some(reveal.album_id()));
         self.opened.take_if(|card| self.album.as_ref() != Some(&card.album_id));
         if self.album.is_some() && self.opened.is_none() {
             self.stores.selection.update(cx, |selection, cx| selection.clear(cx));
@@ -344,6 +362,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 );
             });
         } else {
+            self.reveal = None;
             self.stores.selection.update(cx, |selection, cx| selection.clear(cx));
             // The card stays where it is on screen.
             self.anchor = Some(AlbumGridAnchor::on_card(
@@ -387,6 +406,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if offset == self.offset {
             return;
         }
+        self.reveal = None;
         if let Some(motion) = &mut self.motion {
             motion.scroll(offset - self.offset);
         }

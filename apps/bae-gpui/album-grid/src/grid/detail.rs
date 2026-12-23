@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeRadius};
 use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
-use bae_gpui_bae_kit_views::focus;
+use bae_gpui_bae_kit_views::{focus, track_row_bounds::TrackRowBounds};
 use gpui::{
     accesskit, div, point, px, size, AnyElement, AnyView, App, AvailableSpace, Bounds, BoxShadow,
     Context, Div, DivFrameState, Element, ElementId, FocusHandle, GlobalElementId, Hitbox,
@@ -26,7 +26,7 @@ const SHADOW_BLUR: f64 = 28.;
 pub(super) const SHADOW_REACH: f64 = SHADOW_OFFSET + SHADOW_BLUR;
 
 /// Builds the view of the detail of the album with the given ID.
-pub(super) type DetailBuilder = Rc<dyn Fn(&str, &mut Window, &mut App) -> AnyView>;
+pub(super) type DetailBuilder = Rc<dyn Fn(&str, TrackRowBounds, &mut Window, &mut App) -> AnyView>;
 
 /// The view of one album's detail.
 #[derive(Clone)]
@@ -35,6 +35,8 @@ pub(super) struct DetailView {
     view: AnyView,
     /// Contains the focus while a control of the view has it.
     scope: FocusHandle,
+    /// Where the view draws its tracks' rows.
+    track_rows: TrackRowBounds,
 }
 
 /// The detail the rows have, or one that closes where they had it.
@@ -62,6 +64,10 @@ impl ShownDetail {
 
     pub(super) fn scope(&self) -> &FocusHandle {
         &self.detail.scope
+    }
+
+    pub(super) fn track_rows(&self) -> &TrackRowBounds {
+        &self.detail.track_rows
     }
 }
 
@@ -147,6 +153,7 @@ struct DetailContent {
     closing: bool,
     /// Takes its opacity once the panel is placed.
     child: Div,
+    track_rows: TrackRowBounds,
 }
 
 impl Element for DetailContent {
@@ -188,6 +195,7 @@ impl Element for DetailContent {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<Hitbox> {
+        self.track_rows.draw_at(bounds.origin);
         self.child.prepaint(None, None, bounds, layout, window, cx)
     }
 
@@ -233,7 +241,8 @@ fn measure(
         .child(view.view.clone());
     let child = if closing { focus::leaving(child) } else { child };
     let id = ElementId::Name(format!("album-detail-content-{}", view.album_id).into());
-    let mut element = DetailContent { id, closing, child }.into_any_element();
+    let track_rows = view.track_rows.clone();
+    let mut element = DetailContent { id, closing, child, track_rows }.into_any_element();
     let available = size(AvailableSpace::Definite(px(width as f32)), AvailableSpace::MinContent);
     let height = f64::from(f32::from(element.layout_as_root(available, window, cx).height));
     (element, height)
@@ -264,8 +273,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     ) -> Option<MeasuredDetail> {
         if self.detail.as_ref().map(|detail| &detail.album_id) != self.album.as_ref() {
             self.detail = self.album.clone().map(|album_id| {
-                let view = (self.build_detail)(&album_id, window, cx);
-                DetailView { album_id, view, scope: cx.focus_handle() }
+                let track_rows = TrackRowBounds::default();
+                let view = (self.build_detail)(&album_id, track_rows.clone(), window, cx);
+                DetailView { album_id, view, scope: cx.focus_handle(), track_rows }
             });
         }
         let width = rows.metrics().row_width;

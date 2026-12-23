@@ -1,6 +1,9 @@
 use gpui::{px, TestAppContext};
 
-use crate::grid_fixture::{Albums, GridFixture, DETAIL_HEIGHT};
+use crate::{
+    grid_fixture::{Albums, GridFixture},
+    test_detail::DETAIL_HEIGHT,
+};
 
 #[gpui::test]
 async fn the_open_albums_detail_closes(_cx: &mut TestAppContext) {

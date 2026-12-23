@@ -1,8 +1,9 @@
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, TestAppContext};
 
-use crate::grid_fixture::{
-    album, opening_budget, press_budget, Albums, GridFixture, DETAIL_HEIGHT, WIDTH,
+use crate::{
+    grid_fixture::{album, opening_budget, press_budget, Albums, GridFixture, WIDTH},
+    test_detail::DETAIL_HEIGHT,
 };
 
 /// The space between a card and the detail under it.

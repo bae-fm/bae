@@ -347,6 +347,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         if let Some(order) = &order {
             self.follow_places(order, cx);
+            self.follow_reveal(order, cx);
         }
         self.waiting = next.is_none();
         let mut wanted_rows = None;

@@ -546,10 +546,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
 
     /// The draw's views are built and placed, so a motion that waits for them
     /// begins.
-    pub(super) fn built(&mut self, cx: &Context<Self>) {
+    pub(super) fn built(&mut self, cx: &mut Context<Self>) {
         if let Some(moving) = &mut self.motion {
             moving.springs.built(cx.background_executor().now());
         }
+        self.reveal_row(cx);
     }
 
     /// Where the slot `key` is drawn in this draw, its edges on whole device
