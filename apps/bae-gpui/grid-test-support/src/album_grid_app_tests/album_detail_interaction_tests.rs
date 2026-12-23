@@ -105,12 +105,7 @@ async fn a_detail_on_top_stays_there_as_the_columns_change(_cx: &mut TestAppCont
     let top = fixture.bounds("album-detail").expect("a detail shows").origin.y;
     fixture.scroll(f32::from(top) + 20.);
     let before = fixture.bounds("album-detail").expect("the detail is on top").origin.y;
-    let resize = WorkBudget::discrete("Narrow the grid to fewer columns")
-        .allow_draws(3, "the resize's draws and the list's rows at the positions now in view");
-    fixture.within(resize, |fixture| {
-        fixture.window.resize(gpui::size(px(560.), px(600.)));
-        fixture.settle();
-    });
+    fixture.change_columns(560.);
     assert_eq!(fixture.bounds("album-detail").map(|detail| detail.origin.y), Some(before));
     fixture.finish();
 }

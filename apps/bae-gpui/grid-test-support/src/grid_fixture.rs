@@ -393,6 +393,16 @@ impl GridFixture {
         self.settle();
     }
 
+    /// Resize the grid's window to `width`, which changes its columns.
+    pub(crate) fn change_columns(&mut self, width: f32) {
+        let budget = WorkBudget::discrete("Change the grid's columns")
+            .allow_draws(3, "the resize's draws and the list's rows at the positions now in view");
+        self.within(budget, |fixture| {
+            fixture.window.resize(size(px(width), px(HEIGHT)));
+            fixture.settle();
+        });
+    }
+
     /// The album whose detail the app is to show.
     pub(crate) fn open_album(&self) -> Option<String> {
         self.read(|cx| self.ui.read(cx).album_request().map(|request| request.album_id))
