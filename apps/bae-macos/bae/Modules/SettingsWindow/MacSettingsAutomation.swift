@@ -55,6 +55,8 @@ struct AutomationSettingsContent: View {
     /// returned, named by that save. The toggle draws the stored value otherwise.
     @State
     private var heldEnabled: HeldToggle?
+    @State
+    private var switchAction = SwitchAction()
     /// How many saves have started, which names each save.
     @State
     private var saves = 0
@@ -128,6 +130,7 @@ struct AutomationSettingsContent: View {
                     MacSwitch(
                         "Enable MCP server",
                         isOn: enabled,
+                        action: switchAction,
                         set: setEnabled
                     )
                 }

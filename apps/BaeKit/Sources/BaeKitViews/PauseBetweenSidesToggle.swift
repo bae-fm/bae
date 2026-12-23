@@ -9,6 +9,8 @@ public struct PauseBetweenSidesToggle: View {
     private var countsBody
     @Environment(\.commandCount)
     private var commandCount
+    @State
+    private var action = SwitchAction()
 
     private let configStore: ConfigStore
     private let setEnabled: @Sendable (Bool) async throws -> Void
@@ -33,6 +35,7 @@ public struct PauseBetweenSidesToggle: View {
             MacSwitch(
                 "Pause between sides and discs",
                 isOn: configStore.config.pauseBetweenSides,
+                action: action,
                 set: setPauseBetweenSides
             )
         }

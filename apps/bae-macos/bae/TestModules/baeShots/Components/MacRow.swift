@@ -136,6 +136,7 @@ extension ShotScene {
                     MacSwitch(
                         "Pause between sides and discs",
                         isOn: !off,
+                        action: SwitchAction(),
                         set: { _ in }
                     )
                 }

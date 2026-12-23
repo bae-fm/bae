@@ -15,7 +15,6 @@ extension WorkBudgets {
                     // Repeats count 6 or 7.
                     "MacRow": [.body: 7],
                     "MacSection": [.body: 6],
-                    "MacSwitch": [.body: 3],
                     "SettingsFormSection": [.body: 8],
                     "SettingsPane": [.body: 3],
                 ]

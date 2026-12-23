@@ -13,7 +13,6 @@ extension WorkBudgets {
                     "MacPortField": [.body: 2],
                     "MacRow": [.body: 2],
                     "MacSection": [.body: 4],
-                    "MacSwitch": [.body: 2],
                     "SettingToggleRow": [.body: 2],
                     "SettingsFormSection": [.body: 4],
                     "SettingsPane": [.body: 2],

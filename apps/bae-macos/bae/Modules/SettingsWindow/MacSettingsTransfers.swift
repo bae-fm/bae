@@ -158,6 +158,9 @@ private struct PauseSwitch<Store: AnyObject>: View {
     @CountsBody(PauseSwitch.self)
     private var countsBody
 
+    @State
+    private var action = SwitchAction()
+
     private let title: LocalizedStringKey
     private let store: Store
     private let isPaused: KeyPath<Store, Bool>
@@ -178,6 +181,11 @@ private struct PauseSwitch<Store: AnyObject>: View {
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        MacSwitch(title, isOn: store[keyPath: isPaused], set: set)
+        MacSwitch(
+            title,
+            isOn: store[keyPath: isPaused],
+            action: action,
+            set: set
+        )
     }
 }

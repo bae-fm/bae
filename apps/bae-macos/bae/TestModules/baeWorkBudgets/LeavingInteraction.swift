@@ -99,7 +99,7 @@ extension WorkBudgets {
         of: .leaving(.switchMcpWhileRotatingToken),
         [
             (
-                "The pane redraws as Rotate token turns its buttons off, as the switch draws its new value, as the token's write ends with the line that says so, and as the save ends.",
+                "The pane redraws as Rotate token turns its buttons off, as the switch draws its new value, as the token's write ends with the line that says so, and as the save ends. The switch draws on, off as the save returns before the stored setting arrives, and on as it does.",
                 [
                     "AutomationSettingsContent": [.body: 5],
                     "MacBoxRows": [.body: 12],
@@ -109,7 +109,7 @@ extension WorkBudgets {
                     // Repeats count 10 or 11.
                     "MacRow": [.body: 11],
                     "MacSection": [.body: 10],
-                    "MacSwitch": [.body: 5],
+                    "MacSwitch": [.body: 3],
                     "SettingsFormSection": [.body: 12],
                     "SettingsPane": [.body: 5],
                 ]
