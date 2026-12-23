@@ -144,6 +144,8 @@ pub struct LibraryBrowseSession {
     open_selection: Box<dyn Fn() -> KeyedDetailQuery<Vec<String>, Vec<String>>>,
     /// The picked albums that the library no longer has, read live while any album is picked.
     selection_read: KeyedDetailReader<Vec<String>, Vec<String>>,
+    /// How many albums the album list's query last counted, `None` before it has.
+    album_total: Option<usize>,
     /// The album list's failure that the person was last shown.
     album_list_failure: Option<BridgeError>,
     artists_scroll: Rc<RefCell<KeptScroll<String>>>,
@@ -176,6 +178,7 @@ impl LibraryBrowseSession {
                 album_selection,
                 open_selection: Box::new(move || library.album_selection()),
                 selection_read: KeyedDetailReader::default(),
+                album_total: None,
                 album_list_failure: None,
                 artists_scroll: Rc::default(),
                 composers_scroll: Rc::default(),
@@ -217,9 +220,9 @@ impl LibraryBrowseSession {
     }
 
     /// How many albums the library holds, as the album list's query counted them, or `None`
-    /// before it has.
-    pub fn album_total(&self, cx: &App) -> Option<usize> {
-        self.lists.album_list.read(cx).count().map(|count| count.items)
+    /// before it has. The session notifies its observers when the count changes.
+    pub fn album_total(&self) -> Option<usize> {
+        self.album_total
     }
 
     pub fn set_group_albums_by_artist(&self, enabled: bool, cx: &mut Context<Self>) {
@@ -343,7 +346,12 @@ impl LibraryBrowseSession {
 
     fn album_list_changed(&mut self, list: Entity<AlbumGridList>, cx: &mut Context<Self>) {
         let list = list.read(cx);
+        let total = list.count().map(|count| count.items);
         let failure = list.initial_error().or(list.read_error()).cloned();
+        if total != self.album_total {
+            self.album_total = total;
+            cx.notify();
+        }
         if failure != self.album_list_failure {
             if let Some(error) = &failure {
                 (self.report)("Read the album list", error, cx);

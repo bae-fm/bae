@@ -657,9 +657,14 @@ uses each field once, and bae saves the view's sort on the device. The view uses
 its default sort when its saved criteria are empty or repeat a field. On Windows
 and Linux, when bae can't read a saved sort, bae shows the error and the view
 uses its default sort.
-On macOS, when the library has albums but no credits for a view, the view
-shows *No artist credits in your library* or *No composer credits in your
-library* in the standard empty-pane layout. With a list and no selection,
+On macOS, Windows and Linux, a view of a library with no albums shows *No
+albums*, *No artists* or *No composers* over *Import some music to get started*,
+with *Import folder…* and, while bae can't ask Discogs, *Add Discogs key…*,
+which opens the Import settings. When the library has albums but no credits for
+a view, the view shows *No artist credits in your library* or *No composer
+credits in your library* alone. Both use the standard empty-pane layout. Until
+bae has counted the albums, the artists and composers views show *No artists*
+or *No composers* alone. With a list and no selection,
 the detail pane uses the same layout to show the view's name.
 On macOS the main window opens with no field holding the keyboard. The title
 bar's search field takes it when the person chooses *Search* in the View menu

@@ -237,12 +237,12 @@ async fn desktop_session_locale_precedes_library_reads(_cx: &mut TestAppContext)
 #[gpui::test]
 fn unmounted_list_updates_album_total(cx: &mut TestAppContext) {
     let browse = Browse::new(&["album-a"], cx);
-    assert_eq!(browse.session().read_with(cx, |session, cx| session.album_total(cx)), None);
+    assert_eq!(browse.session().read_with(cx, |session, _| session.album_total()), None);
 
     browse.session().update(cx, |session, cx| session.start(cx));
     browse.settle(cx);
 
-    assert_eq!(browse.session().read_with(cx, |session, cx| session.album_total(cx)), Some(1));
+    assert_eq!(browse.session().read_with(cx, |session, _| session.album_total()), Some(1));
 }
 
 #[gpui::test]

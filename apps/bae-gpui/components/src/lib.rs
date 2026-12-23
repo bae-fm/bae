@@ -1,5 +1,6 @@
 //! The desktop design system components and views that screens share.
 
+mod add_discogs_key_button;
 mod album_sketch;
 mod artwork;
 mod artwork_picture;
@@ -61,6 +62,7 @@ mod thumbnail_strip;
 mod token;
 mod window;
 
+pub use add_discogs_key_button::AddDiscogsKeyButton;
 pub use album_sketch::{AlbumSketchLevel, GpuiAlbumSketch};
 pub use artwork::{Artwork, ArtworkMask, ArtworkShadow};
 pub use avatar::Avatar;

@@ -1,3 +1,4 @@
+mod library_empty_state_tests;
 mod library_subscription_ownership_tests;
 mod person_page_back_tests;
 
