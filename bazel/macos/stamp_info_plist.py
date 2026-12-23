@@ -3,7 +3,8 @@
 Usage: stamp_info_plist.py TEMPLATE STATUS OUT [--set KEY=VALUE]... [--replace OLD=NEW]...
 
 TEMPLATE is the Info.plist to start from. STATUS is Bazel's stable status file,
-whose lines are `NAME value`: each stamp that it holds goes to its key (STAMPS),
+whose lines are `STABLE_NAME value`
+(bazel/workspace_status.sh): each stamp that it holds goes to its key (STAMPS),
 and one it lacks, as every build with no `--stamp` does, leaves the key empty.
 Each `--replace` replaces a text in every string of the plist. The version keys
 come out, since the app's `version` sets them.
@@ -32,7 +33,7 @@ def status(path):
     with open(path, encoding="utf-8") as lines:
         for line in lines:
             name, _, value = line.rstrip("\n").partition(" ")
-            values[name] = value
+            values[name.removeprefix("STABLE_")] = value
     return values
 
 

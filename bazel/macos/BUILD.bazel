@@ -1,4 +1,3 @@
-load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("@rules_swift//swift:swift_interop_hint.bzl", "swift_interop_hint")
@@ -13,7 +12,6 @@ exports_files([
     "Info.plist",
     "TestHost.plist",
     "UITested.plist",
-    "workspace_status.sh",
     "ui_test_runner.template.sh",
 ])
 
@@ -35,64 +33,6 @@ genrule(
 )
 
 # --- The release's variants ---------------------------------------------------
-
-# Whether a build is the release build or a dev build (spec Appendix C). The
-# release targets' transition sets it and the edition (release.bzl); every other
-# build is a dev build of the full edition.
-string_flag(
-    name = "kind",
-    build_setting_default = "dev",
-    values = [
-        "dev",
-        "release",
-    ],
-)
-
-config_setting(
-    name = "release",
-    flag_values = {":kind": "release"},
-)
-
-config_setting(
-    name = "release_bae",
-    flag_values = {
-        "//bazel:edition": "bae",
-        ":kind": "release",
-    },
-)
-
-config_setting(
-    name = "release_baeium",
-    flag_values = {
-        "//bazel:edition": "baeium",
-        ":kind": "release",
-    },
-)
-
-# The builds that the release ships, which are optimized (release.bzl). Any
-# other build with a release's edition and kind is of its exports or strings.
-[
-    config_setting(
-        name = "release_%s_optimized" % edition,
-        flag_values = {
-            ":edition": edition,
-            ":kind": "release",
-        },
-        values = {"compilation_mode": "opt"},
-    )
-    for edition in [
-        "bae",
-        "baeium",
-    ]
-]
-
-# A dev build with `-c opt`. A release build is optimized too, so the release's
-# own settings stand apart from this one.
-config_setting(
-    name = "dev_optimized",
-    flag_values = {":kind": "dev"},
-    values = {"compilation_mode": "opt"},
-)
 
 # The release app's Info.plist for each edition: the person's app's, with the
 # edition's name, the Sparkle feed of the edition and the CPU, the release's log

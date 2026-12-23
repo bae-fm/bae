@@ -15,11 +15,11 @@ settings = ["crate repository"]
 why = "The phones' bridges take the third-party crates with the features that a shipped app has, and the tests and the desktop builds take them with the features that the tests turn on too. The typed lints pin the crates of the compiler version they are built for."
 
 [[deliberate]]
-settings = ["//bazel/macos:edition"]
+settings = ["//bazel:edition"]
 why = "The baeium edition leaves out features of bae, so its bindings differ, and its strings check compiles the app's Swift as baeium to list the strings that edition shows."
 
 [[deliberate]]
-settings = ["//bazel/macos:kind"]
+settings = ["//bazel:kind"]
 why = "The Mac release's bridge leaves out the features for development, and a check compares the bindings of the release's bridge with the development bridge's."
 
 [[deliberate]]

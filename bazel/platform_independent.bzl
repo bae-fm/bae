@@ -40,8 +40,8 @@ _RUST_OPTIONS = {
 # The Mac app's edition and kind. A rule whose files differ by them, such as the
 # bridge's bindings, has the attribute `by_edition`, which keeps them.
 _EDITION_OPTIONS = {
-    "//bazel/macos:edition": "bae",
-    "//bazel/macos:kind": "dev",
+    "//bazel:edition": "bae",
+    "//bazel:kind": "dev",
 }
 
 def _platform_independent_impl(settings, attr):

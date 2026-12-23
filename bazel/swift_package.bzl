@@ -6,13 +6,13 @@ load("@rules_swift//swift:providers.bzl", "SwiftInfo")
 def _package_configuration(_settings, _attr):
     return {
         "//bazel:edition": "bae",
-        "//bazel/macos:kind": "dev",
+        "//bazel:kind": "dev",
     }
 
 _package_transition = transition(
     implementation = _package_configuration,
     inputs = [],
-    outputs = ["//bazel:edition", "//bazel/macos:kind"],
+    outputs = ["//bazel:edition", "//bazel:kind"],
 )
 
 def _swift_package_impl(ctx):

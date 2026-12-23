@@ -19,7 +19,7 @@ _OPTIONS = PLATFORM_OPTIONS.keys()
 # The Mac app's edition and kind select the bridge configuration at the
 # library boundary. The library's dependencies use that configuration.
 _EDITION = "//bazel:edition"
-_KIND = "//bazel/macos:kind"
+_KIND = "//bazel:kind"
 
 # The Mac app's build of its bridge, as bridge_library's attributes. The phones'
 # bridge for the Android tests on a Mac and the GPUI app's Mac program build with
@@ -45,7 +45,7 @@ def _bridge_transition_impl(settings, attr):
     # reach the Android bridge, and the Kotlin libraries and the tests reach the
     # phones' bridge for the test machine. One value for each bridge gives all
     # of them one configuration, so Bazel compiles the bridge once.
-    out["//command_line_option:dynamic_mode"] = "off" if attr.config in ("android", "android_opt") else "default"
+    out["//command_line_option:dynamic_mode"] = "off" if attr.config in ("android", "android_opt", "android_baeium_opt") else "default"
     if attr.platform:
         out["//command_line_option:platforms"] = [str(attr.platform)]
     if attr.apple_platform_type:

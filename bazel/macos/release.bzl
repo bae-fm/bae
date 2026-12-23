@@ -9,10 +9,8 @@ optimized dev app that a developer installs on their own Mac.
 """
 
 load("@rules_apple//apple:providers.bzl", "AppleBundleInfo")
-load("//bazel:release.bzl", "RELEASE_INPUTS", "RELEASE_OUTPUTS", "release_settings")
+load("//bazel:release.bzl", "EDITION", "KIND", "RELEASE_INPUTS", "RELEASE_OUTPUTS", "release_settings")
 
-EDITION = "//bazel:edition"
-KIND = "//bazel/macos:kind"
 _CPUS = "//command_line_option:macos_cpus"
 
 def _release_transition_impl(settings, attr):
@@ -97,7 +95,7 @@ def _release_info_plist_impl(ctx):
 release_info_plist = rule(
     doc = """The Info.plist of a release app: `template` with `values` set, the
 version keys left out (the app's `version` sets them) and the stamps of
-bazel/macos/workspace_status.sh, which a build with no `--stamp` leaves empty.""",
+bazel/workspace_status.sh, which a build with no `--stamp` leaves empty.""",
     implementation = _release_info_plist_impl,
     attrs = {
         "template": attr.label(allow_single_file = [".plist"], mandatory = True),

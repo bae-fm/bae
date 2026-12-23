@@ -7,11 +7,11 @@ In that configuration, both bae and rules_swift must omit -DDEBUG.
 
 SWIFT_DEBUG_COPTS = select({
     "//bazel:optimized": [],
-    "//bazel/macos:release": [],
+    "//bazel:release": [],
     "//conditions:default": ["-DDEBUG"],
 })
 
 SWIFT_RELEASE_FEATURES = select({
-    "//bazel/macos:release": ["-swift.dbg", "-swift.fastbuild"],
+    "//bazel:release": ["-swift.dbg", "-swift.fastbuild"],
     "//conditions:default": [],
 })

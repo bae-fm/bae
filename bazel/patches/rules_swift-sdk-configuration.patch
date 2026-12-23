@@ -7,7 +7,7 @@
 +# An app and the Swift packages it imports share the same SDK modules.
 +_BAE_SETTINGS = {
 +    "@@//bazel:edition": "bae",
-+    "@@//bazel/macos:kind": "dev",
++    "@@//bazel:kind": "dev",
 +}
 +
  def _sdk_min_os_transition_impl(settings, attr):

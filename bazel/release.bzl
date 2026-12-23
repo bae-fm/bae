@@ -1,23 +1,23 @@
 """The compiler settings of every app that bae releases, on each platform.
 
-`release_transition` sets them on the whole graph of a release target, so that
-a build of the target takes no flag and a development build keeps its own. The
-one difference between platforms is what each platform's packaging strips and
-how it names its symbols file, which the platform's rule does.
+Each platform's release rule sets them on the whole graph of a release target
+with a transition (bazel/macos, bazel/ios and bazel/android's release.bzl, and
+apps/bae-gpui/release), so that a build of the target takes no flag and a
+development build keeps its own.
 
 Each setting, and why the release has it:
 
 - `--compilation_mode=opt`: rustc's opt-level 3, clang's -O2, Swift's -O with
-  whole-module optimization, R8 for the APK (bazel/android/release.bzl), and no
-  debug assertions in bae's own crates.
+  whole-module optimization, and no debug assertions in bae's own crates.
 - Fat LTO: rustc optimizes the whole Rust graph at once, which inlines across
   crates and drops the code that no exported function reaches. The Rust code is
   most of each app.
 - One codegen unit: rustc splits no crate into parts that it optimizes apart.
 - No debug assertions in the third-party crates, which development turns on.
-- Line tables, and the debug info that clang and Swift write in this mode: they
-  go to the symbols file, and the product ships stripped of them. The crash
-  reporter needs them to name a crash's functions, files and lines.
+- Line tables, and the debug info that clang and Swift write in this mode. The
+  crash reporter names a crash's functions, files and lines by them. Each
+  platform's packaging moves them to a file of their own and ships the program
+  without them.
 - rustc's own symbol names: development's legacy names need an unstable flag,
   and a release compiles with the stable compiler alone.
 
@@ -34,6 +34,10 @@ load(
     "with_native_debug_info",
     "without_legacy_symbols",
 )
+
+# What a release target's transition sets beside the compiler settings.
+EDITION = "//bazel:edition"
+KIND = "//bazel:kind"
 
 _LTO = "@rules_rust//rust/settings:lto"
 _CODEGEN_UNITS = "@rules_rust//rust/settings:codegen_units"
@@ -63,8 +67,12 @@ def release_settings(settings):
     """
     changed = without_legacy_symbols(settings) | with_native_debug_info(settings)
 
-    # A later flag wins over development's -Cdebuginfo=0.
-    changed[EXTRA_RUSTC_FLAG] = changed[EXTRA_RUSTC_FLAG] + ["-Cdebuginfo=line-tables-only"]
+    # A later flag wins over development's -Cdebuginfo=0 and over
+    # rules_rust's -Cstrip=debuginfo for `opt`.
+    changed[EXTRA_RUSTC_FLAG] = changed[EXTRA_RUSTC_FLAG] + [
+        "-Cdebuginfo=line-tables-only",
+        "-Cstrip=none",
+    ]
     return changed | {
         "//command_line_option:apple_generate_dsym": True,
         "//command_line_option:compilation_mode": "opt",

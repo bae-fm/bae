@@ -91,7 +91,7 @@ jobs:
     env:
       TARGET: //apps/bae-ios/bae:bae_release_prod
       BAE_VERSION: ${{ needs.calculate-version.outputs.version }}
-      # The stamps of the app's Info.plist, which bazel/macos/workspace_status.sh
+      # The stamps of the app's Info.plist, which bazel/workspace_status.sh
       # reads from the environment.
       BAE_ENVIRONMENT: production
       BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
@@ -113,7 +113,7 @@ jobs:
         {
           echo "BAE_GIT_COMMIT=$(git rev-parse --short HEAD)"
           echo "BAE_COVEN_REV=$(scripts/coven-rev.sh)"
-          echo "BAZEL_FLAGS=--stamp --embed_label=${BAE_VERSION}_${{ github.run_number }} --workspace_status_command=bazel/macos/workspace_status.sh"
+          echo "BAZEL_FLAGS=--stamp --embed_label=${BAE_VERSION}_${{ github.run_number }} --workspace_status_command=bazel/workspace_status.sh"
         } >> "$GITHUB_ENV"
 
     - name: Build the app

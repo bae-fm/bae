@@ -10,6 +10,7 @@ exports_files([
     "rust_test_shard.sh",
     "swift.MODULE.bazel",
     "windows_test.py",
+    "workspace_status.sh",
 ])
 
 # An optimized build (`-c opt`), whose Rust has no debug assertions and whose
@@ -28,6 +29,76 @@ string_flag(
         "bae",
         "baeium",
     ],
+    visibility = ["//visibility:public"],
+)
+
+# Whether a build is the release build or a dev build (spec Appendix C). The
+# release targets' transitions set it and the edition (bazel/*/release.bzl);
+# every other build is a dev build of the full edition.
+string_flag(
+    name = "kind",
+    build_setting_default = "dev",
+    values = [
+        "dev",
+        "release",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "baeium",
+    flag_values = {":edition": "baeium"},
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "release",
+    flag_values = {":kind": "release"},
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "release_bae",
+    flag_values = {
+        ":edition": "bae",
+        ":kind": "release",
+    },
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "release_baeium",
+    flag_values = {
+        ":edition": "baeium",
+        ":kind": "release",
+    },
+    visibility = ["//visibility:public"],
+)
+
+# The builds that the release ships, which are optimized (bazel/*/release.bzl).
+# Any other build with a release's edition and kind is of its exports or strings.
+[
+    config_setting(
+        name = "release_%s_optimized" % edition,
+        flag_values = {
+            ":edition": edition,
+            ":kind": "release",
+        },
+        values = {"compilation_mode": "opt"},
+        visibility = ["//visibility:public"],
+    )
+    for edition in [
+        "bae",
+        "baeium",
+    ]
+]
+
+# A dev build with `-c opt`. A release build is optimized too, so the release's
+# own settings stand apart from this one.
+config_setting(
+    name = "dev_optimized",
+    flag_values = {":kind": "dev"},
+    values = {"compilation_mode": "opt"},
     visibility = ["//visibility:public"],
 )
 
