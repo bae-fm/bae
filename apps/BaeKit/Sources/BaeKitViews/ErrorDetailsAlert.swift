@@ -52,6 +52,12 @@ import BaeKit
         /// The alert Details opens: the title, the message, the causes in an
         /// inset panel with Copy under it, and OK.
         public var alert: (MacAlertWords, [MacAlertButton]) {
+            alert(statesFailure: false)
+        }
+
+        /// The alert of these details, which `statesFailure` when no notice
+        /// states the failure (`MacAlertWords.statesFailure`).
+        func alert(statesFailure: Bool) -> (MacAlertWords, [MacAlertButton]) {
             (
                 MacAlertWords(
                     title,
@@ -59,7 +65,8 @@ import BaeKit
                     details: MacAlertWords.Details(
                         copyText: copyText,
                         causes: causes
-                    )
+                    ),
+                    statesFailure: statesFailure
                 ),
                 [MacAlertButton(String(localized: "OK"))]
             )

@@ -1,10 +1,10 @@
 import AppKit
 import BaeKit
-import BaeKitViews
 import Combine
 import SwiftUI
 import Testing
 
+@testable import BaeKitViews
 @testable import MacComponents
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -240,6 +240,69 @@ extension SystemAlertTests {
                     window.attachedSheet == nil && failed.error == nil
                 },
                 "the answer dismisses the failure"
+            )
+        }
+    }
+
+    /// A window with a sheet that holds a pop-up whose menu cannot open: the
+    /// view it is to open under is in no window.
+    private struct PopUpOnASheet: View {
+        @Bindable
+        var sheet: Sheet
+
+        var body: some View {
+            Color.clear
+                .sheet(isPresented: $sheet.isPresented) {
+                    MacPopUpButton(
+                        "Share with",
+                        selection: .constant("Only me")
+                    ) {
+                        MacPopUpOption(verbatim: "Only me", value: "Only me")
+                    }
+                    .environment(\.popUpMenuAnchor, WindowAnchor())
+                    .environment(BugReports.recording())
+                    .frame(width: 300, height: 200)
+                }
+        }
+    }
+
+    @Test(
+        "the alert of a pop-up that cannot open its menu shows again when the sheet under it closes",
+        AppHost.foreground
+    )
+    func aPopUpsFailureAlertOutlivesItsSheet() async throws {
+        let sheet = Sheet()
+        try await SnapshotTestSupport.withHostedWindow(
+            PopUpOnASheet(sheet: sheet).modalWindows(modals),
+            size: NSSize(width: 600, height: 400)
+        ) { window, _ in
+            try await SnapshotTestSupport.untilSheet(on: window, attached: true)
+            let under = try #require(autoreleasepool { window.attachedSheet })
+            let content = try #require(autoreleasepool { under.contentView })
+            try HostedInput.click(
+                at: NSPoint(x: content.bounds.midX, y: content.bounds.midY),
+                in: content
+            )
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    under.attachedSheet != nil
+                },
+                "the alert is raised on the sheet"
+            )
+            sheet.isPresented = false
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    window.attachedSheet.map { $0 !== under } == true
+                },
+                "the alert shows again on the window"
+            )
+            let alert = try #require(autoreleasepool { window.attachedSheet })
+            HostedInput.press(try #require(buttons(in: alert)["OK"]))
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    window.attachedSheet == nil
+                },
+                "the answer closes the alert"
             )
         }
     }

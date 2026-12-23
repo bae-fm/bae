@@ -304,7 +304,7 @@ import BaeKit
             .buttonStyle(.accentPlain)
             .anchoring(presentation.anchor)
             .tracksMenuAppearance($appearance)
-            .errorDetailsAlert($openFailure)
+            .macAlert(item: $openFailure) { $0.alert(statesFailure: true) }
             .accessibilityRepresentation {
                 Menu {
                 } label: {
