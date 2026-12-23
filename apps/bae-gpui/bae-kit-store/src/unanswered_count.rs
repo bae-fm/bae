@@ -16,6 +16,13 @@ pub struct UnansweredCount {
     count: Recorded<usize>,
 }
 
+#[cfg_attr(
+    not(debug_assertions),
+    expect(
+        clippy::derivable_impls,
+        reason = "only a build without debug assertions can derive this, where the count is empty"
+    )
+)]
 impl Default for UnansweredCount {
     fn default() -> Self {
         Self {
@@ -63,14 +70,15 @@ impl UnansweredCount {
 }
 
 /// The operation stops counting when it finishes or its owner abandons it.
+/// Callers end it with `drop`, so it implements `Drop` in each build.
 pub struct PendingAnswer {
     #[cfg(debug_assertions)]
     count: Recorded<usize>,
 }
 
-#[cfg(debug_assertions)]
 impl Drop for PendingAnswer {
     fn drop(&mut self) {
+        #[cfg(debug_assertions)]
         self.count.change(|count| *count -= 1);
     }
 }
@@ -107,13 +115,20 @@ async fn marking_waits<F: Future>(answer: F) -> F::Output {
 
 /// A command the app sends core, such as a cast or a sheet's save. It counts
 /// from the press until it ends, except while its work waits for an answer
-/// ([`await_answer`]).
+/// ([`await_answer`]). Callers end it with `drop`, so it implements `Drop` in
+/// each build.
 pub struct UnansweredCommand {
     #[cfg(debug_assertions)]
     count: UnansweredCount,
     /// Absent while the command waits for an answer.
     #[cfg(debug_assertions)]
     counted: Option<PendingAnswer>,
+}
+
+impl Drop for UnansweredCommand {
+    /// Empty: in a build that counts, `counted` drops after this and lowers
+    /// the count.
+    fn drop(&mut self) {}
 }
 
 impl UnansweredCommand {
