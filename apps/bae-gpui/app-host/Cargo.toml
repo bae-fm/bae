@@ -30,6 +30,7 @@ bae-gpui-services = { workspace = true }
 bae-gpui-settings-window = { workspace = true }
 bae-gpui-sort-pills = { workspace = true }
 bae-gpui-shots-harness = { workspace = true }
+bae-gpui-storage-cells = { workspace = true }
 bae-gpui-storage-manager = { workspace = true }
 bae-gpui-test-support = { workspace = true }
 bae-gpui-work-budgets = { workspace = true }

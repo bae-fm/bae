@@ -1,17 +1,17 @@
 use std::{collections::BTreeSet, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbum, BridgeCreditLine, BridgeHeldStorageSelection, BridgeReleaseQueueRun,
-    BridgeReleaseStorageAction, BridgeReleaseSummary, BridgeSortDirection, BridgeStorageFilter,
-    BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
-    BridgeStorageSort, BridgeStorageSortField, BridgeUploadQueueRun,
+    BridgeHeldStorageSelection, BridgeReleaseQueueRun, BridgeReleaseStorageAction,
+    BridgeSortDirection, BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus,
+    BridgeStorageSelection, BridgeStorageSoleRelease, BridgeStorageSort, BridgeStorageSortField,
+    BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
     ReleaseEditor, StorageInspector, StorageListRequest, StorageManagerStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeReleaseEditor, FakeStorage, OwedAnswers};
+use bae_gpui_fake_core::{fake_storage_row, FakeReleaseEditor, FakeStorage, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, ForegroundExecutor, TestAppContext};
@@ -107,32 +107,9 @@ fn selection(asked: &[&str], held: &[&str]) -> BridgeStorageSelection {
 }
 
 fn storage_row(id: &str) -> BridgeStorageRow {
-    let album_id = format!("album-{id}");
-    BridgeStorageRow {
-        release: BridgeReleaseSummary {
-            id: id.into(),
-            album_id: album_id.clone(),
-            media: Vec::new(),
-            media_terms: Vec::new(),
-            storage_actions: vec![BridgeReleaseStorageAction::Upload],
-            upload: None,
-            file_count: 1,
-            total_size: 2,
-            cover: None,
-        },
-        album: BridgeAlbum {
-            id: album_id,
-            title: "Album".into(),
-            year: None,
-            is_compilation: false,
-            artist_line: BridgeCreditLine { names: Vec::new() },
-            primary_release_id: id.into(),
-            cover: None,
-        },
-        status: BridgeStorageRowStatus::OnOneDevice,
-        cancel_only: false,
-        date_added: std::time::UNIX_EPOCH,
-    }
+    let mut row = fake_storage_row(id, "Album", "Artist", BridgeStorageRowStatus::OnOneDevice);
+    row.release.storage_actions = vec![BridgeReleaseStorageAction::Upload];
+    row
 }
 
 struct ManagerTest {

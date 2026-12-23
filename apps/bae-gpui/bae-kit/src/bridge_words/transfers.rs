@@ -8,8 +8,8 @@ use bae_bridge_shared::{
 };
 use bae_bridge_sync::BridgeTransferBatch;
 use bae_bridge_transfers::{
-    BridgeDownloadOp, BridgeDownloadTransferProgress, BridgeMoveToThisDeviceProgress,
-    BridgeQueuedRelease, BridgeUploadBar,
+    BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadTransferProgress,
+    BridgeMoveToThisDeviceProgress, BridgeQueuedRelease, BridgeUploadBar,
 };
 
 use super::{BridgeText, FactList, ShownBytesProgress, ShownFileSize};
@@ -24,6 +24,15 @@ impl StorageWords {
 
     pub fn queued(strings: &Strings) -> Cow<'static, str> {
         text!(strings, Core, "ui.gpui.storage.queued")
+    }
+
+    /// The words for a release that waits its turn in the download queue, as the storage chip
+    /// and the file mark show it.
+    pub fn queued_download(kind: BridgeDownloadKind, strings: &Strings) -> Cow<'static, str> {
+        match kind {
+            BridgeDownloadKind::Pin => text!(strings, Localizable, "Queued to pin"),
+            BridgeDownloadKind::MoveToThisDevice => Self::queued(strings),
+        }
     }
 
     pub fn failed(strings: &Strings) -> Cow<'static, str> {

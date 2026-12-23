@@ -1,0 +1,394 @@
+//! What a release's storage column says, with a chip for files on the move.
+
+use std::any::Any;
+
+use bae_gpui_bae_kit::{
+    bridge_words::{BridgeText, StorageActionWords, StorageWords},
+    strings::Strings,
+    text,
+    text_direction::TextDirection,
+    theme::{
+        AppearanceColor, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity,
+        ThemeRadius, ThemeSpace,
+    },
+    BridgeDownloadEntryStep, BridgeDownloadKind, BridgeReleaseStorageAction, BridgeReleaseUpload,
+    BridgeStorageRowStatus, BridgeUploadActivity,
+};
+use bae_gpui_bae_kit_store::{
+    DownloadStore, FastValueArrival, FastValueGlide, LatestSource, OutboxStore,
+};
+use bae_gpui_bae_kit_views::{
+    control::help_tip, shot_elements::shot_text, view_work_counter::ViewWorkCounter, GlideFrames,
+};
+use gpui::{
+    canvas, div, fill, point, prelude::FluentBuilder, size, App, Bounds, ContentMask, Context,
+    Empty, Entity, InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
+    StatefulInteractiveElement, Styled, Subscription, Window,
+};
+
+/// The stores a chip follows and what it draws with.
+#[derive(Clone)]
+pub struct StorageChipParts {
+    pub outbox: Entity<OutboxStore>,
+    pub downloads: Entity<DownloadStore>,
+    pub strings: Entity<Strings>,
+    pub theme: Entity<GpuiWindowTheme>,
+}
+
+/// A release's storage as its row or its album page states it.
+#[derive(Clone, Copy)]
+pub struct StorageChipRelease<'a> {
+    pub release_id: &'a str,
+    /// What of the release waits in the upload queue.
+    pub upload: Option<&'a BridgeReleaseUpload>,
+    pub status: &'a BridgeStorageRowStatus,
+    /// Whether a change on its way names what it does, as a release's storage sheet does.
+    pub long: bool,
+}
+
+/// What the chip shows of a release, without its words, which follow the language.
+#[derive(Clone, PartialEq)]
+enum Face {
+    Word { word: Word, help: Option<Help> },
+    Transfer { release: String, transfer: Transfer, long: bool },
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Word {
+    Local,
+    Pinned,
+    Cloud,
+    Queued,
+    QueuedToUpload,
+    QueuedDownload(BridgeDownloadKind),
+    Waiting,
+    Error,
+}
+
+#[derive(Clone, PartialEq)]
+enum Help {
+    Failure(String),
+    Changed(String),
+    WaitingFor(String),
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Transfer {
+    Upload,
+    Pin,
+    MoveToThisDevice,
+}
+
+impl Face {
+    fn of(release: StorageChipRelease) -> Self {
+        let word = |word| Self::Word { word, help: None };
+        let failed = |help| Self::Word { word: Word::Error, help: Some(help) };
+        let transfer = |transfer| Self::Transfer {
+            release: release.release_id.to_owned(),
+            transfer,
+            long: release.long,
+        };
+        let queued_download = |kind| match release.long {
+            true => word(Word::QueuedDownload(kind)),
+            false => word(Word::Queued),
+        };
+        match release.status {
+            BridgeStorageRowStatus::DownloadFailed { error }
+            | BridgeStorageRowStatus::MoveToThisDeviceFailed { error } => {
+                failed(Help::Failure(error.clone()))
+            }
+            BridgeStorageRowStatus::MoveFailed { file_name } => {
+                failed(Help::Changed(file_name.clone()))
+            }
+            BridgeStorageRowStatus::Uploading => {
+                let missing = release.upload.and_then(|upload| upload.missing.as_ref());
+                let sending = release.upload.is_some_and(|upload| {
+                    upload.progress.activity == BridgeUploadActivity::Uploading
+                });
+                match missing {
+                    Some(file) if !release.long => Self::Word {
+                        word: Word::Waiting,
+                        help: Some(Help::WaitingFor(file.clone())),
+                    },
+                    None if sending => transfer(Transfer::Upload),
+                    _ if release.long => word(Word::QueuedToUpload),
+                    _ => word(Word::Queued),
+                }
+            }
+            BridgeStorageRowStatus::Pinning { step: BridgeDownloadEntryStep::Queued } => {
+                queued_download(BridgeDownloadKind::Pin)
+            }
+            BridgeStorageRowStatus::MovingToThisDevice {
+                step: BridgeDownloadEntryStep::Queued,
+            } => queued_download(BridgeDownloadKind::MoveToThisDevice),
+            BridgeStorageRowStatus::Pinning { step: BridgeDownloadEntryStep::Running } => {
+                transfer(Transfer::Pin)
+            }
+            BridgeStorageRowStatus::MovingToThisDevice {
+                step: BridgeDownloadEntryStep::Running,
+            } => transfer(Transfer::MoveToThisDevice),
+            BridgeStorageRowStatus::OnOneDevice => word(Word::Local),
+            BridgeStorageRowStatus::Pinned => word(Word::Pinned),
+            BridgeStorageRowStatus::InStorage => word(Word::Cloud),
+        }
+    }
+
+    /// The release and transfer whose progress fills the chip.
+    fn followed(&self) -> Option<(&str, Transfer)> {
+        match self {
+            Self::Transfer { release, transfer, .. } => Some((release, *transfer)),
+            Self::Word { .. } => None,
+        }
+    }
+}
+
+/// A release's storage: a word for a state that stands still, or a chip filled as far as the
+/// release's upload, pin or move has come.
+pub struct GpuiStorageChip {
+    parts: StorageChipParts,
+    face: Option<Face>,
+    following: Option<Box<dyn Any>>,
+    glide: FastValueGlide,
+    frames: GlideFrames,
+    _subscriptions: [Subscription; 2],
+}
+
+impl GpuiStorageChip {
+    pub fn new(parts: StorageChipParts, cx: &mut Context<Self>) -> Self {
+        let language = cx.observe(&parts.strings, |_, _, cx| cx.notify());
+        let appearance = cx.observe(&parts.theme, |_, _, cx| cx.notify());
+        Self {
+            parts,
+            face: None,
+            following: None,
+            glide: FastValueGlide::default(),
+            frames: GlideFrames::default(),
+            _subscriptions: [language, appearance],
+        }
+    }
+
+    /// Show `release`. A chip that changes to another release or transfer stops following the
+    /// first one, and shows the new one's progress at once.
+    pub fn bind(&mut self, release: StorageChipRelease, cx: &mut Context<Self>) {
+        let face = Face::of(release);
+        if self.face.as_ref() == Some(&face) {
+            return;
+        }
+        if self.face.as_ref().and_then(Face::followed) != face.followed() {
+            self.following = None;
+            self.glide = FastValueGlide::default();
+            if let Some((release, transfer)) = face.followed() {
+                self.follow(release, transfer, cx);
+            }
+        }
+        self.face = Some(face);
+        cx.notify();
+    }
+
+    fn follow(&mut self, release: &str, transfer: Transfer, cx: &mut Context<Self>) {
+        match transfer {
+            Transfer::Upload => {
+                let source = self.parts.outbox.read(cx).upload_progress(release);
+                self.follow_source(source, |value| value.bar.fraction, cx);
+            }
+            Transfer::Pin => {
+                let source = self.parts.downloads.read(cx).download_progress(release);
+                self.follow_source(source, |value| value.fraction, cx);
+            }
+            Transfer::MoveToThisDevice => {
+                let source = self.parts.downloads.read(cx).move_to_this_device_progress(release);
+                self.follow_source(source, |value| value.fraction, cx);
+            }
+        }
+    }
+
+    fn follow_source<V: Clone + PartialEq + 'static>(
+        &mut self,
+        source: LatestSource<V>,
+        fraction: fn(&V) -> f64,
+        cx: &mut Context<Self>,
+    ) {
+        let chip = cx.weak_entity();
+        let (current, following) = source.follow(move |value, cx| {
+            // A released chip follows nothing more.
+            drop(chip.update(cx, |chip, cx| {
+                chip.fill(value.map(fraction), FastValueArrival::Pushed, cx);
+                cx.notify();
+            }));
+        });
+        self.following = Some(Box::new(following));
+        self.fill(current.as_ref().map(fraction), FastValueArrival::Current, cx);
+    }
+
+    fn fill(&mut self, fraction: Option<f64>, arrival: FastValueArrival, cx: &App) {
+        let arrival = if cx.reduce_motion() { FastValueArrival::Current } else { arrival };
+        let fraction = fraction.map(|fraction| fraction as f32);
+        self.glide.set(fraction, arrival, cx.background_executor().now());
+    }
+
+    fn glide(&self) -> Option<&FastValueGlide> {
+        Some(&self.glide)
+    }
+}
+
+impl Word {
+    fn text(self, strings: &Strings) -> SharedString {
+        match self {
+            Self::Local => text!(strings, Localizable, "Local"),
+            Self::Pinned => text!(strings, Localizable, "Pinned"),
+            Self::Cloud => text!(strings, Localizable, "Cloud"),
+            Self::Queued => text!(strings, Localizable, "Queued"),
+            Self::QueuedToUpload => BridgeUploadActivity::Queued.text(strings).into(),
+            Self::QueuedDownload(kind) => StorageWords::queued_download(kind, strings),
+            Self::Waiting => text!(strings, Localizable, "Waiting"),
+            Self::Error => text!(strings, Localizable, "Error"),
+        }
+        .into_owned()
+        .into()
+    }
+
+    fn color(self) -> AppearanceColor {
+        match self {
+            Self::Waiting => GpuiThemeColor::WARNING,
+            Self::Error => GpuiThemeColor::DANGER,
+            _ => GpuiThemeColor::TEXT_PRIMARY,
+        }
+    }
+}
+
+impl Help {
+    fn text(&self, strings: &Strings) -> SharedString {
+        match self {
+            Self::Failure(error) => error.clone(),
+            Self::Changed(file) => text!(
+                strings,
+                Localizable,
+                "Could not move: %@ changed after you imported it.",
+                file
+            )
+            .into_owned(),
+            Self::WaitingFor(file) => {
+                text!(strings, Localizable, "Waiting for %@", file).into_owned()
+            }
+        }
+        .into()
+    }
+}
+
+impl Transfer {
+    fn label(self, long: bool, strings: &Strings) -> SharedString {
+        match self {
+            Self::Upload => text!(strings, Localizable, "Uploading"),
+            Self::Pin => text!(strings, Localizable, "Pinning"),
+            Self::MoveToThisDevice if long => {
+                BridgeReleaseStorageAction::MoveToThisDevice.transfer_label(strings)
+            }
+            Self::MoveToThisDevice => text!(strings, Localizable, "Moving"),
+        }
+        .into_owned()
+        .into()
+    }
+}
+
+impl Render for GpuiStorageChip {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let Some(face) = &self.face else { return Empty.into_any_element() };
+        let theme = self.parts.theme.read(cx).theme();
+        let strings = self.parts.strings.read(cx);
+        let content = match face {
+            Face::Word { word, help } => {
+                let words = word.text(strings);
+                let help = help.as_ref().map(|help| help.text(strings));
+                GpuiThemeTextStyle::CELL
+                    .styled_div(true)
+                    .id("storage-chip")
+                    .role(Role::Label)
+                    .aria_value(words.clone())
+                    .min_w_0()
+                    .whitespace_nowrap()
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .text_color(theme.color(word.color()))
+                    .when_some(help, |view, help| {
+                        view.aria_description(help.clone()).tooltip(help_tip(help, theme))
+                    })
+                    .child(shot_text(words, cx))
+                    .into_any_element()
+            }
+            Face::Transfer { transfer, long, .. } => {
+                let words = transfer.label(*long, strings);
+                let reduced = cx.reduce_motion();
+                let now = cx.background_executor().now();
+                let fraction = self.glide.sample(now, reduced);
+                let moving = self.glide.is_moving(now, reduced);
+                let right_to_left = TextDirection::translated(strings).is_rtl();
+                let color = theme.accent().opacity(ThemeOpacity::TINT_STRONG);
+                let frames = self.frames.clone();
+                let chip = cx.weak_entity();
+                let filled = canvas(
+                    |_, _, _| (),
+                    move |bounds, (), window, cx| {
+                        if let Some(fraction) = fraction {
+                            let width = bounds.size.width * fraction;
+                            let left = match right_to_left {
+                                true => bounds.right() - width,
+                                false => bounds.left(),
+                            };
+                            let shown = Bounds::new(
+                                point(left, bounds.top()),
+                                size(width, bounds.size.height),
+                            );
+                            window.with_content_mask(
+                                Some(ContentMask { bounds: shown }),
+                                |window| {
+                                    window.paint_quad(
+                                        fill(bounds, color).corner_radii(ThemeRadius::CHIP),
+                                    );
+                                },
+                            );
+                        }
+                        frames.paint(
+                            bounds.size.width,
+                            fraction,
+                            moving,
+                            chip,
+                            Self::glide,
+                            window,
+                            cx,
+                        );
+                    },
+                )
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full();
+                let style = GpuiThemeTextStyle::CHIP;
+                style
+                    .styled_div(true)
+                    .font(style.font_for(strings.locales().translation()))
+                    .id("storage-chip")
+                    .role(Role::Label)
+                    .aria_value(words.clone())
+                    .relative()
+                    .flex_none()
+                    .px(ThemeSpace::COMPACT)
+                    .py(ThemeSpace::LINE)
+                    .rounded(ThemeRadius::CHIP)
+                    .bg(theme.accent().opacity(ThemeOpacity::TINT))
+                    .whitespace_nowrap()
+                    .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+                    .child(filled)
+                    .child(div().relative().child(shot_text(words, cx)))
+                    .into_any_element()
+            }
+        };
+        TextDirection::translated(strings)
+            .row(div())
+            .h_full()
+            .min_w_0()
+            .items_center()
+            .child(content)
+            .into_any_element()
+    }
+}

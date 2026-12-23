@@ -1,3 +1,4 @@
+mod storage_chip_tests;
 mod storage_folder_browser_tests;
 mod storage_manager_store_tests;
 

@@ -1006,6 +1006,10 @@ task_types = [
     "bae_gpui_services::cover_gallery_state::CoverGalleryState",
     "bae_gpui_services::cover_gallery_state::Reading",
     "bae_gpui_services::folder_images_lightbox::FolderImagesLightbox",
+    # A cell of the Storage Manager's table draws with the library's pictures and
+    # transfer stores, and keeps them while the table shows it.
+    "bae_gpui_storage_cells::storage_cell::StorageCellParts",
+    "bae_gpui_storage_cells::storage_cell::GpuiStorageCell",
     # The Settings Storage pane, Storage Manager and cloud home screens keep
     # these reads and commands while those screens show.
     "bae_gpui_bae_kit_services::device_storage::DeviceStorageStore",
@@ -1476,6 +1480,9 @@ task_types = [
 # The picture gallery's screenshot scenes open their own picture store over a fake library, and
 # count their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_picture_sections.rs" = ["services"]
+# The storage cell's screenshot scenes open their own picture and transfer stores over a fake
+# library.
+"apps/bae-gpui/component-shots/src/gpui_storage_cell.rs" = ["draw"]
 # The transfer queue rate's screenshot scenes open their own fake library for its pause calls,
 # and count the calls no shot makes.
 "apps/bae-gpui/component-shots/src/gpui_transfer_queue_rate.rs" = ["pauses"]

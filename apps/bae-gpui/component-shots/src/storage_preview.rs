@@ -1,0 +1,124 @@
+//! The stores the storage cells' previews follow: an upload of `rel-shot-2`, a pin of
+//! `rel-shot-1` and a move of the same release, and the chips' own transfers.
+
+use std::{io, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    theme::GpuiWindowTheme, BridgeDownloadTransferProgress, BridgeMoveToThisDeviceProgress,
+    BridgeReleaseUploadTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadBar, BugReporter, RecordingBugReporter,
+};
+use bae_gpui_bae_kit_store::{DownloadStore, LatestFeed, OutboxStore};
+use bae_gpui_fake_core::{FakeDownloads, FakeOutbox, FakeStream, OwedAnswers, SettleStep};
+use bae_gpui_shots_harness::{component_settle, BaeShotLook};
+use bae_gpui_storage_cells::StorageChipParts;
+use gpui::{AnyWindowHandle, App, AppContext, Global, HeadlessAppContext, Window};
+
+/// The line the previews' transfers answer on, and the feeds that fill the stores until the
+/// capture ends.
+struct Transfers {
+    line: OwedAnswers,
+    _feeds: (
+        LatestFeed<BridgeReleaseUploadTransfer>,
+        LatestFeed<BridgeDownloadTransferProgress>,
+        LatestFeed<BridgeMoveToThisDeviceProgress>,
+    ),
+}
+
+impl Global for Transfers {}
+
+fn change(release: &str, value: BridgeTransfersFastValue) -> BridgeTransfersFastValueChange {
+    BridgeTransfersFastValueChange { key: release.as_bytes().to_vec(), value: Some(value) }
+}
+
+/// The chips' parts over stores that hold `uploads`, `pins` and `moves`, each a release and
+/// its fraction.
+pub(super) fn chip_parts(
+    uploads: &[(&str, f64)],
+    pins: &[(&str, f64)],
+    moves: &[(&str, f64)],
+    window: &mut Window,
+    cx: &mut App,
+) -> StorageChipParts {
+    let parts = window.use_keyed_state("storage-preview", cx, |_, cx| {
+        let line = OwedAnswers::default();
+        let outbox = FakeOutbox::new(&line);
+        let downloads = FakeDownloads::new(&line);
+        let moving = FakeStream::new(&line, "feed_download_transfers.moves");
+        outbox.releases.owe(Ok(uploads
+            .iter()
+            .map(|&(release, fraction)| {
+                let bar = BridgeUploadBar {
+                    bytes_done: (902_000_000. * fraction) as u64,
+                    bytes_total: 902_000_000,
+                    fraction,
+                };
+                let transfer = BridgeReleaseUploadTransfer { bar, throughput_bps: 6_400_000 };
+                change(release, BridgeTransfersFastValue::ReleaseUpload { transfer })
+            })
+            .collect()));
+        downloads.releases.owe(Ok(pins
+            .iter()
+            .map(|&(release, fraction)| {
+                let progress = BridgeDownloadTransferProgress {
+                    bytes_done: (100_000_000. * fraction) as u64,
+                    bytes_total: 100_000_000,
+                    fraction,
+                    throughput_bps: None,
+                };
+                change(release, BridgeTransfersFastValue::Download { progress })
+            })
+            .collect()));
+        moving.owe(Ok(moves
+            .iter()
+            .map(|&(release, fraction)| {
+                let progress = BridgeMoveToThisDeviceProgress {
+                    file: None,
+                    bytes_done: (100_000_000. * fraction) as u64,
+                    bytes_total: 100_000_000,
+                    fraction,
+                };
+                change(release, BridgeTransfersFastValue::MoveToThisDevice { progress })
+            })
+            .collect()));
+        let outbox_store = cx.new(|_| OutboxStore::new(false));
+        let download_store = cx.new(|_| DownloadStore::default());
+        let reporter: Arc<dyn BugReporter> = Arc::new(RecordingBugReporter::default());
+        let failed = |error, _: &mut App| panic!("{error}");
+        let (upload_feed, _) = outbox_store.read(cx).feed_transfers(
+            outbox.releases,
+            outbox.total,
+            reporter.clone(),
+            failed,
+            cx,
+        );
+        let pin_feed = download_store.read(cx).release_progress().fed(
+            downloads.releases,
+            reporter.clone(),
+            cx,
+        );
+        let move_feed = download_store
+            .read(cx)
+            .move_to_this_device_transfers()
+            .fed(moving, reporter, failed, cx);
+        cx.set_global(Transfers { line, _feeds: (upload_feed, pin_feed, move_feed) });
+        let look = BaeShotLook::COMPONENT;
+        StorageChipParts {
+            outbox: outbox_store,
+            downloads: download_store,
+            strings: cx.new(|_| look.strings()),
+            theme: GpuiWindowTheme::fixed(look.theme(), cx),
+        }
+    });
+    parts.read(cx).clone()
+}
+
+/// Deliver the transfers the stores hold, then settle as any component.
+pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gpui::Result<()> {
+    cx.run_until_parked();
+    let line = cx.update(|cx| cx.global::<Transfers>().line.clone());
+    while line.settle_step(false, 0).map_err(io::Error::other)? == SettleStep::Delivered {
+        cx.run_until_parked();
+    }
+    component_settle(cx, window)
+}

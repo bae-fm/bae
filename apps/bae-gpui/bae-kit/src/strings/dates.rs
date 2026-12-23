@@ -19,6 +19,7 @@ use super::{DynamicMessageBug, Strings};
 pub(super) struct DateFormats {
     clock: NoCalendarFormatter<T>,
     heading: DateTimeFormatter<YMDE>,
+    day: DateTimeFormatter<YMD>,
     retry: DateTimeFormatter<YMDT>,
     relative_seconds: RelativeTimeFormatter,
     relative_minutes: RelativeTimeFormatter,
@@ -33,6 +34,8 @@ impl DateFormats {
                 .expect("ICU compiled data covers clock times"),
             heading: DateTimeFormatter::try_new(locale.clone().into(), YMDE::long())
                 .expect("ICU compiled data covers weekday headings"),
+            day: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium())
+                .expect("ICU compiled data covers dates"),
             retry: DateTimeFormatter::try_new(locale.clone().into(), YMD::medium().with_time_hm())
                 .expect("ICU compiled data covers retry times"),
             relative_seconds: RelativeTimeFormatter::try_new_long_second(
@@ -86,6 +89,14 @@ impl Strings {
             let local = instant.to_zoned(zone.clone());
             let time = civil_time(local.time())?;
             Some(self.dates.clock.format(&time).to_string())
+        })
+    }
+
+    /// The calendar date of `instant` in `zone`, such as "Oct 4, 2026".
+    pub fn calendar_date(&self, instant: SystemTime, zone: &DesktopTimeZone) -> Option<String> {
+        self.show_date("The calendar date", || {
+            let local = Timestamp::try_from(instant).ok()?.to_zoned(zone.clone());
+            Some(self.dates.day.format(&local_date(local.date())?).to_string())
         })
     }
 

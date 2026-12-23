@@ -249,6 +249,11 @@ impl Strings {
         self.numbers.format(&value).to_string()
     }
 
+    /// A count as the language writes it, its thousands grouped.
+    pub fn integer(&self, value: i128) -> String {
+        self.numbers.format(&Decimal::from(value)).to_string()
+    }
+
     pub fn ungrouped_integer(&self, value: i128) -> String {
         self.ungrouped.format(&Decimal::from(value)).to_string()
     }

@@ -178,6 +178,10 @@ mod gpui_step_actions;
 #[cfg(target_os = "linux")]
 mod gpui_stepper;
 #[cfg(target_os = "linux")]
+mod gpui_storage_cell;
+#[cfg(target_os = "linux")]
+mod gpui_storage_chip;
+#[cfg(target_os = "linux")]
 mod gpui_storage_footer;
 #[cfg(target_os = "linux")]
 mod gpui_storage_toolbar;
@@ -225,6 +229,8 @@ pub use scenes::{capture_component, registry, ComponentDraw};
 #[cfg(all(test, target_os = "linux"))]
 mod element_list_tests;
 
+#[cfg(target_os = "linux")]
+mod storage_preview;
 #[cfg(target_os = "linux")]
 mod scenes {
     use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace};
@@ -316,6 +322,8 @@ mod scenes {
             &super::gpui_site_mark::SCENES,
             &super::gpui_stars::SCENES,
             &super::gpui_status_chip::SCENES,
+            &super::gpui_storage_cell::SCENES,
+            &super::gpui_storage_chip::SCENES,
             &super::gpui_status_glyph::SCENES,
             &super::gpui_error_line::SCENES,
             &super::gpui_form_field::SCENES,
@@ -444,6 +452,8 @@ mod scenes {
             super::gpui_library_row::settle_hovered
         } else if scene.name.starts_with("gpui.component.thumbnail-strip.") {
             super::gpui_thumbnail_strip::settle
+        } else if scene.name.starts_with("gpui.component.storage-") {
+            super::storage_preview::settle
         } else if scene.name.starts_with("gpui.component.picture-sections.")
             || scene.name.starts_with("gpui.component.picture-viewer.")
         {

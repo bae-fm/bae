@@ -251,3 +251,41 @@ pub fn fake_album_page(album_id: &str, release: &str) -> bae_gpui_bae_kit_store:
         track_list: BridgeAlbumTrackList { track_groups: Vec::new(), revealed_place: None },
     }
 }
+
+/// A Storage Manager row of the release `release_id`: nine files, 356 MB, with no media, cover
+/// or upload.
+pub fn fake_storage_row(
+    release_id: &str,
+    title: &str,
+    artist: &str,
+    status: BridgeStorageRowStatus,
+) -> BridgeStorageRow {
+    let album_id = format!("album-{release_id}");
+    BridgeStorageRow {
+        release: BridgeReleaseSummary {
+            id: release_id.into(),
+            album_id: album_id.clone(),
+            media: Vec::new(),
+            media_terms: Vec::new(),
+            storage_actions: Vec::new(),
+            upload: None,
+            file_count: 9,
+            total_size: 356_000_000,
+            cover: None,
+        },
+        album: BridgeAlbum {
+            id: album_id,
+            title: title.into(),
+            year: None,
+            is_compilation: false,
+            artist_line: BridgeCreditLine {
+                names: vec![BridgeCreditedName { name: artist.into(), join: None, link: None }],
+            },
+            primary_release_id: release_id.into(),
+            cover: None,
+        },
+        status,
+        cancel_only: false,
+        date_added: std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_788_090_000),
+    }
+}

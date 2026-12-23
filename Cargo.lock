@@ -1551,6 +1551,7 @@ dependencies = [
  "bae-gpui-settings-window",
  "bae-gpui-shots-harness",
  "bae-gpui-sort-pills",
+ "bae-gpui-storage-cells",
  "bae-gpui-storage-manager",
  "bae-gpui-test-support",
  "bae-gpui-work-budgets",
@@ -2148,7 +2149,11 @@ dependencies = [
  "bae-gpui-bae-kit-store",
  "bae-gpui-bae-kit-views",
  "bae-gpui-components",
+ "bae-gpui-services",
  "gpui",
+ "serde",
+ "serde_json",
+ "tracing",
 ]
 
 [[package]]

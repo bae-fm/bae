@@ -4537,6 +4537,9 @@ while bae sends files, with byte progress; *Pinning* with download
 progress; *Moving* with download progress for a move to This Mac (§4.4);
 *Queued* for an upload, pin or move that waits its turn; *Local*, *Pinned*
 or *Cloud* at rest.
+On desktop, the help tag of *Error* says what failed, naming the file whose
+original changed after import for a move to the cloud, and the help tag of
+*Waiting* names the file the upload waits for.
 The inspector says the rest for the selected
 release: how many files are queued, moving or done, with Cancel; for a failed
 pin, *Could not pin*, and for a failed move to This Mac, *Could not move to
@@ -10921,6 +10924,12 @@ still. A spinner advances in eight steps over 800 milliseconds, or over
 2.4 seconds with reduced motion. An unnamed spinner announces “Loading”.
 Shots freeze the indicators. A child window or sheet uses the parent's
 fixed motion setting unless it sets its own.
+
+On Windows and Linux, bae saves the order, widths and visibility of the
+Storage manager's columns on this computer, apart from the library's settings
+and from the window's and the inspector's sizes. When the saved columns can't
+be a table (one is missing or repeated, the release column is hidden, or a
+column is narrower than its least width), bae shows the standard columns.
 
 Mac popovers use the theme, tone and accent of the window that opens them,
 as do the menus, popovers, sheets and alerts of the Windows and Linux app.

@@ -78,7 +78,11 @@ impl BrowseSortPreferences {
     }
 
     pub fn set_import_order(&self, order: BridgeImportListOrder) -> io::Result<()> {
-        self.replace(IMPORT_ORDER_FILE, &serde_json::to_vec(import_order_key(order))?)
+        replace_preference_file(
+            &self.0,
+            IMPORT_ORDER_FILE,
+            &serde_json::to_vec(import_order_key(order))?,
+        )
     }
 
     #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
@@ -146,26 +150,27 @@ impl BrowseSortPreferences {
             })
             .collect::<Vec<_>>();
         let bytes = serde_json::to_vec(&stored)?;
-        self.replace(F::FILE, &bytes)
+        replace_preference_file(&self.0, F::FILE, &bytes)
     }
+}
 
-    #[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
-    fn replace(&self, file: &str, bytes: &[u8]) -> io::Result<()> {
-        fs::create_dir_all(&self.0)?;
-        let timestamp = SystemTime::now()
-            .duration_since(SystemTime::UNIX_EPOCH)
-            .map_err(io::Error::other)?
-            .as_nanos();
-        let temp = self.0.join(format!(".{file}-{}-{timestamp}", std::process::id()));
-        let mut out = fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
-        let written = out.write_all(bytes).and_then(|()| out.sync_all());
-        drop(out);
-        let result = written.and_then(|()| fs::rename(&temp, self.0.join(file)));
-        if result.is_err() {
-            if let Err(error) = fs::remove_file(&temp) {
-                tracing::warn!(path = %temp.display(), %error, "Could not remove a temporary sort file");
-            }
+/// Replace `file` in `directory` with `bytes` whole, or leave it as it was.
+#[expect(clippy::disallowed_methods, reason = "device preferences live outside the library")]
+pub fn replace_preference_file(directory: &Path, file: &str, bytes: &[u8]) -> io::Result<()> {
+    fs::create_dir_all(directory)?;
+    let timestamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_err(io::Error::other)?
+        .as_nanos();
+    let temp = directory.join(format!(".{file}-{}-{timestamp}", std::process::id()));
+    let mut out = fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
+    let written = out.write_all(bytes).and_then(|()| out.sync_all());
+    drop(out);
+    let result = written.and_then(|()| fs::rename(&temp, directory.join(file)));
+    if result.is_err() {
+        if let Err(error) = fs::remove_file(&temp) {
+            tracing::warn!(path = %temp.display(), %error, "Could not remove a temporary preference file");
         }
-        result
     }
+    result
 }

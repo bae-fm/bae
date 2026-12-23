@@ -285,6 +285,7 @@ deny = [
         "bae-gpui-library-kit",
         "bae-gpui-page-heading",
         "bae-gpui-release-editing",
+        "bae-gpui-storage-cells",
         "bae-gpui-storage-manager",
         "bae-gpui-import-window",
         "bae-gpui-library-browse",
@@ -381,6 +382,7 @@ deny = [
     { crate = "bae-gpui-storage-cells", wrappers = [
         "bae-gpui-storage-manager",
         "bae-gpui-album-page",
+        "bae-gpui-app-host",
         "bae-gpui-component-shots",
         "bae-gpui-shots",
     ] },
@@ -442,6 +444,7 @@ deny = [
     ] },
     { crate = "bae-gpui-storage-manager", wrappers = [
         "bae-gpui-album-page",
+        "bae-gpui-app-host",
         "bae-gpui",
         "bae-gpui-app-host", # Hosted footer and toolbar tests.
         "bae-gpui-test-support",
