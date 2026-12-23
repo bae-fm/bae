@@ -192,7 +192,10 @@ async fn a_run_leaves_out_the_signals_the_candidate_says_to_leave_out() {
         .import
         .edit_candidate_lookup_choices(
             &crate::CandidateKey::folder(&dir),
-            bae_identify::LookupChoiceEdit::ToggleBarcode { code: "0123456789012".to_string() },
+            bae_identify::LookupChoiceEdit::SetBarcodeExcluded {
+                code: "0123456789012".to_string(),
+                excluded: true,
+            },
         )
         .await
         .unwrap();

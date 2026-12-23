@@ -70,11 +70,11 @@ impl IdentificationHandle {
     ) -> Result<crate::PaneOutcome, crate::ImportError> {
         use bae_identify::LookupChoiceEdit;
         let command = match &edit {
-            LookupChoiceEdit::ToggleDiscId
-            | LookupChoiceEdit::ToggleBarcode { .. }
+            LookupChoiceEdit::SetDiscIdExcluded { .. }
+            | LookupChoiceEdit::SetBarcodeExcluded { .. }
             | LookupChoiceEdit::ChooseCatalog { .. } => crate::PaneCommand::ChangeLookups,
             LookupChoiceEdit::SearchBy { .. } => crate::PaneCommand::ChangeSearchWords,
-            LookupChoiceEdit::ToggleDiscounted { .. } => crate::PaneCommand::ChangeAgreements,
+            LookupChoiceEdit::SetCatalogDiscounted { .. } => crate::PaneCommand::ChangeAgreements,
         };
         let key = candidate_key.clone();
         self.import

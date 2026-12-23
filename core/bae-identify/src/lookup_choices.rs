@@ -67,17 +67,17 @@ pub struct LookupChoices {
 /// choices it holds, so two quick changes both land.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LookupChoiceEdit {
-    /// Ask about the disc ID again, or leave it out.
-    ToggleDiscId,
+    /// Leave the disc ID out, or ask about it again.
+    SetDiscIdExcluded { excluded: bool },
     /// Leave one barcode out, or ask about it again.
-    ToggleBarcode { code: String },
+    SetBarcodeExcluded { code: String, excluded: bool },
     /// Look one catalog number up; a number already looked up stays so.
     ChooseCatalog { number: String },
     /// Search by these words, or by the draft's own title when both are blank.
     SearchBy { album: String, artist: String },
     /// Strike one catalog number out of what the folder is taken to state, or
     /// count it again.
-    ToggleDiscounted { number: String },
+    SetCatalogDiscounted { number: String, discounted: bool },
 }
 
 impl SearchWords {
@@ -93,19 +93,17 @@ impl SearchWords {
 impl LookupChoices {
     /// These choices with `edit` made, as stored: normalized.
     pub fn edited(mut self, edit: LookupChoiceEdit) -> Self {
-        fn toggled_in_set(values: &mut Vec<String>, value: String) {
-            match values.iter().position(|held| *held == value) {
-                Some(index) => {
-                    values.remove(index);
-                }
-                None => values.push(value),
+        fn set_in_set(values: &mut Vec<String>, value: String, present: bool) {
+            values.retain(|held| *held != value);
+            if present {
+                values.push(value);
+                values.sort();
             }
-            values.sort();
         }
         match edit {
-            LookupChoiceEdit::ToggleDiscId => self.disc_id_excluded = !self.disc_id_excluded,
-            LookupChoiceEdit::ToggleBarcode { code } => {
-                toggled_in_set(&mut self.excluded_barcodes, code)
+            LookupChoiceEdit::SetDiscIdExcluded { excluded } => self.disc_id_excluded = excluded,
+            LookupChoiceEdit::SetBarcodeExcluded { code, excluded } => {
+                set_in_set(&mut self.excluded_barcodes, code, excluded)
             }
             // The chosen numbers are looked up in the order they were chosen,
             // so they stay a list rather than a set.
@@ -117,8 +115,8 @@ impl LookupChoices {
             LookupChoiceEdit::SearchBy { album, artist } => {
                 self.search_words = Some(SearchWords { album, artist });
             }
-            LookupChoiceEdit::ToggleDiscounted { number } => {
-                toggled_in_set(&mut self.discounted_catalogs, number)
+            LookupChoiceEdit::SetCatalogDiscounted { number, discounted } => {
+                set_in_set(&mut self.discounted_catalogs, number, discounted)
             }
         }
         self.normalized()

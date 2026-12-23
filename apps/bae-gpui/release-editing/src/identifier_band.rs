@@ -264,10 +264,13 @@ impl GpuiIdentifierBand {
         ) {
             return GpuiIdentifierChip::dash(id, label.clone(), content);
         }
-        let help = match disc.chip.look {
-            BridgeChipLook::Off => text!(strings, Localizable, "Ask about this Disc ID again"),
+        // Core draws the Disc ID off where the person left it out, and a press puts it back.
+        let (help, excluded) = match disc.chip.look {
+            BridgeChipLook::Off => {
+                (text!(strings, Localizable, "Ask about this Disc ID again"), false)
+            }
             BridgeChipLook::On | BridgeChipLook::Found => {
-                text!(strings, Localizable, "Leave this Disc ID out of the run")
+                (text!(strings, Localizable, "Leave this Disc ID out of the run"), true)
             }
         };
         self.toggle(
@@ -276,7 +279,7 @@ impl GpuiIdentifierBand {
             content,
             &disc.chip,
             words(help),
-            BridgeLookupChoiceEdit::ToggleDiscId,
+            BridgeLookupChoiceEdit::SetDiscIdExcluded { excluded },
         )
     }
 
@@ -321,7 +324,10 @@ impl GpuiIdentifierBand {
                     } else {
                         text!(strings, Localizable, "Leave this barcode out of the run")
                     };
-                    let edit = BridgeLookupChoiceEdit::ToggleBarcode { code: row.value.clone() };
+                    let edit = BridgeLookupChoiceEdit::SetBarcodeExcluded {
+                        code: row.value.clone(),
+                        excluded: !row.excluded,
+                    };
                     self.value_toggle("identifier-barcode", &label, row, words(help), edit)
                 })
                 .collect(),
@@ -362,8 +368,10 @@ impl GpuiIdentifierBand {
                     } else {
                         text!(strings, Localizable, "Take this catalog number out of the run")
                     };
-                    let edit =
-                        BridgeLookupChoiceEdit::ToggleDiscounted { number: row.value.clone() };
+                    let edit = BridgeLookupChoiceEdit::SetCatalogDiscounted {
+                        number: row.value.clone(),
+                        discounted: !row.excluded,
+                    };
                     self.value_toggle("identifier-catalog", &label, row, words(help), edit)
                 })
                 .collect(),

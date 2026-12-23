@@ -8,17 +8,17 @@ use super::super::*;
 /// `bae_identify::LookupChoiceEdit`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeLookupChoiceEdit {
-    /// Ask about the disc ID again, or leave it out.
-    ToggleDiscId,
+    /// Leave the disc ID out, or ask about it again.
+    SetDiscIdExcluded { excluded: bool },
     /// Leave one barcode out, or ask about it again.
-    ToggleBarcode { code: String },
+    SetBarcodeExcluded { code: String, excluded: bool },
     /// Look one catalog number up; a number already looked up stays so.
     ChooseCatalog { number: String },
     /// Search by these words, or by the draft's own title when both are blank.
     SearchBy { album: String, artist: String },
     /// Strike one catalog number out of what the folder is taken to state, or
     /// count it again.
-    ToggleDiscounted { number: String },
+    SetCatalogDiscounted { number: String, discounted: bool },
 }
 
 mirror_enum! {
@@ -26,11 +26,11 @@ mirror_enum! {
     BridgeLookupChoiceEdit = bae_identify::LookupChoiceEdit,
     into_core: pub fn,
     variants: {
-        ToggleDiscId,
-        ToggleBarcode { code },
+        SetDiscIdExcluded { excluded },
+        SetBarcodeExcluded { code, excluded },
         ChooseCatalog { number },
         SearchBy { album, artist },
-        ToggleDiscounted { number },
+        SetCatalogDiscounted { number, discounted },
     },
 }
 
@@ -170,8 +170,8 @@ pub enum BridgeIdentifierKind {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeSignalValueRow {
     pub value: String,
-    /// Whether the person left this value out of the run; always false for a
-    /// catalog number.
+    /// Whether the person left the value out: a barcode they unchecked, a
+    /// catalog number they struck out.
     pub excluded: bool,
     pub chip: BridgeChipState,
 }

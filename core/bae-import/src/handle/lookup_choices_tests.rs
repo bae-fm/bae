@@ -9,11 +9,11 @@ use bae_catalogs::test_releases::seed_mb_release_with_catalog;
 use bae_identify::{ChoiceChange, LookupChoiceEdit, LookupChoices};
 
 fn barcode(code: &str) -> LookupChoiceEdit {
-    LookupChoiceEdit::ToggleBarcode { code: code.to_string() }
+    LookupChoiceEdit::SetBarcodeExcluded { code: code.to_string(), excluded: true }
 }
 
-fn discounted(number: &str) -> LookupChoiceEdit {
-    LookupChoiceEdit::ToggleDiscounted { number: number.to_string() }
+fn discounted(number: &str, discounted: bool) -> LookupChoiceEdit {
+    LookupChoiceEdit::SetCatalogDiscounted { number: number.to_string(), discounted }
 }
 
 /// Make each of `edits` to the candidate's choices, in order, and say what
@@ -52,7 +52,7 @@ async fn the_candidate_s_lookup_choices_read_back_on_its_pane() {
             barcode("9999999999999"),
             barcode("0123456789012"),
             catalog("WPCR-80001"),
-            discounted("LBL-9"),
+            discounted("LBL-9", true),
         ],
     )
     .await;
@@ -90,7 +90,10 @@ async fn applying_the_tags_again_keeps_the_lookup_choices() {
 async fn two_quick_changes_both_land() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
     let (first, second) = tokio::join!(
-        handle.edit_candidate_lookup_choices(&key, LookupChoiceEdit::ToggleDiscId),
+        handle.edit_candidate_lookup_choices(
+            &key,
+            LookupChoiceEdit::SetDiscIdExcluded { excluded: true }
+        ),
         handle.edit_candidate_lookup_choices(&key, catalog("WPCR-80001")),
     );
     first.unwrap();
@@ -109,7 +112,7 @@ async fn lookup_choices_for_an_unknown_key_are_refused() {
     let refused = handle
         .edit_candidate_lookup_choices(
             &crate::CandidateKey::test("/nowhere/at/all"),
-            LookupChoiceEdit::ToggleDiscId,
+            LookupChoiceEdit::SetDiscIdExcluded { excluded: true },
         )
         .await;
     assert!(refused.is_err());
@@ -127,7 +130,7 @@ async fn only_a_change_to_what_a_run_looks_up_asks_for_another_run() {
         vec![ChoiceChange::Lookups, ChoiceChange::Lookups]
     );
     assert_eq!(
-        edit(&handle, &key, [discounted("LBL-9"), discounted("LBL-9")]).await,
+        edit(&handle, &key, [discounted("LBL-9", true), discounted("LBL-9", false)]).await,
         vec![ChoiceChange::Lookups, ChoiceChange::Lookups]
     );
     assert_eq!(
@@ -148,7 +151,8 @@ async fn only_a_change_to_what_a_run_looks_up_asks_for_another_run() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_struck_out_number_is_written_as_still_chosen() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
-    edit(&handle, &key, [catalog("WPCR-80001"), catalog("NJ 8255"), discounted("NJ-8255")]).await;
+    edit(&handle, &key, [catalog("WPCR-80001"), catalog("NJ 8255"), discounted("NJ-8255", true)])
+        .await;
     let stored = lookup_choices(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(stored.chosen_catalogs, vec!["WPCR-80001".to_string(), "NJ 8255".to_string()]);
@@ -162,12 +166,18 @@ async fn striking_a_chosen_number_out_and_back_asks_for_a_run_each_way() {
     let (handle, _tmp, key, _hash) = pane_fixture().await;
     edit(&handle, &key, [catalog("NJ-8255")]).await;
     let chosen = lookup_choices(&handle, &key).await;
-    assert_eq!(edit(&handle, &key, [discounted("NJ-8255")]).await, vec![ChoiceChange::Lookups]);
+    assert_eq!(
+        edit(&handle, &key, [discounted("NJ-8255", true)]).await,
+        vec![ChoiceChange::Lookups]
+    );
     assert_eq!(
         lookup_choices(&handle, &key).await,
         LookupChoices { discounted_catalogs: vec!["NJ-8255".to_string()], ..chosen.clone() }
     );
-    assert_eq!(edit(&handle, &key, [discounted("NJ-8255")]).await, vec![ChoiceChange::Lookups]);
+    assert_eq!(
+        edit(&handle, &key, [discounted("NJ-8255", false)]).await,
+        vec![ChoiceChange::Lookups]
+    );
     let stored = lookup_choices(&handle, &key).await;
     shut_down(handle).await;
     assert_eq!(stored, chosen);
@@ -197,8 +207,12 @@ async fn a_pick_leaves_the_person_s_choices_as_they_were() {
     let (handle, _tmp, key, hash) =
         pane_fixture_with(fakes.providers(), bae_util::http::Http::for_test()).await;
     store_settled_text(&handle, &hash, "NJ-8255").await;
-    edit(&handle, &key, [barcode("0123456789012"), catalog("WPCR-80001"), discounted("NJ-8255")])
-        .await;
+    edit(
+        &handle,
+        &key,
+        [barcode("0123456789012"), catalog("WPCR-80001"), discounted("NJ-8255", true)],
+    )
+    .await;
     let choices = lookup_choices(&handle, &key).await;
     seed_mb_release_with_catalog(&fakes, "chosen-mb-rel-2", "NJ 8255");
 

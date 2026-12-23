@@ -62,7 +62,10 @@ fn toggle(style: IdentifierChipStyle, trailing: ChipTrailing) -> GpuiIdentifierC
         style,
         trailing,
         help: None,
-        press: Some(BridgeLookupChoiceEdit::ToggleBarcode { code: BARCODE.into() }),
+        press: Some(BridgeLookupChoiceEdit::SetBarcodeExcluded {
+            code: BARCODE.into(),
+            excluded: true,
+        }),
         enabled: true,
     }
 }

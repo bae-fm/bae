@@ -30,8 +30,6 @@ struct MacFindOnline: View {
     /// Leave an identifier (Disc ID, barcode, catalog number) out of the run,
     /// or ask about it again.
     let onToggleLookup: (BridgeLookupChoiceEdit) -> Void
-    /// Count a catalog number the folder states, or stop counting it.
-    let onToggleCatalogAgreement: (String) -> Void
     /// Re-ask only the lookups that failed, keeping what the others found.
     let onRetryFailed: () -> Void
     /// Search by the words the person left in the title chip.
@@ -65,7 +63,6 @@ struct MacFindOnline: View {
         onRetrySearch: @escaping () -> Void,
         onOpenSettings: @escaping () -> Void,
         onToggleLookup: @escaping (BridgeLookupChoiceEdit) -> Void,
-        onToggleCatalogAgreement: @escaping (String) -> Void,
         onRetryFailed: @escaping () -> Void,
         onEditTitleSearch:
             @escaping (_ album: String, _ artist: String) -> Void,
@@ -88,7 +85,6 @@ struct MacFindOnline: View {
         self.onRetrySearch = onRetrySearch
         self.onOpenSettings = onOpenSettings
         self.onToggleLookup = onToggleLookup
-        self.onToggleCatalogAgreement = onToggleCatalogAgreement
         self.onRetryFailed = onRetryFailed
         self.onEditTitleSearch = onEditTitleSearch
         self.onSelect = onSelect
@@ -132,7 +128,6 @@ struct MacFindOnline: View {
                     state: state,
                     onOpenSettings: onOpenSettings,
                     onToggleLookup: onToggleLookup,
-                    onToggleCatalogAgreement: onToggleCatalogAgreement,
                     onRetryFailed: onRetryFailed,
                     onEditTitleSearch: onEditTitleSearch,
                     onSelect: onSelect,

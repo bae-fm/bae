@@ -24,10 +24,6 @@ struct FindOnlineAutomaticSection: View {
     /// catalog number. Core re-derives the state the import projection
     /// delivers from what the candidate's choices then say.
     let onToggleLookup: (BridgeLookupChoiceEdit) -> Void
-    /// Leave a catalog number in the Catalog # row out of the run, or put it
-    /// back: a number left out is neither searched nor agreed with, so either
-    /// starts another run.
-    let onToggleCatalogAgreement: (String) -> Void
     /// Re-ask only the lookups that failed, keeping what the others found.
     let onRetryFailed: () -> Void
     /// Search by the words the person left in the title chip.
@@ -131,8 +127,6 @@ struct FindOnlineAutomaticSection: View {
                             MacIdentifierBand(
                                 run: run,
                                 onToggleLookup: onToggleLookup,
-                                onToggleCatalogAgreement:
-                                    onToggleCatalogAgreement,
                                 onRetryFailed: onRetryFailed,
                                 onEditTitleSearch: onEditTitleSearch,
                                 listsCatalogCandidates: $catalogCandidatesListed

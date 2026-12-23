@@ -12,7 +12,10 @@ async fn a_release_session_keeps_its_choices_in_core() {
     let release = "release-1".to_string();
 
     handle
-        .edit_release_lookup_choices(release.clone(), LookupChoiceEdit::ToggleDiscId)
+        .edit_release_lookup_choices(
+            release.clone(),
+            LookupChoiceEdit::SetDiscIdExcluded { excluded: true },
+        )
         .await
         .unwrap();
     handle

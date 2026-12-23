@@ -14,19 +14,33 @@ fn held() -> LookupChoices {
     }
 }
 
-/// Each change turns over one choice and leaves every other where it was.
+/// Each change sets one choice and leaves every other where it was.
 #[test]
 fn one_change_leaves_every_other_choice_alone() {
-    let out = held().edited(LookupChoiceEdit::ToggleDiscId);
+    let disc_id = |excluded| LookupChoiceEdit::SetDiscIdExcluded { excluded };
+    let out = held().edited(disc_id(true));
     assert!(out.disc_id_excluded);
     assert_eq!(out, LookupChoices { disc_id_excluded: true, ..held() });
-    assert!(!out.edited(LookupChoiceEdit::ToggleDiscId).disc_id_excluded);
+    assert!(!out.edited(disc_id(false)).disc_id_excluded);
 
-    let barcode = |code: &str| LookupChoiceEdit::ToggleBarcode { code: code.to_string() };
-    let out = held().edited(barcode("0123456789012"));
+    let barcode = |code: &str, excluded| LookupChoiceEdit::SetBarcodeExcluded {
+        code: code.to_string(),
+        excluded,
+    };
+    let out = held().edited(barcode("0123456789012", true));
     assert_eq!(out.excluded_barcodes, strings(&["0123456789012", "9999999999999"]));
     assert_eq!(out.chosen_catalogs, held().chosen_catalogs);
-    assert!(held().edited(barcode("9999999999999")).excluded_barcodes.is_empty());
+    assert!(held().edited(barcode("9999999999999", false)).excluded_barcodes.is_empty());
+}
+
+/// A command states the choice wanted, so a repeated one changes nothing.
+#[test]
+fn leaving_a_value_out_again_changes_nothing() {
+    let out = held().edited(LookupChoiceEdit::SetBarcodeExcluded {
+        code: "9999999999999".to_string(),
+        excluded: true,
+    });
+    assert_eq!(out, held());
 }
 
 /// Chosen numbers are looked up in the order they were chosen.
@@ -53,12 +67,14 @@ fn choosing_a_catalog_number_again_changes_nothing() {
 /// either.
 #[test]
 fn striking_a_number_out_or_back_chooses_nothing() {
-    let discounted =
-        |number: &str| LookupChoiceEdit::ToggleDiscounted { number: number.to_string() };
-    let struck = held().edited(discounted("LBL 001"));
+    let discounted = |number: &str, discounted| LookupChoiceEdit::SetCatalogDiscounted {
+        number: number.to_string(),
+        discounted,
+    };
+    let struck = held().edited(discounted("LBL 001", true));
     assert_eq!(struck.discounted_catalogs, strings(&["LBL 001", "LBL 100"]));
     assert_eq!(struck.chosen_catalogs, strings(&["LBL 001"]));
-    let counted = held().edited(discounted("LBL 100"));
+    let counted = held().edited(discounted("LBL 100", false));
     assert!(counted.discounted_catalogs.is_empty());
     assert_eq!(counted.chosen_catalogs, strings(&["LBL 001"]));
 }

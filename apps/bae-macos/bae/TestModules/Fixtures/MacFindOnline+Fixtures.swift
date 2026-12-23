@@ -34,7 +34,6 @@ extension MacFindOnline {
             onRetrySearch: {},
             onOpenSettings: {},
             onToggleLookup: { _ in },
-            onToggleCatalogAgreement: { _ in },
             onRetryFailed: onRetryFailed,
             onEditTitleSearch: { _, _ in },
             onSelect: { _ in },

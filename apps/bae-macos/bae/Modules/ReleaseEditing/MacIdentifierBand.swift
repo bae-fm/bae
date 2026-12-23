@@ -14,9 +14,6 @@ struct MacIdentifierBand: View {
     let run: BridgeIdentifyRun
     /// Leave an identifier out of the run, or ask about it again.
     let onToggleLookup: (BridgeLookupChoiceEdit) -> Void
-    /// Leave a catalog number in effect out of the run, or put a left-out one
-    /// back.
-    let onToggleCatalogAgreement: (String) -> Void
     /// Re-ask only the lookups that failed.
     let onRetryFailed: () -> Void
     /// Search by these words instead of the draft's; both blank goes back to
@@ -93,7 +90,11 @@ struct MacIdentifierBand: View {
             label: label,
             value: disc.discId,
             style: MacIdentifierChipStyle(disc.chip.look),
-            onPress: { onToggleLookup(.toggleDiscId) },
+            onPress: {
+                onToggleLookup(
+                    .setDiscIdExcluded(excluded: disc.chip.look != .off)
+                )
+            },
             separatesTrailing: disc.chip.trailing.isFailed
         ) {
             ChipTrailing(state: disc.chip.trailing, onRetry: onRetryFailed)
@@ -125,7 +126,12 @@ struct MacIdentifierBand: View {
                     value: row.value,
                     style: MacIdentifierChipStyle(row.chip.look),
                     onPress: {
-                        onToggleLookup(.toggleBarcode(code: row.value))
+                        onToggleLookup(
+                            .setBarcodeExcluded(
+                                code: row.value,
+                                excluded: !row.excluded
+                            )
+                        )
                     },
                     separatesTrailing: row.chip.trailing.isFailed
                 ) {
@@ -161,7 +167,14 @@ struct MacIdentifierBand: View {
                     label: label,
                     value: row.value,
                     style: MacIdentifierChipStyle(row.chip.look),
-                    onPress: { onToggleCatalogAgreement(row.value) },
+                    onPress: {
+                        onToggleLookup(
+                            .setCatalogDiscounted(
+                                number: row.value,
+                                discounted: !row.excluded
+                            )
+                        )
+                    },
                     separatesTrailing: row.chip.trailing.isFailed
                 ) {
                     ChipTrailing(

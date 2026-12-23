@@ -141,8 +141,9 @@ async fn a_press_on_a_chip_sends_one_edit_with_that_identifier(_cx: &mut TestApp
 
     window.input("Press a barcode chip", |input| input.click("identifier-barcode-0412345678902"));
 
-    let toggle = BridgeLookupChoiceEdit::ToggleBarcode { code: "0412345678902".into() };
-    assert_eq!(edits.take(), [toggle]);
+    let leave_out =
+        BridgeLookupChoiceEdit::SetBarcodeExcluded { code: "0412345678902".into(), excluded: true };
+    assert_eq!(edits.take(), [leave_out]);
 
     window.input("List the catalog numbers", |input| input.click("identifier-candidates"));
     window.input("Press a catalog number", |input| input.click("identifier-candidate-HR-1042"));

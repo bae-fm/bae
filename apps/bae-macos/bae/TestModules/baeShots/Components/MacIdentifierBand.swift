@@ -156,7 +156,6 @@ extension ShotScene {
                 MacIdentifierBand(
                     run: isrcsRun,
                     onToggleLookup: { _ in },
-                    onToggleCatalogAgreement: { _ in },
                     onRetryFailed: {},
                     onEditTitleSearch: { _, _ in },
                     listsCatalogCandidates: .constant(false)
@@ -254,7 +253,6 @@ extension ShotScene {
             MacIdentifierBand(
                 run: run,
                 onToggleLookup: { _ in },
-                onToggleCatalogAgreement: { _ in },
                 onRetryFailed: {},
                 onEditTitleSearch: { _, _ in },
                 listsCatalogCandidates: .constant(listsCatalogCandidates)

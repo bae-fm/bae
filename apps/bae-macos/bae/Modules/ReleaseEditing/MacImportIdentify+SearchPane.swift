@@ -129,13 +129,6 @@ extension MacImportIdentify {
             onToggleLookup: { edit in
                 editLookupChoices(edit, services: services, input: input)
             },
-            onToggleCatalogAgreement: { value in
-                toggleCatalogAgreement(
-                    value,
-                    services: services,
-                    input: input
-                )
-            },
             // Re-asking what failed is asking for the run again: it reads
             // its inputs afresh, and the response cache answers the lookups
             // that had already succeeded. Where those inputs live is what
@@ -175,21 +168,6 @@ extension MacImportIdentify {
     ) {
         editLookupChoices(
             .searchBy(album: album, artist: artist),
-            services: services,
-            input: input
-        )
-    }
-
-    /// Strike a catalog number out of the run — neither searched nor agreed
-    /// with — or put it back.
-    @MainActor
-    private static func toggleCatalogAgreement(
-        _ value: String,
-        services: ImportServices,
-        input: SearchPaneInput
-    ) {
-        editLookupChoices(
-            .toggleDiscounted(number: value),
             services: services,
             input: input
         )

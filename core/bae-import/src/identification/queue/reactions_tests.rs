@@ -305,7 +305,10 @@ async fn changing_the_choices_supersedes_the_run_and_frees_its_slot() {
         .import
         .edit_candidate_lookup_choices(
             &key,
-            bae_identify::LookupChoiceEdit::ToggleBarcode { code: "0123456789012".to_string() },
+            bae_identify::LookupChoiceEdit::SetBarcodeExcluded {
+                code: "0123456789012".to_string(),
+                excluded: true,
+            },
         )
         .await
         .unwrap();
