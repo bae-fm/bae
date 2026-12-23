@@ -111,7 +111,9 @@ impl Artwork {
                 self.theme,
             )
             .tooltip(help_tip(help, self.theme));
-        let button = control.action(button, false, retry);
+        // Enter on the focused tile retries. It does not reach a control that
+        // contains the tile.
+        let button = control.action(button, true, retry);
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
         semantics.label = Some(control.label.to_string());
         self.frame(shot_button(button, semantics, &control.focus, cx))
