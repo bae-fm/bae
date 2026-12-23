@@ -41,6 +41,8 @@ async fn the_grid_shows_the_librarys_albums(cx: &mut TestAppContext) {
         grouped: Rc::new(Cell::new(false)),
     };
     let OpeningGrid { slot, window, .. } = cx.update(|cx| {
+        // The resize below changes the columns, which would move the cards.
+        cx.set_reduce_motion(true);
         open_grid(
             reads,
             preferences.path(),
