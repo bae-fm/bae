@@ -185,6 +185,7 @@ rust_library(
             "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
             "//apps/bae-gpui/search-signals:bae-gpui-search-signals",
             "//apps/bae-gpui/services:bae-gpui-services",
+            "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
@@ -198,6 +199,7 @@ rust_library(
             "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
             "//apps/bae-gpui/search-signals:bae-gpui-search-signals",
             "//apps/bae-gpui/services:bae-gpui-services",
+            "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
         ],
         "//bazel/config:app_lint": [
