@@ -7,9 +7,12 @@ import fm.bae.app.data.DownloadStore
 import fm.bae.app.data.OpenLibraryStores
 import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.data.SyncStatusStore
+import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.StartedSubscription
 import fm.bae.screensubscription.pulled
 import fm.bae.screensubscription.start
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import uniffi.bae_bridge_settings.BridgeConfig
 import uniffi.bae_bridge_settings.BridgeRecordedStorage
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
@@ -36,29 +39,48 @@ class SessionStartSubscriptions(
         )
 
     companion object {
-        /** Subscribe on [handle] and wait for each first value. A first read that fails throws its failure. */
-        suspend fun start(handle: OpenLibraryHandle) =
-            SessionStartSubscriptions(
-                config =
-                    handle.settingsArea
-                        .subscribeConfig()
-                        .let { pulled(it::next, it::cancel) }
-                        .start(),
-                recordedStorage =
-                    handle.settingsArea
-                        .subscribeRecordedStorage()
-                        .let { pulled(it::next, it::cancel) }
-                        .start(),
-                downloadCounts =
-                    handle.transfersArea
-                        .subscribeDownloadCounts()
-                        .let { pulled(it::next, it::cancel) }
-                        .start(),
-                unmeteredOnly =
-                    handle.syncArea
-                        .subscribeUnmeteredOnly()
-                        .let { pulled(it::next, it::cancel) }
-                        .start(),
-            )
+        /**
+         * Subscribe on [handle] and wait for each first value. A first read that fails throws its failure. A start
+         * that fails or is cancelled ends the reads it opened.
+         */
+        suspend fun start(handle: OpenLibraryHandle): SessionStartSubscriptions {
+            val opened = mutableListOf<PulledSubscription<*>>()
+
+            suspend fun <Value> PulledSubscription<Value>.startOpened(): StartedSubscription<Value> {
+                opened += this
+                return start()
+            }
+
+            var started = false
+            try {
+                val subscriptions =
+                    SessionStartSubscriptions(
+                        config =
+                            handle.settingsArea
+                                .subscribeConfig()
+                                .let { pulled(it::next, it::cancel) }
+                                .startOpened(),
+                        recordedStorage =
+                            handle.settingsArea
+                                .subscribeRecordedStorage()
+                                .let { pulled(it::next, it::cancel) }
+                                .startOpened(),
+                        downloadCounts =
+                            handle.transfersArea
+                                .subscribeDownloadCounts()
+                                .let { pulled(it::next, it::cancel) }
+                                .startOpened(),
+                        unmeteredOnly =
+                            handle.syncArea
+                                .subscribeUnmeteredOnly()
+                                .let { pulled(it::next, it::cancel) }
+                                .startOpened(),
+                    )
+                started = true
+                return subscriptions
+            } finally {
+                if (!started) withContext(NonCancellable) { opened.forEach { it.cancel() } }
+            }
+        }
     }
 }

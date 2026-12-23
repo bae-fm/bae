@@ -303,6 +303,8 @@ internal class FakeConfigSubscription(
 ) : ConfigSubscription(SettingsNoHandle) {
     private val read = WritableRead<BridgeConfig>(line, "the settings")
 
+    val cancelled get() = read.pulls.cancelled
+
     fun deliver(config: BridgeConfig) = read.deliver(config)
 
     fun change(write: (BridgeConfig) -> BridgeConfig) {
@@ -321,6 +323,8 @@ internal class FakeRecordedStorageSubscription(
     line: AnswerLine? = null,
 ) : RecordedStorageSubscription(SettingsNoHandle) {
     private val read = WritableRead<BridgeRecordedStorage>(line, "the recorded storage")
+
+    val cancelled get() = read.pulls.cancelled
 
     fun deliver(recordedStorage: BridgeRecordedStorage) = read.deliver(recordedStorage)
 

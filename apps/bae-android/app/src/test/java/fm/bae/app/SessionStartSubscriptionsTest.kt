@@ -58,12 +58,13 @@ class SessionStartSubscriptionsTest {
     }
 
     @Test
-    fun aFirstReadThatFailsFailsTheStart() {
+    fun aFirstReadThatFailsFailsTheStartAndEndsItsReads() {
         val handle = FakeAppHandle()
         val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "disk I/O error")
         handle.settings.config.deliver(BridgeFixtures.config())
         handle.settings.recordedStorage.deliver(BridgeFixtures.recordedStorage())
-        handle.downloadCounts.pulls.fail(failure)
+        handle.downloadCounts.pulls.deliver(BridgeFixtures.downloadCounts())
+        handle.unmeteredOnly.pulls.fail(failure)
 
         val thrown =
             assertThrows(BridgeException::class.java) {
@@ -71,5 +72,14 @@ class SessionStartSubscriptionsTest {
             }
 
         assertEquals(failure, thrown)
+        assertEquals(
+            listOf(true, true, true, true),
+            listOf(
+                handle.settings.config.cancelled,
+                handle.settings.recordedStorage.cancelled,
+                handle.downloadCounts.pulls.cancelled,
+                handle.unmeteredOnly.pulls.cancelled,
+            ),
+        )
     }
 }

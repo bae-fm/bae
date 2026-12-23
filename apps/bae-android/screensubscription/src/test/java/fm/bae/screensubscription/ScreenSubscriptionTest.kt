@@ -1,11 +1,13 @@
 package fm.bae.screensubscription
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -41,7 +43,7 @@ class ScreenSubscriptionTest {
             assertEquals("value 1", mapped.next())
             mapped.cancel()
 
-            assertTrue("cancelling the mapped pulls cancels the source", source.cancelled)
+            assertEquals("cancelling the mapped pulls cancels the source", 1, source.cancelCount)
         }
 
     @Test
@@ -83,7 +85,7 @@ class ScreenSubscriptionTest {
             val source = Pulls<String>()
             val values = mutableListOf<String>()
             val errors = mutableListOf<BridgeException>()
-            ScreenSubscription(source, screenScope(), values::add, errors::add)
+            ScreenSubscription(pulled(source::next, source::cancel), screenScope(), values::add, errors::add)
 
             source.deliver("first")
             source.fail(BridgeException.ShuttingDown())
@@ -108,8 +110,79 @@ class ScreenSubscriptionTest {
             source.deliver("after stop")
             runCurrent()
 
-            assertTrue(source.cancelled)
+            assertEquals(1, source.cancelCount)
             assertTrue("no value reaches the screen after stop", values.isEmpty())
+        }
+
+    @Test
+    fun cancellingTheScopeWithAPullUnderWayCancelsTheSourceOnce() =
+        runTest(main) {
+            val source = Pulls<String>()
+            val scope = screenScope()
+            ScreenSubscription(source, scope, {}, {})
+            runCurrent()
+
+            scope.cancel()
+            runCurrent()
+
+            assertEquals(1, source.cancelCount)
+        }
+
+    @Test
+    fun cancellingTheScopeWhileAValueIsHandledCancelsTheSourceOnce() =
+        runTest(main) {
+            val source = Pulls<String>()
+            val scope = screenScope()
+            ScreenSubscription(source, scope, { scope.cancel() }, {})
+
+            source.deliver("first")
+            runCurrent()
+
+            assertEquals(1, source.cancelCount)
+        }
+
+    @Test
+    fun aSubscriptionMadeOnAClosedScopeCancelsItsSource() =
+        runTest(main) {
+            val source = Pulls<String>()
+            val scope = screenScope()
+            scope.cancel()
+
+            ScreenSubscription(source, scope, {}, {})
+            runCurrent()
+
+            assertEquals(1, source.cancelCount)
+        }
+
+    @Test
+    fun stopFollowedByTheScopesCancellationCancelsTheSourceOnce() =
+        runTest(main) {
+            val source = Pulls<String>()
+            val scope = screenScope()
+            val subscription = ScreenSubscription(source, scope, {}, {})
+            runCurrent()
+
+            subscription.stop()
+            scope.cancel()
+            runCurrent()
+
+            assertEquals(1, source.cancelCount)
+        }
+
+    @Test
+    fun aHandlerThatThrowsCancelsTheSourceOnce() =
+        runTest(main) {
+            val source = Pulls<String>()
+            val failure = IllegalStateException("the screen could not take the value")
+            val uncaught = mutableListOf<Throwable>()
+            val scope = screenScope() + CoroutineExceptionHandler { _, error -> uncaught += error }
+            ScreenSubscription(source, scope, { throw failure }, {})
+
+            source.deliver("first")
+            runCurrent()
+
+            assertEquals(listOf<Throwable>(failure), uncaught)
+            assertEquals(1, source.cancelCount)
         }
 
     @Test
@@ -243,11 +316,16 @@ class ScreenSubscriptionTest {
 
     private fun readFailure() = BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed")
 
-    /** Pulls a test answers: each value or failure answers the next pull, and cancelling ends them. */
+    /**
+     * Pulls a test answers: each value or failure answers the next pull, and cancelling ends them. Once a pull has
+     * answered that the runtime is shutting down, cancelling answers the same, as core does.
+     */
     private class Pulls<V> : PulledSubscription<V> {
         private val answers = Channel<Result<V>>(Channel.UNLIMITED)
 
-        var cancelled = false
+        private var shuttingDown: BridgeException.ShuttingDown? = null
+
+        var cancelCount = 0
             private set
         var pullCount = 0
             private set
@@ -262,11 +340,14 @@ class ScreenSubscriptionTest {
 
         override suspend fun next(): V {
             pullCount++
-            return answers.receive().getOrThrow()
+            val answer = answers.receive()
+            (answer.exceptionOrNull() as? BridgeException.ShuttingDown)?.let { shuttingDown = it }
+            return answer.getOrThrow()
         }
 
         override suspend fun cancel() {
-            cancelled = true
+            cancelCount++
+            shuttingDown?.let { throw it }
             answers.close(BridgeException.Cancelled())
         }
     }

@@ -24,6 +24,9 @@ interface PulledSubscription<Value> {
  * A bridge object's pulls: every object the app pulls from has a `next` and a `cancel`, which
  * uniffi gives no interface in common, so each hands its own, as
  * `subscription.let { pulled(it::next, it::cancel) }`.
+ *
+ * Core refuses a cancel with [BridgeException.ShuttingDown] once the runtime is ending with the process. The read
+ * ends with the runtime then, so that cancel succeeds.
  */
 fun <Value> pulled(
     pullNext: suspend () -> Value,
@@ -32,7 +35,13 @@ fun <Value> pulled(
     object : PulledSubscription<Value> {
         override suspend fun next(): Value = pullNext()
 
-        override suspend fun cancel() = cancelPulls()
+        override suspend fun cancel() {
+            try {
+                cancelPulls()
+            } catch (_: BridgeException.ShuttingDown) {
+                return
+            }
+        }
     }
 
 /** These pulls, each value read through [transform]; cancelling the result cancels these. */
@@ -88,9 +97,10 @@ suspend fun <Value> PulledSubscription<Value>.pullEach(
 
 /**
  * The one way a screen reads a subscription: [pullEach] on the main thread, handing each value to
- * the screen there, until [stop] or until the subscription ends. A subscription that owes its first value
- * counts that wait until a value, failure, or end. [ofChanges] counts no wait. With [answering], the caller
- * marks when a request starts and which value or failure answers it.
+ * the screen there, until [stop], until [scope] ends or until the subscription ends. However its pulls end, by one
+ * of those or by a handler that throws, it cancels its source, once, and so it does on a scope that had already
+ * ended. A subscription that owes its first value counts that wait until a value, failure, or end. [ofChanges]
+ * counts no wait. With [answering], the caller marks when a request starts and which value or failure answers it.
  */
 class ScreenSubscription<Value> private constructor(
     private val source: PulledSubscription<Value>,
@@ -145,7 +155,7 @@ class ScreenSubscription<Value> private constructor(
                     },
                 )
             }
-            // A job that ends by itself, or that a closed scope never started, leaves no wait behind.
+            // The job's end covers each way the pulls stop, a closed scope that never started them included.
             .also { job -> job.invokeOnCompletion { ended() } }
 
     private fun answered() {
@@ -153,6 +163,8 @@ class ScreenSubscription<Value> private constructor(
     }
 
     private fun ended() {
+        // Ends even when the session's scope is closing.
+        scope.launch(NonCancellable) { source.cancel() }
         when (answers) {
             Answers.Changes -> {}
 
@@ -196,7 +208,5 @@ class ScreenSubscription<Value> private constructor(
     fun stop() {
         stopped = true
         pulls.cancel()
-        // Ends even when the session's scope is closing.
-        scope.launch(NonCancellable) { source.cancel() }
     }
 }
