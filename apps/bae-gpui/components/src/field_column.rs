@@ -3,9 +3,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeTextStyle},
 };
 use bae_gpui_bae_kit_views::GpuiDivider;
-use gpui::{div, App, IntoElement, ParentElement, Pixels, Styled, TextRun, Window};
+use gpui::{div, App, IntoElement, ParentElement, Pixels, Styled, Window};
 
-use crate::GpuiTextField;
+use crate::{line_width::line_width, GpuiTextField};
 
 pub struct FieldColumn;
 
@@ -21,15 +21,9 @@ impl FieldColumn {
         cx: &App,
     ) -> impl IntoElement {
         let label_width = label_width.or_else(|| {
-            let text_system = window.text_system();
-            let style = GpuiThemeTextStyle::BODY;
             rows.iter()
                 .filter_map(|row| row.label.as_ref())
-                .map(|label| {
-                    let run =
-                        TextRun { len: label.len(), font: style.font(), ..TextRun::default() };
-                    text_system.shape_line(label.clone(), style.size, &[run], None).width().ceil()
-                })
+                .map(|label| line_width(label.clone(), GpuiThemeTextStyle::BODY, window))
                 .max_by(|a, b| f32::from(*a).total_cmp(&f32::from(*b)))
         });
         let mut column = div().flex().flex_col().gap(row_spacing);

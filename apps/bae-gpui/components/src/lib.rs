@@ -22,6 +22,7 @@ mod inline_menu;
 mod lightbox;
 mod lightbox_caption;
 mod line_cut;
+mod line_width;
 mod link_text;
 mod match_code;
 mod modal_header;

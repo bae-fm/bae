@@ -19,10 +19,10 @@ use bae_gpui_services::lightbox_place::{LightboxGroup, LightboxImage};
 use gpui::{
     div, ease_in_out, img, prelude::FluentBuilder, px, AnyElement, App, Context, ElementId,
     FocusHandle, InteractiveElement, IntoElement, ObjectFit, ParentElement, Pixels, Render, Role,
-    ScrollEvent, SharedString, StatefulInteractiveElement, Styled, StyledImage, TextRun, Window,
+    ScrollEvent, SharedString, StatefulInteractiveElement, Styled, StyledImage, Window,
 };
 
-use crate::{artwork::LoadWords, Artwork, ArtworkMask, PictureLoad};
+use crate::{artwork::LoadWords, line_width::line_width, Artwork, ArtworkMask, PictureLoad};
 
 mod element;
 
@@ -210,17 +210,6 @@ struct Position<Id> {
     shown: Pixels,
 }
 
-/// The width of a group's title written on one line.
-fn title_width(title: &str, window: &Window) -> Pixels {
-    let style = GpuiThemeTextStyle::DETAIL;
-    let run = TextRun { len: title.len(), font: style.font(), ..TextRun::default() };
-    window
-        .text_system()
-        .shape_line(title.to_owned().into(), style.size, &[run], None)
-        .width()
-        .ceil()
-}
-
 impl<Item: LightboxImage + 'static, H: ImageCore> Strip<Item, H>
 where
     Item::Id: 'static,
@@ -289,7 +278,14 @@ where
             {
                 bound.titles
             }
-            _ => strip.groups.iter().map(|group| title_width(&group.title, window)).collect(),
+            _ => strip
+                .groups
+                .iter()
+                .map(|group| {
+                    let title = group.title.clone().into();
+                    line_width(title, GpuiThemeTextStyle::DETAIL, window)
+                })
+                .collect(),
         };
         let row = Row::measure(&strip, &titles, &self.thumbnails);
         self.bound = Some(Bound { strip, words, titles, row });
