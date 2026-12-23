@@ -1,0 +1,450 @@
+//! The lightbox over its window answers the person, and shows why a picture did not load.
+
+use std::{rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{strings::Strings, theme::AccentChoice, BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit_services::ImageStore;
+use bae_gpui_bae_kit_views::{
+    focus, view_work_counter::ViewWorkCounter, PresentationId, Presentations, SheetFace,
+    SheetRequest,
+};
+use bae_gpui_components::GpuiLightbox;
+use bae_gpui_fake_core::FakeImages;
+use bae_gpui_services::lightbox_place::{LightboxItem, LightboxNeighbors, LightboxPlace};
+use bae_gpui_test_support::Settling;
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::{
+    div, point, px, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement, Pixels,
+    Point, Render, Styled, TestAppContext, Window,
+};
+
+use crate::{
+    component_window::dark_theme,
+    image_loading::cover,
+    layer_window::{LayerParts, LayerWindow},
+};
+
+/// The window is 800 wide, its stage's longer side.
+const STAGE: f32 = 800.;
+/// The strip asks for each picture at twice its height.
+const THUMBNAIL: f32 = 112.;
+
+struct Fixture {
+    root: FocusHandle,
+    stack: Entity<Presentations>,
+    strings: Entity<Strings>,
+    images: Option<ImageStore<FakeImages>>,
+    ids: &'static [&'static str],
+    current: String,
+    lightbox: FocusHandle,
+    /// The sheet the lightbox is over, when one is open, and the lightbox's own.
+    sheet: Option<PresentationId>,
+    open: Option<PresentationId>,
+    /// How many times the lightbox asked to be closed.
+    dismissed: usize,
+    /// The titles of the failures the person asked to see the causes of.
+    causes: Vec<String>,
+}
+
+impl Fixture {
+    fn lightbox(&self, cx: &mut Context<Self>) -> GpuiLightbox<LightboxItem, FakeImages> {
+        let items: Vec<_> = self
+            .ids
+            .iter()
+            .map(|id| LightboxItem {
+                id: (*id).to_owned(),
+                label: format!("{id}.jpg"),
+                image: cover(id, "1"),
+            })
+            .collect();
+        let count = items.len();
+        let at = items.iter().position(|item| item.id == self.current).expect("a listed picture");
+        let neighbors = (count > 1).then(|| LightboxNeighbors {
+            previous: items[(at + count - 1) % count].id.clone(),
+            next: items[(at + 1) % count].id.clone(),
+        });
+        let current = items[at].clone();
+        let place = LightboxPlace::of_images(items, current, neighbors, self.strings.read(cx));
+        let (select, dismiss, causes) = (cx.weak_entity(), cx.weak_entity(), cx.weak_entity());
+        GpuiLightbox::new(
+            place,
+            self.images.clone().expect("the pictures open before the lightbox"),
+            self.strings.clone(),
+            dark_theme(AccentChoice::Mint),
+            self.lightbox.clone(),
+            move |id, _, cx| {
+                select
+                    .update(cx, |fixture, cx| {
+                        fixture.current = id;
+                        cx.notify();
+                    })
+                    .unwrap();
+            },
+            move |window, cx| {
+                dismiss.update(cx, |fixture, cx| fixture.close(window, cx)).unwrap();
+            },
+            move |title, _, _, cx| {
+                causes.update(cx, |fixture, _| fixture.causes.push(title.to_string())).unwrap();
+            },
+        )
+    }
+
+    fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let fixture = cx.weak_entity();
+        let face: SheetFace = Rc::new(move |_, window, cx| {
+            let fixture = fixture.upgrade().expect("the window draws its fixture");
+            let lightbox = fixture.update(cx, |fixture, cx| fixture.lightbox(cx));
+            lightbox.element("lightbox", window, cx)
+        });
+        let focus = self.lightbox.clone();
+        self.open = Some(self.stack.update(cx, |stack, cx| {
+            let request = SheetRequest { face, focus, cancel: None, scrim: false };
+            stack.open_sheet(request, window, cx)
+        }));
+    }
+
+    /// Open a sheet with nothing in it, which the lightbox then opens over.
+    fn open_sheet(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let face: SheetFace = Rc::new(|_, _, _| div().size(px(400.)).into_any_element());
+        let focus = cx.focus_handle();
+        self.sheet = Some(self.stack.update(cx, |stack, cx| {
+            let request = SheetRequest { face, focus, cancel: None, scrim: true };
+            stack.open_sheet(request, window, cx)
+        }));
+    }
+
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.dismissed += 1;
+        if let Some(open) = self.open.take() {
+            self.stack.update(cx, |stack, cx| stack.withdraw(open, window, cx));
+        }
+        cx.notify();
+    }
+}
+
+impl Render for Fixture {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let window_root = focus::window_root(div().size_full(), &self.root);
+        ViewWorkCounter::root(window_root.child(self.stack.clone()), cx)
+    }
+}
+
+/// What the library answers for one picture at the stage's size.
+type Answer = Result<Vec<u8>, BridgeError>;
+
+struct Stage {
+    layer: LayerWindow<Fixture>,
+    fake: Arc<FakeImages>,
+    images: ImageStore<FakeImages>,
+    settling: Settling,
+}
+
+fn picture() -> Vec<u8> {
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::new(64, 64).write_to(&mut png, image::ImageFormat::Png).unwrap();
+    png.into_inner()
+}
+
+impl Stage {
+    /// A window whose library has `ids`, showing the first. Each picture loads at both sizes
+    /// unless `stage` says what the library answers for the first one at the stage's.
+    async fn window(ids: &'static [&'static str], stage: Option<Answer>) -> Self {
+        let layer = LayerWindow::open("en", move |parts: LayerParts, _, cx| Fixture {
+            root: parts.root,
+            stack: parts.stack,
+            strings: parts.strings,
+            images: None,
+            ids,
+            current: ids[0].to_owned(),
+            lightbox: cx.focus_handle(),
+            sheet: None,
+            open: None,
+            dismissed: 0,
+            causes: Vec::new(),
+        })
+        .await;
+        let line = layer.app.host.line.clone();
+        let fake = Arc::new(FakeImages::new(line.clone()));
+        for id in ids {
+            for side in [STAGE, THUMBNAIL] {
+                let pixels = ImageStore::<FakeImages>::pixel_width(side, 1.);
+                fake.answer_image(&cover(id, "1"), pixels, Ok(Some(picture())));
+            }
+        }
+        let images = ImageStore::new(fake.clone(), layer.app.cx.executor());
+        let settling = layer.app.cx.update(|cx| Settling::install(cx, line));
+        let shown = images.clone();
+        layer.app.cx.update(|cx| {
+            layer.view.update(cx, |fixture, _| fixture.images = Some(shown));
+        });
+        let stage_answer = stage;
+        let this = Self { layer, fake, images, settling };
+        if let Some(answer) = stage_answer {
+            this.answer(ids[0], answer);
+        }
+        this
+    }
+
+    async fn open(ids: &'static [&'static str]) -> Self {
+        let mut stage = Self::window(ids, None).await;
+        stage.change(Fixture::open);
+        stage
+    }
+
+    async fn failing(answer: Answer) -> Self {
+        let mut stage = Self::window(&["front"], Some(answer)).await;
+        stage.change(Fixture::open);
+        stage
+    }
+
+    fn answer(&self, id: &str, answer: Answer) {
+        let pixels = ImageStore::<FakeImages>::pixel_width(STAGE, 1.);
+        self.fake.answer_image(&cover(id, "1"), pixels, answer.map(Some));
+    }
+
+    fn settle(&self) {
+        let images = &self.images;
+        self.settling.wait(&self.layer.app.cx, |_| images.unanswered_images()).unwrap();
+    }
+
+    fn change(&mut self, change: impl FnOnce(&mut Fixture, &mut Window, &mut Context<Fixture>)) {
+        let view = self.layer.view.clone();
+        self.layer.window.visual.update(|window, cx| {
+            view.update(cx, |fixture, cx| {
+                change(fixture, window, cx);
+                cx.notify();
+            })
+        });
+        self.settle();
+    }
+
+    /// Send the person's input, which takes at most `draws` draws, for the reason `why`.
+    fn input(
+        &mut self,
+        name: &'static str,
+        draws: usize,
+        why: &'static str,
+        input: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow),
+    ) {
+        self.settle();
+        self.layer.counter.take();
+        input(&mut self.layer.window);
+        self.settle();
+        WorkBudget::discrete(name)
+            .allow_draws(draws, why)
+            .check(&self.layer.counter.take())
+            .unwrap();
+    }
+
+    fn click_at(&mut self, name: &'static str, at: Point<Pixels>) {
+        self.input(name, 2, "GPUI handles the press and the release", |window| {
+            window.visual.simulate_click(at, Modifiers::none());
+        });
+    }
+
+    fn texts(&mut self) -> Vec<String> {
+        self.layer.window.painted_texts().into_iter().map(|(text, _)| text).collect()
+    }
+
+    fn center_of(&mut self, words: &str) -> Point<Pixels> {
+        let painted = self.layer.window.painted_texts();
+        let found = painted.iter().find(|(text, _)| text == words);
+        found.unwrap_or_else(|| panic!("The window shows no {words}: {painted:?}")).1.center()
+    }
+
+    fn has(&mut self, id: &'static str) -> bool {
+        self.layer.window.visual.debug_bounds(id).is_some()
+    }
+
+    fn told(&self) -> (String, usize, Vec<String>) {
+        self.layer.app.cx.read(|cx| {
+            let fixture = self.layer.view.read(cx);
+            (fixture.current.clone(), fixture.dismissed, fixture.causes.clone())
+        })
+    }
+
+    /// Whether the lightbox is still over the window.
+    fn open_now(&self) -> bool {
+        self.layer.app.cx.read(|cx| {
+            let fixture = self.layer.view.read(cx);
+            fixture.open.is_some_and(|open| fixture.stack.read(cx).is_open(open))
+        })
+    }
+
+    /// The name of the control that has the keys. The accessibility tree is active.
+    fn focused(&mut self) -> String {
+        let tree = self.layer.window.tree();
+        let focus = tree["gpui_focus"].as_str().expect("something has the keys");
+        tree["nodes"][focus]["aria"]["label"].as_str().unwrap_or_default().to_owned()
+    }
+
+    /// Tab round the lightbox twice and check that the keys stay on its controls.
+    fn assert_tab_stays_inside(&mut self) {
+        self.layer.window.activate_accessibility();
+        self.settle();
+        let mut reached = Vec::new();
+        for _ in 0..10 {
+            self.layer.window.shortcut("tab");
+            self.settle();
+            reached.push(self.focused());
+        }
+        let inside = ["Close", "Previous", "Next", "front.jpg", "back.jpg"];
+        assert!(reached.iter().all(|name| inside.contains(&name.as_str())), "{reached:?}");
+        for name in inside {
+            assert!(reached.iter().any(|reached| reached == name), "{name}: {reached:?}");
+        }
+    }
+
+    fn finish(self) {
+        self.layer.close();
+    }
+}
+
+const PAIR: &[&str] = &["front", "back"];
+/// A point of the stage beside a square picture.
+fn beside_the_picture() -> Point<Pixels> {
+    point(px(120.), px(200.))
+}
+
+#[gpui::test]
+async fn an_arrow_shows_the_picture_beside(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(PAIR).await;
+    assert!(stage.texts().contains(&"front.jpg".to_owned()));
+    stage.input("Press Next", 3, "the new name, its picture and the strip", |window| {
+        window.click("lightbox-next");
+    });
+    assert_eq!(stage.told().0, "back");
+    assert!(stage.texts().contains(&"back.jpg".to_owned()));
+    assert_eq!(stage.told().1, 0, "an arrow is not a click beside the picture");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_arrow_key_shows_the_picture_beside(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(PAIR).await;
+    stage.input("Press Left", 3, "the new name, its picture and the strip", |window| {
+        window.shortcut("left");
+    });
+    assert_eq!(stage.told().0, "back");
+    stage.input("Press Right", 3, "the new name, its picture and the strip", |window| {
+        window.shortcut("right");
+    });
+    assert_eq!(stage.told().0, "front");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn close_closes_the_lightbox(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(PAIR).await;
+    stage.input("Press Close", 2, "the lightbox leaving", |window| {
+        window.click("lightbox-close");
+    });
+    assert_eq!(stage.told().1, 1);
+    assert!(!stage.open_now());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn escape_closes_the_lightbox(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(PAIR).await;
+    stage.input("Press Escape", 2, "the lightbox leaving", |window| window.shortcut("escape"));
+    assert_eq!(stage.told().1, 1);
+    assert!(!stage.open_now());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_click_beside_the_picture_closes_the_lightbox(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(PAIR).await;
+    let picture = stage.layer.window.visual.debug_bounds("lightbox-picture").unwrap();
+    stage.click_at("Click the picture", picture.center());
+    assert_eq!(stage.told().1, 0);
+    stage.click_at("Click beside the picture", beside_the_picture());
+    assert_eq!(stage.told().1, 1);
+    assert!(!stage.open_now());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_click_beside_the_thumbnails_closes_the_lightbox_once(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(PAIR).await;
+    stage.click_at("Click beside the thumbnails", point(px(20.), px(560.)));
+    assert_eq!(stage.told().1, 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_lone_picture_has_no_arrows_or_strip(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    assert!(stage.has("lightbox-picture"));
+    assert!(!stage.has("lightbox-previous") && !stage.has("lightbox-next"));
+    let texts = stage.texts();
+    assert_eq!(texts, ["front.jpg"], "no strip names its source");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn core_failures_keep_their_error(_cx: &mut TestAppContext) {
+    let failure = BridgeError::Diagnostic {
+        category: BridgeErrorCategory::Internal,
+        detail: "no".to_owned(),
+    };
+    let mut stage = Stage::failing(Err(failure)).await;
+    assert!(stage.texts().contains(&"Could not load the image".to_owned()));
+    assert!(!stage.has("lightbox-retry"));
+    let details = stage.center_of("Details");
+    stage.click_at("Press Details", details);
+    assert_eq!(stage.told().2, ["Could not load the image"]);
+    assert_eq!(stage.told().1, 0, "Details is not a click beside the picture");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn undecodable_bytes_offer_no_retry(_cx: &mut TestAppContext) {
+    let mut stage = Stage::failing(Ok(b"not a picture".to_vec())).await;
+    let texts = stage.texts();
+    assert!(texts.contains(&"Could not load the image".to_owned()));
+    assert!(!texts.contains(&"Details".to_owned()), "{texts:?}");
+    assert!(!stage.has("lightbox-retry"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn retry_loads_the_picture_again(_cx: &mut TestAppContext) {
+    let busy = BridgeError::Diagnostic {
+        category: BridgeErrorCategory::DatabaseBusy,
+        detail: "busy".to_owned(),
+    };
+    let mut stage = Stage::failing(Err(busy)).await;
+    stage.answer("front", Ok(picture()));
+    stage.input("Press Retry", 3, "the spinner and then the picture", |window| {
+        window.click("lightbox-retry");
+    });
+    assert!(stage.has("lightbox-picture"));
+    assert_eq!(stage.told().1, 0, "Retry is not a click beside the picture");
+    stage.input("Press Escape", 2, "the lightbox leaving", |window| window.shortcut("escape"));
+    assert_eq!(stage.told().1, 1, "the lightbox takes its keys back after Retry");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn folder_lightbox(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(PAIR).await;
+    stage.assert_tab_stays_inside();
+    stage.finish();
+}
+
+#[gpui::test]
+async fn change_cover_lightbox(_cx: &mut TestAppContext) {
+    let mut stage = Stage::window(PAIR, None).await;
+    stage.change(Fixture::open_sheet);
+    stage.change(Fixture::open);
+    stage.assert_tab_stays_inside();
+    stage.change(|fixture, window, cx| {
+        let sheet = fixture.sheet.expect("the sheet is open");
+        fixture.stack.update(cx, |stack, cx| stack.withdraw(sheet, window, cx));
+    });
+    assert!(!stage.open_now(), "the lightbox closes with its sheet");
+    stage.finish();
+}

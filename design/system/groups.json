@@ -1733,6 +1733,7 @@
             "about": "The lightbox shows one image at a time with the thumbnails underneath.",
             "components": [
               "GpuiLightbox",
+              "GpuiLightboxCaption",
               "GpuiThumbnailStrip"
             ]
           }

@@ -102,7 +102,7 @@
     GpuiRecordLinks: GPUI.RecordLinks, GpuiSearchSection: GPUI.SearchSection, GpuiQueueInsertLine: GPUI.QueueInsertLine,
     GpuiAlbumSketch: GPUI.AlbumSketch, GpuiStep: GPUI.Step, GpuiStepActions: GPUI.StepActions,
     GpuiScanCode: GPUI.ScanCode, GpuiMatchCode: GPUI.MatchCode, GpuiRestoreCode: GPUI.RestoreCode,
-    GpuiThumbnailStrip: GPUI.ThumbnailStrip, GpuiLightbox: GPUI.Lightbox,
+    GpuiThumbnailStrip: GPUI.ThumbnailStrip, GpuiLightbox: GPUI.Lightbox, GpuiLightboxCaption: GPUI.LightboxCaption,
     GpuiPickList: GPUI.PickList, GpuiS3KeyFields: GPUI.S3KeyFields,
     GpuiStorageWindow: GpuiStorageWindow, GpuiStorageToolbar: GpuiStorageToolbar, GpuiTable: GpuiTable,
     GpuiReleaseCell: GpuiReleaseCell, GpuiStorageCell: GpuiStorageCell, GpuiStorageChip: GpuiStorageChip,

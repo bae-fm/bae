@@ -1,6 +1,8 @@
 //! The design system component screenshot scenes.
 
 #[cfg(target_os = "linux")]
+mod gallery_pictures;
+#[cfg(target_os = "linux")]
 mod gpui_accent_picker;
 #[cfg(target_os = "linux")]
 mod gpui_album_sketch;
@@ -60,6 +62,10 @@ mod gpui_item;
 mod gpui_library_heading;
 #[cfg(target_os = "linux")]
 mod gpui_library_page;
+#[cfg(target_os = "linux")]
+mod gpui_lightbox;
+#[cfg(target_os = "linux")]
+mod gpui_lightbox_caption;
 #[cfg(target_os = "linux")]
 mod gpui_logo;
 #[cfg(target_os = "linux")]
@@ -292,6 +298,8 @@ mod scenes {
             &super::gpui_thumbnail_strip::SCENES,
             &super::gpui_track_lead::SCENES,
             &super::gpui_track_row::SCENES,
+            &super::gpui_lightbox::SCENES,
+            &super::gpui_lightbox_caption::SCENES,
         ];
         COMPONENTS.iter().copied().flatten().copied()
     }
@@ -374,6 +382,8 @@ mod scenes {
             super::gpui_icon_button::settle_boxed_hover
         } else if scene.name == super::gpui_copy_text::HOVERED.name {
             super::gpui_copy_text::settle_hovered
+        } else if scene.name.starts_with("gpui.component.lightbox.") {
+            super::gpui_lightbox::settle
         } else if scene.name.starts_with("gpui.component.thumbnail-strip.") {
             super::gpui_thumbnail_strip::settle
         } else if scene.name.starts_with("gpui.component.picture-sections.")

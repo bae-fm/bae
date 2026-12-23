@@ -1,0 +1,222 @@
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{
+    bridge_words::DisplayError,
+    strings::Strings,
+    theme::{GpuiTheme, GpuiThemeColor, ThemeSpace},
+};
+use bae_gpui_bae_kit_services::{
+    ImageContent, ImageCore, ImageResult, ImageStore, LightboxFailure,
+};
+use bae_gpui_bae_kit_views::{control::ControlElement, view_work_counter::ViewWorkCounter};
+use bae_gpui_services::lightbox_place::{LightboxImage, LightboxPlace};
+use gpui::{
+    div, prelude::FluentBuilder, px, AnyElement, App, Context, ElementId, Entity, FocusHandle,
+    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Render, Role,
+    SharedString, StatefulInteractiveElement, Styled, Window,
+};
+
+use crate::{GpuiLightboxCaption, GpuiThumbnailStrip, PictureLoad};
+
+mod stage;
+
+const CLOSE: Pixels = px(36.);
+const ARROW: Pixels = px(48.);
+
+type Select<Id> = Rc<dyn Fn(Id, &mut Window, &mut App)>;
+type Dismiss = Rc<dyn Fn(&mut Window, &mut App)>;
+type OpenCauses = Rc<dyn Fn(SharedString, &DisplayError, &mut Window, &mut App)>;
+
+/// One picture of a place as large as the window holds on the dark backdrop, with Close and the
+/// arrows, over the picture's name and the strip of the place's pictures.
+pub struct GpuiLightbox<Item: LightboxImage, H> {
+    place: LightboxPlace<Item>,
+    images: ImageStore<H>,
+    strings: Entity<Strings>,
+    theme: GpuiTheme,
+    focus: FocusHandle,
+    on_select: Select<Item::Id>,
+    on_dismiss: Dismiss,
+    open_causes: OpenCauses,
+}
+
+impl<Item: LightboxImage + 'static, H: ImageCore> GpuiLightbox<Item, H>
+where
+    Item::Id: 'static,
+{
+    /// `focus` takes the lightbox's keys, and the caller focuses it as it opens the lightbox.
+    /// `on_select` answers an arrow or a thumbnail, `on_dismiss` Close, Escape and a click
+    /// beside what the lightbox shows, and `open_causes` the failed picture's Details.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        place: LightboxPlace<Item>,
+        images: ImageStore<H>,
+        strings: Entity<Strings>,
+        theme: GpuiTheme,
+        focus: FocusHandle,
+        on_select: impl Fn(Item::Id, &mut Window, &mut App) + 'static,
+        on_dismiss: impl Fn(&mut Window, &mut App) + 'static,
+        open_causes: impl Fn(SharedString, &DisplayError, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        Self {
+            place,
+            images,
+            strings,
+            theme: theme.on_stage(),
+            focus,
+            on_select: Rc::new(on_select),
+            on_dismiss: Rc::new(on_dismiss),
+            open_causes: Rc::new(open_causes),
+        }
+    }
+
+    pub fn element(
+        self,
+        id: impl Into<ElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let strings = self.strings.clone();
+        let leaf = window.use_keyed_state(id.into(), cx, |_, cx| {
+            cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+            Lightbox::<Item, H>::new(cx)
+        });
+        leaf.update(cx, |leaf, cx| leaf.bind(self, cx));
+        leaf.into_any_element()
+    }
+}
+
+struct Lightbox<Item: LightboxImage, H> {
+    bound: Option<GpuiLightbox<Item, H>>,
+    /// The shown picture as the library answers for it, asked once the stage knows its size.
+    load: Option<Load<H>>,
+    close: FocusHandle,
+    previous: FocusHandle,
+    next: FocusHandle,
+    retry: FocusHandle,
+    details: FocusHandle,
+}
+
+struct Load<H> {
+    image: ImageContent,
+    picture: PictureLoad<H>,
+    failure: Option<LightboxFailure>,
+}
+
+impl<Item: LightboxImage + 'static, H: ImageCore> Lightbox<Item, H>
+where
+    Item::Id: 'static,
+{
+    fn new(cx: &mut Context<Self>) -> Self {
+        Self {
+            bound: None,
+            load: None,
+            close: cx.focus_handle(),
+            previous: cx.focus_handle(),
+            next: cx.focus_handle(),
+            retry: cx.focus_handle(),
+            details: cx.focus_handle(),
+        }
+    }
+
+    fn bind(&mut self, lightbox: GpuiLightbox<Item, H>, cx: &mut Context<Self>) {
+        let image = lightbox.place.current.image();
+        if self.load.as_ref().is_some_and(|load| load.image != *image) {
+            self.load = None;
+        }
+        self.bound = Some(lightbox);
+        cx.notify();
+    }
+
+    fn bound(&self) -> &GpuiLightbox<Item, H> {
+        self.bound.as_ref().expect("a lightbox binds before it draws")
+    }
+
+    fn answered(&mut self, answer: ImageResult, cx: &mut Context<Self>) {
+        let load = self.load.as_mut().expect("only the picture asked for answers");
+        load.failure = LightboxFailure::from_answer(&answer);
+        if let Some(failure) = &load.failure {
+            tracing::warn!(?failure, picture = ?load.image, "Lightbox picture failed");
+        }
+        // Ends the request, whatever the library answered.
+        load.picture.answer(answer);
+        cx.notify();
+    }
+
+    fn retry(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.load = None;
+        // Retry leaves the screen, so the lightbox takes its keys back.
+        window.focus(&self.bound().focus, cx);
+        cx.notify();
+    }
+
+    fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if event.keystroke.modifiers.modified() {
+            return;
+        }
+        let lightbox = self.bound();
+        let neighbors = lightbox.place.neighbors.as_ref();
+        let (select, dismiss) = (lightbox.on_select.clone(), lightbox.on_dismiss.clone());
+        let neighbor = match event.keystroke.key.as_str() {
+            "escape" => {
+                cx.stop_propagation();
+                return dismiss(window, cx);
+            }
+            "left" => neighbors.map(|neighbors| neighbors.previous.clone()),
+            "right" => neighbors.map(|neighbors| neighbors.next.clone()),
+            _ => return,
+        };
+        cx.stop_propagation();
+        if let Some(neighbor) = neighbor {
+            select(neighbor, window, cx);
+        }
+    }
+}
+
+impl<Item: LightboxImage + 'static, H: ImageCore> Render for Lightbox<Item, H>
+where
+    Item::Id: 'static,
+{
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let lightbox = self.bound();
+        let theme = lightbox.theme;
+        let label = SharedString::from(lightbox.place.current.label().to_owned());
+        let focus = lightbox.focus.clone();
+        let strings = lightbox.strings.clone();
+        let on_dismiss = lightbox.on_dismiss.clone();
+        let strip = lightbox.place.shows_strip.then(|| {
+            let (select, dismiss) = (lightbox.on_select.clone(), on_dismiss.clone());
+            GpuiThumbnailStrip::new(
+                lightbox.place.groups.clone(),
+                lightbox.place.current.id().clone(),
+                lightbox.images.clone(),
+                theme,
+                move |id, window, cx| select(id, window, cx),
+                move |window, cx| {
+                    // The click beside the thumbnails closes the lightbox once.
+                    cx.stop_propagation();
+                    dismiss(window, cx);
+                },
+            )
+        });
+        let strip =
+            strip.map(|strip| strings.update(cx, |s, cx| strip.element("strip", s, window, cx)));
+        let view = div()
+            .id("lightbox")
+            .role(Role::Dialog)
+            .aria_label(label.clone())
+            .track_focus(&focus)
+            .size_full()
+            .flex()
+            .flex_col()
+            .pb(ThemeSpace::GROUP)
+            .bg(theme.color(GpuiThemeColor::BACKDROP))
+            .on_key_down(cx.listener(Self::key))
+            .on_click(move |_, window, cx| on_dismiss(window, cx))
+            .child(stage::StageElement::new(cx.entity()))
+            .child(GpuiLightboxCaption::element(label, theme, cx))
+            .when_some(strip, |view, strip| view.child(strip));
+        ControlElement::modal(view)
+    }
+}

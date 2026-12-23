@@ -1706,6 +1706,7 @@ dependencies = [
  "bae-gpui-services",
  "futures-util",
  "gpui",
+ "tracing",
 ]
 
 [[package]]
