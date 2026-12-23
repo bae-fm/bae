@@ -12,8 +12,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::S3KeyLine;
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, GpuiButton, GpuiNotice, GpuiRow, GpuiSection, NoticeDetails,
-    NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, WindowAction,
+    control::Control, focus::kept_focus, ButtonAction, GpuiButton, GpuiNotice, GpuiRow,
+    GpuiSection, NoticeDetails, NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
+    WindowAction,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::web_links::WebLinkError;
@@ -330,11 +331,6 @@ impl GpuiCloudHome {
     /// The focus of one of the section's controls, kept while the window draws
     /// it.
     fn focus(&self, name: &'static str, window: &mut Window, cx: &mut App) -> FocusHandle {
-        window
-            .use_keyed_state((self.id.clone(), format!("{name}-focus")), cx, |_, cx| {
-                cx.focus_handle()
-            })
-            .read(cx)
-            .clone()
+        kept_focus((self.id.clone(), format!("{name}-focus")), window, cx)
     }
 }

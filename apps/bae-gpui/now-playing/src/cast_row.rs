@@ -15,14 +15,15 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::cast_start::Connecting;
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
+    focus::kept_focus,
     shot_elements::shot_text,
     AnchorBounds, ButtonAction, ButtonKind, ButtonSize, GpuiButton, GpuiItem, GpuiMenuItem,
     GpuiSpinner, MenuEntry, MenuLines, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, Entity, FocusHandle,
-    InteractiveElement, IntoElement, ParentElement, RenderOnce, Role, SharedString, Styled, Window,
+    div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, Entity, InteractiveElement,
+    IntoElement, ParentElement, RenderOnce, Role, SharedString, Styled, Window,
 };
 
 use crate::cast_receiver_details::CastReceiverDetails;
@@ -127,7 +128,7 @@ impl RenderOnce for GpuiCastRow {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = self.receiver.id.clone();
         // The focus of the row's button: the row itself or its Disconnect.
-        let focus = kept_focus(format!("cast-focus-{id}"), window, cx);
+        let focus = kept_focus(element_id(format!("cast-focus-{id}")), window, cx);
         let theme = self.theme.read(cx).theme();
         let more = match &self.place {
             CastRowPlace::Picker => None,
@@ -290,7 +291,7 @@ impl MoreMenu<'_> {
             )
         });
         details.update(cx, |details, _| details.follow(self.receiver));
-        let focus = kept_focus(format!("more-focus-{id}"), window, cx);
+        let focus = kept_focus(element_id(format!("more-focus-{id}")), window, cx);
         let anchor = window
             .use_keyed_state(element_id(format!("more-anchor-{id}")), cx, |_, _| {
                 AnchorBounds::default()
@@ -331,11 +332,6 @@ impl MoreMenu<'_> {
 
 fn element_id(name: String) -> ElementId {
     ElementId::Name(name.into())
-}
-
-/// The focus handle the window keeps under `name` while the row is drawn.
-fn kept_focus(name: String, window: &mut Window, cx: &mut App) -> FocusHandle {
-    window.use_keyed_state(element_id(name), cx, |_, cx| cx.focus_handle()).read(cx).clone()
 }
 
 fn kind_symbol(kind: BridgeRendererKind) -> &'static str {

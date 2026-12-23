@@ -1,6 +1,6 @@
 //! Keyboard actions shared by the desktop views.
 
-use gpui::{actions, App, Div, FocusHandle, InteractiveElement, KeyBinding, Window};
+use gpui::{actions, App, Div, ElementId, FocusHandle, InteractiveElement, KeyBinding, Window};
 
 actions!(
     bae,
@@ -17,6 +17,11 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-w", CloseWindow, Some(WINDOW)),
         KeyBinding::new("enter", ConfirmControl, Some(WINDOW)),
     ]);
+}
+
+/// The focus handle the window keeps under `key` while it draws the control.
+pub fn kept_focus(key: impl Into<ElementId>, window: &mut Window, cx: &mut App) -> FocusHandle {
+    window.use_keyed_state(key, cx, |_, cx| cx.focus_handle()).read(cx).clone()
 }
 
 /// Declare the view in `element` on its way out: its controls take no focus

@@ -4,10 +4,10 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
 };
 use bae_gpui_bae_kit_views::{
-    error_details_alert, GpuiErrorDetailsText, GpuiNotice, NoticeAction,
+    error_details_alert, focus::kept_focus, GpuiErrorDetailsText, GpuiNotice, NoticeAction,
     NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
 };
-use gpui::{AnyElement, App, ElementId, Entity, FocusHandle, SharedString, Window};
+use gpui::{AnyElement, App, ElementId, Entity, SharedString, Window};
 
 /// Why a pane's read failed. *Details* opens the causes, and *Retry* shows when
 /// reading again can help.
@@ -30,8 +30,8 @@ impl FailedReadNotice {
         cx: &mut App,
     ) -> AnyElement {
         let Self { id, error, retry } = self;
-        let retry_focus = focus(id, "retry-focus", window, cx);
-        let details_focus = focus(id, "details-focus", window, cx);
+        let retry_focus = kept_focus((ElementId::from(id), "retry-focus"), window, cx);
+        let details_focus = kept_focus((ElementId::from(id), "details-focus"), window, cx);
         let line: SharedString = error.line.clone().into();
         let mut notice = GpuiNotice::new(
             id,
@@ -65,12 +65,4 @@ impl FailedReadNotice {
         }
         notice.element(theme, strings.read(cx), cx)
     }
-}
-
-/// The focus of one of the notice's buttons, kept while the window draws it.
-fn focus(id: &'static str, key: &'static str, window: &mut Window, cx: &mut App) -> FocusHandle {
-    window
-        .use_keyed_state((ElementId::from(id), key), cx, |_, cx| cx.focus_handle())
-        .read(cx)
-        .clone()
 }

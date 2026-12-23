@@ -1,6 +1,7 @@
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
+    focus::kept_focus,
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     WindowAction,
 };
@@ -53,8 +54,8 @@ pub struct LinkControl {
 impl LinkControl {
     pub fn element(self, window: &mut Window, cx: &mut App) -> AnyElement {
         let Self { id, name, help, view, theme, open } = self;
-        let focus = window.use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle());
-        let control = Control::new(id, name, focus.read(cx));
+        let focus = kept_focus(id.clone(), window, cx);
+        let control = Control::new(id, name, &focus);
         let view = control.element(view, Role::Link, theme).when_some(help, |view, help| {
             view.aria_description(help.clone()).tooltip(help_tip(help, theme))
         });
