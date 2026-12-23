@@ -11,8 +11,7 @@ use gpui::{AppContext, TestAppContext};
 fn a_target_keeps_one_pending_heart_until_the_write_returns(cx: &mut TestAppContext) {
     let line = OwedAnswers::default();
     let failure = BridgeError::internal("The heart write failed");
-    let writes =
-        FakeAlbumCommands { line: line.clone(), write: Some(Err(failure.clone())), name: None };
+    let writes = FakeAlbumCommands { line: line.clone(), write: Some(Err(failure.clone())) };
     let settling = cx.update(|cx| Settling::install(cx, line.clone()));
     let count = UnansweredCount::default();
     let reported = Rc::new(RefCell::new(Vec::new()));

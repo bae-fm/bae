@@ -204,7 +204,6 @@ pub struct FakeLibrary {
     pub browse: FakeAlbumBrowse,
     pub albums: FakeAlbums,
     pub galleries: Arc<FakeAnswers<BridgeReleaseGalleryRequest, Option<BridgeReleaseGallery>>>,
-    pub history: Option<Result<Vec<BridgeHistoryPlay>, BridgeError>>,
     pub album_writes: FakeAlbumCommands,
     pub playlists: FakePlaylists,
     pub track_lists: FakeTrackLists,
@@ -238,12 +237,7 @@ impl FakeLibrary {
             browse: FakeAlbumBrowse::new(OwedAnswers::default(), no_rows, Vec::new()),
             albums: FakeAlbums::default(),
             galleries: Arc::default(),
-            history: None,
-            album_writes: FakeAlbumCommands {
-                line: OwedAnswers::default(),
-                write: None,
-                name: None,
-            },
+            album_writes: FakeAlbumCommands { line: OwedAnswers::default(), write: None },
             playlists: FakePlaylists {
                 line: OwedAnswers::default(),
                 rows: Vec::new(),

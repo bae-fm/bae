@@ -8,13 +8,12 @@ use crate::OwedAnswers;
 pub struct FakeAlbumCommands {
     pub line: OwedAnswers,
     pub write: Option<Result<(), BridgeError>>,
-    pub name: Option<Result<String, BridgeError>>,
 }
 
 impl FakeAlbumCommands {
     /// The same answers, over `line`.
     pub(super) fn for_session(&self, line: OwedAnswers) -> Arc<Self> {
-        Arc::new(Self { line, write: self.write.clone(), name: self.name.clone() })
+        Arc::new(Self { line, write: self.write.clone() })
     }
 
     fn write(
@@ -64,8 +63,7 @@ impl TrackSave for FakeAlbumCommands {
         track: String,
     ) -> impl Future<Output = Result<String, BridgeError>> + 'static + use<> {
         let line = self.line.clone();
-        let name = self.name.clone();
-        async move { line.answer("save_track_suggested_name", &track, &name).await }
+        async move { line.answer("save_track_suggested_name", &track, &None).await }
     }
 
     fn save_track(

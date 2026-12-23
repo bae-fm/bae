@@ -6,13 +6,13 @@ use bae_gpui_bae_kit::{
     BridgeArtistSummary, BridgeComposerSortCriterion, BridgeComposerSummary, BridgeError,
     BridgeLibraryBrowseSection, BridgeSortCriterion,
 };
-use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping, AlbumSelectionQuery, BrowseQueries};
+use bae_gpui_bae_kit_services::{
+    AlbumCard, AlbumGrouping, AlbumSelectionQuery, BridgeListQueries, BrowseQueries,
+    LibraryListCount, ListViewDelivery, ListViewQuery,
+};
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{
-    list_reads::{fixed, list_reads},
-    OwedAnswers, PullQueue, RecordedCall,
-};
+use crate::{OwedAnswers, PullQueue, RecordedCall};
 
 type Rows = dyn Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Send + Sync;
 
@@ -54,6 +54,7 @@ impl FakeAlbumBrowse {
         })
     }
 
+    /// The grid's window and count over `rows`, with its sections while it is grouped.
     fn grid_reads<Row: Clone + Send + Sync + 'static>(
         &self,
         list: BridgeAlbumsList,
@@ -62,22 +63,56 @@ impl FakeAlbumBrowse {
         extra: BridgeAlbumsListCountExtra,
         grouped: bool,
     ) -> BrowseQueries<Row> {
-        let sections = grouped.then(|| {
-            let line = self.line.clone();
-            let sections = self.sections.clone();
-            Box::new(move || {
-                Ok(fixed(&line, "subscribe_album_sections", "", Ok((*sections).clone())))
-            }) as Box<dyn Fn() -> _>
-        });
-        list_reads(
-            &self.line,
-            "albums_list_view",
-            format!("{list:?}"),
-            rows,
-            items,
-            extra,
-            sections,
-        )
+        let key = format!("{list:?}");
+        let rows = rows.map(Arc::<[Row]>::from);
+        let count_rows = rows.clone();
+        let count_line = self.line.clone();
+        let view_line = self.line.clone();
+        let count_key = key.clone();
+        BridgeListQueries {
+            view: Box::new(move |first, last| {
+                let read = PullQueue::with_arguments(
+                    &view_line,
+                    "subscribe_list_view",
+                    &format!("{key}, {first}, {last}"),
+                );
+                let rows = rows.clone();
+                let window = read.clone();
+                let line = view_line.clone();
+                let deliver = move |first: u64, last: u64| {
+                    window.owe(rows.as_ref().map_err(Clone::clone).map(|rows| {
+                        let start = (first as usize).min(rows.len());
+                        let end = (last as usize).saturating_add(1).min(rows.len());
+                        ListViewDelivery { start, rows: rows[start..end].to_vec() }
+                    }));
+                };
+                deliver(first, last);
+                Ok(ListViewQuery {
+                    set_visible: Box::new(move |first, last| {
+                        line.record_infallible_with(
+                            "albums_list_view.set_visible",
+                            &format!("{first}, {last}"),
+                        );
+                        deliver(first, last);
+                    }),
+                    values: PulledValues::map(read, std::convert::identity),
+                })
+            }),
+            count: Box::new(move || {
+                let value = count_rows
+                    .as_ref()
+                    .map_err(Clone::clone)
+                    .map(|rows| LibraryListCount { rows: rows.len(), items, extra: extra.clone() });
+                Ok(fixed(&count_line, "subscribe_list_count", &count_key, value))
+            }),
+            sections: grouped.then(|| {
+                let line = self.line.clone();
+                let sections = self.sections.clone();
+                Box::new(move || {
+                    Ok(fixed(&line, "subscribe_album_sections", "", Ok((*sections).clone())))
+                }) as Box<dyn Fn() -> _>
+            }),
+        }
     }
 
     pub fn album_list(
@@ -231,4 +266,15 @@ fn albums(rows: BridgeAlbumsListRows) -> Result<Vec<BridgeAlbumAppearance>, Brid
 
 fn wrong_rows() -> BridgeError {
     BridgeError::internal("The list fixture supplied the wrong row type")
+}
+
+fn fixed<V: Send + 'static>(
+    line: &OwedAnswers,
+    operation: &str,
+    arguments: &str,
+    value: Result<V, BridgeError>,
+) -> Arc<PulledValues<V>> {
+    let source = PullQueue::with_arguments(line, operation, arguments);
+    source.owe(value);
+    PulledValues::map(source, std::convert::identity)
 }

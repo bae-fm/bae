@@ -3,8 +3,8 @@ use std::{future::Future, sync::Arc};
 use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumHeadDetail, BridgeAlbumPlace, BridgeArtistSortCriterion,
     BridgeArtistSummary, BridgeComposerSortCriterion, BridgeComposerSummary, BridgeError,
-    BridgeListCountExtra, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeSortCriterion,
-    BridgeTrackChoice, BugReporter,
+    BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeSortCriterion, BridgeTrackChoice,
+    BugReporter,
 };
 use bae_gpui_bae_kit_services::{
     AlbumCard, AlbumGrouping, AlbumSelectionQuery, BrowseQueries, HistoryQueries, KeyedDetailQuery,
@@ -12,7 +12,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{albums::keyed_detail, list_reads::list_reads, FakeAppHandle, RecordedCall};
+use crate::{albums::keyed_detail, FakeAppHandle, RecordedCall};
 
 impl LibraryCalls for FakeAppHandle {
     fn album_list(
@@ -89,24 +89,13 @@ impl LibraryCalls for FakeAppHandle {
         self.browse.album_selection()
     }
 
+    /// The fake holds no plays, so opening History's reads fails the test.
     fn history_list(
         self: &Arc<Self>,
         member: Option<String>,
         _: Arc<dyn BugReporter>,
     ) -> HistoryQueries {
-        let plays = self.settings.library.history.clone().unwrap_or_else(|| {
-            self.settings.line.unexpected(RecordedCall::new("history_list", &format!("{member:?}")))
-        });
-        let items = plays.as_ref().map_or(0, Vec::len);
-        list_reads(
-            &self.settings.line,
-            "history_list_view",
-            format!("history {member:?}"),
-            plays,
-            items,
-            BridgeListCountExtra::None,
-            None,
-        )
+        self.settings.line.unexpected(RecordedCall::new("history_list", &format!("{member:?}")))
     }
 
     fn track_ids_of_choices(
