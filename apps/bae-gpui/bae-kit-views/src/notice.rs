@@ -254,7 +254,6 @@ impl GpuiNotice {
         let glyph = StatusGlyph {
             tone: self.tone,
             icon: notice_glyph_icon(&GpuiThemeTextStyle::BODY),
-            frame: None,
             muted: false,
             label: None,
         }
@@ -497,7 +496,6 @@ impl GpuiNotice {
             StatusGlyph {
                 tone: self.tone,
                 icon: notice_glyph_icon(&heading),
-                frame: None,
                 muted: true,
                 label: None,
             }

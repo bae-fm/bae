@@ -13,7 +13,7 @@
       N('macOS', tones.map(function (t) { return h(B.StatusGlyph, { key: t, tone: t, set: gpui ? 'gpui' : 'mac', size: 'large', weight: 'medium' }); })),
       N('Regular', tones.map(function (t) { return h(B.StatusGlyph, { key: t, tone: t, set: gpui ? 'gpui' : 'mac', size: 'large', weight: 'regular' }); })),
       N('Semibold', tones.map(function (t) { return h(B.StatusGlyph, { key: t, tone: t, set: gpui ? 'gpui' : 'mac', size: 'large', weight: 'semibold' }); })),
-      N('Framed', tones.map(function (t) { return h(B.StatusGlyph, { key: t, tone: t, set: gpui ? 'gpui' : 'mac', size: 'large', weight: 'medium', frame: [24, 24] }); })),
+      gpui ? null : N('Framed', tones.map(function (t) { return h(B.StatusGlyph, { key: t, tone: t, set: gpui ? 'gpui' : 'mac', size: 'large', weight: 'medium', frame: [24, 24] }); })),
       N('Muted', tones.map(function (t) { return h(B.StatusGlyph, { key: t, tone: t, set: gpui ? 'gpui' : 'mac', size: 'large', weight: 'medium', muted: true }); })),
       gpui ? null : N('Android', tones.map(function (t) { return h(B.StatusGlyph, { key: t, tone: t, size: 'large' }); })),
       gpui ? null : N('Ring', tones.map(function (t) { return h(B.StatusGlyph, { key: t, tone: t, set: 'ring', size: 'large' }); })),
