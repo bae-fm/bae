@@ -151,7 +151,7 @@
                 "editPlaylist",
                 "\(id), \(name), \(sharing)"
             ) {
-                if let error = state.refusedEdit { throw error }
+                if let error = state.refusal(of: .edit) { throw error }
                 try state.change { playlists in
                     let at = try FakePlaylistState.index(of: id, in: playlists)
                     playlists[at].name = name
@@ -174,7 +174,7 @@
         public override func deletePlaylist(id: String) async throws {
             let state = held("deletePlaylist")
             try await line.write("deletePlaylist", id) {
-                if let error = state.refusedDelete { throw error }
+                if let error = state.refusal(of: .delete) { throw error }
                 state.change { $0.removeAll { $0.id == id } }
             }
         }
@@ -212,7 +212,7 @@
                 "movePlaylistEntry",
                 "\(playlist), \(position), \(place)"
             ) {
-                if let error = state.refusedMove { throw error }
+                if let error = state.refusal(of: .moveEntry) { throw error }
                 try state.change { playlists in
                     let at = try FakePlaylistState.index(
                         of: playlist,

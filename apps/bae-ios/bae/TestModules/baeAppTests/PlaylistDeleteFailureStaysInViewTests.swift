@@ -16,7 +16,8 @@ final class PlaylistDeleteFailureStaysInViewTests: HostedTestCase {
     @MainActor
     func testRetryShowsUnderTheBarAfterAScroll() async throws {
         let playlists = FakePlaylistState.household()
-        playlists.refuseDeletes(
+        playlists.refuse(
+            .delete,
             with: BridgeError.Diagnostic(
                 category: .database,
                 detail: "The playlist cannot be deleted."

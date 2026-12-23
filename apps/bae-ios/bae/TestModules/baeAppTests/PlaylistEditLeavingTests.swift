@@ -16,7 +16,7 @@ final class PlaylistEditLeavingTests: HostedTestCase {
     func testClosingTheSheetLeavesTheEditRunning() async throws {
         let refusal = BridgeError.Diagnostic(category: .config, detail: "Test refusal")
         let playlists = FakePlaylistState.household()
-        playlists.refuseEdits(with: refusal)
+        playlists.refuse(.edit, with: refusal)
         let library = FakeLibrary(playlists: playlists)
         let screen = try await HostedScreen.playlistPage(
             FakePlaylistState.toEditId,

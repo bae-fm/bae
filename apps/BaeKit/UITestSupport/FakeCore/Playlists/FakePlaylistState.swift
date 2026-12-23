@@ -40,6 +40,13 @@
             }
         }
 
+        /// A write of the fake core that a test can have refused.
+        public enum Write: Sendable {
+            case delete
+            case edit
+            case moveEntry
+        }
+
         private let lock = NSLock()
         private var held: [Playlist]
         private var observers: [@Sendable () -> Void] = []
@@ -48,9 +55,7 @@
             [@Sendable (FakeCurrentTrack?, FakeCurrentTrack?) -> Void] = []
         private var made = 0
         private var positions = 0
-        private var deleteRefusal: BridgeError?
-        private var editRefusal: BridgeError?
-        private var moveRefusal: BridgeError?
+        private var refusals: [Write: BridgeError] = [:]
         /// The tracks the fake core knows, by id, for a call that adds one.
         private let trackOrder: [String]
         private let tracks: [String: BridgeListedTrack]
@@ -110,31 +115,16 @@
             for observer in notify { observer(old, new) }
         }
 
-        /// Refuses each later delete with `error`, as core refuses a write it
+        /// Refuses each later `write` with `error`, as core refuses a write it
         /// cannot make.
-        public func refuseDeletes(with error: BridgeError) {
-            lock.withLock { deleteRefusal = error }
+        public func refuse(_ write: Write, with error: BridgeError) {
+            lock.withLock { refusals[write] = error }
         }
 
-        /// The error a test gave to refuse deletes with, if it gave one.
-        var refusedDelete: BridgeError? { lock.withLock { deleteRefusal } }
-
-        /// Refuses each later edit with `error`, as `refuseDeletes` does.
-        public func refuseEdits(with error: BridgeError) {
-            lock.withLock { editRefusal = error }
+        /// The error a test gave to refuse `write` with, if it gave one.
+        func refusal(of write: Write) -> BridgeError? {
+            lock.withLock { refusals[write] }
         }
-
-        /// The error a test gave to refuse edits with, if it gave one.
-        var refusedEdit: BridgeError? { lock.withLock { editRefusal } }
-
-        /// Refuses each later entry move with `error`, as `refuseDeletes`
-        /// does.
-        public func refuseMoves(with error: BridgeError) {
-            lock.withLock { moveRefusal = error }
-        }
-
-        /// The error a test gave to refuse entry moves with, if it gave one.
-        var refusedMove: BridgeError? { lock.withLock { moveRefusal } }
 
         func nextId() -> String {
             lock.withLock {

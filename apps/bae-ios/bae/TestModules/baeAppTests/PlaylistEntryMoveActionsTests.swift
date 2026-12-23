@@ -66,7 +66,7 @@ final class PlaylistEntryMoveActionsTests: HostedTestCase {
     ) async throws {
         let state = FakePlaylistState.household()
         if let refusal {
-            state.refuseMoves(with: refusal)
+            state.refuse(.moveEntry, with: refusal)
         }
         let playlist = FakePlaylistState.nightDriveId
         let entries = try XCTUnwrap(state.playlists.first { $0.id == playlist }).entries
