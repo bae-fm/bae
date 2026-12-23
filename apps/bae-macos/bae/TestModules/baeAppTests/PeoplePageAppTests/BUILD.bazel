@@ -1,0 +1,28 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "PeoplePageAppTests",
+    srcs = [
+        "MacSettingsPeopleTests.swift",
+        "PeoplePageChangeTests.swift",
+        "PeoplePageInteractionTests.swift",
+        "PeoplePageLeavingTests.swift",
+        "PeoplePageLeavingTests+Changes.swift",
+    ],
+    module_name = "PeoplePageAppTests",
+    deps = [
+        "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/bae-macos/bae:ShotsHarness",
+        "//apps/bae-macos/bae/Modules/MacServices",
+        "//apps/bae-macos/bae/Modules/SettingsWindow",
+        "//apps/bae-macos/bae/Modules/bae",
+        "//apps/bae-macos/bae/TestModules/Fixtures",
+        "//apps/bae-macos/bae/TestModules/baeAppHost",
+        "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeSettingsTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
+    ],
+)
