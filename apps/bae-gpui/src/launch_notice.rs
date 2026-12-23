@@ -164,14 +164,15 @@ fn open_notice(
         ..WindowOptions::default()
     };
     cx.open_window(options, move |window, cx| {
-        notice_root(edition, copy, window_theme, bundled_fonts, dismiss, window, cx)
+        let theme = window_theme(window, cx);
+        notice_root(edition, copy, theme, bundled_fonts, dismiss, window, cx)
     })
 }
 
 fn notice_root(
     edition: Edition,
     copy: NoticeCopy,
-    window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme>,
+    theme: Entity<GpuiWindowTheme>,
     bundled_fonts: bool,
     dismiss: Option<Rc<dyn Fn() -> bool>>,
     window: &mut Window,
@@ -181,7 +182,6 @@ fn notice_root(
     if let Some(dismiss) = dismiss.clone() {
         window.on_window_should_close(cx, move |_, _| dismiss());
     }
-    let theme = window_theme(window, cx);
     cx.new(|cx| LaunchNotice::new(copy, theme, bundled_fonts, dismiss, window, cx))
 }
 
@@ -210,9 +210,7 @@ pub fn launch_notice_for_shot(
             NoticeCopy::from_failed_update(strings, version)
         }
     };
-    let theme = move |window: &mut Window, cx: &mut App| {
-        GpuiWindowTheme::follow_system(appearance, window, cx)
-    };
+    let theme = GpuiWindowTheme::follow_system(appearance, window, cx);
     let root = notice_root(Edition::Bae, copy, theme, true, None, window, cx);
     if details {
         root.update(cx, |view, cx| view.show_details(cx));
