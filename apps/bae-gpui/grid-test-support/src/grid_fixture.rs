@@ -188,6 +188,27 @@ pub(crate) fn press_budget(interaction: &'static str) -> WorkBudget {
     )
 }
 
+/// The work limit of one press on a grid grouped by artist.
+pub(crate) fn grouped_press_budget(interaction: &'static str) -> WorkBudget {
+    press_budget(interaction)
+        .allow_draws(5, "a press's four draws and core's place of the open album's card")
+}
+
+/// The work limit of one turn of the wheel over the grid.
+pub(crate) fn scroll_budget() -> WorkBudget {
+    WorkBudget::discrete("Scroll the grid")
+        .allow_draws(3, "the wheel's draw and the list's rows at the window the scroll asks for")
+}
+
+/// The work limit of turning grouping by artist on or off.
+pub(crate) fn grouping_budget() -> WorkBudget {
+    WorkBudget::discrete("Group the albums by artist").allow_draws(
+        6,
+        "the new reads, then the list's count, artists' groups and rows, and core's place of the \
+         card on top",
+    )
+}
+
 impl GridFixture {
     pub(crate) async fn open(albums: Albums) -> Self {
         Self::open_ranging(albums, Vec::new()).await
