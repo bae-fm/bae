@@ -276,7 +276,7 @@ final class AlbumGridViewport {
     func lay(
         _ rows: AlbumGridRows?,
         of layout: AlbumGridLayout,
-        albumPlace: (card: AlbumGridCard, place: BridgeAlbumPlace)?
+        albumPlace: (card: BridgeAlbumCard, place: BridgeAlbumPlace)?
     ) {
         let laid = self.rows
         self.rows = rows
@@ -425,7 +425,7 @@ final class AlbumGridViewport {
     /// artist `sectionId`, in a new list: the anchor follows it there, and
     /// moves to the first slot of the album's row once the rows hold it.
     func carryAnchoredAlbum(
-        _ card: AlbumGridCard,
+        _ card: BridgeAlbumCard,
         to position: Int,
         sectionId: String?
     ) {

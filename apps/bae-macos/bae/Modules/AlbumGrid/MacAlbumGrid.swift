@@ -100,7 +100,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     private var held: AlbumGridState { state ?? ownState }
     private var viewport: AlbumGridViewport { held.viewport }
     private var lists: AlbumGridLists { held.lists }
-    private var openedCard: AlbumGridCard? {
+    private var openedCard: BridgeAlbumCard? {
         get { held.openedCard }
         nonmutating set { held.openedCard = newValue }
     }
@@ -211,9 +211,9 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
 
 extension MacAlbumGrid {
     /// The open album's card: the one the person opened, else its first.
-    private var openAlbumCard: AlbumGridCard? {
+    private var openAlbumCard: BridgeAlbumCard? {
         guard let albumId = uiStore.selectedAlbumId else { return nil }
-        return AlbumGridCard(
+        return BridgeAlbumCard(
             albumId: albumId,
             sectionId: openedCard?.albumId == albumId
                 ? openedCard?.sectionId : nil
@@ -844,8 +844,8 @@ extension MacAlbumGrid {
     /// once it answers for that card. The answer for the same album's card in
     /// another group is not this card's place.
     private func keptPlace(
-        among details: [(card: AlbumGridCard, place: BridgeAlbumPlace)]
-    ) -> (card: AlbumGridCard, place: BridgeAlbumPlace)? {
+        among details: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)]
+    ) -> (card: BridgeAlbumCard, place: BridgeAlbumPlace)? {
         guard let kept = lists.kept else { return nil }
         if let detail = details.first(where: { $0.card == kept }) {
             return detail
@@ -947,7 +947,7 @@ extension MacAlbumGrid {
                 sectionId: sectionId
             )
             followAnchor()
-            openedCard = AlbumGridCard(albumId: albumId, sectionId: sectionId)
+            openedCard = BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
             if isOpen(albumId, in: sectionId) {
                 viewport.animated(.own) { uiStore.closeAlbumDetail() }
             }

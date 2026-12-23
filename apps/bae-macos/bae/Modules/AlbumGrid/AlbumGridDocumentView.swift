@@ -34,7 +34,7 @@ struct AlbumGridInput {
     /// no heading.
     let heading: MacLibraryHeadingContent?
     /// Where core places the album the grid keeps on top.
-    let albumPlace: () -> (card: AlbumGridCard, place: BridgeAlbumPlace)?
+    let albumPlace: () -> (card: BridgeAlbumCard, place: BridgeAlbumPlace)?
     /// What the tile of an album's `cell` shows, but for `hover`, which the
     /// grid sets for the tile under the pointer, and what it does with its
     /// input; nil for any other cell, or a position whose row the list does

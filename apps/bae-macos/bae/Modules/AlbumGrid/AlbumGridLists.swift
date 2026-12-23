@@ -23,25 +23,13 @@ extension AlbumGridSource {
     /// What the grid asks core to place: `card`'s album under this list's
     /// order, in the card's artist's group when the list groups by artist,
     /// else the album's first card.
-    func placeRequest(of card: AlbumGridCard) -> AlbumPlaceRequest {
+    func placeRequest(of card: BridgeAlbumCard) -> AlbumPlaceRequest {
         AlbumPlaceRequest(
             albumId: card.albumId,
             sectionId: groupByArtist ? card.sectionId : nil,
             sortCriteria: sortCriteria,
             groupByArtist: groupByArtist
         )
-    }
-}
-
-/// An album's card: its album, and the artist's group it is in when the
-/// grid groups by artist.
-struct AlbumGridCard: Equatable {
-    let albumId: String
-    let sectionId: String?
-
-    /// The card as the list marks it.
-    var listCard: BridgeAlbumCard {
-        BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
     }
 }
 
@@ -78,7 +66,7 @@ final class AlbumGridLists {
     /// The list the grid draws; nil until the grid first shows one.
     private(set) var drawn: AlbumGridSource?
     /// The card the grid keeps on top, while it keeps one.
-    private(set) var kept: AlbumGridCard?
+    private(set) var kept: BridgeAlbumCard?
     /// The screen the grid's last layout pass measured; nil before its first.
     private(set) var screen: AlbumGridScreen?
     /// Where core places the open album's card, under the drawn list's
@@ -120,9 +108,9 @@ final class AlbumGridLists {
 
     /// Keeps the card that `shows` names on top, or none.
     func keep(_ shows: AlbumGridAnchorSlot?) {
-        var card: AlbumGridCard?
+        var card: BridgeAlbumCard?
         if case .album(let albumId, _, let sectionId, _) = shows {
-            card = AlbumGridCard(albumId: albumId, sectionId: sectionId)
+            card = BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
         }
         if card != kept {
             kept = card
@@ -134,7 +122,7 @@ final class AlbumGridLists {
     /// before then.
     func opening(
         of change: AlbumGridListChange,
-        open: AlbumGridCard?
+        open: BridgeAlbumCard?
     ) -> AlbumGridOpening? {
         guard let screen else { return nil }
         let incoming = change.next
@@ -153,7 +141,7 @@ final class AlbumGridLists {
             epoch: incoming.list.loadEpoch,
             position: position.map(Int.init) ?? change.drawn.list.topPosition,
             screen: screen,
-            detailCard: open?.listCard
+            detailCard: open
         )
     }
 

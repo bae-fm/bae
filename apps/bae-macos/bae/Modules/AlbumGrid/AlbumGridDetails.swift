@@ -10,7 +10,7 @@ struct AlbumGridDetails {
     /// The list the grid draws.
     let source: AlbumGridSource
     /// The open album's card as the person opened it.
-    let openCard: AlbumGridCard?
+    let openCard: BridgeAlbumCard?
 
     /// What the grid draws.
     struct Shown {
@@ -21,7 +21,7 @@ struct AlbumGridDetails {
         var closing: AlbumGridState.PlacedDetail?
         /// The place of each card with a detail, which an anchor on that card
         /// takes, so that the anchor and the detail move together.
-        var places: [(card: AlbumGridCard, place: BridgeAlbumPlace)] = []
+        var places: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)] = []
         /// Whether the grid keeps drawing what it drew: the reads that place
         /// a detail answer from different states of the library.
         var waits = false
@@ -29,12 +29,12 @@ struct AlbumGridDetails {
 
     /// The cards whose rows the list marks.
     var listCards: [BridgeAlbumCard] {
-        var asked: [AlbumGridCard] = []
+        var asked: [BridgeAlbumCard] = []
         if let openCard { asked.append(openCard) }
         if let drawn = held.drawnCard, drawn.albumId != openCard?.albumId {
             asked.append(drawn)
         }
-        return asked.map(\.listCard)
+        return asked
     }
 
     var shown: Shown {
@@ -99,12 +99,12 @@ struct AlbumGridDetails {
 
     /// Core's place for the card opened as `asked`, under the drawn list's
     /// order.
-    private func corePlace(of asked: AlbumGridCard) -> BridgeAlbumPlace?? {
+    private func corePlace(of asked: BridgeAlbumCard) -> BridgeAlbumPlace?? {
         held.lists.openPlaces.place(source.placeRequest(of: asked))
     }
 
-    private func anchorPlace(_ asked: AlbumGridCard, at position: Int)
-        -> (card: AlbumGridCard, place: BridgeAlbumPlace)
+    private func anchorPlace(_ asked: BridgeAlbumCard, at position: Int)
+        -> (card: BridgeAlbumCard, place: BridgeAlbumPlace)
     {
         // The group core places the card in, or until core answers, the one
         // it was opened in. Only a grouped grid's card has a section, so the
@@ -114,7 +114,7 @@ struct AlbumGridDetails {
             ? corePlace(of: asked).flatMap { $0?.sectionId } ?? asked.sectionId
             : nil
         return (
-            AlbumGridCard(albumId: asked.albumId, sectionId: sectionId),
+            BridgeAlbumCard(albumId: asked.albumId, sectionId: sectionId),
             BridgeAlbumPlace(
                 position: UInt64(position),
                 sectionId: sectionId
@@ -122,11 +122,11 @@ struct AlbumGridDetails {
         )
     }
 
-    private func place(of asked: AlbumGridCard) -> AlbumGridDetailPlace {
+    private func place(of asked: BridgeAlbumCard) -> AlbumGridDetailPlace {
         let list = source.list
         let drawn = held.placedDetail
         return AlbumGridDetailPlace(
-            marked: list.detailRow(of: asked.listCard),
+            marked: list.detailRow(of: asked),
             window: list.delivered,
             place: corePlace(of: asked),
             placeFailed: held.lists.openPlaces.failed(

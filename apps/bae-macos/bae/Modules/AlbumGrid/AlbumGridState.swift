@@ -33,14 +33,14 @@ public final class AlbumGridState {
     /// by artist has a card in each of its artists' groups, and its detail
     /// opens under the one opened; an album selected elsewhere opens under
     /// its first card.
-    var openedCard: AlbumGridCard?
+    var openedCard: BridgeAlbumCard?
     /// The detail whose card and page the grid last placed. A browsing
     /// session keeps a placed detail open through a switch of sections.
     @ObservationIgnored
     private(set) var placedDetail: PlacedDetail?
     /// The card `placedDetail` was opened as, which the grid follows the
     /// place of and has the list mark for as long as it draws the detail.
-    private(set) var drawnCard: AlbumGridCard?
+    private(set) var drawnCard: BridgeAlbumCard?
     /// How many times a detail has opened where none stood: each open's
     /// detail slot is a new view that measures itself and reports its height,
     /// also when a detail that is still closing is opened again.
@@ -67,7 +67,7 @@ public final class AlbumGridState {
     /// What a placed detail stands in: the card it was opened as, and the
     /// list whose rows it is among.
     struct Listing: Equatable {
-        let asked: AlbumGridCard
+        let asked: BridgeAlbumCard
         let epoch: LoadEpoch
     }
 

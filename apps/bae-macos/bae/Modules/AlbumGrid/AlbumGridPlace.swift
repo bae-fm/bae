@@ -81,7 +81,7 @@ enum AlbumGridEvent: Equatable {
     /// album's card in one artist's group is another card than its card in
     /// the next, so an anchor on that one stays.
     case albumMoved(
-        card: AlbumGridCard,
+        card: BridgeAlbumCard,
         position: Int,
         sectionId: String?,
         takesTopSlot: Bool

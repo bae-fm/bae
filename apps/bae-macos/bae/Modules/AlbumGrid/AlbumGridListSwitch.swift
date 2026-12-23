@@ -18,7 +18,7 @@ struct AlbumGridListSwitch: ViewModifier {
     /// The list the library shows.
     let source: AlbumGridSource
     /// The open album's card, while an album is open.
-    let open: AlbumGridCard?
+    let open: BridgeAlbumCard?
     /// The grid's viewport, whose slot on top the next list keeps.
     let viewport: AlbumGridViewport
 
@@ -46,14 +46,14 @@ struct AlbumGridListSwitch: ViewModifier {
             }
     }
 
-    private func placeRequest(of card: AlbumGridCard?) -> AlbumPlaceRequest? {
+    private func placeRequest(of card: BridgeAlbumCard?) -> AlbumPlaceRequest? {
         guard let change, let card else { return nil }
         return change.next.placeRequest(of: card)
     }
 
     /// Follows where core places `card` in the next list. When core cannot
     /// say, the grid draws the next list without keeping the card.
-    private func follow(_ card: AlbumGridCard?, in places: AlbumGridPlaces)
+    private func follow(_ card: BridgeAlbumCard?, in places: AlbumGridPlaces)
         async
     {
         guard let change, let request = placeRequest(of: card) else {
