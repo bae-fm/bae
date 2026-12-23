@@ -34,6 +34,11 @@ impl DownloadStore {
         &self.release_progress
     }
 
+    /// The progress of each release moving to this device, which a feed fills.
+    pub fn move_to_this_device_transfers(&self) -> &LatestStream<BridgeMoveToThisDeviceProgress> {
+        &self.move_to_this_device_transfers
+    }
+
     /// The share of each file being downloaded to keep whole, which a feed fills.
     pub fn file_shares(&self) -> &LatestStream<f64> {
         &self.file_shares
