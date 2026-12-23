@@ -21,7 +21,7 @@ use bae_gpui_services::{
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
     import_folder_entry::{ImportFolderEntry, OpenTarget},
     subsonic_store::SubsonicStore,
-    ui_store::UiStore,
+    ui_store::{self, UiStore},
 };
 use gpui::{
     div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, IntoElement,
@@ -269,9 +269,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
         strings: &Entity<Strings>,
         cx: &mut App,
     ) {
-        if let Some(error) = error.display_error(strings.read(cx)) {
-            self.ui.update(cx, |ui, cx| ui.show_error(window, error, title, cx));
-        }
+        ui_store::show_error(&self.ui, strings, window, error, title, cx);
     }
 
     #[cfg(test)]
@@ -334,11 +332,11 @@ impl<H: LibrarySessionHandle> AppService<H> {
             super::diagnostics::log_failure("Apply the library sort language", &error);
             if current.borrow().as_ref() == Some(&tag) {
                 current.take();
-                drop(ui.update(cx, |ui, cx| {
-                    if let Some(error) = error.display_error(strings.read(cx)) {
-                        ui.show_error(window, error, None, cx);
+                cx.update(|cx| {
+                    if let Some(ui) = ui.upgrade() {
+                        ui_store::show_error(&ui, &strings, window, &error, None, cx);
                     }
-                }));
+                });
             }
         }));
     }
@@ -444,8 +442,8 @@ fn failure_report(
     let strings = strings.clone();
     move |operation, error, cx| {
         super::diagnostics::log_failure(operation, error);
-        if let Some(error) = error.display_error(strings.read(cx)) {
-            drop(ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx)));
+        if let Some(ui) = ui.upgrade() {
+            ui_store::show_error(&ui, &strings, window, error, None, cx);
         }
     }
 }

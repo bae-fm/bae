@@ -12,9 +12,8 @@ pub use menu::{AlbumCardCommand, AlbumTargets};
 use std::{collections::HashMap, future::Future, pin::Pin, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, strings::Strings, theme::GpuiWindowTheme,
-    BridgeAlbumAppearance, BridgeError, BridgeLibraryBrowseSection, BridgeSortCriterion,
-    BridgeSortField,
+    strings::Strings, theme::GpuiWindowTheme, BridgeAlbumAppearance, BridgeError,
+    BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
     AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore, ImageStore, Library, LibraryCalls,
@@ -23,8 +22,10 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_services::{
-    album_grid_selection::AlbumGridSelection, browse_list_slot::BrowseListSlot,
-    drag_payload::DragSession, ui_store::UiStore,
+    album_grid_selection::AlbumGridSelection,
+    browse_list_slot::BrowseListSlot,
+    drag_payload::DragSession,
+    ui_store::{self, UiStore},
 };
 use gpui::{
     div, px, App, AppContext, Context, Entity, EventEmitter, InteractiveElement, IntoElement,
@@ -127,18 +128,6 @@ struct DrawnAt {
     open: bool,
 }
 
-/// Show a failure of the grid's reads in its window.
-fn show_error(
-    ui: &Entity<UiStore>,
-    strings: &Entity<Strings>,
-    window: WindowId,
-    error: &BridgeError,
-    cx: &mut App,
-) {
-    let Some(display) = error.display_error(strings.read(cx)) else { return };
-    ui.update(cx, |ui, cx| ui.show_error(window, display, None, cx));
-}
-
 pub struct GpuiAlbumGrid<H: ImageCore> {
     stores: AlbumGridStores,
     look: AlbumGridLook<H>,
@@ -219,7 +208,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         })
         .detach();
         cx.subscribe(&places, |grid: &mut Self, _, error: &BridgeError, cx| {
-            show_error(&grid.stores.ui, &grid.look.strings, grid.window, error, cx);
+            ui_store::show_error(&grid.stores.ui, &grid.look.strings, grid.window, error, None, cx);
         })
         .detach();
         let album = stores.ui.read(cx).album_request().map(|request| request.album_id);
@@ -297,7 +286,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                     card,
                     move |from, to| range(order.sort, order.grouping, from, to),
                     &unanswered,
-                    move |error, cx| show_error(&ui, &strings, window, &error, cx),
+                    move |error, cx| ui_store::show_error(&ui, &strings, window, &error, None, cx),
                     cx,
                 );
             });

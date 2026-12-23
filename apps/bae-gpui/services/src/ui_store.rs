@@ -4,8 +4,10 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, BridgeAlbumDetailRequest, BridgeError,
-    BridgeFolderReleaseDecisionKey, BridgePendingFilter, BridgeTrackList, BridgeTriageTab,
+    bridge_words::{DisplayError, LocalizedFailure},
+    strings::Strings,
+    BridgeAlbumDetailRequest, BridgeError, BridgeFolderReleaseDecisionKey, BridgePendingFilter,
+    BridgeTrackList, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, AppContext, Context, Entity, EventEmitter, WindowId};
@@ -411,6 +413,20 @@ impl UiStore {
     ) {
         self.alert.update(cx, |alert, cx| alert.report(window, error, title, cx));
     }
+}
+
+/// Shows a failed call's error in `window`, under `title`. An error that has no line, such as a
+/// cancellation, shows nothing.
+pub fn show_error(
+    ui: &Entity<UiStore>,
+    strings: &Entity<Strings>,
+    window: WindowId,
+    error: &BridgeError,
+    title: Option<String>,
+    cx: &mut App,
+) {
+    let Some(error) = error.display_error(strings.read(cx)) else { return };
+    ui.update(cx, |ui, cx| ui.show_error(window, error, title, cx));
 }
 
 fn set<T: PartialEq>(value: &mut T, next: T, cx: &mut Context<UiStore>) {
