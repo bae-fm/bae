@@ -9,9 +9,11 @@ Each setting, and why the release has it:
 
 - `--compilation_mode=opt`: rustc's opt-level 3, clang's -O2, Swift's -O with
   whole-module optimization, and no debug assertions in bae's own crates.
-- Fat LTO: rustc optimizes the whole Rust graph at once, which inlines across
+- Thin LTO: rustc optimizes the Rust graph as a whole, which inlines across
   crates and drops the code that no exported function reaches. The Rust code is
-  most of each app.
+  most of each app. Fat LTO, which merges the graph into one unit first, needs
+  more memory than GitHub's runners have (16 GB, and 7 GB on a Mac): it ran out
+  of memory on Windows after 48 minutes.
 - One codegen unit: rustc splits no crate into parts that it optimizes apart.
 - No debug assertions in the third-party crates, which development turns on.
 - Line tables, and the debug info that clang and Swift write in this mode. The
@@ -77,7 +79,7 @@ def release_settings(settings):
         "//command_line_option:apple_generate_dsym": True,
         "//command_line_option:compilation_mode": "opt",
         _CODEGEN_UNITS: 1,
-        _LTO: "fat",
+        _LTO: "thin",
         _PER_CRATE_FLAGS: [
             flag
             for flag in settings[_PER_CRATE_FLAGS]

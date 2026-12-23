@@ -85,8 +85,8 @@ py_binary(
 
 # The Swift bindings of each release edition's features, compiled with the
 # command's own settings, which release_exports_test reads: the exports depend
-# on the features, and the release's fat LTO compile of the bridge takes 15 to
-# 20 minutes and 32 GB.
+# on the features, and the release's compile of the bridge optimizes the whole
+# Rust graph again.
 [
     release_features_files(
         name = "%s_bindings" % edition,

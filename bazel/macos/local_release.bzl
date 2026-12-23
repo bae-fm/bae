@@ -8,7 +8,7 @@ that a build of the target takes no flag.
 
 The transition sets no LTO, so each crate's own compile optimizes it and
 generates its code: the workers compile the crates side by side, and a change
-recompiles the crates it reaches. The shipped release takes fat LTO and one
+recompiles the crates it reaches. The shipped release takes LTO and one
 codegen unit (release.bzl), which optimize the whole graph in one action.
 """
 

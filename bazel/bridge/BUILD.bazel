@@ -31,23 +31,23 @@ COMPONENTS = [
 
 # The Apple apps link the .rlib files that the bridge's crates compile to, with
 # those of every crate below them, and no step copies them into one archive. A
-# fat LTO build links the static library instead: rustc optimizes the whole
+# build with LTO links the static library instead: rustc optimizes the whole
 # graph in the one compile that makes it, and the .rlib files hold only LLVM
 # bitcode, which neither the link nor the generators read.
 config_setting(
-    name = "fat_lto",
-    flag_values = {"@rules_rust//rust/settings:lto": "fat"},
+    name = "lto",
+    flag_values = {"@rules_rust//rust/settings:lto": "thin"},
 )
 
 APPLE_LIBRARY = select({
-    ":fat_lto": "//bae-bridge:bae_bridge_static",
+    ":lto": "//bae-bridge:bae_bridge_static",
     "//conditions:default": "//bae-bridge:bae-bridge",
 })
 
 # The crate of each component: bae-bridge, and bae-bridge-<area> in
 # bae-bridge/<area>.
 APPLE_COMPONENTS = select({
-    ":fat_lto": [],
+    ":lto": [],
     "//conditions:default": [
         "//bae-bridge:bae-bridge" if component == "bae_bridge" else "//bae-bridge/{area}:bae-bridge-{area}".format(area = component[len("bae_bridge_"):])
         for component in COMPONENTS
