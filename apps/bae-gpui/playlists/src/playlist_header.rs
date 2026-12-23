@@ -93,6 +93,7 @@ impl GpuiPlaylistHeader {
             .flex()
             .flex_col()
             .gap(ThemeSpace::INLINE)
+            .when(direction.is_rtl(), Styled::text_right)
             .child(
                 GpuiThemeTextStyle::TITLE
                     .styled_div(true)
