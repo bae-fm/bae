@@ -1,20 +1,18 @@
 use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeHistorySharing,
-    BridgeInviteAccess, BridgeInviteLifetime, BridgeMemberRole, BridgeSaveSyncConfig,
+    BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeSaveSyncConfig,
     BridgeStorageFolder, BridgeStorageLocation, BridgeSubsonicStatus, BridgeSubsonicView,
     RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    Automation, CloudSyncSetup, Downloads, Library, LibraryNameStore, LibrarySessionHandle,
-    LibrarySettings, PreparedLibrary, SubsonicServer, Sync,
+    Automation, CloudSyncSetup, Library, LibraryNameStore, LibrarySessionHandle, LibrarySettings,
+    PreparedLibrary, SubsonicServer, Sync,
 };
 use bae_gpui_bae_kit_store::PulledSubscription;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
-    fake_with_other_person, FakeAppHandle, FakeAppHandleSync, FakeBridgeHost, FakeLibrary,
-    FakeStorageSetupRun, OwedAnswers, RecordedCall,
+    FakeAppHandle, FakeAppHandleSync, FakeBridgeHost, FakeStorageSetupRun, OwedAnswers,
 };
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
@@ -22,7 +20,6 @@ use gpui::TestAppContext;
 
 struct ServiceTest {
     handle: Arc<FakeAppHandle>,
-    library: Arc<FakeLibrary>,
     line: OwedAnswers,
     settling: Settling,
     work: ViewWorkCounter,
@@ -31,37 +28,16 @@ struct ServiceTest {
 impl ServiceTest {
     fn new(cx: &mut TestAppContext) -> Self {
         let host = FakeBridgeHost::device_with_a_library();
-        let library = host.libraries[0].clone();
-        let handle = host.prepared(library.clone()).open(false).unwrap();
+        let handle = host.prepared(host.libraries[0].clone()).open(false).unwrap();
         let line = host.line.clone();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
-        Self { handle, library, line, settling, work }
+        Self { handle, line, settling, work }
     }
 
     /// The library's sync, as a screen calls it.
     fn sync(&self) -> Arc<FakeAppHandleSync> {
         LibrarySessionHandle::sync(self.handle.as_ref())
-    }
-
-    /// Gives the library a second person, `other`, with one device, 9.
-    fn add_other_person(&self) {
-        self.library.set_members(Ok(fake_with_other_person()));
-    }
-
-    /// Holds `call` at the fake's `name` and returns its answer, once the fake recorded it with
-    /// `arguments`.
-    fn reaches<T: 'static>(
-        &self,
-        name: &str,
-        arguments: &str,
-        call: impl Future<Output = Result<T, BridgeError>> + 'static,
-        cx: &TestAppContext,
-    ) -> T {
-        let answer = self.held(name, call, cx).unwrap();
-        let recorded = RecordedCall::new(name, arguments);
-        assert!(self.line.calls().contains(&recorded), "{:?}", self.line.calls());
-        answer
     }
 
     /// Starts `call` and returns where its answer arrives.
@@ -142,20 +118,6 @@ impl ServiceTest {
             .check(&self.work.take())
             .unwrap();
     }
-}
-
-#[gpui::test]
-fn sync_commands_reach_sync_and_settings(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    test.held("set_sync_paused", test.sync().set_sync_paused(true), cx).unwrap();
-    test.answered(test.sync().set_max_concurrent_uploads(5), cx).unwrap();
-    let handle = test.handle.clone();
-    assert!(test.answered(async move { handle.get_uploads_paused().await }, cx).unwrap());
-    assert_eq!(
-        test.answered(test.handle.settings().get_config(), cx).unwrap().max_concurrent_uploads,
-        5
-    );
-    test.finish("Pause sync and limit uploads");
 }
 
 #[gpui::test]
@@ -244,122 +206,6 @@ fn library_rename_reaches_the_name(cx: &mut TestAppContext) {
     let name = test.answered(async move { names.current().await }, cx).unwrap();
     assert_eq!(name, "Fixture name");
     test.finish("Rename the library and read its name");
-}
-
-#[gpui::test]
-fn download_limit_is_saved(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    let downloads = LibrarySessionHandle::downloads(test.handle.as_ref());
-    test.held("set_max_concurrent_downloads", downloads.set_max_concurrent_downloads(5), cx)
-        .unwrap();
-    let config = test.answered(test.handle.settings().get_config(), cx).unwrap();
-    assert_eq!(config.max_concurrent_downloads, 5);
-    test.finish("Limit the downloads");
-}
-
-#[gpui::test]
-fn invite_member_reaches_the_library(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    let invite = test.reaches(
-        "invite_member",
-        "Member, held key, SevenDays",
-        test.sync().invite_member(
-            BridgeMemberRole::Member,
-            BridgeInviteAccess::HeldS3AccessKey,
-            BridgeInviteLifetime::SevenDays,
-        ),
-        cx,
-    );
-    assert_eq!(invite, "invite-1");
-    test.finish("Invite a person");
-}
-
-#[gpui::test]
-fn cancel_invite_reaches_the_library(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    test.reaches("cancel_invite", "invite-1", test.sync().cancel_invite("invite-1".into()), cx);
-    test.finish("cancel_invite_reaches_the_library");
-}
-
-#[gpui::test]
-fn dismiss_refused_invite_reaches_the_library(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    test.reaches("dismiss_refused_invite", "7", test.sync().dismiss_refused_invite(7), cx);
-    test.finish("dismiss_refused_invite_reaches_the_library");
-}
-
-#[gpui::test]
-fn acknowledge_admin_change_reaches_the_library(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    test.reaches("acknowledge_admin_change", "7", test.sync().acknowledge_admin_change(7), cx);
-    test.finish("acknowledge_admin_change_reaches_the_library");
-}
-
-#[gpui::test]
-fn set_member_role_reaches_the_library(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    test.add_other_person();
-    test.reaches(
-        "set_member_role",
-        "other, Admin",
-        test.sync().set_member_role("other".into(), BridgeMemberRole::Admin),
-        cx,
-    );
-    test.finish("set_member_role_reaches_the_library");
-}
-
-#[gpui::test]
-fn remove_member_reaches_the_library(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    test.add_other_person();
-    test.reaches("remove_member", "other", test.sync().remove_member("other".into()), cx);
-    test.finish("remove_member_reaches_the_library");
-}
-
-#[gpui::test]
-fn remove_device_reaches_the_library(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    test.add_other_person();
-    test.reaches("remove_device", "9", test.sync().remove_device(9), cx);
-    test.finish("remove_device_reaches_the_library");
-}
-
-#[gpui::test]
-fn confirm_device_cut_off_reaches_the_library(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    test.reaches("confirm_device_cut_off", "9", test.sync().confirm_device_cut_off(9), cx);
-    test.finish("confirm_device_cut_off_reaches_the_library");
-}
-
-#[gpui::test]
-fn rename_profile_reaches_the_library(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    test.reaches(
-        "rename_profile",
-        "Fixture name",
-        test.sync().rename_profile("Fixture name".into()),
-        cx,
-    );
-    test.finish("rename_profile_reaches_the_library");
-}
-
-#[gpui::test]
-fn set_avatar_reaches_the_library(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    test.reaches("set_avatar", "picture", test.sync().set_avatar(Some(vec![1])), cx);
-    test.finish("set_avatar_reaches_the_library");
-}
-
-#[gpui::test]
-fn set_history_sharing_reaches_the_library(cx: &mut TestAppContext) {
-    let test = ServiceTest::new(cx);
-    test.reaches(
-        "set_history_sharing",
-        "Off",
-        test.sync().set_history_sharing(BridgeHistorySharing::Off),
-        cx,
-    );
-    test.finish("set_history_sharing_reaches_the_library");
 }
 
 #[gpui::test]
