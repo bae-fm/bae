@@ -76,6 +76,15 @@ struct ArtworkRetryTests {
                 downscaled: []
             )
         )
+        // The cache drops its images while the Mac is short of memory, so the
+        // test counts the images stored and reads none back.
+        let stored = Counter()
+        let observer = NotificationCenter.default.addObserver(
+            forName: ImageStore.didStoreImage,
+            object: nil,
+            queue: nil
+        ) { _ in stored.increment() }
+        defer { NotificationCenter.default.removeObserver(observer) }
         try await SnapshotTestSupport.withHostedWindow(
             Artwork(content: content, pointSize: side, cornerRadius: nil)
                 .frame(width: side, height: side)
@@ -102,16 +111,8 @@ struct ArtworkRetryTests {
                     line: #line
                 )
             }
-            try await Wait.until(
-                notices: [Wait.Notice(ImageStore.didStoreImage, of: nil)]
-            ) {
-                store.cachedImage(content, pointSize: side, displayScale: 2)
-                    != nil
-                    || store.cachedImage(
-                        content,
-                        pointSize: side,
-                        displayScale: 1
-                    ) != nil
+            try await Wait.until {
+                stored.count > 0 && store.unansweredImages == 0
             }
         }
     }

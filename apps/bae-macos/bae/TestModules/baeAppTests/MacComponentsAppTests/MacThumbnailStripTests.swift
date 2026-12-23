@@ -111,8 +111,10 @@ struct MacThumbnailStripTests {
         let spread = item("Spread")
         let squarePNG = try PngFixture.bytes(width: 64, height: 64)
         let spreadPNG = try PngFixture.bytes(width: 128, height: 64)
+        let fetches = Counter()
         let images = ImageStore(fetchLibraryImageBytes: { ref, _ in
-            ref.id == "Spread" ? spreadPNG : squarePNG
+            fetches.increment()
+            return ref.id == "Spread" ? spreadPNG : squarePNG
         })
         let height = MacThumbnailStripLayout.thumbnailHeight
         let view = MacThumbnailStrip(
@@ -134,17 +136,8 @@ struct MacThumbnailStripTests {
         try await SnapshotTestSupport.withHostedWindow(view, size: size) {
             window,
             host in
-            try await Wait.until(
-                notices: [Wait.Notice(ImageStore.didStoreImage, of: nil)]
-            ) {
-                [square, spread]
-                    .allSatisfy {
-                        images.cachedImage(
-                            $0.image,
-                            pointSize: 2 * height,
-                            displayScale: window.backingScaleFactor
-                        ) != nil
-                    }
+            try await Wait.until {
+                fetches.count == 2 && images.unansweredImages == 0
             }
             try await SnapshotTestSupport.settle(host)
             let squareWidth = try width(of: "Square", in: window)
