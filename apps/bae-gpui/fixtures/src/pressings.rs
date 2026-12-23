@@ -145,6 +145,12 @@ pub fn low_tide_hours(titles: &[&str], pressings: Vec<BridgePressing>) -> Bridge
                 "https://www.discogs.com/master/component-low-tide-hours",
             ),
         ],
-        sections: vec![BridgePressingSection { album: None, pressings, narrowed_out: Vec::new() }],
+        sections: vec![BridgePressingSection {
+            album: None,
+            pressings,
+            narrowed_out: Vec::new(),
+            offers_rows: true,
+        }],
+        offers_rows: true,
     }
 }

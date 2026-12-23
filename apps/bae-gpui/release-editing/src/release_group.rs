@@ -41,13 +41,15 @@ impl<'a> GpuiReleaseGroup<'a> {
         group: &'a BridgeReleaseGroup,
         shows_narrowed_out: bool,
     ) -> impl Iterator<Item = (Option<&'a BridgeAlbumHeading>, Vec<&'a BridgePressing>)> {
-        group.sections.iter().filter_map(move |section| {
-            let mut rows: Vec<_> = section.pressings.iter().collect();
-            if shows_narrowed_out {
-                rows.extend(&section.narrowed_out);
-            }
-            (!rows.is_empty()).then_some((section.album.as_ref(), rows))
-        })
+        group.sections.iter().filter(move |section| shows_narrowed_out || section.offers_rows).map(
+            move |section| {
+                let mut rows: Vec<_> = section.pressings.iter().collect();
+                if shows_narrowed_out {
+                    rows.extend(&section.narrowed_out);
+                }
+                (section.album.as_ref(), rows)
+            },
+        )
     }
 
     /// The group, or nothing while none of its rows shows.
@@ -60,8 +62,9 @@ impl<'a> GpuiReleaseGroup<'a> {
     ) -> Option<AnyElement> {
         let Self { group, cover, shows_narrowed_out, importing, loading, failure, actions, theme } =
             self;
-        let mut sections = Self::shown(group, shows_narrowed_out).peekable();
-        sections.peek()?;
+        if !shows_narrowed_out && !group.offers_rows {
+            return None;
+        }
         let artists: Vec<String> =
             group.artists.iter().map(|artist| artist.text(strings)).collect();
         let card = GpuiReleaseCard {
@@ -77,7 +80,7 @@ impl<'a> GpuiReleaseGroup<'a> {
                 .collect(),
         };
         let mut lines = vec![card.element(columns, theme, strings, window, cx).into_any_element()];
-        for (album, rows) in sections {
+        for (album, rows) in Self::shown(group, shows_narrowed_out) {
             if let Some(album) = album {
                 lines.push(section_heading(group, album, actions, theme, strings, window, cx));
             }

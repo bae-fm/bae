@@ -21,6 +21,9 @@ public struct ReleaseGroup: Equatable, Identifiable, Sendable {
     /// The card's rows, album by album: one section with no heading, or one
     /// per album where core split a card holding two albums of one catalog.
     public let sections: [PressingSection]
+    /// Whether the card offers a row; without one it shows only while the rows
+    /// set aside do.
+    public let offersRows: Bool
 
     /// Every title the album has, in one line.
     public var title: String {
@@ -43,6 +46,7 @@ public struct ReleaseGroup: Equatable, Identifiable, Sendable {
         coverArt = bridge.coverArt
         sources = bridge.sources
         sections = bridge.sections.map(PressingSection.init(bridge:))
+        offersRows = bridge.offersRows
     }
 }
 
@@ -57,10 +61,13 @@ public struct PressingSection: Equatable, Sendable {
     /// The rows of this album a run's agreement set aside, shown behind the
     /// list's "more" disclosure.
     public let narrowedOut: [Pressing]
+    /// Whether the album offers a row.
+    public let offersRows: Bool
 
     init(bridge: BridgePressingSection) {
         album = bridge.album
         pressings = bridge.pressings.compactMap(Pressing.init(bridge:))
         narrowedOut = bridge.narrowedOut.compactMap(Pressing.init(bridge:))
+        offersRows = bridge.offersRows
     }
 }

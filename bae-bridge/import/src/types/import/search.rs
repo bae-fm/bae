@@ -102,6 +102,9 @@ pub struct BridgeReleaseGroup {
     /// or — where the card holds two albums of one catalog — one section per
     /// album, headed by it.
     pub sections: Vec<BridgePressingSection>,
+    /// Whether the card offers a row. False where a run's agreement set all of
+    /// its rows aside, so the card shows only while those do.
+    pub offers_rows: bool,
 }
 
 /// One album's rows on a card. Mirrors
@@ -116,6 +119,9 @@ pub struct BridgePressingSection {
     /// The rows of this album a run's agreement set aside, shown behind the
     /// list's "more" disclosure. Empty for a list that sets nothing aside.
     pub narrowed_out: Vec<BridgePressing>,
+    /// Whether the album offers a row. False where all of its rows were set
+    /// aside, so its heading shows only while those do.
+    pub offers_rows: bool,
 }
 
 /// An album heading a card's section: its own title, and its page on its

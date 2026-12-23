@@ -132,9 +132,11 @@ extension PreviewData {
             BridgePressingSection(
                 album: nil,
                 pressings: exactPressings,
-                narrowedOut: []
+                narrowedOut: [],
+                offersRows: true
             )
-        ]
+        ],
+        offersRows: true
     )
 
     public static let searchGroupExact = ReleaseGroup(
@@ -219,9 +221,11 @@ extension PreviewData {
                             )
                         ),
                     ],
-                    narrowedOut: []
+                    narrowedOut: [],
+                    offersRows: true
                 )
-            ]
+            ],
+            offersRows: true
         ),
         BridgeReleaseGroup(
             id: "grp-2",
@@ -297,9 +301,11 @@ extension PreviewData {
                             )
                         )
                     ],
-                    narrowedOut: []
+                    narrowedOut: [],
+                    offersRows: true
                 )
-            ]
+            ],
+            offersRows: true
         ),
     ]
 
@@ -361,9 +367,11 @@ extension PreviewData {
                         )
                     )
                 ],
-                narrowedOut: []
+                narrowedOut: [],
+                offersRows: true
             )
-        ]
+        ],
+        offersRows: true
     )
 
     static let barcodeOnlyGroup = BridgeReleaseGroup(
@@ -422,9 +430,11 @@ extension PreviewData {
                         )
                     )
                 ],
-                narrowedOut: []
+                narrowedOut: [],
+                offersRows: true
             )
-        ]
+        ],
+        offersRows: true
     )
 
     /// Settled OCR/text signals — catalogs plus cover free-text.
@@ -542,9 +552,11 @@ extension PreviewData {
             BridgePressingSection(
                 album: section.album,
                 pressings: [],
-                narrowedOut: section.pressings + section.narrowedOut
+                narrowedOut: section.pressings + section.narrowedOut,
+                offersRows: false
             )
         }
+        group.offersRows = false
         return group
     }
 
@@ -555,7 +567,8 @@ extension PreviewData {
             BridgePressingSection(
                 album: nil,
                 pressings: [exactPressings[1]],
-                narrowedOut: [exactPressings[0]]
+                narrowedOut: [exactPressings[0]],
+                offersRows: true
             )
         ]
         return ReleaseGroup(bridge: group)
@@ -691,9 +704,11 @@ extension PreviewData {
                         BridgePressingSection(
                             album: nil,
                             pressings: [pressingBeingRead],
-                            narrowedOut: []
+                            narrowedOut: [],
+                            offersRows: true
                         )
-                    ]
+                    ],
+                    offersRows: true
                 )
             )
         ],
@@ -731,9 +746,11 @@ extension PreviewData {
                         BridgePressingSection(
                             album: nil,
                             pressings: [exactPressings[1]],
-                            narrowedOut: []
+                            narrowedOut: [],
+                            offersRows: true
                         )
-                    ]
+                    ],
+                    offersRows: true
                 )
             )
         ],

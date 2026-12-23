@@ -274,13 +274,15 @@ impl BridgeReleaseGroup {
             year_max: _,
             sections,
         } = g;
+        let sections: Vec<_> = sections.into_iter().map(BridgePressingSection::from_core).collect();
         BridgeReleaseGroup {
             id,
             titles,
             artists,
             cover_art: cover_art.map(BridgeRemoteCover::from_core),
             sources: sources.into_iter().map(BridgeReleaseGroupSource::from_core).collect(),
-            sections: sections.into_iter().map(BridgePressingSection::from_core).collect(),
+            offers_rows: sections.iter().any(|section| section.offers_rows),
+            sections,
         }
     }
 }
@@ -290,6 +292,7 @@ impl BridgePressingSection {
         let bae_identify::release_group::PressingSection { album, pressings, narrowed_out } =
             section;
         BridgePressingSection {
+            offers_rows: !pressings.is_empty(),
             album: album.map(BridgeAlbumHeading::from_core),
             pressings: pressings.into_iter().map(BridgePressing::from_core).collect(),
             narrowed_out: narrowed_out.into_iter().map(BridgePressing::from_core).collect(),

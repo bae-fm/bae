@@ -252,9 +252,11 @@ extension PreviewData {
                 BridgePressingSection(
                     album: nil,
                     pressings: pressings,
-                    narrowedOut: narrowedOut
+                    narrowedOut: narrowedOut,
+                    offersRows: !pressings.isEmpty
                 )
-            ]
+            ],
+            offersRows: !pressings.isEmpty
         )
     }
 

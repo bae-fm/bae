@@ -620,9 +620,11 @@ extension ShotScene {
                     BridgePressingSection(
                         album: nil,
                         pressings: pressings,
-                        narrowedOut: []
+                        narrowedOut: [],
+                        offersRows: !pressings.isEmpty
                     )
-                ]
+                ],
+                offersRows: !pressings.isEmpty
             )
         )
     }

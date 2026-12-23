@@ -143,53 +143,48 @@ struct MacReleaseGroup: View {
     var onRetryUnread: (() -> Void)?
     let onSelect: (Pressing) -> Void
 
-    /// Each section's rows as shown: the offered ones, then the ones set
-    /// aside while those show.
-    var shownSections: [(album: BridgeAlbumHeading?, rows: [Pressing])] {
-        group.sections.map { section in
-            (
-                section.album,
-                showsNarrowedOut
-                    ? section.pressings + section.narrowedOut
-                    : section.pressings
-            )
-        }
-    }
-
     /// A card all of whose rows were set aside shows only while they do.
     var body: some View {
         Group {
-            let sections = shownSections
-            if sections.contains(where: { !$0.rows.isEmpty }) {
+            if showsNarrowedOut || group.offersRows {
                 MacReleaseCard(group: group)
-                pressings(sections)
+                pressings
             }
         }
         .countsLayout(countsBody)
     }
 
     /// The group's pressing rows under the card, album by album, with the
-    /// rows set aside after the offered ones.
-    private func pressings(
-        _ sections: [(album: BridgeAlbumHeading?, rows: [Pressing])]
-    ) -> some View {
-        ForEach(Array(sections.enumerated()), id: \.offset) {
+    /// rows set aside after the offered ones. A section keeps its place while
+    /// none of its rows shows, so the others keep their identity.
+    private var pressings: some View {
+        ForEach(Array(group.sections.enumerated()), id: \.offset) {
             _,
             section in
-            if let album = section.album, !section.rows.isEmpty {
-                AlbumSectionHeading(album: album)
+            if showsNarrowedOut || section.offersRows {
+                if let album = section.album {
+                    AlbumSectionHeading(album: album)
+                }
+                rows(of: section)
             }
-            ForEach(section.rows) { pressing in
-                MacPressingRow(
-                    pressing: pressing,
-                    isImporting: isImporting,
-                    isSelected: pressing.chosen,
-                    loading: loading(pressing),
-                    failure: releaseSelectionFailure,
-                    onRetryUnread: onRetryUnread,
-                    onSelect: onSelect,
-                )
-            }
+        }
+    }
+
+    private func rows(of section: PressingSection) -> some View {
+        ForEach(
+            showsNarrowedOut
+                ? section.pressings + section.narrowedOut
+                : section.pressings
+        ) { pressing in
+            MacPressingRow(
+                pressing: pressing,
+                isImporting: isImporting,
+                isSelected: pressing.chosen,
+                loading: loading(pressing),
+                failure: releaseSelectionFailure,
+                onRetryUnread: onRetryUnread,
+                onSelect: onSelect,
+            )
         }
     }
 

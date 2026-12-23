@@ -860,9 +860,11 @@ extension PreviewData {
                             )
                         ),
                     ],
-                    narrowedOut: []
+                    narrowedOut: [],
+                    offersRows: true
                 )
-            ]
+            ],
+            offersRows: true
         )
     }
 
