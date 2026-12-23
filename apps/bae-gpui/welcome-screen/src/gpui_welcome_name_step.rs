@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiTheme, ThemeSpace},
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeError,
 };
 use bae_gpui_bae_kit_views::{
@@ -27,7 +27,7 @@ const FIELD_WIDTH: Pixels = px(400.);
 /// The field for the person's name, which takes the keys. It reports Return and Escape.
 pub(crate) fn name_editor(
     id: &'static str,
-    theme: GpuiTheme,
+    theme: Entity<GpuiWindowTheme>,
     strings: &Entity<Strings>,
     window: &mut Window,
     cx: &mut App,

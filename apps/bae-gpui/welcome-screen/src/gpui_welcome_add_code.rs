@@ -120,9 +120,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             placeholder: text!(strings, Localizable, "Restore code or invite").into_owned().into(),
             input: InputKind::GroupedCode,
         };
-        let theme = context.theme.read(cx).theme();
         let entered = form.read(cx).code().to_owned();
-        let code = BoxedField::editor(options, entered, theme, window, cx);
+        let code = BoxedField::editor(options, entered, context.theme.clone(), window, cx);
         code.update(cx, |code, _| {
             code.set_submit_handler();
             code.set_escape_handler();
@@ -291,7 +290,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         if matches!(self.step_view, StepView::Name { .. }) {
             return;
         }
-        let theme = self.context.theme.read(cx).theme();
+        let theme = self.context.theme.clone();
         let name = name_editor("welcome-name", theme, &self.context.strings, window, cx);
         let events = cx.subscribe_in(&name, window, |view, _, event, window, cx| match event {
             EditorEvent::Edited => cx.notify(),
@@ -306,7 +305,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         if matches!(self.step_view, StepView::Key(_)) {
             return;
         }
-        let theme = self.context.theme.read(cx).theme();
+        let theme = self.context.theme.clone();
         let fields = self.context.strings.clone().update(cx, |strings, cx| {
             GpuiS3KeyFields::new(String::new(), String::new(), strings, theme, window, cx)
         });
