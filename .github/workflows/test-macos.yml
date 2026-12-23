@@ -134,6 +134,16 @@ jobs:
         bae-bazel test --test_tag_filters=-check $WINDOW_TEST_FLAGS $TEST_FLAGS \
           -- $APP_TARGETS //apps/bae-macos/bae:release_gate
 
+    # The test run says that the app exited, and macOS's report says where.
+    - name: Keep the crash reports of a failed run
+      if: ${{ failure() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: mac-crash-reports
+        path: ~/Library/Logs/DiagnosticReports/
+        if-no-files-found: ignore
+        retention-days: 7
+
     - name: Save Bazel's outputs
       if: ${{ !cancelled() && github.event_name == 'push' }}
       uses: ./.github/actions/save-bazel-cache
