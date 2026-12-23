@@ -2,7 +2,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeDownloadCounts, BridgeDownloadTransferProgress, BridgeError,
-    BridgeMoveToThisDeviceProgress, BridgeTransfersFastValueChange,
+    BridgeMoveToThisDeviceProgress, BridgeTransfersFastValueChange, BugReporter,
 };
 use gpui::Context;
 
@@ -36,6 +36,7 @@ impl DownloadStore {
         feeds: DownloadFeeds<impl FastStream<Change = BridgeTransfersFastValueChange>>,
         counts: Arc<PulledValues<BridgeDownloadCounts>>,
         unanswered: &UnansweredCount,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl Fn(BridgeError) + 'static,
         cx: &Context<Self>,
     ) -> Self {
@@ -44,17 +45,30 @@ impl DownloadStore {
         let file_error = errors.clone();
         let move_error = errors.clone();
         let move_file_error = errors.clone();
-        let (release_progress, release_feed) =
-            LatestStream::downloads(feeds.releases, move |error, _| pin_error(error), cx);
-        let (file_shares, file_feed) =
-            LatestStream::file_shares(feeds.files, move |error, _| file_error(error), cx);
+        let (release_progress, release_feed) = LatestStream::downloads(
+            feeds.releases,
+            reporter.clone(),
+            move |error, _| pin_error(error),
+            cx,
+        );
+        let (file_shares, file_feed) = LatestStream::file_shares(
+            feeds.files,
+            reporter.clone(),
+            move |error, _| file_error(error),
+            cx,
+        );
         let (move_to_this_device_transfers, move_feed) = LatestStream::moves_to_this_device(
             feeds.move_releases,
+            reporter.clone(),
             move |error, _| move_error(error),
             cx,
         );
-        let (move_file_shares, move_file_feed) =
-            LatestStream::file_shares(feeds.move_files, move |error, _| move_file_error(error), cx);
+        let (move_file_shares, move_file_feed) = LatestStream::file_shares(
+            feeds.move_files,
+            reporter,
+            move |error, _| move_file_error(error),
+            cx,
+        );
 
         let mut read = ScreenSubscription::default();
         let on_cancel = errors.clone();

@@ -14,7 +14,7 @@ use bae_bridge_shared::{
 };
 use bae_gpui_bae_kit::strings::{DesktopTimeZone, PlaybackTimeZone};
 use bae_gpui_bae_kit::{
-    AppHandle, ArtworkAnalyzerCallback, BridgeError, BridgeImportFastValueChange,
+    AppHandle, ArtworkAnalyzerCallback, BridgeError, BridgeImportFastValueChange, BugReporter,
 };
 use bae_gpui_bae_kit::{BridgeCoverImageSource, ImageTurn};
 use bae_gpui_bae_kit_store::PulledValues;
@@ -166,10 +166,11 @@ impl<H: LibrarySessionHandle> Library<H> {
     pub fn start_sync(
         &self,
         unanswered: &UnansweredCount,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl Fn(BridgeError) + 'static,
         cx: &mut App,
     ) -> (crate::SyncStatusStore, crate::SyncActivityStore) {
-        self.handle.sync_subscriptions().start(unanswered, on_error, cx)
+        self.handle.sync_subscriptions().start(unanswered, reporter, on_error, cx)
     }
 
     pub fn start_subsonic(
@@ -378,8 +379,8 @@ impl Library<AppHandle> {
         crate::Sync::new(self.handle.sync(), self.settings.clone())
     }
 
-    pub fn import_list(&self) -> crate::ImportListHandle {
-        crate::ImportListHandle::bridge(self.handle.import().import_list())
+    pub fn import_list(&self, reporter: Arc<dyn BugReporter>) -> crate::ImportListHandle {
+        crate::ImportListHandle::bridge(self.handle.import().import_list(), reporter)
     }
 
     pub fn import_folders(&self) -> crate::ImportFoldersHandle {
@@ -439,6 +440,7 @@ impl Library<AppHandle> {
     pub fn start_transfer_stores(
         &self,
         unanswered: &UnansweredCount,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl Fn(BridgeError) + 'static,
         cx: &mut App,
     ) -> (Entity<DownloadStore>, Entity<OutboxStore>, crate::OutputStore) {
@@ -446,6 +448,7 @@ impl Library<AppHandle> {
             &self.handle,
             self.seed.uploads_paused,
             unanswered,
+            reporter,
             on_error,
             cx,
         )

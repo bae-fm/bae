@@ -7,6 +7,8 @@ mod albums;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_album_commands;
 #[cfg(any(test, feature = "test-utils"))]
+mod fake_bug_reporter;
+#[cfg(any(test, feature = "test-utils"))]
 mod fake_cast;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_playback;
@@ -62,6 +64,7 @@ pub use {
     album_browse::FakeAlbumBrowse,
     albums::{FakeAlbums, FakeDetailAnswers},
     fake_album_commands::{FakeAlbumCommands, FakeAlbumDetails},
+    fake_bug_reporter::FakeBugReporter,
     fake_cast::FakeCast,
     fake_playback::FakePlayback,
     fake_playlist_writes::FakePlaylistWrites,

@@ -1,10 +1,10 @@
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, ScanAlertWords},
     strings::Strings,
     BridgeError, BridgeFolderScanAlert, BridgeFolderScans, BridgeImportCounts,
-    BridgeImportFastValueChange, BridgeScanningFolder,
+    BridgeImportFastValueChange, BridgeScanningFolder, BugReporter,
 };
 use bae_gpui_bae_kit_services::{ImportErrorReporter, ImportFoldersHandle};
 use bae_gpui_bae_kit_store::{
@@ -38,17 +38,22 @@ impl ImportStore {
     /// `alert` shows a watched folder's problem on the app's alert.
     pub fn new(
         handle: &ImportFoldersHandle,
-        percents: std::sync::Arc<impl FastStream<Change = BridgeImportFastValueChange>>,
+        percents: Arc<impl FastStream<Change = BridgeImportFastValueChange>>,
         strings: Entity<Strings>,
         unanswered: &UnansweredCount,
         report: ImportErrorReporter,
+        reporter: Arc<dyn BugReporter>,
         alert: impl Fn(DisplayError, &mut App) + 'static,
         on_cancel_error: impl Fn(BridgeError) + 'static,
         cx: &Context<Self>,
     ) -> Self {
         let report_feed = report.clone();
-        let (percents, percent_feed) =
-            LatestStream::import_percents(percents, move |error, cx| report_feed(error, cx), cx);
+        let (percents, percent_feed) = LatestStream::import_percents(
+            percents,
+            reporter,
+            move |error, cx| report_feed(error, cx),
+            cx,
+        );
         let scans = (handle.folder_scans)();
         let on_cancel_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_cancel_error);
         let mut scans_read = ScreenSubscription::default();

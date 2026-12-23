@@ -1,7 +1,11 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeErrorCategory, BridgeImportFastValue, BridgeImportFastValueChange,
+    BridgeSelectionActionProgress,
+};
 use bae_gpui_bae_kit_store::{FastStream, LatestStream};
+use bae_gpui_fake_core::{FakeBugReporter, FakeStream, OwedAnswers};
 use gpui::TestAppContext;
 
 type Change = (Vec<u8>, Option<u32>);
@@ -106,4 +110,45 @@ fn the_only_source_hears_the_one_value(cx: &mut TestAppContext) {
     send.try_send(Ok(vec![(Vec::new(), Some(7)), (b"other".to_vec(), Some(1))])).unwrap();
     cx.run_until_parked();
     assert_eq!(*values.borrow(), [Some(7)]);
+}
+
+#[gpui::test]
+fn a_value_of_another_kind_is_reported_once_and_holds_nothing(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let source = FakeStream::new(&line, "feed_import_percents");
+    let reporter = Arc::new(FakeBugReporter::default());
+    let failures = Rc::new(RefCell::new(Vec::new()));
+    let recorded = failures.clone();
+    let (stream, _feed) = cx.update(|cx| {
+        LatestStream::import_percents(
+            source.clone(),
+            reporter.clone(),
+            move |error, _| recorded.borrow_mut().push(error),
+            cx,
+        )
+    });
+    let values = Rc::new(RefCell::new(Vec::new()));
+    let received = values.clone();
+    let (_, _following) =
+        stream.source(b"first").follow(move |value, _| received.borrow_mut().push(value.copied()));
+    let change = |value| BridgeImportFastValueChange { key: b"first".to_vec(), value: Some(value) };
+    let percent = |percent| change(BridgeImportFastValue::ImportPercent { percent });
+    let progress = BridgeSelectionActionProgress { completed: 1, total: 2, fraction: Some(0.5) };
+    let other = || change(BridgeImportFastValue::SelectionActionProgress { progress });
+
+    source.owe(Ok(vec![percent(2), other(), percent(4), other()]));
+    cx.run_until_parked();
+    assert!(line.hand_on_next());
+    cx.run_until_parked();
+
+    assert_eq!(*values.borrow(), [Some(2), None, Some(4), None]);
+    let detail = format!(
+        "The import percent feed delivered {:?}",
+        BridgeImportFastValue::SelectionActionProgress { progress }
+    );
+    assert_eq!(reporter.reports(), [("Read a fast value".to_owned(), detail.clone())]);
+    assert_eq!(
+        *failures.borrow(),
+        [BridgeError::diagnostic(BridgeErrorCategory::Internal, detail)]
+    );
 }

@@ -4,7 +4,7 @@ use bae_bridge_transfers::BridgeTransfers;
 use bae_gpui_bae_kit::{
     path_bytes, strings::Strings, BridgeError, BridgeHost, BridgeSaveChoiceRow,
     BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePreset,
-    BridgeSavePresetWrite, BridgeSettings, BridgeTransfersFastValueChange,
+    BridgeSavePresetWrite, BridgeSettings, BridgeTransfersFastValueChange, BugReporter,
 };
 use bae_gpui_bae_kit_store::{FastStream, LatestFeed, LatestSource, LatestStream, PulledValues};
 use gpui::{App, Context, EventEmitter, Task};
@@ -17,11 +17,12 @@ pub struct OutputStore {
 impl OutputStore {
     pub fn new(
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl Fn(BridgeError) + 'static,
         cx: &App,
     ) -> Self {
         let (percents, feed) =
-            LatestStream::export_percents(source, move |error, _| on_error(error), cx);
+            LatestStream::export_percents(source, reporter, move |error, _| on_error(error), cx);
         Self { percents, _feed: feed }
     }
 

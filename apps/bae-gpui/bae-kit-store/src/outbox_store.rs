@@ -2,6 +2,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeReleaseUploadTransfer, BridgeTransfersFastValueChange, BridgeUploadTransfer,
+    BugReporter,
 };
 use gpui::Context;
 
@@ -33,6 +34,7 @@ impl OutboxStore {
         feeds: OutboxFeeds<impl FastStream<Change = BridgeTransfersFastValueChange>>,
         paused: Arc<PulledValues<bool>>,
         unanswered: &UnansweredCount,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl Fn(BridgeError) + 'static,
         cx: &Context<Self>,
     ) -> Self {
@@ -40,12 +42,20 @@ impl OutboxStore {
         let release_error = errors.clone();
         let total_error = errors.clone();
         let file_error = errors.clone();
-        let (release_progress, release_feed) =
-            LatestStream::release_uploads(feeds.releases, move |error, _| release_error(error), cx);
-        let (files_being_sent, total_feed) =
-            LatestStream::upload_total(feeds.total, move |error, _| total_error(error), cx);
+        let (release_progress, release_feed) = LatestStream::release_uploads(
+            feeds.releases,
+            reporter.clone(),
+            move |error, _| release_error(error),
+            cx,
+        );
+        let (files_being_sent, total_feed) = LatestStream::upload_total(
+            feeds.total,
+            reporter.clone(),
+            move |error, _| total_error(error),
+            cx,
+        );
         let (file_shares, file_feed) =
-            LatestStream::file_shares(feeds.files, move |error, _| file_error(error), cx);
+            LatestStream::file_shares(feeds.files, reporter, move |error, _| file_error(error), cx);
 
         let mut read = ScreenSubscription::default();
         let on_cancel = errors.clone();

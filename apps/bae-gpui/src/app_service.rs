@@ -86,6 +86,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
         );
         let (sync_status, sync_activity) = library.start_sync(
             &unanswered,
+            Arc::new(root.reporter.clone()),
             |error| super::diagnostics::log_failure("Follow sync activity", &error),
             cx,
         );

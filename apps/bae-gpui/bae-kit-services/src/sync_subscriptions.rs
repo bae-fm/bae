@@ -3,7 +3,7 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     AppHandle, BridgeActivityLine, BridgeDownloadQueueActivity, BridgeError, BridgeFastValueChange,
     BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing, BridgeUploadQueueActivity,
-    FastValueStream,
+    BugReporter, FastValueStream,
 };
 use bae_gpui_bae_kit_store::{
     FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, SubscriptionEnd,
@@ -108,6 +108,7 @@ impl<F: FastStream<Change = BridgeFastValueChange>> SyncSubscriptions<F> {
     pub fn start(
         self,
         unanswered: &UnansweredCount,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl Fn(BridgeError) + 'static,
         cx: &mut App,
     ) -> (SyncStatusStore, SyncActivityStore) {
@@ -121,7 +122,7 @@ impl<F: FastStream<Change = BridgeFastValueChange>> SyncSubscriptions<F> {
         ));
         let bars_error = on_error.clone();
         let (bars, feed) =
-            LatestStream::activity_bars(self.bars, move |error, _| bars_error(error), cx);
+            LatestStream::activity_bars(self.bars, reporter, move |error, _| bars_error(error), cx);
         let activity = SyncActivityStore {
             indicator: FollowedSettings::start(
                 None,

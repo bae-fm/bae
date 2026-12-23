@@ -1,10 +1,12 @@
+use std::sync::Arc;
+
 use bae_gpui_bae_kit::{
     BridgeDownloadCounts, BridgeDownloadProgress, BridgeDownloadTransferProgress,
     BridgeTransfersFastValue, BridgeTransfersFastValueChange,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeDownloads, OwedAnswers};
+use bae_gpui_fake_core::{FakeBugReporter, FakeDownloads, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, TestAppContext};
@@ -42,8 +44,16 @@ fn release_view_is_shown_its_progress(cx: &mut TestAppContext) {
             value: Some(BridgeTransfersFastValue::Download { progress: progress(70) }),
         },
     ]));
-    let store =
-        cx.new(|cx| DownloadStore::new(fake.feeds, counts, &count, |error| panic!("{error}"), cx));
+    let store = cx.new(|cx| {
+        DownloadStore::new(
+            fake.feeds,
+            counts,
+            &count,
+            Arc::new(FakeBugReporter::default()),
+            |error| panic!("{error}"),
+            cx,
+        )
+    });
     settling.wait(cx, |_| count.value()).unwrap();
     store.read_with(cx, |store, _| {
         let (shown, following) = store.download_progress("release-a").follow(|_, _| {});

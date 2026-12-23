@@ -1,6 +1,7 @@
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
+    sync::Arc,
 };
 
 use bae_gpui_bae_kit::{
@@ -9,7 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeSync, OwedAnswers};
+use bae_gpui_fake_core::{FakeBugReporter, FakeSync, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
@@ -22,7 +23,12 @@ fn uploading_line_and_bar_deliver_independently(cx: &mut TestAppContext) {
     let (mut status, activity, settling, work) = cx.update(|cx| {
         let settling = Settling::install(cx, line);
         let work = ViewWorkCounter::install(cx);
-        let (status, activity) = fake.subscriptions().start(&count, |error| panic!("{error}"), cx);
+        let (status, activity) = fake.subscriptions().start(
+            &count,
+            Arc::new(FakeBugReporter::default()),
+            |error| panic!("{error}"),
+            cx,
+        );
         (status, activity, settling, work)
     });
     settling.wait(cx, |_| count.value()).unwrap();
@@ -110,7 +116,12 @@ async fn check_activity_glide(
         cx.set_reduce_motion(false);
         let settling = Settling::install(cx, line);
         let work = ViewWorkCounter::install(cx);
-        let (status, activity) = fake.subscriptions().start(&count, |error| panic!("{error}"), cx);
+        let (status, activity) = fake.subscriptions().start(
+            &count,
+            Arc::new(FakeBugReporter::default()),
+            |error| panic!("{error}"),
+            cx,
+        );
         (status, activity, settling, work)
     });
     let window = cx

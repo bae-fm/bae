@@ -1,19 +1,20 @@
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
+    fmt::Debug,
     future::Future,
     rc::{Rc, Weak},
     sync::Arc,
 };
 
 use bae_gpui_bae_kit::{
-    BridgeDownloadTransferProgress, BridgeError, BridgeFastValue, BridgeFastValueChange,
-    BridgeImportFastValue, BridgeImportFastValueChange, BridgeMoveToThisDeviceProgress,
-    BridgeReleaseUploadTransfer, BridgeSelectionActionProgress, BridgeStorageSetupChange,
-    BridgeStorageSetupProgress, BridgeStorageSetupStream, BridgeTrackBuffered,
-    BridgeTrackBufferedChange, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadTransfer, FastValueStream, ImportFastValueStream, TrackBufferedStream,
-    TransfersFastValueStream,
+    diagnostics::report_bug, BridgeDownloadTransferProgress, BridgeError, BridgeErrorCategory,
+    BridgeFastValue, BridgeFastValueChange, BridgeImportFastValue, BridgeImportFastValueChange,
+    BridgeMoveToThisDeviceProgress, BridgeReleaseUploadTransfer, BridgeSelectionActionProgress,
+    BridgeStorageSetupChange, BridgeStorageSetupProgress, BridgeStorageSetupStream,
+    BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadTransfer, BugReporter, FastValueStream,
+    ImportFastValueStream, TrackBufferedStream, TransfersFastValueStream,
 };
 use gpui::{App, AsyncApp, Task};
 
@@ -134,6 +135,21 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
     pub fn feed<S: FastStream>(
         source: Arc<S>,
         split: impl Fn(S::Change) -> (Vec<u8>, Option<V>) + 'static,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> (Self, LatestFeed<V>) {
+        let split = move |change| {
+            let (key, value) = split(change);
+            (key, Ok(value))
+        };
+        Self::open(source, split, on_error, cx)
+    }
+
+    /// Open a feed as `feed` does, where `split` can also answer a change with an error: its key
+    /// then holds nothing, and `on_error` hears the error.
+    fn open<S: FastStream>(
+        source: Arc<S>,
+        split: impl Fn(S::Change) -> (Vec<u8>, Result<Option<V>, BridgeError>) + 'static,
         mut on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<V>) {
@@ -151,7 +167,13 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
                                 break;
                             }
                             let (key, value) = split(change);
-                            read.take(key, value, cx);
+                            match value {
+                                Ok(value) => read.take(key, value, cx),
+                                Err(error) => {
+                                    read.take(key, None, cx);
+                                    on_error(error, cx);
+                                }
+                            }
                         }
                     }),
                     Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => break,
@@ -169,14 +191,47 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         (stream, feed)
     }
 
-    /// Feed a stream of one kind of transfer value, which `read` takes out of each change.
-    fn feed_transfers(
-        source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
-        read: fn(BridgeTransfersFastValue) -> V,
+    /// Feed a stream from changes whose values come in several kinds. `split` divides a change
+    /// into its key and value, and `read` takes this stream's kind out of the value or gives the
+    /// value back. A value of another kind is a bug in the bridge: its key holds nothing, and the
+    /// first such value goes to `reporter` and, as an internal error, to `on_error`.
+    fn feed_kind<S: FastStream, K: Debug + 'static>(
+        source: Arc<S>,
+        split: impl Fn(S::Change) -> (Vec<u8>, Option<K>) + 'static,
+        read: fn(K) -> Result<V, K>,
+        name: &'static str,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<V>) {
-        Self::feed(source, move |change| (change.key, change.value.map(read)), on_error, cx)
+        let reported = Cell::new(false);
+        let split = move |change| {
+            let (key, value) = split(change);
+            let value = match value.map(read).transpose() {
+                Ok(value) => Ok(value),
+                Err(other) if !reported.replace(true) => {
+                    let detail = format!("The {name} feed delivered {other:?}");
+                    report_bug(reporter.as_ref(), "Read a fast value", &detail);
+                    Err(BridgeError::diagnostic(BridgeErrorCategory::Internal, detail))
+                }
+                Err(_) => Ok(None),
+            };
+            (key, value)
+        };
+        Self::open(source, split, on_error, cx)
+    }
+
+    /// Feed a stream of one kind of transfer value.
+    fn feed_transfers(
+        source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
+        read: fn(BridgeTransfersFastValue) -> Result<V, BridgeTransfersFastValue>,
+        name: &'static str,
+        reporter: Arc<dyn BugReporter>,
+        on_error: impl FnMut(BridgeError, &mut App) + 'static,
+        cx: &App,
+    ) -> (Self, LatestFeed<V>) {
+        let split = |change: BridgeTransfersFastValueChange| (change.key, change.value);
+        Self::feed_kind(source, split, read, name, reporter, on_error, cx)
     }
 
     fn take(&self, key: Vec<u8>, value: Option<V>, cx: &mut App) {
@@ -213,15 +268,18 @@ impl LatestStream<BridgeReleaseUploadTransfer> {
     /// Each release's upload transfer, by release id.
     pub fn release_uploads(
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<BridgeReleaseUploadTransfer>) {
         Self::feed_transfers(
             source,
             |value| match value {
-                BridgeTransfersFastValue::ReleaseUpload { transfer } => transfer,
-                other => panic!("A release upload feed delivered {other:?}"),
+                BridgeTransfersFastValue::ReleaseUpload { transfer } => Ok(transfer),
+                other => Err(other),
             },
+            "release upload",
+            reporter,
             on_error,
             cx,
         )
@@ -232,15 +290,18 @@ impl LatestStream<BridgeUploadTransfer> {
     /// The files being sent together, while any is.
     pub fn upload_total(
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<BridgeUploadTransfer>) {
         Self::feed_transfers(
             source,
             |value| match value {
-                BridgeTransfersFastValue::UploadTotal { transfer } => transfer,
-                other => panic!("An upload total feed delivered {other:?}"),
+                BridgeTransfersFastValue::UploadTotal { transfer } => Ok(transfer),
+                other => Err(other),
             },
+            "upload total",
+            reporter,
             on_error,
             cx,
         )
@@ -251,15 +312,18 @@ impl LatestStream<f64> {
     /// The share of each file in flight its object has moved, by file id.
     pub fn file_shares(
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<f64>) {
         Self::feed_transfers(
             source,
             |value| match value {
-                BridgeTransfersFastValue::FileShare { fraction } => fraction,
-                other => panic!("A file share feed delivered {other:?}"),
+                BridgeTransfersFastValue::FileShare { fraction } => Ok(fraction),
+                other => Err(other),
             },
+            "file share",
+            reporter,
             on_error,
             cx,
         )
@@ -269,18 +333,19 @@ impl LatestStream<f64> {
     /// (`BridgeActivityLine`).
     pub fn activity_bars(
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<f64>) {
-        Self::feed(
+        Self::feed_kind(
             source,
-            |change| {
-                let share = change.value.map(|value| match value {
-                    BridgeFastValue::BatchShare { fraction } => fraction,
-                    other => panic!("The Activity bar feed delivered {other:?}"),
-                });
-                (change.key, share)
+            |change| (change.key, change.value),
+            |value| match value {
+                BridgeFastValue::BatchShare { fraction } => Ok(fraction),
+                other => Err(other),
             },
+            "Activity bar",
+            reporter,
             on_error,
             cx,
         )
@@ -291,15 +356,18 @@ impl LatestStream<BridgeDownloadTransferProgress> {
     /// Each downloading release's bytes and rate, by release id.
     pub fn downloads(
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<BridgeDownloadTransferProgress>) {
         Self::feed_transfers(
             source,
             |value| match value {
-                BridgeTransfersFastValue::Download { progress } => progress,
-                other => panic!("A download feed delivered {other:?}"),
+                BridgeTransfersFastValue::Download { progress } => Ok(progress),
+                other => Err(other),
             },
+            "download",
+            reporter,
             on_error,
             cx,
         )
@@ -310,15 +378,18 @@ impl LatestStream<BridgeMoveToThisDeviceProgress> {
     /// How far each release moving to this device has downloaded, by release id.
     pub fn moves_to_this_device(
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<BridgeMoveToThisDeviceProgress>) {
         Self::feed_transfers(
             source,
             |value| match value {
-                BridgeTransfersFastValue::MoveToThisDevice { progress } => progress,
-                other => panic!("A move feed delivered {other:?}"),
+                BridgeTransfersFastValue::MoveToThisDevice { progress } => Ok(progress),
+                other => Err(other),
             },
+            "move",
+            reporter,
             on_error,
             cx,
         )
@@ -329,15 +400,18 @@ impl LatestStream<u8> {
     /// Each exporting release's percent, by release id.
     pub fn export_percents(
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<u8>) {
         Self::feed_transfers(
             source,
             |value| match value {
-                BridgeTransfersFastValue::ExportPercent { percent } => percent,
-                other => panic!("An export percent feed delivered {other:?}"),
+                BridgeTransfersFastValue::ExportPercent { percent } => Ok(percent),
+                other => Err(other),
             },
+            "export percent",
+            reporter,
             on_error,
             cx,
         )
@@ -348,18 +422,19 @@ impl LatestStream<u32> {
     /// How far through its step each running import is, by candidate key.
     pub fn import_percents(
         source: Arc<impl FastStream<Change = BridgeImportFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<u32>) {
-        Self::feed(
+        Self::feed_kind(
             source,
-            |change| {
-                let percent = change.value.map(|value| match value {
-                    BridgeImportFastValue::ImportPercent { percent } => percent,
-                    other => panic!("An import percent feed delivered {other:?}"),
-                });
-                (change.key, percent)
+            |change| (change.key, change.value),
+            |value| match value {
+                BridgeImportFastValue::ImportPercent { percent } => Ok(percent),
+                other => Err(other),
             },
+            "import percent",
+            reporter,
             on_error,
             cx,
         )
@@ -370,18 +445,19 @@ impl LatestStream<BridgeSelectionActionProgress> {
     /// How far a bulk action over an import list's selection has got, while it runs.
     pub fn bulk_action_progress(
         source: Arc<impl FastStream<Change = BridgeImportFastValueChange>>,
+        reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<BridgeSelectionActionProgress>) {
-        Self::feed(
+        Self::feed_kind(
             source,
-            |change| {
-                let progress = change.value.map(|value| match value {
-                    BridgeImportFastValue::SelectionActionProgress { progress } => progress,
-                    other => panic!("A selection action feed delivered {other:?}"),
-                });
-                (change.key, progress)
+            |change| (change.key, change.value),
+            |value| match value {
+                BridgeImportFastValue::SelectionActionProgress { progress } => Ok(progress),
+                other => Err(other),
             },
+            "selection action",
+            reporter,
             on_error,
             cx,
         )

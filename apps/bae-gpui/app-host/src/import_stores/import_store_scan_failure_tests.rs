@@ -1,4 +1,4 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeUnwatchedReason, BridgeWatchedFolder,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeImportFolders, FakeStream, OwedAnswers};
+use bae_gpui_fake_core::{FakeBugReporter, FakeImportFolders, FakeStream, OwedAnswers};
 use bae_gpui_services::import_store::ImportStore;
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
@@ -48,6 +48,7 @@ impl Test {
                 strings,
                 &count,
                 Rc::new(|error, _| panic!("{error}")),
+                Arc::new(FakeBugReporter::default()),
                 move |error, _| raised.borrow_mut().push(error),
                 |error| panic!("{error}"),
                 cx,

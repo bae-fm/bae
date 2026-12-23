@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeImportListOrder, BridgeImportListRequest, BridgeImportListReveal,
     BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilterEntry,
     BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionSummary,
-    ImportList,
+    BugReporter, ImportList,
 };
 use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, PulledValues};
 use gpui::App;
@@ -72,7 +72,7 @@ macro_rules! command {
 }
 
 impl ImportListHandle {
-    pub(crate) fn bridge(list: Arc<ImportList>) -> Self {
+    pub(crate) fn bridge(list: Arc<ImportList>, reporter: Arc<dyn BugReporter>) -> Self {
         let queries = list.clone();
         let summary = list.clone();
         let filters = list.clone();
@@ -106,6 +106,7 @@ impl ImportListHandle {
             selection_action_progress: Box::new(move |report, cx| {
                 LatestStream::bulk_action_progress(
                     progress.selection_action_progress(),
+                    reporter.clone(),
                     move |error, cx| report(error, cx),
                     cx,
                 )
