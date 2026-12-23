@@ -261,19 +261,20 @@ extension WorkBudgets {
             of: .peoplePage(.dismissRefusedInvite),
             [
                 (
-                    "\(pageReruns); the page is busy until the dismissal's answer comes, and draws again as the notice leaves People",
+                    "\(pageReruns); the page is busy until the dismissal's answer comes, and draws again as the notice leaves People in the turn after it",
                     [
                         "MacBorderlessButtonStyle.Face": [.body: 2],
-                        "MacBoxRows": [.body: 4],
-                        "MacButton": [.body: 7],
-                        "MacPopUpButton": [.body: 2],
-                        "MacRow": [.body: 11],
-                        "MacSection": [.body: 4],
-                        "MacSettingsPeople": [.body: 2],
-                        "MacSheetFooter": [.body: 2],
-                        "PageLinkRow": [.body: 4],
-                        "PictureRow": [.body: 2],
-                        "SettingsFormSection": [.body: 4],
+                        "MacBoxRows": [.body: 6],
+                        "MacButton": [.body: 11],
+                        "MacPopUpButton": [.body: 3],
+                        "MacRow": [.body: 17],
+                        "MacSection": [.body: 6],
+                        "MacSettingsPeople": [.body: 3],
+                        "MacSheetFooter": [.body: 3],
+                        "PageLinkRow": [.body: 6],
+                        "PictureRow": [.body: 3],
+                        "RefusedInviteRow": [.body: 2],
+                        "SettingsFormSection": [.body: 6],
                     ]
                 )
             ]
