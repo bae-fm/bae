@@ -108,11 +108,15 @@ async fn current_row_names_one_glyph(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn play_resumes_the_paused_row(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
     let asked = Asked::default();
     let mut window = hovering_row(&app, BridgeCurrentTrackState::Paused, asked.clone()).await;
     move_pointer(&app, &mut window, true);
+
+    counter.take();
     window.click("track-play");
     app.cx.run_until_parked();
+    WorkBudget::discrete("Press a row's Play").check(&counter.take()).unwrap();
     assert_eq!(asked.take(), ["resume"]);
     close(window);
     app.finish();
