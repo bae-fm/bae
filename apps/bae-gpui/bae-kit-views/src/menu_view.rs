@@ -48,8 +48,9 @@ pub enum MenuPlacement {
     Below(Bounds<Pixels>),
     /// Under a button, their right edges together.
     UnderTrailing(Bounds<Pixels>),
-    /// Over a pop-up, the chosen line on the button's line.
-    Over { anchor: Bounds<Pixels>, chosen: Option<usize> },
+    /// Over a pop-up, the chosen line on the button's line and its words over
+    /// the value, which starts `inset` into the button.
+    Over { anchor: Bounds<Pixels>, inset: Pixels, chosen: Option<usize> },
     /// At the pointer.
     At(Point<Pixels>),
 }
@@ -449,15 +450,15 @@ impl GpuiMenu {
                     .attach(button, Anchor::BottomRight)
                     .anchor(Anchor::TopRight)
                     .offset(point(px(0.), ThemeSpace::INLINE)),
-                MenuPlacement::Over { anchor, chosen } => {
+                MenuPlacement::Over { anchor, inset, chosen } => {
                     let entries = &self.levels[0].entries;
                     let chosen = chosen.unwrap_or(0).min(entries.len().saturating_sub(1));
                     let above = entries[..chosen]
                         .iter()
                         .fold(ThemeSpace::COMPACT, |height, entry| height + line_height(entry));
                     let middle = above + ButtonSize::Regular.height() / 2.;
-                    anchored
-                        .position(point(anchor.left() - words_inset(), anchor.center().y - middle))
+                    let left = anchor.left() + inset - words_inset();
+                    anchored.position(point(left, anchor.center().y - middle))
                 }
                 // The default fit opens the menu upward where it has no room below.
                 MenuPlacement::At(pointer) => gpui::anchored().position(pointer),

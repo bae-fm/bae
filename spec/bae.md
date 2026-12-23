@@ -309,8 +309,9 @@ editing keys and input method events before a sheet, the window and the app
 handle their shortcuts. A sheet keeps Tab within its controls and blocks
 pointer and accessibility actions on the covered controls. Return invokes the
 sheet's safe default when that action is enabled. Escape dismisses the top
-menu or sheet. When it closes, bae returns focus to the control that opened it
-if that control still exists, or to the scope underneath it.
+menu or sheet. When it closes, bae returns focus to the control that opened it.
+If that control is gone, focus moves to the next control, or to the scope
+underneath when no next control is left.
 
 Outside an editor, slash focuses Library search when the Library has the
 keyboard. An outside click dismisses a menu and stops there. An outside click

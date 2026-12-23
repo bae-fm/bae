@@ -163,7 +163,11 @@ pub(crate) fn menu_line(
                         .flex()
                         .flex_col()
                         .gap(ThemeSpace::LINE)
-                        .child(shot_text(item.title.clone(), cx))
+                        .child(
+                            div()
+                                .font_weight(GpuiThemeTextStyle::ROW_TITLE.weight)
+                                .child(shot_text(item.title.clone(), cx)),
+                        )
                         .child(under.text_color(detail_color))
                 }
             };

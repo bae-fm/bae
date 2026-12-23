@@ -17,6 +17,8 @@ use crate::{
 
 const HEIGHT: Pixels = px(24.);
 const MARK: Pixels = px(22.);
+/// The room before the value in the filled button.
+const NATIVE_INSET: Pixels = ThemeSpace::GROUP;
 
 #[derive(IntoElement)]
 pub struct GpuiPopUpButton {
@@ -54,6 +56,7 @@ impl RenderOnce for GpuiPopUpButton {
         semantics.value = Some(self.value.to_string());
         semantics.enabled = self.control.enabled;
         let (entries, record) = (self.entries, opener.anchor().record());
+        let inset = if self.native { NATIVE_INSET } else { px(0.) };
         let button = self.control.action(view, false, move |window, cx| {
             let entries = entries.clone();
             opener.open(
@@ -65,7 +68,7 @@ impl RenderOnce for GpuiPopUpButton {
                     MenuRequest {
                         entries,
                         kind: MenuKind::PopUp,
-                        placement: MenuPlacement::Over { anchor, chosen },
+                        placement: MenuPlacement::Over { anchor, inset, chosen },
                         highlighted: chosen,
                     }
                 },
@@ -117,7 +120,7 @@ impl PopUpFace {
             .gap(ThemeSpace::RELATED)
             .text_color(primary)
             .when(self.native, |view| {
-                view.pl(ThemeSpace::GROUP)
+                view.pl(NATIVE_INSET)
                     .pr(ThemeSpace::RELATED)
                     .rounded(ThemeRadius::CONTROL)
                     .bg(theme.surfaces().control)

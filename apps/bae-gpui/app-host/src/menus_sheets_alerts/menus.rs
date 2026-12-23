@@ -293,6 +293,7 @@ struct PopUpStage {
     root: FocusHandle,
     stack: Entity<Presentations>,
     focus: FocusHandle,
+    native: bool,
 }
 
 impl Render for PopUpStage {
@@ -306,7 +307,7 @@ impl Render for PopUpStage {
                 let choices = vec![option("Off", 0, None), option("Only me", 1, None)];
                 pop_up_entries(choices, &1, choose_value())
             }),
-            native: false,
+            native: self.native,
             width: None,
             stack: self.stack.clone(),
             theme: GpuiTheme::resolve(Default::default(), window.appearance()),
@@ -325,11 +326,11 @@ impl Render for PopUpStage {
     }
 }
 
-async fn open_pop_up() -> (FakeApp, HarnessWindow) {
+async fn open_pop_up(native: bool) -> (FakeApp, HarnessWindow) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let opening = app.cx.update(|cx| {
         focus::bind_keys(cx);
-        cx.open_window(Default::default(), |window, cx| {
+        cx.open_window(Default::default(), move |window, cx| {
             cx.new(|cx| {
                 let theme = GpuiTheme::resolve(Default::default(), window.appearance());
                 let theme = GpuiWindowTheme::fixed(theme, cx);
@@ -337,7 +338,7 @@ async fn open_pop_up() -> (FakeApp, HarnessWindow) {
                 let root = cx.focus_handle();
                 let stack =
                     cx.new(|cx| Presentations::new(root.clone(), theme, strings, true, window, cx));
-                PopUpStage { root, stack, focus: cx.focus_handle() }
+                PopUpStage { root, stack, focus: cx.focus_handle(), native }
             })
         })
     });
@@ -356,7 +357,7 @@ fn close_pop_up(app: FakeApp, mut window: HarnessWindow) {
 
 #[gpui::test]
 async fn a_menu_button_is_a_pop_up_that_press_opens(_cx: &mut TestAppContext) {
-    let (app, mut window) = open_pop_up().await;
+    let (app, mut window) = open_pop_up(false).await;
     let button = window.visual.debug_bounds("share").unwrap();
     window.click("share");
     app.settle().unwrap();
@@ -373,8 +374,23 @@ async fn a_menu_button_is_a_pop_up_that_press_opens(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_pop_ups_menu_lies_where_its_board_sets_it(_cx: &mut TestAppContext) {
+    // The boards set the menu 31 points left of a plain button and 19 left of
+    // a filled one, which has 12 points before its value.
+    for (native, offset) in [(false, px(-31.)), (true, px(-19.))] {
+        let (app, mut window) = open_pop_up(native).await;
+        let button = window.visual.debug_bounds("share").unwrap();
+        window.click("share");
+        app.settle().unwrap();
+        let face = window.visual.debug_bounds("menu-face-0").unwrap();
+        assert_eq!(face.left() - button.left(), offset, "native: {native}");
+        close_pop_up(app, window);
+    }
+}
+
+#[gpui::test]
 async fn a_hidden_view_in_the_label_leaves_the_pop_up(_cx: &mut TestAppContext) {
-    let (app, mut window) = open_pop_up().await;
+    let (app, mut window) = open_pop_up(false).await;
     window.activate_accessibility();
     app.settle().unwrap();
     let tree = window.tree();
