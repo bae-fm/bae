@@ -68,7 +68,7 @@ fn draw(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
     let strip = GpuiThumbnailStrip::new(
         pictures.groups.clone(),
         shown.selected.to_owned(),
-        pictures.images.clone(),
+        pictures.images(),
         theme,
         |_, _, _| (),
         |_, _| (),

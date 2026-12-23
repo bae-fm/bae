@@ -57,7 +57,7 @@ where
     /// nothing has yet.
     fn parts(&mut self, stage: Size<Pixels>, window: &mut Window, cx: &mut Context<Self>) -> Parts {
         if self.load.is_none() {
-            let lightbox = self.bound();
+            let lightbox = self.bound.as_ref().expect("a lightbox binds before it draws");
             let image = lightbox.place.current.image().clone();
             let picture = PictureLoad::ask(
                 &lightbox.images,
@@ -70,7 +70,7 @@ where
             );
             self.load = Some(Load { image, picture, failure: None });
         }
-        let lightbox = self.bound();
+        let lightbox = self.bound.as_ref().expect("a lightbox binds before it draws");
         let theme = lightbox.theme;
         let strings = lightbox.strings.read(cx);
         let direction = TextDirection::translated(strings);
@@ -175,7 +175,7 @@ where
         if let Some(failure) = &load.failure {
             return (below, self.failed(failure, cx));
         }
-        let lightbox = self.bound();
+        let lightbox = self.bound.as_ref().expect("a lightbox binds before it draws");
         let Some(image) = load.picture.image() else {
             let strings = lightbox.strings.read(cx);
             let spinner =
@@ -224,7 +224,7 @@ where
     }
 
     fn failed(&self, failure: &LightboxFailure, cx: &Context<Self>) -> AnyElement {
-        let lightbox = self.bound();
+        let lightbox = self.bound.as_ref().expect("a lightbox binds before it draws");
         let theme = lightbox.theme;
         let strings = lightbox.strings.read(cx);
         let title = SharedString::from(

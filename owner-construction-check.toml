@@ -748,6 +748,9 @@ shared_pointer_types = ["std::sync::Arc", "std::sync::Weak"]
 # lifetime of it: a message sent to a thread or task, the parameters one
 # operation is started with, and an operation's result.
 non_owner_types = [
+    # The fake library and the pictures of one screenshot scene of the lightbox or its
+    # strip, which the scene's capture takes and uses.
+    "bae_gpui_component_shots::gallery_pictures::Gallery",
     # What one save's search of a CUE image reads the release's audio with:
     # the release's records, one place of the open-files budget and where
     # each image path's file is, and the coven stream it reads one image
@@ -919,6 +922,12 @@ task_types = [
     "bae_gpui_components::thumbnail_strip::Bound",
     "bae_gpui_components::thumbnail_strip::element::StripElement",
     "bae_gpui_components::thumbnail_strip::Thumbnail",
+    # A mounted lightbox keeps the shown picture's load and drops it when it leaves the
+    # window. Its stage is one element, built for each draw.
+    "bae_gpui_components::lightbox::GpuiLightbox",
+    "bae_gpui_components::lightbox::Lightbox",
+    "bae_gpui_components::lightbox::Load",
+    "bae_gpui_components::lightbox::stage::StageElement",
     # A viewer closes the source and its reads when it leaves the picture.
     "bae_gpui_bae_kit_services::picture_tile_source::PictureTileSource",
     "bae_gpui_bae_kit_services::picture_tile_source::Read",
@@ -1427,9 +1436,11 @@ task_types = [
 # The restore code's screenshot scene opens its own reveal, so it counts that
 # reveal's answer itself.
 "apps/bae-gpui/component-shots/src/gpui_restore_code.rs" = ["draw"]
-# The thumbnail strip's screenshot scenes open their own picture store over a fake
-# library, so they give it the pictures and wait for the decodes themselves.
-"apps/bae-gpui/component-shots/src/gpui_thumbnail_strip.rs" = ["draw", "pictures"]
+# The thumbnail strip's and the lightbox's screenshot scenes open a picture store over
+# a fake library, so they give it the pictures and wait for the decodes themselves.
+"apps/bae-gpui/component-shots/src/gallery_pictures.rs" = ["gallery"]
+"apps/bae-gpui/component-shots/src/gpui_lightbox.rs" = ["draw", "settle"]
+"apps/bae-gpui/component-shots/src/gpui_thumbnail_strip.rs" = ["draw"]
 # The picture gallery's screenshot scenes open their own picture store over a fake library, and
 # count their own reads' answers.
 "apps/bae-gpui/component-shots/src/gpui_picture_sections.rs" = ["services"]

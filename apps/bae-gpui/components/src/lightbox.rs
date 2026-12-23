@@ -47,7 +47,10 @@ where
     /// `focus` takes the lightbox's keys, and the caller focuses it as it opens the lightbox.
     /// `on_select` answers an arrow or a thumbnail, `on_dismiss` Close, Escape and a click
     /// beside what the lightbox shows, and `open_causes` the failed picture's Details.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "what the lightbox shows with, and what it asks of its caller"
+    )]
     pub fn new(
         place: LightboxPlace<Item>,
         images: ImageStore<H>,
@@ -128,10 +131,6 @@ where
         cx.notify();
     }
 
-    fn bound(&self) -> &GpuiLightbox<Item, H> {
-        self.bound.as_ref().expect("a lightbox binds before it draws")
-    }
-
     fn answered(&mut self, answer: ImageResult, cx: &mut Context<Self>) {
         let load = self.load.as_mut().expect("only the picture asked for answers");
         load.failure = LightboxFailure::from_answer(&answer);
@@ -146,7 +145,8 @@ where
     fn retry(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.load = None;
         // Retry leaves the screen, so the lightbox takes its keys back.
-        window.focus(&self.bound().focus, cx);
+        let bound = self.bound.as_ref().expect("a lightbox binds before it draws");
+        window.focus(&bound.focus, cx);
         cx.notify();
     }
 
@@ -154,7 +154,7 @@ where
         if event.keystroke.modifiers.modified() {
             return;
         }
-        let lightbox = self.bound();
+        let lightbox = self.bound.as_ref().expect("a lightbox binds before its keys");
         let neighbors = lightbox.place.neighbors.as_ref();
         let (select, dismiss) = (lightbox.on_select.clone(), lightbox.on_dismiss.clone());
         let neighbor = match event.keystroke.key.as_str() {
@@ -179,7 +179,7 @@ where
 {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let lightbox = self.bound();
+        let lightbox = self.bound.as_ref().expect("a lightbox binds before it renders");
         let theme = lightbox.theme;
         let label = SharedString::from(lightbox.place.current.label().to_owned());
         let focus = lightbox.focus.clone();

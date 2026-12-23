@@ -30,7 +30,7 @@ pub(super) struct Shown {
 pub(super) struct Gallery {
     pub(super) line: OwedAnswers,
     pub(super) fake: Arc<FakeImages>,
-    pub(super) images: ImageStore<FakeImages>,
+    images: ImageStore<FakeImages>,
     pub(super) groups: Vec<LightboxGroup<LightboxItem>>,
     /// The pictures the library has, which a capture waits for as thumbnails.
     stored: Vec<ImageContent>,
@@ -80,6 +80,11 @@ pub(super) fn gallery(
 }
 
 impl Gallery {
+    /// The picture store over the gallery's library, for the component a scene draws.
+    pub(super) fn images(&self) -> ImageStore<FakeImages> {
+        self.images.clone()
+    }
+
     /// Give the library's thumbnails their pictures and wait for them to decode.
     pub(super) fn deliver_thumbnails(&self, cx: &mut HeadlessAppContext) -> gpui::Result<()> {
         let requests: Vec<_> = self

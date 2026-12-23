@@ -171,7 +171,7 @@ pub(super) fn settle(cx: &mut HeadlessAppContext, window: AnyWindowHandle) -> gp
         // Joins the stage's request, to wait for its answer.
         let picture: ImageContent = capture.current().image;
         let request =
-            capture.gallery.images.request(picture, capture.stage_pixels, ImageTurn::Focused);
+            capture.gallery.images().request(picture, capture.stage_pixels, ImageTurn::Focused);
         capture.gallery.deliver(cx)?;
         // A failed state's answer is the failure the stage shows.
         let _answer = cx.foreground_executor().block_on(request.result());
@@ -200,7 +200,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     let focus = window.use_keyed_state("focus", cx, |_, cx| cx.focus_handle()).read(cx).clone();
     let lightbox = GpuiLightbox::new(
         capture.place(),
-        capture.gallery.images.clone(),
+        capture.gallery.images(),
         strings,
         look.theme(),
         focus,
