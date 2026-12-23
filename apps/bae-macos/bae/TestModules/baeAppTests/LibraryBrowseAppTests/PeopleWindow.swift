@@ -17,8 +17,9 @@ import Testing
 /// artist has every album and two composers have one work each.
 @MainActor
 enum PeopleWindow {
-    /// Opens the Library alone on the list of `mode`, with the sheets its
-    /// pages present, and runs `body` once the list shows the person named
+    /// Opens the Library alone on the list of `mode`, in the app's library
+    /// window, whose alert shows the errors, with the sheets its pages
+    /// present, and runs `body` once the list shows the person named
     /// `row`. The test reads the fake's call log through `HarnessWindow.app`.
     static func open(
         _ mode: LibraryBrowserMode,
@@ -29,6 +30,10 @@ enum PeopleWindow {
             handle: handle(),
             prepare: {
                 $0.service.mainAppMenuTarget.uiStore.setLibraryBrowserMode(mode)
+            },
+            configureWindow: { window in
+                window.showOnlyWindowButtons()
+                window.identifier = ErrorAlertWindow.main.identifier
             },
             screen: { LibraryView().sheetStack() },
             { run in

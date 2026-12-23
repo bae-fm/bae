@@ -30,6 +30,8 @@ enum LeavingInteraction: Hashable, Sendable {
     /// Save on the rename sheet, then the Activity panel's Subsonic button,
     /// then core refuses the name.
     case leavePeoplePaneWhileRenaming
+    /// Core refuses a person's save once Cancel closed the editor.
+    case failAPersonSaveAfterClosingTheEditor
 }
 
 extension WorkBudgets {

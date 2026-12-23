@@ -64,6 +64,68 @@ struct PersonSaveInteractionTests {
         }
     }
 
+    /// Spec, §9, *Across the apps*: closing a sheet does not stop a write the
+    /// person started there, and a failure that arrives afterwards shows in
+    /// an alert.
+    @Test("A save goes on after the editor closes, and its failure shows")
+    func savingGoesOnAfterClose() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+            run.app.handle.fakePeople.editPersonError.change { $0 = refusal }
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                let editor = try await run.openPersonEditor()
+                try await run.type(
+                    "Edited Alias",
+                    intoFieldOf: editor,
+                    named: "Another name"
+                )
+                try run.press(
+                    try await run.layerControl(
+                        named: "+ Add",
+                        "the editor's + Add"
+                    )
+                )
+                try await run.settled("the name to join the other names")
+                let save = try await run.layerControl(
+                    named: "Save",
+                    "the editor's Save"
+                )
+                let cancel = try await run.layerControl(
+                    named: "Cancel",
+                    "the editor's Cancel"
+                )
+
+                run.app.line.hold(call: "editPerson")
+                try run.press(save)
+                try await run.settled("the save to be asked for") {
+                    !run.calls("editPerson").isEmpty
+                }
+                try run.press(cancel)
+                try await run.settled("the editor to close") {
+                    run.window.attachedSheet == nil
+                }
+                let over = try await run.overBudget(
+                    .leaving(.failAPersonSaveAfterClosingTheEditor),
+                    settling: "the failed save to show",
+                    until: { run.window.attachedSheet != nil }
+                ) {
+                    #expect(run.app.line.handOnHeld(call: "editPerson"))
+                }
+                let alert = try #require(run.window.attachedSheet)
+                let line = try #require(DisplayError(refusal)).line
+                #expect(
+                    try run.alertWords(in: alert)
+                        .contains { $0.contains(line) }
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("Merge asks core to merge the two people and closes the sheet")
     func mergeAsksCoreToMerge() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in

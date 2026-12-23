@@ -17,6 +17,8 @@
         let workTrackReads = CallLog<FakeWorkTracksRead>()
         let currentTrack = Recorded<FakeCurrentTrack?>(nil)
         private let pictures: FakePersonPictures
+        /// What a save of a person's editor fails with, when a test sets it.
+        public let editPersonError = Recorded<BridgeError?>(nil)
 
         init(
             line: OwedAnswers,
@@ -246,6 +248,7 @@
         ) async throws {
             try await line.call("editPerson", "\(personId), \(edit)") {
                 _ = try fixture(for: "editPerson(\(personId))")
+                if let error = editPersonError.value { throw error }
                 if let editor { publishHead(editor.editedHead, for: personId) }
             }
         }

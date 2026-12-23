@@ -11,7 +11,8 @@ import SwiftUI
 /// The person editor, which **Edit…** opens as a sheet on the window: the
 /// person's pictures, name, the bio and links of each library language, other
 /// names and the catalog records they link to. Save writes the other names the
-/// person changed in one write; pictures write as the person makes them.
+/// person changed in one write; pictures write as the person makes them. A save
+/// runs on after the editor closes, and the app's alert shows its failure.
 struct MacLibraryPersonEdit: View {
     @CountsBody(MacLibraryPersonEdit.self)
     private var countsBody
@@ -85,10 +86,7 @@ struct MacLibraryPersonEdit: View {
                 onError: { [uiStore] in uiStore.showError($0) }
             )
         }
-        .onDisappear {
-            write.cancel()
-            reader.close()
-        }
+        .onDisappear { reader.close() }
         .countsLayout(countsBody)
     }
 
@@ -170,13 +168,12 @@ private struct PersonEditorHeader: View {
     }
 }
 
-/// The write started by Save. The form stays in place while Save is disabled.
+/// The write started by Save, which runs to its end whether or not the editor
+/// is still open. The form stays in place while Save is disabled.
 @MainActor
 @Observable
 private final class PersonEditWrite {
-    private var task: Task<Void, Never>?
-
-    var isSaving: Bool { task != nil }
+    private(set) var isSaving = false
 
     func save(
         _ edit: BridgePersonEdit?,
@@ -186,24 +183,19 @@ private final class PersonEditWrite {
         onDone: @escaping () -> Void,
         onError: @escaping (any Error) -> Void
     ) {
-        guard task == nil else { return }
+        guard !isSaving else { return }
         guard let edit else {
             onDone()
             return
         }
-        task = UnansweredCommand.task(counting: commandCount) {
-            [weak self] in
+        isSaving = true
+        UnansweredCommand.task(counting: commandCount) {
+            defer { self.isSaving = false }
             do {
-                try Task.checkCancellation()
                 try await send(edit)
-                try Task.checkCancellation()
-                self?.task = nil
                 onDone()
             }
             catch {
-                guard !Task.isCancelled else { return }
-                self?.task = nil
-                guard !(error is CancellationError) else { return }
                 Logger.bae("PersonEditWrite")
                     .error(
                         "Could not save person edit: \(String(reflecting: error))"
@@ -211,11 +203,6 @@ private final class PersonEditWrite {
                 onError(error)
             }
         }
-    }
-
-    func cancel() {
-        task?.cancel()
-        task = nil
     }
 }
 

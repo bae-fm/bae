@@ -1377,7 +1377,8 @@ as the library holds it. On Windows and Linux, the editor keeps pending changes
 while the library updates its fields. If saving fails, the editor shows the
 failure and keeps those changes. A bio keeps its source unless the person picks another
 source's, so every bio has the source it came from, and bae refuses a new bio
-from no source.
+from no source. On the Mac, closing the editor leaves a save running, and one
+that fails after the editor closed shows why in an alert.
 The editor first shows the person's kept pictures with **Browse sources…** and
 the button that opens the picture picker. The editor then shows the name and,
 for each library language the bio and the links (§5.3); a control that lists
@@ -7955,7 +7956,8 @@ change, import, play, move files, sync, and change settings. Every app
 follows the same rules for each, which this section states.
 
 On the Mac and iOS, closing a screen does not stop a write that the person
-started there. Where this spec says that closing a screen ends an operation, as
+started there, and a write that fails after its screen closed shows why in an
+alert. Where this spec says that closing a screen ends an operation, as
 for a storage setup or for adding a device, that rule holds instead.
 
 ### 9.1 Opening a library
