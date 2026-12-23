@@ -294,7 +294,7 @@ clang-sys-1_8_1 = { package = "clang-sys", version = "=1.8.1", default-features 
 cmake-0_1_57 = { package = "cmake", version = "=0.1.57", default-features = false }
 const-random-macro-0_1_18 = { package = "const-random-macro", version = "=0.1.18", default-features = false }
 convert_case-0_10_0 = { package = "convert_case", version = "=0.10.0", default-features = false }
-coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["compiler"] }
+coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "9048d3bb09243b65a8ec710341aa3722c55a2064", default-features = false, features = ["compiler"] }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
@@ -443,9 +443,9 @@ siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features 
 slotmap-1_1_1 = { package = "slotmap", version = "=1.1.1", default-features = true, features = ["std"] }
 smallvec-1_16_7 = { package = "smallvec", version = "=1.16.7", default-features = false }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
-sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["compiler"] }
-sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false }
-sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false }
+sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "9048d3bb09243b65a8ec710341aa3722c55a2064", default-features = false, features = ["compiler"] }
+sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "9048d3bb09243b65a8ec710341aa3722c55a2064", default-features = false }
+sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "9048d3bb09243b65a8ec710341aa3722c55a2064", default-features = false }
 strsim-0_11_1 = { package = "strsim", version = "=0.11.1", default-features = false }
 strum_macros-0_28_0 = { package = "strum_macros", version = "=0.28.0", default-features = false }
 syn-2_0_117 = { package = "syn", version = "=2.0.117", default-features = true, features = ["clone-impls", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"] }
@@ -1051,7 +1051,7 @@ clang-sys-1_8_1 = { package = "clang-sys", version = "=1.8.1", default-features 
 cmake-0_1_57 = { package = "cmake", version = "=0.1.57", default-features = false }
 const-random-macro-0_1_18 = { package = "const-random-macro", version = "=0.1.18", default-features = false }
 convert_case-0_10_0 = { package = "convert_case", version = "=0.10.0", default-features = false }
-coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["compiler"] }
+coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "9048d3bb09243b65a8ec710341aa3722c55a2064", default-features = false, features = ["compiler"] }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
@@ -1200,9 +1200,9 @@ siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features 
 slotmap-1_1_1 = { package = "slotmap", version = "=1.1.1", default-features = true, features = ["std"] }
 smallvec-1_16_7 = { package = "smallvec", version = "=1.16.7", default-features = false }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
-sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["compiler"] }
-sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false }
-sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false }
+sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "9048d3bb09243b65a8ec710341aa3722c55a2064", default-features = false, features = ["compiler"] }
+sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "9048d3bb09243b65a8ec710341aa3722c55a2064", default-features = false }
+sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "9048d3bb09243b65a8ec710341aa3722c55a2064", default-features = false }
 strsim-0_11_1 = { package = "strsim", version = "=0.11.1", default-features = false }
 strum_macros-0_28_0 = { package = "strum_macros", version = "=0.28.0", default-features = false }
 syn-2_0_117 = { package = "syn", version = "=2.0.117", default-features = true, features = ["clone-impls", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"] }
