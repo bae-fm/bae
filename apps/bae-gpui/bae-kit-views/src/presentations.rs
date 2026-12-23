@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Bounds, Context, Entity, FocusHandle, Focusable,
     InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Render, SharedString,
-    Styled, Subscription, Window,
+    Styled, Subscription, WeakEntity, Window,
 };
 
 use crate::{
@@ -49,6 +49,46 @@ pub struct SheetRequest {
     pub cancel: Option<WindowAction>,
     /// Whether the sheet dims the window when no sheet is under it.
     pub scrim: bool,
+}
+
+/// A sheet that an entity draws, which the entity keeps to close it.
+pub struct EntitySheet {
+    stack: WeakEntity<Presentations>,
+    id: PresentationId,
+}
+
+impl EntitySheet {
+    /// Open over `stack`'s window the sheet that `sheet` draws with `face`,
+    /// with the keys on `focus`. The action `face` is given, which Escape also
+    /// runs, calls `cancel` on the sheet.
+    pub fn open<T: 'static>(
+        stack: &Entity<Presentations>,
+        sheet: &Entity<T>,
+        focus: FocusHandle,
+        face: fn(&T, &Entity<T>, &WindowAction, bool, &App) -> AnyElement,
+        cancel: fn(&mut T, &mut Window, &mut Context<T>),
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
+        let weak = sheet.downgrade();
+        let cancel: WindowAction = Rc::new(move |window, cx| {
+            // A released sheet has closed already.
+            drop(weak.update(cx, |sheet, cx| cancel(sheet, window, cx)));
+        });
+        let shown = sheet.clone();
+        let close = cancel.clone();
+        let face: SheetFace =
+            Rc::new(move |covered, _, cx| face(shown.read(cx), &shown, &close, covered, cx));
+        let request = SheetRequest { face, focus, cancel: Some(cancel), scrim: true };
+        let id = stack.update(cx, |stack, cx| stack.open_sheet(request, window, cx));
+        Self { stack: stack.downgrade(), id }
+    }
+
+    pub fn withdraw(&self, window: &mut Window, cx: &mut App) {
+        if let Some(stack) = self.stack.upgrade() {
+            stack.update(cx, |stack, cx| stack.withdraw(self.id, window, cx));
+        }
+    }
 }
 
 /// An alert to open over the window.

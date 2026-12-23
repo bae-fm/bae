@@ -12,8 +12,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, GpuiButton, PresentationId, Presentations,
-    SheetFace, SheetRequest, WindowAction,
+    control::Control, ButtonAction, ButtonKind, EntitySheet, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{
     GpuiSavePanelFormat, GpuiSheet, GpuiSheetFooter, SaveFormatPicker, SaveFormatPickerParts,
@@ -24,9 +23,7 @@ use bae_gpui_services::{
     outputs::OutputCalls,
     track_save::TrackSave,
 };
-use gpui::{
-    px, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, WeakEntity, Window,
-};
+use gpui::{px, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, Window};
 
 use crate::track_save_as::{
     ChooseSaveFile, SaveDialogAnswer, SaveFailed, SaveFailure, TrackSaveAs,
@@ -47,8 +44,7 @@ pub(crate) struct TrackSavePanel<E> {
     choose_file: ChooseSaveFile,
     failed: SaveFailed,
     unanswered: UnansweredCount,
-    stack: WeakEntity<Presentations>,
-    presentation: Option<PresentationId>,
+    presented: Option<EntitySheet>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     cancel: FocusHandle,
@@ -91,32 +87,20 @@ impl<E: TrackSave> TrackSavePanel<E> {
             choose_file: save.choose_file,
             failed,
             unanswered,
-            stack: save.stack.downgrade(),
-            presentation: None,
+            presented: None,
             theme: save.theme,
             strings: save.strings,
             cancel: cx.focus_handle().tab_stop(true),
             proceed,
         });
-        let weak = panel.downgrade();
-        let cancel: WindowAction = Rc::new(move |window, cx| {
-            // A released sheet has closed already.
-            drop(weak.update(cx, |panel, cx| panel.close(window, cx)));
-        });
-        let shown = panel.clone();
-        let close = cancel.clone();
-        let face: SheetFace =
-            Rc::new(move |covered, _, cx| shown.read(cx).face(&shown, &close, covered, cx));
-        let presentation = save.stack.update(cx, |stack, cx| {
-            let request = SheetRequest { face, focus, cancel: Some(cancel), scrim: true };
-            stack.open_sheet(request, window, cx)
-        });
-        panel.update(cx, |panel, _| panel.presentation = Some(presentation));
+        let presented =
+            EntitySheet::open(&save.stack, &panel, focus, Self::face, Self::close, window, cx);
+        panel.update(cx, |panel, _| panel.presented = Some(presented));
     }
 
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let (Some(stack), Some(presentation)) = (self.stack.upgrade(), self.presentation) {
-            stack.update(cx, |stack, cx| stack.withdraw(presentation, window, cx));
+        if let Some(presented) = &self.presented {
+            presented.withdraw(window, cx);
         }
     }
 

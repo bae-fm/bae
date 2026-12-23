@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
     BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, ButtonKind, GpuiButton, GpuiErrorLine, PresentationId,
-    Presentations, SheetFace, SheetRequest, WindowAction,
+    control::Control, ButtonAction, ButtonKind, EntitySheet, GpuiButton, GpuiErrorLine,
+    Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use bae_gpui_services::{
@@ -19,7 +19,7 @@ use bae_gpui_services::{
 };
 use gpui::{
     div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    SharedString, StyleRefinement, Styled, Task, WeakEntity, Window,
+    SharedString, StyleRefinement, Styled, Task, Window,
 };
 
 use crate::{gpui_qr_scanner::HEIGHT, GpuiQrScanner, QrScannerState};
@@ -51,8 +51,7 @@ pub struct GpuiWelcomeAddCodeScanning {
     rejected: Option<String>,
     /// What the sheet says went wrong, under the picture.
     error_line: Option<SharedString>,
-    stack: WeakEntity<Presentations>,
-    presentation: Option<PresentationId>,
+    presented: Option<EntitySheet>,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     cancel: FocusHandle,
@@ -82,28 +81,16 @@ impl GpuiWelcomeAddCodeScanning {
             reading: Some(Self::read(frames, window, cx)),
             rejected: None,
             error_line: None,
-            stack: stack.downgrade(),
-            presentation: None,
+            presented: None,
             theme,
             strings,
             cancel: cx.focus_handle().tab_stop(true),
             enter: cx.focus_handle().tab_stop(true),
         });
         let focus = sheet.read(cx).cancel.clone();
-        let weak = sheet.downgrade();
-        let cancel: WindowAction = Rc::new(move |window, cx| {
-            // A released sheet has closed already.
-            drop(weak.update(cx, |sheet, cx| sheet.close(window, cx)));
-        });
-        let shown = sheet.clone();
-        let close = cancel.clone();
-        let face: SheetFace =
-            Rc::new(move |covered, _, cx| shown.read(cx).face(&shown, &close, covered, cx));
-        let presentation = stack.update(cx, |stack, cx| {
-            let request = SheetRequest { face, focus, cancel: Some(cancel), scrim: true };
-            stack.open_sheet(request, window, cx)
-        });
-        sheet.update(cx, |sheet, _| sheet.presentation = Some(presentation));
+        let presented =
+            EntitySheet::open(stack, &sheet, focus, Self::face, Self::close, window, cx);
+        sheet.update(cx, |sheet, _| sheet.presented = Some(presented));
     }
 
     /// Show each picture the camera sends, and read the newest one whenever the
@@ -200,8 +187,8 @@ impl GpuiWelcomeAddCodeScanning {
     /// Stop the camera and close the sheet.
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.reading = None;
-        if let (Some(stack), Some(presentation)) = (self.stack.upgrade(), self.presentation) {
-            stack.update(cx, |stack, cx| stack.withdraw(presentation, window, cx));
+        if let Some(presented) = &self.presented {
+            presented.withdraw(window, cx);
         }
     }
 
