@@ -1,7 +1,11 @@
 //! The pressings a catalog found, as the pane that shows them draws and picks them.
 
+mod autocomplete_prefix_match_tests;
+mod autocomplete_text_field_tests;
 mod candidate_identify_follower_tests;
 mod find_online_pane_tests;
+mod gpui_import_identify_tests;
+mod import_search_form_view_tests;
 mod release_selection_failure_tests;
 
 use std::{cell::Cell, rc::Rc};

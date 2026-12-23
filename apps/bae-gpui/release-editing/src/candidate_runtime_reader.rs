@@ -6,9 +6,9 @@ use bae_gpui_bae_kit::{BridgeError, BridgeLookupChoiceEdit, BridgeSearchQuery};
 use bae_gpui_bae_kit_services::CandidateIdentifyReads;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::importer::Importer;
-use gpui::{App, AppContext, Entity};
+use gpui::{App, AppContext, Context, Entity, Subscription};
 
-use crate::{CandidateIdentifyFollower, ShownCandidate};
+use crate::{candidate_identify_follower::CandidateIdentifyFollower, ShownCandidate};
 
 /// The last value drawn for a key whose reads had all answered. A pane keeps drawing that value,
 /// with its key's reads, until the next key's reads have answered.
@@ -88,9 +88,13 @@ impl<C: Clone> CandidateRuntimeReader<C> {
         }
     }
 
-    /// The reads' answers, which notify as they change.
-    pub fn follower(&self) -> &Entity<CandidateIdentifyFollower> {
-        &self.follower
+    /// Run `answered` on `view` each time the reads' answers change.
+    pub fn observe<V: 'static>(
+        &self,
+        cx: &mut Context<V>,
+        mut answered: impl FnMut(&mut V, &mut Context<V>) + 'static,
+    ) -> Subscription {
+        cx.observe(&self.follower, move |view, _, cx| answered(view, cx))
     }
 
     /// Show the candidate under its key; none clears the pane.

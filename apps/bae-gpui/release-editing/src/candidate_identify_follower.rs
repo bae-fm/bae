@@ -99,23 +99,23 @@ struct Followed {
 /// Shows the five values of a new key together once all of them have answered, and the previous
 /// key's until then. After that each read changes its own part. Dropping the follower ends its
 /// reads.
-pub struct CandidateIdentifyFollower {
+pub(crate) struct CandidateIdentifyFollower {
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
     followed: Option<Followed>,
     shown: Option<ShownCandidate>,
 }
 
 impl CandidateIdentifyFollower {
-    pub fn new(on_cancel_error: impl Fn(BridgeError) + 'static) -> Self {
+    pub(crate) fn new(on_cancel_error: impl Fn(BridgeError) + 'static) -> Self {
         Self { on_cancel_error: Rc::new(on_cancel_error), followed: None, shown: None }
     }
 
-    pub fn shown(&self) -> Option<&ShownCandidate> {
+    pub(crate) fn shown(&self) -> Option<&ShownCandidate> {
         self.shown.as_ref()
     }
 
     /// Follow the reads of `key` in place of the previous key's; none clears what shows.
-    pub fn follow(
+    pub(crate) fn follow(
         &mut self,
         key: Option<Vec<u8>>,
         reads: &dyn CandidateIdentifyReads,

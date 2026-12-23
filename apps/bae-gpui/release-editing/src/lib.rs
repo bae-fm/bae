@@ -3,9 +3,15 @@
 mod candidate_identify_follower;
 mod candidate_runtime_reader;
 mod field_writer;
+mod find_online_discogs_bar;
+mod find_online_header;
+mod find_online_section_header;
 mod form_heading;
+mod gpui_answer_action;
+mod gpui_search_source_line;
 mod identifier_column;
 mod import_destination;
+mod import_search_form_view;
 mod inline_field;
 mod narrowed_out;
 mod pick_reading;
@@ -17,18 +23,23 @@ mod pressing_table;
 mod pressing_words;
 mod release_card;
 mod release_group;
+mod search_manually_button;
 mod sourced_value;
 
-pub use candidate_identify_follower::{
-    CandidateIdentifyFollower, CandidateIdentifyRead, CandidateSearchRead, ShownCandidate,
-};
+pub use candidate_identify_follower::{CandidateIdentifyRead, CandidateSearchRead, ShownCandidate};
 pub use candidate_runtime_reader::{
     CandidateRuntimeReader, DrawnCandidate, HeldValue, IdentifySubject, SearchCall,
 };
 pub use field_writer::ReleaseFieldWriter;
+pub use find_online_discogs_bar::FindOnlineDiscogsBar;
+pub use find_online_header::{FindOnlineBack, FindOnlineHeader};
+pub use find_online_section_header::{FindOnlineSectionGlyph, FindOnlineSectionHeader};
 pub use form_heading::GpuiFormHeading;
+pub use gpui_answer_action::GpuiAnswerAction;
+pub use gpui_search_source_line::{GpuiSearchSourceLine, SearchSourceStatus};
 pub use identifier_column::IdentifierColumn;
 pub use import_destination::GpuiImportDestination;
+pub use import_search_form_view::ImportSearchFormView;
 pub use inline_field::{GpuiInlineField, InlineFieldOptions};
 pub use narrowed_out::GpuiNarrowedOut;
 pub use pick_reading::PickReading;
@@ -39,4 +50,5 @@ pub use pressing_row::GpuiPressingRow;
 pub use pressing_table::GpuiPressingTable;
 pub use release_card::GpuiReleaseCard;
 pub use release_group::GpuiReleaseGroup;
+pub use search_manually_button::SearchManuallyButton;
 pub use sourced_value::GpuiSourcedValue;

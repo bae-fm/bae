@@ -28,6 +28,7 @@ bae-bridge-sync = { workspace = true }
 bae-bridge-transfers = { workspace = true }
 gpui = { workspace = true }
 icu_calendar = { workspace = true }
+icu_casemap = { workspace = true }
 icu_collator = { workspace = true }
 icu_datetime = { workspace = true }
 icu_decimal = { workspace = true }
@@ -42,6 +43,7 @@ serde_json = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["rt"] }
 tracing = { workspace = true }
+unicode-normalization = { workspace = true }
 unicode-segmentation = { workspace = true }
 writeable = { workspace = true }
 

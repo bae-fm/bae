@@ -1654,6 +1654,13 @@ task_types = [
     "DesktopSubscriptions::invalid_selection_observation",
 ]
 "apps/bae-gpui/services/src/library_name_store.rs" = ["LibraryNameStore::new"]
+# The Find online pane's reader of a candidate's identification: it makes the follower of the
+# candidate's five reads, and following a candidate starts them.
+"apps/bae-gpui/release-editing/src/candidate_runtime_reader.rs" = ["CandidateRuntimeReader::new"]
+"apps/bae-gpui/release-editing/src/candidate_identify_follower.rs" = [
+    "CandidateIdentifyFollower::new",
+    "CandidateIdentifyFollower::follow",
+]
 # The open library's sort language, whose writes the app's service starts.
 "apps/bae-gpui/services/src/sort_language.rs" = ["SortLanguage::new"]
 # The open library's metadata picks, which outlive the pane's selection.

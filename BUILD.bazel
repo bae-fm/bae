@@ -65,6 +65,7 @@ gpui_theme_assets(
         "design/system/assets/Symbols/close.svg",
         "design/system/assets/Symbols/pause.svg",
         "design/system/assets/Symbols/play_arrow.svg",
+        "design/system/assets/Symbols/schedule.svg",
         "design/system/assets/Symbols/volume_up.svg",
         "design/system/assets/Symbols/crop_square.svg",
         "design/system/assets/Symbols/remove.svg",

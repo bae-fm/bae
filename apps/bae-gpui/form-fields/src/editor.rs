@@ -92,6 +92,7 @@ fn bind_keys(cx: &mut App) {
 }
 
 /// Accepted changes and focus actions from a field.
+#[derive(Clone, Copy)]
 pub enum EditorEvent {
     Edited,
     Submitted,
@@ -182,6 +183,22 @@ impl TextEditor {
             window.notify_text_input_changed(&self.focus);
             cx.notify();
         }
+    }
+
+    /// Puts `completion` in place of the text, as an edit the person can undo, with `selected`
+    /// selected, in UTF-16 units. No [`EditorEvent::Edited`] follows: the caller made the edit.
+    pub fn complete(
+        &mut self,
+        completion: &str,
+        selected: Range<usize>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        let all = 0..self.display_text().encode_utf16().count();
+        self.buffer.replace(Some(all), completion);
+        self.changed(false, window, cx);
+        let range = from_utf16(self.display_text(), selected);
+        self.select(Selection { anchor: range.start, head: range.end }, window, cx);
     }
 
     pub fn set_enabled(&mut self, enabled: bool, window: &mut Window, cx: &mut Context<Self>) {

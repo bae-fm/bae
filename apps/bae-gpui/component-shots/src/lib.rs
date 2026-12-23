@@ -11,6 +11,8 @@ mod gpui_album_tile;
 #[cfg(target_os = "linux")]
 mod gpui_alert;
 #[cfg(target_os = "linux")]
+mod gpui_answer_action;
+#[cfg(target_os = "linux")]
 mod gpui_artist_album_grid;
 #[cfg(target_os = "linux")]
 mod gpui_artist_album_tile;
@@ -137,6 +139,8 @@ mod gpui_save_panel_format;
 mod gpui_scan_code;
 #[cfg(target_os = "linux")]
 mod gpui_search_section;
+#[cfg(target_os = "linux")]
+mod gpui_search_source_line;
 #[cfg(target_os = "linux")]
 mod gpui_section;
 #[cfg(target_os = "linux")]
@@ -348,6 +352,8 @@ mod scenes {
             &super::gpui_release_card::SCENES,
             &super::gpui_release_group::SCENES,
             &super::gpui_sourced_value::SCENES,
+            &super::gpui_answer_action::SCENES,
+            &super::gpui_search_source_line::SCENES,
         ];
         COMPONENTS.iter().copied().flatten().copied()
     }

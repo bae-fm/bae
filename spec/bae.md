@@ -2789,7 +2789,10 @@ check cannot reach Discogs, bae keeps the key and marks it unvalidated. On
 macOS, Windows and Linux, Import settings shows *Key not checked*, says
 “Your key is saved.” and offers *Check now* to ask Discogs again. On these
 platforms bae also asks again each time it opens the library, and shows no
-alert when that check fails.
+alert when that check fails. While Discogs has no key that works, Find online
+says so in a notice above its two sections, whose *Open settings* opens
+Settings on Import; the person can put the notice away until the library
+closes.
 When Discogs rejects a key, Import settings shows *Invalid key* beside the key
 field. If Discogs answers with no verdict on the key (an error status or an
 unreadable reply), bae stores no verdict and reports the error. A call
@@ -3212,7 +3215,15 @@ picked. The person then:
   show two catalogs' albums as one only once a pick has read a MusicBrainz
   release's documents. *Search*
   is disabled while what it searches by is empty: both Artist and Album, the
-  catalog number, or the barcode;
+  catalog number, or the barcode, and Return in a field searches as *Search*
+  does. The form keeps what the person typed when they leave a field, change
+  what they search by, or search, so a search that fails loses none of it.
+  Artist and Album complete what the person types from the text bae read in
+  the folder, and the catalog number from the catalog numbers among it: the
+  rest of the first match appears selected, and a suggestion that arrives
+  while they type leaves their text as it is. *Search manually* puts the
+  cursor in the form's first field, and when Artist and Album are both empty,
+  Artist starts with the folder's first text;
 - **links the album** when several pressings of one album are offered and they
   can't tell which is theirs. The link names the album, not a pressing, and the
   fields every offered pressing agrees on fill the draft;

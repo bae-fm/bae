@@ -42,6 +42,7 @@ static SYMBOLS: &[(&str, &[u8])] = symbols!(
     "airplay.svg",
     "pause.svg",
     "play_arrow.svg",
+    "schedule.svg",
     "volume_up.svg",
     "arrow_downward.svg",
     "arrow_upward.svg",

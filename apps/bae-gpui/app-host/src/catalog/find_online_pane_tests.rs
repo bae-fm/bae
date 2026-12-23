@@ -2,10 +2,13 @@ use bae_gpui_bae_kit::{
     BridgeCatalog, BridgeCatalogApplyStep, BridgeErrorCategory, BridgeIdentifierKind,
     BridgeLookupCatalog, BridgeLookupRef, BridgeYearStatement,
 };
+use bae_gpui_fake_core::fake_config;
+use bae_gpui_release_editing::FindOnlineDiscogsBar;
+use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
 use bae_gpui_work_budgets::pressing_answer;
 use gpui::{px, Bounds, Pixels, TestAppContext};
 
-use super::*;
+use super::{import_search_form_view_tests::FormWindow, *};
 
 /// What core was asked to pick for a row.
 fn asked(link: &BridgePressingLink) -> String {
@@ -187,4 +190,39 @@ async fn rows_are_read_and_picked_in_order(_cx: &mut TestAppContext) {
         ]
     );
     stage.window.finish();
+}
+
+#[gpui::test]
+fn it_stands_until_put_away(cx: &mut TestAppContext) {
+    let no_key = fake_config("library");
+    let mut key = fake_config("library");
+    key.discogs_usable = true;
+    let alert = cx.new(AppErrorAlert::new);
+    let ui = cx.new(|cx| UiStore::new(alert, cx));
+
+    cx.read(|cx| {
+        assert!(FindOnlineDiscogsBar::shows(&no_key, ui.read(cx)));
+        assert!(!FindOnlineDiscogsBar::shows(&key, ui.read(cx)));
+    });
+    ui.update(cx, |ui, cx| ui.dismiss_discogs_notice(cx));
+    cx.read(|cx| assert!(!FindOnlineDiscogsBar::shows(&no_key, ui.read(cx))));
+}
+
+#[gpui::test]
+async fn each_request_moves_the_cursor(_cx: &mut TestAppContext) {
+    let mut fixture = ComponentWindow::<FormWindow>::with_form().await;
+    fixture.search_manually("Search manually");
+    fixture.keys("x");
+    fixture.blur();
+    assert_eq!(fixture.kept().artist, "x");
+
+    fixture.update("Draw the form again", |_, _, cx| cx.notify());
+    fixture.keys("y");
+    assert_eq!(fixture.kept().artist, "x");
+
+    fixture.search_manually("Search manually again");
+    fixture.keys("z");
+    fixture.blur();
+    assert_eq!(fixture.kept().artist, "z");
+    fixture.finish();
 }

@@ -118,6 +118,7 @@ pub struct UiStore {
     import_filters: ImportFilters,
     refreshing: BTreeSet<Vec<u8>>,
     import_folder_picker: bool,
+    discogs_notice_dismissed: bool,
     sheets: Vec<PresentedSheet>,
     alert: Entity<AppErrorAlert>,
     next_presentation: u64,
@@ -143,6 +144,7 @@ impl UiStore {
             import_filters: ImportFilters::default(),
             refreshing: BTreeSet::new(),
             import_folder_picker: false,
+            discogs_notice_dismissed: false,
             sheets: Vec::new(),
             alert,
             next_presentation: 0,
@@ -395,6 +397,16 @@ impl UiStore {
 
     pub fn is_import_folder_picker_presented(&self) -> bool {
         self.import_folder_picker
+    }
+
+    /// Whether the person put away the notice that Discogs can't be asked.
+    pub fn discogs_notice_dismissed(&self) -> bool {
+        self.discogs_notice_dismissed
+    }
+
+    /// Keep the notice away until the library closes.
+    pub fn dismiss_discogs_notice(&mut self, cx: &mut Context<Self>) {
+        set(&mut self.discogs_notice_dismissed, true, cx);
     }
 
     pub fn set_import_folder_picker_presented(&mut self, visible: bool, cx: &mut Context<Self>) {

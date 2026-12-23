@@ -202,7 +202,8 @@ fn clearing_the_selection_clears_the_values(cx: &mut TestAppContext) {
     let mut pane = shown_pane(cx);
     cx.update(|cx| pane.reader.show(None, cx));
     assert!(pane.drawn(cx).is_none());
-    assert!(cx.read(|cx| pane.reader.follower().read(cx).shown().is_none()));
+    pane.show(KEY_A, "a", cx);
+    assert!(pane.drawn(cx).unwrap().shown.is_none());
 }
 
 #[gpui::test]
