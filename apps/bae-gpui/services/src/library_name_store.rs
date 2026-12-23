@@ -1,9 +1,8 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeSettings};
-use bae_gpui_bae_kit_store::{
-    Delivery, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
-};
+use bae_gpui_bae_kit_services::SettingsRead;
+use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount};
 use gpui::Context;
 
 /// The calls [`LibraryNameStore`] makes on the library's settings.
@@ -34,8 +33,7 @@ pub struct LibraryNameFollower(());
 /// [`Self::current`], the name as it stands.
 pub struct LibraryNameStore<C: LibraryNameCalls> {
     calls: Arc<C>,
-    name: Option<String>,
-    read_error: Option<BridgeError>,
+    name: SettingsRead<String>,
     /// How many screens follow the name now.
     followers: usize,
     read: ScreenSubscription,
@@ -45,8 +43,7 @@ impl<C: LibraryNameCalls> LibraryNameStore<C> {
     pub fn new(calls: Arc<C>) -> Self {
         Self {
             calls,
-            name: None,
-            read_error: None,
+            name: SettingsRead::default(),
             followers: 0,
             read: ScreenSubscription::default(),
         }
@@ -55,11 +52,11 @@ impl<C: LibraryNameCalls> LibraryNameStore<C> {
     /// The name the screens following it show, or none before its first value and once no screen
     /// follows it.
     pub fn name(&self) -> Option<&str> {
-        self.name.as_deref()
+        self.name.value().map(String::as_str)
     }
 
     pub fn read_error(&self) -> Option<&BridgeError> {
-        self.read_error.as_ref()
+        self.name.answer().and_then(Result::err)
     }
 
     /// Follow the name until the screen gives the follower back to [`Self::suspend`].
@@ -77,19 +74,10 @@ impl<C: LibraryNameCalls> LibraryNameStore<C> {
             self.calls.subscribe_library_name(),
             count,
             cx,
-            |store, answer| match answer {
-                Ok(name) if store.name.as_ref() == Some(&name) && store.read_error.is_none() => {
-                    Delivery::Unchanged
-                }
-                Ok(name) => {
-                    store.name = Some(name);
-                    store.read_error = None;
-                    Delivery::Changed
-                }
-                Err(error) => {
-                    store.read_error = Some(error);
-                    Delivery::Changed
-                }
+            |store, answer| {
+                store.name.receive(answer, |error| {
+                    tracing::error!(?error, "Could not read the library name")
+                })
             },
             on_end_error,
         );
@@ -106,8 +94,7 @@ impl<C: LibraryNameCalls> LibraryNameStore<C> {
         if self.followers > 0 {
             return None;
         }
-        self.name = None;
-        self.read_error = None;
+        self.name = SettingsRead::default();
         cx.notify();
         Some(self.read.stop())
     }
