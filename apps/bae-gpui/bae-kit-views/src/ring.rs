@@ -3,7 +3,7 @@
 use gpui::{
     accesskit::Node, px, quad, transparent_black, App, BorderStyle, Bounds, Edges, Element,
     ElementId, FocusHandle, GlobalElementId, Hitbox, InspectorElementId, InteractiveElement,
-    LayoutId, Pixels, Rgba, Role, Style, Visibility, Window,
+    LayoutId, Pixels, Rgba, Role, Style, Window,
 };
 
 /// The ring's width, which is also how far it reaches past the outline it follows.
@@ -112,9 +112,6 @@ where
 
 /// Paints the outline around a view that drew `style` in `bounds`.
 fn paint_ring(style: &Style, bounds: Bounds<Pixels>, color: Rgba, window: &mut Window) {
-    if style.visibility == Visibility::Hidden {
-        return;
-    }
     let bounds = bounds.dilate(WIDTH);
     let radii = style
         .corner_radii
