@@ -6,4 +6,4 @@ See `MacCoverGallery` for the component’s props and states.
 
 ## App counterpart
 
-The Windows and Linux app has none yet.
+Windows and Linux: `apps/bae-gpui/import-confirmation/src/gpui_cover_gallery.rs`.

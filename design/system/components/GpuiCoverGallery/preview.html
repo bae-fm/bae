@@ -16,7 +16,7 @@
     W('No embedded pictures', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { embedded: '' }))),
     W('Fetching', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { remote: 'fetching' }))),
     W('Waiting catalog', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { remote: 'fetching', catalogs: 'Discogs:' }))),
-    W('Fetch failed', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { remote: 'failed' }))),
+    W('Fetch failed', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { remote: 'failed', failure: 'Failed to load covers: Could not reach the cloud. Check your connection.' }))),
     W('No linked release', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { remote: 'unlinked' })))));
 </script>
 </body>

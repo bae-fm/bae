@@ -73,7 +73,7 @@
     // The cover gallery: Change cover and Done over a list of sections, one per source in this order: Your files, Embedded (only when the release has embedded pictures), then one per catalog that offered pictures. Each heading is the heading type with the section's count after it in secondary text, and stays at the top of the list, on the sheet's face, while its pictures scroll under it. Beside the list, the preview with Use as cover.
     // `files`: the release files' names. `embedded`: each embedded picture as `Type/files`, the files that hold it ("Front/8"), none for a release with none. `catalogs`: each catalog and its pictures, `Catalog:Front,Back;Other catalog:Front` (a picture's name is what it shows). A name with "booklet" or "liner" is a 2:1 spread.
     // `cover`: the tile that carries the Cover chip, `Section:name` (the first release file unless given), or `orphan` for a saved cover that no listed picture matches, a tile of its own in a first section named Cover. `selected`: the tile the preview shows, as `cover` names one (the saved cover unless given). `album`: the saved cover's picture.
-    // `remote`: `unlinked` (no linked release: its block stands where the catalog sections would be), `fetching`, or `failed` (the notice with Retry); each takes the catalog sections' place. `scrolled`: a section's name, to draw the list scrolled until that section's heading is stuck at the top, with the rule under it.
+    // `remote`: `unlinked` (no linked release: its block stands where the catalog sections would be), `fetching`, or `failed` (the notice with Retry, which says `Fetch failed`, or `failure`, the app's words for why, with Details behind them); each takes the catalog sections' place. `scrolled`: a section's name, to draw the list scrolled until that section's heading is stuck at the top, with the rule under it.
     function CoverGallery(props) {
       var album = props.album || 'Low Tide Hours';
       var files = list(props.files == null ? 'front.jpg,back.jpg,booklet.jpg,disc.jpg' : props.files);
@@ -98,7 +98,7 @@
       });
       var note = remote === 'unlinked' ? h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--space-related)' } }, h('div', { className: 'bae-strong', style: { fontSize: 'var(--type-heading-size)', lineHeight: 'var(--type-heading-line-height)' } }, 'No linked release'), h('div', { className: 'bae-muted', style: { textWrap: 'balance' } }, 'Link a Discogs or MusicBrainz release to browse its artwork.'), h(P.Button, null, 'Find release…'))
         : remote === 'fetching' ? h(P.Spinner, { label: 'Fetching pictures…' })
-        : remote === 'failed' ? h(P.Notice, { tone: 'danger', title: 'Fetch failed', action: 'Retry' }) : null;
+        : remote === 'failed' ? h(P.Notice, { tone: 'danger', title: props.failure || 'Fetch failed', secondary: props.failure ? 'Details' : null, action: 'Retry' }) : null;
       return h('div', { className: 'bae-m-cgal' },
         h(P.ModalHeader, { title: props.title || 'Change cover', large: true }, h(P.Button, null, 'Done')),
         h('div', { className: 'bae-m-cgal-body' },
