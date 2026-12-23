@@ -29,7 +29,7 @@ struct Rows {
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     place: Place,
-    receivers: Vec<BridgeListedCastReceiver>,
+    receivers: Entity<Vec<BridgeListedCastReceiver>>,
     connecting: Option<Connecting>,
     calls: Calls,
 }
@@ -43,7 +43,7 @@ impl Render for Rows {
                 Place::Picker => CastRowPlace::Picker,
                 Place::Page => CastRowPlace::Page { stack: self.stack.clone() },
             },
-            receivers: &self.receivers,
+            receivers: self.receivers.clone(),
             connecting: self.connecting.as_ref(),
             on_cast: Rc::new(move |receiver, _, _| {
                 casts.borrow_mut().push(format!("cast {}", receiver.id))
@@ -54,7 +54,7 @@ impl Render for Rows {
             theme: self.theme.clone(),
             strings: self.strings.clone(),
         }
-        .elements();
+        .elements(cx);
         let content = div()
             .size_full()
             .relative()
@@ -76,15 +76,19 @@ impl Stage {
     async fn open(place: Place, receivers: Vec<BridgeListedCastReceiver>) -> Self {
         let calls = Calls::default();
         let seen = calls.clone();
-        let layers = LayerWindow::open("en-US", move |parts, _, cx| Rows {
-            root: parts.root,
-            stack: parts.stack,
-            theme: parts.theme,
-            strings: parts.strings,
-            place,
-            receivers,
-            connecting: None,
-            calls: seen,
+        let layers = LayerWindow::open("en-US", move |parts, _, cx| {
+            let receivers = cx.new(|_| receivers);
+            cx.observe(&receivers, |_, _, cx| cx.notify()).detach();
+            Rows {
+                root: parts.root,
+                stack: parts.stack,
+                theme: parts.theme,
+                strings: parts.strings,
+                place,
+                receivers,
+                connecting: None,
+                calls: seen,
+            }
         })
         .await;
         Self { layers, calls }
@@ -103,6 +107,24 @@ impl Stage {
                 view.connecting = connecting;
                 cx.notify();
             })
+        });
+        self.layers.app.settle().unwrap();
+    }
+
+    /// List `receivers` in place of the ones listed, as the receivers' live query does, and draw
+    /// the frame after, when a popover whose button left closes.
+    fn list(&mut self, receivers: Vec<BridgeListedCastReceiver>) {
+        let view = self.layers.view.clone();
+        self.layers.window.visual.update(|_, cx| {
+            let listed = view.read(cx).receivers.clone();
+            listed.update(cx, |listed, cx| {
+                *listed = receivers;
+                cx.notify();
+            })
+        });
+        self.layers.app.settle().unwrap();
+        self.layers.window.visual.update(|window, cx| {
+            window.simulate_next_frame(cx);
         });
         self.layers.app.settle().unwrap();
     }
@@ -322,5 +344,30 @@ async fn details_leave_out_a_model_the_receiver_does_not_state(_cx: &mut TestApp
     let mut stage = Stage::open(Place::Page, vec![den()]).await;
     stage.open_details("more-den");
     assert_eq!(stage.details(), ["Den receiver", "Type", "UPnP", "Address", "192.0.2.1"]);
+    stage.close();
+}
+
+#[gpui::test]
+async fn details_follow_the_receiver_while_open(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(Place::Page, vec![kitchen_with_model(), den()]).await;
+    stage.open_details("more-kitchen");
+
+    let mut renamed = kitchen_with_model();
+    renamed.receiver.name = "Pantry".into();
+    renamed.receiver.model = None;
+    renamed.receiver.address = "192.0.2.9".into();
+    stage.list(vec![renamed, den()]);
+    assert_eq!(stage.details(), ["Pantry", "Type", "AirPlay", "Address", "192.0.2.9"]);
+    stage.close();
+}
+
+#[gpui::test]
+async fn details_close_when_the_receiver_leaves_the_list(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(Place::Page, vec![kitchen(), den()]).await;
+    stage.open_details("more-kitchen");
+
+    stage.list(vec![den()]);
+    assert!(stage.layers.window.visual.debug_bounds("cast-receiver-details").is_none());
+    assert_eq!(stage.words(), ["Den receiver", "UPnP"]);
     stage.close();
 }

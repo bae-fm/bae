@@ -75,9 +75,10 @@ fn boxed(
     cx: &mut App,
 ) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
-    let (theme, strings) = window
+    let (theme, strings, receivers) = window
         .use_keyed_state("cast-row-look", cx, |_, cx| {
-            (GpuiWindowTheme::fixed(look.theme(), cx), cx.new(|_| look.strings()))
+            let theme = GpuiWindowTheme::fixed(look.theme(), cx);
+            (theme, cx.new(|_| look.strings()), cx.new(|_| receivers.to_vec()))
         })
         .read(cx)
         .clone();
@@ -90,7 +91,7 @@ fn boxed(
         theme,
         strings,
     }
-    .elements();
+    .elements(cx);
     let rows = rows.into_iter().map(row).collect();
     preview(GpuiBox { rows, empty: None }.element(look.theme(), &look.strings(), window, cx))
 }
