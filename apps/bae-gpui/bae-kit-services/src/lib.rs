@@ -53,6 +53,7 @@ mod playlist_writes;
 mod preview_audio;
 mod queue;
 mod release_editing;
+mod release_editor;
 mod selection;
 mod source_menu_model;
 mod storage_folder_browser;
@@ -80,7 +81,7 @@ pub use detail_reader::{
     DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
 };
 pub use device_storage::{DeviceStorage, DeviceStorageStore};
-pub use downloads::{DownloadCommands, Downloads};
+pub use downloads::{AppHandleDownloads, Downloads};
 pub use elapsed_anchor::ElapsedAnchor;
 #[cfg(debug_assertions)]
 pub use fixed_queries::fixed_value;
@@ -141,6 +142,7 @@ pub use queue::Queue;
 pub use release_editing::{
     ReleaseEditForm, ReleaseEditRead, ReleaseEditing, ReleaseFormChange, SavedReleaseEdit,
 };
+pub use release_editor::ReleaseEditor;
 pub use selection::{AlbumCard, AlbumGridSelection, HeaderCollapse, KeptScroll, PickedTracks};
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
 pub use storage_folder_browser::{
@@ -244,6 +246,8 @@ pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
     type AlbumPageReads: AlbumPageReads + AlbumDetailsReads;
     type PlaylistReads: PlaylistReads;
     type TrackListReads: TrackListReads;
+    type Sync: Sync;
+    type Downloads: Downloads;
 
     fn playback(&self) -> Arc<Self::Playback>;
     fn preview_audio(&self) -> Arc<Self::PreviewAudio>;
@@ -254,6 +258,9 @@ pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
     fn album_page_reads(&self) -> Arc<Self::AlbumPageReads>;
     fn playlist_reads(self: &Arc<Self>) -> Arc<Self::PlaylistReads>;
     fn track_list_reads(self: &Arc<Self>) -> Arc<Self::TrackListReads>;
+    fn sync(&self) -> Arc<Self::Sync>;
+    fn downloads(&self) -> Arc<Self::Downloads>;
+
     fn settings(&self) -> Arc<Self::Settings>;
     fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>);
     fn people(&self) -> Arc<Self::People>;
@@ -451,6 +458,8 @@ impl LibrarySessionHandle for AppHandle {
     type AlbumPageReads = bae_bridge_albums::BridgeAlbums;
     type PlaylistReads = AppHandle;
     type TrackListReads = AppHandle;
+    type Sync = AppHandleSync;
+    type Downloads = AppHandleDownloads;
 
     fn playback(&self) -> Arc<Self::Playback> {
         Arc::new(AppHandlePlayback::new(
@@ -490,6 +499,14 @@ impl LibrarySessionHandle for AppHandle {
 
     fn track_list_reads(self: &Arc<Self>) -> Arc<Self> {
         self.clone()
+    }
+
+    fn sync(&self) -> Arc<Self::Sync> {
+        Arc::new(AppHandleSync::new(AppHandle::sync(self), AppHandle::settings(self)))
+    }
+
+    fn downloads(&self) -> Arc<Self::Downloads> {
+        Arc::new(AppHandleDownloads::new(self.transfers(), AppHandle::settings(self)))
     }
 
     fn settings(&self) -> Arc<Self::Settings> {
@@ -669,7 +686,7 @@ pub use activity_problems::{ActivityProblemId, ActivityProblems, AppProblem};
 mod sync;
 mod sync_subscriptions;
 
-pub use sync::{Sync, SyncCalls, TransferLimitCalls};
+pub use sync::{AppHandleSync, Sync, SyncNudges};
 pub use sync_subscriptions::{SyncActivityStore, SyncStatusStore, SyncSubscriptions};
 
 mod automation;
@@ -680,7 +697,7 @@ mod subsonic_server;
 
 pub use automation::{Automation, AutomationCalls};
 pub use library_name_store::{LibraryNameCalls, LibraryNameStore};
-pub use membership::{InviteScreenSync, InviteStorage, Membership, MembershipReads};
+pub use membership::{InviteScreenSync, InviteStorage, MembershipReads};
 pub use rating_systems_store::{RatingSystemsCalls, RatingSystemsStore};
 pub use subsonic_server::{SubsonicCalls, SubsonicServer, SubsonicStore};
 

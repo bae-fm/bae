@@ -260,7 +260,7 @@ async fn fetch<H: ImageCore>(
 ) -> Result<Option<Vec<u8>>, BridgeError> {
     use BridgeCoverImageSource::*;
     match content {
-        ImageContent::Avatar { member, .. } => core.avatar(member).await,
+        ImageContent::Avatar { member, .. } => core.fetch_avatar_bytes(member).await,
         ImageContent::Picture(Library { image }) => {
             core.fetch_library_image_bytes(image, pixels).await
         }

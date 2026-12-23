@@ -3,9 +3,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeCloudProvider, BridgeError, BridgeErrorCategory, BridgeSaveSyncConfig,
-    BridgeStorageFailure, BridgeStorageFolder, BridgeStorageLocation, BridgeStorageSetup,
-    BridgeStorageSetupRun, BridgeSync,
+    BridgeCloudProvider, BridgeError, BridgeErrorCategory, BridgeStorageFailure,
+    BridgeStorageFolder, BridgeStorageLocation, BridgeStorageSetup, BridgeStorageSetupRun,
+    BridgeSync,
 };
 
 #[cfg(feature = "oauth-providers")]
@@ -20,12 +20,6 @@ use crate::{StorageFolderOperations, StorageSetupRun};
 pub trait CloudSyncSetupCalls: Send + Sync + 'static {
     type Run: StorageSetupRun;
 
-    fn new_storage_setup_run(&self) -> Arc<Self::Run>;
-    async fn save_sync_config(
-        self: Arc<Self>,
-        config: BridgeSaveSyncConfig,
-        run: Arc<Self::Run>,
-    ) -> Result<BridgeStorageSetup, BridgeError>;
     async fn sign_in(self: Arc<Self>, provider: BridgeCloudProvider) -> Result<(), BridgeError>;
     async fn sign_in_again(
         self: Arc<Self>,
@@ -58,18 +52,6 @@ pub trait CloudSyncSetupCalls: Send + Sync + 'static {
 #[async_trait::async_trait]
 impl CloudSyncSetupCalls for BridgeSync {
     type Run = BridgeStorageSetupRun;
-
-    fn new_storage_setup_run(&self) -> Arc<BridgeStorageSetupRun> {
-        BridgeSync::new_storage_setup_run(self)
-    }
-
-    async fn save_sync_config(
-        self: Arc<Self>,
-        config: BridgeSaveSyncConfig,
-        run: Arc<BridgeStorageSetupRun>,
-    ) -> Result<BridgeStorageSetup, BridgeError> {
-        BridgeSync::save_sync_config(self, config, Some(run)).await
-    }
 
     #[cfg(feature = "oauth-providers")]
     async fn sign_in(self: Arc<Self>, provider: BridgeCloudProvider) -> Result<(), BridgeError> {
@@ -197,18 +179,6 @@ pub struct CloudSyncSetup<R: StorageSetupRun = BridgeStorageSetupRun>(
 impl<R: StorageSetupRun> CloudSyncSetup<R> {
     pub fn new(calls: Arc<dyn CloudSyncSetupCalls<Run = R>>) -> Self {
         Self(calls)
-    }
-
-    pub fn new_run(&self) -> Arc<R> {
-        self.0.new_storage_setup_run()
-    }
-
-    pub async fn save_sync_config(
-        &self,
-        config: BridgeSaveSyncConfig,
-        run: Arc<R>,
-    ) -> Result<BridgeStorageSetup, BridgeError> {
-        self.0.clone().save_sync_config(config, run).await
     }
 
     pub async fn sign_in(&self, provider: BridgeCloudProvider) -> Result<(), BridgeError> {

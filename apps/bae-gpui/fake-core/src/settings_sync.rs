@@ -4,7 +4,7 @@ use crate::session_read::SessionRead;
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     AddDeviceCalls, AutomationCalls, LibraryNameCalls, RatingSystemsCalls, RestoreCodeCalls,
-    S3KeyCalls, SubsonicCalls, TransferLimitCalls,
+    S3KeyCalls, SubsonicCalls,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -301,21 +301,6 @@ impl LibraryNameCalls for FakeSettings {
 
     async fn library_name(self: Arc<Self>) -> Result<String, BridgeError> {
         self.personal.library_name().await
-    }
-
-    async fn rename_library(self: Arc<Self>, name: String) -> Result<(), BridgeError> {
-        self.personal.rename_library(name).await
-    }
-}
-
-#[async_trait::async_trait]
-impl TransferLimitCalls for FakeSettings {
-    async fn set_max_concurrent_uploads(self: Arc<Self>, count: u32) -> Result<(), BridgeError> {
-        self.config.set_max_concurrent_uploads(count).await
-    }
-
-    async fn set_max_concurrent_downloads(self: Arc<Self>, count: u32) -> Result<(), BridgeError> {
-        self.config.set_max_concurrent_downloads(count).await
     }
 }
 

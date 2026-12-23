@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeAlbum, BridgeCreditLine, BridgeHeldStorageSelection, BridgeReleaseQueueRun,
@@ -7,11 +7,11 @@ use bae_gpui_bae_kit::{
     BridgeStorageSort, BridgeStorageSortField, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
-    DownloadCommands, StorageInspector, StorageListRequest, StorageManagerStore,
+    ReleaseEditor, StorageInspector, StorageListRequest, StorageManagerStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeStorage, FakeTransferCommands, OwedAnswers};
+use bae_gpui_fake_core::{FakeReleaseEditor, FakeStorage, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, ForegroundExecutor, TestAppContext};
@@ -350,11 +350,11 @@ fn confirmation_waits_for_current_membership(cx: &mut TestAppContext) {
 }
 
 fn enqueue_upload(line: OwedAnswers, foreground: ForegroundExecutor) -> impl FnOnce(Vec<String>) {
-    let commands = FakeTransferCommands::new(line);
+    let editor = Arc::new(FakeReleaseEditor::new(line));
     move |ids| {
         foreground
             .spawn(async move {
-                commands.upload_releases(ids).await.unwrap();
+                editor.move_releases_to_cloud(ids).await.unwrap();
             })
             .detach()
     }

@@ -261,6 +261,8 @@ mod interrupted_open {
         type Queue = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::Queue;
         type PlaylistWrites = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::PlaylistWrites;
         type Cast = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::Cast;
+        type Sync = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::Sync;
+        type Downloads = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::Downloads;
 
         fn playback(&self) -> Arc<Self::Playback> {
             panic!("a rejected session plays nothing");
@@ -301,6 +303,14 @@ mod interrupted_open {
 
         fn track_list_reads(self: &Arc<Self>) -> Arc<Self::TrackListReads> {
             panic!("a rejected session opens no track list");
+        }
+
+        fn sync(&self) -> Arc<Self::Sync> {
+            panic!("a rejected session syncs nothing");
+        }
+
+        fn downloads(&self) -> Arc<Self::Downloads> {
+            panic!("a rejected session downloads nothing");
         }
 
         fn settings(&self) -> Arc<Self::Settings> {

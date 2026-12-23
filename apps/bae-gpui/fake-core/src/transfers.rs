@@ -1,13 +1,13 @@
-use std::{path::Path, sync::Arc};
+use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_bae_kit::{
     path_bytes, BridgeDownloadCounts, BridgeError, BridgeTransfersFastValueChange,
     BridgeUploadReceipt, BridgeUploadReleasesOutcome,
 };
-use bae_gpui_bae_kit_services::DownloadCommands;
+use bae_gpui_bae_kit_services::{Downloads, ReleaseEditor};
 use bae_gpui_bae_kit_store::{DownloadFeeds, OutboxFeeds, PulledValues};
 
-use crate::{FakeStream, OwedAnswers, PullQueue};
+use crate::{FakeSettings, FakeStream, OwedAnswers, PullQueue};
 
 type FastTransfers = FakeStream<BridgeTransfersFastValueChange>;
 
@@ -56,74 +56,87 @@ impl FakeOutbox {
     }
 }
 
-/// Records transfer commands. A fixture scripts the resulting reads separately.
-pub struct FakeTransferCommands {
+/// Records the release editor's commands. A fixture scripts the resulting reads separately.
+pub struct FakeReleaseEditor {
     line: OwedAnswers,
     pub upload: Option<Result<BridgeUploadReleasesOutcome, BridgeError>>,
-    pub unpin_preference: Result<(), BridgeError>,
 }
 
-impl FakeTransferCommands {
+impl FakeReleaseEditor {
     pub fn new(line: OwedAnswers) -> Self {
-        Self { line, upload: None, unpin_preference: Ok(()) }
+        Self { line, upload: None }
     }
 }
 
-impl DownloadCommands for FakeTransferCommands {
-    async fn queue_pin_releases(&self, ids: Vec<String>) -> Result<(), BridgeError> {
-        self.line.call("queue_pin_releases", &format!("{ids:?}"), || Ok(())).await
-    }
-
-    async fn unpin_releases(&self, ids: Vec<String>) -> Result<(), BridgeError> {
-        self.line.call("unpin_releases", &format!("{ids:?}"), || Ok(())).await
-    }
-
-    async fn upload_releases(
-        &self,
-        ids: Vec<String>,
+impl ReleaseEditor for FakeReleaseEditor {
+    async fn move_releases_to_cloud(
+        self: Arc<Self>,
+        release_ids: Vec<String>,
     ) -> Result<BridgeUploadReleasesOutcome, BridgeError> {
         self.line
-            .call("upload_releases", &format!("{ids:?}"), || match &self.upload {
+            .call("upload_releases", &format!("{release_ids:?}"), || match &self.upload {
                 Some(answer) => answer.clone(),
                 None => Ok(BridgeUploadReleasesOutcome::Complete {
-                    receipt: BridgeUploadReceipt { release_ids: ids },
+                    receipt: BridgeUploadReceipt { release_ids },
                 }),
             })
             .await
     }
 
     async fn move_releases_to_this_device(
-        &self,
-        ids: Vec<String>,
-        folder: &Path,
+        self: Arc<Self>,
+        release_ids: Vec<String>,
+        folder: PathBuf,
     ) -> Result<(), BridgeError> {
-        let folder = path_bytes(folder);
+        let folder = path_bytes(&folder);
         self.line
-            .call("move_releases_to_this_device", &format!("{ids:?}, {folder:?}"), || Ok(()))
+            .call(
+                "move_releases_to_this_device",
+                &format!("{release_ids:?}, {folder:?}"),
+                || Ok(()),
+            )
             .await
     }
+}
 
-    async fn set_downloads_paused(&self, paused: bool) -> Result<(), BridgeError> {
-        self.line.call("set_downloads_paused", &paused.to_string(), || Ok(())).await
+/// The fake library's [`Downloads`]: it records each command, and the two settings change the
+/// fake's config as the bridge's settings do.
+pub struct FakeAppHandleDownloads {
+    settings: Arc<FakeSettings>,
+}
+
+impl FakeAppHandleDownloads {
+    pub(super) fn new(settings: Arc<FakeSettings>) -> Self {
+        Self { settings }
+    }
+}
+
+impl Downloads for FakeAppHandleDownloads {
+    async fn queue_pins(self: Arc<Self>, release_ids: Vec<String>) -> Result<(), BridgeError> {
+        self.settings.line.call("queue_pin_releases", &format!("{release_ids:?}"), || Ok(())).await
     }
 
-    async fn cancel_download(&self, release: String) -> Result<(), BridgeError> {
-        self.line.call("cancel_download", &release, || Ok(())).await
+    async fn unpin_releases(self: Arc<Self>, release_ids: Vec<String>) -> Result<(), BridgeError> {
+        self.settings.line.call("unpin_releases", &format!("{release_ids:?}"), || Ok(())).await
     }
 
-    async fn retry_download(&self, release: String) -> Result<(), BridgeError> {
-        self.line.call("retry_download", &release, || Ok(())).await
+    async fn set_downloads_paused(self: Arc<Self>, paused: bool) -> Result<(), BridgeError> {
+        self.settings.line.call("set_downloads_paused", &paused.to_string(), || Ok(())).await
     }
 
-    async fn set_ask_before_unpinning(&self, enabled: bool) -> Result<(), BridgeError> {
-        self.line
-            .call("set_ask_before_unpinning", &enabled.to_string(), || {
-                self.unpin_preference.clone()
-            })
-            .await
+    async fn cancel_download(self: Arc<Self>, release_id: String) -> Result<(), BridgeError> {
+        self.settings.line.call("cancel_download", &release_id, || Ok(())).await
     }
 
-    async fn set_max_concurrent_downloads(&self, count: u32) -> Result<(), BridgeError> {
-        self.line.call("set_max_concurrent_downloads", &count.to_string(), || Ok(())).await
+    async fn retry_download(self: Arc<Self>, release_id: String) -> Result<(), BridgeError> {
+        self.settings.line.call("retry_download", &release_id, || Ok(())).await
+    }
+
+    async fn set_ask_before_unpinning(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
+        self.settings.config.set_ask_before_unpinning(enabled).await
+    }
+
+    async fn set_max_concurrent_downloads(self: Arc<Self>, count: u32) -> Result<(), BridgeError> {
+        self.settings.config.set_max_concurrent_downloads(count).await
     }
 }

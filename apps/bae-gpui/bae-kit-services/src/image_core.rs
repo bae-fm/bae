@@ -32,7 +32,7 @@ pub trait ImageCore: Send + Sync + 'static {
         turn: Arc<BridgePictureTurnSignal>,
     ) -> impl Future<Output = Result<Vec<u8>, BridgeError>> + Send;
 
-    fn avatar(
+    fn fetch_avatar_bytes(
         self: &Arc<Self>,
         member: String,
     ) -> impl Future<Output = Result<Option<Vec<u8>>, BridgeError>> + Send;
@@ -86,7 +86,10 @@ impl ImageCore for AppHandle {
         self.import().picture(source, pixels, turn).await
     }
 
-    async fn avatar(self: &Arc<Self>, member: String) -> Result<Option<Vec<u8>>, BridgeError> {
+    async fn fetch_avatar_bytes(
+        self: &Arc<Self>,
+        member: String,
+    ) -> Result<Option<Vec<u8>>, BridgeError> {
         self.settings().avatar(member).await
     }
 

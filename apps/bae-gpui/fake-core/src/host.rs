@@ -302,7 +302,6 @@ impl FakeLibrary {
             people: Arc::new(FakePeople::new(session.clone(), self.people.clone())),
             images: self.images.for_session(session.clone()),
             settings: Arc::new(FakeSettings::new(session, self.clone())),
-            sync: OnceLock::new(),
         }))
     }
 }
@@ -317,7 +316,6 @@ pub struct FakeAppHandle {
     pub(super) people: Arc<FakePeople>,
     pub(super) settings: Arc<FakeSettings>,
     images: Arc<FakeImages>,
-    sync: OnceLock<Arc<crate::FakeSync>>,
 }
 
 impl FakeAppHandle {
@@ -332,15 +330,7 @@ impl FakeAppHandle {
     }
 
     pub fn sync(&self) -> Arc<crate::FakeSync> {
-        self.sync
-            .get_or_init(|| {
-                Arc::new(crate::FakeSync::for_library(
-                    &self.settings.line,
-                    self.settings.recorded_storage.clone(),
-                    self.settings.seed().map(|seed| seed.uploads_paused),
-                ))
-            })
-            .clone()
+        self.settings.sync()
     }
 }
 
@@ -394,6 +384,8 @@ impl LibrarySessionHandle for FakeAppHandle {
     type Queue = FakeQueue;
     type PlaylistWrites = FakePlaylistWrites;
     type Cast = FakeCast;
+    type Sync = crate::FakeAppHandleSync;
+    type Downloads = crate::FakeAppHandleDownloads;
 
     fn playback(&self) -> Arc<FakePlayback> {
         Arc::new(FakePlayback { line: self.settings.line.clone(), ..Default::default() })
@@ -436,6 +428,14 @@ impl LibrarySessionHandle for FakeAppHandle {
         self.track_lists.clone()
     }
 
+    fn sync(&self) -> Arc<Self::Sync> {
+        Arc::new(crate::FakeAppHandleSync::new(self.settings.clone()))
+    }
+
+    fn downloads(&self) -> Arc<Self::Downloads> {
+        Arc::new(crate::FakeAppHandleDownloads::new(self.settings.clone()))
+    }
+
     fn settings(&self) -> Arc<FakeSettings> {
         self.settings.line.record_infallible("settings");
         self.settings.clone()
@@ -461,7 +461,7 @@ impl LibrarySessionHandle for FakeAppHandle {
         self.settings
             .line
             .call("get_uploads_paused", "", || {
-                if let Some(sync) = self.sync.get() {
+                if let Some(sync) = self.settings.sync.get() {
                     sync.uploads_paused()
                 } else {
                     Ok(self.settings.seed()?.uploads_paused)
@@ -534,8 +534,11 @@ impl ImageCore for FakeAppHandle {
         self.images.picture(source, pixels, turn).await
     }
 
-    async fn avatar(self: &Arc<Self>, member: String) -> Result<Option<Vec<u8>>, BridgeError> {
-        self.images.avatar(member).await
+    async fn fetch_avatar_bytes(
+        self: &Arc<Self>,
+        member: String,
+    ) -> Result<Option<Vec<u8>>, BridgeError> {
+        self.images.fetch_avatar_bytes(member).await
     }
 
     async fn picture_tiles(
@@ -564,6 +567,7 @@ pub struct FakeSettings {
     pub stored: crate::FakeStoredSettings,
     pub members: crate::FakeMemberSettings,
     pub personal: crate::FakePersonalSettings,
+    sync: OnceLock<Arc<crate::FakeSync>>,
 }
 
 impl FakeSettings {
@@ -588,7 +592,22 @@ impl FakeSettings {
             line,
             library,
             recorded_storage: Arc::new(Mutex::new(SessionRead::new(storage))),
+            sync: OnceLock::new(),
         }
+    }
+
+    /// The library's sync, made on the first call, so a library nobody asks for its sync opens
+    /// none of the sync's reads.
+    pub(super) fn sync(&self) -> Arc<crate::FakeSync> {
+        self.sync
+            .get_or_init(|| {
+                Arc::new(crate::FakeSync::for_library(
+                    &self.line,
+                    self.recorded_storage.clone(),
+                    self.seed().map(|seed| seed.uploads_paused),
+                ))
+            })
+            .clone()
     }
 
     fn seed(&self) -> Result<&LibrarySessionSeed, BridgeError> {

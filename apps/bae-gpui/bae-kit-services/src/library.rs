@@ -282,6 +282,8 @@ pub struct Library<H: LibrarySessionHandle> {
     queue: Arc<H::Queue>,
     playlist_writes: Arc<H::PlaylistWrites>,
     cast: Arc<H::Cast>,
+    sync: Arc<H::Sync>,
+    downloads: Arc<H::Downloads>,
     album_writes: Arc<H::AlbumWrites>,
     album_page_reads: Arc<H::AlbumPageReads>,
     playlist_reads: Arc<H::PlaylistReads>,
@@ -298,6 +300,8 @@ impl<H: LibrarySessionHandle> Library<H> {
             queue: handle.queue(),
             playlist_writes: handle.playlist_writes(),
             cast: handle.cast(),
+            sync: handle.sync(),
+            downloads: handle.downloads(),
             album_writes: handle.album_writes(),
             album_page_reads: handle.album_page_reads(),
             playlist_reads: handle.playlist_reads(),
@@ -325,6 +329,14 @@ impl<H: LibrarySessionHandle> Library<H> {
 
     pub fn cast(&self) -> Arc<impl crate::Cast> {
         self.cast.clone()
+    }
+
+    pub fn sync(&self) -> Arc<impl crate::Sync<Run = <H::Sync as crate::Sync>::Run>> {
+        self.sync.clone()
+    }
+
+    pub fn downloads(&self) -> Arc<impl crate::Downloads> {
+        self.downloads.clone()
     }
 
     pub fn album_writes(&self) -> Arc<impl AlbumWrites> {
@@ -458,8 +470,10 @@ impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
 }
 
 impl Library<AppHandle> {
-    pub fn membership(&self) -> crate::Membership {
-        crate::Membership::bridge(self.handle.settings())
+    pub fn membership(
+        &self,
+    ) -> Arc<impl crate::MembershipReads<InviteHold = crate::InviteScreenSync>> {
+        self.handle.settings()
     }
 
     pub fn library_name(&self) -> crate::LibraryNameStore {
@@ -480,10 +494,6 @@ impl Library<AppHandle> {
 
     pub fn cloud_sync_setup(&self) -> crate::CloudSyncSetup {
         crate::CloudSyncSetup::new(self.handle.sync())
-    }
-
-    pub fn sync(&self) -> crate::Sync {
-        crate::Sync::new(self.handle.sync(), self.handle.settings())
     }
 
     pub fn import_list(&self, reporter: Arc<dyn BugReporter>) -> crate::ImportListHandle {
@@ -532,8 +542,9 @@ impl Library<AppHandle> {
         crate::StorageReads::bridge(self.handle.transfers(), self.handle.albums())
     }
 
-    pub fn downloads(&self) -> crate::Downloads {
-        crate::Downloads::bridge(self.handle.transfers(), self.handle.settings())
+    /// The release editor's commands that move releases between this device and the cloud.
+    pub fn release_editor(&self) -> Arc<impl crate::ReleaseEditor> {
+        self.handle.transfers()
     }
 
     pub fn device_storage(&self) -> crate::DeviceStorage {

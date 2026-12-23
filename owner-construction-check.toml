@@ -1360,6 +1360,10 @@ task_types = [
 
 # Playback's calls on the open library, over the facets of its handle that have them.
 "bae_gpui_bae_kit_services::playback::AppHandlePlayback" = "bae_bridge::handle::AppHandle"
+# Sync's and the download queue's calls on the open library, each over the facets of its handle
+# that have them.
+"bae_gpui_bae_kit_services::sync::AppHandleSync" = "bae_bridge::handle::AppHandle"
+"bae_gpui_bae_kit_services::downloads::AppHandleDownloads" = "bae_bridge::handle::AppHandle"
 # The open library's calls, one object for each area of the apps.
 "bae_bridge_albums::BridgeAlbums" = "bae_bridge::handle::AppHandle"
 "bae_bridge_editing::BridgeEditing" = "bae_bridge::handle::AppHandle"
@@ -1491,13 +1495,10 @@ task_types = [
 "apps/bae-gpui/bae-kit-services/src/library_removals.rs" = ["LibraryRemovals::new"]
 "apps/bae-gpui/bae-kit-services/src/library.rs" = [
     "Library::new",
-    "Library::sync",
     "Library::cloud_sync_setup",
     "Library::library_name",
     "Library::automation",
-    "Library::membership",
     "Library::subsonic",
-    "Library::downloads",
     "Library::device_storage",
     "Library::outputs",
 ]
@@ -1505,14 +1506,11 @@ task_types = [
 "apps/bae-gpui/bae-kit-services/src/config_store.rs" = ["ConfigStore::new"]
 "apps/bae-gpui/bae-kit-services/src/membership_store.rs" = ["MembershipStore::new"]
 "apps/bae-gpui/bae-kit-services/src/sync_subscriptions.rs" = ["SyncSubscriptions::start"]
-"apps/bae-gpui/bae-kit-services/src/sync.rs" = ["Sync::new"]
 "apps/bae-gpui/bae-kit-services/src/cloud_sync_setup.rs" = ["CloudSyncSetup::new"]
 "apps/bae-gpui/bae-kit-services/src/subsonic_server.rs" = ["SubsonicStore::new", "SubsonicServer::new"]
 "apps/bae-gpui/bae-kit-services/src/automation.rs" = ["Automation::new"]
 "apps/bae-gpui/bae-kit-services/src/library_name_store.rs" = ["LibraryNameStore::new"]
-"apps/bae-gpui/bae-kit-services/src/membership.rs" = ["Membership::bridge"]
 # The open desktop session assembles its storage commands and transfer feeds.
-"apps/bae-gpui/bae-kit-services/src/downloads.rs" = ["Downloads::bridge"]
 "apps/bae-gpui/bae-kit-services/src/device_storage.rs" = ["DeviceStorage::bridge"]
 "apps/bae-gpui/bae-kit-store/src/download_store.rs" = ["DownloadStore::new"]
 "apps/bae-gpui/bae-kit-store/src/outbox_store.rs" = ["OutboxStore::new"]

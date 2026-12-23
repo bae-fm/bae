@@ -8,7 +8,6 @@ use bae_gpui_bae_kit_store::PulledValues;
 pub trait LibraryNameCalls: Send + Sync + 'static {
     fn subscribe_library_name(&self) -> Arc<PulledValues<String>>;
     async fn library_name(self: Arc<Self>) -> Result<String, BridgeError>;
-    async fn rename_library(self: Arc<Self>, name: String) -> Result<(), BridgeError>;
 }
 
 #[async_trait::async_trait]
@@ -21,10 +20,6 @@ impl LibraryNameCalls for BridgeSettings {
 
     async fn library_name(self: Arc<Self>) -> Result<String, BridgeError> {
         BridgeSettings::library_name(self).await
-    }
-
-    async fn rename_library(self: Arc<Self>, name: String) -> Result<(), BridgeError> {
-        BridgeSettings::rename_library(self, name).await
     }
 }
 
@@ -42,9 +37,5 @@ impl LibraryNameStore {
 
     pub async fn current(&self) -> Result<String, BridgeError> {
         self.0.clone().library_name().await
-    }
-
-    pub async fn rename(&self, name: String) -> Result<(), BridgeError> {
-        self.0.clone().rename_library(name).await
     }
 }

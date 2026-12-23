@@ -3,10 +3,13 @@ use std::sync::{Arc, Mutex, Weak};
 use crate::session_read::SessionRead;
 use crate::{FakeAnswers, FakeStorageSetupRun};
 use bae_gpui_bae_kit::*;
-use bae_gpui_bae_kit_services::{CloudSyncSetupCalls, SyncCalls, SyncSubscriptions};
+use bae_gpui_bae_kit_services::{
+    AddDeviceCalls, CloudSyncSetupCalls, RestoreCodeCalls, S3KeyCalls, Sync, SyncNudges,
+    SyncSubscriptions,
+};
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{FakeStream, OwedAnswers, PullQueue};
+use crate::{FakeSettings, FakeStream, OwedAnswers, PullQueue};
 
 pub struct FakeSync {
     line: OwedAnswers,
@@ -218,6 +221,32 @@ impl FakeSync {
         FakeStorageSetupRun::new(&self.line)
     }
 
+    pub async fn use_access_key(
+        &self,
+        access_key: String,
+        _secret_key: String,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> Result<BridgeAccessKeyOutcome, BridgeError> {
+        let (cancelled, _guard) = cancellation.watched();
+        self.line
+            .write("use_access_key", &access_key, || {
+                let outcome = self.replies.lock().unwrap().access_key.clone();
+                if matches!(outcome, BridgeAccessKeyOutcome::Cancelled) {
+                    assert!(*cancelled.borrow(), "The model cancelled the key check");
+                }
+                if matches!(outcome, BridgeAccessKeyOutcome::Saved { .. }) {
+                    self.recorded.lock().unwrap().change(|storage| {
+                        storage.access = Some(BridgeMemberAccess::S3AccessKey {
+                            access_key_id: access_key.clone(),
+                        });
+                        Ok(())
+                    })?;
+                }
+                Ok(outcome)
+            })
+            .await
+    }
+
     pub async fn save_sync_config(
         &self,
         config: BridgeSaveSyncConfig,
@@ -375,88 +404,202 @@ impl FakeSync {
     }
 }
 
-#[async_trait::async_trait]
-impl SyncCalls for FakeSync {
-    async fn set_sync_paused(self: Arc<Self>, paused: bool) -> Result<(), BridgeError> {
-        FakeSync::set_sync_paused(&self, paused).await
-    }
+/// The fake library's [`Sync`]: each call goes to the fake of the bridge object that answers it.
+pub struct FakeAppHandleSync {
+    settings: Arc<FakeSettings>,
+}
 
-    fn trigger_sync(&self) {
-        FakeSync::trigger_sync(self)
-    }
-
-    async fn retry_now(self: Arc<Self>) -> Result<BridgeSyncRetryOutcome, BridgeError> {
-        FakeSync::retry_now(&self).await
-    }
-
-    async fn retry_outbox(self: Arc<Self>) -> Result<(), BridgeError> {
-        FakeSync::retry_outbox(&self).await
-    }
-
-    async fn cancel_release_transition(
-        self: Arc<Self>,
-        release: String,
-    ) -> Result<(), BridgeError> {
-        FakeSync::cancel_release_transition(&self, release).await
-    }
-
-    async fn reconnect_sync(self: Arc<Self>) -> Result<(), BridgeError> {
-        FakeSync::reconnect_sync(&self).await
-    }
-
-    fn cancel_storage_setup(&self) -> BridgeSetupCancellation {
-        FakeSync::cancel_storage_setup(self)
-    }
-
-    async fn dismiss_undone_storage_setup(
-        self: Arc<Self>,
-        operation: i64,
-    ) -> Result<(), BridgeError> {
-        FakeSync::dismiss_undone_storage_setup(&self, operation).await
-    }
-
-    async fn use_access_key(
-        self: Arc<Self>,
-        access_key: String,
-        _secret_key: String,
-        cancellation: Arc<BridgeCancellation>,
-    ) -> Result<BridgeAccessKeyOutcome, BridgeError> {
-        let (cancelled, _guard) = cancellation.watched();
-        self.line
-            .write("use_access_key", &access_key, || {
-                let outcome = self.replies.lock().unwrap().access_key.clone();
-                if matches!(outcome, BridgeAccessKeyOutcome::Cancelled) {
-                    assert!(*cancelled.borrow(), "The model cancelled the key check");
-                }
-                if matches!(outcome, BridgeAccessKeyOutcome::Saved { .. }) {
-                    self.recorded.lock().unwrap().change(|storage| {
-                        storage.access = Some(BridgeMemberAccess::S3AccessKey {
-                            access_key_id: access_key.clone(),
-                        });
-                        Ok(())
-                    })?;
-                }
-                Ok(outcome)
-            })
-            .await
+impl FakeAppHandleSync {
+    pub(super) fn new(settings: Arc<FakeSettings>) -> Self {
+        Self { settings }
     }
 }
 
-#[async_trait::async_trait]
-impl CloudSyncSetupCalls for FakeSync {
+impl Sync for FakeAppHandleSync {
     type Run = FakeStorageSetupRun;
-
-    fn new_storage_setup_run(&self) -> Arc<FakeStorageSetupRun> {
-        FakeSync::new_storage_setup_run(self)
-    }
 
     async fn save_sync_config(
         self: Arc<Self>,
         config: BridgeSaveSyncConfig,
         run: Arc<FakeStorageSetupRun>,
     ) -> Result<BridgeStorageSetup, BridgeError> {
-        FakeSync::save_sync_config(&self, config, run).await
+        self.settings.sync().save_sync_config(config, run).await
     }
+
+    fn follow_storage_setup(&self) -> Arc<FakeStorageSetupRun> {
+        self.settings.sync().new_storage_setup_run()
+    }
+
+    fn cancel_storage_setup(&self) -> BridgeSetupCancellation {
+        self.settings.sync().cancel_storage_setup()
+    }
+
+    async fn dismiss_undone_storage_setup(
+        self: Arc<Self>,
+        operation: i64,
+    ) -> Result<(), BridgeError> {
+        self.settings.sync().dismiss_undone_storage_setup(operation).await
+    }
+
+    async fn remove_member(self: Arc<Self>, member: String) -> Result<(), BridgeError> {
+        self.settings.members.remove_member(member).await
+    }
+
+    async fn remove_device(
+        self: Arc<Self>,
+        device: u64,
+    ) -> Result<BridgeDeviceRemoval, BridgeError> {
+        self.settings.members.remove_device(device).await
+    }
+
+    async fn confirm_device_cut_off(
+        self: Arc<Self>,
+        device: u64,
+    ) -> Result<BridgeDeviceCutOff, BridgeError> {
+        self.settings.members.confirm_device_cut_off(device).await
+    }
+
+    async fn set_member_role(
+        self: Arc<Self>,
+        member: String,
+        role: BridgeMemberRole,
+    ) -> Result<(), BridgeError> {
+        self.settings.members.set_member_role(member, role).await
+    }
+
+    async fn acknowledge_admin_change(self: Arc<Self>, operation: i64) -> Result<(), BridgeError> {
+        self.settings.members.acknowledge_admin_change(operation).await
+    }
+
+    async fn dismiss_refused_invite(self: Arc<Self>, operation: i64) -> Result<(), BridgeError> {
+        self.settings.members.dismiss_refused_invite(operation).await
+    }
+
+    async fn invite_member(
+        self: Arc<Self>,
+        role: BridgeMemberRole,
+        access: BridgeInviteAccess,
+        lifetime: BridgeInviteLifetime,
+    ) -> Result<String, BridgeError> {
+        self.settings.members.invite_member(role, access, lifetime).await
+    }
+
+    async fn approve_join_request(
+        self: Arc<Self>,
+        request: Arc<BridgeJoinRequest>,
+    ) -> Result<(), BridgeError> {
+        self.settings.members.approve_join_request(request).await
+    }
+
+    async fn decline_join_request(
+        self: Arc<Self>,
+        request: Arc<BridgeJoinRequest>,
+    ) -> Result<(), BridgeError> {
+        self.settings.members.decline_join_request(request).await
+    }
+
+    async fn cancel_invite(self: Arc<Self>, invite: String) -> Result<(), BridgeError> {
+        self.settings.members.cancel_invite(invite).await
+    }
+
+    async fn set_history_sharing(
+        self: Arc<Self>,
+        sharing: BridgeHistorySharing,
+    ) -> Result<(), BridgeError> {
+        self.settings.members.set_history_sharing(sharing).await
+    }
+
+    async fn rename_profile(self: Arc<Self>, name: String) -> Result<(), BridgeError> {
+        self.settings.members.rename_profile(name).await
+    }
+
+    async fn set_avatar(self: Arc<Self>, bytes: Option<Vec<u8>>) -> Result<(), BridgeError> {
+        self.settings.members.set_avatar(bytes).await
+    }
+
+    async fn retry_outbox(self: Arc<Self>) -> Result<(), BridgeError> {
+        self.settings.sync().retry_outbox().await
+    }
+
+    async fn rename_library(self: Arc<Self>, name: String) -> Result<(), BridgeError> {
+        self.settings.personal.rename_library(name).await
+    }
+
+    async fn cancel_release_transition(
+        self: Arc<Self>,
+        release_id: String,
+    ) -> Result<(), BridgeError> {
+        self.settings.sync().cancel_release_transition(release_id).await
+    }
+
+    async fn set_sync_paused(self: Arc<Self>, paused: bool) -> Result<(), BridgeError> {
+        self.settings.sync().set_sync_paused(paused).await
+    }
+
+    async fn reconnect_sync(self: Arc<Self>) -> Result<(), BridgeError> {
+        self.settings.sync().reconnect_sync().await
+    }
+
+    async fn set_max_concurrent_uploads(self: Arc<Self>, count: u32) -> Result<(), BridgeError> {
+        self.settings.config.set_max_concurrent_uploads(count).await
+    }
+}
+
+impl SyncNudges for FakeAppHandleSync {
+    fn trigger_sync(&self) {
+        self.settings.sync().trigger_sync()
+    }
+
+    async fn retry_now(self: Arc<Self>) -> Result<BridgeSyncRetryOutcome, BridgeError> {
+        self.settings.sync().retry_now().await
+    }
+}
+
+impl AddDeviceCalls for FakeAppHandleSync {
+    async fn add_device(self: Arc<Self>) -> Result<BridgeAddDevice, BridgeError> {
+        self.settings.personal.pairing.clone().add_device().await
+    }
+
+    fn follow_add_device(
+        &self,
+        id: String,
+    ) -> Result<Arc<PulledValues<BridgeAddDeviceStatus>>, BridgeError> {
+        self.settings.personal.pairing.follow_add_device(id)
+    }
+
+    async fn end_add_device(self: Arc<Self>, id: String) -> Result<(), BridgeError> {
+        self.settings.personal.pairing.clone().end_add_device(id).await
+    }
+
+    async fn decide_add_device(
+        self: Arc<Self>,
+        request: Arc<BridgeAddDeviceRequest>,
+        approve: bool,
+    ) -> Result<(), BridgeError> {
+        self.settings.personal.pairing.clone().decide_add_device(request, approve).await
+    }
+}
+
+impl RestoreCodeCalls for FakeAppHandleSync {
+    async fn generate_restore_code(self: Arc<Self>) -> Result<BridgeRestoreCodeShare, BridgeError> {
+        self.settings.personal.restore.clone().generate_restore_code().await
+    }
+}
+
+impl S3KeyCalls for FakeAppHandleSync {
+    async fn use_access_key(
+        self: Arc<Self>,
+        access_key: String,
+        secret_key: String,
+        cancellation: Arc<BridgeCancellation>,
+    ) -> Result<BridgeAccessKeyOutcome, BridgeError> {
+        self.settings.sync().use_access_key(access_key, secret_key, cancellation).await
+    }
+}
+
+#[async_trait::async_trait]
+impl CloudSyncSetupCalls for FakeSync {
+    type Run = FakeStorageSetupRun;
 
     async fn sign_in(self: Arc<Self>, provider: BridgeCloudProvider) -> Result<(), BridgeError> {
         FakeSync::sign_in(&self, provider).await

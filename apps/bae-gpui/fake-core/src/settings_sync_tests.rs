@@ -378,14 +378,7 @@ fn replacement_key() {
         handle.answers(),
         "use_access_key",
         handle.settings().subscribe_recorded_storage(),
-        || {
-            bae_gpui_bae_kit_services::SyncCalls::use_access_key(
-                sync.clone(),
-                "new-id".into(),
-                "fixture-secret".into(),
-                BridgeCancellation::new(),
-            )
-        },
+        || sync.use_access_key("new-id".into(), "fixture-secret".into(), BridgeCancellation::new()),
         |storage, result| {
             assert!(matches!(result, BridgeAccessKeyOutcome::Saved { .. }));
             assert_eq!(

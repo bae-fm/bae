@@ -97,7 +97,7 @@ pub use {
     search::FakeSearch,
     storage::{FakeDeviceStorage, FakeStorage, FakeStorageSetupRun},
     track_lists::FakeTrackLists,
-    transfers::{FakeDownloads, FakeOutbox, FakeTransferCommands},
+    transfers::{FakeAppHandleDownloads, FakeDownloads, FakeOutbox, FakeReleaseEditor},
     works::FakeWorkReads,
 };
 
@@ -125,7 +125,7 @@ pub use settings_sync::{
 #[cfg(any(test, feature = "test-utils"))]
 mod sync;
 #[cfg(any(test, feature = "test-utils"))]
-pub use sync::{FakeSync, FakeSyncReplies};
+pub use sync::{FakeAppHandleSync, FakeSync, FakeSyncReplies};
 
 #[cfg(test)]
 mod settings_sync_tests;

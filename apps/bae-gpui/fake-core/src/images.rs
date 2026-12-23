@@ -150,7 +150,7 @@ impl ImageCore for FakeImages {
         self.picture_bytes(call).await
     }
 
-    async fn avatar(self: &Arc<Self>, member: String) -> Bytes {
+    async fn fetch_avatar_bytes(self: &Arc<Self>, member: String) -> Bytes {
         self.bytes(RecordedCall::new("avatar", &member)).await
     }
 
