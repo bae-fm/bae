@@ -21,11 +21,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
-/** Whether Android's animations are on, as [observeAndroidAnimatorScale] reports it. */
+/**
+ * Whether Android's animations are on: the current setting from the first composition, then each change that
+ * [observeAndroidAnimatorScale] reports.
+ */
 @Composable
 fun androidAnimationsAreOn(): Boolean {
     val context = LocalContext.current
-    var on by remember { mutableStateOf(false) }
+    var on by remember(context) { mutableStateOf(currentAnimatorScale(context) > 0f) }
     DisposableEffect(context) {
         val stop = observeAndroidAnimatorScale(context) { on = it > 0f }
         onDispose { stop() }
@@ -44,6 +47,24 @@ fun observeAndroidAnimatorScale(
     } else {
         observeLegacyScale(context, onChange)
     }
+
+/** The animator scale of the platform now: zero while animations are off. */
+private fun currentAnimatorScale(context: Context): Float =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        ValueAnimator.getDurationScale()
+    } else {
+        legacyAnimatorScale(context)
+    }
+
+// Before Android 13, the process's animator scale can lag behind Battery Saver and the setting, so read both.
+private fun legacyAnimatorScale(context: Context): Float {
+    val power = checkNotNull(context.getSystemService(PowerManager::class.java))
+    return if (power.isPowerSaveMode) {
+        0f
+    } else {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    }
+}
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun observePlatformScale(onChange: (Float) -> Unit): () -> Unit {
@@ -65,19 +86,10 @@ private fun observeLegacyScale(
     onChange: (Float) -> Unit,
 ): () -> Unit {
     val resolver = context.contentResolver
-    val power = checkNotNull(context.getSystemService(PowerManager::class.java))
     var active = true
 
     fun report() {
-        if (!active) return
-        // Android can deliver both signals before WindowManager updates this process's animator scale.
-        val scale =
-            if (power.isPowerSaveMode) {
-                0f
-            } else {
-                Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-            }
-        onChange(scale)
+        if (active) onChange(legacyAnimatorScale(context))
     }
     val batterySaver =
         object : BroadcastReceiver() {
