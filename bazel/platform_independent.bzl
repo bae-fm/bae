@@ -34,6 +34,7 @@ PLATFORM_OPTIONS = {
 _RUST_OPTIONS = {
     "//bazel/config:bridge": "dev_linux",
     "@rules_rust//rust/settings:always_enable_metadata_output_groups": False,
+    "@rules_rust//rust/settings:extra_rustc_flags": [],
 }
 
 # The Mac app's edition and kind. A rule whose files differ by them, such as the

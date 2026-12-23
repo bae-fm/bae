@@ -3,25 +3,27 @@
 _PLATFORM = "//command_line_option:platforms"
 _CONFIG = "//bazel/config:bridge"
 _METADATA = "@rules_rust//rust/settings:always_enable_metadata_output_groups"
-_EXTRA_RUSTC_FLAG = "@rules_rust//rust/settings:extra_rustc_flag"
+# Not `extra_rustc_flag`, which .bazelrc sets: this one is empty by default, so
+# that //bazel:platform_independent.bzl can reset it.
+_EXTRA_RUSTC_FLAGS = "@rules_rust//rust/settings:extra_rustc_flags"
 
 def _windows_impl(settings, attr):
-    flags = settings[_EXTRA_RUSTC_FLAG]
+    flags = []
     if not attr.debug_assertions:
         # bae's crates, as a release build compiles them. The third-party
         # crates keep the per-crate flag of bazel/shared.bazelrc, which wins.
-        flags = flags + ["-Cdebug-assertions=off"]
+        flags = ["-Cdebug-assertions=off"]
     return {
         _PLATFORM: ["//bazel/platforms:windows_gnu_x86_64"],
         _CONFIG: attr.config,
         _METADATA: True,
-        _EXTRA_RUSTC_FLAG: flags,
+        _EXTRA_RUSTC_FLAGS: flags,
     }
 
 _windows = transition(
     implementation = _windows_impl,
-    inputs = [_EXTRA_RUSTC_FLAG],
-    outputs = [_PLATFORM, _CONFIG, _METADATA, _EXTRA_RUSTC_FLAG],
+    inputs = [],
+    outputs = [_PLATFORM, _CONFIG, _METADATA, _EXTRA_RUSTC_FLAGS],
 )
 
 def _metadata_impl(ctx):
