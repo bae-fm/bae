@@ -345,13 +345,15 @@ fn glide_to_the_other_picture(stage: &mut Stage) -> [HashMap<WindowId, WindowWor
     [shown, frame]
 }
 
+/// Whether a window drew the view whose type name ends with `view`.
+fn rendered(counts: &HashMap<WindowId, WindowWork>, view: &str) -> bool {
+    counts.values().any(|window| window.renders.keys().any(|name| name.ends_with(view)))
+}
+
 #[gpui::test]
 async fn a_frame_of_the_strips_glide_leaves_the_stage_as_it_is(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(PAIR).await;
     let [shown, frame] = glide_to_the_other_picture(&mut stage);
-    let rendered = |counts: &HashMap<WindowId, WindowWork>, view: &str| {
-        counts.values().any(|window| window.renders.keys().any(|name| name.ends_with(view)))
-    };
     assert!(rendered(&shown, "::stage::Stage"), "the new picture draws the stage");
     assert!(rendered(&frame, "::thumbnail_strip::Strip"), "the strip glides");
     assert!(!rendered(&frame, "::stage::Stage"), "the glide is the strip's alone");
@@ -363,7 +365,8 @@ async fn a_screen_reader_keeps_the_stage_through_a_glide(_cx: &mut TestAppContex
     let mut stage = Stage::open(PAIR).await;
     stage.layer.component.input.activate_accessibility();
     stage.settle();
-    glide_to_the_other_picture(&mut stage);
+    let [_, frame] = glide_to_the_other_picture(&mut stage);
+    assert!(!rendered(&frame, "::stage::Stage"), "the glide is the strip's alone");
     let tree = stage.layer.component.input.tree();
     let nodes = tree["nodes"].as_object().expect("the tree lists its nodes");
     let names: Vec<_> = nodes.values().filter_map(|node| node["aria"]["label"].as_str()).collect();

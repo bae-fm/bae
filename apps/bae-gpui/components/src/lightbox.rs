@@ -196,13 +196,7 @@ where
         let strip =
             strip.map(|strip| strings.update(cx, |s, cx| strip.element("strip", s, window, cx)));
         let stage = self.stage.clone().expect("a lightbox binds before it renders");
-        let stage = AnyView::from(stage);
-        // GPUI leaves a reused view's nodes out of the tree that a screen reader reads.
-        let stage = if window.is_a11y_active() {
-            stage.into_any_element()
-        } else {
-            stage.cached(StyleRefinement::default().size_full()).into_any_element()
-        };
+        let stage = AnyView::from(stage).cached(StyleRefinement::default().size_full());
         let view = div()
             .id("lightbox")
             .role(Role::Dialog)
