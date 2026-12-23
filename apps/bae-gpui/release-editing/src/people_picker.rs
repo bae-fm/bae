@@ -17,7 +17,9 @@ use bae_gpui_bae_kit_services::{
     PersonSources,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations, WindowAction};
+use bae_gpui_bae_kit_views::{
+    control::kept_focus, view_work_counter::ViewWorkCounter, Presentations, WindowAction,
+};
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiPickList, GpuiSearchSection, PickListContent};
 use bae_gpui_form_fields::TextEditor;
 use bae_gpui_library_kit::{
@@ -300,10 +302,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let focus = window
-            .use_keyed_state((ElementId::from(id.clone()), "focus"), cx, |_, cx| cx.focus_handle())
-            .read(cx)
-            .clone();
+        let focus = kept_focus(id.clone(), window, cx);
         let (action, perform) = press;
         let face = LibraryRowFace::Shown(LibraryRowShown {
             picture,

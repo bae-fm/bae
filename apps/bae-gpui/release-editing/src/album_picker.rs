@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AlbumSearchOpener, AsyncSubscriptionReader};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::Control,
+    control::{kept_focus, Control},
     shot_elements::{self, shot_button, shot_text, Semantics},
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiMenuItem, GpuiPopUpButton, MenuEntry, PopoverPlacement, PopoverRequest,
@@ -340,8 +340,7 @@ impl GpuiAlbumSearch {
         let year = result.year.map(|year| strings.ungrouped_integer(year.into()));
         let line = FactList::joined([Some(artists), year], strings);
         let id = SharedString::from(format!("album-result-{}", result.id));
-        let focus =
-            window.use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle()).read(cx).clone();
+        let focus = kept_focus(id.clone(), window, cx);
         let name = SharedString::from(format!("{}, {line}", result.title));
         let words = div()
             .flex()
