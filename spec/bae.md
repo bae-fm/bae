@@ -1304,7 +1304,8 @@ come next, then the people MusicBrainz and Discogs list under the typed name
 whose record no library person links (the first five of each catalog the
 device asks, Discogs only with a stored Discogs key), and last comes an
 *Add “…” as a new person* row for the typed name. Return in the search field
-adds the typed name, as that row does. The people the search and the catalogs
+adds the typed name, as that row does. The library is searched 200 ms after
+the last key and the catalogs 500 ms after it. The people the search and the catalogs
 found scroll once they are taller than 280 points, between the search field and
 the rows under them. The dropdown opens on macOS, Windows and Linux. The
 dropdown has no heading for the field's kind.

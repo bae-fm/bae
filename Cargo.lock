@@ -1989,6 +1989,7 @@ dependencies = [
  "bae-gpui-form-fields",
  "bae-gpui-import-confirmation",
  "bae-gpui-library-kit",
+ "bae-gpui-picture-gallery",
  "bae-gpui-search-signals",
  "bae-gpui-services",
  "futures-util",

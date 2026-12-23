@@ -368,6 +368,7 @@ deny = [
     ] },
     { crate = "bae-gpui-picture-gallery", wrappers = [
         "bae-gpui-app-host",
+        "bae-gpui-release-editing",
         "bae-gpui-library-kit",
         "bae-gpui-library-browse",
         "bae-gpui-shot-staging",

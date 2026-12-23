@@ -1,25 +1,30 @@
 //! A window that shows one part of the release editor over a fake form, which takes each change
 //! the part sends and shows the part what it gets back.
 
-use std::{collections::VecDeque, rc::Rc};
+use std::{collections::VecDeque, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeBarcodeRow, BridgeDiscogsDetail, BridgeLabelRow, BridgeListPlace, BridgeMediaCount,
-    BridgeMedium, BridgePressingFacts, BridgePressingOffers, BridgeRawLabelEdit,
-    BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeReleaseArea,
+    BridgeBarcodeRow, BridgeCredited, BridgeDiscogsDetail, BridgeLabelRow, BridgeListPlace,
+    BridgeMediaCount, BridgeMedium, BridgePressingFacts, BridgePressingOffers, BridgeRawLabelEdit,
+    BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeReleaseArea, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_services::{ReleaseEditForm, ReleaseEditing, ReleaseFormChange};
+use bae_gpui_bae_kit_services::{
+    ImageStore, PersonReads, ReleaseEditForm, ReleaseEditing, ReleaseFormChange,
+};
+use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_fake_core::{
-    FakeBridgeHost, FakeReleaseEdit, FakeReleaseEditForm, FakeReleaseEditSnapshot,
-    FakeReleaseEditing,
+    FakeBridgeHost, FakeImages, FakePeople, FakePeopleFixtures, FakeReleaseEdit,
+    FakeReleaseEditForm, FakeReleaseEditSnapshot, FakeReleaseEditing, OwedAnswers,
 };
-use bae_gpui_release_editing::ReleaseFieldWriter;
+use bae_gpui_picture_gallery::PictureServices;
+use bae_gpui_release_editing::{PeoplePickerServices, ReleaseFieldWriter};
+use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
 use gpui::{
-    div, px, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
+    div, px, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, Styled, Window,
 };
 
@@ -28,6 +33,9 @@ use crate::{
     test_strings::strings_in,
     FakeApp,
 };
+
+/// Reads the album's credits as the form has them.
+pub(super) type AlbumCredits = Rc<dyn Fn(&App) -> Vec<BridgeCredited>>;
 
 /// What a part is built from.
 pub(super) struct PartSetup {
@@ -43,6 +51,41 @@ pub(super) struct PartSetup {
     pub(super) strings: Rc<Strings>,
     /// The strings of a part that follows the window's language.
     pub(super) live_strings: Entity<Strings>,
+    pub(super) credits: AlbumCredits,
+    line: OwedAnswers,
+    images: ImageStore<FakeImages>,
+    unanswered: UnansweredCount,
+}
+
+impl PartSetup {
+    /// What a people picker reads with, over `fixtures`.
+    pub(super) fn people_services(
+        &self,
+        fixtures: FakePeopleFixtures,
+        cx: &mut App,
+    ) -> PeoplePickerServices<FakePeople, FakeImages> {
+        let people = Arc::new(FakePeople::new(self.line.clone(), Arc::new(fixtures)));
+        let alert = cx.new(AppErrorAlert::new);
+        let pictures = PictureServices::new(
+            people.clone(),
+            self.images.clone(),
+            cx.new(|cx| UiStore::new(alert, cx)),
+            cx.new(|_| strings_in("en-US")),
+            self.theme.clone(),
+            Arc::new(RecordingBugReporter::default()),
+            Rc::new(|error| panic!("A read did not cancel: {error}")),
+            self.unanswered.clone(),
+        );
+        let artist_search = Rc::new(move |text| {
+            people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
+        });
+        PeoplePickerServices::new(
+            pictures,
+            self.images.clone(),
+            self.unanswered.clone(),
+            artist_search,
+        )
+    }
 }
 
 /// Shows a part the form that a change returned.
@@ -67,10 +110,15 @@ impl<Part: Render> EditorHost<Part> {
     pub(super) async fn open(
         opening: FakeReleaseEditSnapshot,
         change: impl Fn(&mut FakeReleaseEditSnapshot, &ReleaseFormChange) + Send + Sync + 'static,
-        build: fn(PartSetup, &mut Window, &mut Context<Part>) -> Part,
+        build: impl FnOnce(PartSetup, &mut Window, &mut Context<Part>) -> Part + 'static,
         show: Show<Part>,
     ) -> ComponentWindow<Self> {
-        let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+        let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+        let line = app.host.line.clone();
+        let images = ImageStore::new(Arc::new(FakeImages::new(line.clone())), app.cx.executor());
+        let unanswered = UnansweredCount::default();
+        let decoding = images.clone();
+        app.also_await(move |_| decoding.unanswered_images());
         let editing = FakeReleaseEditing::new(
             app.host.line.clone(),
             "release".into(),
@@ -120,6 +168,11 @@ impl<Part: Render> EditorHost<Part> {
                     cx,
                 )
             });
+            let host = cx.weak_entity();
+            let credits = Rc::new(move |cx: &App| {
+                let host = host.upgrade().expect("the host's window is open");
+                host.read(cx).form.edit().album_person_assignments
+            });
             let setup = PartSetup {
                 values: form.edit(),
                 offers: form.pressing_offers(),
@@ -130,6 +183,10 @@ impl<Part: Render> EditorHost<Part> {
                 stack: stack.clone(),
                 strings: Rc::new(strings_in("en-US")),
                 live_strings: strings,
+                credits,
+                line,
+                images,
+                unanswered,
             };
             let part = cx.new(|cx| build(setup, window, cx));
             Self { form, part, commands, show, held: VecDeque::new(), root, stack }

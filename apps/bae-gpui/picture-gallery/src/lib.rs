@@ -65,11 +65,24 @@ impl<S, H> PictureServices<S, H> {
         Self { people, images, ui, strings, theme, reporter, cancel_failed, unanswered }
     }
 
+    pub fn people(&self) -> &Arc<S> {
+        &self.people
+    }
+
+    pub fn strings(&self) -> &Entity<Strings> {
+        &self.strings
+    }
+
+    pub fn theme(&self) -> &Entity<GpuiWindowTheme> {
+        &self.theme
+    }
+
     fn show_error(&self, window: WindowId, error: &BridgeError, cx: &mut App) {
         ui_store::show_error(&self.ui, &self.strings, window, error, None, cx);
     }
 
-    fn cancel_failed(&self) -> impl Fn(BridgeError) + 'static {
+    /// What takes the failure to cancel a live read.
+    pub fn cancel_failed(&self) -> impl Fn(BridgeError) + 'static {
         let failed = self.cancel_failed.clone();
         move |error| failed(error)
     }

@@ -178,6 +178,10 @@ pub use bae_bridge_shared::{
     BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeSheetPlace, BridgeTrackPersonAssignments,
     BridgeTrackTableSide, BridgeValidationReason,
 };
+pub use bae_bridge_shared::{
+    BridgeArtistCredit, BridgeOtherName, BridgePeopleStanding, BridgePersonAssignment,
+    BridgePersonStanding, BridgeStandingCredit, BridgeSuggestedPerson,
+};
 pub use bae_bridge_shared::{BridgeArtistField, BridgeDraftAlbum};
 pub use bae_bridge_shared::{
     BridgeAudioDamage, BridgeFileAudition, BridgeMappingFile, BridgeMappingRole,
@@ -211,8 +215,9 @@ pub use bae_bridge_albums::{
     BridgeTrackGroup, BridgeTrackRun, BridgeWorksHeading,
 };
 pub use bae_bridge_people::{
-    BridgeArtistSearchResult, BridgeBioEdit, BridgeCatalogPeopleState, BridgeCatalogSearchState,
-    BridgeKeptName, BridgeLanguageTextEdit, BridgeLinksEdit, BridgeLinksMenu, BridgeLinksRowState,
+    BridgeArtistSearchResult, BridgeBioEdit, BridgeCatalogArtistMatch, BridgeCatalogPeopleState,
+    BridgeCatalogPerson, BridgeCatalogSays, BridgeCatalogSearchState, BridgeKeptName,
+    BridgeLanguageTextEdit, BridgeLinksEdit, BridgeLinksMenu, BridgeLinksRowState,
     BridgeMergePerson, BridgeMergePreview, BridgeMergedPage, BridgeNameChange, BridgeNameEdit,
     BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
     BridgePersonEdit, BridgePersonEditText, BridgePersonEditTextRequest, BridgePersonHead,

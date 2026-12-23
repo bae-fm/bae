@@ -3,6 +3,7 @@
 mod candidate_identify_follower;
 mod candidate_runtime_reader;
 mod clipped_rows;
+mod credits_edit;
 mod discogs_details_editor;
 mod fact_button;
 mod field_writer;
@@ -31,6 +32,7 @@ mod invalid_candidate_card;
 mod media_counts_editor;
 mod narrowed_out;
 mod optional_fact_picker;
+mod people_picker;
 mod pick_reading;
 mod pressing_actions;
 mod pressing_columns;
@@ -55,6 +57,7 @@ pub use candidate_identify_follower::{CandidateIdentifyRead, CandidateSearchRead
 pub use candidate_runtime_reader::{
     CandidateRuntimeReader, DrawnCandidate, HeldValue, IdentifySubject, SearchCall,
 };
+pub use credits_edit::CreditsEdit;
 pub use field_writer::ReleaseFieldWriter;
 pub use find_online_discogs_bar::FindOnlineDiscogsBar;
 pub use find_online_header::{FindOnlineBack, FindOnlineHeader};
@@ -93,6 +96,9 @@ pub use import_sheet_caption::GpuiImportSheetCaption;
 pub use inline_field::{GpuiInlineField, InlineFieldOptions};
 pub use invalid_candidate_card::GpuiInvalidCandidateCard;
 pub use narrowed_out::GpuiNarrowedOut;
+pub use people_picker::{
+    ArtistSearchOpener, CreditsEditAction, GpuiPeoplePicker, PeoplePickerServices,
+};
 pub use pick_reading::PickReading;
 pub use pressing_actions::PressingActions;
 pub use pressing_columns::PressingColumns;

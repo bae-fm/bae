@@ -130,7 +130,7 @@ impl GpuiPickList {
             .children(add)
     }
 
-    fn found_rows(&self, row: FoundRow, report: RowsInView) -> impl IntoElement {
+    fn found_rows(&self, mut row: FoundRow, report: RowsInView) -> impl IntoElement {
         let state = self.found.clone();
         let reported = self.found_in_view.clone();
         // Drawn after the list, so it reads where this layout put the rows.
@@ -150,10 +150,13 @@ impl GpuiPickList {
             .w_full()
             .relative()
             .child(
-                list(self.found.clone(), row)
-                    .with_sizing_behavior(ListSizingBehavior::Infer)
-                    .w_full()
-                    .max_h(FOUND_HEIGHT),
+                // The list lays each row out at its content's width unless the row fills it.
+                list(self.found.clone(), move |index, window, cx| {
+                    div().w_full().child(row(index, window, cx)).into_any_element()
+                })
+                .with_sizing_behavior(ListSizingBehavior::Infer)
+                .w_full()
+                .max_h(FOUND_HEIGHT),
             )
             .child(in_view)
     }

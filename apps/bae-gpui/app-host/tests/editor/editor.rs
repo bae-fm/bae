@@ -1,10 +1,12 @@
 //! The release editor's parts, each in a window of its own.
 
+mod gpui_people_picker_tests;
 mod host;
 mod import_mapping_tracks_layout_tests_sheet_assignments;
 mod inline_field_focus_tests;
 mod inline_field_width_tests;
 mod inline_field_writes_tests;
+mod people_fixtures;
 mod release_editor_interaction_tests_cue;
 mod release_editor_interaction_tests_form;
 mod release_editor_interaction_tests_pressing;

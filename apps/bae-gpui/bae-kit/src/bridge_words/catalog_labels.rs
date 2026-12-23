@@ -10,8 +10,9 @@ use bae_bridge_people::{
 };
 use bae_bridge_settings::BridgeRatingSystem;
 use bae_bridge_shared::{
-    bridge_cover_image_type_key, BridgeCoverImageType, BridgeCoverLabel, BridgeFileKind,
-    BridgeGalleryGroupKind, BridgeLinkSite, BridgeReleaseName, BridgeSortField, BridgeStars,
+    bridge_cover_image_type_key, bridge_lookup_catalog_name, BridgeCoverImageType,
+    BridgeCoverLabel, BridgeFileKind, BridgeGalleryGroupKind, BridgeLinkSite, BridgeLookupCatalog,
+    BridgeReleaseName, BridgeSortField, BridgeStars,
 };
 
 use super::{BridgeText, FactList, PressingText};
@@ -262,6 +263,12 @@ impl SourceNamed for BridgeLinkSite {
             Self::Facebook => "Facebook",
             Self::Website => return text!(strings, Person, "Website"),
         })
+    }
+}
+
+impl SourceNamed for BridgeLookupCatalog {
+    fn name(&self, _strings: &Strings) -> Cow<'static, str> {
+        Cow::Owned(bridge_lookup_catalog_name(*self))
     }
 }
 

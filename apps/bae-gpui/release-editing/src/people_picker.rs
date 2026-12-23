@@ -1,0 +1,590 @@
+//! The artist field's dropdown: a pick list of people.
+
+use std::{rc::Rc, time::Duration};
+
+use bae_gpui_bae_kit::{
+    bridge_words::{CatalogSaysLine, DisplayError, SourceNames, StatusTone},
+    strings::Strings,
+    text,
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSize},
+    BridgeArtistCredit, BridgeArtistField, BridgeArtistSearchResult, BridgeCatalogPeopleState,
+    BridgeCatalogPerson, BridgeCatalogSays, BridgeCredited, BridgeError, BridgeExistingPerson,
+    BridgePersonAssignment, BridgePersonStanding, ImageTurn,
+};
+use bae_gpui_bae_kit_services::{
+    ArtistSearchResults, AsyncSubscriptionReader, BridgeListQueries, ImageCore, ImageStore,
+    PersonSources,
+};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::{
+    view_work_counter::ViewWorkCounter, GpuiNotice, NoticeHeading, NoticeLook, NoticeRow,
+    WindowAction,
+};
+use bae_gpui_components::{Artwork, ArtworkMask, GpuiPickList, GpuiSearchSection, PickListContent};
+use bae_gpui_form_fields::TextEditor;
+use bae_gpui_library_kit::{
+    GpuiLibraryRow, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
+    LibraryRowPress, LibraryRowShown,
+};
+use bae_gpui_picture_gallery::{PictureServices, RemotePicture};
+use gpui::{
+    AnyElement, App, AppContext, Context, ElementId, Entity, IntoElement, Render, SharedString,
+    Subscription, Task, WeakEntity, Window,
+};
+
+use crate::{credits_edit::printed_name, CreditsEdit};
+
+/// How long typing pauses before the catalogs are asked: each ask is a request to a service that
+/// limits how often bae may ask.
+const CATALOG_PAUSE: Duration = Duration::from_millis(500);
+
+/// What runs the person's edit of a credit field's credits.
+pub type CreditsEditAction = Rc<dyn Fn(CreditsEdit, &mut Window, &mut App)>;
+
+/// What a people picker reads with.
+pub struct PeoplePickerServices<S, H> {
+    /// The people the catalogs find, their pictures and the library's.
+    pictures: PictureServices<S, H>,
+    /// Loads the pictures of the library's people.
+    images: ImageStore<H>,
+    /// Counts the reads that have not answered.
+    unanswered: UnansweredCount,
+    /// Opens the live list of the library's people that a text finds.
+    artist_search: ArtistSearchOpener,
+}
+
+/// Opens the live list of the library's people that a text finds.
+pub type ArtistSearchOpener = Rc<dyn Fn(String) -> BridgeListQueries<BridgeArtistSearchResult>>;
+
+impl<S, H> PeoplePickerServices<S, H> {
+    /// `images` loads the library people's pictures, `unanswered` counts the reads that have not
+    /// answered, and `artist_search` opens the list of the people that a text finds.
+    pub fn new(
+        pictures: PictureServices<S, H>,
+        images: ImageStore<H>,
+        unanswered: UnansweredCount,
+        artist_search: ArtistSearchOpener,
+    ) -> Self {
+        Self { pictures, images, unanswered, artist_search }
+    }
+
+    pub(crate) fn theme(&self) -> &Entity<GpuiWindowTheme> {
+        self.pictures.theme()
+    }
+
+    pub(crate) fn strings(&self) -> &Entity<Strings> {
+        self.pictures.strings()
+    }
+}
+
+impl<S, H> Clone for PeoplePickerServices<S, H> {
+    fn clone(&self) -> Self {
+        Self {
+            pictures: self.pictures.clone(),
+            images: self.images.clone(),
+            unanswered: self.unanswered.clone(),
+            artist_search: self.artist_search.clone(),
+        }
+    }
+}
+
+/// The dropdown of an artist field: its credits, each of which the person can remove, the library
+/// people who go by a new credit's name, and a search of the library's people and the catalogs'.
+/// A person found, a suggested one or the typed name is credited, and the dropdown closes.
+pub struct GpuiPeoplePicker<S, H> {
+    services: PeoplePickerServices<S, H>,
+    list: GpuiPickList,
+    field: Option<BridgeArtistField>,
+    search: Entity<ArtistSearchResults>,
+    /// The text the searches last followed.
+    followed: String,
+    catalogs: AsyncSubscriptionReader<BridgeCatalogPeopleState>,
+    /// Why the catalogs' read of the followed name failed.
+    catalog_failure: Option<BridgeError>,
+    catalog_pause: Task<()>,
+    /// The found rows that `list.found` has: the library's part, then the catalogs'.
+    library_rows: FoundPart,
+    catalog_rows: FoundPart,
+    on_edit: CreditsEditAction,
+    on_close: WindowAction,
+    _observe: [Subscription; 4],
+}
+
+/// One part of the found rows: how many it has, and whether the first says why its read failed.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+struct FoundPart {
+    rows: usize,
+    failed: bool,
+}
+
+impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
+    /// The dropdown open on `field`. `on_edit` changes the field's credits and `on_close` closes
+    /// the dropdown.
+    pub fn new(
+        field: Option<BridgeArtistField>,
+        services: PeoplePickerServices<S, H>,
+        on_edit: CreditsEditAction,
+        on_close: WindowAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let pictures = &services.pictures;
+        let theme = pictures.theme().read(cx).theme();
+        let strings = pictures.strings().read(cx);
+        let placeholder =
+            text!(strings, Localizable, "Find a person, or type a new name").into_owned();
+        let label = text!(strings, Localizable, "Person").into_owned();
+        let picker = cx.weak_entity();
+        let list = GpuiPickList::new(
+            placeholder.into(),
+            label.into(),
+            move |window, cx| Self::add_typed(&picker, window, cx),
+            theme,
+            window,
+            cx,
+        );
+        let open = services.artist_search.clone();
+        let count = services.unanswered.clone();
+        let cancel_failed = pictures.cancel_failed();
+        let search = cx.new(|_| {
+            ArtistSearchResults::new(
+                move |text| open(text),
+                |row| row.artist.person_id.clone(),
+                count,
+                cancel_failed,
+            )
+        });
+        let observe = [
+            cx.observe(&search, |_, _, cx| cx.notify()),
+            cx.observe(&list.query, |picker, _, cx| picker.follow_text(cx)),
+            cx.observe(pictures.theme(), |_, _, cx| cx.notify()),
+            cx.observe(pictures.strings(), |_, _, cx| cx.notify()),
+        ];
+        Self {
+            services,
+            list,
+            field,
+            search,
+            followed: String::new(),
+            catalogs: AsyncSubscriptionReader::default(),
+            catalog_failure: None,
+            catalog_pause: Task::ready(()),
+            library_rows: FoundPart::default(),
+            catalog_rows: FoundPart::default(),
+            on_edit,
+            on_close,
+            _observe: observe,
+        }
+    }
+
+    /// The search field, which takes the dropdown's keys.
+    pub fn search_field(&self) -> &Entity<TextEditor> {
+        &self.list.query
+    }
+
+    /// Takes the field as a read found it after a change.
+    pub fn set_field(&mut self, field: Option<BridgeArtistField>, cx: &mut Context<Self>) {
+        if self.field != field {
+            self.field = field;
+            cx.notify();
+        }
+    }
+
+    /// Search for what the field reads now. The library search waits for its own pause, and the
+    /// catalogs are asked once typing pauses for longer. An earlier name's catalog answer ends at
+    /// once, so a loading row stands in its place through the pause.
+    fn follow_text(&mut self, cx: &mut Context<Self>) {
+        let text = self.list.query.read(cx).text().to_owned();
+        if text == self.followed {
+            return;
+        }
+        let name = text.trim().to_owned();
+        let new_name = name != self.followed.trim();
+        self.followed.clone_from(&text);
+        self.search.update(cx, |search, cx| search.search(text, cx));
+        // A new search shows from its first row.
+        self.list.found.reset(self.library_rows.rows + self.catalog_rows.rows);
+        if new_name {
+            drop(self.catalogs.close());
+            self.catalog_failure = None;
+            self.catalog_pause = if name.is_empty() {
+                Task::ready(())
+            } else {
+                let pause = cx.background_executor().timer(CATALOG_PAUSE);
+                cx.spawn(async move |picker, cx| {
+                    pause.await;
+                    // A closed dropdown asks nothing.
+                    drop(picker.update(cx, |picker, cx| picker.ask_catalogs(name, cx)));
+                })
+            };
+        }
+        cx.notify();
+    }
+
+    fn ask_catalogs(&mut self, name: String, cx: &mut Context<Self>) {
+        let pictures = &self.services.pictures;
+        let people = pictures.people().clone();
+        self.catalogs.open(
+            people.catalog_people(name),
+            &self.services.unanswered,
+            cx,
+            |picker| &mut picker.catalogs,
+            |picker, error, cx| {
+                picker.catalog_failure = Some(error);
+                cx.notify();
+            },
+            pictures.cancel_failed(),
+        );
+    }
+
+    fn typed_name(&self, cx: &App) -> Option<String> {
+        let name = self.list.query.read(cx).text().trim();
+        (!name.is_empty()).then(|| name.to_owned())
+    }
+
+    /// Credit the typed name as a new person, and close. There is nothing to add before a name
+    /// is typed.
+    fn add_typed(picker: &WeakEntity<Self>, window: &mut Window, cx: &mut App) {
+        let picker = picker.upgrade().expect("the pick list belongs to an open picker");
+        let picker = picker.read(cx);
+        let Some(name) = picker.typed_name(cx) else { return };
+        let (on_edit, on_close) = (picker.on_edit.clone(), picker.on_close.clone());
+        let credit = BridgeArtistCredit {
+            name,
+            sort_name: None,
+            musicbrainz_artist_id: None,
+            discogs_artist_id: None,
+            credited_as: None,
+        };
+        let artist = BridgePersonAssignment::Credit { credit };
+        on_edit(CreditsEdit::Add(BridgeCredited { artist, join: None }), window, cx);
+        on_close(window, cx);
+    }
+
+    /// A press that makes `edit` and closes the dropdown.
+    fn picks(&self, edit: CreditsEdit) -> WindowAction {
+        let (on_edit, on_close) = (self.on_edit.clone(), self.on_close.clone());
+        Rc::new(move |window, cx| {
+            on_edit(edit.clone(), window, cx);
+            on_close(window, cx);
+        })
+    }
+
+    fn row(
+        &self,
+        id: SharedString,
+        face: LibraryRowFace,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let row = GpuiLibraryRow { id: id.into(), face, place: LibraryRowPlace::List };
+        let theme = self.theme(cx);
+        let images = self.services.images.clone();
+        self.services.pictures.strings().clone().update(cx, |strings, cx| {
+            row.load(ImageTurn::Visible, &images, theme, strings, window, cx)
+        })
+    }
+
+    fn theme(&self, cx: &App) -> GpuiTheme {
+        self.services.pictures.theme().read(cx).theme()
+    }
+
+    fn strings<'a>(&self, cx: &'a App) -> &'a Strings {
+        self.services.pictures.strings().read(cx)
+    }
+
+    /// A person's row, which `press` ends: with ✕ for a credit, else with ›.
+    fn person_row(
+        &self,
+        id: SharedString,
+        picture: LibraryRowPicture,
+        title: SharedString,
+        subtitle: Option<SharedString>,
+        chip: Option<SharedString>,
+        press: (fn(LibraryRowPress) -> LibraryRowAction, WindowAction),
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let focus = window
+            .use_keyed_state((ElementId::from(id.clone()), "focus"), cx, |_, cx| cx.focus_handle())
+            .read(cx)
+            .clone();
+        let (action, perform) = press;
+        let face = LibraryRowFace::Shown(LibraryRowShown {
+            picture,
+            title,
+            subtitle,
+            chip,
+            action: action(LibraryRowPress { perform, focus }),
+            selected: false,
+            dropping: false,
+        });
+        self.row(id, face, window, cx)
+    }
+
+    fn credit_rows(&self, window: &mut Window, cx: &mut App) -> Vec<AnyElement> {
+        let credits = self.field.iter().flat_map(|field| &field.credits).enumerate();
+        credits
+            .map(|(index, credit)| {
+                let (image, chip) = match &credit.standing {
+                    BridgePersonStanding::Library { image } => (image.clone(), None),
+                    BridgePersonStanding::New { .. } => {
+                        let chip = text!(self.strings(cx), Localizable, "New").into_owned();
+                        (None, Some(SharedString::from(chip)))
+                    }
+                };
+                let remove = self.on_edit.clone();
+                let edit = CreditsEdit::Remove(credit.credited.clone());
+                self.person_row(
+                    format!("people-credit-{index}").into(),
+                    LibraryRowPicture::Cover(image),
+                    printed_name(&credit.credited).to_owned().into(),
+                    None,
+                    chip,
+                    (
+                        LibraryRowAction::Removes,
+                        Rc::new(move |window, cx| remove(edit.clone(), window, cx)),
+                    ),
+                    window,
+                    cx,
+                )
+            })
+            .collect()
+    }
+
+    /// Under *Suggested*, the library people who go by each new credit's name.
+    fn suggested_rows(&self, window: &mut Window, cx: &mut App) -> Vec<AnyElement> {
+        let mut rows = Vec::new();
+        for (index, credit) in self.field.iter().flat_map(|field| &field.credits).enumerate() {
+            let BridgePersonStanding::New { suggested: Some(people) } = &credit.standing else {
+                continue;
+            };
+            let heading = text!(self.strings(cx), Localizable, "Suggested").into_owned();
+            let heading = GpuiSearchSection(heading.into()).element(self.theme(cx), cx);
+            rows.push(heading.into_any_element());
+            for person in people {
+                let edit = CreditsEdit::Replace {
+                    credit: credit.credited.clone(),
+                    person: person.artist.clone(),
+                };
+                rows.push(self.person_row(
+                    format!("people-suggested-{index}-{}", person.artist.person_id).into(),
+                    LibraryRowPicture::Cover(person.image.clone()),
+                    person.artist.name.clone().into(),
+                    None,
+                    None,
+                    (LibraryRowAction::Picks, self.picks(edit)),
+                    window,
+                    cx,
+                ));
+            }
+        }
+        rows
+    }
+
+    /// Bring `list.found` up to the rows the two searches have now.
+    fn lay_out_found(&mut self, cx: &App) {
+        let search = self.search.read(cx);
+        let failed = search.error(cx).is_some();
+        // A search with no list yet, or one whose first read failed, has no rows.
+        let found = search.position_count(cx).unwrap_or(0);
+        let library = FoundPart { rows: found + usize::from(failed), failed };
+        if library != self.library_rows {
+            self.list.found.splice(0..self.library_rows.rows, library.rows);
+            self.library_rows = library;
+        }
+        let failed = self.catalog_failure.is_some();
+        let rows = if self.followed.trim().is_empty() {
+            0
+        } else {
+            match self.catalogs.value() {
+                Some(BridgeCatalogPeopleState::Answered { people, .. }) => people.len(),
+                Some(BridgeCatalogPeopleState::Searching) | None => 1,
+            }
+        };
+        let catalog = FoundPart { rows, failed };
+        if catalog != self.catalog_rows {
+            let start = library.rows;
+            self.list.found.splice(start..start + self.catalog_rows.rows, catalog.rows);
+            self.catalog_rows = catalog;
+        }
+    }
+
+    fn found_row(&self, index: usize, window: &mut Window, cx: &mut App) -> AnyElement {
+        let library = self.library_rows;
+        if index < library.rows {
+            if library.failed && index == 0 {
+                let error = self.search.read(cx).error(cx).cloned();
+                let error = error.expect("the failure row stands while the search has a failure");
+                return self.failure(&error, cx);
+            }
+            let position = index - usize::from(library.failed);
+            let person = self.search.read(cx).row(position, cx).cloned();
+            return self.library_person(position, person, window, cx);
+        }
+        if let Some(error) = &self.catalog_failure {
+            return self.failure(error, cx);
+        }
+        match self.catalogs.value() {
+            Some(BridgeCatalogPeopleState::Answered { people, .. }) => {
+                let person = people[index - library.rows].clone();
+                self.catalog_person(person, window, cx)
+            }
+            Some(BridgeCatalogPeopleState::Searching) | None => {
+                self.row("people-catalogs-loading".into(), LibraryRowFace::Loading, window, cx)
+            }
+        }
+    }
+
+    fn failure(&self, error: &BridgeError, cx: &App) -> AnyElement {
+        let strings = self.strings(cx);
+        let Some(error) = DisplayError::from_error(error, strings) else {
+            return gpui::Empty.into_any_element();
+        };
+        GpuiNotice::new(
+            "people-failure",
+            NoticeHeading::Line(error.line.into()),
+            StatusTone::Danger,
+            NoticeLook::Quiet(NoticeRow::default()),
+        )
+        .element(self.theme(cx), strings, cx)
+    }
+
+    /// A library person's row, or the loading row before its page arrives.
+    fn library_person(
+        &self,
+        position: usize,
+        person: Option<BridgeArtistSearchResult>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let Some(person) = person else {
+            let id = format!("people-found-{position}").into();
+            return self.row(id, LibraryRowFace::Loading, window, cx);
+        };
+        let strings = self.strings(cx);
+        let subtitle = match &person.matched_other_name {
+            Some(name) => Some(text!(strings, Localizable, "Also known as %@", name).into_owned()),
+            None => person.says.as_ref().and_then(|says| says.line(strings)),
+        };
+        let id = format!("people-found-{}", person.artist.person_id).into();
+        let title = person.artist.name.clone().into();
+        let press = self.picks(CreditsEdit::Add(picked(person.artist)));
+        self.person_row(
+            id,
+            LibraryRowPicture::Cover(person.image),
+            title,
+            subtitle.map(Into::into),
+            None,
+            (LibraryRowAction::Picks, press),
+            window,
+            cx,
+        )
+    }
+
+    fn catalog_person(
+        &self,
+        person: BridgeCatalogPerson,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let id: SharedString = format!("people-catalog-{}", person.found.record_id).into();
+        let subtitle = person.found.says.line(self.strings(cx)).map(Into::into);
+        // MusicBrainz's people have no picture.
+        let thumbnail = match &person.found.says {
+            BridgeCatalogSays::Discogs { thumbnail } => thumbnail.as_deref(),
+            BridgeCatalogSays::MusicBrainz { .. } => None,
+        };
+        let picture = match thumbnail {
+            Some(address) => {
+                let style = Artwork {
+                    mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
+                    ..Artwork::square(ThemeSize::ROW_ARTWORK, self.theme(cx))
+                };
+                LibraryRowPicture::Drawn(RemotePicture::element(
+                    &self.services.pictures,
+                    (ElementId::from(id.clone()), "picture"),
+                    address,
+                    style,
+                    window,
+                    cx,
+                ))
+            }
+            None => LibraryRowPicture::Cover(None),
+        };
+        let artist = BridgePersonAssignment::Credit { credit: person.credit };
+        let press = self.picks(CreditsEdit::Add(BridgeCredited { artist, join: None }));
+        self.person_row(
+            id,
+            picture,
+            person.found.name.into(),
+            subtitle,
+            None,
+            (LibraryRowAction::Picks, press),
+            window,
+            cx,
+        )
+    }
+
+    /// The line naming the catalogs bae could not reach.
+    fn unreachable_line(&self, cx: &App) -> Option<SharedString> {
+        let Some(BridgeCatalogPeopleState::Answered { unreachable, .. }) = self.catalogs.value()
+        else {
+            return None;
+        };
+        if unreachable.is_empty() {
+            return None;
+        }
+        let strings = self.strings(cx);
+        let names = unreachable.named(strings);
+        Some(text!(strings, Localizable, "bae cannot reach %@.", names).into_owned().into())
+    }
+}
+
+/// A library person in a new place of a credit list, printed by their own name.
+fn picked(artist: BridgeExistingPerson) -> BridgeCredited {
+    BridgeCredited {
+        artist: BridgePersonAssignment::Picked { artist, credit_name: None },
+        join: None,
+    }
+}
+
+impl<S: PersonSources, H: ImageCore> Render for GpuiPeoplePicker<S, H> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        self.lay_out_found(cx);
+        let picked = self.credit_rows(window, cx);
+        let suggested = self.suggested_rows(window, cx);
+        let note = self.unreachable_line(cx);
+        let add = self.typed_name(cx).map(|name| {
+            let strings = self.strings(cx);
+            text!(strings, Localizable, "Add “%@” as a new person", name).into_owned().into()
+        });
+        let picker = cx.entity();
+        let search = self.search.clone();
+        let library = self.library_rows;
+        let content = PickListContent {
+            picked,
+            suggested,
+            found_row: Box::new(move |index, window, cx| {
+                picker.update(cx, |picker, cx| picker.found_row(index, window, cx))
+            }),
+            found_in_view: Rc::new(move |rows, cx| {
+                let failure = usize::from(library.failed);
+                let found = library.rows - failure;
+                let positions =
+                    rows.start.saturating_sub(failure)..rows.end.saturating_sub(failure).min(found);
+                if !positions.is_empty() {
+                    search.update(cx, |search, cx| search.set_visible(positions, None, cx));
+                }
+            }),
+            note,
+            add,
+        };
+        let theme = self.theme(cx);
+        let strings = self.services.pictures.strings().clone();
+        strings.update(cx, |strings, cx| {
+            self.list.element(content, strings, theme, cx).into_any_element()
+        })
+    }
+}

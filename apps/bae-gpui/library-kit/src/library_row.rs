@@ -55,6 +55,8 @@ pub enum LibraryRowPicture {
     /// An artist's, album's or work's picture, or the tile of a missing one.
     Cover(Option<BridgeImageRef>),
     Playlist(BridgePlaylistCover),
+    /// The picture the caller drew in the row's square, as a catalog's at its address.
+    Drawn(AnyElement),
 }
 
 /// What the person can do with a row.
@@ -119,12 +121,12 @@ impl GpuiLibraryRow {
                 theme,
                 strings,
                 |index, image, style, window, cx| {
-                    let source = image.map(|image| {
-                        BridgeCoverImageSource::Library { image: image.clone() }.into()
-                    });
+                    // The row's words name what it shows, so a picture it lacks says nothing.
+                    let Some(image) = image else { return style.face(None, None, cx) };
+                    let source = BridgeCoverImageSource::Library { image: image.clone() };
                     style.load(
                         ("library-row-picture", index),
-                        source,
+                        Some(source.into()),
                         turn,
                         images,
                         strings,
@@ -193,8 +195,7 @@ impl GpuiLibraryRow {
                 ControlElement::state(row, false).observed(semantics, cx)
             }
             LibraryRowFace::Shown(shown) => {
-                let picture = shown.picture.element(theme, picture, window, cx);
-                shown.fill(row, id, picture, theme, strings, cx)
+                shown.fill(row, id, picture, theme, strings, window, cx)
             }
         }
     }
@@ -212,7 +213,7 @@ fn placeholder(
 impl LibraryRowPicture {
     /// The picture in the row's square, each of its cells drawn by `draw`.
     fn element(
-        &self,
+        self,
         theme: GpuiTheme,
         mut draw: impl FnMut(
             usize,
@@ -237,23 +238,27 @@ impl LibraryRowPicture {
                 radius: ThemeRadius::ARTWORK,
                 theme,
             }
-            .element(cover, |index, image, style| draw(index, image, style, window, cx)),
+            .element(&cover, |index, image, style| draw(index, image, style, window, cx)),
+            Self::Drawn(picture) => picture,
         }
     }
 }
 
 impl LibraryRowShown {
-    /// Fill `row`, the row's frame, with a result that has arrived, `picture` at its start.
+    /// Fill `row`, the row's frame, with a result that has arrived, its picture at its start,
+    /// each cell of it drawn by `draw`.
     fn fill(
         self,
         row: gpui::Div,
         id: ElementId,
-        picture: AnyElement,
+        draw: impl FnMut(usize, Option<&BridgeImageRef>, Artwork, &mut Window, &mut App) -> AnyElement,
         theme: GpuiTheme,
         strings: &Strings,
+        window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let Self { picture: _, title, subtitle, chip, action, selected, dropping } = self;
+        let Self { picture, title, subtitle, chip, action, selected, dropping } = self;
+        let picture = picture.element(theme, draw, window, cx);
         let subtitle = subtitle.filter(|subtitle| !subtitle.is_empty());
         let name = spoken_row_name([Some(&title), chip.as_ref(), subtitle.as_ref()], strings);
 
