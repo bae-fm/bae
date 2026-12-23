@@ -123,6 +123,13 @@ pub fn picture_pick(interaction: &'static str) -> WorkBudget {
         .allow_draws(4, "GPUI draws the press, the release, the flag and the picture")
 }
 
+/// A press on Use as main, whose write changes the kept pictures and the picked picture.
+#[cfg(debug_assertions)]
+pub fn picture_main(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(4, "GPUI draws the press, the release, the pictures and the picked picture")
+}
+
 /// A press on a button of the pictures sheet, whose write or dialog answers once.
 #[cfg(debug_assertions)]
 pub fn picture_action(interaction: &'static str) -> WorkBudget {

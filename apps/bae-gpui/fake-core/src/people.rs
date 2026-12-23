@@ -120,6 +120,7 @@ impl PersonHeads {
 pub struct FakePeople {
     line: OwedAnswers,
     pictures: Mutex<KeyedReaders<String, BridgePersonPictures>>,
+    picture: Mutex<KeyedReaders<(String, String), Option<BridgePersonPicture>>>,
     kept: Mutex<KeyedReaders<(String, String), bool>>,
     fixtures: Arc<FakePeopleFixtures>,
     works: FakeWorkReads,
@@ -133,6 +134,7 @@ impl FakePeople {
         Self {
             line,
             pictures: Mutex::default(),
+            picture: Mutex::default(),
             kept: Mutex::default(),
             fixtures,
             works,
@@ -145,6 +147,17 @@ impl FakePeople {
     /// does.
     pub fn answer_pictures(&self, person_id: &str, pictures: BridgePersonPictures) {
         self.pictures.lock().unwrap().owe(&person_id.to_owned(), pictures);
+    }
+
+    /// Answer the live reads of one kept picture again.
+    pub fn answer_picture(
+        &self,
+        person_id: &str,
+        picture_id: &str,
+        picture: Option<BridgePersonPicture>,
+    ) {
+        let key = (person_id.to_owned(), picture_id.to_owned());
+        self.picture.lock().unwrap().owe(&key, picture);
     }
 
     /// Answer the live reads of whether the library keeps the source picture at `url` again.
@@ -332,11 +345,11 @@ impl PersonEditorReads for FakePeople {
         person_id: String,
         picture_id: String,
     ) -> Result<Arc<PulledValues<Option<BridgePersonPicture>>>, BridgeError> {
-        self.read(
-            "subscribe_person_picture",
-            (person_id, picture_id),
-            &self.fixtures.editor.picture,
-        )
+        let name = "subscribe_person_picture";
+        let key = (person_id, picture_id);
+        let read = self.queue(name, &key, &self.fixtures.editor.picture)?;
+        self.picture.lock().unwrap().point(key, &read);
+        Ok(PulledValues::map(read, std::convert::identity))
     }
 
     fn source_picture_kept(

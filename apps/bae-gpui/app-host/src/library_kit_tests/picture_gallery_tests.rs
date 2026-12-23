@@ -15,7 +15,7 @@ use bae_gpui_picture_gallery::{
     GpuiPictureSections, KeptPictures, PictureChosen, PictureDialog, PictureServices,
 };
 use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
-use bae_gpui_work_budgets::{picture_action, picture_pick};
+use bae_gpui_work_budgets::{picture_action, picture_main, picture_pick};
 use gpui::{div, px, size, AppContext, Entity, IntoElement, TestAppContext, WindowId};
 use serde_json::Value;
 
@@ -29,6 +29,7 @@ const PERSON: &str = "person";
 const COMMONS: &str = "https://commons.example/1.jpg";
 const DISCOGS: &str = "https://discogs.example/1.jpg";
 const FIRST_TILE: &str = "kept-picture:first";
+const SECOND_TILE: &str = "kept-picture:second";
 const COMMONS_TILE: &str = "source-picture:Wikimedia Commons:https://commons.example/1.jpg";
 const DISCOGS_TILE: &str = "source-picture:Discogs:https://discogs.example/1.jpg";
 
@@ -328,10 +329,11 @@ async fn keeping_a_source_picture_turns_keep_off(_cx: &mut TestAppContext) {
 
     gallery.window.click(DISCOGS_TILE);
     gallery.app.settle().expect("the pick answers");
-    gallery.window.click("picture-keep");
-    gallery.app.settle().expect("the write answers");
-    gallery.people.answer_kept(PERSON, DISCOGS, true);
-    gallery.app.settle().expect("the flag answers");
+    let people = gallery.people.clone();
+    gallery.app.counted(picture_action("keep a picture"), |_| {
+        gallery.window.click("picture-keep");
+        people.answer_kept(PERSON, DISCOGS, true);
+    });
 
     assert_eq!(
         gallery.called("keep_person_source_picture"),
@@ -352,9 +354,11 @@ async fn removing_the_main_picture_shows_the_next_main(_cx: &mut TestAppContext)
     let mut gallery = Gallery::open(fixtures).await;
 
     gallery.click(picture_pick("pick a kept picture"), FIRST_TILE);
-    gallery.click(picture_action("remove a picture"), "picture-remove");
-    gallery.people.answer_pictures(PERSON, pictures(&[("second", true)]));
-    gallery.app.settle().expect("the pictures answer");
+    let people = gallery.people.clone();
+    gallery.app.counted(picture_action("remove a picture"), |_| {
+        gallery.window.click("picture-remove");
+        people.answer_pictures(PERSON, pictures(&[("second", true)]));
+    });
 
     assert_eq!(
         gallery.called("remove_person_picture"),
@@ -364,6 +368,33 @@ async fn removing_the_main_picture_shows_the_next_main(_cx: &mut TestAppContext)
     assert_eq!(kept.len(), 1);
     assert_eq!(kept[0]["aria"]["value"], "Main");
     assert!(gallery.nodes("Button", "Remove").is_empty());
+    gallery.finish();
+}
+
+#[gpui::test]
+async fn using_a_picture_as_main_moves_the_mark(_cx: &mut TestAppContext) {
+    let mut fixtures = fixtures();
+    fixtures.editor.set_main_picture.set((PERSON.into(), "second".into()), vec![Ok(())]);
+    let mut gallery = Gallery::open(fixtures).await;
+
+    gallery.click(picture_pick("pick a kept picture"), SECOND_TILE);
+    let people = gallery.people.clone();
+    gallery.app.counted(picture_main("use a picture as main"), |_| {
+        gallery.window.click("picture-use-as-main");
+        people.answer_pictures(PERSON, pictures(&[("first", false), ("second", true)]));
+        people.answer_picture(PERSON, "second", Some(picture("second", true)));
+    });
+
+    assert_eq!(
+        gallery.called("set_main_person_picture"),
+        [RecordedCall::new("set_main_person_picture", &format!("{:?}", (PERSON, "second")))]
+    );
+    // A disabled button takes no action.
+    assert!(gallery.nodes("Button", "Use as main")[0]["aria"]["on_action"].is_null());
+    let tiles = gallery.nodes("Button", "Kept in your library");
+    let main: Vec<_> = tiles.iter().filter(|node| node["aria"]["value"] == "Main").collect();
+    assert_eq!(main.len(), 1);
+    assert_eq!(main[0]["aria"]["selected"], true);
     gallery.finish();
 }
 
@@ -388,8 +419,7 @@ async fn closing_the_sheet_ends_its_reads_and_writes(_cx: &mut TestAppContext) {
     assert_eq!(pending.len(), 1);
     assert_eq!(pending[0].name, "keep_person_source_picture");
 
-    gallery.window.click("pictures-done");
-    gallery.app.settle().expect("the sheet closes");
+    gallery.click(picture_action("close the pictures"), "pictures-done");
 
     assert!(gallery.sheet.borrow().is_none());
     let left = gallery.app.host.line.snapshot();
