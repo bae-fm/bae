@@ -307,9 +307,15 @@
                 return .running(url: "http://127.0.0.1:\(mcp.port)/mcp")
             }
 
-            /// The read of the MCP server's status fails with `error`.
+            /// The read of the MCP server's status fails with `error`. A test
+            /// asks for this once the app has subscribed to the status.
             public func failMcpStatus(_ error: any Error) {
-                mcpRead.value?.values.fail(error)
+                guard let read = mcpRead.value else {
+                    preconditionFailure(
+                        "No subscription to the MCP status exists to fail"
+                    )
+                }
+                read.values.fail(error)
             }
 
             /// The MCP server settles in `status`.
