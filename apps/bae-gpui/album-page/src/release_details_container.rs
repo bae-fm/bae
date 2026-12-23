@@ -2,9 +2,11 @@
 
 use std::rc::Rc;
 
-use bae_gpui_album_tracks::{OpenLink, OpenWork};
+use bae_gpui_album_tracks::{
+    close_then_open, receive_followed, CloseCredits, CreditsParts, OpenLink, OpenWork,
+};
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
+    bridge_words::DisplayError,
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiWindowTheme},
@@ -23,24 +25,13 @@ use gpui::{
     IntoElement, Render, SharedString, WeakEntity, Window,
 };
 
-use crate::GpuiReleaseDetails;
-
-/// The sheet closes: Done or Escape, a press that opened a page, or the release
-/// left the library.
-struct CloseDetails;
+use crate::{FailedDetails, GpuiReleaseDetails};
 
 /// The window's parts a Details sheet opens with.
 pub struct ReleaseDetailsParts {
-    pub stack: Entity<Presentations>,
-    pub theme: Entity<GpuiWindowTheme>,
-    pub strings: Entity<Strings>,
-    /// Opens the page of a name in the sheet.
-    pub open_link: OpenLink,
-    /// Opens the page of a work in the sheet.
-    pub open_work: OpenWork,
+    pub credits: CreditsParts,
     /// Opens a catalog's page.
     pub open_record: OpenRecord,
-    pub on_cancel_error: Rc<dyn Fn(BridgeError)>,
 }
 
 /// A release's Details, which follow the release's read while the sheet is open.
@@ -61,7 +52,7 @@ pub struct GpuiReleaseDetailsContainer<H: ImageCore> {
     stack: WeakEntity<Presentations>,
 }
 
-impl<H: ImageCore> EventEmitter<CloseDetails> for GpuiReleaseDetailsContainer<H> {}
+impl<H: ImageCore> EventEmitter<CloseCredits> for GpuiReleaseDetailsContainer<H> {}
 
 impl<H: ImageCore> GpuiReleaseDetailsContainer<H> {
     /// Show the Details of `release` in a sheet over the window.
@@ -74,31 +65,13 @@ impl<H: ImageCore> GpuiReleaseDetailsContainer<H> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let ReleaseDetailsParts {
-            stack,
-            theme,
-            strings,
-            open_link,
-            open_work,
-            open_record,
-            on_cancel_error,
-        } = parts;
+        let ReleaseDetailsParts { credits, open_record } = parts;
+        let CreditsParts { stack, theme, strings, open_link, open_work, on_cancel_error } = credits;
         let weak_stack = stack.downgrade();
         let sheet = cx.new(|cx: &mut Context<Self>| {
             // A press on a name or a work closes the sheet before it opens the
             // page.
-            let closes = cx.weak_entity();
-            let open_link: OpenLink = Rc::new({
-                let closes = closes.clone();
-                move |link, window, cx| {
-                    drop(closes.update(cx, |_, cx| cx.emit(CloseDetails)));
-                    open_link(link, window, cx);
-                }
-            });
-            let open_work: OpenWork = Rc::new(move |work, window, cx| {
-                drop(closes.update(cx, |_, cx| cx.emit(CloseDetails)));
-                open_work(work, window, cx);
-            });
+            let (open_link, open_work) = close_then_open(open_link, open_work, cx);
             let mut reader = DetailReader::default();
             let opened = reader.show_with_context(
                 release,
@@ -133,7 +106,7 @@ impl<H: ImageCore> GpuiReleaseDetailsContainer<H> {
         let presented =
             EntitySheet::open(&stack, &sheet, done, Self::face, Self::close, window, cx);
         window
-            .subscribe(&sheet, cx, move |_, _: &CloseDetails, window, cx| {
+            .subscribe(&sheet, cx, move |_, _: &CloseCredits, window, cx| {
                 presented.withdraw(window, cx)
             })
             .detach();
@@ -144,20 +117,11 @@ impl<H: ImageCore> GpuiReleaseDetailsContainer<H> {
         answer: Result<Option<BridgeReleaseDetails>, BridgeError>,
         cx: &mut Context<Self>,
     ) {
-        match answer {
-            Ok(Some(details)) => self.answer = Some(Ok(details)),
-            // The library no longer has the release.
-            Ok(None) => return cx.emit(CloseDetails),
-            Err(error) => match error.display_error(self.strings.read(cx)) {
-                Some(error) => self.answer = Some(Err(error)),
-                None => return,
-            },
-        }
-        cx.notify();
+        receive_followed(&mut self.answer, answer, &self.strings, cx);
     }
 
     fn close(&mut self, _: &mut Window, cx: &mut Context<Self>) {
-        cx.emit(CloseDetails);
+        cx.emit(CloseCredits);
     }
 
     fn face(&self, sheet: &Entity<Self>, _: &WindowAction, covered: bool, cx: &App) -> AnyElement {
@@ -183,18 +147,21 @@ impl<H: ImageCore> Render for GpuiReleaseDetailsContainer<H> {
         let closes = cx.weak_entity();
         let done: WindowAction = Rc::new(move |_, cx| {
             // A released sheet has closed already.
-            drop(closes.update(cx, |_, cx| cx.emit(CloseDetails)));
+            drop(closes.update(cx, |_, cx| cx.emit(CloseCredits)));
         });
-        let error_details = match &self.answer {
-            Some(Err(error)) => {
-                let focus = self.details_focus.clone();
-                NoticeDetails::alert(self.stack.clone(), self.strings.clone(), focus, error)
-            }
-            _ => None,
-        };
+        let answer = self.answer.as_ref().map(|answer| {
+            answer.as_ref().map_err(|error| FailedDetails {
+                error,
+                causes: NoticeDetails::alert(
+                    self.stack.clone(),
+                    self.strings.clone(),
+                    self.details_focus.clone(),
+                    error,
+                ),
+            })
+        });
         let face = GpuiReleaseDetails {
-            answer: self.answer.as_ref().map(Result::as_ref),
-            error_details,
+            answer,
             open_link: self.open_link.clone(),
             open_work: self.open_work.clone(),
             open_record: self.open_record.clone(),

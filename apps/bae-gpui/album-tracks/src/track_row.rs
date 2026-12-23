@@ -13,8 +13,10 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_store::Track;
 use bae_gpui_bae_kit_views::{
-    control::Control, raised_shadow, shot_elements::shot_selected, ButtonAction, ButtonSize, Heart,
-    Stars, WindowAction,
+    control::Control,
+    raised_shadow,
+    shot_elements::{labelled_text, shot_selected},
+    ButtonAction, ButtonSize, Heart, Stars, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiIconButton, GpuiPersonTag, IconButtonLook};
 use gpui::{
@@ -23,7 +25,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window,
 };
 
-use crate::{track_lead::words, GpuiTrackLead, TrackLeadActions};
+use crate::{GpuiTrackLead, TrackLeadActions};
 
 /// What leads a track row.
 pub enum TrackRowLead {
@@ -320,7 +322,7 @@ impl GpuiTrackRow {
             TrackRowLead::Hanging { text, width } => Some(match text {
                 Some(text) => {
                     let style = GpuiThemeTextStyle::DETAIL;
-                    words("track-number", text, style.styled_div(true), cx)
+                    labelled_text("track-number", text, style.styled_div(true), cx)
                         .font(style.tabular_font())
                         .flex_none()
                         .w(width)
@@ -347,7 +349,7 @@ impl GpuiTrackRow {
             theme.color(GpuiThemeColor::TEXT_PRIMARY)
         };
         let line = |id: &'static str, text: SharedString, style: GpuiThemeTextStyle| {
-            words(id, text, style.styled_div(true), cx)
+            labelled_text(id, text, style.styled_div(true), cx)
                 .min_w_0()
                 .whitespace_nowrap()
                 .overflow_hidden()
@@ -377,7 +379,7 @@ impl GpuiTrackRow {
                 .child(person(&who, window, cx))
         });
         let style = GpuiThemeTextStyle::DETAIL;
-        let duration = words("track-duration", duration, style.styled_div(true), cx)
+        let duration = labelled_text("track-duration", duration, style.styled_div(true), cx)
             .font(style.tabular_font())
             .flex_none()
             .when(shows_cover, |duration| duration.min_w(Self::DURATION_WIDTH))

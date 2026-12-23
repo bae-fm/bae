@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
     BridgePersonLink, BridgeReleaseDetails, BridgeReleaseRecord, BridgeTermLabel, BridgeTrackRun,
     BridgeWorksHeading,
 };
+use bae_gpui_bae_kit_views::focus;
 use bae_gpui_components::{Artwork, GpuiSheet, SheetLayout};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
@@ -55,7 +56,7 @@ fn sheet(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let theme = BaeShotLook::COMPONENT.theme();
     let strings = cx.new(|_| BaeShotLook::COMPONENT.strings());
     let details = details(row);
-    let done_focus = window.use_keyed_state("done", cx, |_, cx| cx.focus_handle()).read(cx).clone();
+    let done_focus = focus::kept_focus("done", window, cx);
     let mut picture = |_: ElementId,
                        image: Option<&BridgeImageRef>,
                        artwork: Artwork,
@@ -73,7 +74,6 @@ fn sheet(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     };
     let face = GpuiReleaseDetails {
         answer: Some(Ok(&details)),
-        error_details: None,
         open_link: Rc::new(|_, _, _| {}),
         open_work: Rc::new(|_, _, _| {}),
         open_record: Rc::new(|_, _, _| {}),

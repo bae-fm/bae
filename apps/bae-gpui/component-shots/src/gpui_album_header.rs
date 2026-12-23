@@ -149,7 +149,6 @@ fn page_header(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
     let menu = GpuiAlbumMenu {
         offers_set_as_primary: false,
         rating: row.rating.bridge(),
-        chosen_heart: None,
         rate: Rc::new(|_, _, _| {}),
         set_hearted: Rc::new(|_, _, _| {}),
         shuffle: action(),

@@ -18,13 +18,14 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::ReleaseDetail;
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
-    shot_elements::shot_text,
+    focus,
+    shot_elements::{labelled_text, shot_text},
     ButtonAction, ButtonKind, GpuiButton, Heart, MenuLines, Presentations, Stars, WindowAction,
 };
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
 use gpui::{
-    div, px, AnyElement, App, Div, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, px, AnyElement, App, Div, Entity, IntoElement, ParentElement, SharedString,
+    StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{GpuiAlbumMenu, GpuiReleasePicker, SelectRelease};
@@ -149,11 +150,15 @@ impl GpuiAlbumHeader<'_> {
         let artists_line = head_artists(artists, open_artist, theme, words);
         let year = year.map(|year| SharedString::from(PressingText::year(year, words)));
         let dot = SharedString::from(FactList::glyph(words));
-        let title = GpuiThemeTextStyle::HERO
-            .styled_div(true)
-            .truncate()
-            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(shot_text(SharedString::from(title.to_owned()), cx));
+        let title = labelled_text(
+            "album-header-title",
+            SharedString::from(title.to_owned()),
+            GpuiThemeTextStyle::HERO
+                .styled_div(true)
+                .truncate()
+                .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY)),
+            cx,
+        );
         let by_line = direction
             .row(GpuiThemeTextStyle::HEADING.styled_div(true))
             .gap(ThemeSpace::GROUP)
@@ -166,33 +171,44 @@ impl GpuiAlbumHeader<'_> {
                     .gap(ThemeSpace::GROUP)
                     .text_color(tertiary)
                     .child(shot_text(dot, cx))
-                    .child(shot_text(year, cx))
+                    .child(labelled_text("album-header-year", year, div(), cx))
             }));
         let head = div().min_w_0().flex().flex_col().gap(ThemeSpace::INLINE).child(title);
         let head = head.child(by_line);
         match under {
             HeaderUnder::Page(actions) => {
                 let lines = release_lines(actions.release, actions.head_detail, strings.read(cx));
-                head.children(lines_column(lines, tertiary, cx))
+                head.children(lines_column(lines, LineFit::One, tertiary, cx))
                     .child(actions.element(theme, strings, window, cx))
                     .into_any_element()
             }
             HeaderUnder::Details(release) => {
                 let lines = details_lines(release, strings.read(cx));
-                head.children(lines_column(lines, tertiary, cx)).into_any_element()
+                head.children(lines_column(lines, LineFit::Wrap, tertiary, cx)).into_any_element()
             }
         }
     }
 }
 
+/// What a release line does when it is wider than the head.
+#[derive(Clone, Copy)]
+enum LineFit {
+    /// The page holds each line to one line, cut with an ellipsis.
+    One,
+    /// Details, where the person reads the whole line, wraps it.
+    Wrap,
+}
+
 /// Release lines in detail type, closer together than the head's other parts.
-fn lines_column(lines: Vec<String>, color: gpui::Rgba, cx: &App) -> Option<Div> {
+fn lines_column(lines: Vec<String>, fit: LineFit, color: gpui::Rgba, cx: &App) -> Option<Div> {
     (!lines.is_empty()).then(|| {
-        let lines = lines.into_iter().map(|line| {
-            GpuiThemeTextStyle::DETAIL
-                .styled_div(true)
-                .truncate()
-                .child(shot_text(SharedString::from(line), cx))
+        let lines = lines.into_iter().enumerate().map(|(index, line)| {
+            let view = GpuiThemeTextStyle::DETAIL.styled_div(true);
+            let view = match fit {
+                LineFit::One => view.truncate(),
+                LineFit::Wrap => view,
+            };
+            labelled_text(("album-header-line", index), SharedString::from(line), view, cx)
         });
         div().flex().flex_col().gap(ThemeSpace::LINE).text_color(color).children(lines)
     })
@@ -209,9 +225,9 @@ impl AlbumPageActions<'_> {
         cx: &mut App,
     ) -> AnyElement {
         let Self { release, choices, select_release, play, show_details, menu, stack, .. } = self;
-        let play_focus = focus("album-header-play", window, cx);
-        let details_focus = focus("album-header-details", window, cx);
-        let menu_focus = focus("album-header-menu", window, cx);
+        let play_focus = focus::kept_focus("album-header-play", window, cx);
+        let details_focus = focus::kept_focus("album-header-details", window, cx);
+        let menu_focus = focus::kept_focus("album-header-menu", window, cx);
         let words = strings.read(cx);
         let direction = TextDirection::translated(words);
         let play_label = SharedString::from(text!(words, Localizable, "Play").into_owned());
@@ -222,7 +238,7 @@ impl AlbumPageActions<'_> {
             SharedString::from(text!(words, Localizable, "Not on this device").into_owned());
         let unplayable = bridge_release_playability_line(&release.playability)
             .map(|line| SharedString::from(words.message(&line).into_owned()));
-        let rating = menu.shown_rating();
+        let rating = menu.rating.clone();
         let picker = choices.shows_release_choices.then(|| {
             let picker = GpuiReleasePicker { choices, select: select_release };
             // In a row the picker takes the width of its segments.
@@ -240,17 +256,20 @@ impl AlbumPageActions<'_> {
                 move |window, cx| play(window, cx),
                 cx,
             ),
-            Some(line) => GpuiThemeTextStyle::BODY
-                .styled_div(true)
-                .id("album-header-unplayable")
-                .flex()
-                .items_center()
-                .min_h(UNPLAYABLE_HEIGHT)
-                .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .aria_description(line.clone())
-                .tooltip(help_tip(line, theme))
-                .child(shot_text(elsewhere, cx))
-                .into_any_element(),
+            Some(line) => labelled_text(
+                "album-header-unplayable",
+                elsewhere,
+                GpuiThemeTextStyle::BODY
+                    .styled_div(true)
+                    .flex()
+                    .items_center()
+                    .min_h(UNPLAYABLE_HEIGHT)
+                    .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY)),
+                cx,
+            )
+            .aria_description(line.clone())
+            .tooltip(help_tip(line, theme))
+            .into_any_element(),
         };
         let details = GpuiButton::default().element(
             Control::new("album-header-details", details_label, &details_focus),
@@ -299,8 +318,4 @@ impl AlbumPageActions<'_> {
             .child(row)
             .into_any_element()
     }
-}
-
-fn focus(id: &'static str, window: &mut Window, cx: &mut App) -> FocusHandle {
-    window.use_keyed_state(id, cx, |_, cx| cx.focus_handle()).read(cx).clone()
 }

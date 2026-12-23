@@ -16,7 +16,7 @@ pub use album_header::{
 };
 pub use album_menu::GpuiAlbumMenu;
 pub use details_credits::DrawPicture;
-pub use release_details::GpuiReleaseDetails;
+pub use release_details::{FailedDetails, GpuiReleaseDetails};
 pub use release_details_container::{GpuiReleaseDetailsContainer, ReleaseDetailsParts};
 pub use release_picker::{GpuiReleasePicker, SelectRelease};
 pub use track_columns::{GpuiTrackColumns, TrackColumnsGroup};

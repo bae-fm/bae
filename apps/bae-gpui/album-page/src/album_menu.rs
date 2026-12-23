@@ -12,11 +12,10 @@ pub struct GpuiAlbumMenu {
     /// Whether the menu offers Set as primary release: the album holds another
     /// release, and the one shown is not its primary one.
     pub offers_set_as_primary: bool,
-    /// The album's ratings under the library's rating system, as the album's
-    /// read returned them.
+    /// The album's rating under the library's rating system as the page shows
+    /// it: the album's read, with the heart the person chose in place of the
+    /// read's until its write returns.
     pub rating: BridgeAlbumRating,
-    /// The heart the person chose, until its write returns.
-    pub chosen_heart: Option<bool>,
     pub rate: Rate,
     pub set_hearted: SetHearted,
     pub shuffle: WindowAction,
@@ -33,17 +32,6 @@ pub struct GpuiAlbumMenu {
 }
 
 impl GpuiAlbumMenu {
-    /// The album's rating with the chosen heart in place of the one its read
-    /// holds, until the write returns.
-    pub fn shown_rating(&self) -> BridgeAlbumRating {
-        match (&self.rating, self.chosen_heart) {
-            (BridgeAlbumRating::Heart { hearters, .. }, Some(hearted)) => {
-                BridgeAlbumRating::Heart { hearted, hearters: hearters.clone() }
-            }
-            (rating, _) => rating.clone(),
-        }
-    }
-
     pub fn entries(&self, strings: &Strings) -> Vec<MenuEntry> {
         let item = |title: std::borrow::Cow<'static, str>, action: &WindowAction| {
             let action = action.clone();
@@ -57,7 +45,7 @@ impl GpuiAlbumMenu {
             item(text!(strings, Localizable, "Add to queue"), &self.add_to_queue),
             MenuEntry::Divider,
         ];
-        match self.shown_rating() {
+        match self.rating.clone() {
             BridgeAlbumRating::Stars { mine, raters } => {
                 let rate = RateMenu {
                     stars: mine,

@@ -7,14 +7,13 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
-    shot_elements::{labelled_image, shot_text},
+    shot_elements::{labelled_image, labelled_text},
     WindowAction,
 };
 use bae_gpui_components::line_width;
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, Div, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
-    Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, Div, FocusHandle, IntoElement, ParentElement,
+    Pixels, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 /// What a track's Play and Pause button does.
@@ -93,7 +92,7 @@ impl GpuiTrackLead {
             .whitespace_nowrap()
             .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY));
         let number = if shows_number {
-            words("track-number", number, line, cx).into_any_element()
+            labelled_text("track-number", number, line, cx).into_any_element()
         } else {
             line.child(number).into_any_element()
         };
@@ -144,14 +143,4 @@ impl GpuiTrackLead {
             .child(piece(shows_speaker, speaker))
             .into_any_element()
     }
-}
-
-/// A div that paints `text` and that a screen reader reads as `text`.
-pub(crate) fn words(
-    id: &'static str,
-    text: SharedString,
-    view: Div,
-    cx: &App,
-) -> gpui::Stateful<Div> {
-    view.id(id).role(Role::Label).aria_value(text.clone()).child(shot_text(text, cx))
 }

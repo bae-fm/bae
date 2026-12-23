@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, DisplayError, LocalizedFailure, NameSentence, StatusTone},
+    bridge_words::{BridgeText, DisplayError, NameSentence},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
@@ -12,9 +12,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AlbumDetailsReads, DetailReader};
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiDivider, GpuiNotice,
-    GpuiPopover, NoticeDetails, NoticeHeading, NoticeLook, PopoverPlacement, PopoverRequest,
-    Presentations,
+    shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiDivider, GpuiPopover,
+    NoticeDetails, PopoverPlacement, PopoverRequest, Presentations,
 };
 use bae_gpui_components::GpuiLinkText;
 use gpui::{
@@ -23,7 +22,10 @@ use gpui::{
     Render, Role, SharedString, StatefulInteractiveElement, Styled, WeakEntity, Window,
 };
 
-use crate::{GpuiCreditSection, GpuiPeopleText, OpenLink};
+use crate::{
+    close_then_open, read_failure, receive_followed, CloseCredits, CreditsParts, GpuiCreditSection,
+    GpuiPeopleText, OpenLink,
+};
 
 /// Opens the page of the work with this id.
 pub type OpenWork = Rc<dyn Fn(String, &mut Window, &mut App)>;
@@ -208,19 +210,6 @@ impl GpuiTrackCreditsFace<'_> {
     }
 }
 
-/// The popover closes: a press opened a page, or the track left the library.
-struct CloseCredits;
-
-/// The window's parts a Credits popover opens with.
-pub struct TrackCreditsParts {
-    pub stack: Entity<Presentations>,
-    pub theme: Entity<GpuiWindowTheme>,
-    pub strings: Entity<Strings>,
-    pub open_link: OpenLink,
-    pub open_work: OpenWork,
-    pub on_cancel_error: Rc<dyn Fn(BridgeError)>,
-}
-
 /// A track's Credits, which follow the track's own live read while the popover
 /// is open.
 pub struct GpuiTrackCredits {
@@ -246,29 +235,17 @@ impl GpuiTrackCredits {
         reads: &impl AlbumDetailsReads,
         track: String,
         anchor: Bounds<Pixels>,
-        parts: TrackCreditsParts,
+        parts: CreditsParts,
         unanswered: &UnansweredCount,
         window: &mut Window,
         cx: &mut App,
     ) {
-        let TrackCreditsParts { stack, theme, strings, open_link, open_work, on_cancel_error } =
-            parts;
+        let CreditsParts { stack, theme, strings, open_link, open_work, on_cancel_error } = parts;
         let weak_stack = stack.downgrade();
         let credits = cx.new(|cx: &mut Context<Self>| {
             // A press on a name or a work closes the popover before it opens
             // the page.
-            let closes = cx.weak_entity();
-            let open_link: OpenLink = Rc::new({
-                let closes = closes.clone();
-                move |link, window, cx| {
-                    drop(closes.update(cx, |_, cx| cx.emit(CloseCredits)));
-                    open_link(link, window, cx);
-                }
-            });
-            let open_work: OpenWork = Rc::new(move |work, window, cx| {
-                drop(closes.update(cx, |_, cx| cx.emit(CloseCredits)));
-                open_work(work, window, cx);
-            });
+            let (open_link, open_work) = close_then_open(open_link, open_work, cx);
             let mut reader = DetailReader::default();
             let opened = reader.show_with_context(
                 track,
@@ -322,15 +299,7 @@ impl GpuiTrackCredits {
         answer: Result<Option<BridgeTrackCredits>, BridgeError>,
         cx: &mut Context<Self>,
     ) {
-        match answer {
-            Ok(Some(credits)) => self.answer = Some(Ok(credits)),
-            Ok(None) => return cx.emit(CloseCredits),
-            Err(error) => match error.display_error(self.strings.read(cx)) {
-                Some(error) => self.answer = Some(Err(error)),
-                None => return,
-            },
-        }
-        cx.notify();
+        receive_followed(&mut self.answer, answer, &self.strings, cx);
     }
 }
 
@@ -351,19 +320,13 @@ impl Render for GpuiTrackCredits {
                 Some(face.element(strings.read(cx), window, cx))
             }
             Some(Err(error)) => {
-                let line: SharedString = error.line.clone().into();
-                let mut notice = GpuiNotice::new(
-                    "track-credits-failure",
-                    NoticeHeading::Line(line.clone()),
-                    StatusTone::Danger,
-                    NoticeLook::Centered(Default::default()),
-                );
-                notice.details = NoticeDetails::alert(
+                let causes = NoticeDetails::alert(
                     self.stack.clone(),
                     self.strings.clone(),
                     self.details_focus.clone(),
                     error,
                 );
+                let notice = read_failure("track-credits-failure", error, causes);
                 Some(notice.element(theme, strings.read(cx), cx))
             }
         };

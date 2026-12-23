@@ -3,9 +3,9 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui::{
-    div, AnyElement, App, Bounds, Element, ElementId, FocusHandle, Global, GlobalElementId,
+    div, AnyElement, App, Bounds, Div, Element, ElementId, FocusHandle, Global, GlobalElementId,
     InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels,
-    SharedString, StatefulInteractiveElement, TextStyle, Window,
+    SharedString, Stateful, StatefulInteractiveElement, TextStyle, Window,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,6 +99,16 @@ pub fn labelled_image(
     let mut semantics = Semantics::new(Role::Image, "Image");
     semantics.label = Some(label.to_string());
     observed(div().id(id).role(gpui::Role::Image).aria_label(label).child(graphic), semantics, cx)
+}
+
+/// A div that paints `text` and that a screen reader reads as `text`.
+pub fn labelled_text(
+    id: impl Into<ElementId>,
+    text: SharedString,
+    view: Div,
+    cx: &App,
+) -> Stateful<Div> {
+    view.id(id).role(gpui::Role::Label).aria_value(text.clone()).child(shot_text(text, cx))
 }
 
 pub fn shot_text(text: impl Into<SharedString>, cx: &App) -> AnyElement {

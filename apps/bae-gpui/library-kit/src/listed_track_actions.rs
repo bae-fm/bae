@@ -10,7 +10,7 @@ pub use picks_track::{clear_picks_while_shown, TrackDrag};
 use std::rc::Rc;
 
 use bae_gpui_album_tracks::{
-    GpuiTrackCredits, OpenLink, OpenWork, SaveFailure, TrackCreditsParts, TrackPlaylistChoices,
+    CreditsParts, GpuiTrackCredits, OpenLink, OpenWork, SaveFailure, TrackPlaylistChoices,
     TrackSaveAs,
 };
 use bae_gpui_bae_kit::{
@@ -291,7 +291,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
         let open_work: OpenWork = Rc::new(move |work, _, cx| {
             ui.update(cx, |ui, cx| ui.open_work(work, cx));
         });
-        let parts = TrackCreditsParts {
+        let parts = CreditsParts {
             stack: self.parts.save_as.stack.clone(),
             theme: self.parts.save_as.theme.clone(),
             strings: self.parts.save_as.strings.clone(),

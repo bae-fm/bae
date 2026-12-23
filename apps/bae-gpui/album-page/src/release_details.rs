@@ -4,10 +4,10 @@
 
 use std::rc::Rc;
 
-use bae_gpui_album_tracks::{OpenLink, OpenWork};
+use bae_gpui_album_tracks::{read_failure, OpenLink, OpenWork};
 use bae_gpui_bae_kit::{
     bridge_catalog_name,
-    bridge_words::{DisplayError, StatusTone},
+    bridge_words::DisplayError,
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -15,8 +15,8 @@ use bae_gpui_bae_kit::{
     BridgeReleaseDetails, SiteMarkKind,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, GpuiButton, GpuiNotice, NoticeDetails, NoticeHeading,
-    NoticeLook, WindowAction,
+    control::Control, shot_elements::labelled_image, ButtonAction, GpuiButton, NoticeDetails,
+    WindowAction,
 };
 use bae_gpui_components::{Artwork, GpuiSiteLink, GpuiSiteLinks, OpenRecord};
 use gpui::{
@@ -29,12 +29,17 @@ use crate::{details_credits::GpuiDetailsCredits, DrawPicture, GpuiAlbumHeader, H
 /// The left column's width, and the cover's side.
 const SIDE: Pixels = px(300.);
 
+/// A read of the release that failed.
+pub struct FailedDetails<'a> {
+    pub error: &'a DisplayError,
+    /// The way into the error's causes, when it has any.
+    pub causes: Option<NoticeDetails>,
+}
+
 pub struct GpuiReleaseDetails<'a> {
-    /// The release as its read last returned it, or why the read failed; none
+    /// The release as its read last returned it, or the failed read; none
     /// before it answered.
-    pub answer: Option<Result<&'a BridgeReleaseDetails, &'a DisplayError>>,
-    /// The failed read's way into its causes.
-    pub error_details: Option<NoticeDetails>,
+    pub answer: Option<Result<&'a BridgeReleaseDetails, FailedDetails<'a>>>,
     /// Open the page of a person the sheet names.
     pub open_link: OpenLink,
     pub open_work: OpenWork,
@@ -53,30 +58,15 @@ impl GpuiReleaseDetails<'_> {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let Self {
-            answer,
-            error_details,
-            open_link,
-            open_work,
-            open_record,
-            done,
-            done_focus,
-            theme,
-        } = self;
+        let Self { answer, open_link, open_work, open_record, done, done_focus, theme } = self;
         let content = match answer {
             None => None,
             Some(Ok(details)) => Some(
                 Content { details, open_link, open_work, open_record, theme }
                     .element(picture, strings, window, cx),
             ),
-            Some(Err(error)) => {
-                let mut notice = GpuiNotice::new(
-                    "release-details-failure",
-                    NoticeHeading::Line(error.line.clone().into()),
-                    StatusTone::Danger,
-                    NoticeLook::Centered(Default::default()),
-                );
-                notice.details = error_details;
+            Some(Err(FailedDetails { error, causes })) => {
+                let notice = read_failure("release-details-failure", error, causes);
                 Some(notice.element(theme, strings.read(cx), cx))
             }
         };
@@ -156,6 +146,14 @@ impl Content<'_> {
                 window,
                 cx,
             );
+            // A picture that is missing names itself.
+            let cover = match details.cover {
+                Some(_) => {
+                    let name = text!(words, Localizable, "Cover").into_owned();
+                    labelled_image("release-details-cover-name", name.into(), cover, cx)
+                }
+                None => cover,
+            };
             (cover, credits.sections(picture, words, window, cx))
         });
         let side = div()

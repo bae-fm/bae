@@ -7,7 +7,7 @@ use bae_gpui_album_page::{
     AlbumPageActions, GpuiAlbumHeader, GpuiAlbumMenu, GpuiReleaseDetailsContainer, HeaderUnder,
     ReleaseDetailsParts,
 };
-use bae_gpui_album_tracks::{OpenLink, OpenWork};
+use bae_gpui_album_tracks::{CreditsParts, OpenLink, OpenWork};
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeAlbumHeadDetail, BridgeAlbumRating, BridgeCreditLine, BridgeCreditRole,
@@ -29,7 +29,11 @@ use gpui::{
     Window, WindowAppearance,
 };
 
-use crate::{component_window::ComponentWindow, test_strings::english};
+use crate::{
+    component_window::ComponentWindow,
+    pictures::{cover, png},
+    test_strings::english,
+};
 
 pub(super) type Details = FakeAnswers<String, Option<BridgeReleaseDetails>>;
 
@@ -58,14 +62,13 @@ impl Render for Host {
 #[derive(Clone, Copy)]
 pub(super) struct Album {
     pub(super) rating: fn() -> BridgeAlbumRating,
-    pub(super) chosen_heart: Option<bool>,
     /// Only the computer of another person can play the release.
     pub(super) unplayable: bool,
 }
 
 impl Default for Album {
     fn default() -> Self {
-        Self { rating: || BridgeAlbumRating::Hidden, chosen_heart: None, unplayable: false }
+        Self { rating: || BridgeAlbumRating::Hidden, unplayable: false }
     }
 }
 
@@ -111,22 +114,22 @@ impl Stage {
                     let alert = cx.new(AppErrorAlert::new);
                     let ui = cx.new(|cx| UiStore::new(alert, cx));
                     let strings = cx.new(|_| english());
-                    let images = ImageStore::new(
-                        Arc::new(FakeImages::default()),
-                        cx.background_executor().clone(),
-                    );
+                    let pictures = FakeImages::default();
+                    pictures.answer_image(&cover("sheet-cover", "v1"), 600, Ok(Some(png())));
+                    let images =
+                        ImageStore::new(Arc::new(pictures), cx.background_executor().clone());
+                    // The header's artist and the sheet's names open the same pages.
+                    let open_link: OpenLink = {
+                        let ui = ui.clone();
+                        Rc::new(move |link, _, cx| ui.update(cx, |ui, cx| ui.open_link(link, cx)))
+                    };
                     let (stack, theme) = (host.stack.clone(), host.theme.clone());
                     let unanswered = UnansweredCount::default();
                     let open_details: OpenDetails = {
                         let strings = strings.clone();
                         let (stack, theme) = (stack.clone(), theme.clone());
                         let opened_pages = asks.clone();
-                        let open_link: OpenLink = {
-                            let ui = ui.clone();
-                            Rc::new(move |link, _, cx| {
-                                ui.update(cx, |ui, cx| ui.open_link(link, cx))
-                            })
-                        };
+                        let open_link = open_link.clone();
                         let open_work: OpenWork = {
                             let ui = ui.clone();
                             Rc::new(move |work, _, cx| {
@@ -136,15 +139,17 @@ impl Stage {
                         Rc::new(move |release, window, cx| {
                             let opened_pages = opened_pages.clone();
                             let parts = ReleaseDetailsParts {
-                                stack: stack.clone(),
-                                theme: theme.clone(),
-                                strings: strings.clone(),
-                                open_link: open_link.clone(),
-                                open_work: open_work.clone(),
+                                credits: CreditsParts {
+                                    stack: stack.clone(),
+                                    theme: theme.clone(),
+                                    strings: strings.clone(),
+                                    open_link: open_link.clone(),
+                                    open_work: open_work.clone(),
+                                    on_cancel_error: Rc::new(|error| panic!("{error}")),
+                                },
                                 open_record: Rc::new(move |record, _, _| {
                                     opened_pages.borrow_mut().push(format!("open {}", record.url))
                                 }),
-                                on_cancel_error: Rc::new(|error| panic!("{error}")),
                             };
                             GpuiReleaseDetailsContainer::open(
                                 &*reads,
@@ -159,11 +164,13 @@ impl Stage {
                     };
                     let opened = open_details.clone();
                     let header_strings = strings.clone();
+                    let open_artist = open_link.clone();
                     host.header = Some(Box::new(move |window, cx| {
                         let theme = theme.read(cx).theme();
                         let opened = opened.clone();
                         header(
                             album,
+                            open_artist.clone(),
                             asks.clone(),
                             Rc::new(move |window, cx| opened(release, window, cx)),
                             stack.clone(),
@@ -211,6 +218,7 @@ impl Stage {
 /// The header's drawing, for a theme and the strings of the window.
 fn header(
     album: Album,
+    open_artist: OpenLink,
     asked: Asked,
     show_details: bae_gpui_bae_kit_views::WindowAction,
     stack: Entity<Presentations>,
@@ -244,7 +252,6 @@ fn header(
         let menu = GpuiAlbumMenu {
             offers_set_as_primary: true,
             rating: (album.rating)(),
-            chosen_heart: album.chosen_heart,
             rate: Rc::new(move |stars, _, _| rated.borrow_mut().push(format!("rate {stars:?}"))),
             set_hearted: Rc::new(move |on, _, _| hearted.borrow_mut().push(format!("heart {on}"))),
             shuffle: ask("shuffle"),
@@ -282,7 +289,7 @@ fn header(
             title: "Low Tide Hours",
             artists: &artists,
             year: Some(1992),
-            open_artist: Rc::new(|_, _, _| {}),
+            open_artist,
             under: HeaderUnder::Page(Box::new(actions)),
         }
         .element(theme, strings, window, cx)

@@ -1,7 +1,9 @@
 //! The Details sheet: what closes it, what it opens and what a screen reader
 //! hears of it.
 
-use bae_gpui_bae_kit::{BridgeCatalog, BridgeError, BridgeReleaseRecord};
+use bae_gpui_bae_kit::{
+    BridgeCatalog, BridgeError, BridgeImageRef, BridgeLibraryImageType, BridgeReleaseRecord,
+};
 use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::release_details_open;
 use gpui::TestAppContext;
@@ -131,7 +133,17 @@ async fn a_failed_read_shows_its_error_in_the_sheet(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_screen_reader_hears_the_cover_the_head_the_sections_then_done(_cx: &mut TestAppContext) {
-    let mut stage = open_sheet().await;
+    let mut release = details("Low Tide Hours", "Juno Vale");
+    release.cover = Some(BridgeImageRef {
+        id: "sheet-cover".into(),
+        version: "v1".into(),
+        image_type: BridgeLibraryImageType::Cover,
+    });
+    let answers = answering("release-1", vec![Some(release)]);
+    let mut stage = Stage::open(Album::default(), "release-1", answers).await;
+    stage.window.counted(release_details_open("Open Details"), |window| {
+        window.click("album-header-details")
+    });
     stage.window.input.activate_accessibility();
     stage.window.app.settle().unwrap();
     let order: Vec<_> = stage
@@ -141,22 +153,32 @@ async fn a_screen_reader_hears_the_cover_the_head_the_sections_then_done(_cx: &m
         .into_iter()
         .filter_map(|node| {
             let aria = &node["aria"];
-            Some((aria["role"].as_str()?.to_owned(), aria["label"].as_str()?.to_owned()))
+            // A reader hears a text's value and a control's name.
+            let words = aria["value"].as_str().or_else(|| aria["label"].as_str())?;
+            Some((aria["role"].as_str()?.to_owned(), words.to_owned()))
         })
         .collect();
     let dialog = order.iter().position(|node| *node == ("Dialog".into(), "Details".into()));
     let inside = &order[dialog.expect("the sheet is a dialog")..];
-    let at = |role: &str, label: &str| {
+    let heard: Vec<_> = [
+        ("Image", "Cover"),
+        ("Label", "Low Tide Hours"),
+        ("Label", "1992"),
+        ("Group", "Musicians"),
+        ("Link", "Juno Vale"),
+        ("Label", "Piano"),
+        ("Group", "Work"),
+        ("Link", "Low Tide Suite"),
+        ("Button", "Done"),
+    ]
+    .iter()
+    .map(|(role, words)| {
         inside
             .iter()
-            .position(|node| node.0 == role && node.1 == label)
-            .unwrap_or_else(|| panic!("no {role} named {label}: {inside:?}"))
-    };
-    let musicians = at("Group", "Musicians");
-    let works = at("Group", "Work");
-    let done = at("Button", "Done");
-    assert!(musicians < at("Link", "Juno Vale"));
-    assert!(musicians < works && works < at("Link", "Low Tide Suite"));
-    assert!(at("Link", "Low Tide Suite") < done);
+            .position(|node| node.0 == *role && node.1 == *words)
+            .unwrap_or_else(|| panic!("no {role} named {words}: {inside:?}"))
+    })
+    .collect();
+    assert!(heard.windows(2).all(|pair| pair[0] < pair[1]), "{inside:?}");
     stage.finish();
 }

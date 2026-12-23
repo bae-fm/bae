@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{BridgeAlbumRating, BridgeHearter};
+use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Modifiers, TestAppContext};
 
@@ -17,6 +18,14 @@ async fn play_asks_to_play(_cx: &mut TestAppContext) {
     let mut stage = open(Album::default()).await;
     stage.window.input("Play", |window| window.click("album-header-play"));
     assert_eq!(stage.asked(), ["play"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_artist_opens_their_person(_cx: &mut TestAppContext) {
+    let mut stage = open(Album::default()).await;
+    stage.window.input("Open the artist", |window| window.click("album-header-artists-0"));
+    assert_eq!(stage.page(), Some(LibraryPage::Person("artist".into())));
     stage.finish();
 }
 
@@ -137,14 +146,5 @@ async fn the_menu_lists_the_album_entries_in_the_mac_order(_cx: &mut TestAppCont
         })
         .collect();
     assert!(at.windows(2).all(|pair| pair[0] < pair[1]), "{lines:?}");
-    stage.finish();
-}
-
-#[gpui::test]
-async fn a_chosen_heart_replaces_the_one_the_read_holds(_cx: &mut TestAppContext) {
-    let album = Album { rating: hearted_by_another, chosen_heart: Some(true), ..Album::default() };
-    let mut stage = open(album).await;
-    let lines = menu_lines(&mut stage);
-    assert!(lines.contains(&"Remove heart".to_owned()), "{lines:?}");
     stage.finish();
 }
