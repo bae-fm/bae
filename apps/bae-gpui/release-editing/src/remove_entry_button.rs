@@ -36,6 +36,7 @@ impl RenderOnce for GpuiRemoveEntryButton {
             icon: "cancel.svg",
             icon_size: GpuiThemeIcon::MEDIUM,
             help: None,
+            value: None,
             look: IconButtonLook::RemoveEntry,
             theme: self.theme,
         }
