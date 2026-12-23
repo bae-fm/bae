@@ -1,5 +1,5 @@
 {
-  "checksum": "d44ffd49e11ec935ef0609ba28e067708d57be26b1b31531266a0fa478a753ae",
+  "checksum": "1679f805a3118114315792ad200bc9c2ed3b80f5d5563933e1bb697350e52a3b",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -5659,29 +5659,9 @@
     },
     "bitflags 2.13.2": {
       "common_attrs": {
-        "crate_features": {
-          "common": [],
-          "selects": {
-            "aarch64-apple-darwin": [
-              "std"
-            ],
-            "aarch64-apple-ios": [
-              "std"
-            ],
-            "aarch64-apple-ios-sim": [
-              "std"
-            ],
-            "aarch64-linux-android": [
-              "std"
-            ],
-            "x86_64-linux-android": [
-              "std"
-            ],
-            "x86_64-unknown-linux-gnu": [
-              "std"
-            ]
-          }
-        },
+        "crate_features": [
+          "std"
+        ],
         "edition": "2021"
       },
       "library_target_name": "bitflags",
@@ -6182,6 +6162,12 @@
             "extern_crate_alloc"
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              "aarch64_simd",
+              "bytemuck_derive",
+              "derive",
+              "min_const_generics"
+            ],
             "aarch64-pc-windows-msvc": [
               "aarch64_simd",
               "bytemuck_derive",
@@ -6206,6 +6192,12 @@
         "proc_macro_deps": {
           "common": [],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "bytemuck_derive 1.12.1",
+                "target": "bytemuck_derive"
+              }
+            ],
             "aarch64-pc-windows-msvc": [
               {
                 "id": "bytemuck_derive 1.12.1",
@@ -8750,7 +8742,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -8834,7 +8826,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/base"
@@ -8926,7 +8918,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/builder"
@@ -9094,7 +9086,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -9141,7 +9133,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -9228,7 +9220,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/base"
@@ -9311,7 +9303,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/domains"
@@ -9406,7 +9398,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/owners"
@@ -9485,7 +9477,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/transactions"
@@ -9552,7 +9544,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -9697,7 +9689,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -9777,7 +9769,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/handle"
@@ -9820,7 +9812,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -9878,7 +9870,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -10053,7 +10045,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -10152,7 +10144,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -10245,7 +10237,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/base"
@@ -10316,7 +10308,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/files"
@@ -10403,7 +10395,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/history"
@@ -10494,7 +10486,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/invites"
@@ -10591,7 +10583,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/keys"
@@ -10694,7 +10686,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/loop"
@@ -10769,7 +10761,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/objects"
@@ -10864,7 +10856,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/operations"
@@ -10955,7 +10947,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/retention"
@@ -11042,7 +11034,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/sequence"
@@ -11934,6 +11926,21 @@
                 "target": "crc32fast"
               },
               {
+                "alias": "crossbeam_deque_0_8_8",
+                "id": "crossbeam-deque 0.8.8",
+                "target": "crossbeam_deque"
+              },
+              {
+                "alias": "crossbeam_epoch_0_9_21",
+                "id": "crossbeam-epoch 0.9.21",
+                "target": "crossbeam_epoch"
+              },
+              {
+                "alias": "crossbeam_utils_0_8_22",
+                "id": "crossbeam-utils 0.8.22",
+                "target": "crossbeam_utils"
+              },
+              {
                 "alias": "crypto_common_0_1_7",
                 "id": "crypto-common 0.1.7",
                 "target": "crypto_common"
@@ -12219,6 +12226,16 @@
                 "target": "glob"
               },
               {
+                "alias": "gpui_0_3_0",
+                "id": "gpui 0.3.0",
+                "target": "gpui"
+              },
+              {
+                "alias": "gpui_renderer_d3d11_0_3_0",
+                "id": "gpui_renderer_d3d11 0.3.0",
+                "target": "gpui_renderer_d3d11"
+              },
+              {
                 "alias": "hashbrown_0_16_1",
                 "id": "hashbrown 0.16.1",
                 "target": "hashbrown"
@@ -12232,6 +12249,11 @@
                 "alias": "hashlink_0_12_2",
                 "id": "hashlink 0.12.2",
                 "target": "hashlink"
+              },
+              {
+                "alias": "heapless_0_9_4",
+                "id": "heapless 0.9.4",
+                "target": "heapless"
               },
               {
                 "alias": "heck_0_5_0",
@@ -12314,6 +12336,11 @@
                 "target": "iana_time_zone"
               },
               {
+                "alias": "icu_calendar_data_2_4_0",
+                "id": "icu_calendar_data 2.4.0",
+                "target": "icu_calendar_data"
+              },
+              {
                 "alias": "icu_casemap_2_4_0",
                 "id": "icu_casemap 2.4.0",
                 "target": "icu_casemap"
@@ -12337,6 +12364,11 @@
                 "alias": "icu_collections_2_4_0",
                 "id": "icu_collections 2.4.0",
                 "target": "icu_collections"
+              },
+              {
+                "alias": "icu_datetime_data_2_4_1",
+                "id": "icu_datetime_data 2.4.1",
+                "target": "icu_datetime_data"
               },
               {
                 "alias": "icu_decimal_2_4_0",
@@ -12444,6 +12476,11 @@
                 "target": "icu_segmenter_data"
               },
               {
+                "alias": "icu_time_data_2_4_0",
+                "id": "icu_time_data 2.4.0",
+                "target": "icu_time_data"
+              },
+              {
                 "alias": "ident_case_1_0_1",
                 "id": "ident_case 1.0.1",
                 "target": "ident_case"
@@ -12517,6 +12554,11 @@
                 "alias": "itoa_1_0_17",
                 "id": "itoa 1.0.17",
                 "target": "itoa"
+              },
+              {
+                "alias": "jni_0_22_4",
+                "id": "jni 0.22.4",
+                "target": "jni"
               },
               {
                 "alias": "jobserver_0_1_34",
@@ -12949,6 +12991,11 @@
                 "target": "rand_core"
               },
               {
+                "alias": "rayon_core_1_13_0",
+                "id": "rayon-core 1.13.0",
+                "target": "rayon_core"
+              },
+              {
                 "alias": "ref_cast_1_0_25",
                 "id": "ref-cast 1.0.25",
                 "target": "ref_cast"
@@ -13187,6 +13234,11 @@
                 "alias": "slab_0_4_12",
                 "id": "slab 0.4.12",
                 "target": "slab"
+              },
+              {
+                "alias": "slotmap_1_1_1",
+                "id": "slotmap 1.1.1",
+                "target": "slotmap"
               },
               {
                 "alias": "smallvec_1_16_7",
@@ -13449,6 +13501,11 @@
                 "target": "try_lock"
               },
               {
+                "alias": "typeid_1_0_3",
+                "id": "typeid 1.0.3",
+                "target": "typeid"
+              },
+              {
                 "alias": "typenum_1_20_1",
                 "id": "typenum 1.20.1",
                 "target": "typenum"
@@ -13562,6 +13619,16 @@
                 "alias": "windows_reserved_names_0_1_0",
                 "id": "windows-reserved-names 0.1.0",
                 "target": "windows_reserved_names"
+              },
+              {
+                "alias": "windows_aarch64_msvc_0_53_1",
+                "id": "windows_aarch64_msvc 0.53.1",
+                "target": "windows_aarch64_msvc"
+              },
+              {
+                "alias": "windows_x86_64_msvc_0_53_1",
+                "id": "windows_x86_64_msvc 0.53.1",
+                "target": "windows_x86_64_msvc"
               },
               {
                 "alias": "winnow_0_7_15",
@@ -20567,6 +20634,11 @@
                 "target": "jiff_tzdb_platform"
               },
               {
+                "alias": "jni_0_22_4",
+                "id": "jni 0.22.4",
+                "target": "jni"
+              },
+              {
                 "alias": "jpeg_decoder_0_3_2",
                 "id": "jpeg-decoder 0.3.2",
                 "target": "jpeg_decoder"
@@ -20785,6 +20857,11 @@
                 "alias": "oauth2_5_0_0",
                 "id": "oauth2 5.0.0",
                 "target": "oauth2"
+              },
+              {
+                "alias": "objc2_0_6_5",
+                "id": "objc2 0.6.5",
+                "target": "objc2"
               },
               {
                 "alias": "ocrs_0_14_0",
@@ -21142,6 +21219,11 @@
                 "target": "rustc_hash"
               },
               {
+                "alias": "rustix_1_1_5",
+                "id": "rustix 1.1.5",
+                "target": "rustix"
+              },
+              {
                 "alias": "rustls_0_23_49",
                 "id": "rustls 0.23.49",
                 "target": "rustls"
@@ -21397,9 +21479,19 @@
                 "target": "sync_wrapper"
               },
               {
+                "alias": "system_configuration_sys_0_6_0",
+                "id": "system-configuration-sys 0.6.0",
+                "target": "system_configuration_sys"
+              },
+              {
                 "alias": "taffy_0_16_1",
                 "id": "taffy 0.16.1",
                 "target": "taffy"
+              },
+              {
+                "alias": "target_features_0_1_6",
+                "id": "target-features 0.1.6",
+                "target": "target_features"
               },
               {
                 "alias": "tempfile_3_27_0",
@@ -21530,6 +21622,11 @@
                 "alias": "tracing_log_0_2_0",
                 "id": "tracing-log 0.2.0",
                 "target": "tracing_log"
+              },
+              {
+                "alias": "tracing_oslog_0_3_0",
+                "id": "tracing-oslog 0.3.0",
+                "target": "tracing_oslog"
               },
               {
                 "alias": "tracing_subscriber_0_3_22",
@@ -21790,6 +21887,11 @@
                 "alias": "windows_aarch64_msvc_0_53_1",
                 "id": "windows_aarch64_msvc 0.53.1",
                 "target": "windows_aarch64_msvc"
+              },
+              {
+                "alias": "windows_x86_64_msvc_0_53_1",
+                "id": "windows_x86_64_msvc 0.53.1",
+                "target": "windows_x86_64_msvc"
               },
               {
                 "alias": "write16_1_0_0",
@@ -25081,6 +25183,11 @@
                 "target": "jiff_tzdb_platform"
               },
               {
+                "alias": "jni_0_22_4",
+                "id": "jni 0.22.4",
+                "target": "jni"
+              },
+              {
                 "alias": "jpeg_decoder_0_3_2",
                 "id": "jpeg-decoder 0.3.2",
                 "target": "jpeg_decoder"
@@ -25304,6 +25411,11 @@
                 "alias": "oauth2_5_0_0",
                 "id": "oauth2 5.0.0",
                 "target": "oauth2"
+              },
+              {
+                "alias": "objc2_0_6_5",
+                "id": "objc2 0.6.5",
+                "target": "objc2"
               },
               {
                 "alias": "ocrs_0_14_0",
@@ -25661,6 +25773,11 @@
                 "target": "rustc_hash"
               },
               {
+                "alias": "rustix_1_1_5",
+                "id": "rustix 1.1.5",
+                "target": "rustix"
+              },
+              {
                 "alias": "rustls_0_23_49",
                 "id": "rustls 0.23.49",
                 "target": "rustls"
@@ -25916,6 +26033,11 @@
                 "target": "sync_wrapper"
               },
               {
+                "alias": "system_configuration_sys_0_6_0",
+                "id": "system-configuration-sys 0.6.0",
+                "target": "system_configuration_sys"
+              },
+              {
                 "alias": "taffy_0_16_1",
                 "id": "taffy 0.16.1",
                 "target": "taffy"
@@ -26054,6 +26176,11 @@
                 "alias": "tracing_log_0_2_0",
                 "id": "tracing-log 0.2.0",
                 "target": "tracing_log"
+              },
+              {
+                "alias": "tracing_oslog_0_3_0",
+                "id": "tracing-oslog 0.3.0",
+                "target": "tracing_oslog"
               },
               {
                 "alias": "tracing_subscriber_0_3_22",
@@ -26309,6 +26436,11 @@
                 "alias": "windows_threading_0_2_1",
                 "id": "windows-threading 0.2.1",
                 "target": "windows_threading"
+              },
+              {
+                "alias": "windows_aarch64_msvc_0_53_1",
+                "id": "windows_aarch64_msvc 0.53.1",
+                "target": "windows_aarch64_msvc"
               },
               {
                 "alias": "windows_x86_64_msvc_0_53_1",
@@ -36904,7 +37036,7 @@
             ],
             "cfg(target_os = \"windows\")": [
               {
-                "id": "windows-core 0.61.2",
+                "id": "windows-core 0.57.0",
                 "target": "windows_core"
               }
             ],
@@ -39333,6 +39465,19 @@
             "webp"
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              "bmp",
+              "dds",
+              "exr",
+              "ff",
+              "hdr",
+              "ico",
+              "pnm",
+              "qoi",
+              "rayon",
+              "tga",
+              "tiff"
+            ],
             "aarch64-pc-windows-msvc": [
               "bmp",
               "dds",
@@ -39418,6 +39563,24 @@
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "exr 1.74.3",
+                "target": "exr"
+              },
+              {
+                "id": "qoi 0.4.1",
+                "target": "qoi"
+              },
+              {
+                "id": "rayon 1.12.0",
+                "target": "rayon"
+              },
+              {
+                "id": "tiff 0.11.3",
+                "target": "tiff"
+              }
+            ],
             "aarch64-pc-windows-msvc": [
               {
                 "id": "exr 1.74.3",
@@ -42013,6 +42176,10 @@
             "std"
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              "serde",
+              "serde_core"
+            ],
             "aarch64-pc-windows-msvc": [
               "serde",
               "serde_core"
@@ -42030,6 +42197,12 @@
         "deps": {
           "common": [],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "serde_core 1.0.230",
+                "target": "serde_core"
+              }
+            ],
             "aarch64-pc-windows-msvc": [
               {
                 "id": "serde_core 1.0.230",
@@ -45926,7 +46099,17 @@
     },
     "objc2-core-video 0.3.2": {
       "common_attrs": {
+        "crate_features": [
+          "CVBuffer",
+          "CVImageBuffer",
+          "CVPixelBuffer",
+          "bitflags"
+        ],
         "deps": [
+          {
+            "id": "bitflags 2.13.2",
+            "target": "bitflags"
+          },
           {
             "id": "objc2-core-foundation 0.3.2",
             "target": "objc2_core_foundation"
@@ -47281,7 +47464,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -52908,6 +53091,13 @@
                 "target": "libc"
               }
             ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
+              }
+            ],
             "cfg(all(any(target_os = \"linux\", target_os = \"android\"), any(rustix_use_libc, miri, not(all(target_os = \"linux\", any(target_endian = \"little\", any(target_arch = \"s390x\", target_arch = \"powerpc\")), any(target_arch = \"arm\", all(target_arch = \"aarch64\", target_pointer_width = \"64\"), target_arch = \"riscv64\", all(rustix_use_experimental_asm, target_arch = \"powerpc\"), all(rustix_use_experimental_asm, target_arch = \"powerpc64\"), all(rustix_use_experimental_asm, target_arch = \"s390x\"), all(rustix_use_experimental_asm, target_arch = \"mips\"), all(rustix_use_experimental_asm, target_arch = \"mips32r6\"), all(rustix_use_experimental_asm, target_arch = \"mips64\"), all(rustix_use_experimental_asm, target_arch = \"mips64r6\"), target_arch = \"x86\", all(target_arch = \"x86_64\", target_pointer_width = \"64\")))))))": [
               {
                 "id": "linux-raw-sys 0.12.1",
@@ -52951,6 +53141,13 @@
               {
                 "id": "libc 0.2.191",
                 "target": "libc"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "alias": "libc_errno",
+                "id": "errno 0.3.14",
+                "target": "errno"
               }
             ]
           }
@@ -53621,74 +53818,42 @@
     },
     "schemars 1.2.1": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "chrono04",
-            "default",
-            "derive",
-            "schemars_derive",
-            "std"
-          ],
-          "selects": {
-            "aarch64-pc-windows-msvc": [
-              "indexmap2"
-            ],
-            "x86_64-pc-windows-msvc": [
-              "indexmap2"
-            ],
-            "x86_64-unknown-linux-gnu": [
-              "indexmap2"
-            ]
+        "crate_features": [
+          "chrono04",
+          "default",
+          "derive",
+          "indexmap2",
+          "schemars_derive",
+          "std"
+        ],
+        "deps": [
+          {
+            "alias": "chrono04",
+            "id": "chrono 0.4.44",
+            "target": "chrono"
+          },
+          {
+            "id": "dyn-clone 1.0.20",
+            "target": "dyn_clone"
+          },
+          {
+            "alias": "indexmap2",
+            "id": "indexmap 2.13.0",
+            "target": "indexmap"
+          },
+          {
+            "id": "ref-cast 1.0.25",
+            "target": "ref_cast"
+          },
+          {
+            "id": "serde 1.0.230",
+            "target": "serde"
+          },
+          {
+            "id": "serde_json 1.0.157",
+            "target": "serde_json"
           }
-        },
-        "deps": {
-          "common": [
-            {
-              "alias": "chrono04",
-              "id": "chrono 0.4.44",
-              "target": "chrono"
-            },
-            {
-              "id": "dyn-clone 1.0.20",
-              "target": "dyn_clone"
-            },
-            {
-              "id": "ref-cast 1.0.25",
-              "target": "ref_cast"
-            },
-            {
-              "id": "serde 1.0.230",
-              "target": "serde"
-            },
-            {
-              "id": "serde_json 1.0.157",
-              "target": "serde_json"
-            }
-          ],
-          "selects": {
-            "aarch64-pc-windows-msvc": [
-              {
-                "alias": "indexmap2",
-                "id": "indexmap 2.13.0",
-                "target": "indexmap"
-              }
-            ],
-            "x86_64-pc-windows-msvc": [
-              {
-                "alias": "indexmap2",
-                "id": "indexmap 2.13.0",
-                "target": "indexmap"
-              }
-            ],
-            "x86_64-unknown-linux-gnu": [
-              {
-                "alias": "indexmap2",
-                "id": "indexmap 2.13.0",
-                "target": "indexmap"
-              }
-            ]
-          }
-        },
+        ],
         "edition": "2021",
         "proc_macro_deps": [
           {
@@ -54516,7 +54681,9 @@
           ],
           "selects": {
             "aarch64-apple-darwin": [
-              "alloc"
+              "alloc",
+              "indexmap",
+              "preserve_order"
             ],
             "aarch64-pc-windows-msvc": [
               "alloc",
@@ -54555,6 +54722,16 @@
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "foldhash 0.2.0",
+                "target": "foldhash"
+              },
+              {
+                "id": "indexmap 2.13.0",
+                "target": "indexmap"
+              }
+            ],
             "aarch64-pc-windows-msvc": [
               {
                 "id": "foldhash 0.2.0",
@@ -56014,6 +56191,7 @@
           ],
           "selects": {
             "aarch64-apple-darwin": [
+              "lock_api",
               "once",
               "rwlock"
             ],
@@ -56051,6 +56229,13 @@
         "deps": {
           "common": [],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "alias": "lock_api_crate",
+                "id": "lock_api 0.4.14",
+                "target": "lock_api"
+              }
+            ],
             "aarch64-pc-windows-msvc": [
               {
                 "alias": "lock_api_crate",
@@ -56594,7 +56779,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -56699,7 +56884,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -56746,7 +56931,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -56810,7 +56995,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -66184,7 +66369,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
@@ -69816,6 +70001,10 @@
             "simd"
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              "derive",
+              "zerocopy-derive"
+            ],
             "aarch64-pc-windows-msvc": [
               "derive",
               "zerocopy-derive"
@@ -69837,6 +70026,12 @@
         "proc_macro_deps": {
           "common": [],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "zerocopy-derive 0.8.42",
+                "target": "zerocopy_derive"
+              }
+            ],
             "aarch64-pc-windows-msvc": [
               {
                 "id": "zerocopy-derive 0.8.42",

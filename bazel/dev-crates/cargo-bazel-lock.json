@@ -1,5 +1,5 @@
 {
-  "checksum": "68c065a99e985e9aac05b7422f35a36e79a172422e2553fdc9713818f73e7418",
+  "checksum": "b9d3e20436cbab8315dad513bb3c2ed624a97d34e3a27f6dab1339adb3fa0be3",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -8464,6 +8464,15 @@
             "std"
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              "default"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "default"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "default"
+            ],
             "x86_64-unknown-linux-gnu": [
               "default"
             ]
@@ -9339,7 +9348,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -9510,7 +9519,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/base"
@@ -9721,7 +9730,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/builder"
@@ -9879,7 +9888,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -9943,7 +9952,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -10047,7 +10056,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/base"
@@ -10191,7 +10200,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/domains"
@@ -10331,7 +10340,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/owners"
@@ -10455,7 +10464,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/transactions"
@@ -10539,7 +10548,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -10693,7 +10702,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -10787,7 +10796,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/handle"
@@ -10847,7 +10856,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -10923,7 +10932,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -11143,7 +11152,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -11259,7 +11268,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -11369,7 +11378,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/base"
@@ -11457,7 +11466,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/files"
@@ -11589,7 +11598,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/history"
@@ -11725,7 +11734,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/invites"
@@ -11867,7 +11876,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/keys"
@@ -12015,7 +12024,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/loop"
@@ -12107,7 +12116,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/objects"
@@ -12247,7 +12256,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/operations"
@@ -12383,7 +12392,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/retention"
@@ -12515,7 +12524,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/sequence"
@@ -12892,6 +12901,11 @@
                 "target": "aes_gcm"
               },
               {
+                "alias": "ahash_0_8_17",
+                "id": "ahash 0.8.17",
+                "target": "ahash"
+              },
+              {
                 "alias": "aho_corasick_1_1_4",
                 "id": "aho-corasick 1.1.4",
                 "target": "aho_corasick"
@@ -12900,6 +12914,11 @@
                 "alias": "allocator_api2_0_2_21",
                 "id": "allocator-api2 0.2.21",
                 "target": "allocator_api2"
+              },
+              {
+                "alias": "alsa_sys_0_4_0",
+                "id": "alsa-sys 0.4.0",
+                "target": "alsa_sys"
               },
               {
                 "alias": "anstyle_1_0_13",
@@ -12937,6 +12956,11 @@
                 "target": "arrayvec"
               },
               {
+                "alias": "ash_0_38_0_1_3_281",
+                "id": "ash 0.38.0+1.3.281",
+                "target": "ash"
+              },
+              {
                 "alias": "askama_0_16_0",
                 "id": "askama 0.16.0",
                 "target": "askama"
@@ -12960,6 +12984,11 @@
                 "alias": "async_compat_0_2_5",
                 "id": "async-compat 0.2.5",
                 "target": "async_compat"
+              },
+              {
+                "alias": "async_io_2_6_0",
+                "id": "async-io 2.6.0",
+                "target": "async_io"
               },
               {
                 "alias": "async_task_4_8_0",
@@ -13897,6 +13926,11 @@
                 "target": "form_urlencoded"
               },
               {
+                "alias": "freetype_sys_0_20_1",
+                "id": "freetype-sys 0.20.1",
+                "target": "freetype_sys"
+              },
+              {
                 "alias": "fs_err_3_3_1",
                 "id": "fs-err 3.3.1",
                 "target": "fs_err"
@@ -14035,6 +14069,11 @@
                 "alias": "gpui_refineable_0_3_0",
                 "id": "gpui_refineable 0.3.0",
                 "target": "refineable"
+              },
+              {
+                "alias": "gpui_renderer_d3d11_0_3_0",
+                "id": "gpui_renderer_d3d11 0.3.0",
+                "target": "gpui_renderer_d3d11"
               },
               {
                 "alias": "gpui_scheduler_0_3_0",
@@ -14452,6 +14491,11 @@
                 "target": "keyring_core"
               },
               {
+                "alias": "khronos_egl_6_0_0",
+                "id": "khronos-egl 6.0.0",
+                "target": "khronos_egl"
+              },
+              {
                 "alias": "kurbo_0_13_2",
                 "id": "kurbo 0.13.2",
                 "target": "kurbo"
@@ -14607,9 +14651,19 @@
                 "target": "moxcms"
               },
               {
+                "alias": "naga_31_0_1",
+                "id": "naga 31.0.1",
+                "target": "naga"
+              },
+              {
                 "alias": "natord_1_0_9",
                 "id": "natord 1.0.9",
                 "target": "natord"
+              },
+              {
+                "alias": "nix_0_30_1",
+                "id": "nix 0.30.1",
+                "target": "nix"
               },
               {
                 "alias": "nom_7_1_3",
@@ -14644,6 +14698,11 @@
               {
                 "alias": "num_bigint_dig_0_8_6",
                 "id": "num-bigint-dig 0.8.6",
+                "target": "num_bigint_dig"
+              },
+              {
+                "alias": "num_bigint_dig_0_9_1",
+                "id": "num-bigint-dig 0.9.1",
                 "target": "num_bigint_dig"
               },
               {
@@ -15997,6 +16056,21 @@
                 "target": "want"
               },
               {
+                "alias": "wayland_backend_0_3_17",
+                "id": "wayland-backend 0.3.17",
+                "target": "wayland_backend"
+              },
+              {
+                "alias": "wayland_client_0_31_15",
+                "id": "wayland-client 0.31.15",
+                "target": "wayland_client"
+              },
+              {
+                "alias": "wayland_sys_0_31_11",
+                "id": "wayland-sys 0.31.11",
+                "target": "wayland_sys"
+              },
+              {
                 "alias": "web_time_1_1_0",
                 "id": "web-time 1.1.0",
                 "target": "web_time"
@@ -16012,9 +16086,39 @@
                 "target": "weezl"
               },
               {
+                "alias": "wgpu_31_0_1",
+                "id": "wgpu 31.0.1",
+                "target": "wgpu"
+              },
+              {
+                "alias": "wgpu_core_31_0_1",
+                "id": "wgpu-core 31.0.1",
+                "target": "wgpu_core"
+              },
+              {
+                "alias": "wgpu_hal_31_0_1",
+                "id": "wgpu-hal 31.0.1",
+                "target": "wgpu_hal"
+              },
+              {
                 "alias": "windows_reserved_names_0_1_0",
                 "id": "windows-reserved-names 0.1.0",
                 "target": "windows_reserved_names"
+              },
+              {
+                "alias": "windows_aarch64_msvc_0_53_1",
+                "id": "windows_aarch64_msvc 0.53.1",
+                "target": "windows_aarch64_msvc"
+              },
+              {
+                "alias": "windows_x86_64_gnu_0_53_1",
+                "id": "windows_x86_64_gnu 0.53.1",
+                "target": "windows_x86_64_gnu"
+              },
+              {
+                "alias": "windows_x86_64_msvc_0_53_1",
+                "id": "windows_x86_64_msvc 0.53.1",
+                "target": "windows_x86_64_msvc"
               },
               {
                 "alias": "winnow_0_7_15",
@@ -16057,6 +16161,11 @@
                 "target": "yasna"
               },
               {
+                "alias": "yeslogic_fontconfig_sys_6_0_2",
+                "id": "yeslogic-fontconfig-sys 6.0.2",
+                "target": "fontconfig_sys"
+              },
+              {
                 "alias": "yoke_0_8_4",
                 "id": "yoke 0.8.4",
                 "target": "yoke"
@@ -16090,6 +16199,11 @@
                 "alias": "zed_font_kit_0_3_0",
                 "id": "zed-font-kit 0.3.0",
                 "target": "zed_font_kit"
+              },
+              {
+                "alias": "zed_xim_parser_0_3_0",
+                "id": "zed-xim-parser 0.3.0",
+                "target": "xim_parser"
               },
               {
                 "alias": "zerocopy_0_8_42",
@@ -16204,6 +16318,11 @@
                 "target": "aes_gcm"
               },
               {
+                "alias": "ahash_0_8_17",
+                "id": "ahash 0.8.17",
+                "target": "ahash"
+              },
+              {
                 "alias": "aho_corasick_1_1_4",
                 "id": "aho-corasick 1.1.4",
                 "target": "aho_corasick"
@@ -16212,6 +16331,11 @@
                 "alias": "allocator_api2_0_2_21",
                 "id": "allocator-api2 0.2.21",
                 "target": "allocator_api2"
+              },
+              {
+                "alias": "alsa_sys_0_4_0",
+                "id": "alsa-sys 0.4.0",
+                "target": "alsa_sys"
               },
               {
                 "alias": "anstyle_1_0_13",
@@ -16244,6 +16368,11 @@
                 "target": "arrayvec"
               },
               {
+                "alias": "ash_0_38_0_1_3_281",
+                "id": "ash 0.38.0+1.3.281",
+                "target": "ash"
+              },
+              {
                 "alias": "askama_0_16_0",
                 "id": "askama 0.16.0",
                 "target": "askama"
@@ -16267,6 +16396,11 @@
                 "alias": "async_compat_0_2_5",
                 "id": "async-compat 0.2.5",
                 "target": "async_compat"
+              },
+              {
+                "alias": "async_io_2_6_0",
+                "id": "async-io 2.6.0",
+                "target": "async_io"
               },
               {
                 "alias": "async_task_4_8_0",
@@ -17134,6 +17268,11 @@
                 "target": "form_urlencoded"
               },
               {
+                "alias": "freetype_sys_0_20_1",
+                "id": "freetype-sys 0.20.1",
+                "target": "freetype_sys"
+              },
+              {
                 "alias": "fs_err_3_3_1",
                 "id": "fs-err 3.3.1",
                 "target": "fs_err"
@@ -17252,6 +17391,11 @@
                 "alias": "gpui_platform_0_3_0",
                 "id": "gpui_platform 0.3.0",
                 "target": "gpui_platform"
+              },
+              {
+                "alias": "gpui_platform_apple_0_3_0",
+                "id": "gpui_platform_apple 0.3.0",
+                "target": "gpui_platform_apple"
               },
               {
                 "alias": "gpui_platform_windows_0_3_0",
@@ -17699,6 +17843,11 @@
                 "target": "keyring_core"
               },
               {
+                "alias": "khronos_egl_6_0_0",
+                "id": "khronos-egl 6.0.0",
+                "target": "khronos_egl"
+              },
+              {
                 "alias": "kurbo_0_13_2",
                 "id": "kurbo 0.13.2",
                 "target": "kurbo"
@@ -17844,9 +17993,19 @@
                 "target": "moxcms"
               },
               {
+                "alias": "naga_31_0_1",
+                "id": "naga 31.0.1",
+                "target": "naga"
+              },
+              {
                 "alias": "natord_1_0_9",
                 "id": "natord 1.0.9",
                 "target": "natord"
+              },
+              {
+                "alias": "nix_0_30_1",
+                "id": "nix 0.30.1",
+                "target": "nix"
               },
               {
                 "alias": "nom_7_1_3",
@@ -17889,6 +18048,11 @@
                 "target": "num_bigint_dig"
               },
               {
+                "alias": "num_bigint_dig_0_9_1",
+                "id": "num-bigint-dig 0.9.1",
+                "target": "num_bigint_dig"
+              },
+              {
                 "alias": "num_complex_0_4_6",
                 "id": "num-complex 0.4.6",
                 "target": "num_complex"
@@ -17927,6 +18091,16 @@
                 "alias": "oauth2_5_0_0",
                 "id": "oauth2 5.0.0",
                 "target": "oauth2"
+              },
+              {
+                "alias": "objc_sys_0_3_5",
+                "id": "objc-sys 0.3.5",
+                "target": "objc_sys"
+              },
+              {
+                "alias": "objc2_0_6_5",
+                "id": "objc2 0.6.5",
+                "target": "objc2"
               },
               {
                 "alias": "ocrs_0_14_0",
@@ -17977,6 +18151,11 @@
                 "alias": "parking_lot_core_0_9_12",
                 "id": "parking_lot_core 0.9.12",
                 "target": "parking_lot_core"
+              },
+              {
+                "alias": "pathfinder_simd_0_5_7",
+                "id": "pathfinder_simd 0.5.7",
+                "target": "pathfinder_simd"
               },
               {
                 "alias": "pem_rfc7468_0_7_0",
@@ -18709,6 +18888,11 @@
                 "target": "synstructure"
               },
               {
+                "alias": "system_configuration_sys_0_6_0",
+                "id": "system-configuration-sys 0.6.0",
+                "target": "system_configuration_sys"
+              },
+              {
                 "alias": "taffy_0_16_1",
                 "id": "taffy 0.16.1",
                 "target": "taffy"
@@ -18912,6 +19096,11 @@
                 "alias": "tracing_log_0_2_0",
                 "id": "tracing-log 0.2.0",
                 "target": "tracing_log"
+              },
+              {
+                "alias": "tracing_oslog_0_3_0",
+                "id": "tracing-oslog 0.3.0",
+                "target": "tracing_oslog"
               },
               {
                 "alias": "tracing_subscriber_0_3_22",
@@ -19119,6 +19308,21 @@
                 "target": "want"
               },
               {
+                "alias": "wayland_backend_0_3_17",
+                "id": "wayland-backend 0.3.17",
+                "target": "wayland_backend"
+              },
+              {
+                "alias": "wayland_client_0_31_15",
+                "id": "wayland-client 0.31.15",
+                "target": "wayland_client"
+              },
+              {
+                "alias": "wayland_sys_0_31_11",
+                "id": "wayland-sys 0.31.11",
+                "target": "wayland_sys"
+              },
+              {
                 "alias": "web_time_1_1_0",
                 "id": "web-time 1.1.0",
                 "target": "web_time"
@@ -19137,6 +19341,21 @@
                 "alias": "weezl_0_1_12",
                 "id": "weezl 0.1.12",
                 "target": "weezl"
+              },
+              {
+                "alias": "wgpu_31_0_1",
+                "id": "wgpu 31.0.1",
+                "target": "wgpu"
+              },
+              {
+                "alias": "wgpu_core_31_0_1",
+                "id": "wgpu-core 31.0.1",
+                "target": "wgpu_core"
+              },
+              {
+                "alias": "wgpu_hal_31_0_1",
+                "id": "wgpu-hal 31.0.1",
+                "target": "wgpu_hal"
               },
               {
                 "alias": "which_8_0_7",
@@ -19229,6 +19448,16 @@
                 "target": "windows_aarch64_msvc"
               },
               {
+                "alias": "windows_x86_64_gnu_0_53_1",
+                "id": "windows_x86_64_gnu 0.53.1",
+                "target": "windows_x86_64_gnu"
+              },
+              {
+                "alias": "windows_x86_64_msvc_0_53_1",
+                "id": "windows_x86_64_msvc 0.53.1",
+                "target": "windows_x86_64_msvc"
+              },
+              {
                 "alias": "winnow_0_7_15",
                 "id": "winnow 0.7.15",
                 "target": "winnow"
@@ -19274,6 +19503,11 @@
                 "target": "yasna"
               },
               {
+                "alias": "yeslogic_fontconfig_sys_6_0_2",
+                "id": "yeslogic-fontconfig-sys 6.0.2",
+                "target": "fontconfig_sys"
+              },
+              {
                 "alias": "yoke_0_8_4",
                 "id": "yoke 0.8.4",
                 "target": "yoke"
@@ -19302,6 +19536,16 @@
                 "alias": "zcheapstr_1_2_0",
                 "id": "zcheapstr 1.2.0",
                 "target": "zcheapstr"
+              },
+              {
+                "alias": "zed_font_kit_0_3_0",
+                "id": "zed-font-kit 0.3.0",
+                "target": "zed_font_kit"
+              },
+              {
+                "alias": "zed_xim_parser_0_3_0",
+                "id": "zed-xim-parser 0.3.0",
+                "target": "xim_parser"
               },
               {
                 "alias": "zerocopy_0_8_42",
@@ -22093,6 +22337,11 @@
                 "target": "aes_gcm"
               },
               {
+                "alias": "ahash_0_8_17",
+                "id": "ahash 0.8.17",
+                "target": "ahash"
+              },
+              {
                 "alias": "aho_corasick_1_1_4",
                 "id": "aho-corasick 1.1.4",
                 "target": "aho_corasick"
@@ -22101,6 +22350,11 @@
                 "alias": "allocator_api2_0_2_21",
                 "id": "allocator-api2 0.2.21",
                 "target": "allocator_api2"
+              },
+              {
+                "alias": "alsa_sys_0_4_0",
+                "id": "alsa-sys 0.4.0",
+                "target": "alsa_sys"
               },
               {
                 "alias": "anstyle_1_0_13",
@@ -22133,6 +22387,11 @@
                 "target": "arrayvec"
               },
               {
+                "alias": "ash_0_38_0_1_3_281",
+                "id": "ash 0.38.0+1.3.281",
+                "target": "ash"
+              },
+              {
                 "alias": "askama_0_16_0",
                 "id": "askama 0.16.0",
                 "target": "askama"
@@ -22156,6 +22415,11 @@
                 "alias": "async_compat_0_2_5",
                 "id": "async-compat 0.2.5",
                 "target": "async_compat"
+              },
+              {
+                "alias": "async_io_2_6_0",
+                "id": "async-io 2.6.0",
+                "target": "async_io"
               },
               {
                 "alias": "async_task_4_8_0",
@@ -23023,6 +23287,11 @@
                 "target": "form_urlencoded"
               },
               {
+                "alias": "freetype_sys_0_20_1",
+                "id": "freetype-sys 0.20.1",
+                "target": "freetype_sys"
+              },
+              {
                 "alias": "fs_err_3_3_1",
                 "id": "fs-err 3.3.1",
                 "target": "fs_err"
@@ -23141,6 +23410,11 @@
                 "alias": "gpui_platform_0_3_0",
                 "id": "gpui_platform 0.3.0",
                 "target": "gpui_platform"
+              },
+              {
+                "alias": "gpui_platform_apple_0_3_0",
+                "id": "gpui_platform_apple 0.3.0",
+                "target": "gpui_platform_apple"
               },
               {
                 "alias": "gpui_platform_windows_0_3_0",
@@ -23588,6 +23862,11 @@
                 "target": "keyring_core"
               },
               {
+                "alias": "khronos_egl_6_0_0",
+                "id": "khronos-egl 6.0.0",
+                "target": "khronos_egl"
+              },
+              {
                 "alias": "kurbo_0_13_2",
                 "id": "kurbo 0.13.2",
                 "target": "kurbo"
@@ -23738,9 +24017,19 @@
                 "target": "multiversion"
               },
               {
+                "alias": "naga_31_0_1",
+                "id": "naga 31.0.1",
+                "target": "naga"
+              },
+              {
                 "alias": "natord_1_0_9",
                 "id": "natord 1.0.9",
                 "target": "natord"
+              },
+              {
+                "alias": "nix_0_30_1",
+                "id": "nix 0.30.1",
+                "target": "nix"
               },
               {
                 "alias": "nom_7_1_3",
@@ -23783,6 +24072,11 @@
                 "target": "num_bigint_dig"
               },
               {
+                "alias": "num_bigint_dig_0_9_1",
+                "id": "num-bigint-dig 0.9.1",
+                "target": "num_bigint_dig"
+              },
+              {
                 "alias": "num_complex_0_4_6",
                 "id": "num-complex 0.4.6",
                 "target": "num_complex"
@@ -23821,6 +24115,16 @@
                 "alias": "oauth2_5_0_0",
                 "id": "oauth2 5.0.0",
                 "target": "oauth2"
+              },
+              {
+                "alias": "objc_sys_0_3_5",
+                "id": "objc-sys 0.3.5",
+                "target": "objc_sys"
+              },
+              {
+                "alias": "objc2_0_6_5",
+                "id": "objc2 0.6.5",
+                "target": "objc2"
               },
               {
                 "alias": "ocrs_0_14_0",
@@ -23871,6 +24175,11 @@
                 "alias": "parking_lot_core_0_9_12",
                 "id": "parking_lot_core 0.9.12",
                 "target": "parking_lot_core"
+              },
+              {
+                "alias": "pathfinder_simd_0_5_7",
+                "id": "pathfinder_simd 0.5.7",
+                "target": "pathfinder_simd"
               },
               {
                 "alias": "pem_rfc7468_0_7_0",
@@ -24603,6 +24912,11 @@
                 "target": "synstructure"
               },
               {
+                "alias": "system_configuration_sys_0_6_0",
+                "id": "system-configuration-sys 0.6.0",
+                "target": "system_configuration_sys"
+              },
+              {
                 "alias": "taffy_0_16_1",
                 "id": "taffy 0.16.1",
                 "target": "taffy"
@@ -24806,6 +25120,11 @@
                 "alias": "tracing_log_0_2_0",
                 "id": "tracing-log 0.2.0",
                 "target": "tracing_log"
+              },
+              {
+                "alias": "tracing_oslog_0_3_0",
+                "id": "tracing-oslog 0.3.0",
+                "target": "tracing_oslog"
               },
               {
                 "alias": "tracing_subscriber_0_3_22",
@@ -25013,6 +25332,21 @@
                 "target": "want"
               },
               {
+                "alias": "wayland_backend_0_3_17",
+                "id": "wayland-backend 0.3.17",
+                "target": "wayland_backend"
+              },
+              {
+                "alias": "wayland_client_0_31_15",
+                "id": "wayland-client 0.31.15",
+                "target": "wayland_client"
+              },
+              {
+                "alias": "wayland_sys_0_31_11",
+                "id": "wayland-sys 0.31.11",
+                "target": "wayland_sys"
+              },
+              {
                 "alias": "web_time_1_1_0",
                 "id": "web-time 1.1.0",
                 "target": "web_time"
@@ -25031,6 +25365,21 @@
                 "alias": "weezl_0_1_12",
                 "id": "weezl 0.1.12",
                 "target": "weezl"
+              },
+              {
+                "alias": "wgpu_31_0_1",
+                "id": "wgpu 31.0.1",
+                "target": "wgpu"
+              },
+              {
+                "alias": "wgpu_core_31_0_1",
+                "id": "wgpu-core 31.0.1",
+                "target": "wgpu_core"
+              },
+              {
+                "alias": "wgpu_hal_31_0_1",
+                "id": "wgpu-hal 31.0.1",
+                "target": "wgpu_hal"
               },
               {
                 "alias": "which_8_0_7",
@@ -25118,6 +25467,16 @@
                 "target": "windows_threading"
               },
               {
+                "alias": "windows_aarch64_msvc_0_53_1",
+                "id": "windows_aarch64_msvc 0.53.1",
+                "target": "windows_aarch64_msvc"
+              },
+              {
+                "alias": "windows_x86_64_gnu_0_53_1",
+                "id": "windows_x86_64_gnu 0.53.1",
+                "target": "windows_x86_64_gnu"
+              },
+              {
                 "alias": "windows_x86_64_msvc_0_53_1",
                 "id": "windows_x86_64_msvc 0.53.1",
                 "target": "windows_x86_64_msvc"
@@ -25168,6 +25527,11 @@
                 "target": "yasna"
               },
               {
+                "alias": "yeslogic_fontconfig_sys_6_0_2",
+                "id": "yeslogic-fontconfig-sys 6.0.2",
+                "target": "fontconfig_sys"
+              },
+              {
                 "alias": "yoke_0_8_4",
                 "id": "yoke 0.8.4",
                 "target": "yoke"
@@ -25196,6 +25560,16 @@
                 "alias": "zcheapstr_1_2_0",
                 "id": "zcheapstr 1.2.0",
                 "target": "zcheapstr"
+              },
+              {
+                "alias": "zed_font_kit_0_3_0",
+                "id": "zed-font-kit 0.3.0",
+                "target": "zed_font_kit"
+              },
+              {
+                "alias": "zed_xim_parser_0_3_0",
+                "id": "zed-xim-parser 0.3.0",
+                "target": "xim_parser"
               },
               {
                 "alias": "zerocopy_0_8_42",
@@ -26585,6 +26959,11 @@
                 "target": "gpui_platform"
               },
               {
+                "alias": "gpui_platform_apple_0_3_0",
+                "id": "gpui_platform_apple 0.3.0",
+                "target": "gpui_platform_apple"
+              },
+              {
                 "alias": "gpui_platform_linux_0_3_0",
                 "id": "gpui_platform_linux 0.3.0",
                 "target": "gpui_platform_linux"
@@ -26593,6 +26972,11 @@
                 "alias": "gpui_refineable_0_3_0",
                 "id": "gpui_refineable 0.3.0",
                 "target": "refineable"
+              },
+              {
+                "alias": "gpui_renderer_d3d11_0_3_0",
+                "id": "gpui_renderer_d3d11 0.3.0",
+                "target": "gpui_renderer_d3d11"
               },
               {
                 "alias": "gpui_renderer_wgpu_0_3_0",
@@ -27353,6 +27737,16 @@
                 "alias": "oauth2_5_0_0",
                 "id": "oauth2 5.0.0",
                 "target": "oauth2"
+              },
+              {
+                "alias": "objc_sys_0_3_5",
+                "id": "objc-sys 0.3.5",
+                "target": "objc_sys"
+              },
+              {
+                "alias": "objc2_0_6_5",
+                "id": "objc2 0.6.5",
+                "target": "objc2"
               },
               {
                 "alias": "object_0_40_0",
@@ -28290,6 +28684,11 @@
                 "target": "sys_locale"
               },
               {
+                "alias": "system_configuration_sys_0_6_0",
+                "id": "system-configuration-sys 0.6.0",
+                "target": "system_configuration_sys"
+              },
+              {
                 "alias": "taffy_0_16_1",
                 "id": "taffy 0.16.1",
                 "target": "taffy"
@@ -28483,6 +28882,11 @@
                 "alias": "tracing_log_0_2_0",
                 "id": "tracing-log 0.2.0",
                 "target": "tracing_log"
+              },
+              {
+                "alias": "tracing_oslog_0_3_0",
+                "id": "tracing-oslog 0.3.0",
+                "target": "tracing_oslog"
               },
               {
                 "alias": "tracing_subscriber_0_3_22",
@@ -28793,6 +29197,21 @@
                 "alias": "windows_reserved_names_0_1_0",
                 "id": "windows-reserved-names 0.1.0",
                 "target": "windows_reserved_names"
+              },
+              {
+                "alias": "windows_aarch64_msvc_0_53_1",
+                "id": "windows_aarch64_msvc 0.53.1",
+                "target": "windows_aarch64_msvc"
+              },
+              {
+                "alias": "windows_x86_64_gnu_0_53_1",
+                "id": "windows_x86_64_gnu 0.53.1",
+                "target": "windows_x86_64_gnu"
+              },
+              {
+                "alias": "windows_x86_64_msvc_0_53_1",
+                "id": "windows_x86_64_msvc 0.53.1",
+                "target": "windows_x86_64_msvc"
               },
               {
                 "alias": "winnow_0_7_15",
@@ -37447,28 +37866,30 @@
         "deps": {
           "common": [
             {
-              "id": "core-text 21.0.0",
-              "target": "core_text"
-            },
-            {
               "id": "gpui 0.3.0",
               "target": "gpui"
-            },
-            {
-              "id": "objc2-core-text 0.3.2",
-              "target": "objc2_core_text"
-            },
-            {
-              "id": "pathfinder_geometry 0.5.1",
-              "target": "pathfinder_geometry"
-            },
-            {
-              "alias": "font_kit",
-              "id": "zed-font-kit 0.3.0",
-              "target": "zed_font_kit"
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "core-text 21.0.0",
+                "target": "core_text"
+              },
+              {
+                "id": "objc2-core-text 0.3.2",
+                "target": "objc2_core_text"
+              },
+              {
+                "id": "pathfinder_geometry 0.5.1",
+                "target": "pathfinder_geometry"
+              },
+              {
+                "alias": "font_kit",
+                "id": "zed-font-kit 0.3.0",
+                "target": "zed_font_kit"
+              }
+            ],
             "cfg(any(target_os = \"macos\", target_os = \"ios\"))": [
               {
                 "id": "anyhow 1.0.102",
@@ -38810,6 +39231,15 @@
             "std"
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              "num-traits"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "num-traits"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "num-traits"
+            ],
             "x86_64-unknown-linux-gnu": [
               "num-traits"
             ]
@@ -38827,10 +39257,28 @@
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "num-traits 0.2.19",
+                "target": "num_traits"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "num-traits 0.2.19",
+                "target": "num_traits"
+              }
+            ],
             "cfg(target_arch = \"spirv\")": [
               {
                 "id": "crunchy 0.2.4",
                 "target": "crunchy"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "num-traits 0.2.19",
+                "target": "num_traits"
               }
             ],
             "x86_64-unknown-linux-gnu": [
@@ -39092,6 +39540,27 @@
             "default-hasher"
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "allocator-api2",
+              "default",
+              "equivalent",
+              "inline-more",
+              "raw-entry"
+            ],
             "x86_64-unknown-linux-gnu": [
               "allocator-api2",
               "default",
@@ -39109,6 +39578,36 @@
             }
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "allocator-api2 0.2.21",
+                "target": "allocator_api2"
+              },
+              {
+                "id": "equivalent 1.0.2",
+                "target": "equivalent"
+              }
+            ],
             "x86_64-unknown-linux-gnu": [
               {
                 "id": "allocator-api2 0.2.21",
@@ -40152,7 +40651,7 @@
             ],
             "cfg(target_os = \"windows\")": [
               {
-                "id": "windows-core 0.61.2",
+                "id": "windows-core 0.57.0",
                 "target": "windows_core"
               }
             ],
@@ -44177,6 +44676,15 @@
             "std"
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              "extra_traits"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "extra_traits"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "extra_traits"
+            ],
             "x86_64-unknown-linux-gnu": [
               "extra_traits"
             ]
@@ -46176,12 +46684,19 @@
         "use_cc_toolchain": 0
       },
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "glsl-out",
-          "spv-out",
-          "wgsl-in"
-        ],
+        "crate_features": {
+          "common": [
+            "default",
+            "glsl-out",
+            "spv-out",
+            "wgsl-in"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "msl-out"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "arrayvec 0.7.9",
@@ -48905,8 +49420,10 @@
           "CGContext",
           "CGDirectDisplay",
           "CGPath",
+          "alloc",
           "bitflags",
-          "objc2"
+          "objc2",
+          "std"
         ],
         "deps": [
           {
@@ -49204,6 +49721,7 @@
           "NSFormatter",
           "NSGeometry",
           "NSItemProvider",
+          "NSKeyValueObserving",
           "NSLocale",
           "NSNotification",
           "NSNull",
@@ -49343,25 +49861,46 @@
     "objc2-metal 0.3.2": {
       "common_attrs": {
         "crate_features": [
+          "MTLAccelerationStructure",
+          "MTLAccelerationStructureCommandEncoder",
+          "MTLAccelerationStructureTypes",
           "MTLAllocation",
+          "MTLArgument",
+          "MTLArgumentEncoder",
           "MTLBlitCommandEncoder",
+          "MTLBlitPass",
           "MTLBuffer",
+          "MTLCaptureManager",
+          "MTLCaptureScope",
           "MTLCommandBuffer",
           "MTLCommandEncoder",
           "MTLCommandQueue",
+          "MTLComputeCommandEncoder",
+          "MTLComputePass",
+          "MTLComputePipeline",
+          "MTLCounters",
+          "MTLDataType",
           "MTLDepthStencil",
           "MTLDevice",
           "MTLDrawable",
+          "MTLEvent",
           "MTLGPUAddress",
+          "MTLIndirectCommandBuffer",
+          "MTLIndirectCommandEncoder",
           "MTLLibrary",
+          "MTLLogState",
+          "MTLPipeline",
           "MTLPixelFormat",
           "MTLRenderCommandEncoder",
           "MTLRenderPass",
           "MTLRenderPipeline",
           "MTLResidencySet",
           "MTLResource",
+          "MTLSampler",
+          "MTLStageInputOutputDescriptor",
           "MTLTexture",
           "MTLTypes",
+          "MTLVertexDescriptor",
           "alloc",
           "bitflags",
           "block2",
@@ -50393,7 +50932,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -53887,6 +54426,18 @@
         "crate_features": {
           "common": [],
           "selects": {
+            "aarch64-apple-darwin": [
+              "alloc",
+              "std"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "alloc",
+              "std"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "alloc",
+              "std"
+            ],
             "x86_64-unknown-linux-gnu": [
               "alloc",
               "std"
@@ -53923,6 +54474,11 @@
     },
     "raw-window-metal 1.1.0": {
       "common_attrs": {
+        "crate_features": [
+          "alloc",
+          "default",
+          "std"
+        ],
         "deps": {
           "common": [],
           "selects": {
@@ -56338,22 +56894,26 @@
           "common": [
             "alloc",
             "default",
+            "event",
             "fs",
-            "std"
+            "net",
+            "pipe",
+            "process",
+            "std",
+            "time"
           ],
           "selects": {
-            "aarch64-apple-darwin": [
-              "process",
-              "time"
+            "aarch64-pc-windows-msvc": [
+              "shm",
+              "system"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "shm",
+              "system"
             ],
             "x86_64-unknown-linux-gnu": [
-              "event",
-              "net",
-              "pipe",
-              "process",
               "shm",
-              "system",
-              "time"
+              "system"
             ]
           }
         },
@@ -59207,6 +59767,15 @@
             "std"
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              "default"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "default"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "default"
+            ],
             "x86_64-unknown-linux-gnu": [
               "default"
             ]
@@ -59297,6 +59866,15 @@
             "union"
           ],
           "selects": {
+            "aarch64-apple-darwin": [
+              "write"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "write"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "write"
+            ],
             "x86_64-unknown-linux-gnu": [
               "write"
             ]
@@ -60024,7 +60602,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -60171,7 +60749,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -60215,7 +60793,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -60296,7 +60874,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -67659,107 +68237,144 @@
         "use_cc_toolchain": 0
       },
       "common_attrs": {
-        "crate_features": [
-          "default",
-          "gles",
-          "metal",
-          "portable-atomic",
-          "renderdoc",
-          "std",
-          "vulkan",
-          "wgpu-core-deps-linux-android-bsd",
-          "wgsl"
-        ],
-        "deps": [
-          {
-            "id": "arrayvec 0.7.9",
-            "target": "arrayvec"
-          },
-          {
-            "id": "bit-set 0.11.1",
-            "target": "bit_set"
-          },
-          {
-            "id": "bit-vec 0.10.2",
-            "target": "bit_vec"
-          },
-          {
-            "id": "bitflags 2.13.2",
-            "target": "bitflags"
-          },
-          {
-            "id": "bytemuck 1.25.0",
-            "target": "bytemuck"
-          },
-          {
-            "id": "hashbrown 0.17.0",
-            "target": "hashbrown"
-          },
-          {
-            "id": "indexmap 2.13.0",
-            "target": "indexmap"
-          },
-          {
-            "id": "log 0.4.34",
-            "target": "log"
-          },
-          {
-            "id": "naga 31.0.1",
-            "target": "naga"
-          },
-          {
-            "id": "naga-types 31.0.1",
-            "target": "naga_types"
-          },
-          {
-            "id": "num-traits 0.2.19",
-            "target": "num_traits"
-          },
-          {
-            "id": "profiling 1.0.18",
-            "target": "profiling"
-          },
-          {
-            "id": "raw-window-handle 0.6.2",
-            "target": "raw_window_handle"
-          },
-          {
-            "id": "rustc-hash 1.1.0",
-            "target": "rustc_hash"
-          },
-          {
-            "id": "scopeguard 1.2.0",
-            "target": "scopeguard"
-          },
-          {
-            "id": "smallvec 1.16.7",
-            "target": "smallvec"
-          },
-          {
-            "id": "thiserror 2.0.21",
-            "target": "thiserror"
-          },
-          {
-            "id": "wgpu-core-deps-linux-android-bsd 31.0.1",
-            "target": "wgpu_core_deps_linux_android_bsd"
-          },
-          {
-            "id": "wgpu-hal 31.0.1",
-            "target": "wgpu_hal"
-          },
-          {
-            "id": "wgpu-naga-bridge 31.0.1",
-            "target": "wgpu_naga_bridge"
-          },
-          {
-            "id": "wgpu-sync 31.0.1",
-            "target": "wgpu_sync"
-          },
-          {
-            "id": "wgpu-types 31.0.1",
-            "target": "wgpu_types"
+        "crate_features": {
+          "common": [
+            "default",
+            "gles",
+            "metal",
+            "portable-atomic",
+            "renderdoc",
+            "std",
+            "vulkan",
+            "wgpu-core-deps-linux-android-bsd",
+            "wgsl"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "wgpu-core-deps-apple"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "wgpu-core-deps-windows"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "wgpu-core-deps-windows"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "arrayvec 0.7.9",
+              "target": "arrayvec"
+            },
+            {
+              "id": "bit-set 0.11.1",
+              "target": "bit_set"
+            },
+            {
+              "id": "bit-vec 0.10.2",
+              "target": "bit_vec"
+            },
+            {
+              "id": "bitflags 2.13.2",
+              "target": "bitflags"
+            },
+            {
+              "id": "bytemuck 1.25.0",
+              "target": "bytemuck"
+            },
+            {
+              "id": "hashbrown 0.17.0",
+              "target": "hashbrown"
+            },
+            {
+              "id": "indexmap 2.13.0",
+              "target": "indexmap"
+            },
+            {
+              "id": "log 0.4.34",
+              "target": "log"
+            },
+            {
+              "id": "naga 31.0.1",
+              "target": "naga"
+            },
+            {
+              "id": "naga-types 31.0.1",
+              "target": "naga_types"
+            },
+            {
+              "id": "num-traits 0.2.19",
+              "target": "num_traits"
+            },
+            {
+              "id": "profiling 1.0.18",
+              "target": "profiling"
+            },
+            {
+              "id": "raw-window-handle 0.6.2",
+              "target": "raw_window_handle"
+            },
+            {
+              "id": "rustc-hash 1.1.0",
+              "target": "rustc_hash"
+            },
+            {
+              "id": "scopeguard 1.2.0",
+              "target": "scopeguard"
+            },
+            {
+              "id": "smallvec 1.16.7",
+              "target": "smallvec"
+            },
+            {
+              "id": "thiserror 2.0.21",
+              "target": "thiserror"
+            },
+            {
+              "id": "wgpu-hal 31.0.1",
+              "target": "wgpu_hal"
+            },
+            {
+              "id": "wgpu-naga-bridge 31.0.1",
+              "target": "wgpu_naga_bridge"
+            },
+            {
+              "id": "wgpu-sync 31.0.1",
+              "target": "wgpu_sync"
+            },
+            {
+              "id": "wgpu-types 31.0.1",
+              "target": "wgpu_types"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "wgpu-core-deps-apple 31.0.1",
+                "target": "wgpu_core_deps_apple"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "wgpu-core-deps-windows 31.0.1",
+                "target": "wgpu_core_deps_windows"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "wgpu-core-deps-windows 31.0.1",
+                "target": "wgpu_core_deps_windows"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "wgpu-core-deps-linux-android-bsd 31.0.1",
+                "target": "wgpu_core_deps_linux_android_bsd"
+              }
+            ]
+          }
+        },
         "edition": "2021",
         "extra_deps": [
           ":build_script_build"
@@ -67804,6 +68419,9 @@
     },
     "wgpu-core-deps-apple 31.0.1": {
       "common_attrs": {
+        "crate_features": [
+          "metal"
+        ],
         "deps": {
           "common": [],
           "selects": {
@@ -67969,6 +68587,11 @@
     },
     "wgpu-core-deps-windows 31.0.1": {
       "common_attrs": {
+        "crate_features": [
+          "gles",
+          "renderdoc",
+          "vulkan"
+        ],
         "deps": {
           "common": [],
           "selects": {
@@ -68018,118 +68641,209 @@
         "use_cc_toolchain": 0
       },
       "common_attrs": {
-        "crate_features": [
-          "gles",
-          "portable-atomic",
-          "renderdoc",
-          "vulkan"
-        ],
-        "deps": [
-          {
-            "id": "arrayvec 0.7.9",
-            "target": "arrayvec"
-          },
-          {
-            "id": "ash 0.38.0+1.3.281",
-            "target": "ash"
-          },
-          {
-            "id": "bitflags 2.13.2",
-            "target": "bitflags"
-          },
-          {
-            "id": "bytemuck 1.25.0",
-            "target": "bytemuck"
-          },
-          {
-            "id": "cfg-if 1.0.4",
-            "target": "cfg_if"
-          },
-          {
-            "id": "glow 0.18.0",
-            "target": "glow"
-          },
-          {
-            "id": "gpu-allocator 0.28.0",
-            "target": "gpu_allocator"
-          },
-          {
-            "id": "hashbrown 0.17.0",
-            "target": "hashbrown"
-          },
-          {
-            "id": "khronos-egl 6.0.0",
-            "target": "khronos_egl"
-          },
-          {
-            "id": "libc 0.2.191",
-            "target": "libc"
-          },
-          {
-            "id": "libloading 0.8.9",
-            "target": "libloading"
-          },
-          {
-            "id": "log 0.4.34",
-            "target": "log"
-          },
-          {
-            "id": "naga 31.0.1",
-            "target": "naga"
-          },
-          {
-            "id": "naga-types 31.0.1",
-            "target": "naga_types"
-          },
-          {
-            "id": "ordered-float 5.5.1",
-            "target": "ordered_float"
-          },
-          {
-            "id": "profiling 1.0.18",
-            "target": "profiling"
-          },
-          {
-            "id": "raw-window-handle 0.6.2",
-            "target": "raw_window_handle"
-          },
-          {
-            "id": "renderdoc-sys 1.1.0",
-            "target": "renderdoc_sys"
-          },
-          {
-            "id": "scopeguard 1.2.0",
-            "target": "scopeguard"
-          },
-          {
-            "id": "smallvec 1.16.7",
-            "target": "smallvec"
-          },
-          {
-            "id": "static_assertions 1.1.0",
-            "target": "static_assertions"
-          },
-          {
-            "id": "thiserror 2.0.21",
-            "target": "thiserror"
-          },
-          {
-            "id": "wayland-sys 0.31.11",
-            "target": "wayland_sys"
-          },
-          {
-            "id": "wgpu-naga-bridge 31.0.1",
-            "target": "wgpu_naga_bridge"
-          },
-          {
-            "id": "wgpu-sync 31.0.1",
-            "target": "wgpu_sync"
-          },
-          {
-            "id": "wgpu-types 31.0.1",
-            "target": "wgpu_types"
+        "crate_features": {
+          "common": [
+            "gles",
+            "portable-atomic",
+            "renderdoc",
+            "vulkan"
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              "metal"
+            ]
           }
-        ],
+        },
+        "deps": {
+          "common": [
+            {
+              "id": "arrayvec 0.7.9",
+              "target": "arrayvec"
+            },
+            {
+              "id": "ash 0.38.0+1.3.281",
+              "target": "ash"
+            },
+            {
+              "id": "bitflags 2.13.2",
+              "target": "bitflags"
+            },
+            {
+              "id": "bytemuck 1.25.0",
+              "target": "bytemuck"
+            },
+            {
+              "id": "cfg-if 1.0.4",
+              "target": "cfg_if"
+            },
+            {
+              "id": "glow 0.18.0",
+              "target": "glow"
+            },
+            {
+              "id": "gpu-allocator 0.28.0",
+              "target": "gpu_allocator"
+            },
+            {
+              "id": "hashbrown 0.17.0",
+              "target": "hashbrown"
+            },
+            {
+              "id": "khronos-egl 6.0.0",
+              "target": "khronos_egl"
+            },
+            {
+              "id": "libloading 0.8.9",
+              "target": "libloading"
+            },
+            {
+              "id": "log 0.4.34",
+              "target": "log"
+            },
+            {
+              "id": "naga 31.0.1",
+              "target": "naga"
+            },
+            {
+              "id": "naga-types 31.0.1",
+              "target": "naga_types"
+            },
+            {
+              "id": "ordered-float 5.5.1",
+              "target": "ordered_float"
+            },
+            {
+              "id": "profiling 1.0.18",
+              "target": "profiling"
+            },
+            {
+              "id": "raw-window-handle 0.6.2",
+              "target": "raw_window_handle"
+            },
+            {
+              "id": "renderdoc-sys 1.1.0",
+              "target": "renderdoc_sys"
+            },
+            {
+              "id": "scopeguard 1.2.0",
+              "target": "scopeguard"
+            },
+            {
+              "id": "smallvec 1.16.7",
+              "target": "smallvec"
+            },
+            {
+              "id": "static_assertions 1.1.0",
+              "target": "static_assertions"
+            },
+            {
+              "id": "thiserror 2.0.21",
+              "target": "thiserror"
+            },
+            {
+              "id": "wgpu-naga-bridge 31.0.1",
+              "target": "wgpu_naga_bridge"
+            },
+            {
+              "id": "wgpu-sync 31.0.1",
+              "target": "wgpu_sync"
+            },
+            {
+              "id": "wgpu-types 31.0.1",
+              "target": "wgpu_types"
+            }
+          ],
+          "selects": {
+            "aarch64-apple-darwin": [
+              {
+                "id": "block2 0.6.2",
+                "target": "block2"
+              },
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "id": "objc2 0.6.5",
+                "target": "objc2"
+              },
+              {
+                "id": "objc2-core-foundation 0.3.2",
+                "target": "objc2_core_foundation"
+              },
+              {
+                "id": "objc2-core-graphics 0.3.2",
+                "target": "objc2_core_graphics"
+              },
+              {
+                "id": "objc2-foundation 0.3.2",
+                "target": "objc2_foundation"
+              },
+              {
+                "id": "objc2-metal 0.3.2",
+                "target": "objc2_metal"
+              },
+              {
+                "id": "objc2-quartz-core 0.3.2",
+                "target": "objc2_quartz_core"
+              },
+              {
+                "id": "raw-window-metal 1.1.0",
+                "target": "raw_window_metal"
+              },
+              {
+                "id": "wayland-sys 0.31.11",
+                "target": "wayland_sys"
+              }
+            ],
+            "aarch64-pc-windows-msvc": [
+              {
+                "id": "glutin_wgl_sys 0.6.1",
+                "target": "glutin_wgl_sys"
+              },
+              {
+                "id": "windows 0.62.2",
+                "target": "windows"
+              },
+              {
+                "id": "windows-core 0.62.2",
+                "target": "windows_core"
+              },
+              {
+                "id": "windows-result 0.4.1",
+                "target": "windows_result"
+              }
+            ],
+            "x86_64-pc-windows-msvc": [
+              {
+                "id": "glutin_wgl_sys 0.6.1",
+                "target": "glutin_wgl_sys"
+              },
+              {
+                "id": "windows 0.62.2",
+                "target": "windows"
+              },
+              {
+                "id": "windows-core 0.62.2",
+                "target": "windows_core"
+              },
+              {
+                "id": "windows-result 0.4.1",
+                "target": "windows_result"
+              }
+            ],
+            "x86_64-unknown-linux-gnu": [
+              {
+                "id": "libc 0.2.191",
+                "target": "libc"
+              },
+              {
+                "id": "wayland-sys 0.31.11",
+                "target": "wayland_sys"
+              }
+            ]
+          }
+        },
         "edition": "2021",
         "extra_deps": [
           ":build_script_build"
@@ -68354,6 +69068,25 @@
     "winapi 0.3.9": {
       "build_script_attrs": {},
       "common_attrs": {
+        "crate_features": [
+          "consoleapi",
+          "dwrite",
+          "dwrite_1",
+          "dwrite_3",
+          "errhandlingapi",
+          "fileapi",
+          "handleapi",
+          "libloaderapi",
+          "minwindef",
+          "processthreadsapi",
+          "std",
+          "sysinfoapi",
+          "unknwnbase",
+          "winbase",
+          "wincon",
+          "winnls",
+          "winnt"
+        ],
         "deps": {
           "common": [],
           "selects": {
@@ -68615,90 +69348,104 @@
     },
     "windows 0.62.2": {
       "common_attrs": {
-        "crate_features": [
-          "Data",
-          "Data_Xml",
-          "Data_Xml_Dom",
-          "Foundation",
-          "Media",
-          "Networking",
-          "Networking_Connectivity",
-          "Storage",
-          "Storage_Streams",
-          "UI",
-          "UI_Notifications",
-          "UI_ViewManagement",
-          "Wdk",
-          "Wdk_System",
-          "Wdk_System_SystemServices",
-          "Wdk_System_Threading",
-          "Win32",
-          "Win32_Devices",
-          "Win32_Devices_Properties",
-          "Win32_Foundation",
-          "Win32_Globalization",
-          "Win32_Graphics",
-          "Win32_Graphics_Direct3D",
-          "Win32_Graphics_Direct3D11",
-          "Win32_Graphics_DirectComposition",
-          "Win32_Graphics_DirectManipulation",
-          "Win32_Graphics_DirectWrite",
-          "Win32_Graphics_Dwm",
-          "Win32_Graphics_Dxgi",
-          "Win32_Graphics_Dxgi_Common",
-          "Win32_Graphics_Gdi",
-          "Win32_Media",
-          "Win32_Media_Audio",
-          "Win32_Media_KernelStreaming",
-          "Win32_Media_Multimedia",
-          "Win32_NetworkManagement",
-          "Win32_NetworkManagement_IpHelper",
-          "Win32_NetworkManagement_Ndis",
-          "Win32_Networking",
-          "Win32_Networking_WinSock",
-          "Win32_Security",
-          "Win32_Security_Credentials",
-          "Win32_Storage",
-          "Win32_Storage_FileSystem",
-          "Win32_Storage_Packaging",
-          "Win32_Storage_Packaging_Appx",
-          "Win32_System",
-          "Win32_System_Com",
-          "Win32_System_Com_StructuredStorage",
-          "Win32_System_DataExchange",
-          "Win32_System_Diagnostics",
-          "Win32_System_Diagnostics_Debug",
-          "Win32_System_IO",
-          "Win32_System_Kernel",
-          "Win32_System_LibraryLoader",
-          "Win32_System_Memory",
-          "Win32_System_Ole",
-          "Win32_System_Performance",
-          "Win32_System_Power",
-          "Win32_System_Registry",
-          "Win32_System_RemoteDesktop",
-          "Win32_System_StationsAndDesktops",
-          "Win32_System_SystemInformation",
-          "Win32_System_SystemServices",
-          "Win32_System_Threading",
-          "Win32_System_Variant",
-          "Win32_System_WinRT",
-          "Win32_System_WindowsProgramming",
-          "Win32_UI",
-          "Win32_UI_Accessibility",
-          "Win32_UI_Controls",
-          "Win32_UI_HiDpi",
-          "Win32_UI_Input",
-          "Win32_UI_Input_Ime",
-          "Win32_UI_Input_KeyboardAndMouse",
-          "Win32_UI_Input_Pointer",
-          "Win32_UI_Shell",
-          "Win32_UI_Shell_Common",
-          "Win32_UI_Shell_PropertiesSystem",
-          "Win32_UI_WindowsAndMessaging",
-          "default",
-          "std"
-        ],
+        "crate_features": {
+          "common": [
+            "Data",
+            "Data_Xml",
+            "Data_Xml_Dom",
+            "Foundation",
+            "Media",
+            "Networking",
+            "Networking_Connectivity",
+            "Storage",
+            "Storage_Streams",
+            "UI",
+            "UI_Notifications",
+            "UI_ViewManagement",
+            "Wdk",
+            "Wdk_System",
+            "Wdk_System_SystemServices",
+            "Wdk_System_Threading",
+            "Win32",
+            "Win32_Devices",
+            "Win32_Devices_Properties",
+            "Win32_Foundation",
+            "Win32_Globalization",
+            "Win32_Graphics",
+            "Win32_Graphics_Direct3D",
+            "Win32_Graphics_Direct3D11",
+            "Win32_Graphics_DirectComposition",
+            "Win32_Graphics_DirectManipulation",
+            "Win32_Graphics_DirectWrite",
+            "Win32_Graphics_Dwm",
+            "Win32_Graphics_Dxgi",
+            "Win32_Graphics_Dxgi_Common",
+            "Win32_Graphics_Gdi",
+            "Win32_Media",
+            "Win32_Media_Audio",
+            "Win32_Media_KernelStreaming",
+            "Win32_Media_Multimedia",
+            "Win32_NetworkManagement",
+            "Win32_NetworkManagement_IpHelper",
+            "Win32_NetworkManagement_Ndis",
+            "Win32_Networking",
+            "Win32_Networking_WinSock",
+            "Win32_Security",
+            "Win32_Security_Credentials",
+            "Win32_Storage",
+            "Win32_Storage_FileSystem",
+            "Win32_Storage_Packaging",
+            "Win32_Storage_Packaging_Appx",
+            "Win32_System",
+            "Win32_System_Com",
+            "Win32_System_Com_StructuredStorage",
+            "Win32_System_DataExchange",
+            "Win32_System_Diagnostics",
+            "Win32_System_Diagnostics_Debug",
+            "Win32_System_IO",
+            "Win32_System_Kernel",
+            "Win32_System_LibraryLoader",
+            "Win32_System_Memory",
+            "Win32_System_Ole",
+            "Win32_System_Performance",
+            "Win32_System_Power",
+            "Win32_System_Registry",
+            "Win32_System_RemoteDesktop",
+            "Win32_System_StationsAndDesktops",
+            "Win32_System_SystemInformation",
+            "Win32_System_SystemServices",
+            "Win32_System_Threading",
+            "Win32_System_Variant",
+            "Win32_System_WinRT",
+            "Win32_System_WindowsProgramming",
+            "Win32_UI",
+            "Win32_UI_Accessibility",
+            "Win32_UI_Controls",
+            "Win32_UI_HiDpi",
+            "Win32_UI_Input",
+            "Win32_UI_Input_Ime",
+            "Win32_UI_Input_KeyboardAndMouse",
+            "Win32_UI_Input_Pointer",
+            "Win32_UI_Shell",
+            "Win32_UI_Shell_Common",
+            "Win32_UI_Shell_PropertiesSystem",
+            "Win32_UI_WindowsAndMessaging",
+            "default",
+            "std"
+          ],
+          "selects": {
+            "aarch64-pc-windows-msvc": [
+              "Win32_Devices_Display",
+              "Win32_Graphics_Direct3D12",
+              "Win32_Graphics_OpenGL"
+            ],
+            "x86_64-pc-windows-msvc": [
+              "Win32_Devices_Display",
+              "Win32_Graphics_Direct3D12",
+              "Win32_Graphics_OpenGL"
+            ]
+          }
+        },
         "deps": [
           {
             "id": "windows-collections 0.3.2",
@@ -69542,7 +70289,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "bc2c454625c0c3566be5ec82a6c37d300f2895ed"
+            "Rev": "82d94f5777193f441a188de69033e8dce316ce87"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
@@ -73057,6 +73804,12 @@
           "common": [],
           "selects": {
             "aarch64-apple-darwin": [
+              "source"
+            ],
+            "aarch64-pc-windows-msvc": [
+              "source"
+            ],
+            "x86_64-pc-windows-msvc": [
               "source"
             ]
           }
