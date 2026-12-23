@@ -10897,6 +10897,10 @@ update did not install, bae explains where to download the update. Dismissing
 the notice silences it and skips automatic installation of that version. A
 manual check can retry the version.
 
+GitHub's release for Windows or Linux (§11.10) is a folder with no installer,
+no update feed and no update key. bae checks for no update in such a copy, and
+the person updates it by downloading a newer release.
+
 When the person requests an update for a portable Windows copy or a Linux
 AppImage that bae cannot replace, bae opens the release page for that
 platform. Development builds, including optimized development builds, skip
