@@ -12,6 +12,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImportListPage, OwedAnswers};
 use bae_gpui_services::{
+    app_error_alert::AppErrorAlert,
     import_list_slot::{ImportListPlace, ImportListSlot, ImportRows},
     import_selection::ImportSelection,
     ui_store::{ImportFilters, UiStore},
@@ -87,7 +88,8 @@ impl Test {
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
         let handle = Rc::new(FakeImportList::new(line.clone(), fixtures).handle());
-        let ui = cx.new(UiStore::new);
+        let alert = cx.new(AppErrorAlert::new);
+        let ui = cx.new(|cx| UiStore::new(alert, cx));
         let selection = cx.new(|_| {
             ImportSelection::new(handle.clone(), count.clone(), Rc::new(|_, _| {}), |error| {
                 panic!("{error}");

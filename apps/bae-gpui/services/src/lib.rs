@@ -1,5 +1,6 @@
 //! Navigation, screen stores, actions and values for the lightbox and sort pills.
 
+pub mod app_error_alert;
 pub mod artwork;
 pub mod candidate_pane_state;
 pub mod candidate_picks;

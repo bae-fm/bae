@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_services::PickedTracks;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, AppContext, Context, Entity, EventEmitter, WindowId};
 
-use crate::held_requests::HeldRequests;
+use crate::{app_error_alert::AppErrorAlert, held_requests::HeldRequests};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum MainSection {
@@ -64,12 +64,6 @@ pub struct PresentedSheet {
     pub request: SheetRequest,
 }
 
-pub struct WindowError {
-    pub id: PresentationId,
-    pub error: DisplayError,
-    pub title: Option<String>,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ImportFilters {
     pub tab: BridgeTriageTab,
@@ -111,14 +105,14 @@ pub struct UiStore {
     refreshing: BTreeSet<Vec<u8>>,
     import_folder_picker: bool,
     sheets: Vec<PresentedSheet>,
-    errors: HashMap<WindowId, WindowError>,
+    alert: Entity<AppErrorAlert>,
     next_presentation: u64,
 }
 
 impl EventEmitter<TrackFlash> for UiStore {}
 
 impl UiStore {
-    pub fn new(cx: &mut Context<Self>) -> Self {
+    pub fn new(alert: Entity<AppErrorAlert>, cx: &mut Context<Self>) -> Self {
         let picked_tracks = cx.new(|_| PickedTracks::default());
         cx.observe(&picked_tracks, |_, _, cx| cx.notify()).detach();
         Self {
@@ -136,7 +130,7 @@ impl UiStore {
             refreshing: BTreeSet::new(),
             import_folder_picker: false,
             sheets: Vec::new(),
-            errors: HashMap::new(),
+            alert,
             next_presentation: 0,
         }
     }
@@ -407,10 +401,6 @@ impl UiStore {
         }
     }
 
-    pub fn error(&self, window: WindowId) -> Option<&WindowError> {
-        self.errors.get(&window)
-    }
-
     pub fn show_error(
         &mut self,
         window: WindowId,
@@ -418,16 +408,7 @@ impl UiStore {
         title: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        let id = self.next_presentation();
-        self.errors.insert(window, WindowError { id, error, title });
-        cx.notify();
-    }
-
-    pub fn dismiss_error(&mut self, window: WindowId, id: PresentationId, cx: &mut Context<Self>) {
-        if self.errors.get(&window).is_some_and(|error| error.id == id) {
-            self.errors.remove(&window);
-            cx.notify();
-        }
+        self.alert.update(cx, |alert, cx| alert.report(window, error, title, cx));
     }
 }
 

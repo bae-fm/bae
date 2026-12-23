@@ -97,7 +97,7 @@ fn main() -> io::Result<ExitCode> {
         edition,
         services,
         reporter,
-        move |cx, services, reporter| {
+        move |cx, services, reporter, alert| {
             #[cfg(windows)]
             let installed_id = updater.as_ref().map(|updater| updater.application_id());
             #[cfg(windows)]
@@ -110,7 +110,7 @@ fn main() -> io::Result<ExitCode> {
             if let Some(updater) = updater {
                 cx.set_global(updater);
             }
-            bae_gpui::open_window(cx, fonts, reporter, services)
+            bae_gpui::open_window(cx, fonts, reporter, services, alert)
         },
     );
     process_diagnostics.finish();

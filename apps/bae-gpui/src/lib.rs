@@ -44,10 +44,12 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::LibraryRemovalHost;
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow, ToggleWindowMaximized},
-    GpuiSpinner,
+    GpuiSpinner, Presentations,
 };
-use bae_gpui_components::{GpuiWindow, WindowFrame};
-use bae_gpui_services::{artwork::GpuiArtworkAnalyzer, file_panels::FilePanels};
+use bae_gpui_components::{ErrorAlert, GpuiWindow, WindowFrame};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert, artwork::GpuiArtworkAnalyzer, file_panels::FilePanels,
+};
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
@@ -80,6 +82,10 @@ pub struct RootView<H: LibraryRemovalHost = BridgeHost> {
     window: gpui::AnyWindowHandle,
     /// Open requests that wait for the library that is opening.
     opens: Vec<PendingOpen>,
+    /// The app's error alert, which each library's `UiStore` writes.
+    alert: Entity<AppErrorAlert>,
+    presentations: Entity<Presentations>,
+    _error_alert: Entity<ErrorAlert>,
 }
 
 impl<H: LibraryRemovalHost> RootView<H> {
@@ -151,6 +157,8 @@ impl<H: LibraryRemovalHost> Render for RootView<H> {
             }
             _ => frame,
         };
+        // Drawn last, so that an alert covers the startup notice too.
+        let frame = frame.child(self.presentations.clone());
         let root = focus::window_root(frame, &self.focus)
             .on_action(|_: &ToggleWindowMaximized, window, _| {
                 window_frame::toggle_maximize(window);
@@ -172,6 +180,7 @@ pub fn open_window(
     fonts: io::Result<()>,
     reporter: diagnostics::Reporter,
     services: ApplicationServices,
+    alert: Entity<AppErrorAlert>,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
     let bugs = reporter.message_bugs();
     open_themed_window(
@@ -180,6 +189,7 @@ pub fn open_window(
         bugs,
         reporter,
         fonts,
+        alert,
         GpuiWindowTheme::observe,
         move |root, cx| {
             #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -198,12 +208,14 @@ pub fn open_window_with_locales(
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
+    let alert = cx.new(AppErrorAlert::new);
     open_themed_window(
         cx,
         preferences,
         bugs,
         diagnostics::Reporter::new(None),
         Ok(()),
+        alert,
         GpuiWindowTheme::observe,
         |_, _| {},
     )
@@ -216,12 +228,14 @@ pub fn open_fixed_window(
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
+    let alert = cx.new(AppErrorAlert::new);
     open_themed_window(
         cx,
         preferences,
         bugs,
         diagnostics::Reporter::new(None),
         Ok(()),
+        alert,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
         |_, _| {},
     )
@@ -246,10 +260,11 @@ fn open_themed_window<H: LibraryRemovalHost>(
     bugs: MessageBugs,
     reporter: diagnostics::Reporter,
     fonts: io::Result<()>,
+    alert: Entity<AppErrorAlert>,
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
     start: impl FnOnce(&mut RootView<H>, &mut Context<RootView<H>>) + 'static,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
-    let root = window_root(cx, preferences, bugs, reporter, fonts, window_theme, start);
+    let root = window_root(cx, preferences, bugs, reporter, fonts, alert, window_theme, start);
     cx.open_window(window_frame::primary_options(), root)
 }
 
@@ -261,12 +276,14 @@ pub fn player_root_with_host<H: LibraryRemovalHost>(
     bugs: MessageBugs,
     host: Arc<H>,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
+    let alert = cx.new(AppErrorAlert::new);
     window_root(
         cx,
         preferences,
         bugs,
         diagnostics::Reporter::new(None),
         Ok(()),
+        alert,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
         move |root, cx| root.load_host(host, cx),
     )
@@ -278,6 +295,7 @@ fn window_root<H: LibraryRemovalHost>(
     bugs: MessageBugs,
     reporter: diagnostics::Reporter,
     fonts: io::Result<()>,
+    alert: Entity<AppErrorAlert>,
     window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
     start: impl FnOnce(&mut RootView<H>, &mut Context<RootView<H>>) + 'static,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
@@ -299,6 +317,7 @@ fn window_root<H: LibraryRemovalHost>(
     };
     let strings = cx.new(|_| Strings::new(initial.resolve(), bugs));
     focus::bind_keys(cx);
+    let bundled_fonts = font_failure.is_none();
     move |window, cx| {
         window.set_window_title(WINDOW_TITLE);
         let theme = window_theme(window, cx);
@@ -375,6 +394,19 @@ fn window_root<H: LibraryRemovalHost>(
             });
             cx.on_app_quit(|view, cx| view.shutdown(cx)).detach();
             cx.on_release(|view, cx| view.shutdown(cx).detach()).detach();
+            let presentations = cx.new(|cx| {
+                Presentations::new(
+                    focus.clone(),
+                    theme.clone(),
+                    strings.clone(),
+                    bundled_fonts,
+                    window,
+                    cx,
+                )
+            });
+            let error_alert = cx.new(|cx| {
+                ErrorAlert::new(alert.clone(), presentations.clone(), strings.clone(), window, cx)
+            });
             let mut root = RootView {
                 focus,
                 strings,
@@ -396,6 +428,9 @@ fn window_root<H: LibraryRemovalHost>(
                 media: None,
                 window: window.window_handle(),
                 opens: Vec::new(),
+                alert,
+                presentations,
+                _error_alert: error_alert,
             };
             if matches!(root.screen, AppScreen::Loading(_)) {
                 start(&mut root, cx);

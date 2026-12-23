@@ -119,7 +119,7 @@ impl FakeApp {
             .expect("the test window is open");
     }
 
-    /// The detail of the error the open library has for the window.
+    /// The detail of the error the window's alert shows.
     #[cfg(test)]
     fn shown_error_detail(&self) -> Option<String> {
         let window = self.root.window_id();

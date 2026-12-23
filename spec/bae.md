@@ -8585,16 +8585,20 @@ window or sheet below. A confirmation closes with its sheet, as if the person
 had pressed Cancel or its only button.
 If bae cannot read this build's sign-in settings, the welcome screen or
 Activity can show that problem alongside a library failure.
-The Mac app has a shared error alert, which shows one error at a time. An
-error that arrives while the shared alert shows another waits its turn: when the
-person dismisses the alert, the next one shows, the oldest first. When an
-error's title, message and causes match those of an error that is showing or
-waiting, the app shows the first of the two and drops the later one. The alert
-shows on the window the error arrived for. When that window has closed by the
-error's turn, the alert shows on the frontmost window, and while no window is
-open, the error waits for one. Some failures have alerts of their own, such as a
-playback failure, a receiver's refusal to play and a failure to remove a
-library, and those alerts don't follow this order.
+The Mac, Windows and Linux apps have a shared error alert, which shows one
+error at a time. An error that arrives while the shared alert shows another
+waits its turn: when the person dismisses the alert, the next one shows, the
+oldest first. When an error's title, message and causes match those of an
+error that is showing or waiting, the app shows the first of the two and drops
+the later one. The alert shows on the window the error arrived for. When that
+window has closed by the error's turn, the alert shows on the frontmost window,
+and while no window is open, the error waits for one. On Windows and Linux, the
+frontmost window is the window the person used last, and the alert also moves
+to that window when the window that shows it closes before the person dismisses
+it. An error that arrives after its library closed shows on the same alert.
+Some failures have alerts of their own, such as a playback failure, a
+receiver's refusal to play and a failure to remove a library, and those alerts
+don't follow this order.
 Desktop and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
 "Something went wrong.", asks the person to copy the details and send them
 with a bug report, and an alert that offers *Retry* offers *Cancel* beside it. On a Mac every alert and

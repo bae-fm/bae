@@ -90,7 +90,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 cx,
             )
         });
-        let ui = cx.new(UiStore::new);
+        let alert = root.alert.clone();
+        let ui = cx.new(|cx| UiStore::new(alert, cx));
         let report = failure_report(&ui, &root.strings, root.window.window_id());
         let subscriptions = cx.new(|cx| {
             CommonSubscriptions::start(
@@ -270,15 +271,6 @@ impl<H: LibrarySessionHandle> AppService<H> {
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
     pub(super) fn unanswered_reads(&self) -> &UnansweredCount {
         &self.unanswered
-    }
-
-    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
-    pub(super) fn shown_error<'a>(
-        &self,
-        window: WindowId,
-        cx: &'a App,
-    ) -> Option<&'a bae_gpui_bae_kit::bridge_words::DisplayError> {
-        self.ui.read(cx).error(window).map(|shown| &shown.error)
     }
 
     pub(super) fn profile_view(&self) -> AnyElement {

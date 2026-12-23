@@ -31,7 +31,9 @@ use bae_gpui_bae_kit_views::{
     Presentations,
 };
 use bae_gpui_fake_core::{FakeAlbumBrowse, FakeBridgeHost, FakeImages, FakeLibrary, OwedAnswers};
-use bae_gpui_services::{drag_payload::DragSession, ui_store::UiStore};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert, drag_payload::DragSession, ui_store::UiStore,
+};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -208,7 +210,8 @@ impl GridFixture {
             focus::bind_keys(cx);
             let counter = ViewWorkCounter::install(cx);
             let settling = Settling::install(cx, line.clone());
-            let ui = cx.new(UiStore::new);
+            let alert = cx.new(AppErrorAlert::new);
+            let ui = cx.new(|cx| UiStore::new(alert, cx));
             let selection = cx.new(|_| AlbumGridSelection::default());
             let sort_preferences = BrowseSortPreferences::new(preferences.path());
             let sort = sort_preferences.read::<BridgeSortField>().unwrap();

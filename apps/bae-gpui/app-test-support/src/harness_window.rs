@@ -56,6 +56,19 @@ impl HarnessWindow {
         serde_json::from_str(&json).expect("GPUI reports valid accessibility JSON")
     }
 
+    /// What the window's alert says, while one is open. The window's accessibility tree is
+    /// active.
+    pub fn alert_message(&mut self) -> Option<String> {
+        let tree = self.tree();
+        let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+        let mut alerts = nodes.values().filter(|node| node["aria"]["role"] == "AlertDialog");
+        let message = alerts.next().map(|node| {
+            node["aria"]["description"].as_str().expect("an alert has a message").to_owned()
+        });
+        assert!(alerts.next().is_none(), "The window shows more than one alert: {tree}");
+        message
+    }
+
     pub fn click_accessible(&mut self, role: &str, label: &str, id: &'static str) {
         let tree = self.tree();
         let mut matching = tree["nodes"]

@@ -80,3 +80,32 @@ async fn ask_to_open_folders_with_no_library(host: FakeBridgeHost) {
     });
     app.finish();
 }
+
+#[gpui::test]
+async fn each_address_of_a_launch_is_reported(_cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::with_library(FakeLibrary::new("first"));
+    let mut app = FakeApp::open(host).await;
+    app.settle().unwrap();
+    app.window.activate_accessibility();
+    app.settle().unwrap();
+    let addresses = ["https://example.com/first", "https://example.com/second"].map(OsString::from);
+    let request = OpenRequest::from_launch("/home/listener".into(), addresses);
+
+    app.counted(WorkBudget::discrete("Report the addresses"), |app| app.receive_open(request));
+    assert_eq!(
+        app.window.alert_message().as_deref(),
+        Some("https://example.com/first is not a folder on this computer.")
+    );
+    app.interaction(WorkBudget::discrete("Show the next error"), |window| {
+        window.click("alert-answer-0")
+    });
+    assert_eq!(
+        app.window.alert_message().as_deref(),
+        Some("https://example.com/second is not a folder on this computer.")
+    );
+    app.interaction(WorkBudget::discrete("Dismiss the last error"), |window| {
+        window.click("alert-answer-0")
+    });
+    assert_eq!(app.window.alert_message(), None);
+    app.finish();
+}

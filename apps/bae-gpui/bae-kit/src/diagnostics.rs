@@ -26,6 +26,11 @@ pub fn debug_file_picker(detail: &str) {
     tracing::debug!(detail, "Desktop file picker");
 }
 
+/// An error that the app's error alert already shows or has waiting.
+pub fn info_repeated_error(line: &str) {
+    tracing::info!(line, "An error alert already says this");
+}
+
 /// A request to open something over a window that the window cannot show.
 pub fn warn_presentation(detail: &str) {
     tracing::warn!(detail, "Presentation");

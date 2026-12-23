@@ -4,6 +4,7 @@ use bae_gpui_bae_kit::BridgeTrackList;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::OwedAnswers;
 use bae_gpui_services::{
+    app_error_alert::AppErrorAlert,
     held_requests::HeldRequests,
     ui_store::{
         AlbumReveal, LibraryBrowserMode, LibraryPage, MainSection, SheetRequest, SidePaneTab,
@@ -12,11 +13,16 @@ use bae_gpui_services::{
 };
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AppContext, TestAppContext};
+use gpui::{AppContext, Entity, TestAppContext};
+
+fn new_store(cx: &mut TestAppContext) -> Entity<UiStore> {
+    let alert = cx.new(AppErrorAlert::new);
+    cx.new(|cx| UiStore::new(alert, cx))
+}
 
 #[gpui::test]
 fn duplicate_requests_share_one_presentation(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         assert!(!ui.is_import_folder_picker_presented());
         ui.set_import_folder_picker_presented(true, cx);
@@ -30,7 +36,7 @@ fn duplicate_requests_share_one_presentation(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn set_mode_is_absolute_and_idempotent(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         assert_eq!(ui.library_browser_mode(), LibraryBrowserMode::Albums);
         for mode in [
@@ -47,7 +53,7 @@ fn set_mode_is_absolute_and_idempotent(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn open_person_keeps_the_view(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.set_library_browser_mode(LibraryBrowserMode::Artists, cx);
         ui.switch_section(MainSection::Importing, cx);
@@ -60,7 +66,7 @@ fn open_person_keeps_the_view(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn open_work_keeps_the_view(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.open_work("work-1".into(), cx);
         assert_eq!(ui.library_pages(), &[LibraryPage::Work("work-1".into())]);
@@ -70,7 +76,7 @@ fn open_work_keeps_the_view(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn pages_stack(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         let person = LibraryPage::Person("artist-1".into());
         let work = LibraryPage::Work("work-1".into());
@@ -87,7 +93,7 @@ fn pages_stack(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn switching_sections_keeps_the_stack(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.open_person("artist-1".into(), cx);
         ui.switch_section(MainSection::Importing, cx);
@@ -98,7 +104,7 @@ fn switching_sections_keeps_the_stack(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn album_and_views_leave_the_pages(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.open_person("artist-1".into(), cx);
         ui.navigate_to_album("album-1".into(), None, None, cx);
@@ -111,7 +117,7 @@ fn album_and_views_leave_the_pages(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn navigate_to_library_root_preserves_mode(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.set_library_browser_mode(LibraryBrowserMode::Composers, cx);
         ui.switch_section(MainSection::Importing, cx);
@@ -132,7 +138,7 @@ fn navigate_to_album_from_artists_switches_to_albums_mode(cx: &mut TestAppContex
 }
 
 fn navigate_to_album(mode: LibraryBrowserMode, cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.set_library_browser_mode(mode, cx);
         ui.navigate_to_album("album-1".into(), None, None, cx);
@@ -144,7 +150,7 @@ fn navigate_to_album(mode: LibraryBrowserMode, cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn navigate_to_album_records_release_override(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.navigate_to_album("album-1".into(), None, Some("release-9".into()), cx);
         assert_eq!(ui.album_request().unwrap().chosen_release_id.as_deref(), Some("release-9"));
@@ -153,7 +159,7 @@ fn navigate_to_album_records_release_override(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn navigate_to_album_records_the_named_track(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.navigate_to_album(
             "album-1".into(),
@@ -169,7 +175,7 @@ fn navigate_to_album_records_the_named_track(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn picked_release_drops_the_navigated_track(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.navigate_to_album(
             "album-1".into(),
@@ -187,7 +193,7 @@ fn picked_release_drops_the_navigated_track(cx: &mut TestAppContext) {
 #[gpui::test]
 fn navigate_to_album_sends_reveal(cx: &mut TestAppContext) {
     let (settling, work) = work_checks(cx);
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     let log = Rc::new(RefCell::new(Vec::new()));
     let listener = ui.update(cx, |ui, cx| {
         let log = log.clone();
@@ -207,7 +213,7 @@ fn navigate_to_album_sends_reveal(cx: &mut TestAppContext) {
 #[gpui::test]
 fn flash_track_sends_track(cx: &mut TestAppContext) {
     let (settling, work) = work_checks(cx);
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     let log = Rc::new(RefCell::new(Vec::new()));
     let _listener = cx.update(|cx| {
         let log = log.clone();
@@ -292,7 +298,7 @@ fn request_after_listener_stops_waits(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn refresh_state_is_per_root(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.set_watched_folder_refreshing(b"/music/first".to_vec(), true, cx);
         ui.set_watched_folder_refreshing(b"/music/second".to_vec(), true, cx);
@@ -304,7 +310,7 @@ fn refresh_state_is_per_root(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn opens_with_its_tracks(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         let request = SheetRequest::NewPlaylist {
             source: Some(BridgeTrackList::Release),
@@ -320,7 +326,7 @@ fn opens_with_its_tracks(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn opening_a_playlist_shows_it_in_the_pane(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.open_playlist("playlist-a".into(), cx);
         assert_eq!(ui.side_pane(), (true, SidePaneTab::Playlists));
@@ -330,7 +336,7 @@ fn opening_a_playlist_shows_it_in_the_pane(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn the_open_playlist_outlives_tabs_and_closing(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.open_playlist("playlist-a".into(), cx);
         ui.select_side_pane_tab(SidePaneTab::Queue, cx);
@@ -342,7 +348,7 @@ fn the_open_playlist_outlives_tabs_and_closing(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn deleting_the_open_playlist_goes_back_to_the_list(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.open_playlist("playlist-a".into(), cx);
         ui.playlist_deleted("playlist-b", cx);
@@ -355,7 +361,7 @@ fn deleting_the_open_playlist_goes_back_to_the_list(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn history_keeps_its_choice(cx: &mut TestAppContext) {
-    let ui = cx.new(UiStore::new);
+    let ui = new_store(cx);
     ui.update(cx, |ui, cx| {
         ui.open_side_pane(SidePaneTab::History, cx);
         ui.show_history(Some("person-a".into()), cx);

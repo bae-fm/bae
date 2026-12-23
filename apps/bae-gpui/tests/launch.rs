@@ -55,7 +55,7 @@ fn native_app_child() {
         .with_windowing(WindowingRequest::Windowed(display))
         .with_quit_mode(QuitMode::LastWindowClosed);
     let status =
-        bae_gpui::run(application, primary, edition, services, reporter, move |cx, _, _| {
+        bae_gpui::run(application, primary, edition, services, reporter, move |cx, _, _, _| {
             let opening = open_window_with_host(
                 cx,
                 GpuiTheme::resolve(Default::default(), WindowAppearance::Light),

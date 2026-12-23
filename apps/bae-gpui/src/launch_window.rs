@@ -1,8 +1,9 @@
 use std::{cell::Cell, future, rc::Rc};
 
+use bae_gpui_services::app_error_alert::AppErrorAlert;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 use bae_gpui_services::desktop_motion::DesktopMotion;
-use gpui::{App, Application, AsyncApp, Task, WindowHandle};
+use gpui::{App, AppContext, Application, AsyncApp, Entity, Task, WindowHandle};
 
 use crate::{
     diagnostics,
@@ -22,6 +23,7 @@ pub fn run(
             &mut App,
             ApplicationServices,
             diagnostics::Reporter,
+            Entity<AppErrorAlert>,
         ) -> Task<gpui::Result<WindowHandle<RootView>>>
         + 'static,
 ) -> u8 {
@@ -44,6 +46,8 @@ pub fn run(
             }
         })
         .detach();
+        // The app's one error alert, which each main window shows.
+        let alert = cx.new(AppErrorAlert::new);
         cx.spawn(async move |cx| {
             #[cfg(target_os = "linux")]
             let motion = {
@@ -55,7 +59,7 @@ pub fn run(
                 motion.install(cx);
                 #[cfg(target_os = "windows")]
                 DesktopMotion::install(cx);
-                let opening = open(cx, services.clone(), reporter.clone());
+                let opening = open(cx, services.clone(), reporter.clone(), alert.clone());
                 cx.activate(true);
                 finish_opening(cx, opening, launch_status)
             });
@@ -68,7 +72,9 @@ pub fn run(
                     updates.start(cx, reporter.clone());
                 }
             });
-            if let Err(error) = receive_launches(cx, &primary, edition, services, &reporter).await {
+            let received =
+                receive_launches(cx, &primary, edition, services, &reporter, alert).await;
+            if let Err(error) = received {
                 diagnostics::log_failure("Handle the desktop launch request", error.as_ref());
                 cx.update(|cx| {
                     show_reopen_error(
@@ -108,11 +114,12 @@ async fn receive_launches(
     edition: Edition,
     services: ApplicationServices,
     reporter: &diagnostics::Reporter,
+    alert: Entity<AppErrorAlert>,
 ) -> gpui::Result<()> {
     loop {
         let request = primary.next_request().await?;
         let activated = activate_main_window(cx, edition, |cx| {
-            open_window(cx, Ok(()), reporter.clone(), services.clone())
+            open_window(cx, Ok(()), reporter.clone(), services.clone(), alert.clone())
         })
         .await
         .and_then(|window| {

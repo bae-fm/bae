@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_fake_core::{FakeImportFolders, OwedAnswers};
 use bae_gpui_services::{
+    app_error_alert::AppErrorAlert,
     import_folder_entry::{open_targets, ImportFolderEntry, OpenTarget},
     ui_store::{MainSection, UiStore},
 };
@@ -18,6 +19,7 @@ struct Test {
     settling: Settling,
     folders: Rc<FakeImportFolders>,
     ui: Entity<UiStore>,
+    alert: Entity<AppErrorAlert>,
     entry: ImportFolderEntry,
     directory: tempfile::TempDir,
     window: WindowId,
@@ -29,7 +31,8 @@ impl Test {
         let line = OwedAnswers::default();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let folders = FakeImportFolders::new(line.clone());
-        let ui = cx.new(UiStore::new);
+        let alert = cx.new(AppErrorAlert::new);
+        let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
         let strings = cx.new(|_| {
             Strings::new(
                 LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }
@@ -41,7 +44,8 @@ impl Test {
         let entry = ImportFolderEntry::new(add, ui.clone(), strings);
         let directory = tempfile::tempdir().unwrap();
         let window = WindowId::from(1);
-        Self { line, settling, folders, ui, entry, directory, window }
+        alert.update(cx, |alert, cx| alert.place_pending(window, cx));
+        Self { line, settling, folders, ui, alert, entry, directory, window }
     }
 
     #[expect(clippy::disallowed_methods, reason = "the test chooses folders outside any library")]
@@ -73,8 +77,9 @@ impl Test {
     }
 
     fn error(&self, cx: &TestAppContext) -> Option<(String, Option<String>)> {
-        self.ui.read_with(cx, |ui, _| {
-            ui.error(self.window)
+        self.alert.read_with(cx, |alert, _| {
+            alert
+                .shown(self.window)
                 .map(|shown| (shown.error.line.clone(), shown.error.detail.clone()))
         })
     }
