@@ -210,6 +210,13 @@ struct TestDetails {
 }
 
 impl TestDetails {
+    /// The detail of `album` built last.
+    fn newest(&self, album: &str, cx: &gpui::App) -> Entity<TestDetail> {
+        let built = self.built.borrow();
+        let detail = built.iter().rfind(|detail| detail.read(cx).album == album);
+        detail.unwrap_or_else(|| panic!("no detail of {album}")).clone()
+    }
+
     fn build(
         &self,
         album: &str,
@@ -643,13 +650,8 @@ impl GridFixture {
 
     /// The detail of `album` reads it.
     pub(crate) fn read_detail(&mut self, album: &str) {
-        let built = self.details.built.borrow().clone();
         self.app.cx.update(|cx| {
-            let detail = built
-                .iter()
-                .rfind(|detail| detail.read(cx).album == album)
-                .unwrap_or_else(|| panic!("no detail of {album}"));
-            detail.update(cx, |detail, cx| {
+            self.details.newest(album, cx).update(cx, |detail, cx| {
                 detail.height = Some(px(DETAIL_HEIGHT));
                 cx.notify();
             });
@@ -764,14 +766,9 @@ impl GridFixture {
 
     /// Whether the button of the detail of `album` has the focus.
     pub(crate) fn detail_has_focus(&mut self, album: &str) -> bool {
-        let built = self.details.built.borrow().clone();
-        self.window.visual.update(|window, cx| {
-            let mut details = built.iter().map(|detail| detail.read(cx));
-            let detail = details
-                .rfind(|detail| detail.album == album)
-                .unwrap_or_else(|| panic!("no detail of {album}"));
-            detail.close.is_focused(window)
-        })
+        self.window
+            .visual
+            .update(|window, cx| self.details.newest(album, cx).read(cx).close.is_focused(window))
     }
 
     /// Press Space, which presses the control that has the focus.
