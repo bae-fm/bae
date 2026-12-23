@@ -5,6 +5,7 @@ mod download_store;
 mod fast_value_glide;
 mod latest_values;
 mod outbox_store;
+#[cfg(debug_assertions)]
 mod recorded;
 mod screen_subscription;
 mod unanswered_count;
@@ -16,7 +17,6 @@ pub use latest_values::{
     FastStream, FastValueArrival, LatestFeed, LatestSource, LatestStream, ValueFollowing,
 };
 pub use outbox_store::{OutboxFeeds, OutboxStore};
-pub use recorded::Recorded;
 pub use screen_subscription::{Delivery, ScreenSubscription, SubscriptionEnd};
 pub use unanswered_count::{await_answer, PendingAnswer, UnansweredCommand, UnansweredCount};
 

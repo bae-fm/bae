@@ -14,7 +14,7 @@ struct Record<V> {
 
 /// A fixture or session can record a change from a worker. Waiting tasks
 /// wake after the new value is available.
-pub struct Recorded<V>(Arc<Mutex<Record<V>>>);
+pub(crate) struct Recorded<V>(Arc<Mutex<Record<V>>>);
 
 impl<V> Clone for Recorded<V> {
     fn clone(&self) -> Self {
@@ -23,11 +23,11 @@ impl<V> Clone for Recorded<V> {
 }
 
 impl<V> Recorded<V> {
-    pub fn new(value: V) -> Self {
+    pub(crate) fn new(value: V) -> Self {
         Self(Arc::new(Mutex::new(Record { value, revision: 0, waiters: Vec::new() })))
     }
 
-    pub fn change<R>(&self, change: impl FnOnce(&mut V) -> R) -> R {
+    pub(crate) fn change<R>(&self, change: impl FnOnce(&mut V) -> R) -> R {
         change_record(&self.0, change)
     }
 }
@@ -49,12 +49,12 @@ fn change_record<V, R>(record: &Mutex<Record<V>>, change: impl FnOnce(&mut V) ->
 }
 
 impl<V: Clone> Recorded<V> {
-    pub fn snapshot(&self) -> (u64, V) {
+    pub(crate) fn snapshot(&self) -> (u64, V) {
         let record = self.0.lock().unwrap();
         (record.revision, record.value.clone())
     }
 
-    pub async fn changed_since(&self, revision: u64) -> (u64, V) {
+    pub(crate) async fn changed_since(&self, revision: u64) -> (u64, V) {
         let waiter = Arc::new(Waiter::default());
         poll_fn(|cx| {
             let mut record = self.0.lock().unwrap();

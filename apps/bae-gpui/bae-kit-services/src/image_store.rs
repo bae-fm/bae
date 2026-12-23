@@ -86,6 +86,7 @@ impl<H> ImageStore<H> {
         Arc::ptr_eq(&self.0, &other.0)
     }
 
+    #[cfg(debug_assertions)]
     pub fn unanswered_images(&self) -> usize {
         self.0.unanswered.value()
     }

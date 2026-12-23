@@ -9689,7 +9689,8 @@ person's answer to a question. A read that a command opens is no part of the
 command. It counts pictures through delivery after decoding. A finite timer or
 frame callback counts until its work ends. An idle read waiting for a future
 value, a repeating indicator and ordinary playback progress leave the window
-free to settle.
+free to settle. The app counts its unanswered reads and commands in debug builds
+only.
 
 The harness drains ready tasks and the resulting draws. It hands on one
 answer when the app's pending first reads and picture fetches have reached
