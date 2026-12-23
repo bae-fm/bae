@@ -773,7 +773,7 @@ extension WorkBudgets {
             [
                 (
                     "The primary window shows shutdown progress and then switches to the welcome chooser.",
-                    ["MainWindowRoot": [.body: 2], "MacTitleBar": [.body: 2]]
+                    ["MainWindowRoot": [.body: 2]]
                 ),
                 (
                     "The chooser shows the first-run actions after the library and restore-code listings arrive.",

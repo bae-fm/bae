@@ -314,6 +314,19 @@ final class MacMainWindowLayoutView: NSView {
         sidePane.isHidden = !paneShows
     }
 
+    /// Lets go of the parts once SwiftUI has dismantled the window's layout.
+    /// SwiftUI resets what a dismantled view's hosting views show, and would
+    /// build each root again before AppKit takes the view out of its window.
+    fileprivate func dismantle() {
+        parts = nil
+        paneMountWait?.link.invalidate()
+        paneMountWait = nil
+        follow(false)
+        for part in [titleBar, content, sidePane, nowPlayingBar] {
+            part.rootView = AnyView(EmptyView())
+        }
+    }
+
     /// The display has come to the frame after the one that starts the
     /// pane's slide: the pane's content mounts in the next layout.
     private func slideShown() {
@@ -473,6 +486,13 @@ struct MacMainWindowLayout: NSViewRepresentable {
             hosted: context.environment.hostedEnvironment,
             recorder: context.environment.motionRecorder
         )
+    }
+
+    static func dismantleNSView(
+        _ view: MacMainWindowLayoutView,
+        coordinator _: ()
+    ) {
+        MainActor.assumeIsolated { view.dismantle() }
     }
 }
 

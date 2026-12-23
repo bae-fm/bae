@@ -80,7 +80,6 @@ extension WorkBudgets {
             (
                 "The main window shows the closing screen and then the welcome chooser, and the Settings window shows that no library is open and then takes the app's new UI store.",
                 [
-                    "MacTitleBar": [.body: 2],
                     "MainWindowRoot": [.body: 2],
                     "SettingsWindowRoot": [.body: 2],
                 ]
