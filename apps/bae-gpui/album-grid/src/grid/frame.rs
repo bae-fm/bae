@@ -390,6 +390,13 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let frame = self.frame.as_mut().expect("the grid has a frame");
         frame.rows = frame.rows.with_detail(detail.map(MeasuredDetail::row));
         frame.height = height;
+        // An anchor on a detail these rows don't have moves to its card.
+        let stays = self
+            .shown
+            .as_ref()
+            .filter(|_| frame.rows.detail().is_some())
+            .map(ShownDetail::album_id);
+        AlbumGridAnchor::leave_detail(&mut self.anchor, &frame.rows, stays);
         let offset = self
             .anchor
             .as_ref()

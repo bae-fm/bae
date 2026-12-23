@@ -109,3 +109,32 @@ async fn a_detail_on_top_stays_there_as_the_columns_change(_cx: &mut TestAppCont
     assert_eq!(fixture.bounds("album-detail").map(|detail| detail.origin.y), Some(before));
     fixture.finish();
 }
+
+/// The detail of the album open before stays while the next one reads. When
+/// core can't place its card, it goes, and the grid keeps that card where it
+/// is.
+#[gpui::test]
+async fn a_detail_that_cant_be_placed_leaves_the_grid_on_its_card(_cx: &mut TestAppContext) {
+    const CARD: &str = "album-card-album-10-";
+    let mut fixture = GridFixture::open(Albums::flat(30)).await;
+    fixture.scroll(800.);
+    fixture.click(CARD);
+    let top = fixture.bounds("album-detail").expect("a detail shows").origin.y;
+    fixture.scroll(f32::from(top) + 20.);
+    let detail = fixture.bounds("album-detail").expect("the detail is on top");
+    // The card is just above the view, where GPUI records no bounds.
+    let height = fixture.bounds("album-card-album-13-").expect("album 13 is in view").size.height;
+    let above = detail.origin.y - px(DETAIL_GAP) - height;
+    fixture.hold_details();
+    fixture.open_elsewhere("album-2");
+    assert!(fixture.bounds("test-detail-album-10").is_some());
+    fixture.fail_places("album-10");
+    assert_eq!(fixture.bounds("album-detail"), None);
+    // Wider cards, which bring the card into view from where it stands.
+    fixture.change_columns(690.);
+    let kept = fixture.bounds(CARD).expect("the card reaches into view").origin.y;
+    assert!((kept - above).abs() <= px(1.), "the card is at {kept}, not at {above}");
+    fixture.read_detail("album-2");
+    assert_eq!(fixture.bounds(CARD).map(|card| card.origin.y), Some(kept));
+    fixture.finish();
+}

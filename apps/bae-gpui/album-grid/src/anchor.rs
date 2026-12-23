@@ -163,9 +163,9 @@ impl AlbumGridAnchor {
         Some(row.top + self.delta)
     }
 
-    /// Move an anchor on a detail that is leaving to that detail's card, which
-    /// stays where it is on screen. `stays` is the album whose detail the rows
-    /// are to have. Rows that no longer hold the card end the anchor.
+    /// Move an anchor on a detail that `rows` don't have to that detail's card,
+    /// which stays where it is on screen. `stays` is the album whose detail
+    /// `rows` have. Rows that no longer hold the card end the anchor.
     pub(crate) fn leave_detail(
         anchor: &mut Option<Self>,
         rows: &AlbumGridRows,

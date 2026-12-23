@@ -393,6 +393,12 @@ impl GridFixture {
         self.settle();
     }
 
+    /// Fail core's reads of where a card of `album` is from now on.
+    pub(crate) fn fail_places(&mut self, album: &str) {
+        self.listing.fail_places(album);
+        self.settle();
+    }
+
     /// Resize the grid's window to `width`, which changes its columns.
     pub(crate) fn change_columns(&mut self, width: f32) {
         let budget = WorkBudget::discrete("Change the grid's columns")

@@ -11,7 +11,7 @@ use gpui::{
 };
 
 use super::{cards::Placed, GpuiAlbumGrid};
-use crate::{AlbumGridAnchor, AlbumGridRows, AlbumOrder};
+use crate::{AlbumGridRows, AlbumOrder};
 
 /// How far below the panel its shadow starts, and how far it blurs.
 const SHADOW_OFFSET: f64 = 18.;
@@ -37,6 +37,10 @@ pub(super) struct ShownDetail {
 }
 
 impl ShownDetail {
+    pub(super) fn album_id(&self) -> &str {
+        &self.detail.album_id
+    }
+
     pub(super) fn card(&self) -> &AlbumCard {
         &self.card
     }
@@ -122,7 +126,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             let measured = measure(&detail, width, window, cx);
             (detail, measured)
         });
-        self.choose_detail(order, open.as_ref().map(|(_, (_, height))| *height), rows, cx);
+        self.choose_detail(order, open.as_ref().map(|(_, (_, height))| *height), cx);
         let position = self.detail_position(order, cx)?;
         let shown = self.shown.as_ref()?.detail.clone();
         let (content, height) = match open {
@@ -140,9 +144,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         &mut self,
         order: &AlbumOrder,
         open_height: Option<f64>,
-        rows: &AlbumGridRows,
         cx: &Context<Self>,
     ) {
+        // Core places the card under the drawn detail.
+        let placed = self.detail_position(order, cx).is_some();
         let next = match (&self.detail, self.open_card(), open_height) {
             (Some(detail), Some(card), Some(height)) => {
                 let request = Self::place_request(order, card.clone());
@@ -157,13 +162,13 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                     _ => self
                         .shown
                         .take()
-                        .filter(|shown| shown.detail.album_id != detail.album_id || height > 0.),
+                        .filter(|shown| {
+                            placed && (shown.detail.album_id != detail.album_id || height > 0.)
+                        }),
                 }
             }
             _ => None,
         };
-        let stays = next.as_ref().map(|shown| shown.detail.album_id.as_str());
-        AlbumGridAnchor::leave_detail(&mut self.anchor, rows, stays);
         self.shown = next;
     }
 }

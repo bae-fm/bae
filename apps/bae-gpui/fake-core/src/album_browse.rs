@@ -28,6 +28,8 @@ type Rows = dyn Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Send + Sync;
 #[derive(Clone)]
 pub struct FakeAlbumListing {
     lists: Arc<Mutex<Lists>>,
+    /// The albums whose cards core's reads can't place.
+    unplaced: Arc<Mutex<BTreeSet<String>>>,
     changes: Changes,
 }
 
@@ -44,6 +46,12 @@ impl FakeAlbumListing {
         sections: Vec<BridgeLibraryBrowseSection>,
     ) {
         *self.lists.lock().unwrap() = Lists { rows: Arc::new(rows), sections };
+        self.changes.changed();
+    }
+
+    /// Fail each read of where a card of `album_id` is from now on.
+    pub fn fail_places(&self, album_id: &str) {
+        self.unplaced.lock().unwrap().insert(album_id.into());
         self.changes.changed();
     }
 
@@ -85,6 +93,7 @@ impl FakeAlbumBrowse {
             line,
             listing: FakeAlbumListing {
                 lists: Arc::new(Mutex::new(lists)),
+                unplaced: Arc::default(),
                 changes: Changes::default(),
             },
             selection: BTreeSet::new(),
@@ -196,6 +205,9 @@ impl FakeAlbumBrowse {
         let arguments = format!("{list:?}, {card:?}");
         let listing = self.listing.clone();
         let answer = move || {
+            if listing.unplaced.lock().unwrap().contains(&card.album_id) {
+                return Err(BridgeError::internal("The list fixture can't place this card"));
+            }
             albums(listing.rows(list.clone()))
                 .map(|rows| place(&rows, &listing.sections(), grouping, &card))
         };
