@@ -21,7 +21,7 @@ use bae_gpui_bae_kit::{
     BridgeCreditedName, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumBrowseReads, AlbumGridSelection, AlbumGrouping, BrowseListSlot, ImageStore,
+    AlbumGridSelection, AlbumGrouping, BrowseListSlot, ImageStore, Library, PreparedLibrary,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
@@ -29,7 +29,7 @@ use bae_gpui_bae_kit_views::{
     view_work_counter::{ViewWorkCounter, WindowWork},
     Presentations,
 };
-use bae_gpui_fake_core::{FakeAlbumBrowse, FakeBridgeHost, FakeImages, OwedAnswers};
+use bae_gpui_fake_core::{FakeAlbumBrowse, FakeBridgeHost, FakeImages, FakeLibrary, OwedAnswers};
 use bae_gpui_services::{drag_payload::DragSession, ui_store::UiStore};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
@@ -176,11 +176,12 @@ impl GridFixture {
     pub(crate) async fn open_ranging(albums: Albums, range: Vec<String>) -> Self {
         let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         app.settle().unwrap();
-        let line = OwedAnswers::default();
+        let core = FakeBridgeHost::empty_device();
+        let line = core.line.clone();
         let flat = albums.flat.clone();
         let grouped_rows: Vec<_> =
             albums.groups.iter().flat_map(|(_, albums)| albums.clone()).collect();
-        let mut reads = FakeAlbumBrowse::new(
+        let mut browse = FakeAlbumBrowse::new(
             line.clone(),
             move |list| {
                 let BridgeAlbumsList::AlbumGrid { group_by_artist, .. } = list else {
@@ -191,8 +192,11 @@ impl GridFixture {
             },
             albums.sections(),
         );
-        reads.range = range;
-        let reads = Rc::new(reads);
+        browse.range = range;
+        let mut fake = FakeLibrary::new("grid-library");
+        fake.browse = browse;
+        let handle = core.prepared(Arc::new(fake)).open(false).expect("the fake library opens");
+        let library = Rc::new(Library::new(handle));
         let images = ImageStore::new(Arc::new(FakeImages::new(line.clone())), app.cx.executor());
         let preferences = tempfile::tempdir().unwrap();
         let count = UnansweredCount::default();
@@ -211,9 +215,9 @@ impl GridFixture {
                 sort_preferences,
                 sort,
                 {
-                    let reads = reads.clone();
+                    let library = library.clone();
                     let grouped = grouped.clone();
-                    move |sort| reads.album_grid(sort, AlbumGrouping { by_artist: grouped.get() })
+                    move |sort| library.album_list(sort, AlbumGrouping { by_artist: grouped.get() })
                 },
                 |row: &BridgeAlbumAppearance| row.album.id.clone(),
                 count.clone(),
@@ -238,7 +242,7 @@ impl GridFixture {
             let scrolled = offsets.clone();
             let picked = commands.clone();
             let opening = {
-                let reads = reads.clone();
+                let library = library.clone();
                 let ui = ui.clone();
                 let slot = slot.clone();
                 cx.open_window(Default::default(), move |window, cx| {
@@ -254,7 +258,7 @@ impl GridFixture {
                             |detail| panic!("{detail}"),
                             |error| panic!("{error}"),
                         );
-                        GpuiAlbumGrid::new(stores, look, reads, unanswered, host, window, cx)
+                        GpuiAlbumGrid::new(stores, look, library, unanswered, host, window, cx)
                     });
                     cx.new(|cx| {
                         cx.subscribe(&grid, move |_, _, event: &AlbumGridScrolled, _| {

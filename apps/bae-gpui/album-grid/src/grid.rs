@@ -17,8 +17,8 @@ use bae_gpui_bae_kit::{
     BridgeSortCriterion, BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumBrowseReads, AlbumCard, AlbumGridSelection, AlbumGrouping, BrowseListSlot, ImageCore,
-    ImageStore, PaginatedList,
+    AlbumCard, AlbumGridSelection, AlbumGrouping, BrowseListSlot, ImageCore, ImageStore, Library,
+    LibraryCalls, LibrarySessionHandle, PaginatedList,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::Presentations;
@@ -177,23 +177,23 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
 impl<H: ImageCore> EventEmitter<AlbumGridScrolled> for GpuiAlbumGrid<H> {}
 
 impl<H: ImageCore> GpuiAlbumGrid<H> {
-    pub fn new<R: AlbumBrowseReads + 'static>(
+    pub fn new<S: LibrarySessionHandle + LibraryCalls>(
         stores: AlbumGridStores,
         look: AlbumGridLook<H>,
-        reads: Rc<R>,
+        library: Rc<Library<S>>,
         unanswered: UnansweredCount,
         host: AlbumGridHost,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let places = {
-            let reads = reads.clone();
+            let library = library.clone();
             let unanswered = unanswered.clone();
             let on_cancel_error = host.on_cancel_error;
             cx.new(|_| {
                 AlbumPlaceReads::new(
                     move |request| {
-                        reads.album_place(
+                        library.album_place_reads(
                             request.order.sort.clone(),
                             request.order.grouping,
                             request.card.clone(),
@@ -205,7 +205,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             })
         };
         let range: RangeRead = Rc::new(move |sort, grouping, from, to| {
-            Box::pin(reads.album_ids_between(sort, grouping, from, to))
+            Box::pin(library.album_ids_between(sort, grouping, from, to))
         });
         cx.observe(&stores.list, |_, _, cx| cx.notify()).detach();
         cx.observe(&stores.slot, |_, _, cx| cx.notify()).detach();
