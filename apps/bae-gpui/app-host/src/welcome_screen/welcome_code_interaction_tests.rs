@@ -1,0 +1,353 @@
+use std::sync::Arc;
+
+use bae_gpui_bae_kit::{
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeCloudProvider, BridgeCodeInfo,
+    BridgeCodeMetadata, BridgeInviteInfo, BridgeStorageLocation,
+};
+use bae_gpui_bae_kit_services::BootstrapOutcome;
+use bae_gpui_fake_core::{code_picture, FakeBridgeHost, FakeLibrary};
+use bae_gpui_services::scanner_camera::{CameraFailure, CameraFrame};
+use bae_gpui_work_budgets::WorkBudget;
+use gpui::TestAppContext;
+
+use crate::FakeApp;
+
+const RESTORE: &str = "CVR1-RESTORE";
+const RESTORE_WITHOUT_KEY: &str = "CVR1-NOKEY";
+const INVITE: &str = "CVI1-INVITE";
+const PAIRING: &str = "CVP1-PAIRING";
+const CONFIRMATION: &str = "412 778";
+
+fn metadata(carries_s3_key: bool) -> BridgeCodeMetadata {
+    BridgeCodeMetadata {
+        library_id: "library-1".into(),
+        member_id: "member-1".into(),
+        provider: BridgeCloudProvider::S3,
+        location: BridgeStorageLocation::S3 {
+            bucket: "music-library".into(),
+            region: "us-east-1".into(),
+            endpoint: None,
+            profile: None,
+        },
+        oauth_access: None,
+        carries_s3_key,
+    }
+}
+
+fn invite() -> BridgeInviteInfo {
+    BridgeInviteInfo {
+        metadata: metadata(true),
+        library_name: "Low Tide Hours".into(),
+        inviter: "Mara Quill".into(),
+    }
+}
+
+/// An empty computer that reads each of the codes.
+fn codes() -> FakeBridgeHost {
+    let host = FakeBridgeHost::empty_device();
+    let restore = |carries_key| BridgeCodeInfo::Restore { metadata: metadata(carries_key) };
+    host.bootstrap.code(RESTORE.into(), Ok(restore(true)));
+    host.bootstrap.code(RESTORE_WITHOUT_KEY.into(), Ok(restore(false)));
+    host.bootstrap.code(INVITE.into(), Ok(BridgeCodeInfo::Invite { invite: invite() }));
+    let pairing = BridgeCodeInfo::Pairing { metadata: metadata(true) };
+    host.bootstrap.code(PAIRING.into(), Ok(pairing));
+    let connecting = BridgeBootstrapStatus::Connecting;
+    host.bootstrap.first_state(BridgeBootstrapState { status: connecting, cancellable: true });
+    host
+}
+
+fn calls(app: &FakeApp, name: &str) -> Vec<String> {
+    let calls = app.host.line.calls();
+    calls.iter().filter(|call| call.name == name).map(|call| format!("{call:?}")).collect()
+}
+
+fn shows(app: &mut FakeApp, text: &str) -> bool {
+    app.window.painted_texts().iter().any(|(painted, _)| painted == text)
+}
+
+fn has(app: &mut FakeApp, id: &'static str) -> bool {
+    app.window.visual.debug_bounds(id).is_some()
+}
+
+async fn welcome(host: FakeBridgeHost) -> FakeApp {
+    let app = FakeApp::open(host).await;
+    app.settle().unwrap();
+    app
+}
+
+/// The Enter code sheet over the first screen.
+async fn enter_code(host: FakeBridgeHost) -> FakeApp {
+    let mut app = welcome(host).await;
+    app.interaction(
+        WorkBudget::discrete("Open Enter code")
+            .allow_draws(3, "The sheet opens and its field takes the focus"),
+        |window| window.click("welcome-enter-code"),
+    );
+    app
+}
+
+fn type_code(app: &mut FakeApp, code: &str) {
+    app.window.type_text(code);
+    app.settle().unwrap();
+}
+
+fn press(app: &mut FakeApp, id: &'static str) {
+    app.window.click(id);
+    app.settle().unwrap();
+}
+
+/// The join's name step, with a name typed.
+async fn name_step(host: FakeBridgeHost) -> FakeApp {
+    let mut app = enter_code(host).await;
+    type_code(&mut app, INVITE);
+    press(&mut app, "welcome-code-continue");
+    type_code(&mut app, "Ines");
+    app
+}
+
+fn waiting_for_approval(app: &mut FakeApp) {
+    app.host.bootstrap.state(BridgeBootstrapState {
+        status: BridgeBootstrapStatus::WaitingForApproval { confirmation: CONFIRMATION.into() },
+        cancellable: false,
+    });
+    app.settle().unwrap();
+}
+
+fn answer_with_library(app: &mut FakeApp) {
+    let library = Arc::new(app.host.prepared(Arc::new(FakeLibrary::new("library-1"))));
+    app.host.bootstrap.answer(Ok(BootstrapOutcome::Prepared { library, warning: None }));
+}
+
+#[gpui::test]
+async fn enter_code_shows_the_empty_sheet(_cx: &mut TestAppContext) {
+    let mut app = enter_code(codes()).await;
+    assert!(shows(&mut app, "Enter your restore code, or an invite to a library."));
+    press(&mut app, "welcome-code-continue");
+    assert!(calls(&app, "decode_code_info").is_empty());
+    app.finish();
+}
+
+/// The text of the code field, as a screen reader reads it.
+fn code_value(app: &mut FakeApp) -> String {
+    let tree = app.window.tree();
+    let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+    let field = nodes
+        .values()
+        .find(|node| node["aria"]["role"] == "MultilineTextInput")
+        .expect("the code field is in the tree");
+    field["aria"]["value"].as_str().unwrap_or_default().to_owned()
+}
+
+#[gpui::test]
+async fn typing_inside_code_keeps_the_caret(_cx: &mut TestAppContext) {
+    let mut app = enter_code(codes()).await;
+    app.window.activate_accessibility();
+    type_code(&mut app, "abcdefgh");
+    assert_eq!(code_value(&mut app), "abcd efgh");
+    for _ in 0..7 {
+        app.window.shortcut("left");
+    }
+    app.settle().unwrap();
+    app.interaction(
+        WorkBudget::discrete("Type inside a code").allow_draws(3, "The groups move"),
+        |window| window.type_text("x"),
+    );
+    assert_eq!(code_value(&mut app), "abxc defg h");
+    // The caret stays after the typed character, so the next one follows it.
+    type_code(&mut app, "y");
+    assert_eq!(code_value(&mut app), "abxy cdef gh");
+    app.finish();
+}
+
+#[gpui::test]
+async fn cancel_closes_code_entry(_cx: &mut TestAppContext) {
+    let mut app = enter_code(codes()).await;
+    app.interaction(
+        WorkBudget::discrete("Close Enter code").allow_draws(3, "The focus returns"),
+        |window| window.click("welcome-code-cancel"),
+    );
+    assert!(!has(&mut app, "welcome-code-continue"));
+    assert!(has(&mut app, "welcome-enter-code"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn continue_on_a_restore_code_restores_the_library(_cx: &mut TestAppContext) {
+    let mut app = enter_code(codes()).await;
+    app.host.line.hold("restore_from_code");
+    answer_with_library(&mut app);
+    type_code(&mut app, RESTORE);
+    press(&mut app, "welcome-code-continue");
+    assert!(calls(&app, "restore_from_code")[0].contains("credentials=false"));
+    assert!(has(&mut app, "welcome-setup-cancel"));
+    app.host.line.release("restore_from_code");
+    app.settle().unwrap();
+    assert_eq!(calls(&app, "open").len(), 1);
+    assert!(!has(&mut app, "welcome-setup-cancel"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn add_on_the_s3_key_restores_with_it(_cx: &mut TestAppContext) {
+    let mut app = enter_code(codes()).await;
+    app.host.line.hold("restore_from_code");
+    type_code(&mut app, RESTORE_WITHOUT_KEY);
+    press(&mut app, "welcome-code-continue");
+    assert!(shows(&mut app, "S3 key"));
+    press(&mut app, "welcome-s3-add");
+    assert!(calls(&app, "restore_from_code").is_empty());
+    type_code(&mut app, "AKIAEXAMPLE");
+    app.window.shortcut("tab");
+    type_code(&mut app, "secret");
+    press(&mut app, "welcome-s3-add");
+    assert!(calls(&app, "restore_from_code")[0].contains("credentials=true"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn continue_on_an_invite_asks_the_name(_cx: &mut TestAppContext) {
+    let mut app = enter_code(codes()).await;
+    type_code(&mut app, INVITE);
+    press(&mut app, "welcome-code-continue");
+    assert!(shows(&mut app, "You are invited to Low Tide Hours"));
+    assert!(has(&mut app, "welcome-join-confirm"));
+    assert!(!has(&mut app, "welcome-code-continue"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn join_shows_the_code_to_tell_the_inviter(_cx: &mut TestAppContext) {
+    let host = codes();
+    host.line.hold("join_with_invite");
+    let mut app = name_step(host).await;
+    press(&mut app, "welcome-join-confirm");
+    assert!(calls(&app, "join_with_invite")[0].contains("Ines"));
+    waiting_for_approval(&mut app);
+    assert!(shows(&mut app, "Tell Mara Quill this code"));
+    assert!(shows(&mut app, CONFIRMATION));
+    app.finish();
+}
+
+#[gpui::test]
+async fn ok_on_an_ended_invite_shows_enter_code(_cx: &mut TestAppContext) {
+    let host = codes();
+    host.bootstrap.answer(Ok(BootstrapOutcome::Declined));
+    let mut app = name_step(host).await;
+    press(&mut app, "welcome-join-confirm");
+    assert!(shows(&mut app, "This invite has ended"));
+    app.interaction(
+        WorkBudget::discrete("Return to Enter code").allow_draws(3, "The sheet opens again"),
+        |window| window.click("welcome-ended-ok"),
+    );
+    assert!(has(&mut app, "welcome-code-continue"));
+    assert!(!shows(&mut app, "CVI1 -INV ITE"));
+    press(&mut app, "welcome-code-continue");
+    assert_eq!(calls(&app, "decode_code_info").len(), 1);
+    app.finish();
+}
+
+#[gpui::test]
+async fn cancel_stops_a_running_restore(_cx: &mut TestAppContext) {
+    let mut app = enter_code(codes()).await;
+    app.host.line.hold("restore_from_code");
+    type_code(&mut app, RESTORE);
+    press(&mut app, "welcome-code-continue");
+    app.host.bootstrap.answer(Err(bae_gpui_bae_kit::BridgeError::Cancelled));
+    app.settle().unwrap();
+    press(&mut app, "welcome-setup-cancel");
+    app.host.line.release("restore_from_code");
+    app.settle().unwrap();
+    assert!(has(&mut app, "welcome-code-continue"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn continue_on_a_pairing_code_shows_the_code_to_check(_cx: &mut TestAppContext) {
+    let mut app = enter_code(codes()).await;
+    app.host.line.hold("join_with_pairing");
+    type_code(&mut app, PAIRING);
+    press(&mut app, "welcome-code-continue");
+    waiting_for_approval(&mut app);
+    assert!(shows(&mut app, "Check that your other device shows this code"));
+    assert!(shows(&mut app, CONFIRMATION));
+    app.finish();
+}
+
+/// The scanner over the first screen, with the camera opened.
+async fn scanner(host: FakeBridgeHost) -> FakeApp {
+    let mut app = welcome(host).await;
+    app.interaction(
+        WorkBudget::discrete("Open the scanner")
+            .allow_draws(3, "The sheet opens and takes the focus"),
+        |window| window.click("welcome-scan-code"),
+    );
+    assert_eq!(app.camera.openings(), 1);
+    app
+}
+
+#[gpui::test]
+async fn scan_code_opens_scanner(_cx: &mut TestAppContext) {
+    let mut app = scanner(codes()).await;
+    assert!(app.camera.send(0, Err(CameraFailure::Unavailable)));
+    app.settle().unwrap();
+    assert!(shows(&mut app, "Scan a code"));
+    assert!(has(&mut app, "qr-scanner-enter-code"));
+    press(&mut app, "qr-scanner-enter-code");
+    assert!(has(&mut app, "welcome-code-continue"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn cancel_closes_scanner(_cx: &mut TestAppContext) {
+    let mut app = scanner(codes()).await;
+    app.interaction(
+        WorkBudget::discrete("Close the scanner").allow_draws(3, "The focus returns"),
+        |window| window.click("qr-scanner-cancel"),
+    );
+    assert_eq!(app.camera.running(), 0);
+    assert!(!has(&mut app, "welcome-code-continue"));
+    assert!(has(&mut app, "welcome-scan-code"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn scanned_code_starts_restore(_cx: &mut TestAppContext) {
+    let host = codes();
+    host.line.hold("restore_from_code");
+    let mut app = scanner(host).await;
+    assert!(app.camera.send(0, Ok(CameraFrame::new(code_picture(RESTORE)))));
+    app.settle().unwrap();
+    assert_eq!(calls(&app, "restore_from_code").len(), 1);
+    assert_eq!(app.camera.running(), 0);
+    assert!(has(&mut app, "welcome-setup-cancel"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn an_unfinished_join_resumes_on_the_first_showing(_cx: &mut TestAppContext) {
+    let host = codes();
+    host.bootstrap.unfinished_join(invite());
+    host.bootstrap.unfinished_restore("library-2".into());
+    host.line.hold("resume_join");
+    let mut app = welcome(host).await;
+    assert_eq!(calls(&app, "resume_join").len(), 1);
+    assert!(calls(&app, "resume_restore").is_empty());
+    waiting_for_approval(&mut app);
+    assert!(shows(&mut app, "Tell Mara Quill this code"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn discarding_a_damaged_installation_lists_what_is_under_way_again(_cx: &mut TestAppContext) {
+    let host = codes();
+    host.bootstrap.damaged_join("damaged-library".into());
+    host.bootstrap.unfinished_join(invite());
+    host.line.hold("resume_join");
+    let mut app = welcome(host).await;
+    assert!(shows(&mut app, "Unfinished join that cannot be read"));
+    press(&mut app, "welcome-discard");
+    press(&mut app, "alert-answer-0");
+    assert_eq!(calls(&app, "discard_unfinished_installation").len(), 1);
+    assert_eq!(calls(&app, "resume_join").len(), 1);
+    app.finish();
+}

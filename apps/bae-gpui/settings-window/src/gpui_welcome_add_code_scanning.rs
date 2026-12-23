@@ -34,6 +34,8 @@ pub struct ScanCode {
     /// Continues with a typed or pasted code, which the scanner offers when the
     /// camera fails.
     pub enter_code: WindowAction,
+    /// Runs when Cancel or Escape closes the sheet.
+    pub dismiss: WindowAction,
     /// Takes a failure to read a picture, which is a bug.
     pub bug_reporter: Arc<dyn BugReporter>,
 }
@@ -44,6 +46,7 @@ pub struct GpuiWelcomeAddCodeScanning {
     scanner: Entity<GpuiQrScanner>,
     accept: AcceptCode,
     enter_code: WindowAction,
+    dismiss: WindowAction,
     bug_reporter: Arc<dyn BugReporter>,
     /// The camera's pictures and their reading. Dropping them stops the camera.
     reading: Option<[Task<()>; 2]>,
@@ -77,6 +80,7 @@ impl GpuiWelcomeAddCodeScanning {
             scanner,
             accept: scan.accept,
             enter_code: scan.enter_code,
+            dismiss: scan.dismiss,
             bug_reporter: scan.bug_reporter,
             reading: Some(Self::read(frames, window, cx)),
             rejected: None,
@@ -89,7 +93,7 @@ impl GpuiWelcomeAddCodeScanning {
         });
         let focus = sheet.read(cx).cancel.clone();
         let presented =
-            EntitySheet::open(stack, &sheet, focus, Self::face, Self::close, window, cx);
+            EntitySheet::open(stack, &sheet, focus, Self::face, Self::cancel, window, cx);
         sheet.update(cx, |sheet, _| sheet.presented = Some(presented));
     }
 
@@ -190,6 +194,12 @@ impl GpuiWelcomeAddCodeScanning {
         if let Some(presented) = &self.presented {
             presented.withdraw(window, cx);
         }
+    }
+
+    /// Cancel or Escape: close the sheet and say that the person dismissed it.
+    fn cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.close(window, cx);
+        (self.dismiss)(window, cx);
     }
 
     fn face(

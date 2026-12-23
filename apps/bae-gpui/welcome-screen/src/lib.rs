@@ -2,9 +2,18 @@
 mod failure_notice;
 mod gpui_welcome;
 mod gpui_welcome_actions;
+mod gpui_welcome_add_code;
+mod gpui_welcome_add_code_adding;
+mod gpui_welcome_add_code_entering;
+mod gpui_welcome_add_code_s3_key;
+mod gpui_welcome_add_this_device;
+mod gpui_welcome_bootstrap_status;
 mod gpui_welcome_create;
+mod gpui_welcome_ended;
 mod gpui_welcome_home;
+mod gpui_welcome_join;
 mod gpui_welcome_library_list;
+mod gpui_welcome_name_step;
 mod welcome_choice;
 
 pub use gpui_welcome::{GpuiWelcome, GpuiWelcomeContext, WelcomeEvent};

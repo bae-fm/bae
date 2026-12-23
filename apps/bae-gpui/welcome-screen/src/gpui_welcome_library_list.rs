@@ -7,7 +7,10 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeLibrary, BridgeLibraryState,
 };
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiRow, RowPress, RowPressKind, RowText};
+use bae_gpui_bae_kit_views::{
+    control::Control, shot_elements::shot_text, ButtonAction, GpuiButton, GpuiRow, RowPress,
+    RowPressKind, RowText,
+};
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::load_error::{LoadAction, LoadError};
 use gpui::{div, App, ElementId, Entity, IntoElement, ParentElement, RenderOnce, Styled, Window};
@@ -23,6 +26,9 @@ pub struct GpuiWelcomeLibraryList {
     pub libraries: Vec<BridgeLibrary>,
     /// A failed open of one of `libraries`, shown joined under its row.
     pub open_failure: Option<LoadError>,
+    /// The library of an unfinished join or restore this computer can't read, which shows after
+    /// the libraries.
+    pub unreadable_installation: Option<String>,
     /// Whether another library's removal or open runs, which turns the rows off.
     pub disabled: bool,
     pub choose: WelcomeChoose,
@@ -46,6 +52,9 @@ impl RenderOnce for GpuiWelcomeLibraryList {
                     rows.push(BoxRow::JoinedNotice(notice));
                 }
             }
+        }
+        if let Some(library_id) = &self.unreadable_installation {
+            rows.push(BoxRow::Row(Box::new(self.unreadable_row(library_id, window, cx))));
         }
         let strings = self.strings.read(cx);
         let heading = text!(strings, Localizable, "Your libraries").into_owned();
@@ -93,6 +102,28 @@ impl GpuiWelcomeLibraryList {
             strong: true,
             enabled: !self.disabled,
             press,
+            ..GpuiRow::new(title)
+        }
+    }
+
+    fn unreadable_row(&self, library_id: &str, window: &mut Window, cx: &mut App) -> GpuiRow {
+        let strings = self.strings.read(cx);
+        let title = text!(strings, Localizable, "Unfinished join that cannot be read").into_owned();
+        let label = text!(strings, Localizable, "Discard…").into_owned();
+        let focus = focus_of("welcome-discard", window, cx);
+        let choose = self.choose.clone();
+        let discard = GpuiButton::default().element(
+            Control::new("welcome-discard", label, &focus).enabled(!self.disabled),
+            self.theme,
+            ButtonAction::Press,
+            move |window, cx| choose(WelcomeChoice::DiscardInstallation, window, cx),
+            cx,
+        );
+        GpuiRow {
+            note: Some(RowText { text: library_id.to_owned().into(), tone: None }),
+            strong: true,
+            enabled: !self.disabled,
+            controls: vec![discard],
             ..GpuiRow::new(title)
         }
     }

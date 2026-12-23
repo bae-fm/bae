@@ -11,7 +11,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{BaeHost, HostStartError, LaunchProblems};
 use bae_gpui_services::{
-    oauth_linking::OAuthLinking, user_defaults_codable::BrowseSortPreferences,
+    oauth_linking::OAuthLinking, scanner_camera::system_camera,
+    user_defaults_codable::BrowseSortPreferences,
 };
 use gpui::{App, BackgroundExecutor, Task};
 
@@ -86,8 +87,15 @@ impl ApplicationServices {
                 let report_screen = Rc::new(move |screen| {
                     diagnostics.event(BridgeTelemetryEvent::ScreenOpened { screen })
                 });
-                let sorts = self.sorts.clone();
-                HostServices::new(host, reporter, launch_problems, sorts, report_screen, cx)
+                HostServices::new(
+                    host,
+                    reporter,
+                    launch_problems,
+                    self.sorts.clone(),
+                    report_screen,
+                    Rc::new(system_camera),
+                    cx,
+                )
             })
             .clone()
     }

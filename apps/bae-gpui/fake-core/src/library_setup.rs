@@ -70,6 +70,8 @@ pub struct FakeLibrarySetup {
     steps: Progress,
     line: OwedAnswers,
     states: Mutex<Weak<PullQueue<BridgeBootstrapState>>>,
+    /// What the next read of the states answers first.
+    first_state: Mutex<Option<BridgeBootstrapState>>,
 }
 
 type Creation = Result<Arc<FakeLibrary>, BridgeError>;
@@ -104,6 +106,9 @@ impl BootstrapFollowing for FakeLibrarySetup {
     fn subscribe_states(&self) -> Arc<PulledValues<BridgeBootstrapState>> {
         let read = PullQueue::new(&self.line, "subscribe_states");
         *self.states.lock().unwrap() = Arc::downgrade(&read);
+        if let Some(state) = self.first_state.lock().unwrap().take() {
+            read.owe(Ok(state));
+        }
         PulledValues::map(read, std::convert::identity)
     }
 }
@@ -114,7 +119,12 @@ impl FakeLibrarySetup {
             steps: Progress::new(line, "setup"),
             line: line.clone(),
             states: Mutex::default(),
+            first_state: Mutex::default(),
         })
+    }
+
+    pub(super) fn say_first(&self, state: Option<BridgeBootstrapState>) {
+        *self.first_state.lock().unwrap() = state;
     }
 
     pub(super) fn clear_steps(&self) {

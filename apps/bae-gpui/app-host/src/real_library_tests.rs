@@ -37,6 +37,7 @@ async fn real_library_settles_with_its_first_profile(cx: &mut TestAppContext) {
                 fixture.host.clone(),
                 BrowseSortPreferences::new(settings.path()),
                 std::rc::Rc::new(|_| {}),
+                std::rc::Rc::new(|| panic!("no test of a real library scans a code")),
             )
         })
         .await

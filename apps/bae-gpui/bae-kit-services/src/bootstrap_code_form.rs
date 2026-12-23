@@ -29,7 +29,8 @@ pub enum CodeStep {
     Checking,
     S3Key(CodeAction),
     Name(BridgeInviteInfo),
-    Running,
+    /// The restore, join or pairing that runs.
+    Running(RunningCode),
     InviteEnded(BridgeInviteInfo),
     PairingEnded,
     JoinRequestSent,
@@ -38,7 +39,8 @@ pub enum CodeStep {
     Ready,
 }
 
-enum RunningCode {
+/// What a running code does.
+pub enum RunningCode {
     Invite(BridgeInviteInfo),
     Pairing,
     Restore,
@@ -82,7 +84,8 @@ pub struct BootstrapCodeForm<H: LibraryBootstrapHost> {
     code: String,
     step: CodeStep,
     error: Option<BridgeError>,
-    running: Option<RunningCode>,
+    /// The invite of the join this device had under way, until a code is typed over it.
+    resumed_join: Option<BridgeInviteInfo>,
     ready: Option<PreparedSetup<H::Prepared>>,
     resumed: bool,
 }
@@ -116,10 +119,15 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
             code: String::new(),
             step: CodeStep::Entering,
             error: None,
-            running: None,
+            resumed_join: None,
             ready: None,
             resumed: false,
         }
+    }
+
+    /// The setup this form runs, whose steps and status its screen follows.
+    pub fn bootstrap(&self) -> &Entity<LibraryBootstrap<H>> {
+        &self.bootstrap
     }
 
     pub fn code(&self) -> &str {
@@ -134,19 +142,29 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         self.error.as_ref()
     }
 
+    /// The invite of a join this device resumed, which failed or was stopped.
+    pub fn resumed_join(&self) -> Option<&BridgeInviteInfo> {
+        self.resumed_join.as_ref()
+    }
+
+    fn is_running(&self) -> bool {
+        matches!(self.step, CodeStep::Running(_))
+    }
+
     pub fn can_continue(&self) -> bool {
         matches!(self.step, CodeStep::Entering) && !code_as_entered(self.code.clone()).is_empty()
     }
 
     pub fn edit(&mut self, code: String, cx: &mut Context<Self>) {
-        if self.running.is_none() && self.ready.is_none() {
+        if !self.is_running() && self.ready.is_none() {
             self.code = code_in_groups(code);
+            self.resumed_join = None;
             self.clear_reading(cx);
         }
     }
 
     pub fn clear_reading(&mut self, cx: &mut Context<Self>) {
-        if self.running.is_none() && self.ready.is_none() {
+        if !self.is_running() && self.ready.is_none() {
             self.routing.cancel();
             self.error = None;
             self.step = CodeStep::Entering;
@@ -163,7 +181,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     }
 
     pub fn accept_scan(&mut self, code: String, cx: &mut Context<Self>) -> bool {
-        if self.running.is_some() || self.ready.is_some() {
+        if self.is_running() || self.ready.is_some() {
             return false;
         }
         self.edit(code, cx);
@@ -201,7 +219,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     }
 
     pub fn resume_unfinished(&mut self, cx: &mut Context<Self>) {
-        if self.running.is_none() && self.ready.is_none() {
+        if !self.is_running() && self.ready.is_none() {
             self.find_unfinished(None, cx);
         }
     }
@@ -245,7 +263,9 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
 
     pub fn leave(&mut self, cx: &mut Context<Self>) {
         self.bootstrap.update(cx, LibraryBootstrap::leave);
-        self.running.take();
+        if self.is_running() {
+            self.step = CodeStep::Entering;
+        }
         self.ready.take();
         self.clear_reading(cx);
     }
@@ -389,16 +409,16 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     fn start_join(&mut self, join: H::Join, cx: &mut Context<Self>) {
         self.resumed = true;
         let invite = H::join_info(&join);
+        self.resumed_join = Some(invite.clone());
         self.start(BootstrapRun::Join(JoinLibrary::Resume(join)), RunningCode::Invite(invite), cx);
     }
 
     fn start(&mut self, run: BootstrapRun<H>, running: RunningCode, cx: &mut Context<Self>) {
-        if self.running.is_some() || self.ready.is_some() {
+        if self.is_running() || self.ready.is_some() {
             return;
         }
         self.error = None;
-        self.step = CodeStep::Running;
-        self.running = Some(running);
+        self.step = CodeStep::Running(running);
         let report = self.report_error.clone();
         self.bootstrap.update(cx, |bootstrap, cx| {
             bootstrap.start(
@@ -418,7 +438,13 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         answer: Result<BootstrapOutcome<H::Prepared>, BridgeError>,
         cx: &mut Context<Self>,
     ) {
-        let Some(running) = self.running.take() else { return };
+        let running = match std::mem::replace(&mut self.step, CodeStep::Entering) {
+            CodeStep::Running(running) => running,
+            step => {
+                self.step = step;
+                return;
+            }
+        };
         self.step = match answer {
             Ok(BootstrapOutcome::Prepared { library, warning }) => {
                 self.ready = Some(PreparedSetup { library, warning });

@@ -5,7 +5,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeBootstrapState, BridgeBootstrapStep, BridgeCancellation, BridgeCodeInfo, BridgeError,
-    BridgeFastValue, BridgeInviteInfo,
+    BridgeErrorCategory, BridgeFastValue, BridgeInviteInfo,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapOutcome, JoinControl, JoinLibrary, LibraryBootstrapHost, ResetLibrary, RestoreLibrary,
@@ -22,12 +22,23 @@ pub struct FakeBootstrap {
     submitted: Mutex<Vec<String>>,
     answers: Mutex<VecDeque<Outcome>>,
     joins: Mutex<Vec<BridgeInviteInfo>>,
+    /// The library of an unfinished join that can't be read.
+    damaged: Mutex<Option<String>>,
     restores: Mutex<Vec<String>>,
+    /// What each setup's call says first about where it stands.
+    first_state: Mutex<Option<BridgeBootstrapState>>,
 }
 
 impl FakeBootstrap {
     pub(super) fn follow_setup(&self, setup: &Arc<FakeLibrarySetup>) {
         *self.setup.lock().unwrap() = Arc::downgrade(setup);
+        setup.say_first(self.first_state.lock().unwrap().clone());
+    }
+
+    /// Each setup made from now on says `state` as soon as it is followed, as
+    /// core's calls say where they stand once they run.
+    pub fn first_state(&self, state: BridgeBootstrapState) {
+        *self.first_state.lock().unwrap() = Some(state);
     }
 
     pub fn code(&self, text: String, decoded: Result<BridgeCodeInfo, BridgeError>) {
@@ -44,6 +55,11 @@ impl FakeBootstrap {
 
     pub fn unfinished_join(&self, invite: BridgeInviteInfo) {
         self.joins.lock().unwrap().push(invite);
+    }
+
+    /// Listing the unfinished joins fails on this library's until it is discarded.
+    pub fn damaged_join(&self, library_id: String) {
+        *self.damaged.lock().unwrap() = Some(library_id);
     }
 
     pub fn unfinished_restore(&self, library_id: String) {
@@ -113,7 +129,13 @@ impl LibraryBootstrapHost for FakeBridgeHost {
 
     async fn unfinished_joins(self: Arc<Self>) -> Result<Vec<Self::Join>, BridgeError> {
         self.line
-            .call("unfinished_joins", "", || Ok(self.bootstrap.joins.lock().unwrap().clone()))
+            .call("unfinished_joins", "", || match self.bootstrap.damaged.lock().unwrap().clone() {
+                Some(library_id) => Err(BridgeError::diagnostic(
+                    BridgeErrorCategory::UnfinishedInstallationUnreadable { library_id },
+                    "The fixture cannot read the join",
+                )),
+                None => Ok(self.bootstrap.joins.lock().unwrap().clone()),
+            })
             .await
     }
 
@@ -147,6 +169,7 @@ impl LibraryBootstrapHost for FakeBridgeHost {
     ) -> Result<(), BridgeError> {
         self.line
             .call("discard_unfinished_installation", &id, || {
+                self.bootstrap.damaged.lock().unwrap().take_if(|damaged| *damaged == id);
                 self.bootstrap.joins.lock().unwrap().retain(|join| join.metadata.library_id != id);
                 self.bootstrap.restores.lock().unwrap().retain(|restore| restore != &id);
                 Ok(())

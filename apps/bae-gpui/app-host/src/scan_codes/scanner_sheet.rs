@@ -57,6 +57,7 @@ impl Screen {
             enter_code: Rc::new(move |_, cx| {
                 screen.update(cx, |screen, _| screen.entered += 1).unwrap();
             }),
+            dismiss: Rc::new(|_, _| {}),
             bug_reporter: Arc::new(RecordingBugReporter::default()),
         };
         let strings = cx.new(|_| strings_in("en-US"));

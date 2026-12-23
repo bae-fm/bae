@@ -46,6 +46,10 @@ pub struct GpuiWelcomeHome {
     pub launch_problem: Option<AppProblem>,
     /// A failed step the app ran for a library.
     pub load_error: Option<LoadError>,
+    /// Why what this computer has under way could not be read or discarded.
+    pub setup_error: Option<BridgeError>,
+    /// The library of an unfinished join or restore this computer can't read.
+    pub unreadable_installation: Option<String>,
     pub unfinished: Option<UnfinishedRemovalShown>,
     /// Whether a removal runs, which turns the screen's controls off.
     pub busy: bool,
@@ -66,7 +70,9 @@ impl RenderOnce for GpuiWelcomeHome {
         let first_run = match &self.listing {
             HomeListing::Loading => false,
             HomeListing::Failed(_) => true,
-            HomeListing::Listed(libraries) => libraries.is_empty(),
+            HomeListing::Listed(libraries) => {
+                libraries.is_empty() && self.unreadable_installation.is_none()
+            }
         };
         // A failed open shows under its library's row once the list holds that library.
         let in_list = matches!(
@@ -98,6 +104,7 @@ impl RenderOnce for GpuiWelcomeHome {
             );
         let mut column = Vec::new();
         column.extend(self.launch_problem_notice(window, cx));
+        column.extend(self.setup_error_notice(window, cx));
         column.extend(load_error.and_then(|error| self.load_error_notice(&error, window, cx)));
         column.extend(
             self.unfinished
@@ -123,11 +130,12 @@ impl RenderOnce for GpuiWelcomeHome {
                 }
             }
             HomeListing::Listed(libraries) => {
-                if !libraries.is_empty() {
+                if !libraries.is_empty() || self.unreadable_installation.is_some() {
                     column.push(
                         GpuiWelcomeLibraryList {
                             libraries,
                             open_failure: self.load_error.filter(|_| in_list),
+                            unreadable_installation: self.unreadable_installation,
                             disabled: self.busy,
                             choose: self.choose.clone(),
                             stack: self.stack.clone(),
@@ -181,6 +189,17 @@ impl GpuiWelcomeHome {
             title: Some(problem.title.as_str().into()),
             advice: problem.advice.clone(),
             error: &problem.error,
+            retry: None,
+        }
+        .element(&self.stack, self.theme, &self.strings, window, cx)
+    }
+
+    fn setup_error_notice(&self, window: &mut Window, cx: &mut App) -> Option<AnyElement> {
+        FailureNotice {
+            id: "unfinished-setup",
+            title: None,
+            advice: None,
+            error: self.setup_error.as_ref()?,
             retry: None,
         }
         .element(&self.stack, self.theme, &self.strings, window, cx)

@@ -48,6 +48,8 @@ use bae_gpui_bae_kit_views::{
     GpuiSpinner, Presentations,
 };
 use bae_gpui_components::{ErrorAlert, GpuiWindow, WindowFrame};
+#[cfg(any(test, feature = "test-utils"))]
+use bae_gpui_services::scanner_camera::ScannerCamera;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, artwork::GpuiArtworkAnalyzer,
     desktop_services::DesktopServices, file_panels::FilePanels,
@@ -242,8 +244,18 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     host: Arc<H>,
     sorts: bae_gpui_services::user_defaults_codable::BrowseSortPreferences,
     report_screen: Rc<dyn Fn(BridgeScreen)>,
+    scanner_camera: ScannerCamera,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
-    let root = player_root_with_host(cx, theme, preferences, bugs, host, sorts, report_screen);
+    let root = player_root_with_host(
+        cx,
+        theme,
+        preferences,
+        bugs,
+        host,
+        sorts,
+        report_screen,
+        scanner_camera,
+    );
     cx.open_window(window_frame::primary_options(), root)
 }
 
@@ -270,6 +282,7 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     host: Arc<H>,
     sorts: bae_gpui_services::user_defaults_codable::BrowseSortPreferences,
     report_screen: Rc<dyn Fn(BridgeScreen)>,
+    scanner_camera: ScannerCamera,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
     let alert = cx.new(AppErrorAlert::new);
     window_root(
@@ -280,7 +293,7 @@ pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
         Ok(()),
         alert,
         move |_, cx| GpuiWindowTheme::fixed(theme, cx),
-        move |root, cx| root.load_host(host, sorts, report_screen, cx),
+        move |root, cx| root.load_host(host, sorts, report_screen, scanner_camera, cx),
     )
 }
 

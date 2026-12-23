@@ -89,24 +89,30 @@ async fn library_session_dismisses_discovery_details(_cx: &mut TestAppContext) {
 async fn library_session_retries_discovery(_cx: &mut TestAppContext) {
     let mut app = discovery_failure_window().await;
     app.interaction(
-        WorkBudget::discrete("Retry finding libraries")
-            .allow_draws(5, "The finding indicator and the welcome's own read appear before the result"),
+        WorkBudget::discrete("Retry finding libraries").allow_draws(
+            5,
+            "The finding indicator and the welcome's own read appear before the result",
+        ),
         |window| window.click("retry-library"),
     );
     assert!(app.window.visual.debug_bounds("library-details").is_some());
     assert!(app.window.visual.debug_bounds("retry-library").is_some());
     let calls = app.host.line.calls();
     let names: Vec<_> = calls.iter().map(|call| call.name.as_str()).collect();
-    // The welcome screen reads the libraries each time it appears.
+    // Each time the welcome screen appears, it reads the libraries and what is under way.
     assert_eq!(
         names,
         [
             "unfinished_removal",
             "list_libraries",
             "list_libraries",
+            "unfinished_joins",
+            "unfinished_restores",
             "unfinished_removal",
             "list_libraries",
-            "list_libraries"
+            "list_libraries",
+            "unfinished_joins",
+            "unfinished_restores"
         ]
     );
     app.finish();

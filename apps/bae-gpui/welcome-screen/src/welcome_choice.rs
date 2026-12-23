@@ -7,6 +7,10 @@ use gpui::{App, Window};
 #[derive(Clone)]
 pub enum WelcomeChoice {
     Create,
+    ScanCode,
+    EnterCode,
+    /// Ask to discard the unfinished join or restore this computer can't read.
+    DiscardInstallation,
     Open(String),
     /// Run the failed step again.
     Retry(LoadError),

@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
     BridgeScreen,
 };
 use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
-use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_fake_core::{FakeBridgeHost, FakeScannerCamera};
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use bae_gpui_settings_window::GpuiSettingsWindow;
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer};
@@ -36,6 +36,8 @@ pub struct FakeApp {
     /// The screens the app reported to telemetry, in order.
     #[cfg(test)]
     pub(crate) screens: Rc<RefCell<Vec<BridgeScreen>>>,
+    /// The camera the app scans codes with.
+    pub camera: FakeScannerCamera,
     settling: Settling,
     counter: ViewWorkCounter,
     _settings: tempfile::TempDir,
@@ -58,6 +60,7 @@ impl FakeApp {
         let screens = Rc::new(RefCell::new(Vec::new()));
         let reported = screens.clone();
         let report_screen = Rc::new(move |screen: BridgeScreen| reported.borrow_mut().push(screen));
+        let camera = FakeScannerCamera::default();
         let (counter, settling, opening) = cx.update(|cx| {
             cx.set_quit_mode(QuitMode::Explicit);
             cx.set_reduce_motion(true);
@@ -74,6 +77,7 @@ impl FakeApp {
                 host.clone(),
                 sorts,
                 report_screen,
+                camera.source(),
             );
             (counter, settling, opening)
         });
@@ -89,6 +93,7 @@ impl FakeApp {
             host,
             #[cfg(test)]
             screens,
+            camera,
             settling,
             counter,
             _settings: settings,
@@ -124,6 +129,7 @@ impl FakeApp {
                 Arc::new(fixture),
                 sorts,
                 Rc::new(|_| {}),
+                FakeScannerCamera::default().source(),
             )
         });
         let window = cx.open_window(board.viewport(), root)?;

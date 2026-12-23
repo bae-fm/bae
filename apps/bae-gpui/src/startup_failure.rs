@@ -13,8 +13,7 @@ use gpui::{
 };
 
 use bae_gpui_bae_kit_views::{
-    control::Control,
-    AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiErrorDetails, GpuiNotice,
+    control::Control, AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiErrorDetails, GpuiNotice,
     NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening,
 };
 

@@ -66,6 +66,7 @@ fn native_app_child() {
                 host,
                 sorts,
                 Rc::new(|_| {}),
+                std::rc::Rc::new(|| panic!("the launch test scans no code")),
             );
 
             let ready_pipe = ready_pipe.clone();

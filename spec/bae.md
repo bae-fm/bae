@@ -126,8 +126,10 @@ step arrives. The stage then shows the step's name and progress.
 The app opens the first listed library when it can open as it stands. The
 window shows the current profile's name after the library opens. With no
 library open, the window shows the welcome: bae's logo, “Your music,
-everywhere” and the libraries on this computer, with **Create new library…**
-when it has none (§5.6). The name of the computer is the name this device goes
+everywhere” and the libraries on this computer, with **Create new library…**,
+**Scan code** and **Enter code** when it has none. The two code actions open the
+Mac's sheets and steps, the scanner included, and a join or restore under way
+goes on as the welcome first shows (§5.6). The name of the computer is the name this device goes
 by in a library it creates. The welcome says above the rest why this build
 cannot sign in to Dropbox or OneDrive, when it cannot. A library that failed to
 open says why under its row, with **Retry** when the same open can get past the
@@ -5758,7 +5760,9 @@ when the device holds none: *Unfinished join that cannot be read* with the
 library's id and **Discard…**, which asks "Discard the unfinished
 join?" ("It did not finish, and this Mac cannot read what it saved. Discarding
 removes it from this Mac. The library in the cloud is not touched." on a Mac, "phone" on
-Android and "iPhone" on iOS) with **Discard** and **Cancel**. **Discard** deletes the unfinished
+Android and "iPhone" on iOS; "bae cannot read the join details. Discarding them will remove them
+from this computer. Your library in the cloud will not change." on Windows and Linux) with
+**Discard** and **Cancel**. **Discard** deletes the unfinished
 installation from this device and lists what is under way again, so another unreadable one shows its own row and a join
 that can resume goes on; a discard that fails says why where the listing's
 failures show, and the row stays. A join whose request was sent stays pending in the

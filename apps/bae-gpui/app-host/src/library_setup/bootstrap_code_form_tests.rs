@@ -128,7 +128,7 @@ fn scanned_code_starts_the_add(cx: &mut TestAppContext) {
     let test = CodeTest::restore(cx, true);
     test.cancelled_answer();
     test.scan(cx);
-    test.form.read_with(cx, |form, _| assert!(matches!(form.step(), CodeStep::Running)));
+    test.form.read_with(cx, |form, _| assert!(matches!(form.step(), CodeStep::Running(_))));
     test.settle(cx);
     assert_eq!(test.host.bootstrap.submitted_codes(), [CODE]);
 }
@@ -276,7 +276,7 @@ fn finishing_a_restore_begins_at_once(cx: &mut TestAppContext) {
     test.cancelled_answer();
     test.edit(cx, |form, cx| {
         form.resume_replacement(cx);
-        assert!(matches!(form.step(), CodeStep::Running));
+        assert!(matches!(form.step(), CodeStep::Running(_)));
     });
     test.settle(cx);
     assert_eq!(test.arguments("resume_replacement"), ["library-1"]);

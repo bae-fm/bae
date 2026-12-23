@@ -91,8 +91,8 @@ pub use bae_bridge_shared::{
     bridge_catalog_name, bridge_edition_terms, bridge_medium_label, BridgeBootstrapState,
     BridgeBootstrapStatus, BridgeBootstrapStep, BridgeDurationUnits, BridgeEditionLabel,
     BridgeFactTerm, BridgeLibraryStanding, BridgeLoadProgress, BridgeLoadStep, BridgeMedium,
-    BridgeReleaseArea, BridgeReleaseRecord, BridgeReplacedBy, BridgeSetupProgress, BridgeSetupStep,
-    BridgeStandingState,
+    BridgePendingRecord, BridgeReleaseArea, BridgeReleaseRecord, BridgeReplacedBy,
+    BridgeSetupProgress, BridgeSetupStep, BridgeStandingState,
 };
 pub use bae_bridge_shared::{
     bridge_media_terms, bridge_pressing_details, BridgeDiscogsDetail, BridgeRegion,

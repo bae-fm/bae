@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::{
-    BridgeClosingProgress, BridgeOpenProgress, BridgeSetupProgress, BridgeStorageSetupProgress,
+    BridgeBootstrapStep, BridgeClosingProgress, BridgeOpenProgress, BridgeSetupProgress, BridgeStorageSetupProgress,
     SetupLine,
 };
 
@@ -40,6 +40,22 @@ impl ProgressStep for BridgeStorageSetupProgress {
 
     fn fraction(&self) -> Option<f64> {
         self.fraction
+    }
+}
+
+impl ProgressStep for BridgeBootstrapStep {
+    fn key(&self) -> &str {
+        match self {
+            Self::Opening { progress } => &progress.key,
+            Self::Loading { progress } => &progress.key,
+        }
+    }
+
+    fn fraction(&self) -> Option<f64> {
+        match self {
+            Self::Opening { progress } => progress.fraction,
+            Self::Loading { progress } => progress.fraction,
+        }
     }
 }
 
