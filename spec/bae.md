@@ -5435,7 +5435,8 @@ The person can try again with *Save*. On the Mac, Cancel is off while the name
 saves, and a rename that fails after the sheet closed shows in an alert titled
 *Save failed*. On iOS, closing the sheet leaves a
 submitted rename of the person or library running. If the write fails as the sheet closes or after
-it closes, iOS shows the failure in an alert. The page also shows their role,
+it closes, iOS shows an alert that says “Could not save your name” or “Could not rename the
+library”, then why. The page also shows their role,
 which only an admin can change from another person's page. The listening
 history setting offers
 *Off*, *Only me* or *Everyone* (§5.3). On a Mac the note says "Who sees what

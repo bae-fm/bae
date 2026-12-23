@@ -48,7 +48,8 @@ struct IosSettingsYourName: View {
                 failure = nil
                 try await sync.renameProfile(name)
             },
-            onFailure: { failure = $0 }
+            onFailure: { failure = $0 },
+            alertLine: { String(localized: "Could not save your name: \($0)") }
         ) {
             if let failure {
                 IosNotice(

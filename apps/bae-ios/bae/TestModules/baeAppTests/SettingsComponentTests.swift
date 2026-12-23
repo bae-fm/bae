@@ -135,8 +135,8 @@ final class SettingsComponentTests: HostedTestCase {
         XCTAssertEqual(answers.calls.all, [RecordedCall("rename", "Name")])
         XCTAssertNil(screen.find(.button("Save")), "The name sheet should close.")
         XCTAssertNotNil(
-            screen.find(.text(DelayedRenameSheet.failureLine)),
-            "The alert should show the rename failure."
+            screen.find(.text(DelayedRenameSheet.alertPrefix + DelayedRenameSheet.failureLine)),
+            "The alert should say what was not saved, then why."
         )
         XCTAssertNotNil(screen.find(.button("OK")), "The alert should offer OK.")
         for (view, work) in screen.work.allWork.sorted(by: { $0.key < $1.key }) {
@@ -159,6 +159,7 @@ private final class PageScrollBugReporter: BridgeBugReporter {
 
 private struct DelayedRenameSheet: View {
     nonisolated static let failureLine = "The profile write failed."
+    nonisolated static let alertPrefix = "Not saved: "
 
     private struct Failure: LocalizedError {
         let errorDescription: String?
@@ -184,7 +185,8 @@ private struct DelayedRenameSheet: View {
                             throw Failure(errorDescription: Self.failureLine)
                         }
                     },
-                    onFailure: { _ in }
+                    onFailure: { _ in },
+                    alertLine: { "\(Self.alertPrefix)\($0)" }
                 ) {
                     EmptyView()
                 }

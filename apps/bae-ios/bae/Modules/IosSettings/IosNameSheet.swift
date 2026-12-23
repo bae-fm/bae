@@ -21,6 +21,7 @@ public struct IosNameSheet<Failure: View>: View {
     private let label: Text?
     private let onSave: @MainActor (String) async throws -> Void
     private let onFailure: @MainActor (DisplayError) -> Void
+    private let alertLine: (String) -> String
     private let notice: Failure
 
     @State
@@ -46,6 +47,7 @@ public struct IosNameSheet<Failure: View>: View {
         label: Text? = nil,
         onSave: @escaping @MainActor (String) async throws -> Void,
         onFailure: @escaping @MainActor (DisplayError) -> Void,
+        alertLine: @escaping (String) -> String,
         @ViewBuilder notice: () -> Failure
     ) {
         self.title = title
@@ -54,6 +56,7 @@ public struct IosNameSheet<Failure: View>: View {
         self.label = label
         self.onSave = onSave
         self.onFailure = onFailure
+        self.alertLine = alertLine
         self.notice = notice()
         _draft = State(initialValue: current)
     }
@@ -99,7 +102,11 @@ public struct IosNameSheet<Failure: View>: View {
             catch {
                 guard let failure = DisplayError(error) else { return }
                 logger.error("Failed to save the name: \(String(reflecting: error))")
-                await dismissal.show(failure, orAlertIn: messages) { onFailure(failure) }
+                await dismissal.show(
+                    failure,
+                    orAlertIn: messages,
+                    as: failure.rewording(alertLine)
+                ) { onFailure(failure) }
             }
         }
     }

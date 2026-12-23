@@ -285,7 +285,8 @@ private struct RenameLibrarySheet: View {
                 failure = nil
                 try await sync.renameLibrary(name)
             },
-            onFailure: { failure = $0 }
+            onFailure: { failure = $0 },
+            alertLine: { String(localized: "Could not rename the library: \($0)") }
         ) {
             if let failure {
                 IosNotice(
