@@ -222,7 +222,7 @@ fn search_field(
     handlers: &Rc<StorageToolbarHandlers>,
     look: &StorageBarLook,
     window: &mut Window,
-    cx: &mut Context<GpuiStorageToolbar>,
+    cx: &mut App,
 ) -> SearchField {
     let strings = look.strings.read(cx);
     let label: SharedString = text!(strings, Localizable, "Filter").into();
@@ -246,7 +246,9 @@ fn search_field(
         )
     });
     let typed = handlers.clone();
-    let events = cx.subscribe_in(&field, window, move |_, _, event, window, cx| match event {
+    // The window hears the field, so that `search` runs outside the toolbar's own update and can
+    // show the toolbar the new text.
+    let events = window.subscribe(&field, cx, move |_, event, window, cx| match event {
         SearchEvent::Edited(text) => (typed.search)(text.clone(), window, cx),
         SearchEvent::Escaped => window.blur(cx),
     });

@@ -1,18 +1,26 @@
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_bae_kit::BridgeStorageFilter;
+use bae_gpui_bae_kit::{
+    theme::{AccentChoice, ThemeOpacity},
+    BridgeStorageFilter,
+};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_storage_manager::{GpuiStorageToolbar, StorageToolbarHandlers, StorageToolbarState};
 use gpui::{
-    div, AppContext, Context, Entity, IntoElement, Render, Styled, TestAppContext, Tiling, Window,
+    div, App, AppContext, Context, Entity, IntoElement, Render, Styled, TestAppContext, Tiling,
+    Window,
 };
 use serde_json::Value;
 
 use super::{look, tab_stops};
-use crate::{component_window::ComponentWindow, test_strings::strings_in};
+use crate::{
+    component_window::{dark_theme, ComponentWindow},
+    test_strings::strings_in,
+};
 
 struct ToolbarHost {
+    state: StorageToolbarState,
     toolbar: Entity<GpuiStorageToolbar>,
     frame: GpuiWindow,
     look: bae_gpui_storage_manager::StorageBarLook,
@@ -42,21 +50,45 @@ impl Render for ToolbarHost {
 /// What the toolbar asked of the view that shows it, in order.
 type Asked = Rc<RefCell<Vec<String>>>;
 
+/// Handlers that answer as the view that shows the toolbar does: each records what was asked and
+/// shows the toolbar the result.
 fn handlers(asked: &Asked) -> Rc<StorageToolbarHandlers> {
     let (filter, search, inspector, unknown) =
         (asked.clone(), asked.clone(), asked.clone(), asked.clone());
     Rc::new(StorageToolbarHandlers {
-        choose_filter: Box::new(move |chosen, _, _| {
-            filter.borrow_mut().push(format!("filter {chosen:?}"))
+        choose_filter: Box::new(move |chosen, window, cx| {
+            filter.borrow_mut().push(format!("filter {chosen:?}"));
+            show(window, cx, |filter, _, _| *filter = chosen);
         }),
-        search: Box::new(move |text, _, _| search.borrow_mut().push(format!("search {text}"))),
-        show_inspector: Box::new(move |shown, _, _| {
-            inspector.borrow_mut().push(format!("inspector {shown}"))
+        search: Box::new(move |text, window, cx| {
+            search.borrow_mut().push(format!("search {text}"));
+            show(window, cx, |_, search, _| *search = text);
+        }),
+        show_inspector: Box::new(move |shown, window, cx| {
+            inspector.borrow_mut().push(format!("inspector {shown}"));
+            show(window, cx, |_, _, inspector| *inspector = shown);
         }),
         unknown_segment: Box::new(move |segment, _, _| {
             unknown.borrow_mut().push(format!("unknown {segment}"))
         }),
     })
+}
+
+/// Change what the open library's toolbar acts on and show it the result.
+fn show(
+    window: &mut Window,
+    cx: &mut App,
+    change: impl FnOnce(&mut BridgeStorageFilter, &mut String, &mut bool),
+) {
+    let host = window.root::<ToolbarHost>().flatten().expect("the host is the window's root");
+    let (toolbar, state) = host.update(cx, |host, _| {
+        let StorageToolbarState::Active { filter, search, inspector } = &mut host.state else {
+            panic!("A toolbar with no library asks nothing");
+        };
+        change(filter, search, inspector);
+        (host.toolbar.clone(), host.state.clone())
+    });
+    toolbar.update(cx, |toolbar, cx| toolbar.show(state, window, cx));
 }
 
 fn active(filter: BridgeStorageFilter) -> StorageToolbarState {
@@ -70,6 +102,7 @@ async fn open(
     ComponentWindow::open(move |window, cx| {
         let look = look("en-US", cx);
         ToolbarHost {
+            state: state.clone(),
             toolbar: cx
                 .new(|cx| GpuiStorageToolbar::new(state, handlers, look.clone(), window, cx)),
             frame: GpuiWindow::new(cx),
@@ -109,16 +142,76 @@ async fn unknown_segment_keeps_the_filter(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn each_control_asks_once_for_one_input(_cx: &mut TestAppContext) {
+async fn choosing_a_segment_asks_for_its_filter_and_shows_it(_cx: &mut TestAppContext) {
     let asked = Asked::default();
     let mut test = open(active(BridgeStorageFilter::All), handlers(&asked)).await;
 
     test.input("Choose the Cloud segment", |input| input.click("cloud"));
+
+    assert_eq!(*asked.borrow(), ["filter Remote"]);
+    test.input.activate_accessibility();
+    test.app.settle().unwrap();
+    let tree = test.input.tree();
+    assert_eq!(node(&tree, "RadioButton", "Cloud")["aria"]["toggled"], "True");
+    assert_eq!(node(&tree, "RadioButton", "All")["aria"]["toggled"], "False");
+    test.finish();
+}
+
+/// Whether the Inspector button paints the tint of a button that is on.
+fn inspector_is_on(test: &mut ComponentWindow<ToolbarHost>) -> bool {
+    let bounds =
+        test.input.visual.debug_bounds("storage-inspector").expect("the button is painted");
+    let tint = dark_theme(AccentChoice::Mint).accent().opacity(ThemeOpacity::TINT).into();
+    test.input.visual.update(|window, _| {
+        let bounds = bounds.scale(window.scale_factor());
+        window.painted_quads().iter().any(|quad| quad.bounds == bounds && quad.background == tint)
+    })
+}
+
+#[gpui::test]
+async fn the_inspector_button_asks_to_show_the_inspector_and_turns_on(_cx: &mut TestAppContext) {
+    let asked = Asked::default();
+    let mut test = open(active(BridgeStorageFilter::All), handlers(&asked)).await;
+    assert!(!inspector_is_on(&mut test));
+
     test.input("Show the inspector", |input| input.click("storage-inspector"));
+
+    assert_eq!(*asked.borrow(), ["inspector true"]);
+    assert!(inspector_is_on(&mut test));
+    test.finish();
+}
+
+#[gpui::test]
+async fn the_inspector_button_asks_to_hide_the_inspector_and_turns_off(_cx: &mut TestAppContext) {
+    let asked = Asked::default();
+    let state = StorageToolbarState::Active {
+        filter: BridgeStorageFilter::All,
+        search: String::new(),
+        inspector: true,
+    };
+    let mut test = open(state, handlers(&asked)).await;
+    assert!(inspector_is_on(&mut test));
+
+    test.input("Hide the inspector", |input| input.click("storage-inspector"));
+
+    assert_eq!(*asked.borrow(), ["inspector false"]);
+    assert!(!inspector_is_on(&mut test));
+    test.finish();
+}
+
+#[gpui::test]
+async fn typing_in_the_filter_field_asks_for_the_text_and_keeps_it(_cx: &mut TestAppContext) {
+    let asked = Asked::default();
+    let mut test = open(active(BridgeStorageFilter::All), handlers(&asked)).await;
+
     test.input("Put the caret in the Filter field", |input| input.click("storage-search"));
     test.input("Type a letter", |input| input.type_text("h"));
 
-    assert_eq!(*asked.borrow(), ["filter Remote", "inspector true", "search h"]);
+    assert_eq!(*asked.borrow(), ["search h"]);
+    test.input.activate_accessibility();
+    test.app.settle().unwrap();
+    let tree = test.input.tree();
+    assert_eq!(node(&tree, "SearchInput", "Filter")["aria"]["value"], "h", "{tree}");
     test.finish();
 }
 
