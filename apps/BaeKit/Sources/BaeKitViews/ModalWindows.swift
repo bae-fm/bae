@@ -558,9 +558,11 @@ import BaeKitServices
         }
     }
 
-    /// Calls `ended` when the window a sheet hangs from ends the sheet. A
-    /// view can present a layer over its sheet's window before AppKit
-    /// attaches the sheet, so the watch starts when AppKit shows the window
+    /// Calls `ended` when the window a sheet hangs from ends the sheet. The
+    /// watch starts at once for an attached sheet, one that a minimized window
+    /// or a hidden app keeps off the screen included. A view can present a
+    /// layer over its sheet's window before AppKit attaches the sheet, so for
+    /// a window not attached yet the watch starts when AppKit shows it
     /// attached; a window that never hangs from another never calls it.
     @MainActor
     final class SheetEnd: NSObject {
@@ -576,6 +578,7 @@ import BaeKitServices
                 guard change.newValue == true else { return }
                 MainActor.assumeIsolated { self?.watch(sheet) }
             }
+            if sheet.sheetParent != nil { watch(sheet) }
         }
 
         deinit {

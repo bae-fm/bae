@@ -188,4 +188,59 @@ extension SystemAlertTests {
             )
         }
     }
+
+    @Test(
+        "a failure's alert shows again when the sheet under it closes while its window is minimized",
+        AppHost.foreground
+    )
+    func aFailureAlertOutlivesTheSheetOfAMinimizedWindow() async throws {
+        let failed = Failed()
+        let sheet = Sheet()
+        try await SnapshotTestSupport.withHostedWindow(
+            FailedUnderASheet(failed: failed, sheet: sheet)
+                .modalWindows(modals),
+            size: NSSize(width: 600, height: 400),
+            styleMask: [.titled, .miniaturizable]
+        ) { window, _ in
+            try await SnapshotTestSupport.untilSheet(on: window, attached: true)
+            let under = try #require(autoreleasepool { window.attachedSheet })
+            failed.error = DisplayError(line: "Could not reach the cloud.")
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    under.attachedSheet != nil
+                },
+                "the alert is raised on the sheet"
+            )
+            autoreleasepool { window.miniaturize(nil) }
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    window.isMiniaturized && !under.isVisible
+                },
+                "the window is minimized, with its sheet"
+            )
+            #expect(autoreleasepool { window.attachedSheet } === under)
+            sheet.isPresented = false
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    window.attachedSheet.map { $0 !== under } == true
+                },
+                "the alert shows again on the window"
+            )
+            autoreleasepool { window.deminiaturize(nil) }
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    !window.isMiniaturized
+                },
+                "the window is back"
+            )
+            let alert = try #require(autoreleasepool { window.attachedSheet })
+            HostedInput.press(try #require(buttons(in: alert)["OK"]))
+            #expect(
+                await SnapshotTestSupport.windowsHold {
+                    window.attachedSheet == nil && failed.error == nil
+                },
+                "the answer dismisses the failure"
+            )
+        }
+    }
 }
