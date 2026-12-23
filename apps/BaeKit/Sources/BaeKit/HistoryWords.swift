@@ -11,11 +11,11 @@ public enum HistoryWords {
         public let people: [BridgeHistoryMember]
         public let shown: BridgeHistoryShown
 
-        /// Nil for another list's count, which History's count read never
-        /// answers.
-        public init?(extra: BridgeListCountExtra?) {
+        public init(extra: BridgeListCountExtra?) {
             guard case .history(let people, let shown)? = extra else {
-                return nil
+                preconditionFailure(
+                    "History's count carried another list's extra"
+                )
             }
             self.people = people
             self.shown = shown

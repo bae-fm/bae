@@ -64,10 +64,9 @@ struct MacHistoryPage: View {
                 }
             )
         }
-        else if let count = store.count,
-            let positionCount = store.positionCount,
-            let menu = HistoryWords.Menu(extra: count.extra)
+        else if let count = store.count, let positionCount = store.positionCount
         {
+            let menu = HistoryWords.Menu(extra: count.extra)
             if count.rows == 0 {
                 HistoryEmpty(menu: menu, choose: choose)
             }

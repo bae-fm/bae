@@ -63,7 +63,7 @@ private struct AlbumGrid: View {
 
     var body: some View {
         Group {
-            if list.groupsByArtist {
+            if isGrouped {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                     ForEach(Array(list.sections.enumerated()), id: \.element.id) { index, section in
                         GroupedSection(section: section) {
@@ -80,6 +80,13 @@ private struct AlbumGrid: View {
         }
         .fitsWindow(of: list, rows: rows, columns: 2)
         .countsLayout(countsBody)
+    }
+
+    private var isGrouped: Bool {
+        guard case .albumGrid(_, let grouped, _)? = list.count?.albumExtra else {
+            preconditionFailure("the album grid's count carries the grid's extra")
+        }
+        return grouped
     }
 
     /// The grid positions of the albums under the section at `index`: from
