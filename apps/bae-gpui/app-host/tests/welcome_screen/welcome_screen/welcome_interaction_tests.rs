@@ -403,3 +403,26 @@ async fn a_failed_removal_retries(_cx: &mut TestAppContext) {
     assert_eq!(calls(&app, "remove_library").len(), 2);
     app.finish();
 }
+
+/// The new library is not in the list read before it was made, so its failure waits for the next
+/// read to say where it shows.
+#[gpui::test]
+async fn a_failed_open_shows_once_the_list_answers(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("new-library");
+    library.open = Err(BridgeOpenError::Failed {
+        error: diagnostic(BridgeErrorCategory::Network, "The fixture is busy"),
+    });
+    let host = FakeBridgeHost::empty_device();
+    host.queue_creation(Ok(Arc::new(library)));
+    let mut app = welcome(host).await;
+    open_name_step(&mut app);
+    app.window.type_text("Nora");
+    app.host.line.hold("list_libraries");
+    app.window.click("welcome-create-confirm");
+    app.settle().unwrap();
+    assert!(app.window.visual.debug_bounds("retry-library").is_none());
+    app.host.line.release("list_libraries");
+    app.settle().unwrap();
+    assert!(app.window.visual.debug_bounds("retry-library").is_some());
+    app.finish();
+}

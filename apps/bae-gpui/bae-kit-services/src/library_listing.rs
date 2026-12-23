@@ -14,7 +14,11 @@ pub enum LibraryListing {
     Failed(BridgeError),
 }
 
+/// The libraries on this computer while a screen shows them. With none showing them, the list is
+/// not kept, so a screen shows no rows from before.
 pub struct WelcomeListings {
+    /// The screens that show the list.
+    showing: usize,
     state: LibraryListing,
     read: CancellableTaskSlot,
     removal_listener: Option<Subscription>,
@@ -23,6 +27,7 @@ pub struct WelcomeListings {
 impl Default for WelcomeListings {
     fn default() -> Self {
         Self {
+            showing: 0,
             state: LibraryListing::Loading,
             read: CancellableTaskSlot::default(),
             removal_listener: None,
@@ -42,6 +47,7 @@ impl WelcomeListings {
         unanswered: &UnansweredCount,
         cx: &mut Context<Self>,
     ) {
+        self.showing += 1;
         self.refresh(host.clone(), unanswered, cx).detach();
         let count = unanswered.clone();
         self.removal_listener = Some(cx.subscribe(removals, move |list, _, _, cx| {
@@ -84,9 +90,14 @@ impl WelcomeListings {
         cx.foreground_executor().spawn(async move { answered.recv().await.ok() })
     }
 
+    /// A screen that showed the list is gone. A screen that replaced it may show it already.
     pub fn deactivate(&mut self) {
-        self.removal_listener.take();
-        self.read.cancel();
+        self.showing -= 1;
+        if self.showing == 0 {
+            self.removal_listener.take();
+            self.read.cancel();
+            self.state = LibraryListing::Loading;
+        }
     }
 }
 

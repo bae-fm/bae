@@ -91,7 +91,11 @@ impl RenderOnce for GpuiWelcomeHome {
         );
         // The load error states the failed read where the launch's read failed.
         let stated = matches!(&self.load_error, Some(LoadError { step: LoadStep::List, .. }));
-        let load_error = if in_list { None } else { self.load_error.take() };
+        // Only the listing says whether a failed open's library has a row, so until it answers
+        // the failure shows nowhere.
+        let unplaced = matches!(&self.listing, HomeListing::Loading)
+            && matches!(&self.load_error, Some(LoadError { step: LoadStep::Open { .. }, .. }));
+        let load_error = if in_list || unplaced { None } else { self.load_error.take() };
         let tagline =
             text!(self.strings.read(cx), Localizable, "Your music, everywhere").into_owned();
         let side = if first_run { px(120.) } else { px(72.) };

@@ -8458,7 +8458,8 @@ stopped with files left to delete, the welcome view says why and offers
 *Retry* to finish the removal. When the first library cannot open as it stands,
 the view shows the reason for that library. A failure to discover or open a
 library shows its own notice and offers *Retry* when the reported cause
-allows another attempt.
+allows another attempt. A failed open shows once the list has answered, under
+its library's row, or above the list when the list does not have the library.
 
 The Windows and Linux welcome list refreshes after a removal. A row's ⋯ menu,
 or a right click, offers *Finish restoring* or *Finish reset from cloud* for a
