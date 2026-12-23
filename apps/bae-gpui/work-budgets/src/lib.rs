@@ -239,3 +239,31 @@ pub fn album_pick(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)
         .allow_draws(4, "GPUI draws the press, the release, the closing menu and the form's answer")
 }
+
+/// A press on a playlist's row, whose page's head and entries each arrive in an answer.
+#[cfg(debug_assertions)]
+pub fn playlist_open(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(4, "GPUI draws the press, the release, the head and the entries")
+}
+
+/// A press that sends a playlist's write or play, which core answers once.
+#[cfg(debug_assertions)]
+pub fn playlist_command(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and core's answer")
+}
+
+/// Two presses on an entry, then the answer to the play they ask for.
+#[cfg(debug_assertions)]
+pub fn playlist_entry_play(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(5, "GPUI draws two presses, their releases and core's answer")
+}
+
+/// A press on Edit playlist… in a page's menu, which closes and asks for the sheet.
+#[cfg(debug_assertions)]
+pub fn playlist_edit(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the sheet asked for")
+}

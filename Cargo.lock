@@ -1549,6 +1549,7 @@ dependencies = [
  "bae-gpui-page-heading",
  "bae-gpui-picture-gallery",
  "bae-gpui-playback-panes",
+ "bae-gpui-playlists",
  "bae-gpui-release-editing",
  "bae-gpui-services",
  "bae-gpui-settings-window",

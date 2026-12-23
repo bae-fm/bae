@@ -1,0 +1,391 @@
+//! The side pane's list of playlists, a playlist's page and what its owner does there.
+
+use std::{collections::HashMap, rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    theme::{GpuiTheme, GpuiWindowTheme},
+    BridgeCanCreatePlaylist, BridgeCountLabel, BridgeCreditLine, BridgeCreditedName,
+    BridgeDurationClock, BridgeDurationUnits, BridgeListedTrack, BridgeMemberRef,
+    BridgePlayOutcome, BridgePlaylistCard, BridgePlaylistCover, BridgePlaylistEntryRow,
+    BridgePlaylistHead, BridgePlaylistListRow, BridgePlaylistSummary, BridgeSharing,
+    BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow,
+};
+use bae_gpui_bae_kit_services::{ImageStore, PreparedLibrary};
+use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_fake_core::{FakeImages, FakeLibrary, FakePlaylistPage};
+use bae_gpui_library_kit::Commands;
+use bae_gpui_playlists::{GpuiPlaylistsList, GpuiPlaylistsPaneLeadContainer, PlaylistParts};
+use bae_gpui_services::ui_store::{SheetRequest, UiStore};
+use bae_gpui_work_budgets::{
+    playlist_command, playlist_edit, playlist_entry_play, playlist_open, WorkBudget,
+};
+use gpui::{
+    div, point, px, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers, MouseButton,
+    ParentElement, Render, Styled, TestAppContext, Window, WindowAppearance,
+};
+
+use crate::{
+    component_window::ComponentWindow, test_strings::english, track_actions::TrackActionsFixture,
+};
+
+type List = GpuiPlaylistsList<
+    bae_gpui_fake_core::FakeAppHandle,
+    bae_gpui_fake_core::FakeOutputs,
+    bae_gpui_fake_core::FakeAlbumCommands,
+    FakeImages,
+>;
+
+/// The person's own playlist, and one another person made.
+const OWN: &str = "playlist-playlist-1";
+const THEIRS: &str = "playlist-playlist-2";
+
+/// The side pane's Playlists tab: its lead over the list or the open page.
+struct Pane {
+    root: FocusHandle,
+    stack: Entity<Presentations>,
+    theme: Entity<GpuiWindowTheme>,
+    shown: Option<(Entity<GpuiPlaylistsPaneLeadContainer>, Entity<List>)>,
+}
+
+impl Render for Pane {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let pane = self.shown.clone().map(|(lead, list)| {
+            div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .child(lead)
+                .child(div().flex_1().min_h_0().child(list))
+        });
+        let content = div().size_full().relative().children(pane).child(self.stack.clone());
+        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
+    }
+}
+
+fn card(number: usize, sharing: BridgeSharing) -> BridgePlaylistCard {
+    BridgePlaylistCard {
+        id: format!("playlist-{number}"),
+        name: format!("Playlist Name {number}"),
+        sharing,
+        track_count: BridgeCountLabel { key: "core.library.track_count".into(), count: 3 },
+        cover: BridgePlaylistCover::Single { cover: None },
+    }
+}
+
+fn entry(number: usize) -> BridgePlaylistEntryRow {
+    BridgePlaylistEntryRow {
+        position_id: format!("position-{number}"),
+        track_row: BridgeTrackRow {
+            track: BridgeListedTrack {
+                track_id: format!("track-{number}"),
+                display: BridgeTrackDisplay {
+                    title: format!("Track Title {number}"),
+                    artist_line: BridgeCreditLine {
+                        names: vec![BridgeCreditedName {
+                            name: "Artist Name".into(),
+                            link: None,
+                            join: None,
+                        }],
+                    },
+                    album_id: "album-1".into(),
+                    release_id: "release-1".into(),
+                    album_title: "Album Title".into(),
+                    cover_image: None,
+                },
+                duration_clock: BridgeDurationClock {
+                    negative: false,
+                    hours: None,
+                    minutes: 3,
+                    seconds: 0,
+                },
+                duration_ms: Default::default(),
+                rating: BridgeTrackRating::Hidden,
+            },
+            current: None,
+        },
+        number: number as u64,
+        can_move_up: number > 1,
+        can_move_down: number < 3,
+    }
+}
+
+fn page(card: BridgePlaylistCard, yours: bool) -> FakePlaylistPage {
+    FakePlaylistPage {
+        head: BridgePlaylistHead {
+            summary: BridgePlaylistSummary {
+                owner: BridgeMemberRef {
+                    member: "member-1".into(),
+                    name: "Person Name".into(),
+                    initials: "PN".into(),
+                    avatar_version: None,
+                },
+                yours,
+                header_sharing: yours.then_some(card.sharing),
+                total_duration: Some(BridgeDurationUnits::MinutesOnly { minutes: 9 }),
+                card,
+            },
+            empty: false,
+        },
+        entries: (1..=3).map(entry).collect(),
+    }
+}
+
+fn household(library: &mut FakeLibrary) {
+    let cards = [card(1, BridgeSharing::Private), card(2, BridgeSharing::Household)];
+    library.playlists.rows = cards
+        .iter()
+        .enumerate()
+        .map(|(index, card)| BridgePlaylistListRow { playlist: card.clone(), yours: index == 0 })
+        .collect();
+    library.playlists.can_create = BridgeCanCreatePlaylist { can_create: true };
+    library.playlists.pages = Arc::new(HashMap::from(cards.map(|card| {
+        let yours = card.id == "playlist-1";
+        (card.id.clone(), page(card, yours))
+    })));
+    library.play = Some(Ok(BridgePlayOutcome::Playing));
+    library.playlist_write = Some(Ok(()));
+}
+
+struct Stage {
+    window: ComponentWindow<Pane>,
+    ui: Entity<UiStore>,
+}
+
+impl Stage {
+    /// The list of the household's playlists.
+    async fn list() -> Self {
+        let window = ComponentWindow::open(|window, cx| {
+            focus::bind_keys(cx);
+            let theme = GpuiWindowTheme::fixed(
+                GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
+                cx,
+            );
+            let strings = cx.new(|_| english());
+            let root = cx.focus_handle();
+            let stack = cx.new(|cx| {
+                Presentations::new(root.clone(), theme.clone(), strings, true, window, cx)
+            });
+            Pane { root, stack, theme, shown: None }
+        })
+        .await;
+        let mut fake = FakeLibrary::new("playlists");
+        household(&mut fake);
+        let preset = fake.seed.as_ref().unwrap().saving.last_save_preset.clone();
+        let handle = window.app.host.prepared(Arc::new(fake)).open(false).unwrap();
+        let host = window.app.host.clone();
+        let view = window.window;
+        let ui = window
+            .app
+            .cx
+            .update(|cx| {
+                view.update(cx, |pane, window, cx| {
+                    let images = ImageStore::new(
+                        Arc::new(FakeImages::new(host.line.clone())),
+                        cx.background_executor().clone(),
+                    );
+                    let services = TrackActionsFixture::new(
+                        handle,
+                        host,
+                        preset,
+                        pane.stack.clone(),
+                        pane.theme.clone(),
+                        window,
+                        cx,
+                    );
+                    let strings = cx.new(|_| english());
+                    let parts = PlaylistParts::new(
+                        services.library,
+                        services.ui.clone(),
+                        services.projections.clone(),
+                        services.actions,
+                        Rc::new(Commands::new(
+                            services.ui.clone(),
+                            strings.clone(),
+                            services.playback_store,
+                            services.unanswered,
+                        )),
+                        images,
+                        strings.clone(),
+                        pane.theme.clone(),
+                        pane.stack.clone(),
+                    );
+                    let list = cx.new(|cx| GpuiPlaylistsList::new(parts, cx));
+                    let lead = cx.new(|cx| {
+                        GpuiPlaylistsPaneLeadContainer::new(
+                            services.ui.clone(),
+                            services.projections,
+                            strings,
+                            pane.theme.clone(),
+                            cx,
+                        )
+                    });
+                    pane.shown = Some((lead, list));
+                    cx.notify();
+                    services.ui
+                })
+            })
+            .unwrap();
+        window.app.settle().unwrap();
+        Self { window, ui }
+    }
+
+    /// The same window with the page of the playlist whose row is `row` open.
+    async fn page(row: &'static str) -> Self {
+        let mut stage = Self::list().await;
+        stage.click(playlist_open("Open a playlist"), row);
+        stage
+    }
+
+    fn click(&mut self, budget: WorkBudget, id: &'static str) {
+        self.window.counted(budget, |window| window.click(id));
+    }
+
+    fn calls(&self, name: &str) -> Vec<String> {
+        let calls = self.window.app.host.line.calls();
+        calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
+    }
+
+    fn shows(&mut self, id: &'static str) -> bool {
+        self.window.input.visual.debug_bounds(id).is_some()
+    }
+
+    fn words(&mut self) -> Vec<String> {
+        self.window.input.painted_words()
+    }
+
+    fn open_playlist(&self) -> Option<String> {
+        self.window.app.cx.read(|cx| self.ui.read(cx).open_playlist_id().map(str::to_owned))
+    }
+
+    fn sheets(&self) -> Vec<SheetRequest> {
+        self.window.app.cx.read(|cx| {
+            self.ui.read(cx).sheets().iter().map(|sheet| sheet.request.clone()).collect()
+        })
+    }
+
+    fn finish(self) {
+        self.window.finish();
+    }
+}
+
+#[gpui::test]
+async fn clicking_a_playlist_opens_its_page(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    assert_eq!(stage.open_playlist().as_deref(), Some("playlist-1"));
+    for entry in ["entry-position-1", "entry-position-2", "entry-position-3"] {
+        assert!(stage.shows(entry), "{:?}", stage.words());
+    }
+    assert!(!stage.shows(THEIRS));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn back_returns_to_the_list(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    stage.click(WorkBudget::discrete("Back to Playlists"), "playlists-back");
+    assert!(stage.shows(OWN) && stage.shows(THEIRS));
+    assert!(!stage.shows("entry-position-1"));
+    assert_eq!(stage.open_playlist(), None);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn new_playlist_opens_the_sheet(_cx: &mut TestAppContext) {
+    let mut stage = Stage::list().await;
+    stage.click(WorkBudget::discrete("New playlist…"), "new-playlist");
+    let request = SheetRequest::NewPlaylist { source: None, tracks: Vec::new() };
+    assert_eq!(stage.sheets(), [request]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn play_plays_the_playlist(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    stage.click(playlist_command("Play"), "playlist-play");
+    assert_eq!(stage.calls("play_playlist"), ["playlist-1, None, false"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn shuffle_plays_the_playlist_shuffled(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
+    stage.click(playlist_command("Shuffle"), "menu-line-0");
+    assert_eq!(stage.calls("play_playlist"), ["playlist-1, None, true"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn edit_opens_the_sheet(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
+    stage.click(playlist_edit("Edit playlist…"), "menu-line-1");
+    let request = SheetRequest::EditPlaylist { playlist_id: "playlist-1".into() };
+    assert_eq!(stage.sheets(), [request]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn deleting_returns_to_the_list(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
+    stage.click(WorkBudget::discrete("Delete playlist…"), "menu-line-2");
+    assert!(stage.calls("delete").is_empty(), "nothing is deleted before the person says so");
+    stage.click(playlist_command("Delete"), "alert-answer-0");
+    assert_eq!(stage.calls("delete"), ["playlist-1"]);
+    assert_eq!(stage.open_playlist(), None);
+    assert!(stage.shows(THEIRS));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn double_click_plays_from_the_entry(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    let budget = playlist_entry_play("Double-click an entry");
+    stage.window.counted(budget, |window| {
+        let bounds = window.visual.debug_bounds("entry-position-2").expect("the entry is drawn");
+        window.visual.simulate_click(bounds.center(), Modifiers::none());
+        window.visual.simulate_event(gpui::MouseDownEvent {
+            position: bounds.center(),
+            button: MouseButton::Left,
+            click_count: 2,
+            ..Default::default()
+        });
+        window.visual.simulate_event(gpui::MouseUpEvent {
+            position: bounds.center(),
+            button: MouseButton::Left,
+            click_count: 2,
+            ..Default::default()
+        });
+    });
+    assert_eq!(stage.calls("play_playlist"), [r#"playlist-1, Some("position-2"), false"#]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn removing_takes_the_entry_off(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(OWN).await;
+    stage.window.input("Open the entry's menu", |window| {
+        let bounds = window.visual.debug_bounds("entry-position-2").expect("the entry is drawn");
+        let at = bounds.origin + point(px(10.), px(10.));
+        window.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        window.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+    });
+    stage.window.input.activate_accessibility();
+    stage.window.app.settle().unwrap();
+    stage.window.counted(playlist_command("Remove from playlist"), |window| {
+        window.screen_reader_click("MenuItemRadio", "Remove from playlist")
+    });
+    assert_eq!(stage.calls("remove_entry"), ["playlist-1, position-2"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn another_persons_playlist_is_not_edited_or_deleted(_cx: &mut TestAppContext) {
+    let mut stage = Stage::page(THEIRS).await;
+    stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
+    assert!(stage.shows("menu-line-0"));
+    assert!(!stage.shows("menu-line-1"), "{:?}", stage.words());
+    stage.finish();
+}

@@ -1,5 +1,5 @@
-//! The track actions of a test window over a fake library, which lists and the
-//! album page share.
+//! The track actions of a test window over a fake library, which lists, the
+//! album page and the playlist page share.
 
 use std::{rc::Rc, sync::Arc};
 
@@ -34,6 +34,7 @@ pub struct TrackActionsFixture {
     pub ui: Entity<UiStore>,
     pub alert: Entity<AppErrorAlert>,
     pub library: Rc<Library<FakeAppHandle>>,
+    pub projections: Entity<LibraryProjectionStore>,
     pub playback_store: Entity<PlaybackStore>,
     pub unanswered: UnansweredCount,
     pub strings: Entity<bae_gpui_bae_kit::strings::Strings>,
@@ -97,7 +98,7 @@ impl TrackActionsFixture {
         let actions = ListedTrackActions::new(
             library.clone(),
             ui.clone(),
-            projections,
+            projections.clone(),
             playback_store.clone(),
             save_as,
             drags.clone(),
@@ -105,7 +106,17 @@ impl TrackActionsFixture {
             Rc::new(|error| panic!("{error}")),
             cx,
         );
-        Self { actions, ui, alert, library, playback_store, unanswered, strings, drags }
+        Self {
+            actions,
+            ui,
+            alert,
+            library,
+            projections,
+            playback_store,
+            unanswered,
+            strings,
+            drags,
+        }
     }
 }
 

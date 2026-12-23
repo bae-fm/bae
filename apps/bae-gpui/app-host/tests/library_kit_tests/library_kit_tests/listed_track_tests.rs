@@ -213,6 +213,7 @@ impl Stage {
                         unanswered,
                         strings,
                         drags,
+                        ..
                     } = TrackActionsFixture::new(
                         handle,
                         host,

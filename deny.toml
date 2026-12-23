@@ -467,6 +467,7 @@ deny = [
     ] },
     { crate = "bae-gpui-playlists", wrappers = [
         "bae-gpui-playback-panes",
+        "bae-gpui-app-host", # Hosted playlist page tests.
         "bae-gpui-shot-staging",
         "bae-gpui-component-shots",
         "bae-gpui-shots",
