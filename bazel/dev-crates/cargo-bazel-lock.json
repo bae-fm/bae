@@ -1,5 +1,5 @@
 {
-  "checksum": "95ed19b5c137d84f8170e6a51a8e1acec40082ba32fc96d0c91c5531376fe3ee",
+  "checksum": "d807a96a96c57a28763018cc598a8c923741d1d6237149dd849bd0670e933328",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -2061,6 +2061,7 @@
         "crate_features": [
           "async-io",
           "file_chooser",
+          "open_uri",
           "raw-window-handle",
           "raw_handle",
           "secret",
@@ -69405,6 +69406,8 @@
       "common_attrs": {
         "crate_features": {
           "common": [
+            "ApplicationModel",
+            "ApplicationModel_DataTransfer",
             "Data",
             "Data_Xml",
             "Data_Xml_Dom",

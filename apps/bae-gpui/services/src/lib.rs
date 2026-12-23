@@ -21,6 +21,8 @@ pub mod import_store;
 pub mod library_removal_confirmation;
 pub mod lightbox_place;
 pub mod load_error;
+#[cfg(target_os = "windows")]
+pub mod share;
 pub mod ui_store;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod web_links;
