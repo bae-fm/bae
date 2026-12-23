@@ -320,21 +320,18 @@ unsafe fn open_audio_codec(
 }
 
 /// The `va_list` parameter type of FFmpeg's log callback, as bindgen renders it
-/// per target ABI. Linux and Android share calling conventions: SysV x86_64 ->
-/// pointer-to-`__va_list_tag`; AAPCS64 aarch64 -> a 32-byte register-save struct
-/// (`__BindgenOpaqueArray<u64, 4>`). macOS/Windows keep the `c_char` pointer
-/// (Apple's arm64 ABI passes varargs on the stack, so its `va_list` is `char*`).
+/// per target ABI. Linux, Android and an Intel Mac follow SysV on x86_64: a
+/// pointer to `__va_list_tag`. Linux and Android follow AAPCS64 on aarch64: a
+/// 32-byte register-save struct (`__BindgenOpaqueArray<u64, 4>`). Windows and
+/// Apple's arm64 ABI pass varargs on the stack, so `va_list` is a `char*`.
 /// The callback never reads `_vl`; this type only has to match the signature
 /// bindgen generated for `av_log_set_callback` on the target, or assignment
 /// below won't type-check.
-#[cfg(all(any(target_os = "linux", target_os = "android"), target_arch = "x86_64"))]
+#[cfg(all(not(target_os = "windows"), target_arch = "x86_64"))]
 type FfmpegVaList = *mut ffmpeg_sys_next::__va_list_tag;
 #[cfg(all(any(target_os = "linux", target_os = "android"), target_arch = "aarch64"))]
 type FfmpegVaList = ffmpeg_sys_next::__BindgenOpaqueArray<u64, 4>;
-#[cfg(not(all(
-    any(target_os = "linux", target_os = "android"),
-    any(target_arch = "x86_64", target_arch = "aarch64")
-)))]
+#[cfg(any(target_os = "windows", all(target_vendor = "apple", target_arch = "aarch64")))]
 type FfmpegVaList = *mut std::ffi::c_char;
 
 /// Counts FFmpeg's fatal errors on the decoding thread.
