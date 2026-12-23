@@ -43,6 +43,17 @@ class FakePlayerTest {
         }
 
     @Test
+    fun anUpcomingViewPastTheTailsEndStartsAtItsLastRow() =
+        runTest {
+            player.playTracks(listOf(first, first, second), 0u)
+
+            val view = player.subscribeUpcomingView(false, 10uL, 14uL).next()
+
+            assertEquals(1uL, view.start)
+            assertEquals(listOf(second), view.rows.map { it.track.trackId })
+        }
+
+    @Test
     fun startingAnotherContextClearsUpNext() =
         runTest {
             player.playTracks(listOf(first), 0u)

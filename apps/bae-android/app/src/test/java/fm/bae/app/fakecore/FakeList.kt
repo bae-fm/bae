@@ -16,10 +16,10 @@ import uniffi.bae_bridge_shared.BridgeException
 
 /**
  * A list as the bridge lists it, over [rows] in the order of their ids. Its view answers the way core's does: it
- * keeps a window of three screens around the rows on screen, starting a screen above them, and holds the window at
- * its first row's id, so rows inserted above it move the window's start and not its rows. Its pages answer the way
- * core's do: the rows at the page's places, none past the list's end. The fake keeps every view, page and count the
- * handle opened so a test can change the list and deliver the change.
+ * places its window around the rows on screen with [fakeWindow] and holds the window at its first row's id, so rows
+ * inserted above it move the window's start and not its rows. Its pages answer the way core's do: the rows at the
+ * page's places, none past the list's end. The fake keeps every view, page and count the handle opened so a test can
+ * change the list and deliver the change.
  */
 internal open class FakeList<Row>(
     rows: List<Row>,
@@ -162,13 +162,11 @@ internal class FakeListViewSubscription(
         cancelledSignal.complete(Unit)
     }
 
-    /** Place the window around the rows on screen, as core does: three screens from a screen above them. */
+    /** Place the window around the rows on screen. */
     private fun place() {
-        val shown = reported.last()
-        val screen = shown.last - shown.first + 1
-        val start = maxOf(0, shown.first - screen)
-        from = if (start == 0) null else list.idAt(start)
-        limit = 3 * screen
+        val window = fakeWindow(reported.last(), list.rows.size)
+        from = if (window.start == 0) null else list.idAt(window.start)
+        limit = window.limit
     }
 
     fun deliver() {

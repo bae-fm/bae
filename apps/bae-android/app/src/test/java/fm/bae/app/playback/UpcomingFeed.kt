@@ -5,6 +5,7 @@ import fm.bae.app.data.LibraryListCount
 import fm.bae.app.data.ListReads
 import fm.bae.app.data.ListViewDelivery
 import fm.bae.app.data.ListViewRead
+import fm.bae.app.fakecore.fakeWindow
 import fm.bae.screensubscription.PulledSubscription
 import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge_playback.BridgeQueueEntry
@@ -16,8 +17,8 @@ import uniffi.bae_bridge_shared.BridgeTrackRating
 
 /**
  * The context's upcoming list as a test drives it: the rows it shows are the test's, every view of them answers out
- * of those rows, with a window of three screens from a screen above the rows on screen, and the list records which
- * order the code under test opened the list in each time.
+ * of those rows, through the window [fakeWindow] places, and the list records which order the code under test opened
+ * the list in each time.
  */
 internal class UpcomingFeed {
     /** The order each open of the list asked for. */
@@ -107,10 +108,8 @@ internal class UpcomingFeed {
         }
 
         fun deliver() {
-            val screen = shown.last - shown.first + 1
-            val start = minOf(maxOf(0, shown.first - screen), rows.size)
-            val stop = minOf(start + 3 * screen, rows.size)
-            deliveries.trySend(ListViewDelivery(start, rows.subList(start, stop)))
+            val window = fakeWindow(shown, rows.size)
+            deliveries.trySend(ListViewDelivery(window.start, window.of(rows)))
         }
 
         /** Wake a waiting read so it can fail. */

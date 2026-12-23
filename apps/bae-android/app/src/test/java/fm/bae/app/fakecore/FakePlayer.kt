@@ -333,21 +333,6 @@ internal class FakePlayer(
         viewReads.forEach { it.deliver(tail) }
     }
 
-    /** The tail's window around the rows on screen: three screens, from a screen above them. */
-    class UpcomingWindow(
-        private var shown: IntRange,
-    ) {
-        fun show(rows: IntRange) {
-            shown = rows
-        }
-
-        fun of(tail: List<BridgeQueueEntry>): BridgeUpcomingView {
-            val screen = shown.last - shown.first + 1
-            val start = minOf(maxOf(0, shown.first - screen), tail.size)
-            return BridgeUpcomingView(start.toULong(), tail.subList(start, minOf(start + 3 * screen, tail.size)))
-        }
-    }
-
     private companion object {
         /** The most tracks the system media session lists after the playing one, as the app asks for them. */
         const val SESSION_UP_NEXT_LIMIT = 100
@@ -372,24 +357,24 @@ internal class FakeUpcomingCountSubscription(
 /** The queue's tail through a window around the rows the app reports on screen. */
 internal class FakeUpcomingViewSubscription(
     line: AnswerLine?,
-    shown: IntRange,
+    private var shown: IntRange,
 ) : UpcomingViewSubscription(PlaybackNoHandle) {
     private val pulls = PullChannel<BridgeUpcomingView>(line)
-    private val window = FakePlayer.UpcomingWindow(shown)
     private var tail: List<BridgeQueueEntry> = emptyList()
     private val owed = OweOnChange(pulls::deliver)
 
     /** Deliver the window over [tail] when it differs from the one last delivered. */
     fun deliver(tail: List<BridgeQueueEntry>) {
         this.tail = tail
-        owed.owe(window.of(tail))
+        val window = fakeWindow(shown, tail.size)
+        owed.owe(BridgeUpcomingView(window.start.toULong(), window.of(tail)))
     }
 
     override fun setVisible(
         first: ULong,
         last: ULong,
     ) {
-        window.show(first.toInt()..last.toInt())
+        shown = first.toInt()..last.toInt()
         deliver(tail)
     }
 
