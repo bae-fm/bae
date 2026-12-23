@@ -13,14 +13,15 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AlbumDetailsReads, DetailReader};
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiDivider, GpuiNotice,
-    GpuiPopover, NoticeHeading, NoticeLook, PopoverPlacement, PopoverRequest, Presentations,
+    error_details_alert, shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiDivider,
+    GpuiNotice, GpuiPopover, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening,
+    PopoverPlacement, PopoverRequest, Presentations,
 };
 use bae_gpui_components::GpuiLinkText;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Bounds, Context, ElementId,
     Entity, EventEmitter, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
-    Render, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    Render, Role, SharedString, StatefulInteractiveElement, Styled, WeakEntity, Window,
 };
 
 use crate::{GpuiCreditSection, GpuiPeopleText, OpenLink};
@@ -241,6 +242,10 @@ pub struct GpuiTrackCredits {
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     focus: FocusHandle,
+    /// Where a failed read's Details opens its causes; the popover is in this
+    /// stack, so it holds the stack weakly.
+    stack: WeakEntity<Presentations>,
+    details_focus: FocusHandle,
 }
 
 impl EventEmitter<CloseCredits> for GpuiTrackCredits {}
@@ -258,6 +263,7 @@ impl GpuiTrackCredits {
     ) {
         let TrackCreditsParts { stack, theme, strings, open_link, open_work, on_cancel_error } =
             parts;
+        let weak_stack = stack.downgrade();
         let credits = cx.new(|cx: &mut Context<Self>| {
             // A press on a name or a work closes the popover before it opens
             // the page.
@@ -293,6 +299,8 @@ impl GpuiTrackCredits {
                 theme,
                 strings,
                 focus: cx.focus_handle(),
+                stack: weak_stack,
+                details_focus: cx.focus_handle(),
             };
             if let Err(error) = opened {
                 credits.receive(Err(error), cx);
@@ -336,6 +344,27 @@ impl GpuiTrackCredits {
     }
 }
 
+impl GpuiTrackCredits {
+    /// The notice's way into the causes behind a failed read.
+    fn details(&self, error: &DisplayError) -> NoticeDetails {
+        let stack = self.stack.clone();
+        let strings = self.strings.clone();
+        let failure = error.clone();
+        NoticeDetails {
+            opening: NoticeOpening::Button,
+            focus: self.details_focus.clone(),
+            tab_stop: true,
+            open: Rc::new(move |window, cx| {
+                let title = failure.line.clone().into();
+                let alert = error_details_alert(&failure, title, None, strings.read(cx))
+                    .expect("a failure with a detail has causes to show");
+                // A released stack's window is gone, with its popovers.
+                drop(stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx)));
+            }),
+        }
+    }
+}
+
 impl Render for GpuiTrackCredits {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
@@ -352,15 +381,16 @@ impl Render for GpuiTrackCredits {
                 };
                 Some(face.element(strings.read(cx), window, cx))
             }
-            Some(Err(error)) => Some(
-                GpuiNotice::new(
+            Some(Err(error)) => {
+                let mut notice = GpuiNotice::new(
                     "track-credits-failure",
                     NoticeHeading::Line(error.line.clone().into()),
                     StatusTone::Danger,
                     NoticeLook::Centered(Default::default()),
-                )
-                .element(theme, strings.read(cx), cx),
-            ),
+                );
+                notice.details = error.detail.is_some().then(|| self.details(error));
+                Some(notice.element(theme, strings.read(cx), cx))
+            }
         };
         div()
             .id("track-credits")
