@@ -1,13 +1,10 @@
-use bae_gpui_bae_kit::{
-    BridgeLoadingTrack, BridgePlayOutcome, BridgePlaybackPauseReason, BridgePlaybackValueState,
-};
-use bae_gpui_bae_kit_services::PlaybackCommands;
+use bae_gpui_bae_kit::{BridgeLoadingTrack, BridgePlaybackPauseReason, BridgePlaybackValueState};
+use bae_gpui_bae_kit_services::Playback;
 use bae_gpui_fake_core::{fake_current_track, FakePlayback, OwedAnswers, RecordedCall};
 
 fn dispatch(state: BridgePlaybackValueState) -> Vec<RecordedCall> {
     let line = OwedAnswers::default();
-    FakePlayback::new(line.clone(), Ok(()), Ok(BridgePlayOutcome::Playing), Ok(()))
-        .play_pause(&state);
+    FakePlayback { line: line.clone(), ..Default::default() }.play_pause(&state);
     line.calls()
 }
 
@@ -15,7 +12,7 @@ fn dispatch(state: BridgePlaybackValueState) -> Vec<RecordedCall> {
 fn playing_pauses() {
     assert_eq!(
         dispatch(BridgePlaybackValueState::Playing { track: fake_current_track("track-1") }),
-        [RecordedCall::new("transport", "Pause")],
+        [RecordedCall::new("pause", "")],
     );
 }
 
@@ -26,7 +23,7 @@ fn loading_pauses() {
             track: BridgeLoadingTrack::Prepared { track: fake_current_track("track-1") },
             waits_on_storage: false,
         }),
-        [RecordedCall::new("transport", "Pause")],
+        [RecordedCall::new("pause", "")],
     );
 }
 
@@ -37,7 +34,7 @@ fn paused_resumes() {
             track: fake_current_track("track-1"),
             reason: BridgePlaybackPauseReason::Manual,
         }),
-        [RecordedCall::new("transport", "Resume")],
+        [RecordedCall::new("resume", "")],
     );
 }
 

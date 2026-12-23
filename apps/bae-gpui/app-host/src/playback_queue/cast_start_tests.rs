@@ -1,11 +1,13 @@
+use std::sync::Arc;
+
 use bae_gpui_bae_kit::{
     bridge_words::BridgeErrorDetails,
     strings::{LocalePreferences, MessageBugs, Strings},
     BridgeAirPlayCode, BridgeAirPlayCodeAsked, BridgeAirPlayCodeRequest, BridgeCastReceiver,
     BridgeError, BridgeErrorCategory, BridgeRendererKind,
 };
-use bae_gpui_bae_kit_services::{CastAttempt, CastStore};
-use bae_gpui_fake_core::{FakeCastPlayback, OwedAnswers, RecordedCall};
+use bae_gpui_bae_kit_services::{Cast, CastAttempt, CastStore};
+use bae_gpui_fake_core::{FakeCast, OwedAnswers, RecordedCall};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
 
@@ -22,21 +24,11 @@ impl Fixture {
         Self { store: cx.new(|_| CastStore::default()), line, settling }
     }
 
-    fn fake(&self) -> FakeCastPlayback {
-        FakeCastPlayback {
-            line: self.line.clone(),
-            owner_decides: false,
-            expects_code: None,
-            outcome: Ok(()),
-        }
+    fn fake(&self) -> FakeCast {
+        FakeCast { line: self.line.clone(), outcome: Some(Ok(())), ..Default::default() }
     }
 
-    fn start(
-        &self,
-        receiver: &str,
-        fake: FakeCastPlayback,
-        cx: &mut TestAppContext,
-    ) -> CastAttempt {
+    fn start(&self, receiver: &str, fake: FakeCast, cx: &mut TestAppContext) -> CastAttempt {
         let receiver = BridgeCastReceiver {
             id: receiver.into(),
             name: receiver.into(),
@@ -46,7 +38,7 @@ impl Fixture {
             takes_volume: true,
         };
         self.store.update(cx, |store, cx| {
-            store.start(receiver, |id, prompt| fake.cast_to(id, prompt), cx)
+            store.start(receiver, |id, prompt| Arc::new(fake).cast_to(id, prompt), cx)
         })
     }
 
@@ -71,7 +63,7 @@ fn failure_is_reported(cx: &mut TestAppContext) {
     let test = Fixture::new(cx);
     let problem = BridgeError::config("The receiver did not connect");
     let mut fake = test.fake();
-    fake.outcome = Err(problem.clone());
+    fake.outcome = Some(Err(problem.clone()));
     let attempt = test.start("Desk", fake, cx);
     test.settle(cx);
     test.store.read_with(cx, |store, _| {
@@ -175,10 +167,10 @@ fn cancel_calls_the_cast_off(cx: &mut TestAppContext) {
 fn refusal_names_the_receiver(cx: &mut TestAppContext) {
     let test = Fixture::new(cx);
     let mut fake = test.fake();
-    fake.outcome = Err(BridgeError::diagnostic(
+    fake.outcome = Some(Err(BridgeError::diagnostic(
         BridgeErrorCategory::AirPlayBusy { receiver: "Desk".into() },
         "The receiver is pairing",
-    ));
+    )));
     test.start("Desk", fake, cx);
     test.settle(cx);
     let strings = Strings::new(

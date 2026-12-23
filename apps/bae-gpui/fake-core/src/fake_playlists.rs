@@ -7,10 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeCanCreatePlaylist, BridgeError, BridgePlaylistCard, BridgePlaylistEntryRow,
     BridgePlaylistHead, BridgePlaylistListRow,
 };
-use bae_gpui_bae_kit_services::{
-    KeyedDetailDelivery, KeyedDetailQuery, PlaylistCommands, PlaylistCreate, PlaylistEdit,
-    PlaylistReads,
-};
+use bae_gpui_bae_kit_services::{KeyedDetailDelivery, KeyedDetailQuery, PlaylistReads};
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{pull_queue::detail_values, OwedAnswers, PullQueue, RecordedCall};
@@ -26,8 +23,6 @@ pub struct FakePlaylists {
     pub add_targets: Vec<BridgePlaylistCard>,
     pub can_create: BridgeCanCreatePlaylist,
     pub pages: Arc<HashMap<String, FakePlaylistPage>>,
-    pub create: Result<String, BridgeError>,
-    pub edit: Result<(), BridgeError>,
 }
 
 impl PlaylistReads for FakePlaylists {
@@ -70,18 +65,6 @@ impl PlaylistReads for FakePlaylists {
         self.detail("subscribe_playlist_entries", id, move |id| {
             pages.get(id).map(|page| page.entries.clone())
         })
-    }
-}
-
-impl PlaylistCommands for FakePlaylists {
-    async fn create_playlist(&self, create: PlaylistCreate) -> Result<String, BridgeError> {
-        self.line.call("create_playlist", &format!("{create:?}"), || self.create.clone()).await
-    }
-
-    async fn edit_playlist(&self, playlist: String, edit: PlaylistEdit) -> Result<(), BridgeError> {
-        self.line
-            .call("edit_playlist", &format!("{playlist}, {edit:?}"), || self.edit.clone())
-            .await
     }
 }
 

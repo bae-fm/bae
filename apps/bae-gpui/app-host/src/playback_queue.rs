@@ -1,4 +1,5 @@
 mod cast_start_tests;
+mod cast_tests;
 mod history_store_tests;
 mod locale_number_format_tests;
 mod playback_line_tests;

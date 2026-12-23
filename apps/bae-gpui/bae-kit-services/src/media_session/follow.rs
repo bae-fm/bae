@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{App, AppContext, Context, Entity, RenderImage, Subscription, Task};
 
-use super::{MediaCommand, MediaControlService, MediaOccurrences, MediaPlayback, MediaTransport};
-use crate::{ImageCore, ImageFailure, ImageStore, PlaybackMirrors};
+use super::{MediaCommand, MediaControlService, MediaOccurrences, MediaPlayback};
+use crate::{ImageCore, ImageFailure, ImageStore, Playback, PlaybackMirrors, PreviewAudio};
 
 pub type MediaError = Box<dyn Error + Send + Sync>;
 
@@ -43,7 +43,8 @@ impl MediaSession {
     pub fn follow(
         mirrors: &PlaybackMirrors,
         images: ImageStore<impl ImageCore>,
-        player: impl MediaTransport + 'static,
+        playback: Arc<impl Playback>,
+        preview_audio: Arc<impl PreviewAudio>,
         occurrences: MediaOccurrences,
         events: async_channel::Receiver<MediaEvent>,
         publish: impl FnMut(MediaPublication, &mut App) + 'static,
@@ -54,7 +55,8 @@ impl MediaSession {
         Self::follow_with_clock(
             mirrors,
             images,
-            player,
+            playback,
+            preview_audio,
             occurrences,
             events,
             publish,
@@ -68,7 +70,8 @@ impl MediaSession {
     pub fn follow_with_clock(
         mirrors: &PlaybackMirrors,
         images: ImageStore<impl ImageCore>,
-        player: impl MediaTransport + 'static,
+        playback: Arc<impl Playback>,
+        preview_audio: Arc<impl PreviewAudio>,
         occurrences: MediaOccurrences,
         events: async_channel::Receiver<MediaEvent>,
         publish: impl FnMut(MediaPublication, &mut App) + 'static,
@@ -84,14 +87,13 @@ impl MediaSession {
                         .update(cx, |session, cx| match event {
                             MediaEvent::Transport { occurrence, command, valid } => {
                                 if valid() {
-                                    if let Err(error) = session.playback.command(
+                                    session.playback.command(
                                         occurrence,
                                         command,
-                                        &player,
+                                        playback.as_ref(),
+                                        preview_audio.as_ref(),
                                         (session.now)(),
-                                    ) {
-                                        (session.report)(Box::new(error), cx);
-                                    }
+                                    );
                                 }
                             }
                             MediaEvent::Raise => raise(cx),

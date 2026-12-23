@@ -7,11 +7,15 @@ mod albums;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_album_commands;
 #[cfg(any(test, feature = "test-utils"))]
-mod fake_cast_playback;
+mod fake_cast;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_playback;
 #[cfg(any(test, feature = "test-utils"))]
+mod fake_playlist_writes;
+#[cfg(any(test, feature = "test-utils"))]
 mod fake_playlists;
+#[cfg(any(test, feature = "test-utils"))]
+mod fake_preview_audio;
 #[cfg(any(test, feature = "test-utils"))]
 mod fake_queue;
 #[cfg(any(test, feature = "test-utils"))]
@@ -54,9 +58,11 @@ pub use {
     album_browse::FakeAlbumBrowse,
     albums::{FakeAlbums, FakeDetailAnswers},
     fake_album_commands::{FakeAlbumCommands, FakeAlbumDetails},
-    fake_cast_playback::FakeCastPlayback,
+    fake_cast::FakeCast,
     fake_playback::FakePlayback,
+    fake_playlist_writes::FakePlaylistWrites,
     fake_playlists::{FakePlaylistPage, FakePlaylists},
+    fake_preview_audio::FakePreviewAudio,
     fake_queue::FakeQueue,
     fixtures::*,
     host::*,

@@ -6,7 +6,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeImageRef, BridgeLibraryImageType, BridgeMediaControlPlayback,
-    BridgeNowPlayingDisplay, BridgePlayOutcome, BridgePlaybackPauseReason, BridgePlaybackTimeline,
+    BridgeNowPlayingDisplay, BridgePlaybackPauseReason, BridgePlaybackTimeline,
     BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState, BridgePreviewTarget,
     BridgePreviewTimelinePoint, BridgeQueueStatus, BridgeRemotePlayback, BridgeRepeatMode,
     BridgeTimelinePoint,
@@ -22,7 +22,8 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
-    fake_current_track, FakeImages, FakePlayback, OwedAnswers, PullQueue, RecordedCall,
+    fake_current_track, FakeImages, FakePlayback, FakePreviewAudio, OwedAnswers, PullQueue,
+    RecordedCall,
 };
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
@@ -164,7 +165,8 @@ fn pausing_writes_the_elapsed_time_where_playback_paused() {
 fn preview_skip_stops_the_preview_before_a_later_library_skip() {
     let mut service = MediaControlService::default();
     let calls = OwedAnswers::default();
-    let player = FakePlayback::new(calls.clone(), Ok(()), Ok(BridgePlayOutcome::Playing), Ok(()));
+    let playback = FakePlayback { line: calls.clone(), ..Default::default() };
+    let preview_audio = FakePreviewAudio { line: calls.clone(), ..Default::default() };
     service.apply_queue(&BridgeQueueStatus {
         context: None,
         shuffled: false,
@@ -176,17 +178,17 @@ fn preview_skip_stops_the_preview_before_a_later_library_skip() {
     });
     service.apply_media(preview(false), START);
     let preview = service.current().unwrap().occurrence;
-    service.command(preview, MediaCommand::Next, &player, START).unwrap();
-    service.command(preview, MediaCommand::Next, &player, START).unwrap();
-    assert_eq!(calls.calls(), [RecordedCall::new("preview", "Stop")]);
+    service.command(preview, MediaCommand::Next, &playback, &preview_audio, START);
+    service.command(preview, MediaCommand::Next, &playback, &preview_audio, START);
+    assert_eq!(calls.calls(), [RecordedCall::new("preview_stop", "")]);
 
     service.apply_media(track("track-1", false), START);
     let library = service.current().unwrap().occurrence;
-    service.command(preview, MediaCommand::Next, &player, START).unwrap();
-    service.command(library, MediaCommand::Next, &player, START).unwrap();
+    service.command(preview, MediaCommand::Next, &playback, &preview_audio, START);
+    service.command(library, MediaCommand::Next, &playback, &preview_audio, START);
     assert_eq!(
         calls.calls(),
-        [RecordedCall::new("preview", "Stop"), RecordedCall::new("transport", "NextTrack")]
+        [RecordedCall::new("preview_stop", ""), RecordedCall::new("next_track", "")]
     );
 }
 
@@ -236,25 +238,26 @@ fn another_clips_position_is_not_shown() {
 fn remote_pause_and_play_set_the_state_asked() {
     let mut service = MediaControlService::default();
     let calls = OwedAnswers::default();
-    let player = FakePlayback::new(calls.clone(), Ok(()), Ok(BridgePlayOutcome::Playing), Ok(()));
+    let playback = FakePlayback { line: calls.clone(), ..Default::default() };
+    let preview_audio = FakePreviewAudio { line: calls.clone(), ..Default::default() };
     service.apply_media(preview(false), START);
     let occurrence = service.current().unwrap().occurrence;
-    service.command(occurrence, MediaCommand::Pause, &player, START).unwrap();
-    service.command(occurrence, MediaCommand::Pause, &player, START).unwrap();
-    service.command(occurrence, MediaCommand::Play, &player, START).unwrap();
+    service.command(occurrence, MediaCommand::Pause, &playback, &preview_audio, START);
+    service.command(occurrence, MediaCommand::Pause, &playback, &preview_audio, START);
+    service.command(occurrence, MediaCommand::Play, &playback, &preview_audio, START);
     service.apply_media(track("track-1", false), START);
     let occurrence = service.current().unwrap().occurrence;
-    service.command(occurrence, MediaCommand::Pause, &player, START).unwrap();
-    service.command(occurrence, MediaCommand::Play, &player, START).unwrap();
+    service.command(occurrence, MediaCommand::Pause, &playback, &preview_audio, START);
+    service.command(occurrence, MediaCommand::Play, &playback, &preview_audio, START);
 
     assert_eq!(
         calls.calls(),
         [
-            RecordedCall::new("preview", "SetPaused(true)"),
-            RecordedCall::new("preview", "SetPaused(true)"),
-            RecordedCall::new("preview", "SetPaused(false)"),
-            RecordedCall::new("transport", "Pause"),
-            RecordedCall::new("transport", "Resume"),
+            RecordedCall::new("preview_set_paused", "true"),
+            RecordedCall::new("preview_set_paused", "true"),
+            RecordedCall::new("preview_set_paused", "false"),
+            RecordedCall::new("pause", ""),
+            RecordedCall::new("resume", ""),
         ],
     );
 }
@@ -343,13 +346,15 @@ impl LiveCase {
         events: async_channel::Receiver<MediaEvent>,
     ) -> Entity<MediaSession> {
         let clock = self.clock.clone();
-        let player =
-            FakePlayback::new(self.line.clone(), Ok(()), Ok(BridgePlayOutcome::Playing), Ok(()));
+        let playback = Arc::new(FakePlayback { line: self.line.clone(), ..Default::default() });
+        let preview_audio =
+            Arc::new(FakePreviewAudio { line: self.line.clone(), ..Default::default() });
         cx.update(|cx| {
             MediaSession::follow_with_clock(
                 &self.mirrors,
                 self.store.clone(),
-                player,
+                playback,
+                preview_audio,
                 self.occurrences.clone(),
                 events,
                 move |publication, _| published.borrow_mut().push(publication),

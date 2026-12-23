@@ -1,16 +1,15 @@
-use std::sync::Arc;
+use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeMediaControlPlayback, BridgePlayOutcome, BridgePlaybackTimeline,
     BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState, BridgeQueueStatus,
     BridgeRemotePlayback, BridgeRepeatMode,
 };
-use bae_gpui_bae_kit_services::{
-    PlayRequest, PlaybackCommands, PlaybackSources, PlaybackWrite, PreviewCommand, TransportCommand,
-};
+use bae_gpui_bae_kit::{BridgeLoudness, BridgeSidePauseCountdown, BridgeTrackList};
+use bae_gpui_bae_kit_services::{Playback, PlaybackSources};
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{OwedAnswers, PullQueue, RecordedCall};
+use crate::{OwedAnswers, PullQueue};
 
 pub(super) fn stopped_sources(line: &OwedAnswers) -> PlaybackSources {
     PlaybackSources {
@@ -65,39 +64,149 @@ fn initial_read<V: Send + 'static>(
     PulledValues::map(read, std::convert::identity)
 }
 
+/// Each answer is `None` until a test gives one: a call that needs it then fails the test.
+#[derive(Default)]
 pub struct FakePlayback {
-    line: OwedAnswers,
-    write: Result<(), BridgeError>,
-    play: Result<BridgePlayOutcome, BridgeError>,
-    preview: Result<(), BridgeError>,
+    pub line: OwedAnswers,
+    pub write: Option<Result<(), BridgeError>>,
+    pub play: Option<Result<BridgePlayOutcome, BridgeError>>,
 }
 
 impl FakePlayback {
-    pub fn new(
-        line: OwedAnswers,
-        write: Result<(), BridgeError>,
-        play: Result<BridgePlayOutcome, BridgeError>,
-        preview: Result<(), BridgeError>,
-    ) -> Self {
-        Self { line, write, play, preview }
+    async fn write(
+        self: Arc<Self>,
+        name: &'static str,
+        arguments: String,
+    ) -> Result<(), BridgeError> {
+        self.line.answer(name, &arguments, &self.write).await
+    }
+
+    async fn play(
+        self: Arc<Self>,
+        name: &'static str,
+        arguments: String,
+    ) -> Result<BridgePlayOutcome, BridgeError> {
+        self.line.answer(name, &arguments, &self.play).await
     }
 }
 
-impl PlaybackCommands for FakePlayback {
-    fn transport(&self, command: TransportCommand) {
-        self.line.record_infallible_with("transport", &format!("{command:?}"));
+impl Playback for FakePlayback {
+    fn pause(&self) {
+        self.line.record_infallible("pause");
     }
 
-    fn preview(&self, command: PreviewCommand) -> Result<(), BridgeError> {
-        self.line.record(&RecordedCall::new("preview", &format!("{command:?}")))?;
-        self.preview.clone()
+    fn resume(&self) {
+        self.line.record_infallible("resume");
     }
 
-    async fn write_playback(&self, command: PlaybackWrite) -> Result<(), BridgeError> {
-        self.line.call("write_playback", &format!("{command:?}"), || self.write.clone()).await
+    fn cancel_side_pause_countdown(&self) {
+        self.line.record_infallible("cancel_side_pause_countdown");
     }
 
-    async fn play(&self, request: PlayRequest) -> Result<BridgePlayOutcome, BridgeError> {
-        self.line.call("play", &format!("{request:?}"), || self.play.clone()).await
+    fn next_track(&self) {
+        self.line.record_infallible("next_track");
+    }
+
+    fn previous_track(&self) {
+        self.line.record_infallible("previous_track");
+    }
+
+    fn seek_by_ratio(&self, ratio: f64) {
+        self.line.record_infallible_with("seek_by_ratio", &ratio.to_string());
+    }
+
+    fn set_volume(
+        self: Arc<Self>,
+        volume: f32,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
+        self.write("set_volume", volume.to_string())
+    }
+
+    fn set_volume_live(&self, volume: f32) {
+        self.line.record_infallible_with("set_volume_live", &volume.to_string());
+    }
+
+    fn set_muted(&self, muted: bool) {
+        self.line.record_infallible_with("set_muted", &muted.to_string());
+    }
+
+    fn set_repeat_mode(
+        self: Arc<Self>,
+        mode: BridgeRepeatMode,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
+        self.write("set_repeat_mode", format!("{mode:?}"))
+    }
+
+    fn play_release(
+        self: Arc<Self>,
+        release_id: String,
+        start_track_id: Option<String>,
+        shuffle: bool,
+    ) -> impl Future<Output = Result<BridgePlayOutcome, BridgeError>> + Send + 'static {
+        self.play("play_release", format!("{release_id}, {start_track_id:?}, {shuffle}"))
+    }
+
+    fn play_releases(
+        self: Arc<Self>,
+        release_ids: Vec<String>,
+    ) -> impl Future<Output = Result<BridgePlayOutcome, BridgeError>> + Send + 'static {
+        self.play("play_releases", format!("{release_ids:?}"))
+    }
+
+    fn play_picked_tracks(
+        self: Arc<Self>,
+        list: BridgeTrackList,
+        track_ids: Vec<String>,
+    ) -> impl Future<Output = Result<BridgePlayOutcome, BridgeError>> + Send + 'static {
+        self.play("play_picked_tracks", format!("{list:?}, {track_ids:?}"))
+    }
+
+    fn play_playlist(
+        self: Arc<Self>,
+        playlist_id: String,
+        start_position_id: Option<String>,
+        shuffle: bool,
+    ) -> impl Future<Output = Result<BridgePlayOutcome, BridgeError>> + Send + 'static {
+        self.play("play_playlist", format!("{playlist_id}, {start_position_id:?}, {shuffle}"))
+    }
+
+    fn play_library_shuffled(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<BridgePlayOutcome, BridgeError>> + Send + 'static {
+        self.play("play_library_shuffled", String::new())
+    }
+
+    fn set_pause_between_sides(
+        self: Arc<Self>,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
+        self.write("set_pause_between_sides", enabled.to_string())
+    }
+
+    fn set_side_pause_countdown(
+        self: Arc<Self>,
+        countdown: BridgeSidePauseCountdown,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
+        self.write("set_side_pause_countdown", format!("{countdown:?}"))
+    }
+
+    fn set_loudness(
+        self: Arc<Self>,
+        loudness: BridgeLoudness,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
+        self.write("set_loudness", format!("{loudness:?}"))
+    }
+
+    fn set_show_remaining_time(
+        self: Arc<Self>,
+        enabled: bool,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
+        self.write("set_show_remaining_time", enabled.to_string())
+    }
+
+    fn dismiss_failure(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
+        self.write("dismiss_failure", String::new())
     }
 }

@@ -155,8 +155,6 @@ fn playlists_are_read_once_and_the_page_moves_one_read(cx: &mut TestAppContext) 
         add_targets: Vec::new(),
         can_create: BridgeCanCreatePlaylist { can_create: true },
         pages: Arc::new(HashMap::new()),
-        create: Ok("created".into()),
-        edit: Ok(()),
     };
     page.store.update(cx, |store, cx| {
         store.activate_playlists(&reads, cx);

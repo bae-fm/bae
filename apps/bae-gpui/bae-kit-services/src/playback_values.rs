@@ -48,23 +48,6 @@ pub struct PlaybackSettings {
     pub repeat_mode: BridgeRepeatMode,
 }
 
-pub enum PlayPause {
-    Pause,
-    Resume,
-}
-
-impl PlayPause {
-    pub fn for_state(state: &BridgePlaybackValueState) -> Option<Self> {
-        match state {
-            BridgePlaybackValueState::Loading { .. } | BridgePlaybackValueState::Playing { .. } => {
-                Some(Self::Pause)
-            }
-            BridgePlaybackValueState::Paused { .. } => Some(Self::Resume),
-            BridgePlaybackValueState::Stopped => None,
-        }
-    }
-}
-
 #[derive(Default)]
 pub struct PlaybackValueHandler {
     playback: Option<BridgePlaybackValues>,

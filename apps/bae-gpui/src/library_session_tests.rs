@@ -286,6 +286,31 @@ mod interrupted_open {
         type Settings = BridgeSettings;
         type Closing = BridgeLibraryClosing;
         type TrackBuffered = bae_gpui_bae_kit::TrackBufferedStream;
+        type Playback = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::Playback;
+        type PreviewAudio = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::PreviewAudio;
+        type Queue = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::Queue;
+        type PlaylistWrites = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::PlaylistWrites;
+        type Cast = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::Cast;
+
+        fn playback(&self) -> Arc<Self::Playback> {
+            panic!("a rejected session plays nothing");
+        }
+
+        fn preview_audio(&self) -> Arc<Self::PreviewAudio> {
+            panic!("a rejected session previews nothing");
+        }
+
+        fn queue(&self) -> Arc<Self::Queue> {
+            panic!("a rejected session has no queue");
+        }
+
+        fn playlist_writes(&self) -> Arc<Self::PlaylistWrites> {
+            panic!("a rejected session writes no playlist");
+        }
+
+        fn cast(&self) -> Arc<Self::Cast> {
+            panic!("a rejected session casts nothing");
+        }
 
         fn settings(&self) -> Arc<Self::Settings> {
             panic!("the seed stops at uploads paused");

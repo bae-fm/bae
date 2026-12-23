@@ -5,6 +5,7 @@ mod album_page_reader;
 mod async_subscription_reader;
 mod bridge_list_queries;
 mod browse_list_slot;
+mod cast;
 mod cast_store;
 mod command_answer;
 mod config_store;
@@ -39,8 +40,12 @@ mod person_sources;
 mod person_writes;
 mod picture_tile_grid;
 mod picture_tile_source;
+mod playback;
 mod playback_session;
 mod playback_values;
+mod playlist_writes;
+mod preview_audio;
+mod queue;
 mod release_editing;
 mod selection;
 mod source_menu_model;
@@ -61,6 +66,7 @@ pub use bridge_list_queries::{
     BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
 };
 pub use browse_list_slot::BrowseListSlot;
+pub use cast::Cast;
 pub use cast_store::{CastAttempt, CastCodeSheet, CastConnection, CastFailure, CastStore};
 pub use command_answer::{answer_command, CancellableTaskSlot, CommandAnswer, SectionLoad};
 pub use config_store::{ConfigEdit, ConfigStore};
@@ -91,11 +97,7 @@ pub use import_reads::{
 };
 pub use keyed_read::{KeyedRead, Shown};
 pub use library::TrackListReads;
-pub use library::{
-    read_device_zone, Library, LibraryImages, PlayRequest, PlaybackCommands, PlaybackWrite,
-    PlaylistCommands, PlaylistCreate, PlaylistEdit, PlaylistReads, PreviewCommand, QueueAdd,
-    QueueCommands, QueueEdit, TransportCommand,
-};
+pub use library::{read_device_zone, Library, LibraryImages, PlaylistReads};
 pub use library::{AlbumBrowseReads, AlbumGrouping, AlbumSelectionQuery, BrowseQueries};
 pub use library::{AlbumDisplayWrites, AlbumWrites, PendingHeart};
 pub use library_projection_store::{LibraryProjectionStore, LibrarySearch, LibrarySearchReads};
@@ -111,10 +113,12 @@ pub use person_sources::PersonSources;
 pub use person_writes::PersonWrites;
 pub use picture_tile_grid::{PictureTileGrid, PictureTileKey};
 pub use picture_tile_source::PictureTileSource;
+pub use playback::{AppHandlePlayback, Playback};
 pub use playback_session::{PlaybackMirrors, PlaybackSources};
-pub use playback_values::{
-    CurrentTrack, NowPlaying, PlayPause, PlaybackSettings, PlaybackValueHandler,
-};
+pub use playback_values::{CurrentTrack, NowPlaying, PlaybackSettings, PlaybackValueHandler};
+pub use playlist_writes::PlaylistWrites;
+pub use preview_audio::PreviewAudio;
+pub use queue::Queue;
 pub use release_editing::{
     ReleaseEditForm, ReleaseEditRead, ReleaseEditing, ReleaseFormChange, SavedReleaseEdit,
 };
@@ -141,11 +145,12 @@ use bae_bridge::{
     AppHandle, ArtworkAnalyzerCallback, BridgeHost, BridgeLibraryClosing, BridgeLibraryListing,
     BridgeLibraryOpening, BridgeUnfinishedRemoval, FastValueStream, OpenedLibrary,
 };
+use bae_bridge_playback::BridgePlayback;
 use bae_bridge_shared::{BridgeError, BridgeOpenError};
 use bae_gpui_bae_kit::{
     strings::PlaybackTimeZone, BridgeConfig, BridgeFastValueChange, BridgeMembersView,
-    BridgeRecordedStorage, BridgeSaving, BridgeSettings, BridgeTrackBufferedChange,
-    MembersViewSubscription, TrackBufferedStream,
+    BridgePlaylists, BridgeRecordedStorage, BridgeSaving, BridgeSettings,
+    BridgeTrackBufferedChange, MembersViewSubscription, TrackBufferedStream,
 };
 use bae_gpui_bae_kit_store::{FastStream, PulledSubscription, PulledValues};
 
@@ -199,6 +204,17 @@ pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
     type Settings: LibrarySettings;
     type Closing: LibraryClosing;
     type TrackBuffered: FastStream<Change = BridgeTrackBufferedChange>;
+    type Playback: Playback;
+    type PreviewAudio: PreviewAudio;
+    type Queue: Queue;
+    type PlaylistWrites: PlaylistWrites;
+    type Cast: Cast;
+
+    fn playback(&self) -> Arc<Self::Playback>;
+    fn preview_audio(&self) -> Arc<Self::PreviewAudio>;
+    fn queue(&self) -> Arc<Self::Queue>;
+    fn playlist_writes(&self) -> Arc<Self::PlaylistWrites>;
+    fn cast(&self) -> Arc<Self::Cast>;
 
     fn settings(&self) -> Arc<Self::Settings>;
     fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>);
@@ -357,6 +373,35 @@ impl LibrarySessionHandle for AppHandle {
     type Settings = BridgeSettings;
     type Closing = BridgeLibraryClosing;
     type TrackBuffered = TrackBufferedStream;
+    type Playback = AppHandlePlayback;
+    type PreviewAudio = BridgePlayback;
+    type Queue = BridgePlayback;
+    type PlaylistWrites = BridgePlaylists;
+    type Cast = BridgePlayback;
+
+    fn playback(&self) -> Arc<Self::Playback> {
+        Arc::new(AppHandlePlayback::new(
+            self.playback(),
+            self.playlists(),
+            AppHandle::settings(self),
+        ))
+    }
+
+    fn preview_audio(&self) -> Arc<Self::PreviewAudio> {
+        self.playback()
+    }
+
+    fn queue(&self) -> Arc<Self::Queue> {
+        self.playback()
+    }
+
+    fn playlist_writes(&self) -> Arc<Self::PlaylistWrites> {
+        self.playlists()
+    }
+
+    fn cast(&self) -> Arc<Self::Cast> {
+        self.playback()
+    }
 
     fn settings(&self) -> Arc<Self::Settings> {
         AppHandle::settings(self)

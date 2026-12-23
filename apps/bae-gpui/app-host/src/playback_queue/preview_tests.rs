@@ -1,14 +1,12 @@
 use bae_gpui_bae_kit::{
-    BridgeMediaControlPlayback, BridgePlayOutcome, BridgePlaybackTimeline,
-    BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState, BridgePreviewTarget,
-    BridgeQueueEntry, BridgeQueueStatus, BridgeRemotePlayback, BridgeRepeatMode,
+    BridgeMediaControlPlayback, BridgePlaybackTimeline, BridgePlaybackValueState,
+    BridgePlaybackValues, BridgePreviewState, BridgePreviewTarget, BridgeQueueEntry,
+    BridgeQueueStatus, BridgeRemotePlayback, BridgeRepeatMode,
 };
-use bae_gpui_bae_kit_services::{
-    fixed_value, PlaybackCommands, PlaybackMirrors, PlaybackSources, PreviewCommand,
-};
+use bae_gpui_bae_kit_services::{fixed_value, PlaybackMirrors, PlaybackSources, PreviewAudio};
 use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, UnansweredCount};
 use bae_gpui_fake_core::{
-    fake_current_track, fake_queue_entry, FakePlayback, OwedAnswers, PullQueue, RecordedCall,
+    fake_current_track, fake_queue_entry, FakePreviewAudio, OwedAnswers, PullQueue, RecordedCall,
 };
 use bae_gpui_test_support::Settling;
 use gpui::TestAppContext;
@@ -91,10 +89,9 @@ impl Fixture {
 #[gpui::test]
 fn pause_and_scrub_a_preview_over_the_live_queue(cx: &mut TestAppContext) {
     let fixture = Fixture::open(cx);
-    let player =
-        FakePlayback::new(fixture.line.clone(), Ok(()), Ok(BridgePlayOutcome::Playing), Ok(()));
-    player.preview(PreviewCommand::SetPaused(true)).unwrap();
-    player.preview(PreviewCommand::SeekByRatio(0.5)).unwrap();
+    let preview_audio = FakePreviewAudio { line: fixture.line.clone(), ..Default::default() };
+    preview_audio.preview_set_paused(true);
+    preview_audio.preview_seek_by_ratio(0.5);
     fixture
         .preview
         .owe(Ok(BridgePreviewState::Paused { target: fixture.target.clone(), duration_ms: 2_000 }));
@@ -105,11 +102,11 @@ fn pause_and_scrub_a_preview_over_the_live_queue(cx: &mut TestAppContext) {
             .line
             .calls()
             .into_iter()
-            .filter(|call| call.name == "preview" || call.name == "transport")
+            .filter(|call| !call.name.starts_with("subscribe_"))
             .collect::<Vec<_>>(),
         [
-            RecordedCall::new("preview", "SetPaused(true)"),
-            RecordedCall::new("preview", "SeekByRatio(0.5)"),
+            RecordedCall::new("preview_set_paused", "true"),
+            RecordedCall::new("preview_seek_by_ratio", "0.5"),
         ],
     );
     cx.update(|cx| {

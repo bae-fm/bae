@@ -1,33 +1,12 @@
-use std::cell::Cell;
-
-use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeError,
-};
+use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs, Strings};
 use bae_gpui_bae_kit::{
     BridgeLoadingTrack, BridgeMediaControlPlayback, BridgeNowPlayingDisplay, BridgeNowPlayingTrack,
     BridgePlaybackTimeline, BridgePlaybackValueState, BridgePlayingTrack, BridgePreviewTarget,
     BridgePreviewTimelinePoint, BridgeQueueStatus, BridgeRepeatMode, BridgeTimelinePoint,
 };
-use bae_gpui_bae_kit_services::{
-    media_session::{MediaControlService, MediaPublication, MediaTransport},
-    PreviewCommand, TransportCommand,
-};
+use bae_gpui_bae_kit_services::media_session::{MediaControlService, MediaPublication};
 
 use super::*;
-
-struct Commands(Cell<Option<PreviewCommand>>);
-
-impl MediaTransport for Commands {
-    fn media_transport(&self, command: TransportCommand) {
-        panic!("the library received {command:?}");
-    }
-
-    fn media_preview(&self, command: PreviewCommand) -> Result<(), BridgeError> {
-        assert!(self.0.replace(Some(command)).is_none());
-        Ok(())
-    }
-}
 
 #[gpui::test]
 async fn media_session_switches_to_preview(_: &mut gpui::TestAppContext) {
@@ -145,14 +124,13 @@ async fn media_session_switches_to_preview(_: &mut gpui::TestAppContext) {
     assert!(matches!(player.previous().await, Err(fdo::Error::NotSupported(_))));
 
     player.set_position(metadata.trackid().unwrap(), Time::from_micros(90_000_000)).await.unwrap();
-    let commands = Commands(Cell::new(None));
     let MediaEvent::Transport { occurrence, command, valid } = received.try_recv().ok().unwrap()
     else {
         panic!("the player sent a transport command")
     };
     assert!(valid());
-    service.command(occurrence, command, &commands, now).unwrap();
-    assert!(matches!(commands.0.take(), Some(PreviewCommand::SeekByRatio(ratio)) if ratio == 1.));
+    assert_eq!(occurrence, service.current().unwrap().occurrence);
+    assert!(matches!(command, MediaCommand::SeekToMicros(90_000_000)));
     assert!(received.is_empty());
 
     service.apply_media(

@@ -11,8 +11,9 @@ use bae_gpui_bae_kit_services::{
 
 use crate::FakeImages;
 use crate::{
-    fake_alone, fake_config, fake_library, fake_seed, FakePeople, FakePeopleFixtures, OwedAnswers,
-    PullQueue, RecordedCall,
+    fake_alone, fake_config, fake_library, fake_seed, FakeCast, FakePeople, FakePeopleFixtures,
+    FakePlayback, FakePlaylistWrites, FakePreviewAudio, FakeQueue, OwedAnswers, PullQueue,
+    RecordedCall,
 };
 
 use bae_gpui_bae_kit_store::PulledValues;
@@ -260,6 +261,31 @@ impl LibrarySessionHandle for FakeAppHandle {
     type Settings = FakeSettings;
     type Closing = FakeClosing;
     type TrackBuffered = FakeStream<BridgeTrackBufferedChange>;
+    type Playback = FakePlayback;
+    type PreviewAudio = FakePreviewAudio;
+    type Queue = FakeQueue;
+    type PlaylistWrites = FakePlaylistWrites;
+    type Cast = FakeCast;
+
+    fn playback(&self) -> Arc<FakePlayback> {
+        Arc::new(FakePlayback { line: self.settings.line.clone(), ..Default::default() })
+    }
+
+    fn preview_audio(&self) -> Arc<FakePreviewAudio> {
+        Arc::new(FakePreviewAudio { line: self.settings.line.clone(), ..Default::default() })
+    }
+
+    fn queue(&self) -> Arc<FakeQueue> {
+        Arc::new(FakeQueue { line: self.settings.line.clone(), ..Default::default() })
+    }
+
+    fn playlist_writes(&self) -> Arc<FakePlaylistWrites> {
+        Arc::new(FakePlaylistWrites { line: self.settings.line.clone(), ..Default::default() })
+    }
+
+    fn cast(&self) -> Arc<FakeCast> {
+        Arc::new(FakeCast { line: self.settings.line.clone(), ..Default::default() })
+    }
 
     fn settings(&self) -> Arc<FakeSettings> {
         self.settings.line.record_infallible("settings");

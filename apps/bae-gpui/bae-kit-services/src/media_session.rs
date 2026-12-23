@@ -9,12 +9,9 @@ use bae_bridge_playback::{
     BridgePlaybackTimeline, BridgePlaybackValueState, BridgeQueueStatus,
 };
 use bae_bridge_shared::{BridgeCreditLine, BridgeImageRef};
-use bae_gpui_bae_kit::{
-    playback_line::{PlaybackLine, PlaybackSubject},
-    BridgeError,
-};
+use bae_gpui_bae_kit::playback_line::{PlaybackLine, PlaybackSubject};
 
-use crate::{ElapsedAnchor, PlaybackCommands, PreviewCommand, TransportCommand};
+use crate::{ElapsedAnchor, Playback, PreviewAudio};
 
 /// Allocates track paths across library sessions in one player process.
 #[derive(Clone, Default)]
@@ -78,21 +75,6 @@ pub enum MediaCommand {
     Previous,
     SeekToMicros(i64),
     SeekByMicros(i64),
-}
-
-pub trait MediaTransport {
-    fn media_transport(&self, command: TransportCommand);
-    fn media_preview(&self, command: PreviewCommand) -> Result<(), BridgeError>;
-}
-
-impl<T: PlaybackCommands> MediaTransport for T {
-    fn media_transport(&self, command: TransportCommand) {
-        self.transport(command);
-    }
-
-    fn media_preview(&self, command: PreviewCommand) -> Result<(), BridgeError> {
-        self.preview(command)
-    }
 }
 
 #[derive(Default)]
@@ -233,13 +215,14 @@ impl MediaControlService {
         &mut self,
         occurrence: u64,
         command: MediaCommand,
-        player: &impl MediaTransport,
+        playback: &impl Playback,
+        preview_audio: &impl PreviewAudio,
         now_ms: i64,
-    ) -> Result<(), BridgeError> {
+    ) {
         let Some(active) =
             self.active.as_mut().filter(|active| active.published.occurrence == occurrence)
         else {
-            return Ok(());
+            return;
         };
         let preview = matches!(active.subject, PlaybackSubject::Preview(_));
         match command {
@@ -250,38 +233,34 @@ impl MediaControlService {
                     _ => active.phase != Phase::Paused,
                 };
                 if preview {
-                    player.media_preview(PreviewCommand::SetPaused(paused))?;
+                    preview_audio.preview_set_paused(paused);
+                } else if paused {
+                    playback.pause();
                 } else {
-                    player.media_transport(if paused {
-                        TransportCommand::Pause
-                    } else {
-                        TransportCommand::Resume
-                    });
+                    playback.resume();
                 }
             }
             MediaCommand::Next | MediaCommand::Previous => {
                 let next = matches!(command, MediaCommand::Next);
                 if (next && !active.published.has_next) || (!next && !active.published.has_previous)
                 {
-                    return Ok(());
+                    return;
                 }
                 if preview {
                     if !active.preview_stop_sent {
-                        player.media_preview(PreviewCommand::Stop)?;
+                        preview_audio.preview_stop();
                         active.preview_stop_sent = true;
                     }
+                } else if next {
+                    playback.next_track();
                 } else {
-                    player.media_transport(if next {
-                        TransportCommand::NextTrack
-                    } else {
-                        TransportCommand::PreviousTrack
-                    });
+                    playback.previous_track();
                 }
             }
             MediaCommand::SeekToMicros(micros) | MediaCommand::SeekByMicros(micros) => {
                 let Some(duration) = active.published.duration_ms.filter(|duration| *duration > 0)
                 else {
-                    return Ok(());
+                    return;
                 };
                 let micros = if matches!(command, MediaCommand::SeekByMicros(_)) {
                     active
@@ -294,13 +273,12 @@ impl MediaControlService {
                 };
                 let ratio = (micros as f64 / (duration as f64 * 1_000.)).clamp(0., 1.);
                 if preview {
-                    player.media_preview(PreviewCommand::SeekByRatio(ratio))?;
+                    preview_audio.preview_seek_by_ratio(ratio);
                 } else {
-                    player.media_transport(TransportCommand::SeekByRatio(ratio));
+                    playback.seek_by_ratio(ratio);
                 }
             }
         }
-        Ok(())
     }
 
     fn matching_line(&self, subject: &PlaybackSubject) -> Option<PlaybackLine> {

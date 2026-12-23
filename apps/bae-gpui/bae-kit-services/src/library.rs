@@ -31,40 +31,32 @@ use crate::{
 use crate::{
     BridgeListQueries, HistoryQueries, KeyedDetailQuery, LibrarySessionHandle, LibrarySessionSeed,
     LibrarySettings, PersonEditDraft, PersonEditorReads, PersonReads, PersonSources, PersonWrites,
-    UpcomingQueries, WorkPageReads,
+    WorkPageReads,
 };
 
 #[path = "album_browse.rs"]
 mod album_browse;
 #[path = "album_writes.rs"]
 mod album_writes;
-#[path = "cast_commands.rs"]
-mod cast_commands;
-#[path = "playback_commands.rs"]
-mod playback_commands;
-#[path = "playlist_commands.rs"]
-mod playlist_commands;
 #[path = "playlist_reads.rs"]
 mod playlist_reads;
-#[path = "queue_commands.rs"]
-mod queue_commands;
 #[path = "track_list_reads.rs"]
 mod track_list_reads;
 
 pub use album_browse::{AlbumBrowseReads, AlbumGrouping, AlbumSelectionQuery, BrowseQueries};
 pub use album_writes::{AlbumDisplayWrites, AlbumWrites, PendingHeart};
-pub use playback_commands::{
-    PlayRequest, PlaybackCommands, PlaybackWrite, PreviewCommand, TransportCommand,
-};
-pub use playlist_commands::{PlaylistCommands, PlaylistCreate, PlaylistEdit};
 pub use playlist_reads::PlaylistReads;
-pub use queue_commands::{QueueAdd, QueueCommands, QueueEdit};
 pub use track_list_reads::TrackListReads;
 
 pub struct Library<H: LibrarySessionHandle> {
     handle: Arc<H>,
     people: Arc<H::People>,
     settings: Arc<H::Settings>,
+    playback: Arc<H::Playback>,
+    preview_audio: Arc<H::PreviewAudio>,
+    queue: Arc<H::Queue>,
+    playlist_writes: Arc<H::PlaylistWrites>,
+    cast: Arc<H::Cast>,
     seed: LibrarySessionSeed,
     config: bae_gpui_bae_kit::BridgeConfig,
     images: ImageStore<H>,
@@ -97,6 +89,11 @@ impl<H: LibrarySessionHandle> Library<H> {
         Ok(Self {
             handle: handle.clone(),
             people: handle.people(),
+            playback: handle.playback(),
+            preview_audio: handle.preview_audio(),
+            queue: handle.queue(),
+            playlist_writes: handle.playlist_writes(),
+            cast: handle.cast(),
             settings,
             seed,
             config,
@@ -219,6 +216,26 @@ impl<H: LibrarySessionHandle> Library<H> {
         self.handle.playback_sources()
     }
 
+    pub fn playback(&self) -> Arc<impl crate::Playback> {
+        self.playback.clone()
+    }
+
+    pub fn preview_audio(&self) -> Arc<impl crate::PreviewAudio> {
+        self.preview_audio.clone()
+    }
+
+    pub fn queue(&self) -> Arc<impl crate::Queue> {
+        self.queue.clone()
+    }
+
+    pub fn playlist_writes(&self) -> Arc<impl crate::PlaylistWrites> {
+        self.playlist_writes.clone()
+    }
+
+    pub fn cast(&self) -> Arc<impl crate::Cast> {
+        self.cast.clone()
+    }
+
     pub fn feed_track_buffered(&self) -> Arc<H::TrackBuffered> {
         self.handle.feed_track_buffered()
     }
@@ -318,7 +335,8 @@ impl Library<AppHandle> {
         MediaSession::follow(
             mirrors,
             self.images.clone(),
-            self.handle.playback(),
+            self.playback(),
+            self.preview_audio(),
             occurrences,
             events,
             publish,
@@ -448,11 +466,6 @@ impl Library<AppHandle> {
         group_by_artist: bool,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + use<> {
         self.handle.clone().track_ids_of_choices(choices, sort, group_by_artist)
-    }
-
-    pub fn upcoming_queries(&self) -> impl Fn(bool) -> UpcomingQueries + use<> {
-        let playback = self.handle.playback();
-        move |shuffled| BridgeListQueries::upcoming(playback.clone(), shuffled)
     }
 
     pub fn history_queries(&self) -> impl Fn(Option<String>) -> HistoryQueries + use<> {

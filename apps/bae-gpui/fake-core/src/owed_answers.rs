@@ -267,6 +267,20 @@ impl OwedAnswers {
         panic!("{message}");
     }
 
+    /// [`Self::call`] for a method whose fake may hold no answer: a call without one fails the
+    /// test with its name and arguments.
+    pub(super) async fn answer<T: Clone>(
+        &self,
+        name: &str,
+        arguments: &str,
+        answer: &Option<Result<T, BridgeError>>,
+    ) -> Result<T, BridgeError> {
+        self.call(name, arguments, || {
+            answer.clone().unwrap_or_else(|| self.unexpected(RecordedCall::new(name, arguments)))
+        })
+        .await
+    }
+
     pub async fn call<T>(
         &self,
         name: &str,

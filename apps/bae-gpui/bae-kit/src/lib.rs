@@ -59,7 +59,7 @@ pub use bae_bridge_playback::{BridgeQueueLane, BridgeSidePausePrompt};
 pub use bae_bridge_playlists::{
     BridgeCanCreatePlaylist, BridgeEntryPlace, BridgeInsertPlace, BridgePlaylistCard,
     BridgePlaylistEntriesSnapshot, BridgePlaylistEntryRow, BridgePlaylistHead,
-    BridgePlaylistHeadSnapshot, BridgePlaylistListRow, BridgeSharing,
+    BridgePlaylistHeadSnapshot, BridgePlaylistListRow, BridgePlaylists, BridgeSharing,
 };
 pub use bae_bridge_search::{BridgeLibrarySearchSnapshot, BridgeSearchResults};
 pub use bae_bridge_settings::{
