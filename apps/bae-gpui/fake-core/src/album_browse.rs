@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
     list_reads::{live, live_list_reads, Changes},
-    pull_queue::retargeted_values,
+    pull_queue::detail_values,
     OwedAnswers, PullQueue, RecordedCall,
 };
 
@@ -251,9 +251,7 @@ impl FakeAlbumBrowse {
                 changed.owe(Ok(KeyedDetailDelivery { id: Some(requested), value: Some(gone) }));
                 Ok(())
             }),
-            values: retargeted_values(read, awaiting, |delivery, requested| {
-                delivery.id.as_ref() == Some(requested)
-            }),
+            values: detail_values(read, awaiting),
         }
     }
 
