@@ -6,10 +6,10 @@ use bae_gpui_bae_kit::{
     TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_services::{
-    pulled, ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries, LibraryHost,
+    ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries, LibraryHost,
     LibrarySessionHandle, StorageReads, Sync,
 };
-use bae_gpui_bae_kit_store::FastStream;
+use bae_gpui_bae_kit_store::{pulled, FastStream};
 
 use crate::{
     automation::Automation,

@@ -6,9 +6,9 @@ use bae_bridge_people::{
 };
 use bae_bridge_shared::BridgeError;
 use bae_gpui_bae_kit::BugReporter;
-use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
-use crate::people_reads::{detail, merge_candidates, pulled};
+use crate::people_reads::{detail, merge_candidates};
 use crate::{BridgeListQueries, KeyedDetailQuery, PeopleLists};
 
 pub trait PersonEditorReads: PeopleLists {

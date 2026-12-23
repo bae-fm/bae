@@ -93,6 +93,16 @@ impl<T: 'static> PulledValues<T> {
     }
 }
 
+/// The pulled values of one of the bridge's live subscriptions, which dropping them cancels.
+#[macro_export]
+macro_rules! pulled {
+    ($source:expr) => {{
+        let source = $source;
+        let cancel = source.clone();
+        $crate::PulledValues::new(move || source.clone().next(), move || cancel.clone().cancel())
+    }};
+}
+
 /// This source uses its original subscription's cancellation and pull order.
 impl<T: 'static> PulledSubscription for PulledValues<T> {
     type Value = T;

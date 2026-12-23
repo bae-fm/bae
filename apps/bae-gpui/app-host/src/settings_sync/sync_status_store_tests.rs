@@ -5,9 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeErrorCategory, BridgeFolderLabel, BridgeQueueWait, BridgeStorageLocation,
     BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncStatusWord, BridgeSyncTone,
 };
-use bae_gpui_bae_kit_services::{
-    CommonSources, LibrarySessionHandle, PreparedLibrary,
-};
+use bae_gpui_bae_kit_services::{CommonSources, LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{

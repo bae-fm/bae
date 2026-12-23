@@ -1,16 +1,3 @@
-/// The pulled values of one of the bridge's live subscriptions, which dropping them cancels.
-#[macro_export]
-macro_rules! pulled {
-    ($source:expr) => {{
-        let source = $source;
-        let cancel = source.clone();
-        bae_gpui_bae_kit_store::PulledValues::new(
-            move || source.clone().next(),
-            move || cancel.clone().cancel(),
-        )
-    }};
-}
-
 macro_rules! detail {
     ($source:expr, $id:expr) => {{
         let source = $source;
@@ -33,7 +20,7 @@ macro_rules! detail {
     }};
 }
 
-pub(crate) use {detail, pulled};
+pub(crate) use detail;
 
 use std::sync::Arc;
 
@@ -45,7 +32,7 @@ use bae_bridge_people::{
 };
 use bae_bridge_shared::{BridgeAlbumAppearance, BridgeError};
 use bae_gpui_bae_kit::BugReporter;
-use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
+use bae_gpui_bae_kit_store::{pulled, PulledSubscription, PulledValues};
 
 use crate::{
     list_answers::{self, own_answer},

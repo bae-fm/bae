@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionSummary,
     BugReporter, ImportList,
 };
-use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, PulledValues};
+use bae_gpui_bae_kit_store::{pulled, LatestFeed, LatestStream, PulledValues};
 use gpui::App;
 
 use crate::BridgeListQueries;
@@ -82,16 +82,14 @@ impl ImportListHandle {
             queries: Box::new(move |request| {
                 BridgeListQueries::importing(queries.clone(), request)
             }),
-            summary: Box::new(move || crate::people_reads::pulled!(summary.subscribe_summary())),
-            filter_entries: Box::new(move || {
-                crate::people_reads::pulled!(filters.subscribe_filter_entries())
-            }),
+            summary: Box::new(move || pulled!(summary.subscribe_summary())),
+            filter_entries: Box::new(move || pulled!(filters.subscribe_filter_entries())),
             selection: Box::new(move || {
                 let source = selection.subscribe_selection();
                 let control = source.clone();
                 ImportSelectionQuery {
                     set_selected: Box::new(move |keys| control.set_selected(keys)),
-                    values: crate::people_reads::pulled!(source),
+                    values: pulled!(source),
                 }
             }),
             view_change: command!(list, view_change(before, after, selected)),

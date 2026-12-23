@@ -945,8 +945,8 @@ task_types = [
     # A library view reads the open library's browse session and stores while it shows.
     "bae_gpui_library_kit::library_empty_state::LibraryEmptyState",
     # Each import pane follows its selected folder while the screen shows it.
-    "bae_gpui_services::import_panes::ImportCandidatePane",
-    "bae_gpui_services::import_panes::InvalidCandidatePane",
+    "bae_gpui_services::desktop_subscriptions::ImportSelectionObservation",
+    "bae_gpui_services::desktop_subscriptions::InvalidCandidateSelectionObservation",
     "bae_gpui_services::import_selection::ImportSelection",
     "bae_gpui_services::import_list_slot::ImportListSlot",
     # One candidate's metadata pick, until its command ends or its folder goes.
@@ -1570,13 +1570,22 @@ task_types = [
 "apps/bae-gpui/library-kit/src/library_browse_session.rs" = ["BrowseLists::new", "LibraryBrowseSession::new"]
 # The open desktop library builds its output calls, which keep the process host that makes a new
 # save preset. The library name store controls the read of the name.
-"apps/bae-gpui/services/src/desktop_services.rs" = ["AppHandle::outputs"]
+"apps/bae-gpui/services/src/desktop_services.rs" = ["AppHandle::outputs", "AppHandle::importer"]
 "apps/bae-gpui/services/src/outputs.rs" = ["AppHandleOutputs::new"]
+# The open desktop library's import calls.
+"apps/bae-gpui/services/src/importer.rs" = ["AppHandleImporter::new"]
+# The open library's desktop reads, which build the import list, its selection and the reads of the
+# selected row, and give them to the screens that show them.
+"apps/bae-gpui/services/src/desktop_subscriptions.rs" = [
+    "DesktopSubscriptions::new",
+    "DesktopSubscriptions::import_list",
+    "DesktopSubscriptions::import_selection",
+    "DesktopSubscriptions::import_selection_observation",
+    "DesktopSubscriptions::invalid_selection_observation",
+]
 "apps/bae-gpui/services/src/library_name_store.rs" = ["LibraryNameStore::new"]
 # The open library's sort language, whose writes the app's service starts.
 "apps/bae-gpui/services/src/sort_language.rs" = ["SortLanguage::new"]
-# The open library's watched-folder scans and import counts.
-"apps/bae-gpui/services/src/import_store.rs" = ["ImportStore::new"]
 # The open library's metadata picks, which outlive the pane's selection.
 "apps/bae-gpui/services/src/candidate_picks.rs" = ["CandidatePicks::new"]
 # The window root creates the artwork reader and shares it with library sessions.

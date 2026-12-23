@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeImportCandidateHead, BridgeInvalidCandidate, BridgeInvalidCandidateFiles,
     BridgeLeftOutAudio, BridgeSearchCards, BridgeSearchHead, BridgeSearchSources,
 };
-use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::{bridge_list_queries::values, KeyedDetailDelivery, KeyedDetailQuery};
 
@@ -62,23 +62,23 @@ type Read<V> = Arc<PulledValues<V>>;
 
 impl CandidateIdentifyReads for BridgeImport {
     fn candidate_runtime(&self, key: Vec<u8>) -> Read<BridgeCandidateRuntimeSnapshot> {
-        crate::people_reads::pulled!(self.subscribe_candidate_runtime(key))
+        pulled!(self.subscribe_candidate_runtime(key))
     }
 
     fn candidate_cards(&self, key: Vec<u8>) -> Read<BridgeCandidateCards> {
-        crate::people_reads::pulled!(self.subscribe_candidate_cards(key))
+        pulled!(self.subscribe_candidate_cards(key))
     }
 
     fn candidate_search_head(&self, key: Vec<u8>) -> Read<BridgeSearchHead> {
-        crate::people_reads::pulled!(self.subscribe_candidate_search_head(key))
+        pulled!(self.subscribe_candidate_search_head(key))
     }
 
     fn candidate_search_sources(&self, key: Vec<u8>) -> Read<BridgeSearchSources> {
-        crate::people_reads::pulled!(self.subscribe_candidate_search_sources(key))
+        pulled!(self.subscribe_candidate_search_sources(key))
     }
 
     fn candidate_search_cards(&self, key: Vec<u8>) -> Read<BridgeSearchCards> {
-        crate::people_reads::pulled!(self.subscribe_candidate_search_cards(key))
+        pulled!(self.subscribe_candidate_search_cards(key))
     }
 }
 
@@ -104,7 +104,7 @@ impl ImportPictureReads for BridgeImport {
         let target = source.clone();
         FolderImagesQuery {
             set_request: Box::new(move |request| target.set_request(request)),
-            values: crate::people_reads::pulled!(source),
+            values: pulled!(source),
         }
     }
 

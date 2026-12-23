@@ -417,10 +417,9 @@ fn each_feed_fills_its_store(cx: &mut TestAppContext) {
     desktop
         .pin_file_shares()
         .owe(change("file", BridgeTransfersFastValue::FileShare { fraction: 0.75 }));
-    desktop.move_releases().owe(change(
-        "release",
-        BridgeTransfersFastValue::MoveToThisDevice { progress: progress.clone() },
-    ));
+    desktop
+        .move_releases()
+        .owe(change("release", BridgeTransfersFastValue::MoveToThisDevice { progress }));
     desktop
         .move_file_shares()
         .owe(change("file", BridgeTransfersFastValue::FileShare { fraction: 0.125 }));

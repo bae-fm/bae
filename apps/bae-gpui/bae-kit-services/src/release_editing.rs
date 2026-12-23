@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeReleaseEditHead, BridgeReleaseImage, BridgeSheetPlace, BridgeTrackTableSide,
     BridgeValidationReason,
 };
-use bae_gpui_bae_kit_store::PulledValues;
+use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::ImportAnswer;
 
@@ -137,7 +137,7 @@ macro_rules! form_read {
         let target = source.clone();
         ReleaseEditRead {
             set_form: Box::new(move |form| target.set_form(form)),
-            values: crate::people_reads::pulled!(source),
+            values: pulled!(source),
         }
     }};
 }
@@ -151,7 +151,7 @@ impl ReleaseEditing for Arc<BridgeEditing> {
 
     fn catalog_apply(&self) -> CatalogApply {
         let apply = BridgeEditing::catalog_apply(self);
-        let steps = crate::people_reads::pulled!(self.subscribe_catalog_apply_step(apply.clone()));
+        let steps = pulled!(self.subscribe_catalog_apply_step(apply.clone()));
         CatalogApply { apply: Some(apply), steps }
     }
 

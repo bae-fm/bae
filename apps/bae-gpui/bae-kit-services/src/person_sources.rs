@@ -5,9 +5,7 @@ use bae_bridge_people::{
     BridgePersonSourcePictures,
 };
 use bae_bridge_shared::{BridgeError, BridgeLookupCatalog};
-use bae_gpui_bae_kit_store::PulledValues;
-
-use crate::people_reads::pulled;
+use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 pub trait PersonSources: Send + Sync + 'static {
     fn source_menus(
