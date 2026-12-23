@@ -3,7 +3,7 @@
 use std::{path::PathBuf, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_save_codec_extension,
+    bridge_save_codec_extension, bridge_save_format_default_codec, bridge_save_format_groups,
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -45,6 +45,8 @@ pub(crate) struct TrackSavePanel<E> {
     failed: SaveFailed,
     unanswered: UnansweredCount,
     presented: Option<EntitySheet>,
+    /// Whether this sheet's save dialog is on screen.
+    dialog_open: bool,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     cancel: FocusHandle,
@@ -88,6 +90,7 @@ impl<E: TrackSave> TrackSavePanel<E> {
             failed,
             unanswered,
             presented: None,
+            dialog_open: false,
             theme: save.theme,
             strings: save.strings,
             cancel: cx.focus_handle().tab_stop(true),
@@ -107,6 +110,9 @@ impl<E: TrackSave> TrackSavePanel<E> {
     /// Ask the system where to save, under the name and the chosen format's
     /// extension.
     fn choose_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.dialog_open {
+            return;
+        }
         let chosen = self.picker.read(cx).chosen().clone();
         let name = format!("{}.{}", self.stem, bridge_save_codec_extension(&chosen.codec));
         let panel = cx.weak_entity();
@@ -115,8 +121,7 @@ impl<E: TrackSave> TrackSavePanel<E> {
             drop(panel.update(cx, |panel, cx| panel.answered(chosen, result, window, cx)));
         });
         match (self.choose_file)(self.folder.clone(), name, answer, window, cx) {
-            // The dialog of an earlier press is on screen.
-            Some(Ok(()) | Err(FilePanelError::AlreadyOpen)) => {}
+            Some(Ok(())) => self.dialog_open = true,
             Some(Err(error)) => (self.failed)(SaveFailure::Dialog(error), cx),
             // The library has closed.
             None => self.close(window, cx),
@@ -133,6 +138,7 @@ impl<E: TrackSave> TrackSavePanel<E> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.dialog_open = false;
         let path = match result {
             Ok(Some(path)) => path,
             // The person cancelled the dialog.
@@ -154,13 +160,9 @@ impl<E: TrackSave> TrackSavePanel<E> {
             self.close(window, cx);
             return;
         }
-        // The extension of any format gives way to the chosen one's. Other dots
-        // are part of the name.
-        let stem = typed.filter(|(_, typed)| {
-            picker.formats().iter().chain([&asked]).any(|format| {
-                bridge_save_codec_extension(&format.codec).eq_ignore_ascii_case(typed)
-            })
-        });
+        // The extension of any format bae saves in gives way to the chosen
+        // one's. Other dots are part of the name.
+        let stem = typed.filter(|(_, typed)| is_save_extension(typed));
         self.stem = stem.map_or(name.as_str(), |(stem, _)| stem).to_owned();
         self.folder = path.parent().map(Into::into);
         self.choose_file(window, cx);
@@ -224,7 +226,7 @@ impl<E: TrackSave> TrackSavePanel<E> {
             })),
             content: GpuiSavePanelFormat {
                 label: text!(strings, Localizable, "Format:").into_owned().into(),
-                pop_up: self.picker.clone().into_any_element(),
+                pop_up: SaveFormatPicker::embed(&self.picker),
                 direction: TextDirection::translated(strings),
                 theme,
             }
@@ -241,4 +243,12 @@ impl<E: TrackSave> TrackSavePanel<E> {
         }
         .into_any_element()
     }
+}
+
+/// Whether the files of a format bae saves in end in `extension`.
+fn is_save_extension(extension: &str) -> bool {
+    bridge_save_format_groups().into_iter().flatten().any(|format| {
+        let codec = bridge_save_format_default_codec(format);
+        bridge_save_codec_extension(&codec).eq_ignore_ascii_case(extension)
+    })
 }

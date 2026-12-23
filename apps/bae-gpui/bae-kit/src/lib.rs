@@ -224,12 +224,13 @@ pub use bae_bridge_shared::{BridgeSyncShown, BridgeSyncStatusWord, BridgeSyncTon
 pub use bae_bridge_sync::{BridgeAccessKeyOutcome, BridgeSaveSyncConfig, BridgeSyncRetryOutcome};
 
 pub use bae_bridge_settings::{
-    bridge_save_format_default_codec, BridgeActiveDevice, BridgeAdminChange, BridgeAdminChangeKind,
-    BridgeAdminChangePlace, BridgeAdminChangeState, BridgeAdminChanges, BridgeDeviceCutOff,
-    BridgeDeviceRemoval, BridgeDiscogsSaveOutcome, BridgeInvite, BridgeInviteAccess,
-    BridgeInviteEntry, BridgeInviteLifetime, BridgeInviteScreenHold, BridgeInviteShown,
-    BridgeJoinRequest, BridgeMemberRoleChange, BridgeRatedItems, BridgeRatingSystem,
-    BridgeRatingSystems, BridgeRefusedInvite, BridgeServerStatus, BridgeSubsonicView,
+    bridge_save_format_default_codec, bridge_save_format_groups, BridgeActiveDevice,
+    BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangePlace, BridgeAdminChangeState,
+    BridgeAdminChanges, BridgeDeviceCutOff, BridgeDeviceRemoval, BridgeDiscogsSaveOutcome,
+    BridgeInvite, BridgeInviteAccess, BridgeInviteEntry, BridgeInviteLifetime,
+    BridgeInviteScreenHold, BridgeInviteShown, BridgeJoinRequest, BridgeMemberRoleChange,
+    BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems, BridgeRefusedInvite,
+    BridgeServerStatus, BridgeSubsonicView,
 };
 
 mod setup_line;

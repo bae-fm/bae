@@ -9,12 +9,12 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, GpuiMenuItem, GpuiPopUpButton, MenuEntry,
-    MenuLines, Presentations, WindowAction,
+    MenuLines, Presentations, WindowAction, POP_UP_HEIGHT,
 };
 use bae_gpui_services::outputs::{AddedSavePreset, OutputCalls, Outputs};
 use gpui::{
-    App, AppContext, Context, Empty, Entity, FocusHandle, IntoElement, Render, SharedString,
-    Subscription, WeakEntity, Window,
+    AnyElement, AnyView, App, AppContext, Context, Empty, Entity, FocusHandle, IntoElement, Render,
+    SharedString, StyleRefinement, Styled, Subscription, WeakEntity, Window,
 };
 
 use crate::save_panel_format::FORMAT_POP_UP_WIDTH;
@@ -39,7 +39,7 @@ pub struct SaveFormatPicker {
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
     focus: FocusHandle,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 4],
 }
 
 /// What a picker is made of. `last_used` is what it shows until the read
@@ -85,6 +85,9 @@ impl SaveFormatPicker {
                 picker.select(id.clone(), cx);
             });
             let language = cx.observe(&parts.strings, |_, _, cx| cx.notify());
+            let appearance = cx.observe(&parts.theme, |_, _, cx| cx.notify());
+            // The stack states whether this pop-up's menu is open.
+            let menu = cx.observe(&parts.stack, |_, _, cx| cx.notify());
             Self {
                 formats: vec![parts.last_used],
                 chosen: 0,
@@ -97,7 +100,7 @@ impl SaveFormatPicker {
                 theme: parts.theme,
                 strings: parts.strings,
                 focus: cx.focus_handle(),
-                _subscriptions: [added, language],
+                _subscriptions: [added, language, appearance, menu],
             }
         })
     }
@@ -107,9 +110,11 @@ impl SaveFormatPicker {
         &self.formats[self.chosen]
     }
 
-    /// The formats the menu lists.
-    pub fn formats(&self) -> &[BridgeSavePreset] {
-        &self.formats
+    /// The pop-up in its place, where it renders again only when what it
+    /// shows changes.
+    pub fn embed(picker: &Entity<Self>) -> AnyElement {
+        let size = StyleRefinement::default().w(FORMAT_POP_UP_WIDTH).h(POP_UP_HEIGHT);
+        AnyView::from(picker.clone()).cached(size).into_any_element()
     }
 
     fn show(&mut self, rows: Vec<BridgeSaveChoiceRow>) {

@@ -18,7 +18,7 @@ use crate::{
     Presentations,
 };
 
-const HEIGHT: Pixels = px(24.);
+pub const POP_UP_HEIGHT: Pixels = px(24.);
 const MARK: Pixels = px(22.);
 /// The room before the value in the filled button.
 const NATIVE_INSET: Pixels = ThemeSpace::GROUP;
@@ -118,7 +118,7 @@ impl PopUpFace {
         };
         self.direction
             .row(GpuiThemeTextStyle::BODY.styled_div(true))
-            .h(HEIGHT)
+            .h(POP_UP_HEIGHT)
             .items_center()
             .justify_end()
             .gap(ThemeSpace::RELATED)

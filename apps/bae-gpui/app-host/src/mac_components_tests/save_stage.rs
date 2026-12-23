@@ -19,7 +19,9 @@ use bae_gpui_fake_core::{
     FakeAlbumCommands, FakeAppHandle, FakeLibrary, FakeOutputs, RecordedCall,
 };
 use bae_gpui_services::{
-    desktop_services::DesktopServices, file_panels::FilePanelResult, outputs::Outputs,
+    desktop_services::DesktopServices,
+    file_panels::{FilePanelError, FilePanelResult},
+    outputs::Outputs,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -60,7 +62,7 @@ impl Render for SaveStage {
             .flex()
             .flex_col()
             .items_start()
-            .children(self.pickers.clone())
+            .children(self.pickers.iter().map(SaveFormatPicker::embed))
             .child(self.stack.clone());
         ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
     }
@@ -170,6 +172,10 @@ impl Saving {
         let edited = self.edited.clone();
         let dialogs = self.dialogs.clone();
         let choose_file: ChooseSaveFile = Rc::new(move |folder, name, answer, _, _| {
+            // A window shows one dialog at a time.
+            if !dialogs.borrow().is_empty() {
+                return Some(Err(FilePanelError::AlreadyOpen));
+            }
             dialogs.borrow_mut().push(Asked { folder, name, answer });
             Some(Ok(()))
         });
@@ -221,9 +227,9 @@ impl Saving {
         self.stage.counted(budget, |window| window.click(id));
     }
 
+    /// Press a control whose press changes what the window shows at most once.
     pub(crate) fn click(&mut self, id: &'static str) {
-        self.stage.input.click(id);
-        self.stage.app.settle().unwrap();
+        self.stage.input("Press a control", |window| window.click(id));
     }
 
     /// The oldest unanswered dialog's folder and name.
@@ -236,8 +242,10 @@ impl Saving {
     /// Answer the open dialog as the system does.
     pub(crate) fn answer(&mut self, result: FilePanelResult<PathBuf>) {
         let asked = self.dialogs.borrow_mut().pop().expect("a dialog is open");
-        self.stage.input.visual.update(|window, cx| (asked.answer)(result, window, cx));
-        self.stage.app.settle().unwrap();
+        let budget = WorkBudget::discrete("Answer the save dialog");
+        self.stage.counted(budget, |window| {
+            window.visual.update(|window, cx| (asked.answer)(result, window, cx));
+        });
     }
 
     /// Choose `path` in the open dialog.

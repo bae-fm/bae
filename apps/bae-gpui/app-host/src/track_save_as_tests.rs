@@ -78,7 +78,8 @@ async fn a_name_without_the_extension_is_asked_again(_cx: &mut TestAppContext) {
 async fn another_formats_extension_gives_way(_cx: &mut TestAppContext) {
     let mut saving = one_sheet().await;
     saving.click("save-continue");
-    saving.choose("/music/song.MP3");
+    // No format the person keeps writes this extension.
+    saving.choose("/music/song.M4A");
     assert_eq!(saving.dialog(), in_music("song.flac"));
     saving.finish();
 }
@@ -101,6 +102,28 @@ async fn a_cancelled_sheet_saves_nothing(_cx: &mut TestAppContext) {
     // The dialog that was open answers after the sheet has gone.
     saving.choose("/music/song.flac");
     assert!(saving.saves().is_empty());
+    saving.finish();
+}
+
+#[gpui::test]
+async fn a_second_press_leaves_the_sheets_dialog(_cx: &mut TestAppContext) {
+    let mut saving = one_sheet().await;
+    saving.click("save-continue");
+    saving.click("save-continue");
+    assert_eq!(saving.dialog(), (None, "04 Low Tide Hours.flac".into()));
+    assert!(saving.failures.borrow().is_empty());
+    saving.finish();
+}
+
+#[gpui::test]
+async fn another_sheets_dialog_is_reported(_cx: &mut TestAppContext) {
+    let mut saving = one_sheet().await;
+    saving.click("save-continue");
+    saving.click("save-cancel");
+    saving.start("track-7");
+    saving.click("save-continue");
+    let line = FilePanelError::AlreadyOpen.message(&english()).into_owned();
+    assert_eq!(*saving.failures.borrow(), [line]);
     saving.finish();
 }
 

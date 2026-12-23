@@ -4813,8 +4813,8 @@ Two ways put a release back on disk, from desktop:
   dialog and while the person edits formats. When the dialog answers a name
   without the chosen format's extension, or the format changed while the dialog
   was open, bae opens the dialog again in the same folder with that name and the
-  format's extension, in place of another format's, so the person confirms the
-  path that bae writes. Cancelling the dialog returns to the sheet, and
+  format's extension, in place of the extension of any format bae saves in, so
+  the person confirms the path that bae writes. Cancelling the dialog returns to the sheet, and
   cancelling either one saves no file.
   On the Mac, VoiceOver reads the Format menu as *Format*, then the chosen format.
   The menu follows any change made there, and a format

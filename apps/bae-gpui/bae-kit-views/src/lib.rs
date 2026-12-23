@@ -78,7 +78,7 @@ pub use notice::{
     NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
 };
 pub use pasteboard::Pasteboard;
-pub use pop_up_button::GpuiPopUpButton;
+pub use pop_up_button::{GpuiPopUpButton, POP_UP_HEIGHT};
 pub use popover::{GpuiPopover, PopoverArrow, PopoverPlacement};
 pub use presentations::{
     AlertAnswer, AlertRequest, AlertSuppression, EntitySheet, PopoverRequest, PresentationId,

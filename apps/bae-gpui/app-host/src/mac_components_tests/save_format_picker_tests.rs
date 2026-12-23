@@ -56,8 +56,9 @@ async fn menu_ends_in_edit_formats(_cx: &mut TestAppContext) {
 async fn edit_formats_opens_and_keeps_the_choice(_cx: &mut TestAppContext) {
     let mut saving = Saving::open(two(), "a", |_| {}).await;
     let picker = saving.add_picker();
-    saving.click("save-format");
+    saving.open_formats();
     saving.choose_line("Choose Edit formats", 3, "menu-line-3");
+    assert_eq!(painted(&mut saving), ["FLAC"]);
     assert_eq!(*saving.edited.borrow(), 1);
     assert_eq!(saving.chosen(&picker).0, "a");
     saving.finish();
@@ -67,8 +68,9 @@ async fn edit_formats_opens_and_keeps_the_choice(_cx: &mut TestAppContext) {
 async fn picking_reports_the_format(_cx: &mut TestAppContext) {
     let mut saving = Saving::open(two(), "a", |_| {}).await;
     let picker = saving.add_picker();
-    saving.click("save-format");
+    saving.open_formats();
     saving.choose_line("Pick a format", 4, "menu-line-1");
+    assert_eq!(painted(&mut saving), ["Phone"]);
     assert_eq!(saving.chosen(&picker), ("b".into(), "mp3".into()));
     assert!(saving.has_called("save_choice.select", "b"));
     saving.finish();
@@ -155,13 +157,14 @@ async fn a_rename_shows(_cx: &mut TestAppContext) {
 async fn deleting_the_chosen_format_shows_the_last_used(_cx: &mut TestAppContext) {
     let mut saving = Saving::open(two(), "a", |_| {}).await;
     let picker = saving.add_picker();
-    saving.click("save-format");
-    saving.click("menu-line-1");
+    saving.open_formats();
+    saving.choose_line("Pick a format", 4, "menu-line-1");
     assert_eq!(saving.chosen(&picker).0, "b");
     let write = saving
         .outputs
         .read_with(&saving.stage.app.cx, |outputs, _| outputs.delete_save_preset("b".into()));
     saving.run(write);
     assert_eq!(saving.chosen(&picker).0, "a");
+    assert_eq!(painted(&mut saving), ["FLAC"]);
     saving.finish();
 }
