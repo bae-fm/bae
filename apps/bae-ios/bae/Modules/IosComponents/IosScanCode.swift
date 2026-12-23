@@ -25,8 +25,17 @@ public struct IosScanCode: View {
                 .foregroundStyle(Theme.textPrimary)
                 .multilineTextAlignment(.center)
                 .padding(.bottom, ThemeSpace.related)
-            QRCode(text: qr)
-                .accessibilityLabel(Text("QR code"))
+            if let modules = QRCode.modules(for: qr) {
+                QRCode(modules: modules)
+                    .accessibilityLabel(Text("QR code"))
+            }
+            else {
+                IosNotice(
+                    Text(localizedCoreString("ui.qr_code.failed")),
+                    tone: .danger,
+                    look: .quiet
+                )
+            }
             HStack(spacing: ThemeSpace.related) {
                 IosButton(Text("Copy code"), icon: "doc.on.doc", kind: .plain) {
                     Pasteboard.copy(code)

@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
@@ -19,6 +20,7 @@ import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import fm.bae.app.BaeLogger
+import fm.bae.app.coreString
 import fm.bae.app.ui.work.countsLayout
 
 private const val TAG = "bae.QRCode"
@@ -38,8 +40,8 @@ private const val QUIET_ZONE_MODULES = 4
 internal val MINIMUM_MODULE_SIDE: Dp = (360f / 105f).dp
 
 /**
- * [text] as a QR code, or nothing when ZXing rejects the payload; callers
- * always show the copyable text alongside.
+ * [text] as a QR code, or where ZXing can make none, a notice that says so and
+ * that the code can still be copied.
  *
  * The code is drawn as wide as its modules need, every module
  * [MINIMUM_MODULE_SIDE], at the low error-correction level, whose fewer,
@@ -58,7 +60,13 @@ fun QRCodeImage(
 ) {
     val bitmap = remember(text) { encodeQRCode(text) }
     if (bitmap == null) {
-        logger.warning("No QR bitmap to render; the code text is shown alongside")
+        AndroidNotice(
+            title = LocalContext.current.coreString("ui.qr_code.failed"),
+            advice = null,
+            error = null,
+            modifier = modifier,
+            look = NoticeLook.QUIET,
+        )
         return
     }
     // One pixel per module, scaled up without filtering so module edges stay sharp.

@@ -37,8 +37,13 @@ public struct RestoreCodePage: View {
                 )
             }
             .foregroundStyle(Color(white: 0.27))
-            QRCode(text: Self.scannedText(code))
-                .frame(maxWidth: .infinity)
+            if let modules = QRCode.modules(for: Self.scannedText(code)) {
+                QRCode(modules: modules)
+                    .frame(maxWidth: .infinity)
+            }
+            else {
+                Text(verbatim: localizedCoreString("ui.qr_code.failed_print"))
+            }
             Text(verbatim: code)
                 .font(.system(size: 12, design: .monospaced))
                 .lineSpacing(6)

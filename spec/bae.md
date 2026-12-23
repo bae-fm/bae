@@ -5984,9 +5984,10 @@ the code to type. Windows and macOS also offer **Share…** and phones offer
 carries the key her device
 connects with and the code to type does not, so the new device asks for the key
 only when she types the code. A phone camera can read each QR code that bae
-shows or prints. Where no QR code can hold what the sheet would show, Windows
-and Linux say in its place that bae could not draw the QR code and that she can
-still copy the code.
+shows or prints. Where no QR code can hold what a sheet would show, bae says in
+its place that it could not draw the QR code and that the person can still copy
+the code. Where no QR code can hold what a printed page would show, the page
+says in its place that the person can still type the code.
 On the Mac, VoiceOver reads the scanner's live camera picture as an image
 named *Camera*.
 

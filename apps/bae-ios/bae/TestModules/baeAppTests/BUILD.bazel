@@ -19,6 +19,7 @@ bae_ios_swift_test_library(
         "HostedScreen+TransferWork.swift",
         "InviteFlowTests.swift",
         "IosPinFieldTests.swift",
+        "IosScanCodeTests.swift",
         "LibrariesScreenTests.swift",
         "LibraryScreenTests.swift",
         "LiveReadContainerTests.swift",

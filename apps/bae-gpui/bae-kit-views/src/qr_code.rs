@@ -57,7 +57,7 @@ impl GpuiQrCode {
             }
         });
         let Some(modules) = modules.read(cx).as_ref() else {
-            let line = text!(strings, Core, "ui.gpui.qr_code.failed").into_owned();
+            let line = text!(strings, Core, "ui.qr_code.failed").into_owned();
             return GpuiNotice::new(
                 "qr-code-failure",
                 NoticeHeading::Line(line.into()),

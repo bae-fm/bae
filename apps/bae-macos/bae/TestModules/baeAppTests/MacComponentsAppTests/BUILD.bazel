@@ -12,6 +12,7 @@ bae_swift_test_library(
         "MacTextFieldErrorTests.swift",
         "MacThumbnailStripTests.swift",
         "OpensWithoutFieldFocusTests.swift",
+        "QRCodeFailureTests.swift",
         "SheetStackResizeTests.swift",
         "StepProgressLineTests.swift",
         "SystemAlertTests.swift",

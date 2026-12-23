@@ -19,6 +19,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import fm.bae.app.R
+import fm.bae.app.coreString
 import fm.bae.app.currentLocale
 import fm.bae.app.ui.components.encodeQRCode
 import java.io.FileOutputStream
@@ -36,6 +37,8 @@ class RestoreCodePage(
     val printed: String,
     val code: String,
     val keep: String,
+    /** Printed in the QR code's place when no QR code can hold the code. */
+    val noQrCode: String,
 ) {
     /** What the QR code holds: the code run together, which decodes as typed does. */
     val scanned: String get() = code.filterNot { it.isWhitespace() }
@@ -57,6 +60,7 @@ class RestoreCodePage(
                     ),
                 code = code,
                 keep = context.getString(R.string.restore_code_print_keep),
+                noQrCode = context.coreString("ui.qr_code.failed_print"),
             )
     }
 }
@@ -134,10 +138,13 @@ private class RestoreCodePrintAdapter(
         column.gap()
         column.write("${page.location}\n${page.printed}", Ink(BODY_SIZE, Typeface.DEFAULT, GREY))
         column.gap()
-        encodeQRCode(page.scanned)?.let { qr ->
+        val qr = encodeQRCode(page.scanned)
+        if (qr != null) {
             column.centered(qr, QR_SIDE)
-            column.gap()
+        } else {
+            column.write(page.noQrCode, Ink(BODY_SIZE, Typeface.DEFAULT, GREY))
         }
+        column.gap()
         column.write(page.code, Ink(CODE_SIZE, Typeface.MONOSPACE, SOFT_BLACK))
         column.gap()
         column.write(page.keep, Ink(BODY_SIZE, Typeface.DEFAULT, GREY))

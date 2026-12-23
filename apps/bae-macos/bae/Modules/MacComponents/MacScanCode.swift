@@ -31,8 +31,18 @@ public struct MacScanCode: View {
                 .themeText(.body)
                 .multilineTextAlignment(.center)
                 .padding(.bottom, ThemeSpace.related)
-            QRCode(text: qr)
-                .accessibilityLabel("QR code")
+            if let modules = QRCode.modules(for: qr) {
+                QRCode(modules: modules)
+                    .accessibilityLabel("QR code")
+            }
+            else {
+                MacNotice(
+                    title: localizedCoreString("ui.qr_code.failed"),
+                    advice: nil,
+                    error: nil,
+                    look: .quiet
+                )
+            }
             HStack(spacing: ThemeSpace.related) {
                 MacButton("Copy code") {
                     SystemActions.copyToPasteboard(code)

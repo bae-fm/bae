@@ -5,8 +5,8 @@ import os.log
 
 private let logger = Logger.bae("QRCode")
 
-/// A string drawn as a QR code for another device's camera to read: the
-/// device-join and invite codes. It is drawn at the low error-correction
+/// A string's QR code, which another device's camera reads: the device-join
+/// and invite codes. It is drawn at the low error-correction
 /// level, whose fewer, larger modules a phone camera resolves from 25 to 30 cm,
 /// inside the four-module quiet zone the QR standard requires, and as wide as
 /// its modules need: every module is `minimumModuleSide` points, so the side
@@ -14,15 +14,16 @@ private let logger = Logger.bae("QRCode")
 /// settings and a key reaches QR version 20, 97 modules and the quiet zone's 8,
 /// and is drawn 360 points wide; a short pairing code stays small. A caller
 /// never gives a side, because a side chosen for one payload is too small for
-/// a larger one.
+/// a larger one. A string no QR code can hold has no modules (`modules(for:)`),
+/// and the caller says so in the code's place.
 public struct QRCode: View {
     @CountsBody(QRCode.self)
     private var countsBody
 
-    let text: String
+    let modules: Modules
 
-    public init(text: String) {
-        self.text = text
+    public init(modules: Modules) {
+        self.modules = modules
     }
 
     /// The smallest a module is drawn, in points: the 360 points a version 20
@@ -34,55 +35,52 @@ public struct QRCode: View {
     private var displayScale
 
     public var body: some View {
-        Group {
-            if let modules = Self.modules(for: text) {
-                // Each module is a rectangle on the device's pixel grid, so its
-                // edges stay sharp however a screenshot or the display resamples
-                // an image.
-                let side = CGFloat(modules.side)
-                Canvas { context, _ in
-                    context.fill(
-                        Path(
-                            CGRect(
-                                x: 0,
-                                y: 0,
-                                width: side * Self.minimumModuleSide,
-                                height: side * Self.minimumModuleSide
-                            )
-                        ),
-                        with: .color(.white)
+        // Each module is a rectangle on the device's pixel grid, so its
+        // edges stay sharp however a screenshot or the display resamples
+        // an image.
+        let side = CGFloat(modules.side)
+        let moduleSide = Self.minimumModuleSide
+        Canvas { context, _ in
+            context.fill(
+                Path(
+                    CGRect(
+                        x: 0,
+                        y: 0,
+                        width: side * moduleSide,
+                        height: side * moduleSide
                     )
-                    let scale = displayScale
-                    func edge(_ index: Int) -> CGFloat {
-                        (CGFloat(index) * Self.minimumModuleSide * scale)
-                            .rounded()
-                            / scale
-                    }
-                    var path = Path()
-                    for row in 0..<modules.side {
-                        for column in 0..<modules.side
-                        where modules.isDark[row * modules.side + column] {
-                            path.addRect(
-                                CGRect(
-                                    x: edge(column),
-                                    y: edge(row),
-                                    width: edge(column + 1) - edge(column),
-                                    height: edge(row + 1) - edge(row)
-                                )
-                            )
-                        }
-                    }
-                    context.fill(path, with: .color(.black))
-                }
-                .frame(
-                    width: side * Self.minimumModuleSide,
-                    height: side * Self.minimumModuleSide
-                )
-                // Assistive technology reads the drawn code as one image.
-                .accessibilityElement()
-                .accessibilityAddTraits(.isImage)
+                ),
+                with: .color(.white)
+            )
+            let scale = displayScale
+            func edge(_ index: Int) -> CGFloat {
+                (CGFloat(index) * moduleSide * scale)
+                    .rounded()
+                    / scale
             }
+            var path = Path()
+            for row in 0..<modules.side {
+                for column in 0..<modules.side
+                where modules.isDark[row * modules.side + column] {
+                    path.addRect(
+                        CGRect(
+                            x: edge(column),
+                            y: edge(row),
+                            width: edge(column + 1) - edge(column),
+                            height: edge(row + 1) - edge(row)
+                        )
+                    )
+                }
+            }
+            context.fill(path, with: .color(.black))
         }
+        .frame(
+            width: side * Self.minimumModuleSide,
+            height: side * Self.minimumModuleSide
+        )
+        // Assistive technology reads the drawn code as one image.
+        .accessibilityElement()
+        .accessibilityAddTraits(.isImage)
         .countsLayout(countsBody)
     }
 
