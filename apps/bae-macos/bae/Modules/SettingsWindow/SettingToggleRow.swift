@@ -10,8 +10,9 @@ struct SettingToggleRow<Help: View>: View {
 
     let title: LocalizedStringKey
     let note: LocalizedStringKey?
-    @Binding
-    var isOn: Bool
+    let isOn: Bool
+    /// Takes the value the person turns the switch to.
+    let set: @MainActor (Bool) -> Void
     /// Whether the switch can be moved; the help beside it stays usable.
     let canChange: Bool
     @ViewBuilder
@@ -20,13 +21,15 @@ struct SettingToggleRow<Help: View>: View {
     init(
         title: LocalizedStringKey,
         note: LocalizedStringKey? = nil,
-        isOn: Binding<Bool>,
+        isOn: Bool,
+        set: @escaping @MainActor (Bool) -> Void,
         canChange: Bool = true,
         @ViewBuilder help: () -> Help = { EmptyView() }
     ) {
         self.title = title
         self.note = note
-        self._isOn = isOn
+        self.isOn = isOn
+        self.set = set
         self.canChange = canChange
         self.help = help()
     }
@@ -35,7 +38,7 @@ struct SettingToggleRow<Help: View>: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         MacRow(title) {
-            MacSwitch(title, isOn: $isOn)
+            MacSwitch(title, isOn: isOn, set: set)
                 .disabled(!canChange)
         }
         .note(note.map { Text($0) })

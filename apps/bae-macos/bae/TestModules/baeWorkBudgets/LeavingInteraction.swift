@@ -50,11 +50,10 @@ extension WorkBudgets {
         of: .leaving(.leaveAutomationPaneWhileSaving),
         [
             (
-                "The switch draws its new value, and the click on Appearance opens that pane, whose accent and Detail pickers run again once their swatches and sketches report where they are, which places the radio buttons that assistive technology reads.",
+                "The click on Appearance opens that pane, whose accent and Detail pickers run again once their swatches and sketches report where they are, which places the radio buttons that assistive technology reads.",
                 [
                     "MacAccentPicker": [.body: 2],
                     "MacPictureChoice": [.body: 2],
-                    "MacSwitch": [.body: 2],
                 ]
             )
         ]
@@ -100,10 +99,8 @@ extension WorkBudgets {
                     "MacRow": [.body: 2],
                     "MacSheet": [.body: 2],
                     "MacSheetFooter": [.body: 2],
-                    "MacSwitch": [.body: 12],
                     "MacTextField": [.body: 2],
                     "SavePresetEditor": [.body: 2],
-                    "SettingToggleRow": [.body: 12],
                 ]
             )
         ]
@@ -124,10 +121,8 @@ extension WorkBudgets {
                     "MacRow": [.body: 2],
                     "MacSheet": [.body: 2],
                     "MacSheetFooter": [.body: 2],
-                    "MacSwitch": [.body: 18],
                     "MacTextField": [.body: 2],
                     "SavePresetEditor": [.body: 2],
-                    "SettingToggleRow": [.body: 18],
                 ]
             )
         ]
@@ -148,11 +143,9 @@ extension WorkBudgets {
                     "MacRow": [.body: 7],
                     "MacSheet": [.body: 2],
                     "MacSheetFooter": [.body: 2],
-                    "MacSwitch": [.body: 6],
                     "MacTextField": [.body: 2],
                     "RatingSystemsSection": [.body: 2],
                     "SavePresetEditor": [.body: 2],
-                    "SettingToggleRow": [.body: 6],
                     "SettingsFormSection": [.body: 5],
                 ]
             )
@@ -189,14 +182,7 @@ extension WorkBudgets {
                     "MacSheet": [.body: 2],
                     "MacSheetFooter": [.body: 2],
                 ]
-            ),
-            (
-                "The Activity panel holds the keys as the Subsonic pane opens, and SwiftUI runs the switch's row again each time it reads the row's closure binding while the keys move to Settings and the sheet ends.",
-                [
-                    "MacSwitch": [.body: 4],
-                    "SettingToggleRow": [.body: 4],
-                ]
-            ),
+            )
         ]
     )
 
@@ -215,14 +201,7 @@ extension WorkBudgets {
                     "MacSheetFooter": [.body: 2],
                     "MacTextField": [.body: 2],
                 ]
-            ),
-            (
-                "The Activity panel holds the keys as the Subsonic pane opens, and SwiftUI runs the switch's row again each time it reads the row's closure binding while the keys move to Settings and the sheet ends.",
-                [
-                    "MacSwitch": [.body: 4],
-                    "SettingToggleRow": [.body: 4],
-                ]
-            ),
+            )
         ]
     )
 

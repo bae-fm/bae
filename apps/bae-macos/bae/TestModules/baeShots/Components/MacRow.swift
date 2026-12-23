@@ -135,7 +135,8 @@ extension ShotScene {
                 MacRow("Pause between sides and discs") {
                     MacSwitch(
                         "Pause between sides and discs",
-                        isOn: .constant(!off)
+                        isOn: !off,
+                        set: { _ in }
                     )
                 }
                 MacRow("Resume automatically") {

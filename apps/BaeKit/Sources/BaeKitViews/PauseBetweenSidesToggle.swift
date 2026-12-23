@@ -30,25 +30,24 @@ public struct PauseBetweenSidesToggle: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         MacRow("Pause between sides and discs") {
-            MacSwitch("Pause between sides and discs", isOn: binding)
+            MacSwitch(
+                "Pause between sides and discs",
+                isOn: configStore.config.pauseBetweenSides,
+                set: setPauseBetweenSides
+            )
         }
     }
 
-    private var binding: Binding<Bool> {
-        Binding(
-            get: { configStore.config.pauseBetweenSides },
-            set: { enabled in
-                // The write is a durable file replace, awaited off the main
-                // thread; the config mirror re-renders once it lands.
-                UnansweredCommand.task(counting: commandCount) {
-                    do {
-                        try await setEnabled(enabled)
-                    }
-                    catch {
-                        showError(error)
-                    }
-                }
+    private func setPauseBetweenSides(_ enabled: Bool) {
+        // The write is a durable file replace, awaited off the main thread;
+        // the config mirror re-renders once it lands.
+        UnansweredCommand.task(counting: commandCount) {
+            do {
+                try await setEnabled(enabled)
             }
-        )
+            catch {
+                showError(error)
+            }
+        }
     }
 }

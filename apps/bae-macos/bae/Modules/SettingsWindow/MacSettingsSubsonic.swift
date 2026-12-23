@@ -86,12 +86,10 @@ struct SubsonicSettingsContent: View {
                 SettingToggleRow(
                     title: "Subsonic server",
                     note: serverNote,
-                    isOn: Binding(
-                        get: { config.enabled },
-                        set: { enabled in
-                            perform { try await subsonic.setEnabled(enabled) }
-                        }
-                    )
+                    isOn: config.enabled,
+                    set: { enabled in
+                        perform { try await subsonic.setEnabled(enabled) }
+                    }
                 )
                 if let detail = failureDetail {
                     MacNested {

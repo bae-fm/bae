@@ -18,10 +18,8 @@ extension WorkBudgets {
                     "MacButton": [.body: 4],
                     "MacFieldRow": [.body: 2],
                     "MacRow": [.body: 3],
-                    "MacSwitch": [.body: 6],
                     "SavePresetEditor": [.body: 2],
                     "SavePresetSheet": [.body: 2],
-                    "SettingToggleRow": [.body: 6],
                 ]
             )
         ]

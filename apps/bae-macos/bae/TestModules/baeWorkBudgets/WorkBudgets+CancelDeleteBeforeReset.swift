@@ -11,8 +11,6 @@ extension WorkBudgets {
                     "MacPopUpButton": [.body: 2],
                     "MacRow": [.body: 2],
                     "MacSection": [.body: 2],
-                    "MacSwitch": [.body: 2],
-                    "SettingToggleRow": [.body: 2],
                     "SettingsFormSection": [.body: 8],
                     "SettingsPane": [.body: 2],
                     "StorageSettingsForm": [.body: 2],

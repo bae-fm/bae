@@ -19,7 +19,8 @@ extension ShotScene {
             ShotBox {
                 SettingToggleRow(
                     title: "Search Discogs",
-                    isOn: .constant(true)
+                    isOn: true,
+                    set: { _ in }
                 )
                 MacNested {
                     DiscogsSettingsContent(

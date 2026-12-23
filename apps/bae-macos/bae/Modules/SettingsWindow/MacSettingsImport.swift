@@ -34,7 +34,8 @@ struct MacSettingsImport: View {
                         title: "Identify automatically",
                         note:
                             "bae looks up each new album as soon as you add it.",
-                        isOn: identifyAutomatically
+                        isOn: configStore.config.identifyAutomatically,
+                        set: setIdentifyAutomatically
                     )
                     ForEach(sourceSwitches.beforeKey, id: \.catalog) {
                         setting in
@@ -60,7 +61,8 @@ struct MacSettingsImport: View {
                         title: "Import automatically when identified",
                         note:
                             "bae adds the album to your library once it is sure of the match.",
-                        isOn: importWhenIdentified
+                        isOn: configStore.config.importWhenIdentified,
+                        set: setImportWhenIdentified
                     )
                     if configStore.syncs {
                         MacRow("Import to") {
@@ -142,16 +144,15 @@ struct MacSettingsImport: View {
     ) -> some View {
         SettingToggleRow(
             title: sourceTitle(setting.catalog),
-            isOn: Binding(
-                get: { isOn(setting) },
-                set: { setSource(setting.catalog, enabled: $0) }
-            ),
-            canChange: setting.canChange
-        ) {
-            if setting.catalog == .musicBrainz {
-                MusicBrainzInfoTip()
+            isOn: isOn(setting),
+            set: { setSource(setting.catalog, enabled: $0) },
+            canChange: setting.canChange,
+            help: {
+                if setting.catalog == .musicBrainz {
+                    MusicBrainzInfoTip()
+                }
             }
-        }
+        )
     }
 
     /// The Discogs switch: always usable without a key. Turning it off with
@@ -163,21 +164,18 @@ struct MacSettingsImport: View {
         return SettingToggleRow(
             title: sourceTitle(setting.catalog),
             note: isOn(setting) && status == .valid ? "Key saved" : nil,
-            isOn: Binding(
-                get: { isOn(setting) },
-                set: { enabled in
-                    if enabled || status == .notConfigured {
-                        setSource(setting.catalog, enabled: enabled)
-                    }
-                    else {
-                        confirmsTurningDiscogsOff = true
-                    }
+            isOn: isOn(setting),
+            set: { enabled in
+                if enabled || status == .notConfigured {
+                    setSource(setting.catalog, enabled: enabled)
                 }
-            ),
-            canChange: setting.canChange
-        ) {
-            DiscogsInfoTip()
-        }
+                else {
+                    confirmsTurningDiscogsOff = true
+                }
+            },
+            canChange: setting.canChange,
+            help: { DiscogsInfoTip() }
+        )
     }
 
     private func sourceTitle(_ catalog: BridgeLookupCatalog)
@@ -192,13 +190,8 @@ struct MacSettingsImport: View {
         write { try await importer.setImportDestination(destination) }
     }
 
-    private var importWhenIdentified: Binding<Bool> {
-        Binding(
-            get: { configStore.config.importWhenIdentified },
-            set: { enabled in
-                write { try await importer.setImportWhenIdentified(enabled) }
-            }
-        )
+    private func setImportWhenIdentified(_ enabled: Bool) {
+        write { try await importer.setImportWhenIdentified(enabled) }
     }
 
     private func write(_ write: @escaping @MainActor () async throws -> Void) {
@@ -208,13 +201,8 @@ struct MacSettingsImport: View {
         }
     }
 
-    private var identifyAutomatically: Binding<Bool> {
-        Binding(
-            get: { configStore.config.identifyAutomatically },
-            set: { enabled in
-                write { try await importer.setIdentifyAutomatically(enabled) }
-            }
-        )
+    private func setIdentifyAutomatically(_ enabled: Bool) {
+        write { try await importer.setIdentifyAutomatically(enabled) }
     }
 }
 

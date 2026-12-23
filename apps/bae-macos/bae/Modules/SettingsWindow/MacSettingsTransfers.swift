@@ -67,21 +67,27 @@ struct MacSettingsTransfers: View {
                     MacRow("Pause uploads") {
                         MacSwitch(
                             "Pause uploads",
-                            isOn: pauseBinding(
-                                paused: outboxStore.uploadsPaused,
-                                set: sync.setSyncPaused,
-                                failure: "upload pause"
-                            )
+                            isOn: outboxStore.uploadsPaused,
+                            set: { paused in
+                                setPaused(
+                                    paused,
+                                    through: sync.setSyncPaused,
+                                    failure: "upload pause"
+                                )
+                            }
                         )
                     }
                     MacRow("Pause downloads") {
                         MacSwitch(
                             "Pause downloads",
-                            isOn: pauseBinding(
-                                paused: downloadStore.downloadsPaused,
-                                set: downloads.setDownloadsPaused,
-                                failure: "download pause"
-                            )
+                            isOn: downloadStore.downloadsPaused,
+                            set: { paused in
+                                setPaused(
+                                    paused,
+                                    through: downloads.setDownloadsPaused,
+                                    failure: "download pause"
+                                )
+                            }
                         )
                     }
                 } footer: {
@@ -112,26 +118,21 @@ struct MacSettingsTransfers: View {
         .countsLayout(countsBody)
     }
 
-    /// A switch showing `paused` that asks for the pause it is turned to.
-    private func pauseBinding(
-        paused: Bool,
-        set: @escaping @Sendable (Bool) async throws -> Void,
+    /// Asks for the pause a switch is turned to.
+    private func setPaused(
+        _ paused: Bool,
+        through set: @escaping @Sendable (Bool) async throws -> Void,
         failure: String
-    ) -> Binding<Bool> {
-        Binding(
-            get: { paused },
-            set: { paused in
-                UnansweredCommand.task(counting: commandCount) {
-                    do { try await set(paused) }
-                    catch {
-                        logger.error(
-                            "Failed to set \(failure): \(String(reflecting: error))"
-                        )
-                        uiStore.showError(error)
-                    }
-                }
+    ) {
+        UnansweredCommand.task(counting: commandCount) {
+            do { try await set(paused) }
+            catch {
+                logger.error(
+                    "Failed to set \(failure): \(String(reflecting: error))"
+                )
+                uiStore.showError(error)
             }
-        )
+        }
     }
 
     private func control(

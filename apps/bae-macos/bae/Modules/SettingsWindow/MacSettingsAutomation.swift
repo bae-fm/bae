@@ -127,10 +127,8 @@ struct AutomationSettingsContent: View {
                 MacRow("Enable MCP server") {
                     MacSwitch(
                         "Enable MCP server",
-                        isOn: Binding(
-                            get: { enabled },
-                            set: { setEnabled($0) }
-                        )
+                        isOn: enabled,
+                        set: setEnabled
                     )
                 }
                 MacFieldRow("Port") {

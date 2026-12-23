@@ -100,10 +100,8 @@ struct MacSettingsSaveAs: View {
         SettingToggleRow(
             title: title,
             note: note,
-            isOn: Binding(
-                get: { isOn },
-                set: { on in set { try await write(on) } }
-            )
+            isOn: isOn,
+            set: { on in set { try await write(on) } }
         )
     }
 

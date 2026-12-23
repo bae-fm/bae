@@ -13,7 +13,8 @@ extension ShotScene {
             ShotBox {
                 SettingToggleRow(
                     title: "Search Discogs",
-                    isOn: .constant(false)
+                    isOn: false,
+                    set: { _ in }
                 ) {
                     DiscogsInfoTip()
                 }

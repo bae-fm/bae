@@ -9,13 +9,13 @@ extension ShotScene {
     /// `MacSwitch`, on and off.
     public static let macSwitchScenes: [ShotScene] = [
         component("mac.component.switch.on", height: 50) {
-            MacSwitch("Restore on launch", isOn: .constant(true))
+            MacSwitch("Restore on launch", isOn: true, set: { _ in })
         },
         component("mac.component.switch.off", height: 50) {
-            MacSwitch("Restore on launch", isOn: .constant(false))
+            MacSwitch("Restore on launch", isOn: false, set: { _ in })
         },
         component("mac.component.switch.disabled", height: 50) {
-            MacSwitch("Restore on launch", isOn: .constant(true))
+            MacSwitch("Restore on launch", isOn: true, set: { _ in })
                 .disabled(true)
         },
     ]

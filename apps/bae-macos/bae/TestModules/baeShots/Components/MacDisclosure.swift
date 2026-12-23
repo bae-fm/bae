@@ -29,7 +29,8 @@ extension ShotScene {
                     }
                     SettingToggleRow(
                         title: "Keep the pregap",
-                        isOn: .constant(false)
+                        isOn: false,
+                        set: { _ in }
                     )
                 } label: {
                     Text("Advanced")

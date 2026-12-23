@@ -33,7 +33,8 @@ struct MacSettingsStorage: View {
         StorageSettingsForm(
             measurement: store.measurement,
             onRetry: { store.retry() },
-            asksBeforeUnpinning: askBinding,
+            asksBeforeUnpinning: configStore.config.askBeforeUnpinning,
+            onAskBeforeUnpinning: setAskBeforeUnpinning,
             onClearCache: {
                 UnansweredCommand.task(counting: commandCount) {
                     await store.clearCache()
@@ -65,21 +66,16 @@ struct MacSettingsStorage: View {
         .countsLayout(countsBody)
     }
 
-    private var askBinding: Binding<Bool> {
-        Binding(
-            get: { configStore.config.askBeforeUnpinning },
-            set: { asks in
-                UnansweredCommand.task(counting: commandCount) {
-                    do { try await downloads.setAskBeforeUnpinning(asks) }
-                    catch {
-                        logger.error(
-                            "Failed to set ask before unpinning: \(String(reflecting: error))"
-                        )
-                        uiStore.showError(error)
-                    }
-                }
+    private func setAskBeforeUnpinning(_ asks: Bool) {
+        UnansweredCommand.task(counting: commandCount) {
+            do { try await downloads.setAskBeforeUnpinning(asks) }
+            catch {
+                logger.error(
+                    "Failed to set ask before unpinning: \(String(reflecting: error))"
+                )
+                uiStore.showError(error)
             }
-        )
+        }
     }
 }
 
@@ -94,8 +90,8 @@ struct StorageSettingsForm: View {
     let measurement: SectionLoad<BridgeDeviceStorage>
     /// Reads the storage again after a failure.
     let onRetry: () -> Void
-    @Binding
-    var asksBeforeUnpinning: Bool
+    let asksBeforeUnpinning: Bool
+    let onAskBeforeUnpinning: @MainActor (Bool) -> Void
     let onClearCache: () -> Void
     let onSetCacheLimit: (BridgeCacheLimitChoice) -> Void
     /// Asks to delete the data from before the reset, whose size is given.
@@ -156,7 +152,8 @@ struct StorageSettingsForm: View {
                     title: "Ask before unpinning",
                     note:
                         "Unpinning removes a release’s files from this Mac at once.",
-                    isOn: $asksBeforeUnpinning
+                    isOn: asksBeforeUnpinning,
+                    set: onAskBeforeUnpinning
                 )
             } header: {
                 Text("Pinned")

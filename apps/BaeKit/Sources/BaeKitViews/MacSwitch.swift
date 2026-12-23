@@ -8,16 +8,24 @@ public struct MacSwitch: View {
     private var countsBody
 
     private let title: LocalizedStringKey
-    @Binding
-    private var isOn: Bool
+    private let isOn: Bool
+    private let set: @MainActor (Bool) -> Void
 
-    public init(_ title: LocalizedStringKey, isOn: Binding<Bool>) {
+    /// `set` takes the value the person turns the switch to. The switch holds
+    /// the value and not a binding, because SwiftUI counts a binding made of
+    /// closures as changed on each update and runs the body again.
+    public init(
+        _ title: LocalizedStringKey,
+        isOn: Bool,
+        set: @escaping @MainActor (Bool) -> Void
+    ) {
         self.title = title
-        self._isOn = isOn
+        self.isOn = isOn
+        self.set = set
     }
 
     public var body: some View {
-        Toggle(title, isOn: $isOn)
+        Toggle(title, isOn: Binding(get: { isOn }, set: set))
             .labelsHidden()
             .toggleStyle(SwitchStyle(Self.metrics))
             .countsLayout(countsBody)

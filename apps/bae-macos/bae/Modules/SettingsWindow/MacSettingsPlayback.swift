@@ -55,7 +55,8 @@ struct MacSettingsPlayback: View {
                     )
                     SettingToggleRow(
                         title: "Restore on launch",
-                        isOn: $persistPlayback
+                        isOn: persistPlayback,
+                        set: { persistPlayback = $0 }
                     )
                 } footer: {
                     Text(
@@ -72,7 +73,8 @@ struct MacSettingsPlayback: View {
                 MacSection {
                     SettingToggleRow(
                         title: "Play on other devices",
-                        isOn: playOnOtherDevicesBinding
+                        isOn: configStore.config.castEnabled,
+                        set: choosePlayOnOtherDevices
                     )
                 } footer: {
                     Text(
@@ -119,21 +121,17 @@ struct MacSettingsPlayback: View {
         .countsLayout(countsBody)
     }
 
-    /// Reads the persisted setting; the config subscription moves the switch,
-    /// so a refused write leaves it where it was.
-    private var playOnOtherDevicesBinding: Binding<Bool> {
-        Binding(
-            get: { configStore.config.castEnabled },
-            set: { enabled in
-                switch Cast.toggleAction(
-                    enabled: enabled,
-                    castingDeviceName: castStore.castingDeviceName
-                ) {
-                case .apply(let enabled): setPlayOnOtherDevices(enabled)
-                case .confirmDisconnect(let device): pendingDisconnect = device
-                }
-            }
-        )
+    /// Turns Play on other devices to `enabled`, or asks first when that
+    /// stops a receiver. The config subscription moves the switch, so a
+    /// refused write leaves it where it was.
+    private func choosePlayOnOtherDevices(_ enabled: Bool) {
+        switch Cast.toggleAction(
+            enabled: enabled,
+            castingDeviceName: castStore.castingDeviceName
+        ) {
+        case .apply(let enabled): setPlayOnOtherDevices(enabled)
+        case .confirmDisconnect(let device): pendingDisconnect = device
+        }
     }
 
     private func setPlayOnOtherDevices(_ enabled: Bool) {
