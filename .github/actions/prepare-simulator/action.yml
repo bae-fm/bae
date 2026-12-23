@@ -8,7 +8,8 @@ runs:
       shell: bash
       run: |
         bae-bazel build //apps/bae-ios/bae
-        archive="$(bae-bazel info execution_root)/$(bae-bazel cquery --output=files //apps/bae-ios/bae)"
+        root="$(bae-bazel info execution_root)"
+        archive="$root/$(bae-bazel cquery --output=files //apps/bae-ios/bae)"
         mkdir -p "$RUNNER_TEMP/simulator-app"
         ditto -x -k "$archive" "$RUNNER_TEMP/simulator-app"
 

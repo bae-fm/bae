@@ -37,7 +37,8 @@ runs:
         windows=()
         if [ "$APP" = mac ]; then windows=(--windows); fi
         platform="$(tr '[:lower:]' '[:upper:]' <<< "$APP")"
-        export "BUILDS_SHOTS_BOARD_SIZES_$platform=$(shots-checker board-sizes --app "$APP" ${windows[@]+"${windows[@]}"})"
+        sizes="$(shots-checker board-sizes --app "$APP" ${windows[@]+"${windows[@]}"})"
+        export "BUILDS_SHOTS_BOARD_SIZES_$platform=$sizes"
         # The Mac's test also takes the scenes whose windows need the keyboard
         # focus.
         export BUILDS_SHOTS_WINDOWS_MAC=1
@@ -46,7 +47,8 @@ runs:
         bae-bazel test ${{ inputs.flags }} --nozip_undeclared_test_outputs --test_output=errors \
           --test_summary=detailed "$TARGET" || status=$?
         # Each shard writes a folder of its own.
-        logs="$(bae-bazel info bazel-testlogs)/$(sed 's|^//||; s|:|/|' <<< "$TARGET")"
+        logs="$(bae-bazel info bazel-testlogs)"
+        logs="$logs/$(sed 's|^//||; s|:|/|' <<< "$TARGET")"
         mkdir -p "$RUNNER_TEMP/shots-taken"
         find "$logs" -path '*/test.outputs/*' -type f -exec cp {} "$RUNNER_TEMP/shots-taken" \;
         ls "$RUNNER_TEMP/shots-taken"
