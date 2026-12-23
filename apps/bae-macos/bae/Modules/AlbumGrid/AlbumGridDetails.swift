@@ -30,6 +30,35 @@ struct AlbumGridDetails {
         )
     }
 
+    /// One card's detail in the rows the grid is about to draw.
+    private enum Placement {
+        /// The detail under its card, with the places an anchor on the card
+        /// takes.
+        case placed(
+            AlbumGridState.PlacedDetail,
+            places: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)]
+        )
+        /// A newer answer is on its way.
+        case waits
+        /// The grid draws no detail for the card.
+        case unplaced
+
+        var detail: AlbumGridState.PlacedDetail? {
+            guard case .placed(let detail, _) = self else { return nil }
+            return detail
+        }
+
+        var places: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)] {
+            guard case .placed(_, let places) = self else { return [] }
+            return places
+        }
+
+        var waits: Bool {
+            guard case .waits = self else { return false }
+            return true
+        }
+    }
+
     /// The cards whose rows the list marks.
     var listCards: [BridgeAlbumCard] {
         var asked: [BridgeAlbumCard] = []
@@ -47,71 +76,79 @@ struct AlbumGridDetails {
         guard let openCard else {
             return .draws(open: nil, closing: nil, places: [])
         }
-        var open: AlbumGridState.PlacedDetail?
-        var closing: AlbumGridState.PlacedDetail?
-        var places: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)] = []
-        var waits = false
         let drawn = held.placedDetail
+        var open = Placement.unplaced
         if held.readyPage != nil, let page = held.page(for: openCard.albumId) {
-            switch place(of: openCard) {
-            case .at(let position, let sectionId):
-                // The detail that stands for this album keeps its slot's
-                // name.
-                let standing =
-                    drawn?.card.albumId == openCard.albumId ? drawn : nil
-                open = AlbumGridState.PlacedDetail(
-                    card: AlbumGridOpenCard(
-                        albumId: openCard.albumId,
-                        position: position,
-                        key: standing?.card.key
-                    ),
-                    page: page,
-                    listing: AlbumGridState.Listing(
-                        asked: openCard,
-                        epoch: source.list.loadEpoch,
-                        sectionId: sectionId
-                    )
+            // The detail that stands for this album keeps its slot's name.
+            let standing =
+                drawn?.card.albumId == openCard.albumId ? drawn : nil
+            open = placement(
+                of: openCard,
+                drawnIn: standing?.listing.sectionId,
+                key: standing?.card.key,
+                page: page
+            ) { sectionId in
+                AlbumGridState.Listing(
+                    asked: openCard,
+                    epoch: source.list.loadEpoch,
+                    sectionId: sectionId
                 )
-                places += anchorPlaces(
-                    openCard,
-                    drawnIn: standing?.listing.sectionId,
-                    at: position,
-                    in: sectionId
-                )
-            case .wait:
-                waits = true
-            case .unplaced:
-                break
             }
         }
-        if let drawn, drawn.card.albumId != open?.card.albumId {
-            switch place(of: drawn.listing.asked) {
-            case .at(let position, let sectionId):
-                closing = AlbumGridState.PlacedDetail(
-                    card: AlbumGridOpenCard(
-                        albumId: drawn.card.albumId,
-                        position: position,
-                        key: drawn.card.key
-                    ),
-                    page: drawn.page,
-                    listing: drawn.listing
-                )
-                places += anchorPlaces(
-                    drawn.listing.asked,
-                    drawnIn: drawn.listing.sectionId,
-                    at: position,
-                    in: sectionId
-                )
-            case .wait:
-                waits = true
-            case .unplaced:
-                break
-            }
+        var closing = Placement.unplaced
+        if let drawn, drawn.card.albumId != open.detail?.card.albumId {
+            closing = placement(
+                of: drawn.listing.asked,
+                drawnIn: drawn.listing.sectionId,
+                key: drawn.card.key,
+                page: drawn.page
+            ) { _ in drawn.listing }
         }
-        if waits {
+        if open.waits || closing.waits {
             return .waits(drawn: drawn)
         }
-        return .draws(open: open, closing: closing, places: places)
+        return .draws(
+            open: open.detail,
+            closing: closing.detail,
+            places: open.places + closing.places
+        )
+    }
+
+    /// The detail of the card opened as `asked`, showing `page` in the slot
+    /// `key` names, where the drawn list's rows have the card. `drawnIn` is
+    /// the group the grid drew the detail in, and `listing` what the detail
+    /// stands in once it is in the group `sectionId`.
+    private func placement(
+        of asked: BridgeAlbumCard,
+        drawnIn: String?,
+        key: String?,
+        page: AlbumGridState.Page,
+        listing: (_ sectionId: String?) -> AlbumGridState.Listing
+    ) -> Placement {
+        switch place(of: asked) {
+        case .at(let position, let sectionId):
+            return .placed(
+                AlbumGridState.PlacedDetail(
+                    card: AlbumGridOpenCard(
+                        albumId: asked.albumId,
+                        position: position,
+                        key: key
+                    ),
+                    page: page,
+                    listing: listing(sectionId)
+                ),
+                places: anchorPlaces(
+                    asked,
+                    drawnIn: drawnIn,
+                    at: position,
+                    in: sectionId
+                )
+            )
+        case .wait:
+            return .waits
+        case .unplaced:
+            return .unplaced
+        }
     }
 
     /// Core's place for the card opened as `asked`, under the drawn list's
