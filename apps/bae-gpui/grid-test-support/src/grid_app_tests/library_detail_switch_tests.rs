@@ -3,9 +3,7 @@
 
 use gpui::{px, Pixels, TestAppContext};
 
-use crate::grid_fixture::{
-    height_of, spring_opening_budget, Albums, GridFixture, DETAIL_HEIGHT,
-};
+use crate::grid_fixture::{height_of, spring_opening_budget, Albums, GridFixture, DETAIL_HEIGHT};
 
 #[gpui::test]
 async fn another_album_of_the_same_row_takes_the_slot(_cx: &mut TestAppContext) {
@@ -35,9 +33,8 @@ async fn another_row_closes_the_old_detail_while_the_new_one_opens(_cx: &mut Tes
     fixture.within(budget, |fixture| {
         fixture.click_to_first_draw("album-card-album-1-");
         let controls = ["album-card-album-1-", "album-detail", "album-detail-closing"];
-        let heights = |frame: &[Option<gpui::Bounds<Pixels>>]| {
-            (height_of(frame[1]), height_of(frame[2]))
-        };
+        let heights =
+            |frame: &[Option<gpui::Bounds<Pixels>>]| (height_of(frame[1]), height_of(frame[2]));
         let first = fixture.covered(&controls);
         assert_eq!(heights(&first), (Pixels::ZERO, px(DETAIL_HEIGHT)));
         let frames = fixture.motion_frames(&controls);
@@ -95,7 +92,5 @@ async fn a_detail_that_takes_a_fading_slot_is_as_faded_as_the_slot(_cx: &mut Tes
     let (panel, view) = fixture.detail_opacities("test-detail-close-album-2");
     assert!(panel > 0. && panel < 1., "the slot is fading in: {panel}");
     assert_eq!(view, panel);
-    fixture.pass_the_springs();
-    fixture.frame();
     fixture.finish();
 }

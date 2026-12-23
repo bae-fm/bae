@@ -207,7 +207,7 @@ impl TestDetails {
         let detail = cx.new(|cx| TestDetail {
             album: album.to_owned(),
             height,
-            close: cx.focus_handle(),
+            close: cx.focus_handle().tab_stop(true),
             ui: ui.clone(),
         });
         self.built.borrow_mut().push(detail.clone());
@@ -711,6 +711,14 @@ impl GridFixture {
         self.click_holding(id, gpui::Modifiers::none());
     }
 
+    /// Move the focus to the control before, among those of the frame drawn
+    /// last, as Shift-Tab does between two frames. A Shift-Tab of the test
+    /// window draws any change first.
+    pub(crate) fn focus_previous(&mut self) {
+        self.window.visual.update(|window, cx| window.focus_prev(cx));
+        self.settle();
+    }
+
     /// Press Space, which presses the control that has the focus.
     pub(crate) fn press_space(&mut self) {
         self.window.press_space();
@@ -832,6 +840,9 @@ impl GridFixture {
     }
 
     pub(crate) fn finish(mut self) {
+        // A motion asks for frames until it rests.
+        self.pass_the_springs();
+        self.frame();
         self.window.visual.update(|window, _| window.remove_window());
         self.settle();
         drop(self.slot);

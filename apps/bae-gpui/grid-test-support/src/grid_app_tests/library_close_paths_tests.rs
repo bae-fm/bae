@@ -28,19 +28,31 @@ async fn the_close_button_closes_on_the_spring(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-/// While a detail closes, a press on it reaches nothing and a screen reader
-/// skips it.
 #[gpui::test]
-async fn a_closing_detail_takes_no_input(_cx: &mut TestAppContext) {
+async fn a_screen_reader_skips_a_closing_detail(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
     fixture.click("album-card-album-1-");
     assert!(!fixture.screen_reader_skips("test-detail-close"));
     fixture.allow_motion();
     fixture.click_to_first_draw("album-card-album-1-");
     assert!(fixture.screen_reader_skips("test-detail-close"));
-    fixture.click_to_first_draw("test-detail-close-album-1");
-    assert_eq!(fixture.open_album(), None);
-    fixture.motion_frames(&["album-detail-closing"]);
+    fixture.finish();
+}
+
+/// A press on the close button of a detail that closes while another opens
+/// reaches nothing, so the other stays open.
+#[gpui::test]
+async fn a_closing_detail_takes_no_press(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(9)).await;
+    // Both rows and either detail are in view.
+    fixture.resize_height(1000.);
+    fixture.click("album-card-album-4-");
+    fixture.allow_motion();
+    fixture.click_to_first_draw("album-card-album-1-");
+    fixture.within(press_budget("Press a closing detail's button"), |fixture| {
+        fixture.click_to_first_draw("test-detail-close-album-4");
+    });
+    assert_eq!(fixture.open_album(), Some("album-1".into()));
     fixture.finish();
 }
 
@@ -52,10 +64,10 @@ async fn focus_leaves_a_detail_that_comes_to_rest(_cx: &mut TestAppContext) {
     fixture.click("album-card-album-1-");
     fixture.allow_motion();
     fixture.click_to_first_draw("album-card-album-1-");
+    // The next draw is the one at rest.
     fixture.pass_the_springs();
     // Back from the first card, to the last control: the closing detail's.
-    fixture.window.shortcut("shift-tab");
-    fixture.settle();
+    fixture.focus_previous();
     assert_eq!(fixture.bounds("album-detail-closing"), None);
     fixture.press_space();
     assert_eq!(fixture.open_album(), Some("album-1".into()));
