@@ -1,6 +1,7 @@
-//! The album page's track columns over a fake album, in a window that scrolls
-//! them as the page does.
+//! The album page over a fake library: its header and Details sheet, and its
+//! track columns in a window that scrolls them as the page does.
 
+mod album_header_tests;
 mod album_page_change_tests;
 mod album_page_picking_tests;
 mod album_page_playback_tests;
@@ -8,6 +9,9 @@ mod album_page_rating_tests;
 mod album_page_reading_tests;
 mod album_page_row_tests;
 mod album_page_track_menu_tests;
+mod mac_album_header_lines_tests;
+mod release_details_tests;
+mod stage;
 
 use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 

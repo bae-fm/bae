@@ -1709,6 +1709,8 @@ task_types = [
 ]
 # A Credits popover's open read closes with the popover.
 "apps/bae-gpui/album-tracks/src/track_credits.rs" = ["GpuiTrackCredits::open"]
+# A Details sheet's open read closes with the sheet.
+"apps/bae-gpui/album-page/src/release_details_container.rs" = ["GpuiReleaseDetailsContainer::open"]
 # A window's track lists share its track actions, and its queue button and album grid its queue
 # actions.
 "apps/bae-gpui/library-kit/src/listed_track_actions.rs" = ["ListedTrackActions::new"]

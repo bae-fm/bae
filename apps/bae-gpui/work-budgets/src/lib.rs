@@ -217,3 +217,10 @@ pub fn transport_press(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)
         .allow_draws(3, "GPUI draws the press, the release and core's answer")
 }
+
+/// A press on Details, which opens the sheet and whose read answers once.
+#[cfg(debug_assertions)]
+pub fn release_details_open(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the release's answer")
+}

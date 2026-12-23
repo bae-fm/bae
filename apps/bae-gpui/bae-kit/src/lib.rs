@@ -114,9 +114,10 @@ pub use bae_bridge_shared::{
 };
 pub use bae_bridge_shared::{BridgeCountdown, BridgeFolderLabel, BridgeSideHeading};
 pub use bae_bridge_shared::{
-    BridgeCreditRole, BridgeCreditedName, BridgeCurrentTrackState, BridgeDurationClock,
-    BridgeExistingPerson, BridgeListedTrack, BridgePersonLink, BridgePlayOutcome,
-    BridgePreviewTarget, BridgeReleaseName, BridgeTermLabel, BridgeTrackDisplay, BridgeTrackRating,
+    BridgeCreditJoin, BridgeCreditRole, BridgeCreditedName, BridgeCurrentTrackState,
+    BridgeDurationClock, BridgeExistingPerson, BridgeListedTrack, BridgePersonLink,
+    BridgePlayOutcome, BridgePreviewTarget, BridgeReleaseName, BridgeTermLabel, BridgeTrackDisplay,
+    BridgeTrackRating,
 };
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
@@ -187,16 +188,18 @@ pub use bae_bridge_sync::{
     BridgeTransferBatch, BridgeUploadQueueActivity,
 };
 
+pub use bae_bridge_albums::bridge_release_playability_line;
 pub use bae_bridge_albums::{
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumPlace, BridgeAlbumRating,
     BridgeAlbumReleaseChoices, BridgeAlbumSelectionSnapshot, BridgeAlbumTrackList,
     BridgeAlbumsList, BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeArtistSortField,
-    BridgeComposerSortCriterion, BridgeComposerSortField, BridgeCreditsSection,
-    BridgeDetailsCredit, BridgeDetailsWork, BridgeLibraryBrowseSection, BridgeNameLink,
-    BridgePeopleLine, BridgeRater, BridgeRelease, BridgeReleaseChoice, BridgeReleaseDetails,
-    BridgeReleaseFilesRequest, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
-    BridgeReleasePlayability, BridgeReleaseStorageBand, BridgeRevealedTrackPlace, BridgeTrack,
-    BridgeTrackCredits, BridgeTrackGroup, BridgeWorksHeading,
+    BridgeComposerSortCriterion, BridgeComposerSortField, BridgeCopyLine, BridgeCoveredTracks,
+    BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork, BridgeFactLine, BridgeHearter,
+    BridgeLibraryBrowseSection, BridgeNameLink, BridgePeopleLine, BridgeRater, BridgeRelease,
+    BridgeReleaseChoice, BridgeReleaseDetails, BridgeReleaseFilesRequest, BridgeReleaseGallery,
+    BridgeReleaseGalleryRequest, BridgeReleaseHead, BridgeReleasePlayability,
+    BridgeReleaseStorageBand, BridgeRevealedTrackPlace, BridgeTrack, BridgeTrackCredits,
+    BridgeTrackGroup, BridgeTrackRun, BridgeWorksHeading,
 };
 pub use bae_bridge_people::{
     BridgeArtistSearchResult, BridgeBioEdit, BridgeCatalogPeopleState, BridgeCatalogSearchState,
@@ -211,6 +214,7 @@ pub use bae_bridge_people::{
 pub use bae_bridge_people::{
     BridgeFetchedSource, BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture,
 };
+pub use bae_bridge_shared::BridgeOtherDevice;
 pub use bae_bridge_shared::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary,
     BridgeCreditLine, BridgeFile, BridgeSortDirection,

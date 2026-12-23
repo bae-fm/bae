@@ -1,6 +1,11 @@
 //! One section of credits: its heading over its rows.
 
-use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, ThemeSpace};
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text,
+    theme::{GpuiThemeTextStyle, ThemeSpace},
+    BridgeCreditsSection, BridgeWorksHeading,
+};
 use bae_gpui_bae_kit_views::shot_elements::{observed, shot_text, Role as ShotRole, Semantics};
 use gpui::{
     div, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
@@ -14,6 +19,24 @@ pub struct GpuiCreditSection {
     pub id: ElementId,
     pub title: SharedString,
     pub rows: Vec<AnyElement>,
+}
+
+impl GpuiCreditSection {
+    /// The words that head `section`.
+    pub fn heading(section: &BridgeCreditsSection, strings: &Strings) -> SharedString {
+        let heading = match section {
+            BridgeCreditsSection::Musicians { .. } => text!(strings, Localizable, "Musicians"),
+            BridgeCreditsSection::Production { .. } => text!(strings, Localizable, "Production"),
+            BridgeCreditsSection::Other { .. } => text!(strings, Localizable, "Other"),
+            BridgeCreditsSection::Works { heading: BridgeWorksHeading::Work, .. } => {
+                text!(strings, Localizable, "Work")
+            }
+            BridgeCreditsSection::Works { heading: BridgeWorksHeading::Works, .. } => {
+                text!(strings, Localizable, "Works")
+            }
+        };
+        heading.into_owned().into()
+    }
 }
 
 impl RenderOnce for GpuiCreditSection {

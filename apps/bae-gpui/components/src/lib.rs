@@ -117,7 +117,7 @@ pub use progress_line::GpuiProgressLine;
 pub use progress_track::GpuiProgressTrack;
 pub use queue_insert_line::GpuiQueueInsertLine;
 pub use radio::GpuiRadio;
-pub use record_links::GpuiRecordLinks;
+pub use record_links::{GpuiRecordLinks, OpenRecord};
 pub use restore_code::GpuiRestoreCode;
 pub use s3_key_fields::GpuiS3KeyFields;
 pub use save_as_sheet::{GpuiSaveAsSheet, SaveAsButton};

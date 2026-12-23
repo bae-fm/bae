@@ -1,0 +1,162 @@
+//! The Details sheet: what closes it, what it opens and what a screen reader
+//! hears of it.
+
+use bae_gpui_bae_kit::{BridgeCatalog, BridgeError, BridgeReleaseRecord};
+use bae_gpui_services::ui_store::LibraryPage;
+use bae_gpui_work_budgets::release_details_open;
+use gpui::TestAppContext;
+
+use super::stage::{answering, details, Album, Stage};
+
+async fn open_sheet() -> Stage {
+    let answers = answering("release-1", vec![Some(details("Low Tide Hours", "Juno Vale"))]);
+    let mut stage = Stage::open(Album::default(), "release-1", answers).await;
+    stage.window.counted(release_details_open("Open Details"), |window| {
+        window.click("album-header-details")
+    });
+    assert!(stage.shows("sheet"));
+    stage
+}
+
+#[gpui::test]
+async fn the_sheet_closes_when_its_release_leaves_the_library(_cx: &mut TestAppContext) {
+    let answers = answering("release-1", vec![Some(details("Low Tide Hours", "Juno Vale")), None]);
+    let mut stage = Stage::open(Album::default(), "release-1", answers).await;
+    stage.window.app.host.line.hold("subscribe_release_details");
+    stage.window.input.click("album-header-details");
+    stage.window.app.cx.run_until_parked();
+    assert!(stage.shows("sheet"));
+
+    assert!(stage.window.app.host.line.hand_on("subscribe_release_details"));
+    stage.window.app.cx.run_until_parked();
+    assert!(stage.painted().contains(&"Juno Vale".to_owned()));
+
+    assert!(stage.window.app.host.line.hand_on("subscribe_release_details"));
+    stage.window.app.cx.run_until_parked();
+    assert!(!stage.shows("sheet"));
+    stage.window.app.host.line.release("subscribe_release_details");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn done_and_escape_close_the_sheet(_cx: &mut TestAppContext) {
+    let mut stage = open_sheet().await;
+    stage.window.input("Done", |window| window.click("release-details-done"));
+    assert!(!stage.shows("sheet"));
+    stage.window.counted(release_details_open("Open Details again"), |window| {
+        window.click("album-header-details")
+    });
+    stage.window.input("Escape", |window| window.shortcut("escape"));
+    assert!(!stage.shows("sheet"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_name_closes_the_sheet_and_opens_its_person(_cx: &mut TestAppContext) {
+    let mut stage = open_sheet().await;
+    stage.window.input("Open a name", |window| window.click("details-tile-0-0-0-name"));
+    assert!(!stage.shows("sheet"));
+    assert_eq!(stage.page(), Some(LibraryPage::Person("artist".into())));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_work_closes_the_sheet_and_opens_its_page(_cx: &mut TestAppContext) {
+    let mut stage = open_sheet().await;
+    stage.window.input("Open a work", |window| window.click("details-work-1-0"));
+    assert!(!stage.shows("sheet"));
+    assert_eq!(stage.page(), Some(LibraryPage::Work("work".into())));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_answer_for_an_earlier_release_changes_no_line(_cx: &mut TestAppContext) {
+    let mut answers = answering("release-1", vec![Some(details("First", "Juno Vale"))]);
+    answers.set("release-2".into(), vec![Ok(Some(details("Second", "Tomas Reye")))]);
+    let mut stage = Stage::open(Album::default(), "release-1", answers).await;
+    // Open the first release's sheet, close it, then open the second's before
+    // the first read answers.
+    stage.window.input.click("album-header-details");
+    stage.window.input.shortcut("escape");
+    stage.open_release("release-2");
+    stage.window.app.settle().unwrap();
+
+    let painted = stage.painted();
+    assert!(painted.contains(&"Tomas Reye".to_owned()), "{painted:?}");
+    assert!(!painted.contains(&"Juno Vale".to_owned()), "{painted:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_catalog_link_opens_the_catalog_page(_cx: &mut TestAppContext) {
+    let mut release = details("Low Tide Hours", "Juno Vale");
+    release.head.catalogs = Some(vec![BridgeReleaseRecord {
+        catalog: BridgeCatalog::MusicBrainz,
+        url: "https://example.com/release".parse().expect("a valid address"),
+    }]);
+    let answers = answering("release-1", vec![Some(release)]);
+    let mut stage = Stage::open(Album::default(), "release-1", answers).await;
+    stage.window.counted(release_details_open("Open Details"), |window| {
+        window.click("album-header-details")
+    });
+    stage
+        .window
+        .input("Open a catalog", |window| window.click("release-details-catalog-MusicBrainz"));
+    assert_eq!(stage.asked(), ["open https://example.com/release"]);
+    assert!(stage.shows("sheet"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_read_shows_its_error_in_the_sheet(_cx: &mut TestAppContext) {
+    let mut answers = answering("release-1", Vec::new());
+    let failure = BridgeError::internal("The release could not be read");
+    answers.set("release-1".into(), vec![Err(failure)]);
+    let mut stage = Stage::open(Album::default(), "release-1", answers).await;
+    stage.window.counted(release_details_open("Open Details"), |window| {
+        window.click("album-header-details")
+    });
+    assert!(stage.shows("release-details-failure-details"));
+    stage.window.input("Show the causes", |window| window.click("release-details-failure-details"));
+    let painted = stage.painted();
+    assert!(
+        painted
+            .iter()
+            .any(|text| text.replace('\u{a0}', " ").contains("The release could not be read")),
+        "{painted:?}"
+    );
+    assert!(stage.shows("sheet"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_hears_the_cover_the_head_the_sections_then_done(_cx: &mut TestAppContext) {
+    let mut stage = open_sheet().await;
+    stage.window.input.activate_accessibility();
+    stage.window.app.settle().unwrap();
+    let order: Vec<_> = stage
+        .window
+        .input
+        .read_in_order()
+        .into_iter()
+        .filter_map(|node| {
+            let aria = &node["aria"];
+            Some((aria["role"].as_str()?.to_owned(), aria["label"].as_str()?.to_owned()))
+        })
+        .collect();
+    let dialog = order.iter().position(|node| *node == ("Dialog".into(), "Details".into()));
+    let inside = &order[dialog.expect("the sheet is a dialog")..];
+    let at = |role: &str, label: &str| {
+        inside
+            .iter()
+            .position(|node| node.0 == role && node.1 == label)
+            .unwrap_or_else(|| panic!("no {role} named {label}: {inside:?}"))
+    };
+    let musicians = at("Group", "Musicians");
+    let works = at("Group", "Work");
+    let done = at("Button", "Done");
+    assert!(musicians < at("Link", "Juno Vale"));
+    assert!(musicians < works && works < at("Link", "Low Tide Suite"));
+    assert!(at("Link", "Low Tide Suite") < done);
+    stage.finish();
+}

@@ -31,7 +31,6 @@ workspace = true
 [package.metadata.cargo-machete]
 ignored = [
     "bae-gpui-album-grid",
-    "bae-gpui-components",
     "bae-gpui-release-editing",
     "bae-gpui-storage-cells",
     "bae-gpui-storage-manager",

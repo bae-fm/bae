@@ -17,7 +17,8 @@ use crate::link_text::LinkControl;
 /// scale.
 const ARROW: GpuiThemeIcon = GpuiThemeIcon { size: px(8.3), weight: FontWeight::NORMAL };
 
-type OpenRecord = Rc<dyn Fn(&BridgeReleaseRecord, &mut Window, &mut App)>;
+/// Opens a catalog record's page.
+pub type OpenRecord = Rc<dyn Fn(&BridgeReleaseRecord, &mut Window, &mut App)>;
 
 /// Every catalog that describes a release, as a wrapped row of links to each
 /// catalog's page, in the order core lists them.

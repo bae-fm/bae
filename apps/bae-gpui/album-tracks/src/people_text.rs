@@ -7,29 +7,41 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
     BridgePersonLink,
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shot_painted_text;
 use bae_gpui_components::GpuiLinkText;
 use gpui::{
-    div, App, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
+    div, prelude::FluentBuilder, App, ElementId, IntoElement, ParentElement, RenderOnce, Rgba,
+    SharedString, Styled, Window,
 };
 
 /// Opens the page a name links to.
 pub type OpenLink = Rc<dyn Fn(BridgePersonLink, &mut Window, &mut App)>;
 
 /// The names of a row as one sentence, joined as the viewer's language joins a
-/// list, with each name linked to the person's page. The names and the words
-/// between them take the color of the text around them.
+/// list, with each name linked to the person's page. The words between them
+/// take the color of the text around them, as the names do unless `tint` colors
+/// them.
 #[derive(IntoElement)]
 pub struct GpuiPeopleText {
     /// Tells these names' links from the page's other links.
     pub id: SharedString,
     pub sentence: NameSentence,
+    /// The names' color.
+    pub tint: Option<Rgba>,
+    /// Cut the sentence with an ellipsis where it would take a second line.
+    pub one_line: bool,
     pub theme: GpuiTheme,
     pub open: OpenLink,
 }
 
 impl RenderOnce for GpuiPeopleText {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        // A shot reads names with words between or before them as one sentence.
+        let words = self.sentence.runs.iter().any(|run| run.page.is_none()).then(|| {
+            SharedString::from(
+                self.sentence.runs.iter().map(|run| run.text.as_str()).collect::<String>(),
+            )
+        });
         // A line breaks before a name, so the words after a name stay with it.
         let mut phrases: Vec<Vec<(usize, NameRun)>> = Vec::new();
         for run in self.sentence.runs.into_iter().enumerate() {
@@ -39,21 +51,30 @@ impl RenderOnce for GpuiPeopleText {
             }
         }
         let phrases = phrases.into_iter().map(|phrase| {
-            div().flex().children(phrase.into_iter().map(|(index, run)| match run.page {
+            let view = div().flex().when(self.one_line, |view| view.min_w_0().truncate());
+            view.children(phrase.into_iter().map(|(index, run)| match run.page {
                 Some(page) => {
                     let open = self.open.clone();
                     GpuiLinkText {
                         id: ElementId::NamedInteger(self.id.clone(), index as u64),
                         text: run.text.into(),
-                        tint: None,
+                        tint: self.tint,
                         theme: self.theme,
                         open: Rc::new(move |window, cx| open(page.clone(), window, cx)),
                     }
                     .into_any_element()
                 }
-                None => shot_text(run.text, cx),
+                None => run.text.into_any_element(),
             }))
         });
-        div().flex().flex_wrap().children(phrases)
+        let view = div()
+            .flex()
+            .when(!self.one_line, |view| view.flex_wrap())
+            .when(self.one_line, |view| view.min_w_0().overflow_hidden())
+            .children(phrases);
+        match words {
+            Some(words) => shot_painted_text(view, words, cx),
+            None => view.into_any_element(),
+        }
     }
 }

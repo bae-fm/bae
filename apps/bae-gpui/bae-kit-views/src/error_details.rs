@@ -9,14 +9,15 @@ use bae_gpui_bae_kit::{
     },
 };
 use gpui::{
-    div, px, App, FocusHandle, InteractiveElement, IntoElement, ParentElement, Role, SharedString,
-    StatefulInteractiveElement, Styled,
+    div, px, App, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement, Role,
+    SharedString, StatefulInteractiveElement, Styled, WeakEntity,
 };
 
 use crate::{
     control::{help_tip, symbol, Control},
     shot_elements::shot_text,
-    AlertAnswer, AlertButtonRole, AlertRequest, Pasteboard,
+    AlertAnswer, AlertButtonRole, AlertRequest, NoticeDetails, NoticeOpening, Pasteboard,
+    Presentations,
 };
 
 const CAUSES_GROUP: &str = "alert-causes";
@@ -145,6 +146,33 @@ pub fn error_details_alert(
         // The notice it opened from goes on stating the failure.
         states_failure: false,
         scrim: true,
+    }
+}
+
+impl NoticeDetails {
+    /// The Details button of a notice headed by `error`'s line, when the failure
+    /// has causes: a press opens them in an alert of `stack`. The notice is in
+    /// that stack, so it holds the stack weakly.
+    pub fn alert(
+        stack: WeakEntity<Presentations>,
+        strings: Entity<Strings>,
+        focus: FocusHandle,
+        error: &DisplayError,
+    ) -> Option<Self> {
+        let title: SharedString = error.line.clone().into();
+        // A failure with no causes says all it has in its line.
+        let causes = GpuiErrorDetailsText::from_failure(error, &title)?;
+        Some(Self {
+            opening: NoticeOpening::Button,
+            focus,
+            tab_stop: true,
+            open: Rc::new(move |window, cx| {
+                let alert =
+                    error_details_alert(causes.clone(), title.clone(), None, strings.read(cx));
+                // A released stack's window is gone, with its presentations.
+                drop(stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx)));
+            }),
+        })
     }
 }
 

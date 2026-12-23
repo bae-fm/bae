@@ -430,12 +430,12 @@ album    Album Title, Artist Name
 ```
 
 An album's page shows its title, then the artist and year on one line (*Artist · 1979*), then offers Play,
-then lists the tracks (§2.4, *The album page*). On macOS Details and the
+then lists the tracks (§2.4, *The album page*). On a desktop Details and the
 album's menu follow Play. The page also
 shows the person's rating when they have rated the album. The release lines
 name the selected release wherever bae names a release under its album,
 except on the album page, where they lead the release's details: in Details on
-macOS, and under the last track on Android and iOS:
+a desktop, and under the last track on Android and iOS:
 
 - The edition line holds what is printed on the release and what a person looks
   up: its own year, each label followed by the catalog numbers it gives the
@@ -466,10 +466,10 @@ its title. Identify and a typed search list these facts of each pressing in
 columns of their own instead (§3.5).
 
 The person picks which of an album's releases its page shows: from the
-release picker on macOS, from the menu that the release button in the page's
+release picker on a desktop, from the menu that the release button in the page's
 head opens on iOS, and from the sheet that the button opens on Android. Each
 lists the album's releases. The Android sheet has the title Release, checks the
-release the page shows, and closes when the person picks one. The macOS picker
+release the page shows, and closes when the person picks one. A desktop's picker
 draws a speaker on the release that holds the current track, which the read of
 the album's releases marks as it marks the current track's row (§9.7). The page
 shows the picked release while the album holds it, and the primary release
@@ -1735,13 +1735,13 @@ release with no credit has no row.
 
 **The album page** starts with what a person needs to pick and play: the cover,
 the title, the artist and the year (*Artist · 1979*), then Play, then the
-tracks. On macOS Details and the album's menu follow Play, and the page shows
-no audio line, no credits, no works and no files. The Mac page shows the
+tracks. On a desktop Details and the album's menu follow Play, and the page shows
+no audio line, no credits, no works and no files. A desktop's page shows the
 release's edition line and copy line only when Appearance's Detail is More,
 under *Artist · year*, as Details shows them.
-On a Mac each artist the page names is a link in the accent, which opens the
+On a desktop each artist the page names is a link in the accent, which opens the
 person's page in the Library in place of the album, with Back returning to it
-(§2.1, *Browsing*). The macOS app draws the words between artists' names in
+(§2.1, *Browsing*). A desktop app draws the words between artists' names in
 primary text on the album page and in Details.
 
 On Android and iOS the page's head is stacked and centred, so its buttons never
@@ -1788,23 +1788,24 @@ over three seconds. When the person turned animations off on Windows or Linux,
 the row does not flash.
 A person's rating of a track reruns only the track list.
 
-**Details** shows the release's facts and credits: on macOS in a sheet that
+**Details** shows the release's facts and credits: on a desktop in a sheet that
 opens from the Details button, and on Android and iOS at the end of the album
 page, under its last track. On a phone the release lines come first, then the
 sections in this order, one under another, then the catalogs. Every block
 starts on the page's left edge, where the track numbers start, a row's tracks
 end on its right edge, where the track lengths end, and a work's parts start
-where the track titles start. On macOS the sheet has two columns.
+where the track titles start. On a desktop the sheet has two columns.
 The left column, 300 points wide, shows the cover and under it the *Catalogs*.
 The right column shows the album page's head without its buttons (the title,
 *Artist · year* and the *Release* as three lines: the edition, the copy and
 the audio) and under it the credits. Details lists none of the files no
-track plays from.
+track plays from. The sheet follows its release: it closes when the library no
+longer has the release, and a failed read shows its error in the sheet.
 
 - *Release*: the edition line (each label followed by its catalog numbers,
   then country), the copy line (medium and length) and the audio line, each
   left out when the release states none of its values. A phone shows them in
-  the detail style with no heading. The Mac sheet's year is the release's own
+  the detail style with no heading. A desktop sheet's year is the release's own
   year, else the album's. The audio line lists the codec, sample rate, bit
   depth and channels, as in `FLAC · 44.1 kHz · 16-bit · Stereo`.
 - *Catalogs*: one link for each catalog that describes the release, in the
@@ -1826,7 +1827,7 @@ track plays from.
   tracks states (a work's writing credits are its composers, shown with the
   work).
 
-A section with nothing in it is left out. On a Mac the musicians are tiles
+A section with nothing in it is left out. On a desktop the musicians are tiles
 (a round picture, the name, the instrument and the tracks), and the works,
 production and other credits are rows on one grid: the role, the name, the
 tracks. A work's row reads the work, *by* and its writers, then its track.
@@ -1839,15 +1840,13 @@ round picture and the name over the instrument; a work reads its title over
 name. The rows of each
 section keep the order and grouping of the rules above. Every person and every
 work in Details is a link: a name or a writer opens the person's page, and a
-work opens its work page. The names of a credit and a work's *by* and its writers each read as one sentence, joined as the viewer's language joins a list, with each name a link inside the text. On a Mac the album's artist in the sheet's head is a
+work opens its work page. The names of a credit and a work's *by* and its writers each read as one sentence, joined as the viewer's language joins a list, with each name a link inside the text. On a desktop the album's artist in the sheet's head is a
 link too, and a link closes the sheet and opens the page in the Library in
 place of what it showed, with Back returning to the album (§2.1, *Browsing*).
 In Details every name, work and writer draws in the accent, and roles,
-instruments, tracks and the words between a work's writers are grey. On
-Windows and Linux the catalog links wrap whole, with 12 points between two
-links on a line and 4 points between lines. In a track's credits on a phone a link draws
+instruments, tracks and the words between a work's writers are grey. In a track's credits on a phone a link draws
 in its row's own text colour. A link underlines under the pointer.
-On a Mac, VoiceOver reads the sheet's cover and links, then its head, then each
+A desktop's screen reader reads the sheet's cover and links, then its head, then each
 credits section by its heading, and Done last.
 On Android a credit line that names several people, such as a work's *by* and its writers, is one text with each name a link inside it, so TalkBack reads it as one sentence.
 On Android, TalkBack finds each credits section and the catalog links as a region named by its heading (*Links* for the
@@ -3910,7 +3909,8 @@ the link and its records and keeps every value. In a Found folder's pane, the
 candidate is then linked to nothing (§3.5). In a library release's editor, a
 save then writes the release with no records and leaves it in its album unless
 the person picked another. A catalog applied after Unlink links the release to
-that catalog's records.
+that catalog's records. On Windows and Linux the card's catalog links wrap
+whole, with 12 points between two links on a line and 4 points between lines.
 
 **Identify.** *Automatic* identifies the release from its files, and *Search*
 opens the typed search (§3.5). Their results replace the release summary
@@ -4357,7 +4357,7 @@ coven:
 A release with any audio file on another device only cannot play here. Every
 device shows it, and bae has no setting that hides it. Its album and release
 views show the words *Not on this device* in place of *Play*, and name that
-device, "On Ana's Mac", in the help tag macOS shows when the pointer rests on
+device, "On Ana's Mac", in the help tag a desktop shows when the pointer rests on
 the words, and in a sheet that the info button beside the words opens on
 Android and iOS, which VoiceOver on iOS names *Show where it is*. The sheet is
 titled *Not on this device* and says that line, and on iOS it closes with
@@ -5230,7 +5230,7 @@ The editor shows one library language at a time, the first when it opens, and
 shows the first again if an admin removes the language it shows. A person with no text in the language
 the page shows has no bio and no links.
 
-On macOS an album's options menu, beside Play, offers *Shuffle*, *Play next*
+On a desktop an album's options menu, beside Play, offers *Shuffle*, *Play next*
 and *Add to queue*, then *Rate*, then the release's own items, and last
 *Delete release* and *Delete album…*. When anybody rated the album, the
 *Rate* submenu starts with a disabled item that names who did. The submenu
@@ -5260,7 +5260,8 @@ Under *Heart*, the album's menu offers *Add heart* or *Remove heart* in place
 of *Rate*, with no submenu or sheet. A disabled item before that command
 names who hearted the album, *You* first, then each other person by name,
 with no stars: "You · Ana hearted it". A hearted album shows a read-only
-heart. On macOS a track shows a heart in place of its stars when the
+heart. A desktop's album page shows the heart a person just chose until its
+write returns. On macOS a track shows a heart in place of its stars when the
 person rated it three stars or more, and nothing otherwise. On the Mac,
 VoiceOver reads a shown heart as an image named *Hearted*. Its menu
 offers *Add heart* or *Remove heart* in place of *Rate*.

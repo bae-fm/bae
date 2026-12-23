@@ -8,14 +8,13 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork, BridgeError, BridgeTrackCredits,
-    BridgeWorksHeading,
 };
 use bae_gpui_bae_kit_services::{AlbumDetailsReads, DetailReader};
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use bae_gpui_bae_kit_views::{
-    error_details_alert, shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiDivider,
-    GpuiErrorDetailsText, GpuiNotice, GpuiPopover, NoticeDetails, NoticeHeading, NoticeLook,
-    NoticeOpening, PopoverPlacement, PopoverRequest, Presentations,
+    shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiDivider, GpuiNotice,
+    GpuiPopover, NoticeDetails, NoticeHeading, NoticeLook, PopoverPlacement, PopoverRequest,
+    Presentations,
 };
 use bae_gpui_components::GpuiLinkText;
 use gpui::{
@@ -86,34 +85,21 @@ impl GpuiTrackCreditsFace<'_> {
         window: &Window,
         cx: &App,
     ) -> AnyElement {
-        let (title, rows) = match section {
-            BridgeCreditsSection::Musicians { credits } => (
-                text!(strings, Localizable, "Musicians"),
-                self.credit_rows(index, credits, strings, window, cx),
-            ),
-            BridgeCreditsSection::Production { credits } => (
-                text!(strings, Localizable, "Production"),
-                self.credit_rows(index, credits, strings, window, cx),
-            ),
-            BridgeCreditsSection::Other { credits } => (
-                text!(strings, Localizable, "Other"),
-                self.credit_rows(index, credits, strings, window, cx),
-            ),
-            BridgeCreditsSection::Works { heading, works } => (
-                match heading {
-                    BridgeWorksHeading::Work => text!(strings, Localizable, "Work"),
-                    BridgeWorksHeading::Works => text!(strings, Localizable, "Works"),
-                },
-                works
-                    .iter()
-                    .enumerate()
-                    .map(|(row, work)| self.work_row(index, row, work, strings, window))
-                    .collect(),
-            ),
+        let rows = match section {
+            BridgeCreditsSection::Musicians { credits }
+            | BridgeCreditsSection::Production { credits }
+            | BridgeCreditsSection::Other { credits } => {
+                self.credit_rows(index, credits, strings, window, cx)
+            }
+            BridgeCreditsSection::Works { works, .. } => works
+                .iter()
+                .enumerate()
+                .map(|(row, work)| self.work_row(index, row, work, strings, window))
+                .collect(),
         };
         GpuiCreditSection {
             id: ElementId::NamedInteger("track-credits-section".into(), index as u64),
-            title: title.into_owned().into(),
+            title: GpuiCreditSection::heading(section, strings),
             rows,
         }
         .into_any_element()
@@ -137,6 +123,8 @@ impl GpuiTrackCreditsFace<'_> {
                 let names = GpuiPeopleText {
                     id: id.clone(),
                     sentence: NameSentence::people(&credit.people, None, strings),
+                    tint: None,
+                    one_line: false,
                     theme: self.theme,
                     open: self.open_link.clone(),
                 };
@@ -169,6 +157,8 @@ impl GpuiTrackCreditsFace<'_> {
             role.child(GpuiPeopleText {
                 id: id.clone(),
                 sentence: NameSentence::people(&composers.people, None, strings),
+                tint: None,
+                one_line: false,
                 theme: self.theme,
                 open: self.open_link.clone(),
             })
@@ -344,25 +334,6 @@ impl GpuiTrackCredits {
     }
 }
 
-impl GpuiTrackCredits {
-    /// The notice's way into the causes behind a failed read.
-    fn details(&self, title: SharedString, causes: GpuiErrorDetailsText) -> NoticeDetails {
-        let stack = self.stack.clone();
-        let strings = self.strings.clone();
-        NoticeDetails {
-            opening: NoticeOpening::Button,
-            focus: self.details_focus.clone(),
-            tab_stop: true,
-            open: Rc::new(move |window, cx| {
-                let alert =
-                    error_details_alert(causes.clone(), title.clone(), None, strings.read(cx));
-                // A released stack's window is gone, with its popovers.
-                drop(stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx)));
-            }),
-        }
-    }
-}
-
 impl Render for GpuiTrackCredits {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
@@ -387,9 +358,12 @@ impl Render for GpuiTrackCredits {
                     StatusTone::Danger,
                     NoticeLook::Centered(Default::default()),
                 );
-                // A failure with no causes says all it has in its line.
-                notice.details = GpuiErrorDetailsText::from_failure(error, &line)
-                    .map(|causes| self.details(line, causes));
+                notice.details = NoticeDetails::alert(
+                    self.stack.clone(),
+                    self.strings.clone(),
+                    self.details_focus.clone(),
+                    error,
+                );
                 Some(notice.element(theme, strings.read(cx), cx))
             }
         };

@@ -5,6 +5,8 @@ mod gallery_pictures;
 #[cfg(target_os = "linux")]
 mod gpui_accent_picker;
 #[cfg(target_os = "linux")]
+mod gpui_album_header;
+#[cfg(target_os = "linux")]
 mod gpui_album_sketch;
 #[cfg(target_os = "linux")]
 mod gpui_album_tile;
@@ -162,7 +164,11 @@ mod gpui_record_links;
 #[cfg(target_os = "linux")]
 mod gpui_release_card;
 #[cfg(target_os = "linux")]
+mod gpui_release_details;
+#[cfg(target_os = "linux")]
 mod gpui_release_group;
+#[cfg(target_os = "linux")]
+mod gpui_release_picker;
 #[cfg(target_os = "linux")]
 mod gpui_restore_code;
 #[cfg(target_os = "linux")]
@@ -440,6 +446,9 @@ mod scenes {
             &super::gpui_transfer_summary::SCENES,
             &super::gpui_seek_bar::SCENES,
             &super::gpui_volume_slider::SCENES,
+            &super::gpui_album_header::SCENES,
+            &super::gpui_release_picker::SCENES,
+            &super::gpui_release_details::SCENES,
         ];
         COMPONENTS.iter().copied().flatten().copied()
     }
@@ -520,6 +529,10 @@ mod scenes {
     ) -> gpui::Result<CapturedShot> {
         let settle = if scene.name == super::gpui_icon_button::BOXED_HOVER.name {
             super::gpui_icon_button::settle_boxed_hover
+        } else if scene.name == super::gpui_album_header::UNPLAYABLE_HOVERED.name {
+            super::gpui_album_header::settle_hovered
+        } else if scene.name == super::gpui_release_details::LINK_HOVERED.name {
+            super::gpui_release_details::settle_hovered
         } else if scene.name == super::gpui_copy_text::HOVERED.name {
             super::gpui_copy_text::settle_hovered
         } else if scene.name.starts_with("gpui.component.lightbox.") {
