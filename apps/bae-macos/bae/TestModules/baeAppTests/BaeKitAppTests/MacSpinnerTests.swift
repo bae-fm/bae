@@ -5,6 +5,7 @@ import Testing
 @testable import BaeKit
 @testable import BaeKitViews
 @testable import baeAppHost
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 @MainActor
@@ -66,7 +67,7 @@ struct MacSpinnerTests {
         }
     }
 
-    private static func panelWithSpinner() -> NSPanel {
+    private static func panelWithSpinner() throws -> NSPanel {
         let panel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 160, height: 40),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -76,6 +77,7 @@ struct MacSpinnerTests {
         panel.isReleasedWhenClosed = false
         panel.animationBehavior = .none
         panel.contentView = NSHostingView(rootView: MacSpinner())
+        try LeasedDisplay.put(panel)
         return panel
     }
 
@@ -89,7 +91,7 @@ struct MacSpinnerTests {
             size: NSSize(width: 220, height: 40)
         ) { window, _ in
             window.holdsSpinnersStill = true
-            let panel = Self.panelWithSpinner()
+            let panel = try Self.panelWithSpinner()
             window.addChildWindow(panel, ordered: .above)
             panel.orderFront(nil)
             defer { panel.close() }
@@ -113,7 +115,7 @@ struct MacSpinnerTests {
             size: NSSize(width: 220, height: 40)
         ) { window, _ in
             window.holdsSpinnersStill = true
-            let sheet = Self.panelWithSpinner()
+            let sheet = try Self.panelWithSpinner()
             window.beginSheet(sheet)
             defer { window.endSheet(sheet) }
             #expect(sheet.holdsSpinnersStill)
@@ -127,7 +129,7 @@ struct MacSpinnerTests {
             size: NSSize(width: 220, height: 40)
         ) { window, _ in
             window.holdsSpinnersStill = true
-            let panel = Self.panelWithSpinner()
+            let panel = try Self.panelWithSpinner()
             panel.holdsSpinnersStill = false
             window.addChildWindow(panel, ordered: .above)
             defer { panel.close() }

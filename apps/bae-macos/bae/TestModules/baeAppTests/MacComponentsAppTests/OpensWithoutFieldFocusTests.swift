@@ -4,6 +4,7 @@ import Testing
 
 @testable import ShotsHarness
 @testable import baeAppHost
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 /// AppKit gives the keyboard to the first field of a window's tree when the
@@ -19,12 +20,6 @@ struct OpensWithoutFieldFocusTests {
         override var canBecomeKey: Bool { true }
     }
 
-    /// Past every display, where no pointer hovers the window.
-    private var offscreenOrigin: NSPoint {
-        let right = NSScreen.screens.map(\.frame.maxX).max() ?? 0
-        return NSPoint(x: right + 1_000, y: 0)
-    }
-
     /// The view that holds the keyboard once a window showing `view` is key.
     private func keyboardHolder(_ view: some View) async throws -> NSResponder {
         let size = NSSize(width: 240, height: 80)
@@ -33,7 +28,7 @@ struct OpensWithoutFieldFocusTests {
         )
         hosting.sizingOptions = []
         let panel = KeyPanel(
-            contentRect: NSRect(origin: offscreenOrigin, size: size),
+            contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -43,6 +38,7 @@ struct OpensWithoutFieldFocusTests {
         panel.contentViewController = hosting
         panel.setContentSize(size)
         defer { panel.close() }
+        try LeasedDisplay.put(panel)
         panel.makeKeyAndOrderFront(nil)
         try await Wait.until(
             notices: [Wait.Notice(NSWindow.didBecomeKeyNotification, of: panel)]

@@ -71,9 +71,6 @@ struct WorkBudgetBaselineTests {
             size: size
         ) { window, _ in
             #expect(window.frame.size == size)
-            counter.startInteraction()
-            try AppHostedWindow.putOnDisplay(window)
-            try await Wait.untilSettled(window: window, core: nil)
             expectDefaultBudget(counter, after: "the window appears")
 
             counter.startInteraction()

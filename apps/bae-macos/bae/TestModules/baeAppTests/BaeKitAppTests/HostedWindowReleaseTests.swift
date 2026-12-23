@@ -88,9 +88,8 @@ struct HostedWindowReleaseTests {
         ) { window, host in
             let hosted = try #require(window as? SnapshotTestWindow)
             let crossings = hosted.crossings
-            // When the displays change, the window server can move a hosted
-            // window onto one, past where the pointer rests, and the
-            // pointer's tracking then reports entering and leaving it.
+            // The Mac's pointer can rest on the leased display, and its
+            // tracking then reports entering and leaving a hosted window.
             for type in [NSEvent.EventType.mouseEntered, .mouseExited] {
                 let event = try #require(
                     NSEvent.enterExitEvent(

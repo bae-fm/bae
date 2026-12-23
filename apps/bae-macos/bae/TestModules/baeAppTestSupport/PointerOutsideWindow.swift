@@ -6,7 +6,7 @@ import AppKit
 /// of the Mac that runs the tests would hover a test's views whenever it
 /// rests where the virtual display lies. A test hovers a view through the
 /// view's own tracking, as it sends its own clicks.
-final class PointerOutsideWindow: NSWindow {
+class PointerOutsideWindow: NSWindow {
     override var mouseLocationOutsideOfEventStream: NSPoint {
         NSPoint(x: -1, y: -1)
     }

@@ -319,7 +319,6 @@ extension LibraryModeScrollTests {
                 ) {
                     window,
                     host in
-                    try AppHostedWindow.putOnDisplay(window)
                     try await Wait.untilSettled(window: window, fake: app.line)
                     try await KeyFocusScope.run(
                         window,

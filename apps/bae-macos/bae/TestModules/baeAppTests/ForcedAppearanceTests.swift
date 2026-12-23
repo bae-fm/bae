@@ -7,6 +7,7 @@ import Testing
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 /// A light or dark mode the person chose over the system's reaches the AppKit
@@ -75,10 +76,7 @@ struct ForcedAppearanceTests {
             onClose: {}
         )
         let window = try #require(controller.window)
-        // Past every display, so nothing shows on the screen of the person
-        // running the suite.
-        let right = NSScreen.screens.map(\.frame.maxX).max() ?? 0
-        window.setFrameOrigin(NSPoint(x: right + 1_000, y: 0))
+        try LeasedDisplay.put(window)
         window.animationBehavior = .none
         window.orderFront(nil)
         defer { controller.close() }

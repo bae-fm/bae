@@ -151,7 +151,7 @@ struct MacMenuScrollTests {
     )
     func panelFitsAndHighlightScrollsIn() async throws {
         let window = NSWindow(
-            contentRect: NSRect(x: 200, y: 200, width: 400, height: 300),
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
             styleMask: [.titled],
             backing: .buffered,
             defer: false
@@ -159,10 +159,8 @@ struct MacMenuScrollTests {
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
         defer { window.close() }
-        let tallest = try #require(
-            NSScreen.screens.map(\.visibleFrame.height).max()
-        )
-        let lineCount = Int(tallest / MacMenuMetrics.itemHeight) + 2
+        let visible = try LeasedDisplay.area()
+        let lineCount = Int(visible.height / MacMenuMetrics.itemHeight) + 2
         let counter = ViewWorkCounter()
         let session = try await openMenu(
             over: window,
@@ -176,8 +174,8 @@ struct MacMenuScrollTests {
         let room = MacMenuMetrics.shadowRoom
         let face = panel.frame.insetBy(dx: room, dy: room)
         #expect(
-            NSScreen.screens.contains { $0.visibleFrame.contains(face) },
-            "the face \(face), panel \(panel.frame), room \(room), is on none of \(NSScreen.screens.map(\.visibleFrame))"
+            visible.contains(face),
+            "the face \(face), panel \(panel.frame), room \(room), is not in \(visible)"
         )
 
         try await Wait.untilSettled(window: panel, core: nil)
@@ -232,6 +230,7 @@ struct MacMenuScrollTests {
         lines: Int,
         counter: ViewWorkCounter
     ) async throws -> MacMenuSession {
+        try LeasedDisplay.put(window)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         try await Wait.until(
@@ -247,11 +246,7 @@ struct MacMenuScrollTests {
             window.isKeyWindow && NSApp.isActive
         }
         let pointer = NSEvent.mouseLocation
-        let screen = try #require(
-            NSScreen.screens.first { $0.frame.contains(pointer) }
-                ?? window.screen
-        )
-        let visible = screen.visibleFrame
+        let visible = try LeasedDisplay.area()
         let x = pointer.x < visible.midX ? visible.maxX : visible.minX
         return try #require(
             MacMenuSession.present(

@@ -359,7 +359,7 @@ extension HarnessWindow {
     /// the window (`Wait.untilListed`).
     static func show(_ window: NSWindow) async throws {
         window.animationBehavior = .none
-        try AppHostedWindow.putOnDisplay(window)
+        try LeasedDisplay.put(window, at: .topLeft)
         guard KeyFocusCheck.turnHeld else {
             window.orderFront(nil)
             try await Wait.untilListed(window)

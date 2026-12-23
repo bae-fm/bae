@@ -46,11 +46,11 @@ extension SnapshotTestSupport {
         }
     }
 
-    /// Host `view` (sized to `size`) in a borderless window past the edge of
-    /// every display for the length of `body`, which uses the host to read
-    /// its view tree or send events through the window, and sets
-    /// `host.rootView.content` to show another view. When `body` returns or
-    /// throws, the host takes the test's views down, so each view's
+    /// Host `view` (sized to `size`) in a borderless window in the middle of
+    /// the leased display (`LeasedDisplay`) for the length of `body`, which
+    /// uses the host to read its view tree or send events through the window,
+    /// and sets `host.rootView.content` to show another view. When `body`
+    /// returns or throws, the host takes the test's views down, so each view's
     /// `onDisappear` and the end of its state run before the next test, and
     /// the window is closed and it and its host are let go. A window a press
     /// was sent into is hidden instead, and kept with its host, which now
@@ -83,8 +83,8 @@ extension SnapshotTestSupport {
             var closing = "never closed"
             let result: Value
             do {
-                let (window, host) = autoreleasepool {
-                    openWindow(
+                let (window, host) = try autoreleasepool {
+                    try openWindow(
                         hosting: view,
                         size: size,
                         sizing: sizing,
@@ -232,12 +232,12 @@ extension SnapshotTestSupport {
         size: NSSize,
         sizing: NSHostingSizingOptions?,
         styleMask: NSWindow.StyleMask
-    ) -> (window: NSWindow, host: HostedView<V>) {
+    ) throws -> (window: NSWindow, host: HostedView<V>) {
         let host = HostedView(rootView: HostedRoot(content: view))
         if let sizing { host.sizingOptions = sizing }
         host.frame = NSRect(origin: .zero, size: size)
         let window = SnapshotTestWindow(
-            contentRect: NSRect(origin: offscreenOrigin, size: size),
+            contentRect: NSRect(origin: .zero, size: size),
             styleMask: styleMask,
             backing: .buffered,
             defer: false
@@ -245,13 +245,10 @@ extension SnapshotTestSupport {
         // The window is closed and then let go by `withHostedWindow`; one
         // that released itself on close would be released a second time.
         window.isReleasedWhenClosed = false
-        // Ordering a window in plays its zoom-in on a thread of its own,
-        // paced by the display the window is on. Past every display there
-        // is none, so the animation never ends and its thread is never
-        // given back: a full run held more than a hundred of them, and a
-        // later dispatch waited for a thread that never came.
+        // The window shows at its size at once, with no zoom-in.
         window.animationBehavior = .none
         window.contentView = host
+        try LeasedDisplay.put(window)
         window.orderFront(nil)
         host.layoutSubtreeIfNeeded()
         return (window, host)
@@ -347,17 +344,6 @@ extension SnapshotTestSupport {
         return
             "before the close \(before), attached sheet \(sheet), the app's sheets \(sheets); after it \(listing(window))"
     }
-
-    /// A window origin past the right edge of every display the Mac has as
-    /// the window opens, so nothing flashes on the screen of the person
-    /// running the suite and their pointer never hovers a hosted row. When
-    /// the displays change, the window server can move the window onto one
-    /// (`NoticePools`).
-    @MainActor
-    private static var offscreenOrigin: NSPoint {
-        let right = NSScreen.screens.map(\.frame.maxX).max() ?? 0
-        return NSPoint(x: right + 1_000, y: 0)
-    }
 }
 
 /// The host of a test's view in `SnapshotTestSupport.withHostedWindow`.
@@ -377,23 +363,7 @@ public struct HostedRoot<Content: View>: View {
     }
 }
 
-final class SnapshotTestWindow: NSWindow {
-    /// A sheet — a confirmation dialog, an alert — brings the window it is
-    /// on onto a display, sliding it in from past the edge, and shows
-    /// itself there. Both stay transparent to the eye and to the pointer:
-    /// the test presses the sheet's buttons itself.
-    override func beginSheet(
-        _ sheetWindow: NSWindow,
-        completionHandler handler: ((NSApplication.ModalResponse) -> Void)? =
-            nil
-    ) {
-        for window in [self, sheetWindow] {
-            window.alphaValue = 0
-            window.ignoresMouseEvents = true
-        }
-        super.beginSheet(sheetWindow, completionHandler: handler)
-    }
-
+final class SnapshotTestWindow: PointerOutsideWindow {
     /// How many times the window server has said where it placed or moved
     /// this window.
     private(set) var moves = 0
@@ -423,13 +393,11 @@ final class SnapshotTestWindow: NSWindow {
 /// Swift Testing test waits is handled by XCTest's waiter, which runs the
 /// test host's run loop from inside a pool that drains only when the whole
 /// run ends, so the window it named would outlive its test. The pointer's
-/// tracking reaches a hosted window when the displays change, as when
-/// another build's shots add or remove the display they draw on: the window
-/// server then moves windows that are past every display onto one, and the
-/// pointer enters and leaves them. Installed once, for the rest of the run:
-/// AppKit calls the monitor from inside its handling of each event, and the
-/// monitor hands the event back to AppKit in a pool and stops AppKit's own
-/// handling. The monitor leaves clicks and keys alone: the app's own monitors
+/// tracking reaches a hosted window when the Mac's pointer rests on the leased
+/// display as the window opens or moves there. Installed once, for the rest of
+/// the run: AppKit calls the monitor from inside its handling of each event,
+/// and the monitor hands the event back to AppKit in a pool and stops AppKit's
+/// own handling. The monitor leaves clicks and keys alone: the app's own monitors
 /// watch them, and the tests send them to a window themselves.
 @MainActor
 private enum NoticePools {

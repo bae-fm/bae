@@ -144,7 +144,7 @@ final class GridWindow: HarnessWindow {
         else {
             target = try await GridHost.library()
         }
-        let area = try GridHost.display().screen().visibleFrame
+        let area = try LeasedDisplay.area()
         let temporary = try TemporaryRecorder()
         let recorder = temporary.recorder
         // The window starts on the Import section, so that the grid's views

@@ -6,7 +6,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// `Wait.untilSettled` over a window that a test moves onto the display.
+/// `Wait.untilSettled` over a window that a test moves on the display.
 @MainActor
 @Suite("Wait.untilSettled")
 struct WaitUntilSettledTests {
@@ -15,7 +15,7 @@ struct WaitUntilSettledTests {
     /// move. The wait begins with that notice in the app's queue, as it does
     /// on a busy Mac.
     @Test(
-        "a window moved onto the display settles, whatever its size",
+        "a window moved on the display settles, whatever its size",
         arguments: [
             NSSize(width: 0, height: 600), NSSize(width: 900, height: 600),
         ]
@@ -24,12 +24,8 @@ struct WaitUntilSettledTests {
         try await GridHost.alone {
             let host = NSHostingView(rootView: Color.clear)
             host.sizingOptions = []
-            let right = try #require(NSScreen.screens.map(\.frame.maxX).max())
             let window = NSWindow(
-                contentRect: NSRect(
-                    origin: NSPoint(x: right + 1_000, y: 0),
-                    size: size
-                ),
+                contentRect: NSRect(origin: .zero, size: size),
                 styleMask: .borderless,
                 backing: .buffered,
                 defer: false
@@ -37,11 +33,12 @@ struct WaitUntilSettledTests {
             window.isReleasedWhenClosed = false
             window.animationBehavior = .none
             window.contentView = host
+            try LeasedDisplay.put(window)
             window.orderFront(nil)
             defer { window.close() }
             try await Wait.untilSettled(window: window, core: nil)
 
-            try AppHostedWindow.putOnDisplay(window)
+            try LeasedDisplay.put(window, at: .topLeft)
             try #require(window.screen != nil)
             let notice = NSApp.nextEvent(
                 matching: .appKitDefined,

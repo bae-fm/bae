@@ -7,6 +7,7 @@ import Testing
 
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 @Suite("A Mac popover's face", .serialized)
@@ -103,16 +104,19 @@ struct MacPopoverTests {
         )
         defer { controller.close() }
         let window = try #require(controller.window)
-        let visible = try #require(NSScreen.main).visibleFrame
         window.animationBehavior = .none
-        window.setFrameOrigin(
-            NSPoint(
-                x: min(
-                    visible[keyPath: x] - window.frame.width / 2,
-                    visible.maxX - window.frame.width
-                ),
-                y: visible[keyPath: y]
-            )
+        let width = window.frame.width
+        try LeasedDisplay.put(
+            window,
+            at: .at { area in
+                NSPoint(
+                    x: min(
+                        area[keyPath: x] - width / 2,
+                        area.maxX - width
+                    ),
+                    y: area[keyPath: y]
+                )
+            }
         )
         window.orderFront(nil)
         let root = try #require(window.contentView)

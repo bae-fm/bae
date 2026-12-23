@@ -4,8 +4,8 @@ import SwiftUI
 @testable import ShotsHarness
 @testable import baeTestSupport
 
-/// A component in a window past the displays, with the app's stores over a
-/// fresh empty fake library. Tests that share the display run in turns.
+/// A component in a hosted window, with the app's stores over a fresh empty
+/// fake library. Tests that share the display run in turns.
 @MainActor
 enum AppHostedWindow {
     /// What a hosted view draws with, beside the app's stores.
@@ -45,13 +45,5 @@ enum AppHostedWindow {
                 )
             }
         }
-    }
-
-    /// Moves `window` onto the virtual display, whose frames a wait for the
-    /// app to settle reads.
-    static func putOnDisplay(_ window: NSWindow) throws {
-        let display = try GridHost.display()
-        let area = try display.screen().visibleFrame
-        window.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY))
     }
 }

@@ -294,9 +294,6 @@ extension HostedInput {
     /// The release is queued for the loop to take, with no window, at a
     /// screen point equal to `point`: an event with no window carries its
     /// location as given, which the control reads as a point in its window.
-    /// A release queued with its window comes back from the queue on macOS 26
-    /// at a point on the screen when the window is past every display, as a
-    /// hosted window is, and the control reads it far off its track.
     ///
     /// A loop that ends without taking the release — it also reads the real
     /// mouse, whose button is up — leaves it queued, and the app's own event

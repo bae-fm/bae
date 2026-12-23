@@ -9,7 +9,7 @@ import Testing
 /// The logo's sheep and word float as two repeating Core Animation animations
 /// on the layer of a native view, which holds the piece SwiftUI drew once: the
 /// piece rises up the screen and tilts about its middle. The tests read the
-/// animations in a window past every display and never wait for a frame.
+/// animations in a hosted window and never wait for a frame.
 @MainActor
 struct LogoMotionTests {
     /// A piece of the logo at 120 points, with how far it rises.

@@ -11,6 +11,7 @@ import os
 @testable import SettingsWindow
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 @MainActor
@@ -93,10 +94,7 @@ struct MacSettingsPlaybackTests {
             )
             owner.controller = controller
             let window = try #require(controller.window)
-            // Past every display, so nothing shows on the screen of the
-            // person running the suite.
-            let right = NSScreen.screens.map(\.frame.maxX).max() ?? 0
-            window.setFrameOrigin(NSPoint(x: right + 1_000, y: 0))
+            try LeasedDisplay.put(window)
             window.animationBehavior = .none
             window.orderFront(nil)
         }

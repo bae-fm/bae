@@ -133,8 +133,8 @@ struct HostedAlbumGrid {
         return hosted
     }
 
-    /// `view` in a 1180 by 720 window, on screen, once the accessibility API
-    /// lists the window.
+    /// `view` in a 1180 by 720 window on the leased display, once the
+    /// accessibility API lists the window.
     static func show(
         _ view: AnyView,
         uiStore: UiStore
@@ -156,6 +156,7 @@ struct HostedAlbumGrid {
         window.animationBehavior = .none
         window.contentView = host
         window.pendingViewWork = pendingWork
+        try LeasedDisplay.put(window)
         window.orderFront(nil)
         do { try await Wait.untilListed(window) }
         catch {

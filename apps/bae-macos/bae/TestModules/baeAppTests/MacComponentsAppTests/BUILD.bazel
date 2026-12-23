@@ -17,6 +17,7 @@ bae_swift_test_library(
         "SystemAlertTests.swift",
         "SystemAlertTests+Failures.swift",
         "WindowNoticeWatchTests.swift",
+        "WindowsOnTheLeasedDisplayTests.swift",
     ],
     module_name = "MacComponentsAppTests",
     deps = [

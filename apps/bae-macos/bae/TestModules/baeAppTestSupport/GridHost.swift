@@ -5,17 +5,9 @@ import BaeKitServices
 @testable import ShotsHarness
 
 /// The one bae the whole bundle runs in: the host app, which started with its
-/// services and opened the library the run's fixture wrote, and the virtual
-/// display its windows open on.
+/// services and opened the library the run's fixture wrote.
 @MainActor
 enum GridHost {
-    /// The virtual display that builds leases to the run and names in
-    /// BUILDS_DISPLAY, which the run's windows open on. The run adds and
-    /// removes no display.
-    static func display() throws -> ShotDisplay {
-        try ShotDisplay.leased()
-    }
-
     /// Whether the app has opened its library and started its services.
     static var libraryIsOpen: Bool { RunningApp.host.libraryIsOpen }
 

@@ -15,7 +15,7 @@ import Testing
 @Suite("System alert", .serialized)
 struct SystemAlertTests {
     /// The stack the test's window presents its layers on. Its alerts and
-    /// layers show at once, with no animation on a window past every display.
+    /// layers show at once, with no animation.
     let modals = ModalWindows(
         animates: false,
         bugReporter: BugReports.recording()

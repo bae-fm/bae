@@ -20,7 +20,7 @@ struct MacMenuAccessibilityTests {
         AppHost.foreground
     )
     func aPointOnALineIsTheLine() throws {
-        let window = Self.openWindow()
+        let window = try Self.openWindow()
         let session = try #require(Self.present(over: window))
         defer {
             session.close(.byOpener)
@@ -52,7 +52,7 @@ struct MacMenuAccessibilityTests {
         AppHost.foreground
     )
     func eachLineIsWhereTheMenuDrawsIt() throws {
-        let window = Self.openWindow()
+        let window = try Self.openWindow()
         let session = try #require(Self.present(over: window))
         defer {
             session.close(.byOpener)
@@ -89,8 +89,8 @@ struct MacMenuAccessibilityTests {
         AppHost.foreground
     )
     func aMenuStaysOpenWhileItsWindowTakesTheKeysBack() async throws {
-        let window = Self.openWindow()
-        let other = Self.openWindow(x: 700)
+        let window = try Self.openWindow()
+        let other = try Self.openWindow(x: 700)
         defer {
             window.close()
             other.close()
@@ -113,8 +113,8 @@ struct MacMenuAccessibilityTests {
         AppHost.foreground
     )
     func aMenuClosesWhenAnotherWindowTakesTheKeys() async throws {
-        let window = Self.openWindow()
-        let other = Self.openWindow(x: 700)
+        let window = try Self.openWindow()
+        let other = try Self.openWindow(x: 700)
         defer {
             window.close()
             other.close()
@@ -207,18 +207,23 @@ struct MacMenuAccessibilityTests {
         }
     }
 
-    /// A titled window shown on screen for a menu to open over. The test
+    /// A titled window shown `x` points from the leased display's left edge,
+    /// for a menu to open over. The test
     /// closes it and then lets it go: a window that released itself on
     /// close would be released a second time, which crashes the test host.
-    private static func openWindow(x: CGFloat = 200) -> NSWindow {
+    private static func openWindow(x: CGFloat = 200) throws -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: x, y: 200, width: 400, height: 300),
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
             styleMask: [.titled],
             backing: .buffered,
             defer: false
         )
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
+        try LeasedDisplay.put(
+            window,
+            at: .at { NSPoint(x: $0.minX + x, y: $0.minY + 200) }
+        )
         window.makeKeyAndOrderFront(nil)
         return window
     }
@@ -231,7 +236,9 @@ struct MacMenuAccessibilityTests {
                 .item(MacMenuItem(verbatim: "Second") {}),
             ],
             over: window,
-            placement: .at(NSPoint(x: 300, y: 450)),
+            placement: .at(
+                NSPoint(x: window.frame.minX + 100, y: window.frame.minY + 250)
+            ),
             origin: MacMenuOrigin(
                 appearance: HostedAppearance(
                     tone: .standard,

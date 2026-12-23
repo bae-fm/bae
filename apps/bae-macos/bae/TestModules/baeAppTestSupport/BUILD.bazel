@@ -24,6 +24,7 @@ bae_swift_test_library(
         "KeyFocusScope.swift",
         "LaunchLog.swift",
         "LayerPanels.swift",
+        "LeasedDisplay.swift",
         "MenuLookup.swift",
         "NSView+FirstDescendant.swift",
         "OpenMenu.swift",
