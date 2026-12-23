@@ -3,6 +3,7 @@
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:member_rustc.bzl", "BRIDGE_RUSTC_FLAGS", "MEMBER_RUSTC_ENV", "MEMBER_RUSTC_FLAGS")
 load("//bazel:rust_test.bzl", "rust_test")
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_rust//cargo:defs.bzl", "cargo_build_script", "extract_cargo_lints")
 load("@rules_rust//rust:defs.bzl", "rust_library", "rust_shared_library", "rust_static_library")
 
@@ -1970,10 +1971,11 @@ rust_library(
     lint_config = ":lints",
 )
 
-genrule(
+write_file(
     name = "link_root",
-    outs = ["link.rs"],
-    cmd = "echo 'pub use bae_bridge_rlib::*;' > $@",
+    out = "link.rs",
+    content = ["pub use bae_bridge_rlib::*;", ""],
+    newline = "unix",
 )
 
 rust_static_library(
