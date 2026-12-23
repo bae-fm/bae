@@ -24,6 +24,8 @@ use crate::{
     layer_window::{LayerParts, LayerWindow},
 };
 
+use super::picture;
+
 /// The window is 800 wide, its stage's longer side.
 const STAGE: f32 = 800.;
 /// The strip asks for each picture at twice its height.
@@ -140,12 +142,6 @@ struct Stage {
     settling: Settling,
 }
 
-fn picture() -> Vec<u8> {
-    let mut png = std::io::Cursor::new(Vec::new());
-    image::RgbaImage::new(64, 64).write_to(&mut png, image::ImageFormat::Png).unwrap();
-    png.into_inner()
-}
-
 impl Stage {
     /// A window whose library has `ids`, showing the first. Each picture loads at both sizes
     /// unless `stage` says what the library answers for the first one at the stage's.
@@ -169,7 +165,7 @@ impl Stage {
         for id in ids {
             for side in [STAGE, THUMBNAIL] {
                 let pixels = ImageStore::<FakeImages>::pixel_width(side, 1.);
-                fake.answer_image(&cover(id, "1"), pixels, Ok(Some(picture())));
+                fake.answer_image(&cover(id, "1"), pixels, Ok(Some(picture(64, 64))));
             }
         }
         let images = ImageStore::new(fake.clone(), layer.component.app.cx.executor());
@@ -417,7 +413,7 @@ async fn retry_loads_the_picture_again(_cx: &mut TestAppContext) {
         detail: "busy".to_owned(),
     };
     let mut stage = Stage::failing(Err(busy)).await;
-    stage.answer("front", Ok(picture()));
+    stage.answer("front", Ok(picture(64, 64)));
     stage.input("Press Retry", 3, "the spinner and then the picture", |window| {
         window.click("lightbox-retry");
     });

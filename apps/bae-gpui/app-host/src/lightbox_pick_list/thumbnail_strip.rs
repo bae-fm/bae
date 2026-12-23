@@ -1,6 +1,6 @@
 //! The lightbox's strip keeps the shown picture's thumbnail at its middle.
 
-use std::{io::Cursor, sync::Arc, time::Duration};
+use std::{sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{strings::Strings, theme::AccentChoice, BridgeError};
 use bae_gpui_bae_kit_services::ImageStore;
@@ -21,6 +21,8 @@ use crate::{
     painted_scene::Painter,
     test_strings::english,
 };
+
+use super::picture;
 
 const CALL: &str = "fetch_library_image_bytes";
 
@@ -89,12 +91,6 @@ fn group(title: &str, ids: &[&str], waiting: bool) -> LightboxGroup<LightboxItem
         items: ids.iter().map(|id| item(id)).collect(),
         waiting,
     }
-}
-
-fn picture(width: u32, height: u32) -> Vec<u8> {
-    let mut png = Cursor::new(Vec::new());
-    image::RgbaImage::new(width, height).write_to(&mut png, image::ImageFormat::Png).unwrap();
-    png.into_inner()
 }
 
 /// A strip on the library's pictures, which `answers` gives each a width and a height.
