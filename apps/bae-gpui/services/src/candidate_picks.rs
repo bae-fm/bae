@@ -12,7 +12,7 @@ use gpui::{App, Context, Entity, EventEmitter, Subscription, Task};
 
 use crate::{
     candidate_pane_state::PaneMove,
-    desktop_subscriptions::{CandidateHeadArrived, ImportSelectionObservation},
+    desktop_subscriptions::{move_pane_of, CandidateHeadArrived, ImportSelectionObservation},
     importer::Importer,
 };
 
@@ -116,9 +116,21 @@ impl<I: Importer> CandidatePicks<I> {
         self.apply(key, audio, Some(release), steps, command, cx);
     }
 
-    /// Read the candidate's files' own tags into its draft.
-    pub fn read_file_tags(&mut self, key: Vec<u8>, audio: String, cx: &mut Context<Self>) {
-        let command = Box::pin(self.importer.clone().apply_candidate_file_metadata(key.clone()));
+    /// Read the candidate's files' own tags into its draft, once `before` ends. The candidate
+    /// counts as applying from now on.
+    pub fn read_file_tags(
+        &mut self,
+        key: Vec<u8>,
+        audio: String,
+        before: Task<()>,
+        cx: &mut Context<Self>,
+    ) {
+        let importer = self.importer.clone();
+        let asked = key.clone();
+        let command = Box::pin(async move {
+            before.await;
+            importer.apply_candidate_file_metadata(asked).await
+        });
         self.apply(key, audio, None, ScreenSubscription::default(), command, cx);
     }
 
@@ -282,9 +294,8 @@ pub fn follow_picks<I: Importer>(
     });
     let pane = pane.downgrade();
     let applied = cx.subscribe(picks, move |_, PickApplied(key), cx| {
-        match pane.upgrade().and_then(|pane| pane.read(cx).state_of(key)) {
-            Some(state) => state.update(cx, |state, cx| state.move_pane(PaneMove::Draft, cx)),
-            None => tracing::debug!("A pick landed for a candidate the pane no longer shows"),
+        if let Some(pane) = pane.upgrade() {
+            move_pane_of(&pane, key, PaneMove::Draft, cx);
         }
     });
     [heads, applied]

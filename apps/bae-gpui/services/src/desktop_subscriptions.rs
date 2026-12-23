@@ -24,7 +24,7 @@ use bae_gpui_bae_kit_store::{
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Subscription};
 
 use crate::{
-    candidate_pane_state::CandidatePaneState,
+    candidate_pane_state::{CandidatePaneState, PaneMove},
     desktop_services::DesktopServices,
     import_list_slot::{ImportListSlot, ImportRows},
     import_selection::ImportSelection,
@@ -239,6 +239,13 @@ impl ImportSelectionObservation {
         self.state.as_ref().filter(|(shown, _)| shown == key).map(|(_, state)| state.clone())
     }
 
+    /// The identity of the audio of the candidate at `key`, while the pane shows it.
+    pub fn audio_of(&self, key: &[u8], cx: &App) -> Option<String> {
+        let shown = self.shown(cx).filter(|shown| shown.key == key)?;
+        let head = shown.head.read(cx).as_ref()?;
+        Some(head.candidate.file_metadata_identity.clone())
+    }
+
     fn head_arrived(
         &mut self,
         key: &[u8],
@@ -275,6 +282,19 @@ impl InvalidCandidateSelectionObservation {
     fn published(&mut self, _cx: &mut Context<Self>) {}
 
     fn cleared(&mut self) {}
+}
+
+/// Moves the pane of the candidate at `key` as `pane_move` says, while `pane` shows it.
+pub fn move_pane_of(
+    pane: &Entity<ImportSelectionObservation>,
+    key: &[u8],
+    pane_move: PaneMove,
+    cx: &mut App,
+) {
+    match pane.read(cx).state_of(key) {
+        Some(state) => state.update(cx, |state, cx| state.move_pane(pane_move, cx)),
+        None => tracing::debug!("The pane no longer shows the candidate a command moves"),
+    }
 }
 
 /// The read of the watched folders' scans, which takes the alerts the app raised.

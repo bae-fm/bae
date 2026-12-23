@@ -302,6 +302,7 @@ rust_test(
         "//bazel/config:dev": [
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
             "//apps/bae-gpui/form-fields:bae-gpui-form-fields",
+            "//apps/bae-gpui/import-window:bae-gpui-import-window",
             "@crates//:async-channel-2.5.0",
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
@@ -309,6 +310,7 @@ rust_test(
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
             "//apps/bae-gpui/form-fields:bae-gpui-form-fields",
+            "//apps/bae-gpui/import-window:bae-gpui-import-window",
             "@crates//:async-channel-2.5.0",
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
@@ -316,6 +318,7 @@ rust_test(
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
             "//apps/bae-gpui/form-fields:bae-gpui-form-fields",
+            "//apps/bae-gpui/import-window:bae-gpui-import-window",
             "@crates//:async-channel-2.5.0",
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
@@ -323,6 +326,7 @@ rust_test(
         "//bazel/config:dev_windows": [
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
             "//apps/bae-gpui/form-fields:bae-gpui-form-fields",
+            "//apps/bae-gpui/import-window:bae-gpui-import-window",
             "@crates//:async-channel-2.5.0",
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
@@ -330,6 +334,7 @@ rust_test(
         "//bazel/config:dev_windows_baeium": [
             "//apps/bae-gpui/fixtures:bae-gpui-fixtures",
             "//apps/bae-gpui/form-fields:bae-gpui-form-fields",
+            "//apps/bae-gpui/import-window:bae-gpui-import-window",
             "@crates//:async-channel-2.5.0",
             "@crates//:qrcode-0.14.1",
             "@crates//:serde_json-1.0.157",
@@ -365,6 +370,7 @@ rust_test(
         "//apps/bae-gpui/fake-core:files",
         "//apps/bae-gpui/fixtures:files",
         "//apps/bae-gpui/form-fields:files",
+        "//apps/bae-gpui/import-window:files",
         "//apps/bae-gpui/library-browse:files",
         "//apps/bae-gpui/library-kit:files",
         "//apps/bae-gpui/now-playing:files",

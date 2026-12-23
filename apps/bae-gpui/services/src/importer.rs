@@ -80,6 +80,9 @@ importer! {
     fn refresh_watched_folder(path: Vec<u8>) -> () = import.refresh_watched_folder;
     fn combine_folder(key: BridgeFolderReleaseDecisionKey) -> Vec<u8> = import.combine_folder;
     fn separate_candidate(candidate_key: Vec<u8>) -> () = import.separate_candidate;
+    /// The folders the release at `candidate_key` is read from, as coven's bytes for each path.
+    fn candidate_source_folders(candidate_key: Vec<u8>) -> Vec<Vec<u8>> =
+        import.candidate_source_folders;
     fn apply_candidate_external_metadata(
         candidate_key: Vec<u8>,
         link: BridgePressingLink,

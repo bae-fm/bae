@@ -9,6 +9,7 @@ pub mod browse_list_slot;
 pub mod candidate_pane_state;
 pub mod candidate_picks;
 pub mod cloud_sync_setup;
+pub mod commit_fields;
 pub mod cover_gallery_state;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod desktop_motion;
@@ -21,6 +22,8 @@ pub mod gallery_content;
 pub mod header_collapse;
 pub mod held_requests;
 pub mod identify_state;
+pub mod import_candidate_action_offer;
+pub mod import_candidate_combine_action;
 pub mod import_folder_entry;
 pub mod import_list_selection_request;
 pub mod import_list_slot;

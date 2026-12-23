@@ -128,6 +128,9 @@ mod bae_app_tests;
 mod import_stores;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod import_commands;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod library_setup;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

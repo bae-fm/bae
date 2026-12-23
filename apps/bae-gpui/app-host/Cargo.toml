@@ -47,6 +47,7 @@ qrcode = { workspace = true }
 bae-gpui-form-fields = { workspace = true }
 async-channel = { workspace = true }
 bae-gpui-fixtures = { workspace = true, features = ["test-utils"] }
+bae-gpui-import-window = { workspace = true }
 serde_json = { workspace = true }
 
 [lints]

@@ -2494,11 +2494,11 @@ bulk action, combining, keeping separate and showing the folders run over the
 selected rows the list shows that offer them, in the order the list shows
 them, and a bulk action names the rows it failed on. While a bulk action runs,
 bae reports how many rows it has processed and what share that represents.
-Until bae knows the total, it reports progress without a count. A broken folder
-offers no action, so selected among others it counts toward the selection but
+Until bae knows the total, it reports progress without a count, and it starts no
+second action over the selection. A broken folder offers no action, so selected among others it counts toward the selection but
 holds back combining it. Combining selects the release it makes, and keeping a
-release as separate releases selects the releases it returns. On the Mac, a
-combine that ends after the person left Import leaves them where they are. Shift-click
+release as separate releases selects the releases it returns. A combine that
+ends after the person left Import leaves them where they are. Shift-click
 selects every release the list shows from one release to another in its order,
 and Select All every release it shows, including releases not yet on screen.
 Command-click on macOS and Ctrl-click on Windows and Linux toggle a row.
@@ -2507,7 +2507,12 @@ among the rows the list shows and keep selected rows that left the list.
 A plain click, an arrow key and Select All replace the selection.
 
 Each offer shows the number of rows it runs on and whether it can run. A row's
-own offers act on that row alone and leave out Combine. A selection offers
+own offers act on that row alone and leave out Combine; each but showing the
+folder first selects that row alone. *Reset to file metadata* and *Clear
+metadata*, from a row or a selection, replace what the person may have chosen,
+so bae asks first and does nothing until the person says yes. Leaving Import
+drops a showing of folders that has not happened yet, and lets the other
+commands run on. A selection offers
 Combine for every selected row while every one can join one release, and not
 at all otherwise. The tab bar shows every tab's count, whatever the person
 narrows the list by. A folder on a slow or unreachable volume does not hold up
@@ -3423,8 +3428,12 @@ the pane opens on the draft. A folder this device imported holds no draft and
 no pane state: a control or pane command that reaches it after the import
 finished, such as one clicked on a pane still drawing the draft, writes nothing and is answered that this device already
 imported those files, naming the release they became, as a second Import is
-(§2.7). Since each edit is written as it is made, the pane has no reset and no
-undo: to start over, the person applies a source again (a catalog release, or
+(§2.7). A command that replaces or moves what a field edits first stores the
+text of the field with the focus: *Reset to file metadata*, *Clear metadata*,
+*Unlink*, a CUE sheet's place or audio, combining, keeping as separate releases
+and the actions over a selection. On Windows and Linux, *Identify
+automatically* and *Import* do too. Since each edit is written as it is made,
+the pane has no reset and no undo: to start over, the person applies a source again (a catalog release, or
 the files' tags) or clears the metadata, and the file decisions stay as they
 are. The release editor offers the same two commands in both places (§3.8).
 

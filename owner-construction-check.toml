@@ -1046,6 +1046,10 @@ task_types = [
     "bae_gpui_storage_manager::storage_action_runner::StorageActionRunner",
     "bae_gpui_storage_manager::storage_action_runner::release_save_panel::ReleaseSavePanel",
     "bae_gpui_storage_manager::storage_action_targets::Asked",
+    # The import screen keeps its candidate commands while it shows, and the import pane keeps
+    # its editor's services while it shows a candidate.
+    "bae_gpui_import_window::import_candidate_commands::ImportCandidateCommands",
+    "bae_gpui_release_editing::import_mapping_flow::ImportMappingServices",
     # The Settings Storage pane, Storage Manager and cloud home screens keep
     # these reads and commands while those screens show.
     "bae_gpui_bae_kit_services::device_storage::DeviceStorageStore",

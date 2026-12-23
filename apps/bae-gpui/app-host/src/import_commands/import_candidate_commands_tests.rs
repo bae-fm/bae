@@ -1,0 +1,159 @@
+use std::{cell::RefCell, collections::BTreeSet, path::PathBuf, rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::BridgeCandidateAction;
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImporter, OwedAnswers};
+use bae_gpui_import_window::ImportCandidateCommands;
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert, import_candidate_action_offer::ImportCandidateActionOffer,
+    import_selection::ImportSelection, ui_store::UiStore,
+};
+use bae_gpui_test_support::Settling;
+use gpui::{App, AppContext, Empty, Entity, TestAppContext, Window, WindowHandle};
+
+use super::{commands_sent, commit_fields};
+use crate::{import_stores::import_selection_tests::request, test_strings::english};
+
+const FIRST: &[u8] = b"/music/first";
+const SECOND: &[u8] = b"/music/second";
+
+/// The import screen's commands over a shown import list.
+struct Screen {
+    line: OwedAnswers,
+    count: UnansweredCount,
+    settling: Settling,
+    selection: Entity<ImportSelection>,
+    commands: ImportCandidateCommands<FakeImporter>,
+    revealed: Rc<RefCell<Vec<PathBuf>>>,
+    window: WindowHandle<Empty>,
+}
+
+impl Screen {
+    fn new(fixtures: FakeImportListFixtures, cx: &mut TestAppContext) -> Self {
+        let line = OwedAnswers::default();
+        let count = UnansweredCount::default();
+        let settling = cx.update(|cx| Settling::install(cx, line.clone()));
+        let fake = FakeImportList::new(line.clone(), fixtures);
+        let selection = cx.new(|_| {
+            ImportSelection::new(
+                Rc::new(fake.handle()),
+                count.clone(),
+                Rc::new(|error, _| panic!("{error}")),
+                |error| panic!("{error}"),
+            )
+        });
+        selection.update(cx, |selection, _| selection.show_request(request()));
+        let importer: Arc<FakeImporter> = FakeImporter::new(line.clone());
+        importer.source_folders.lock().unwrap().set(FIRST.to_vec(), vec![Ok(vec![FIRST.to_vec()])]);
+        let alert = cx.new(AppErrorAlert::new);
+        let ui = cx.new(|cx| UiStore::new(alert, cx));
+        let strings = cx.new(|_| english());
+        let revealed: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
+        let show = revealed.clone();
+        let commands = ImportCandidateCommands::new(
+            importer,
+            selection.clone(),
+            ui,
+            strings,
+            commit_fields(&line),
+            Rc::new(move |folder, _| show.borrow_mut().push(folder.to_owned())),
+            count.clone(),
+        );
+        let window = cx.add_window(|_, _| Empty);
+        Self { line, count, settling, selection, commands, revealed, window }
+    }
+
+    fn run<V>(
+        &mut self,
+        cx: &mut TestAppContext,
+        command: impl FnOnce(&mut ImportCandidateCommands<FakeImporter>, &mut Window, &mut App) -> V,
+    ) -> V {
+        let commands = &mut self.commands;
+        self.window.update(cx, |_, window, cx| command(commands, window, cx)).unwrap()
+    }
+
+    fn settle(&self, cx: &TestAppContext) {
+        self.settling.wait(cx, |_| self.count.value()).unwrap();
+    }
+}
+
+fn row_offer(action: BridgeCandidateAction, key: &[u8]) -> ImportCandidateActionOffer {
+    ImportCandidateActionOffer { action, applicable: 1, enabled: true, row_key: Some(key.to_vec()) }
+}
+
+fn runs(action: BridgeCandidateAction, key: &[u8]) -> FakeImportListFixtures {
+    let mut fixtures = FakeImportListFixtures::default();
+    fixtures.action.set((request(), action, vec![key.to_vec()]), vec![Ok(Vec::new())]);
+    fixtures
+}
+
+#[gpui::test]
+fn two_rows_asked_for_at_once_keep_one_run(cx: &mut TestAppContext) {
+    let skip = BridgeCandidateAction::Skip;
+    let mut test = Screen::new(runs(skip, FIRST), cx);
+
+    let asked = test.run(cx, |commands, window, cx| {
+        let first = commands.request(row_offer(skip, FIRST), window, cx);
+        let second = commands.request(row_offer(skip, SECOND), window, cx);
+        [first, second]
+    });
+    test.settle(cx);
+
+    assert_eq!(asked, [None, None]);
+    assert_eq!(commands_sent(&test.line), ["end_editing", "run_selection_action"]);
+    test.selection.read_with(cx, |selection, _| {
+        assert_eq!(selection.keys(), &BTreeSet::from([FIRST.to_vec()]));
+    });
+}
+
+#[gpui::test]
+fn a_question_sends_no_call_until_its_answer(cx: &mut TestAppContext) {
+    let clear = BridgeCandidateAction::ClearMetadata;
+    let mut test = Screen::new(runs(clear, FIRST), cx);
+    let offer = row_offer(clear, FIRST);
+
+    let question = test.run(cx, |commands, window, cx| commands.request(offer.clone(), window, cx));
+    test.settle(cx);
+
+    assert_eq!(question, Some(offer.clone()));
+    assert!(commands_sent(&test.line).is_empty());
+    test.selection.read_with(cx, |selection, _| assert!(selection.keys().is_empty()));
+
+    test.run(cx, |commands, window, cx| commands.perform(offer, window, cx));
+    test.settle(cx);
+
+    assert_eq!(commands_sent(&test.line), ["end_editing", "run_selection_action"]);
+}
+
+#[gpui::test]
+fn a_row_reveals_its_folders(cx: &mut TestAppContext) {
+    let mut test = Screen::new(FakeImportListFixtures::default(), cx);
+
+    test.run(cx, |commands, window, cx| {
+        commands.reveal_candidate_sources(FIRST.to_vec(), window, cx)
+    });
+    test.settle(cx);
+
+    assert_eq!(*test.revealed.borrow(), [PathBuf::from("/music/first")]);
+}
+
+#[gpui::test]
+fn leaving_the_view_ends_a_reveal_and_no_write(cx: &mut TestAppContext) {
+    let mut test = Screen::new(FakeImportListFixtures::default(), cx);
+    test.line.hold("end_editing");
+    test.line.hold("candidate_source_folders");
+    test.run(cx, |commands, window, cx| {
+        commands.reveal_candidate_sources(FIRST.to_vec(), window, cx);
+        commands.start_import(SECOND.to_vec(), window, cx);
+    });
+    cx.run_until_parked();
+
+    let Screen { line, count, settling, commands, revealed, .. } = test;
+    drop(commands);
+    line.release("end_editing");
+    line.release("candidate_source_folders");
+    settling.wait(cx, |_| count.value()).unwrap();
+
+    assert!(commands_sent(&line).contains(&"start_import".to_string()));
+    assert!(revealed.borrow().is_empty());
+}

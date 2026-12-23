@@ -7,8 +7,8 @@ use std::{
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure},
     strings::Strings,
-    text, BridgeAlbumDetailRequest, BridgeError, BridgeFolderReleaseDecisionKey,
-    BridgePendingFilter, BridgePersonLink, BridgeTrackList, BridgeTriageTab,
+    text, BridgeAlbumDetailRequest, BridgeError, BridgePendingFilter, BridgePersonLink,
+    BridgeTrackList, BridgeTriageTab,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, AppContext, Context, Entity, EventEmitter, WindowId};
@@ -114,7 +114,7 @@ pub struct UiStore {
     picked_tracks: Entity<PickedTracks>,
     side_pane: SidePane,
     album_reveals: HeldRequests<AlbumReveal>,
-    import_reveals: HeldRequests<BridgeFolderReleaseDecisionKey>,
+    import_candidate_reveals: HeldRequests<Vec<u8>>,
     import_filters: ImportFilters,
     refreshing: BTreeSet<Vec<u8>>,
     import_folder_picker: bool,
@@ -140,7 +140,7 @@ impl UiStore {
             picked_tracks,
             side_pane: SidePane::default(),
             album_reveals: HeldRequests::default(),
-            import_reveals: HeldRequests::default(),
+            import_candidate_reveals: HeldRequests::default(),
             import_filters: ImportFilters::default(),
             refreshing: BTreeSet::new(),
             import_folder_picker: false,
@@ -365,17 +365,24 @@ impl UiStore {
         set(&mut self.import_filters, filters, cx);
     }
 
-    pub fn import_reveals(&self) -> &HeldRequests<BridgeFolderReleaseDecisionKey> {
-        &self.import_reveals
+    /// The candidates the import list is asked to select and scroll to, by key.
+    pub fn import_candidate_reveals(&self) -> &HeldRequests<Vec<u8>> {
+        &self.import_candidate_reveals
     }
 
-    pub fn navigate_to_import_candidate(
-        &mut self,
-        candidate: BridgeFolderReleaseDecisionKey,
-        cx: &mut Context<Self>,
-    ) {
+    /// Go to Import with the candidate at `key` selected alone, scrolled to wherever the list
+    /// places it.
+    pub fn navigate_to_import_candidate(&mut self, key: Vec<u8>, cx: &mut Context<Self>) {
         self.switch_section(MainSection::Importing, cx);
-        self.import_reveals.send(candidate, cx);
+        self.import_candidate_reveals.send(key, cx);
+    }
+
+    /// [`Self::navigate_to_import_candidate`] while Import shows. A command that selects what it
+    /// made calls this as it ends, so a person who left Import stays where they are.
+    pub fn reveal_import_candidate_if_importing(&mut self, key: Vec<u8>, cx: &mut Context<Self>) {
+        if self.section == MainSection::Importing {
+            self.navigate_to_import_candidate(key, cx);
+        }
     }
 
     pub fn is_watched_folder_refreshing(&self, path: &[u8]) -> bool {

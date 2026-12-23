@@ -14,7 +14,7 @@ use bae_gpui_services::{
     import_selection::ImportSelection,
 };
 use bae_gpui_test_support::Settling;
-use gpui::{AppContext, Entity, TestAppContext};
+use gpui::{AppContext, Entity, Task, TestAppContext};
 
 use super::{check_work, deliver};
 
@@ -23,7 +23,7 @@ const SHOWN: &[u8] = b"/music/Shown";
 const OTHER: &[u8] = b"/music/Other";
 const CLICKED: &[u8] = b"/music/Clicked";
 
-pub(super) fn request() -> BridgeImportListRequest {
+pub(crate) fn request() -> BridgeImportListRequest {
     BridgeImportListRequest {
         view: BridgeImportListView {
             tab: BridgeTriageTab::Pending,
@@ -122,7 +122,7 @@ fn acting_before_a_list_fails(cx: &mut TestAppContext) {
     test.selection.update(cx, |selection, cx| {
         selection.select_all(cx);
         assert!(selection.source_folders().is_err());
-        selection.run(BridgeCandidateAction::Skip, cx);
+        selection.run(BridgeCandidateAction::Skip, Task::ready(()), cx);
     });
     test.settle(cx);
     assert_eq!(test.errors.borrow().len(), 2);
@@ -163,9 +163,13 @@ fn cancel_running_action(cx: &mut TestAppContext) {
     fixtures.action.set((request(), BridgeCandidateAction::Skip, Vec::new()), vec![Ok(Vec::new())]);
     let test = Test::on_list(cx, fixtures);
     test.line.hold("run_selection_action");
-    test.selection.update(cx, |selection, cx| selection.run(BridgeCandidateAction::Skip, cx));
+    test.selection.update(cx, |selection, cx| {
+        selection.run(BridgeCandidateAction::Skip, Task::ready(()), cx)
+    });
     test.assert_waiting("run_selection_action", cx);
-    test.selection.update(cx, |selection, cx| selection.run(BridgeCandidateAction::Skip, cx));
+    test.selection.update(cx, |selection, cx| {
+        selection.run(BridgeCandidateAction::Skip, Task::ready(()), cx)
+    });
     let source = test.fake.progress().unwrap();
     source.owe(Ok(vec![progress_change()]));
     test.selection.update(cx, ImportSelection::cancel_action);
@@ -197,7 +201,9 @@ fn progress_follows_core(cx: &mut TestAppContext) {
     fixtures.action.set((request(), BridgeCandidateAction::Skip, Vec::new()), vec![Ok(Vec::new())]);
     let test = Test::on_list(cx, fixtures);
     test.line.hold("run_selection_action");
-    test.selection.update(cx, |selection, cx| selection.run(BridgeCandidateAction::Skip, cx));
+    test.selection.update(cx, |selection, cx| {
+        selection.run(BridgeCandidateAction::Skip, Task::ready(()), cx)
+    });
     test.assert_waiting("run_selection_action", cx);
     let progress = test.selection.read_with(cx, |selection, _| {
         let running = selection.running().unwrap();
@@ -247,7 +253,9 @@ fn failures_name_each_row(cx: &mut TestAppContext) {
     );
     let test = Test::on_list(cx, fixtures);
     test.select(&[&other, &album], cx);
-    test.selection.update(cx, |selection, cx| selection.run(BridgeCandidateAction::Import, cx));
+    test.selection.update(cx, |selection, cx| {
+        selection.run(BridgeCandidateAction::Import, Task::ready(()), cx)
+    });
     test.settle(cx);
     test.selection.read_with(cx, |selection, _| {
         let failures = selection.failures();
@@ -297,7 +305,7 @@ fn combining_selects_the_release(cx: &mut TestAppContext) {
         .set((request(), keys(&parts).into_iter().collect()), vec![Ok(combined.to_vec())]);
     let test = Test::on_list(cx, fixtures);
     test.select(&parts, cx);
-    test.selection.update(cx, ImportSelection::combine);
+    test.selection.update(cx, |selection, cx| selection.combine(Task::ready(()), |_, _| {}, cx));
     test.settle(cx);
     test.assert_keys(&[combined], cx);
     test.check();
@@ -314,7 +322,7 @@ fn separating_selects_the_releases(cx: &mut TestAppContext) {
     );
     let test = Test::on_list(cx, fixtures);
     test.select(&[combined], cx);
-    test.selection.update(cx, ImportSelection::separate);
+    test.selection.update(cx, |selection, cx| selection.separate(Task::ready(()), cx));
     test.settle(cx);
     test.assert_keys(&parts, cx);
     test.check();

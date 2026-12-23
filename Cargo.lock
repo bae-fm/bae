@@ -1542,6 +1542,7 @@ dependencies = [
  "bae-gpui-fake-core",
  "bae-gpui-fixtures",
  "bae-gpui-form-fields",
+ "bae-gpui-import-window",
  "bae-gpui-library-browse",
  "bae-gpui-library-kit",
  "bae-gpui-now-playing",

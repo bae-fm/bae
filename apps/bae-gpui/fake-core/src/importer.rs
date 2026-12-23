@@ -30,6 +30,8 @@ pub struct FakeImporter {
     pub documents: Mutex<FakeAnswers<String, String>>,
     /// The failure the next adds answer with.
     pub add_failure: Mutex<Option<BridgeError>>,
+    /// The folders each candidate is read from, by the candidate's key.
+    pub source_folders: Mutex<FakeAnswers<Vec<u8>, Vec<Vec<u8>>>>,
     /// The key each folder's combination answers with.
     pub combined: Mutex<FakeAnswers<BridgeFolderReleaseDecisionKey, Vec<u8>>>,
     steps: Mutex<Weak<PullQueue<Option<BridgeCatalogApplyStep>>>>,
@@ -48,6 +50,7 @@ impl FakeImporter {
             failures: Mutex::default(),
             documents: Mutex::default(),
             add_failure: Mutex::default(),
+            source_folders: Mutex::default(),
             combined: Mutex::default(),
             steps: Mutex::default(),
         })
@@ -143,6 +146,21 @@ impl Importer for FakeImporter {
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
         let answer = self.add_failure.lock().unwrap().clone().map_or(Ok(()), Err);
         self.save("add_watched_folder", format!("{path:?}"), answer)
+    }
+
+    fn candidate_source_folders(
+        self: Arc<Self>,
+        candidate_key: Vec<u8>,
+    ) -> impl Future<Output = Result<Vec<Vec<u8>>, BridgeError>> + Send + 'static {
+        let answer = self
+            .source_folders
+            .lock()
+            .unwrap()
+            .get("candidate_source_folders", &candidate_key)
+            .and_then(|answers| crate::import_list::first_of(answers, "candidate_source_folders"));
+        let line = self.settings.line.clone();
+        let arguments = format!("{candidate_key:?}");
+        async move { line.call("candidate_source_folders", &arguments, || answer).await }
     }
 
     fn combine_folder(

@@ -1,0 +1,341 @@
+//! What the import editor's parts do to a candidate. Separate from the views, so what each part
+//! sends is exercised without one.
+
+use std::{future::Future, rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    bridge_words::{DisplayError, LocalizedFailure},
+    strings::Strings,
+    text, BridgeError,
+};
+use bae_gpui_bae_kit_services::{PreviewAudio, ReleaseFormChange};
+use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
+use bae_gpui_services::{
+    candidate_pane_state::{FindOnlineSection, PaneMove},
+    candidate_picks::CandidatePicks,
+    commit_fields::CommitFields,
+    desktop_subscriptions::{move_pane_of, ImportSelectionObservation},
+    importer::Importer,
+};
+use gpui::{App, Entity, Task, Window};
+
+use crate::{
+    import_mapping_actions::{ImportMappingActions, SheetCaptionActions},
+    ReleaseFieldWriter,
+};
+
+/// Shows a candidate's document: the candidate's key, the file's name, then its file id.
+pub type OpenDocumentOfCandidate = Rc<dyn Fn(Vec<u8>, String, String, &mut Window, &mut App)>;
+
+/// Opens a candidate's picture: the candidate's key, then the file's id.
+pub type OpenImagesOfCandidate = Rc<dyn Fn(Vec<u8>, String, &mut Window, &mut App)>;
+
+/// Tells the person about a failure.
+type ReportError = Rc<dyn Fn(DisplayError, &mut App)>;
+
+/// The services the import editor's actions drive.
+pub struct ImportMappingServices<I: Importer, P: PreviewAudio> {
+    importer: Arc<I>,
+    /// The candidate pane, whose state a command moves.
+    pane: Entity<ImportSelectionObservation>,
+    /// The metadata picks, which read a candidate's file tags into its draft.
+    picks: Entity<CandidatePicks<I>>,
+    /// Stores the text of the field with the focus before a command replaces what it edits.
+    commit: CommitFields,
+    preview_audio: Arc<P>,
+    /// Shows a candidate's document (a log, a text file, a track sheet) in the viewer.
+    open_document: OpenDocumentOfCandidate,
+    /// Shows the folder's images in the lightbox at the image the person clicked.
+    open_images: OpenImagesOfCandidate,
+    /// Tells the person about a failed call, in words the flow chose around core's.
+    on_error: ReportError,
+    strings: Entity<Strings>,
+    unanswered: UnansweredCount,
+}
+
+impl<I: Importer, P: PreviewAudio> ImportMappingServices<I, P> {
+    pub fn new(
+        importer: Arc<I>,
+        pane: Entity<ImportSelectionObservation>,
+        picks: Entity<CandidatePicks<I>>,
+        commit: CommitFields,
+        preview_audio: Arc<P>,
+        open_document: OpenDocumentOfCandidate,
+        open_images: OpenImagesOfCandidate,
+        on_error: ReportError,
+        strings: Entity<Strings>,
+        unanswered: UnansweredCount,
+    ) -> Self {
+        Self {
+            importer,
+            pane,
+            picks,
+            commit,
+            preview_audio,
+            open_document,
+            open_images,
+            on_error,
+            strings,
+            unanswered,
+        }
+    }
+}
+
+/// The words around core's line in a failure.
+type Say = Box<dyn FnOnce(&Strings, &str) -> String>;
+
+/// What the import editor's controls do to a candidate.
+pub enum ImportMappingFlow {}
+
+impl ImportMappingFlow {
+    /// Moves the pane as the person asked. Moving starts nothing.
+    pub fn move_pane<I: Importer, P: PreviewAudio>(
+        pane_move: PaneMove,
+        key: &[u8],
+        services: &ImportMappingServices<I, P>,
+        cx: &mut App,
+    ) {
+        move_pane_of(&services.pane, key, pane_move, cx);
+    }
+
+    /// Shows identification's results for this candidate. Core decides what that takes: the
+    /// stored verdict as it stood, picked row and all, when there is one, and a run started when
+    /// there is none.
+    pub fn identify<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        services: &ImportMappingServices<I, P>,
+        cx: &mut App,
+    ) {
+        // Committed before the pane leaves the draft, and the field with it.
+        let committed = (services.commit)(cx);
+        let pane_move = PaneMove::Open(FindOnlineSection::Automatic);
+        move_pane_of(&services.pane, &key, pane_move, cx);
+        let importer = services.importer.clone();
+        let command = async move {
+            await_answer(committed).await;
+            importer.identify_automatically(key).await
+        };
+        Self::send(services, command, as_is, cx).detach();
+    }
+
+    /// Replaces the draft with what the candidate's own files say. The tags are read and applied
+    /// in one command.
+    pub fn reset_to_file_metadata<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        services: &ImportMappingServices<I, P>,
+        cx: &mut App,
+    ) {
+        let Some(audio) = services.pane.read(cx).audio_of(&key, cx) else {
+            tracing::debug!("The pane no longer shows the candidate to reset");
+            return;
+        };
+        let committed = (services.commit)(cx);
+        services.picks.update(cx, |picks, cx| picks.read_file_tags(key, audio, committed, cx));
+    }
+
+    pub fn clear_metadata<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        services: &ImportMappingServices<I, P>,
+        cx: &mut App,
+    ) {
+        let committed = (services.commit)(cx);
+        let importer = services.importer.clone();
+        let command = async move {
+            await_answer(committed).await;
+            importer.clear_candidate_metadata(key).await.map(|_| ())
+        };
+        Self::send(services, command, could_not_save, cx).detach();
+    }
+
+    /// Unlinks the candidate from its release. The pane states why core refused, from what core
+    /// stored, and the draft stays as it is.
+    pub fn unlink<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        services: &ImportMappingServices<I, P>,
+        cx: &mut App,
+    ) {
+        let committed = (services.commit)(cx);
+        Self::change(services, key, ReleaseFormChange::Unlinked, committed, cx).detach();
+    }
+
+    /// The editor's actions on the candidate at `key`.
+    pub fn actions<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        services: &Rc<ImportMappingServices<I, P>>,
+    ) -> ImportMappingActions {
+        let (writer_services, writer_key) = (services.clone(), key.clone());
+        let writer = ReleaseFieldWriter::new(move |change, _, cx| {
+            let key = writer_key.clone();
+            Self::change(&writer_services, key, change, Task::ready(()), cx)
+        });
+        let (images_services, images_key) = (services.clone(), key.clone());
+        let preview_services = services.clone();
+        let stop_services = services.clone();
+        ImportMappingActions {
+            writer,
+            sheet_caption: Self::sheet_caption(key, services),
+            open_images: Rc::new(move |file_id, window, cx| {
+                (images_services.open_images)(images_key.clone(), file_id, window, cx);
+            }),
+            preview: Rc::new(move |target, cx| {
+                if let Err(error) = preview_services.preview_audio.preview_play(target) {
+                    let strings = preview_services.strings.read(cx);
+                    if let Some(failure) = error.display_error(strings) {
+                        (preview_services.on_error)(failure, cx);
+                    }
+                }
+            }),
+            stop_preview: Rc::new(move |_| stop_services.preview_audio.preview_stop()),
+        }
+    }
+
+    fn sheet_caption<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        services: &Rc<ImportMappingServices<I, P>>,
+    ) -> SheetCaptionActions {
+        let (open_services, open_key) = (services.clone(), key.clone());
+        let (place_services, place_key) = (services.clone(), key.clone());
+        let (bind_services, bind_key) = (services.clone(), key);
+        SheetCaptionActions {
+            open: Rc::new(move |name, file_id, window, cx| {
+                (open_services.open_document)(open_key.clone(), name, file_id, window, cx);
+            }),
+            // A place and a binding change which tracks the folder's audio makes, so the text
+            // of the field with the focus is stored while its row is still there.
+            place: Rc::new(move |sheet_file_id, place, cx| {
+                let committed = (place_services.commit)(cx);
+                let change = ReleaseFormChange::SheetPlace { sheet_file_id, place };
+                Self::change(&place_services, place_key.clone(), change, committed, cx).detach();
+            }),
+            bind: Rc::new(move |sheet_file_id, file_reference, audio_file_id, cx| {
+                let committed = (bind_services.commit)(cx);
+                let change =
+                    ReleaseFormChange::SheetFile { sheet_file_id, file_reference, audio_file_id };
+                Self::change(&bind_services, bind_key.clone(), change, committed, cx).detach();
+            }),
+        }
+    }
+
+    /// Stores one change to the candidate at `key` once `before` ends.
+    fn change<I: Importer, P: PreviewAudio>(
+        services: &ImportMappingServices<I, P>,
+        key: Vec<u8>,
+        change: ReleaseFormChange,
+        before: Task<()>,
+        cx: &mut App,
+    ) -> Task<()> {
+        let say = failure_words(&change);
+        let importer = services.importer.clone();
+        let command = async move {
+            await_answer(before).await;
+            match change {
+                ReleaseFormChange::Field { field, value } => {
+                    importer.set_candidate_edit_field(key, field, value).await
+                }
+                ReleaseFormChange::Labels(labels) => {
+                    importer.set_candidate_labels(key, labels).await
+                }
+                ReleaseFormChange::Barcodes(barcodes) => {
+                    importer.set_candidate_barcodes(key, barcodes).await
+                }
+                ReleaseFormChange::PressingFact(fact) => {
+                    importer.set_candidate_pressing_fact(key, fact).await
+                }
+                ReleaseFormChange::AlbumPeople(people) => {
+                    importer.set_candidate_album_people(key, people).await
+                }
+                ReleaseFormChange::Track(track) => {
+                    importer.set_candidate_track_edit(key, track).await
+                }
+                ReleaseFormChange::Album(pick) => importer.set_candidate_album(key, pick).await,
+                ReleaseFormChange::SheetPlace { sheet_file_id, place } => {
+                    importer.set_sheet_place(key, sheet_file_id, place).await
+                }
+                ReleaseFormChange::SheetFile { sheet_file_id, file_reference, audio_file_id } => {
+                    importer
+                        .set_sheet_binding(key, sheet_file_id, file_reference, audio_file_id)
+                        .await
+                }
+                ReleaseFormChange::Unlinked => {
+                    importer.unlink_candidate_release(key).await.map(|_| ())
+                }
+            }
+        };
+        Self::send(services, command, say, cx)
+    }
+
+    /// Runs a command the person asked for, counted until it ends, and tells the person why it
+    /// failed, in the words `say` puts around core's line.
+    fn send<I: Importer, P: PreviewAudio>(
+        services: &ImportMappingServices<I, P>,
+        command: impl Future<Output = Result<(), BridgeError>> + 'static,
+        say: impl FnOnce(&Strings, &str) -> String + 'static,
+        cx: &mut App,
+    ) -> Task<()> {
+        let mut sent = services.unanswered.command();
+        let strings = services.strings.clone();
+        let on_error = services.on_error.clone();
+        cx.spawn(async move |cx| match sent.run(command).await {
+            Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
+            Err(error) => cx.update(|cx| {
+                let strings = strings.read(cx);
+                let failure = error
+                    .display_error(strings)
+                    .map(|failure| failure.rewording(|line| say(strings, line)));
+                if let Some(failure) = failure {
+                    on_error(failure, cx);
+                }
+            }),
+        })
+    }
+}
+
+/// The words the Mac puts around core's line when a change fails.
+fn failure_words(change: &ReleaseFormChange) -> Say {
+    match change {
+        ReleaseFormChange::Field { .. }
+        | ReleaseFormChange::Labels(_)
+        | ReleaseFormChange::Barcodes(_)
+        | ReleaseFormChange::PressingFact(_)
+        | ReleaseFormChange::AlbumPeople(_)
+        | ReleaseFormChange::Album(_) => Box::new(could_not_save),
+        ReleaseFormChange::Track(_) => Box::new(|strings: &Strings, line: &str| {
+            text!(strings, Localizable, "Could not change that track: %@", line).into_owned()
+        }),
+        ReleaseFormChange::SheetPlace { sheet_file_id, .. } => {
+            let sheet = sheet_file_id.clone();
+            Box::new(move |strings: &Strings, line: &str| {
+                text!(
+                    strings,
+                    Localizable,
+                    "Could not change which side or disc %@ is on: %@",
+                    sheet.as_str(),
+                    line
+                )
+                .into_owned()
+            })
+        }
+        ReleaseFormChange::SheetFile { sheet_file_id, .. } => {
+            let sheet = sheet_file_id.clone();
+            Box::new(move |strings: &Strings, line: &str| {
+                text!(
+                    strings,
+                    Localizable,
+                    "Could not change what %@ describes: %@",
+                    sheet.as_str(),
+                    line
+                )
+                .into_owned()
+            })
+        }
+        ReleaseFormChange::Unlinked => Box::new(as_is),
+    }
+}
+
+fn as_is(_: &Strings, line: &str) -> String {
+    line.to_owned()
+}
+
+fn could_not_save(strings: &Strings, line: &str) -> String {
+    text!(strings, Localizable, "Could not save that change: %@", line).into_owned()
+}

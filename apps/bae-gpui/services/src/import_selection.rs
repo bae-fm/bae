@@ -9,9 +9,10 @@ use bae_gpui_bae_kit_services::{
     ImportSelectionQuery,
 };
 use bae_gpui_bae_kit_store::{
-    Delivery, LatestFeed, LatestStream, ScreenSubscription, SubscriptionEnd, UnansweredCount,
+    await_answer, Delivery, LatestFeed, LatestStream, ScreenSubscription, SubscriptionEnd,
+    UnansweredCount,
 };
-use gpui::{Context, Task};
+use gpui::{App, Context, Task};
 
 use crate::import_list_selection_request::{SelectionAnswer, SelectionEdit};
 
@@ -28,6 +29,7 @@ struct Command {
 
 enum SelectionResult {
     Select(ImportKeys),
+    Combined(Vec<u8>),
     Failures(Vec<BridgeSelectionActionFailure>),
 }
 
@@ -196,25 +198,47 @@ impl ImportSelection {
         Ok((self.list.selection_source_folders)(self.request()?, self.byte_ordered_keys()))
     }
 
-    pub fn combine(&mut self, cx: &mut Context<Self>) {
-        self.start(None, cx, |list, request, keys| {
+    /// Reads the selected folders as one release once `before` ends, selects it, and hands its
+    /// key to `combined`.
+    pub fn combine(
+        &mut self,
+        before: Task<()>,
+        combined: impl FnOnce(Vec<u8>, &mut App) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        self.start(None, before, combined, cx, |list, request, keys| {
             let command = (list.combine_selection)(request, keys);
-            Box::pin(async move { command.await.map(|key| SelectionResult::Select(vec![key])) })
+            Box::pin(async move { command.await.map(SelectionResult::Combined) })
         });
     }
 
-    pub fn separate(&mut self, cx: &mut Context<Self>) {
-        self.start(None, cx, |list, request, keys| {
-            let command = (list.separate_selection)(request, keys);
-            Box::pin(async move { command.await.map(SelectionResult::Select) })
-        });
+    /// Reads the selected release as the releases it is made of once `before` ends, and selects
+    /// them.
+    pub fn separate(&mut self, before: Task<()>, cx: &mut Context<Self>) {
+        self.start(
+            None,
+            before,
+            |_, _| {},
+            cx,
+            |list, request, keys| {
+                let command = (list.separate_selection)(request, keys);
+                Box::pin(async move { command.await.map(SelectionResult::Select) })
+            },
+        );
     }
 
-    pub fn run(&mut self, action: BridgeCandidateAction, cx: &mut Context<Self>) {
-        self.start(Some(action), cx, move |list, request, keys| {
-            let command = (list.run_selection_action)(request, action, keys);
-            Box::pin(async move { command.await.map(SelectionResult::Failures) })
-        });
+    /// Runs `action` over the selected rows that offer it once `before` ends.
+    pub fn run(&mut self, action: BridgeCandidateAction, before: Task<()>, cx: &mut Context<Self>) {
+        self.start(
+            Some(action),
+            before,
+            |_, _| {},
+            cx,
+            move |list, request, keys| {
+                let command = (list.run_selection_action)(request, action, keys);
+                Box::pin(async move { command.await.map(SelectionResult::Failures) })
+            },
+        );
     }
 
     pub fn cancel_action(&mut self, cx: &mut Context<Self>) {
@@ -275,6 +299,8 @@ impl ImportSelection {
     fn start(
         &mut self,
         action: Option<BridgeCandidateAction>,
+        before: Task<()>,
+        combined: impl FnOnce(Vec<u8>, &mut App) + 'static,
         cx: &mut Context<Self>,
         run: impl FnOnce(
             &ImportListHandle,
@@ -299,13 +325,20 @@ impl ImportSelection {
         let command = run(&self.list, request, self.byte_ordered_keys());
         let task = answer_command(
             &self.count,
-            async move { Ok(command.await) },
+            async move {
+                await_answer(before).await;
+                Ok(command.await)
+            },
             cx,
-            |selection, answer, cx| {
+            move |selection, answer, cx| {
                 selection.command = None;
                 match answer {
                     CommandAnswer::Returned(Ok(SelectionResult::Select(keys))) => {
                         selection.select_only(keys.into_iter().collect(), cx);
+                    }
+                    CommandAnswer::Returned(Ok(SelectionResult::Combined(release))) => {
+                        selection.select_only([release.clone()].into(), cx);
+                        combined(release, cx);
                     }
                     CommandAnswer::Returned(Ok(SelectionResult::Failures(failures))) => {
                         selection.failures = failures;

@@ -3,8 +3,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
     strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeCandidateImages, BridgeCandidateLiveState, BridgeCandidatePanePlacement,
-    BridgeCandidateStage, BridgeFolderCandidate, BridgeImportCandidateHead, BridgeLeftOutAudio,
+    BridgeCandidateImages, BridgeImportCandidateHead, BridgeLeftOutAudio,
     BridgeMetadataPresentation, BridgeMoveToThisDeviceProgress, BridgeSelectionSummary,
     BridgeSingleSelection, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
     RecordingBugReporter,
@@ -30,7 +29,7 @@ use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
 use tempfile::TempDir;
 
-use super::{check_work, deliver};
+use super::{candidate_head, check_work, deliver};
 
 const PARTS: [&str; 8] = [
     "subscribe_import_candidate_head",
@@ -44,27 +43,7 @@ const PARTS: [&str; 8] = [
 ];
 
 fn head(key: &[u8]) -> BridgeImportCandidateHead {
-    BridgeImportCandidateHead {
-        candidate: BridgeFolderCandidate {
-            parts: Vec::new(),
-            candidate_key: key.to_vec(),
-            folder_path: key.to_vec(),
-            source_folder_name: "Folder".into(),
-            watched_folder_path: b"/watch".to_vec(),
-            file_metadata_identity: "audio".into(),
-            skipped: false,
-        },
-        part_count: 0,
-        actionable: true,
-        placement: BridgeCandidatePanePlacement::Pending { folder_check: None },
-        live: BridgeCandidateLiveState { import: None, offers: Vec::new(), needs_you: None },
-        import_status: None,
-        stage: BridgeCandidateStage::Drafting {
-            failure: None,
-            pane_failure: None,
-            opens_on: BridgeMetadataPresentation::Draft,
-        },
-    }
+    candidate_head(key, "audio", BridgeMetadataPresentation::Draft)
 }
 
 fn summary(single: Option<&[u8]>) -> BridgeSelectionSummary {

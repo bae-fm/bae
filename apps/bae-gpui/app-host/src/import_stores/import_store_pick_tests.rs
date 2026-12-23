@@ -4,9 +4,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateImages, BridgeCandidateLiveState, BridgeCandidatePanePlacement,
-    BridgeCandidateStage, BridgeError, BridgeFolderCandidate, BridgeImportCandidateHead,
-    BridgeMetadataPresentation,
+    BridgeCandidateImages, BridgeError, BridgeImportCandidateHead, BridgeMetadataPresentation,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportCandidateQueries, FakeImporter, OwedAnswers};
@@ -18,7 +16,7 @@ use bae_gpui_services::{
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, Subscription, TestAppContext};
 
-use super::pressing_link;
+use super::{candidate_head, pressing_link};
 use crate::test_strings::english;
 
 const KEY: &[u8] = b"candidate";
@@ -26,27 +24,7 @@ const AUDIO: &str = "scanned-audio-a";
 const SELECT: &str = "select_candidate_release";
 
 fn head(audio: &str) -> BridgeImportCandidateHead {
-    BridgeImportCandidateHead {
-        candidate: BridgeFolderCandidate {
-            parts: Vec::new(),
-            candidate_key: KEY.to_vec(),
-            folder_path: KEY.to_vec(),
-            source_folder_name: "Folder".into(),
-            watched_folder_path: b"/watch".to_vec(),
-            file_metadata_identity: audio.into(),
-            skipped: false,
-        },
-        part_count: 0,
-        actionable: true,
-        placement: BridgeCandidatePanePlacement::Pending { folder_check: None },
-        live: BridgeCandidateLiveState { import: None, offers: Vec::new(), needs_you: None },
-        import_status: None,
-        stage: BridgeCandidateStage::Drafting {
-            failure: None,
-            pane_failure: None,
-            opens_on: BridgeMetadataPresentation::Draft,
-        },
-    }
+    candidate_head(KEY, audio, BridgeMetadataPresentation::Draft)
 }
 
 struct Test {

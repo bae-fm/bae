@@ -16,6 +16,8 @@ mod identifier_chip;
 mod identifier_column;
 mod import_destination;
 mod import_search_form_view;
+mod import_mapping_actions;
+mod import_mapping_flow;
 mod inline_field;
 mod media_counts_editor;
 mod narrowed_out;
@@ -59,6 +61,10 @@ pub use identifier_chip::{
 pub use identifier_column::IdentifierColumn;
 pub use import_destination::GpuiImportDestination;
 pub use import_search_form_view::ImportSearchFormView;
+pub use import_mapping_actions::{ImportMappingActions, OpenFile, SheetCaptionActions};
+pub use import_mapping_flow::{
+    ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate, OpenImagesOfCandidate,
+};
 pub use inline_field::{GpuiInlineField, InlineFieldOptions};
 pub use narrowed_out::GpuiNarrowedOut;
 pub use pick_reading::PickReading;
