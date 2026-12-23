@@ -26,9 +26,7 @@ body{margin:0;background:var(--background)}
         <x-import component-from-global-scope="Bae.GpuiButton">Save</x-import>
       </div>
     </x-import>
-    <x-import component-from-global-scope="Bae.GpuiRow" label="Status" value="Not running">
-      <x-import component-from-global-scope="Bae.GpuiButton">Refresh</x-import>
-    </x-import>
+    <x-import component-from-global-scope="Bae.GpuiRow" label="Status" value="Not running"></x-import>
     <x-import component-from-global-scope="Bae.GpuiNotice" tone="danger" title="Start failed" subtitle="Agents cannot connect to bae." secondary="Details" action="Retry"></x-import>
   </x-import>
   <x-import component-from-global-scope="Bae.GpuiSection">
