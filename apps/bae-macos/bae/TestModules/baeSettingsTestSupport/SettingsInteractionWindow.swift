@@ -138,8 +138,11 @@ struct SettingsInteractionWindow {
                 navigation: navigation
             )
             if let main {
-                main.delegate.settingsWindow = settingsController(
-                    over: screen.window
+                // The window under test is the app's open Settings window.
+                // A second controller over it would replace the object that
+                // its views count their unfinished work on.
+                main.delegate.settingsWindow = try #require(
+                    screen.controller as? HostingWindowController
                 )
                 // The app's service keeps the chosen pane.
                 try #require(choices.pane == .library)
@@ -150,27 +153,6 @@ struct SettingsInteractionWindow {
             }
             try await body(settings)
         }
-    }
-
-    /// The controller of an open Settings window, over the window under
-    /// test, whose content stays as it is.
-    private static func settingsController(over window: NSWindow)
-        -> HostingWindowController
-    {
-        HostingWindowController(
-            content: EmptyView()
-                .modalWindows(
-                    ModalWindows(
-                        animates: false,
-                        bugReporter: BugReports.recording()
-                    )
-                ),
-            contentSize: window.contentRect(forFrameRect: window.frame).size,
-            sizing: [],
-            bridging: [],
-            window: { _ in window },
-            onClose: {}
-        )
     }
 
     /// The window as the app sets up its Settings window.

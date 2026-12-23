@@ -24,7 +24,7 @@ import Testing
 class HarnessWindow {
     let window: NSWindow
     /// The window's controller, which lives as long as the window does.
-    private let controller: NSWindowController
+    let controller: NSWindowController
     /// The fake core the window's library is on, or nil for the started bae's
     /// own library.
     let fake: FakeApp?
