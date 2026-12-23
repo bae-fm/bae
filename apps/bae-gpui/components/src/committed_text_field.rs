@@ -16,8 +16,8 @@ pub struct CommittedTextField {
     sent: String,
     edited: bool,
     suppress_blur: bool,
-    /// The stored value changed while the field could not show it: it had the focus, or its
-    /// latest write had not answered.
+    /// The stored value changed while the field could not show it: it had the focus or unsent
+    /// text, or its latest write had not answered.
     stored_unshown: bool,
     timer: Option<Task<()>>,
     write: Option<Shared<Task<()>>>,
@@ -138,11 +138,15 @@ impl CommittedTextField {
         self.show_stored(window, cx);
     }
 
-    /// Shows a stored value that the field held back, once nothing is in its way. An answer
-    /// that arrives while a later write waits is older than what the field shows.
+    /// Shows a stored value that the field held back, once nothing is in its way. Text that
+    /// differs from what was last sent is still to be sent: the focus moves before the field is
+    /// told that it was left, which sends that text. An answer that arrives while a later write
+    /// waits is older than what the field shows.
     fn show_stored(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let editor = self.editor.read(cx);
         if self.stored_unshown
-            && !self.editor.read(cx).focus_handle(cx).is_focused(window)
+            && !editor.focus_handle(cx).is_focused(window)
+            && editor.text() == self.sent
             && self.write.as_ref().is_none_or(|write| write.peek().is_some())
         {
             self.restore_stored(window, cx);

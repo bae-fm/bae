@@ -212,7 +212,8 @@ screens with the same layout, colours and controls, with these differences:
   leaves keyboard traversal. A password field masks its text and disables cut
   and copy from the selection.
 - A field for a stored setting keeps its accepted draft while focused.
-  Outside focus, the field follows stored updates. An empty field keeps its
+  Outside focus, the field follows stored updates once it has sent what the
+  person typed and that write has answered. An empty field keeps its
   hint. An empty-value mark disappears while the field has focus. The field
   sends a changed draft, including an intentional clear, after 400 ms without
   an accepted edit, on Enter or when focus leaves. A screen can finish and

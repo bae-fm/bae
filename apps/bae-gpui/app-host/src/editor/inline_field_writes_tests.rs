@@ -224,6 +224,44 @@ async fn an_older_answer_leaves_the_newer_text_in_its_field(_cx: &mut TestAppCon
 }
 
 #[gpui::test]
+async fn a_stored_update_that_arrives_as_the_focus_leaves_keeps_the_unsent_text(
+    _cx: &mut TestAppContext,
+) {
+    let mut fixture = open().await;
+    retype(&mut fixture, "title", "Open");
+    fixture.app.counted(WorkBudget::discrete("Stop typing"), |app| {
+        app.cx.executor().advance_clock(CommittedTextField::DELAY);
+    });
+    type_text(&mut fixture, " Water");
+    let view = fixture.window;
+    // One update moves the focus and hands the field a stored value, before the draw that tells
+    // the field it was left.
+    fixture.app.counted(
+        WorkBudget::discrete("Leave as the stored title changes")
+            .allow_draws(3, "GPUI draws the focus's move, the sent title and the form's answer"),
+        |app| {
+            app.cx.update(|cx| {
+                view.update(cx, |host, window, cx| {
+                    host.root.focus(window, cx);
+                    let title = host.part.read(cx).title.clone();
+                    title.update(cx, |title, cx| title.set_value("Elsewhere".into(), window, cx));
+                })
+                .unwrap()
+            });
+        },
+    );
+    assert_eq!(shown(&fixture), ["Open Water", "1997"]);
+    assert_eq!(
+        changes(&fixture),
+        [
+            sent(BridgeCandidateEditField::AlbumTitle, "Open"),
+            sent(BridgeCandidateEditField::AlbumTitle, "Open Water"),
+        ]
+    );
+    fixture.finish();
+}
+
+#[gpui::test]
 async fn a_commit_of_the_focused_field_sends_its_text_once(_cx: &mut TestAppContext) {
     let mut fixture = open().await;
     retype(&mut fixture, "year", "2001");
