@@ -5,10 +5,16 @@
     /// What a write that changes the album list leaves of it, and the reads
     /// that owe an answer after one.
     final class FakeAlbumListChange: Sendable {
+        /// The grid's rows after a write, and its artist sections, which a
+        /// write to a grid that stays flat gives none of.
+        struct Written: Sendable {
+            let rows: [BridgeAlbumAppearance]
+            let sections: [BridgeLibraryBrowseSection]?
+        }
+
         let deleted = Recorded<Set<String>>([])
-        /// The grid's rows and artist sections once `changeList` gave them.
-        let rows = Recorded<[BridgeAlbumAppearance]?>(nil)
-        let sections = Recorded<[BridgeLibraryBrowseSection]?>(nil)
+        /// What `changeList` said a write left, nil before it.
+        let written = Recorded<Written?>(nil)
         let sectionReads = CallLog<FakeAlbumSectionsRead>()
         let listReads = CallLog<
             (list: BridgeAlbumsList, read: FakeAlbumsListView)
@@ -23,10 +29,7 @@
 
     extension FakeAlbums {
         var deletedAlbums: Set<String> { listChange?.deleted.value ?? [] }
-        var changedRows: [BridgeAlbumAppearance]? { listChange?.rows.value }
-        var changedSections: [BridgeLibraryBrowseSection]? {
-            listChange?.sections.value
-        }
+        var written: FakeAlbumListChange.Written? { listChange?.written.value }
 
         public func removeFromList(_ albumId: String) {
             guard let listChange else {
@@ -38,7 +41,7 @@
 
         /// A write left the grid with `rows` and, grouped by artist,
         /// `sections`: every list, count, sections and place read owes its
-        /// new answer.
+        /// new answer. A grouped grid's reads fail without `sections`.
         public func changeList(
             rows: [BridgeAlbumAppearance],
             sections: [BridgeLibraryBrowseSection]? = nil
@@ -46,13 +49,15 @@
             guard let listChange else {
                 preconditionFailure("The test supplied no list change.")
             }
-            listChange.rows.change { $0 = rows }
-            listChange.sections.change { $0 = sections }
+            listChange.written.change {
+                $0 = FakeAlbumListChange.Written(
+                    rows: rows,
+                    sections: sections
+                )
+            }
             oweListReads(listChange)
-            if let sections {
-                for read in listChange.sectionReads.all {
-                    read.owe(sections)
-                }
+            for read in listChange.sectionReads.all {
+                read.owe(Result { try groupedSections })
             }
         }
 

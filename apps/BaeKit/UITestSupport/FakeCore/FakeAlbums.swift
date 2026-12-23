@@ -753,8 +753,8 @@
             )
         }
 
-        func owe(_ sections: [BridgeLibraryBrowseSection]) {
-            values.owe(.success(sections))
+        func owe(_ sections: Result<[BridgeLibraryBrowseSection], any Error>) {
+            values.owe(sections)
         }
 
         override func next() async throws -> [BridgeLibraryBrowseSection] {

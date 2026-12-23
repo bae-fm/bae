@@ -82,12 +82,15 @@
 
         var groupedSections: [BridgeLibraryBrowseSection] {
             get throws {
-                guard let sections = changedSections ?? sections else {
+                let given =
+                    if let written { written.sections }
+                    else { sections }
+                guard let given else {
                     throw line.fail(
                         "The test supplied no grouped album sections."
                     )
                 }
-                return sections
+                return given
             }
         }
 
@@ -108,8 +111,8 @@
             -> [BridgeAlbumAppearance]
         {
             let fixture: [BridgeAlbumAppearance]
-            if let changedRows {
-                fixture = changedRows
+            if let written {
+                fixture = written.rows
             }
             else if let browseRows {
                 guard case .albums(let rows) = browseRows(list) else {
