@@ -3,150 +3,143 @@ Hang the space where a line wraps past the line, as Chrome does, so lines break 
 diff --git a/src/text_system/line.rs b/src/text_system/line.rs
 --- a/src/text_system/line.rs
 +++ b/src/text_system/line.rs
-@@ -144,6 +144,7 @@
-         paint_line(
-             origin,
-             &self.layout,
-+            &self.text,
-             line_height,
+@@ -478,7 +478,7 @@
              align,
              align_width,
-@@ -170,6 +171,7 @@
-         paint_line_background(
-             origin,
-             &self.layout,
-+            &self.text,
-             line_height,
+             &self.decoration_runs,
+-            &self.wrap_boundaries,
++            &wraps(&self.layout, &self.text),
+             window,
+             &mut |_, origin, width, style, window| window.paint_underline(origin, width, style),
+         )?;
+@@ -511,7 +511,7 @@
              align,
              align_width,
-@@ -398,6 +400,7 @@
-         paint_line(
-             origin,
-             self,
-+            "",
-             line_height,
-             align,
-             align_width,
-@@ -429,6 +432,7 @@
-         paint_line_background(
-             origin,
-             self,
-+            "",
-             line_height,
-             align,
-             align_width,
-@@ -474,6 +478,7 @@
-         paint_line(
-             origin,
-             &self.layout.unwrapped_layout,
-+            &self.text,
-             line_height,
-             align,
-             align_width,
-@@ -507,6 +512,7 @@
-         paint_line_background(
-             origin,
-             &self.layout.unwrapped_layout,
-+            &self.text,
-             line_height,
-             align,
-             align_width,
-@@ -522,6 +528,7 @@
- fn paint_line(
-     origin: Point<Pixels>,
-     layout: &LineLayout,
-+    text: &str,
-     line_height: Pixels,
+             &self.decoration_runs,
+-            &self.wrap_boundaries,
++            &wraps(&self.layout, &self.text),
+             window,
+         )?;
+ 
+@@ -526,7 +526,7 @@
      align: TextAlign,
      align_width: Option<Pixels>,
-@@ -561,6 +568,7 @@
-                 px(0.0),
-                 &align,
-                 layout,
-+                text,
-                 wraps.peek(),
-             ),
-             origin.y,
-@@ -627,6 +635,7 @@
-                         glyph.position.x,
-                         &align,
-                         layout,
-+                        text,
-                         wraps.peek(),
-                     );
-                     glyph_origin.y += line_height;
-@@ -802,6 +811,7 @@
- fn paint_line_background(
-     origin: Point<Pixels>,
-     layout: &LineLayout,
-+    text: &str,
-     line_height: Pixels,
+     decoration_runs: &[DecorationRun],
+-    wrap_boundaries: &[WrapBoundary],
++    wrap_boundaries: &[Wrap],
+     window: &mut Window,
+     paint_underline: &mut dyn FnMut(
+         Range<usize>,
+@@ -573,7 +573,7 @@
+                     first_glyph_x = glyph_origin.x;
+                 }
+ 
+-                if wraps.peek() == Some(&&WrapBoundary { run_ix, glyph_ix }) {
++                if wraps.peek().is_some_and(|wrap| wrap.boundary == WrapBoundary { run_ix, glyph_ix }) {
+                     wraps.next();
+                     if let Some((underline_origin, underline_style, underline_range)) =
+                         current_underline.as_mut()
+@@ -748,7 +748,7 @@
+         }
+ 
+         let mut last_line_end_x = first_glyph_x + layout.width;
+-        if let Some(boundary) = wrap_boundaries.last() {
++        if let Some(Wrap { boundary, .. }) = wrap_boundaries.last() {
+             let run = &layout.runs[boundary.run_ix];
+             let glyph = &run.glyphs[boundary.glyph_ix];
+             last_line_end_x -= glyph.position.x;
+@@ -799,7 +799,7 @@
      align: TextAlign,
      align_width: Option<Pixels>,
-@@ -822,6 +832,7 @@
-                 px(0.0),
-                 &align,
-                 layout,
-+                text,
-                 wraps.peek(),
-             ),
-             origin.y,
-@@ -865,6 +876,7 @@
-                         glyph.position.x,
-                         &align,
-                         layout,
-+                        text,
-                         wraps.peek(),
-                     );
-                     glyph_origin.y += line_height;
-@@ -950,12 +962,12 @@
+     decoration_runs: &[DecorationRun],
+-    wrap_boundaries: &[WrapBoundary],
++    wrap_boundaries: &[Wrap],
+     window: &mut Window,
+ ) -> Result<()> {
+     window.paint_layer(|window| {
+@@ -830,7 +830,7 @@
+             for (glyph_ix, glyph) in run.glyphs.iter().enumerate() {
+                 glyph_origin.x = anchor_x + (glyph.position.x - anchor_position);
+ 
+-                if wraps.peek() == Some(&&WrapBoundary { run_ix, glyph_ix }) {
++                if wraps.peek().is_some_and(|wrap| wrap.boundary == WrapBoundary { run_ix, glyph_ix }) {
+                     wraps.next();
+                     if let Some((background_origin, background_color)) = current_background.as_mut()
+                     {
+@@ -914,7 +914,7 @@
+         }
+ 
+         let mut last_line_end_x = origin.x + layout.width;
+-        if let Some(boundary) = wrap_boundaries.last() {
++        if let Some(Wrap { boundary, .. }) = wrap_boundaries.last() {
+             let run = &layout.runs[boundary.run_ix];
+             let glyph = &run.glyphs[boundary.glyph_ix];
+             last_line_end_x -= glyph.position.x;
+@@ -943,13 +943,9 @@
      last_glyph_x: Pixels,
      align: &TextAlign,
      layout: &LineLayout,
-+    text: &str,
-     wrap_boundary: Option<&&WrapBoundary>,
+-    wrap_boundary: Option<&&WrapBoundary>,
++    wrap: Option<&&Wrap>,
  ) -> Pixels {
 -    let end_of_line = if let Some(WrapBoundary { run_ix, glyph_ix }) = wrap_boundary {
 -        layout.runs[*run_ix].glyphs[*glyph_ix].position.x
 -    } else {
 -        layout.width
-+    let end_of_line = match wrap_boundary {
-+        Some(boundary) => words_end_x(layout, text, boundary),
-+        None => layout.width,
-     };
+-    };
++    let end_of_line = wrap.map_or(layout.width, |wrap| wrap.words_end_x);
  
      let line_width = end_of_line - last_glyph_x;
-@@ -965,6 +977,22 @@
-         TextAlign::Center => (origin.x * 2.0 + align_width - line_width) / 2.0,
-         TextAlign::Right => origin.x + align_width - line_width,
+ 
+@@ -960,6 +956,39 @@
      }
-+}
-+
-+/// Where the words of the line that wraps at `boundary` end: the spaces before the boundary hang
-+/// past the line.
-+fn words_end_x(layout: &LineLayout, text: &str, boundary: &WrapBoundary) -> Pixels {
-+    let run = &layout.runs[boundary.run_ix];
-+    layout.runs[..boundary.run_ix]
-+        .iter()
-+        .flat_map(|run| &run.glyphs)
-+        .chain(&run.glyphs[..boundary.glyph_ix])
-+        .rev()
-+        .take_while(|glyph| text.as_bytes()[glyph.index] == b' ')
-+        .last()
-+        .unwrap_or(&run.glyphs[boundary.glyph_ix])
-+        .position
-+        .x
  }
  
++/// A place where a painted line wraps.
++struct Wrap {
++    boundary: WrapBoundary,
++    /// Where the words of the line that ends here end: the spaces before the boundary hang past
++    /// the line.
++    words_end_x: Pixels,
++}
++
++fn wraps(layout: &WrappedLineLayout, text: &str) -> SmallVec<[Wrap; 1]> {
++    let line = &layout.unwrapped_layout;
++    layout
++        .wrap_boundaries
++        .iter()
++        .map(|&boundary| {
++            let run = &line.runs[boundary.run_ix];
++            let words_end_x = line.runs[..boundary.run_ix]
++                .iter()
++                .flat_map(|run| &run.glyphs)
++                .chain(&run.glyphs[..boundary.glyph_ix])
++                .rev()
++                .take_while(|glyph| text.as_bytes()[glyph.index] == b' ')
++                .last()
++                .unwrap_or(&run.glyphs[boundary.glyph_ix])
++                .position
++                .x;
++            Wrap {
++                boundary,
++                words_end_x,
++            }
++        })
++        .collect()
++}
++
  #[cfg(test)]
-@@ -1291,6 +1319,7 @@
-                 paint_line(
-                     origin,
-                     &wrapped.unwrapped_layout,
-+                    &wrapped.text,
-                     line_height,
+ mod tests {
+     use super::*;
+@@ -1287,7 +1316,7 @@
                      TextAlign::Left,
                      Some(px(16.)),
+                     &wrapped.decoration_runs,
+-                    &wrapped.wrap_boundaries,
++                    &wraps(&wrapped.layout, &wrapped.text),
+                     window,
+                     &mut |range, origin, width, style, window| {
+                         strokes.push((range, origin, width, *style));
 diff --git a/src/text_system/line_layout.rs b/src/text_system/line_layout.rs
 --- a/src/text_system/line_layout.rs
 +++ b/src/text_system/line_layout.rs
