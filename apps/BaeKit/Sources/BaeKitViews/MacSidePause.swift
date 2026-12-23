@@ -110,7 +110,6 @@ public struct MacSidePause: View {
 
             card
         }
-        .accessibilityAddTraits(.isModal)
         .countsLayout(countsBody)
     }
 
@@ -151,6 +150,11 @@ public struct MacSidePause: View {
         .padding(ThemeSpace.section)
         .frame(width: Self.width, alignment: .leading)
         .sheetFace()
+        // One modal element, named by the title, that holds the card's
+        // controls.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: prompt.title()))
+        .accessibilityAddTraits(.isModal)
         .focusable()
         .focusEffectDisabled()
         .focused($focused)

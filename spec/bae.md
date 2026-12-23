@@ -7214,6 +7214,9 @@ the Mac and on iOS, the now-playing bar keeps showing the artist while the
 prompt is open. Once the prompt closes, the bar says "Side A ended" in
 place of the artist.
 
+The prompt is a dialog that a screen reader names by its title, such as "Side A
+ended".
+
 On the Mac, the prompt disables the controls in the window behind it.
 Disabled checkboxes and plain buttons dim to 40% opacity.
 

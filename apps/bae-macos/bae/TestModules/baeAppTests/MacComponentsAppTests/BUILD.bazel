@@ -14,6 +14,7 @@ bae_swift_test_library(
         "OpensWithoutFieldFocusTests.swift",
         "QRCodeFailureTests.swift",
         "SheetStackResizeTests.swift",
+        "SidePauseAccessibilityTests.swift",
         "StepProgressLineTests.swift",
         "SystemAlertTests.swift",
         "SystemAlertTests+ErrorOrder.swift",
