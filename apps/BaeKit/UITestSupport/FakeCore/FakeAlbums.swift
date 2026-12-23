@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKit
+    import BaeKitServices
     import BaeKitStore
     import Foundation
 
@@ -411,6 +412,9 @@
         private let change: Change?
         private let albumRange: [String]?
         private let orderedReleaseIds: [String]?
+        /// Whether the album grid's view delivers a window of its rows around
+        /// the rows on screen, as core does, rather than the whole list.
+        private let pagesGrid: Bool
         private enum Change {
             case rating(BridgeAlbumRating)
             case trackRating(BridgeTrackRating)
@@ -464,8 +468,10 @@
             orderedReleaseIds: [String]? = nil,
             gallery: (
                 @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
-            )? = nil
+            )? = nil,
+            pagesGrid: Bool = false
         ) {
+            self.pagesGrid = pagesGrid
             self.rows = rows
             self.people = people
             self.browseRows = browseRows
@@ -502,7 +508,12 @@
             last: UInt64
         ) -> AlbumsListViewSubscription {
             line.record("subscribeListView", "\(list), \(first), \(last)")
-            let read = FakeAlbumsListView(line: line, arguments: .of("\(list)"))
+            let read = FakeAlbumsListView(
+                line: line,
+                arguments: .of("\(list)"),
+                shown: first...last,
+                pages: pagesGrid
+            )
             if let failure = browseFailure?(list) {
                 read.fail(failure)
             }
@@ -740,9 +751,25 @@
     {
         private let line: OwedAnswers
         private let deliveries: PullQueue<BridgeAlbumsListView>
+        private let state: Recorded<WindowState>
+        private let pages: Bool
 
-        init(line: OwedAnswers, arguments: ReadArguments) {
+        private struct WindowState {
+            var rows: BridgeAlbumsListRows?
+            var shown: ClosedRange<UInt64>
+            /// The positions of the rows the view last owed.
+            var held: Range<UInt64> = 0..<0
+        }
+
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            shown: ClosedRange<UInt64>,
+            pages: Bool
+        ) {
             self.line = line
+            state = Recorded(WindowState(rows: nil, shown: shown))
+            self.pages = pages
             deliveries = PullQueue(
                 line: line,
                 name: "AlbumsListViewSubscription",
@@ -757,8 +784,41 @@
         }
 
         func owe(_ rows: Result<BridgeAlbumsListRows, any Error>) {
+            switch rows {
+            case .success(let rows):
+                state.change {
+                    $0.rows = rows
+                    oweWindow(of: rows, in: &$0)
+                }
+            case .failure(let error): deliveries.owe(.failure(error))
+            }
+        }
+
+        private func oweWindow(
+            of rows: BridgeAlbumsListRows,
+            in window: inout WindowState
+        ) {
+            guard pages, case .albums(let albums) = rows else {
+                deliveries.owe(
+                    .success(BridgeAlbumsListView(start: 0, rows: rows))
+                )
+                return
+            }
+            let delivery = BridgeListQueries<BridgeAlbumAppearance>
+                .fixedDelivery(
+                    first: Int(window.shown.lowerBound),
+                    last: Int(window.shown.upperBound),
+                    rows: albums
+                )
+            let start = UInt64(delivery.start)
+            window.held = start..<start + UInt64(delivery.rows.count)
             deliveries.owe(
-                rows.map { BridgeAlbumsListView(start: 0, rows: $0) }
+                .success(
+                    BridgeAlbumsListView(
+                        start: start,
+                        rows: .albums(rows: delivery.rows)
+                    )
+                )
             )
         }
 
@@ -770,10 +830,20 @@
             try await deliveries.next()
         }
 
-        /// The window follows the rows on screen; the fake owes the whole
-        /// list in its first value, so a move owes nothing.
+        /// A paged view owes a new window once a row on screen is outside the
+        /// last one. Another view's first value holds the whole list, so a
+        /// move owes nothing.
         override func setVisible(first: UInt64, last: UInt64) {
             line.record("listView.setVisible", "\(first), \(last)")
+            guard pages else { return }
+            let shown = first...last
+            state.change {
+                $0.shown = shown
+                guard let rows = $0.rows,
+                    !($0.held.contains(first) && $0.held.contains(last))
+                else { return }
+                oweWindow(of: rows, in: &$0)
+            }
         }
 
         override func cancel() async throws { deliveries.cancel() }

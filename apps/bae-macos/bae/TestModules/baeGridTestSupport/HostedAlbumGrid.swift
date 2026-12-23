@@ -47,25 +47,6 @@ struct HostedAlbumGrid {
         }
     }
 
-    /// A loaded album list over `rows`, grouped when there are `sections`.
-    static func list(
-        over rows: [BridgeAlbumAppearance],
-        sections: [BridgeLibraryBrowseSection] = []
-    ) async -> AlbumList {
-        let list = AlbumList(
-            queries: queries(
-                rows,
-                answers: UnansweredCount(),
-                sections: sections
-            ),
-            onError: { error in
-                preconditionFailure("Hosted grid failed: \(error)")
-            }
-        )
-        await list.loadInitial()
-        return list
-    }
-
     /// What the grid's count carries: the flat grid's every card shows an
     /// artist line, and a grouped grid's cards show the lines its sections
     /// name.
@@ -124,7 +105,14 @@ struct HostedAlbumGrid {
         let uiStore = UiStore()
         let rows =
             fixtureRows ?? Self.appearances(grouped: !sections.isEmpty)
-        let list = await Self.list(over: rows, sections: sections)
+        let answers = UnansweredCount()
+        let list = AlbumList(
+            queries: Self.queries(rows, answers: answers, sections: sections),
+            onError: { error in
+                preconditionFailure("Hosted grid failed: \(error)")
+            }
+        )
+        await list.loadInitial()
         if preloaded {
             list.preloadRows(
                 rows: rows,

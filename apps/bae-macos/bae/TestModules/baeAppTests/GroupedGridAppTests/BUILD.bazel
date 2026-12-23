@@ -11,6 +11,7 @@ bae_swift_test_library(
     ],
     module_name = "GroupedGridAppTests",
     deps = [
+        "//apps/BaeKit:FakeCore",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/bae-macos/bae/Modules/AlbumGrid",
         "//apps/bae-macos/bae/Modules/LibraryKit",
@@ -20,6 +21,7 @@ bae_swift_test_library(
         "//apps/bae-macos/bae/TestModules/baeAppHost",
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
         "//apps/bae-macos/bae/TestModules/baeGridTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeTestSupport",
         "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
     ],
 )

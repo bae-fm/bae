@@ -52,7 +52,9 @@
         /// plays of `history`, and the people read
         /// of Settings answers `members`. The library is `libraryId`, and
         /// `removed` runs when the app removes it. Each track list marks the
-        /// track that the playback values the test gives name.
+        /// track that the playback values the test gives name. With
+        /// `pagesAlbumGrid`, the album grid's view delivers a window of its
+        /// rows around the rows on screen, as core does.
         public init(
             line: OwedAnswers = OwedAnswers(),
             albumRows: [BridgeAlbumAppearance]? = nil,
@@ -63,6 +65,7 @@
                 @Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows
             )? = nil,
             albumSections: [BridgeLibraryBrowseSection]? = nil,
+            pagesAlbumGrid: Bool = false,
             browseFailure: (@Sendable (BridgeAlbumsList) -> BridgeError?)? =
                 nil,
             people: FakePeopleState? = nil,
@@ -120,7 +123,8 @@
                     change: albumChange,
                     albumRange: albumRange,
                     orderedReleaseIds: orderedReleaseIds,
-                    gallery: gallery
+                    gallery: gallery,
+                    pagesGrid: pagesAlbumGrid
                 )
             }
             self.history = history

@@ -402,7 +402,9 @@ extension WorkBudgets {
         .reverseArtistSort: 94,
         .changeArtistSortField: 351,
         .reverseComposerSort: 60,
-        .groupAlbumsByArtist: 94,
+        // A scrolled grid's heading is collapsed, so more artist headings
+        // and cards are on screen than at the top, and the click asks 113.
+        .groupAlbumsByArtist: 113,
         .ungroupAlbums: 80,
         // The albums view, a child view whose layout counts on its own, asks 4.
         .scrollAlbumGrid: 28,

@@ -1,5 +1,6 @@
 import BaeKit
 import CoreGraphics
+import FakeCore
 import Testing
 
 @testable import MacServices
@@ -7,6 +8,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The person groups the album grid by artist, scrolls it and opens an artist
@@ -72,6 +74,71 @@ struct GroupedGridInteractionTests {
                 )
             )
             #expect(try run.element(named: "Artist", as: .button) == nil)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// Six hundred albums in artists' groups of three, each a row of its
+    /// own under its heading: an album stands far further down the grouped
+    /// grid than the flat one.
+    private static func longLibrary() -> FakeAppHandle {
+        FakeAppHandle(
+            albumRows: HostedAlbumGrid.appearances(grouped: false),
+            albumSections: (0..<200)
+                .map {
+                    .fixture(
+                        "artist-\($0)",
+                        title: "Artist \($0)",
+                        firstPosition: UInt64($0 * 3),
+                        albumCount: 3
+                    )
+                },
+            pagesAlbumGrid: true
+        )
+    }
+
+    @Test("Group by artist after a jump keeps the album on top where it is")
+    func groupByArtistAfterAJumpKeepsTheTopAlbum() async throws {
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: Self.longLibrary()
+        ) { run in
+            // Past every row the list has read, as a drag of the scroll
+            // bar's thumb goes. The settle then hands on the rows there.
+            try await run.scroll(by: 20_000)
+            try await run.settled("the rows the scroll reached to load") {
+                run.recording.cardRows().count >= 2
+            }
+            let before = try #require(run.recording.passes().last)
+            let top = try #require(GridMotionChecks.topCard(before))
+            let box = try run.middle(of: "Group by artist", as: .checkBox)
+
+            let (change, over) = try await run.change(
+                counting: .groupAlbumsByArtist,
+                settling: "the headings to show",
+                until: { !run.headingSlots().isEmpty }
+            ) {
+                try run.click(at: box)
+            }
+
+            let moved = GridMotionChecks.steady(
+                top.key,
+                change.passes,
+                before: before,
+                after: before
+            )
+            #expect(moved.isEmpty, "\(moved.prefix(4).joined(separator: "\n"))")
+            run.expectBrowse(
+                .albumGrid(
+                    sort: GridLibraryFixture.newestFirst,
+                    groupByArtist: true
+                )
+            )
+            #expect(
+                run.calls("subscribeAlbumSections").last
+                    == "\(GridLibraryFixture.newestFirst)"
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
