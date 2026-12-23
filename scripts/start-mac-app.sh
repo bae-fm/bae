@@ -27,7 +27,9 @@ import CoreGraphics
 import Foundation
 
 let pid = Int(CommandLine.arguments[1])
-let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else {
+    fatalError("the window server gave no list of windows")
+}
 print(windows.count { $0[kCGWindowOwnerPID as String] as? Int == pid && $0[kCGWindowLayer as String] as? Int == 0 })
 SWIFT
 swiftc -o "$work/windows" "$work/windows.swift"
