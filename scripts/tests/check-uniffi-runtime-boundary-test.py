@@ -68,6 +68,15 @@ class RuntimeBoundaryTests(unittest.TestCase):
             f"{KOTLIN}:2 wraps async load in withContext",
         )
 
+    def test_an_async_export_in_a_context_that_keeps_the_thread_passes(self) -> None:
+        result = self.run_check(
+            {
+                BRIDGE: OWNED,
+                KOTLIN: "suspend fun f() {\n    withContext(NonCancellable) {\n        handle.load()\n    }\n}\n",
+            }
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

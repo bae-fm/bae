@@ -50,7 +50,7 @@ def reject_android_async_worker_wrappers(
 ) -> None:
     if not async_exports:
         return
-    pattern = re.compile(r"withContext\s*\([^)]*\)\s*\{")
+    pattern = re.compile(r"withContext\s*\(([^)]*)\)\s*\{")
     method_pattern = re.compile(
         r"\b(" + "|".join(map(re.escape, sorted(async_exports))) + r")\s*\("
     )
@@ -59,6 +59,9 @@ def reject_android_async_worker_wrappers(
         source = path.read_text()
         masked = mask_non_code(source)
         for found in pattern.finditer(masked):
+            # NonCancellable names no dispatcher, so the call stays on its thread.
+            if found.group(1).strip() == "NonCancellable":
+                continue
             opening = masked.find("{", found.start())
             try:
                 closing = matching_brace(masked, opening)
