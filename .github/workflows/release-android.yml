@@ -78,6 +78,8 @@ jobs:
     if: inputs.publish
     needs: secrets
     uses: ./.github/workflows/test-android.yml
+    with:
+      ref: ${{ inputs.commit || github.sha }}
 
   build:
     name: Build Android (${{ matrix.edition }}, ${{ matrix.cpu }})

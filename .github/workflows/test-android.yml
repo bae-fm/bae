@@ -7,6 +7,11 @@ name: Android tests
 
 on:
   workflow_call:
+    inputs:
+      ref:
+        description: 'Git ref to checkout'
+        required: true
+        type: string
 
 env:
   CARGO_TERM_COLOR: always
@@ -17,6 +22,7 @@ jobs:
     name: Rust
     uses: ./.github/workflows/test-rust.yml
     with:
+      ref: ${{ inputs.ref }}
       runner: ubuntu-latest
       full: bae-bridge/oauth-providers,bae-bridge/cast
       baeium: bae-bridge/cast
@@ -32,6 +38,8 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.ref }}
 
     - uses: ./.github/actions/prepare-android
       with:
