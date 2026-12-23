@@ -235,6 +235,19 @@ fn another_clips_position_is_not_shown() {
 }
 
 #[test]
+fn a_seek_past_a_previews_end_goes_to_its_end() {
+    let mut service = MediaControlService::default();
+    let calls = OwedAnswers::default();
+    let playback = FakePlayback { line: calls.clone(), ..Default::default() };
+    let preview_audio = FakePreviewAudio { line: calls.clone(), ..Default::default() };
+    service.apply_media(preview(false), START);
+    let occurrence = service.current().unwrap().occurrence;
+    let past_the_end = MediaCommand::SeekToMicros(130_000_000);
+    service.command(occurrence, past_the_end, &playback, &preview_audio, START);
+    assert_eq!(calls.calls(), [RecordedCall::new("preview_seek_by_ratio", "1")]);
+}
+
+#[test]
 fn remote_pause_and_play_set_the_state_asked() {
     let mut service = MediaControlService::default();
     let calls = OwedAnswers::default();
@@ -461,11 +474,7 @@ fn a_replaced_cover_and_an_old_seek_cannot_reach_a_new_preview(cx: &mut TestAppC
         written.last().unwrap().playback.as_ref().unwrap().position.unwrap().position_ms,
         45_000
     );
-    assert!(!fixture
-        .line
-        .calls()
-        .iter()
-        .any(|call| call.name == "preview" || call.name == "transport"));
+    assert!(!fixture.line.calls().iter().any(|call| call.name.ends_with("seek_by_ratio")));
     drop(written);
 
     cx.update(|cx| session.update(cx, |session, cx| session.close(cx)));
