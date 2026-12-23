@@ -6,11 +6,11 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     anchored, canvas, div, point, prelude::FluentBuilder, px, size, Anchor, AnyElement, App,
-    Bounds, BoxShadow, InteractiveElement, IntoElement, ParentElement, PathBuilder, Pixels,
-    RenderOnce, Styled, Window,
+    Bounds, InteractiveElement, IntoElement, ParentElement, PathBuilder, Pixels, RenderOnce,
+    Styled, Window,
 };
 
-use crate::{shot_elements::shot_overlay, PopoverRequest};
+use crate::{css_shadow::css_shadow, shot_elements::shot_overlay, PopoverRequest};
 
 /// How far the arrow's middle stands from a popover's trailing edge.
 const ARROW_INSET: Pixels = px(40.);
@@ -76,20 +76,8 @@ impl RenderOnce for GpuiPopover {
             .bg(theme.surfaces().elevated)
             .rounded(ThemeRadius::CARD)
             .shadow(vec![
-                BoxShadow {
-                    color: theme.color(GpuiThemeColor::HAIRLINE).into(),
-                    offset: point(px(0.), px(0.)),
-                    blur_radius: px(0.),
-                    spread_radius: px(1.),
-                    inset: false,
-                },
-                BoxShadow {
-                    color: theme.color(GpuiThemeColor::SHADOW).into(),
-                    offset: point(px(0.), px(10.)),
-                    blur_radius: px(30.),
-                    spread_radius: px(0.),
-                    inset: false,
-                },
+                css_shadow(theme.color(GpuiThemeColor::HAIRLINE), px(0.), px(0.), px(1.)),
+                css_shadow(theme.color(GpuiThemeColor::SHADOW), px(10.), px(30.), px(0.)),
             ])
             .when(!self.flush, |face| face.pt(ThemeSpace::INLINE).px(side).pb(side))
             .child(div().max_h(Self::BODY_HEIGHT).overflow_hidden().child(self.content))

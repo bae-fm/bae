@@ -5,12 +5,11 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeRadius};
 use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
-use bae_gpui_bae_kit_views::{focus, track_row_bounds::TrackRowBounds};
+use bae_gpui_bae_kit_views::{css_shadow, focus, track_row_bounds::TrackRowBounds};
 use gpui::{
-    accesskit, div, point, px, size, AnyElement, AnyView, App, AvailableSpace, Bounds, BoxShadow,
-    Context, Div, DivFrameState, Element, ElementId, FocusHandle, GlobalElementId, Hitbox,
-    InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Styled,
-    Window,
+    accesskit, div, px, size, AnyElement, AnyView, App, AvailableSpace, Bounds, Context, Div,
+    DivFrameState, Element, ElementId, FocusHandle, GlobalElementId, Hitbox, InspectorElementId,
+    InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Styled, Window,
 };
 
 use super::{
@@ -102,13 +101,12 @@ impl MeasuredDetail {
         theme: GpuiTheme,
     ) -> Vec<Placed> {
         let full = Bounds::new(bounds.origin, size(width, px(self.height as f32)));
-        let shadow = BoxShadow {
-            color: theme.color(GpuiThemeColor::SHADOW).into(),
-            offset: point(px(0.), px(SHADOW_OFFSET as f32)),
-            blur_radius: px(SHADOW_BLUR as f32),
-            spread_radius: px(0.),
-            inset: false,
-        };
+        let shadow = css_shadow(
+            theme.color(GpuiThemeColor::SHADOW),
+            px(SHADOW_OFFSET as f32),
+            px(SHADOW_BLUR as f32),
+            px(0.),
+        );
         let name = if closing { "album-detail-closing" } else { "album-detail" };
         let back = div()
             .id(name)

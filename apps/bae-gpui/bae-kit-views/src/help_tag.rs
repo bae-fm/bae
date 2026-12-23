@@ -3,11 +3,9 @@
 use bae_gpui_bae_kit::theme::{
     GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
 };
-use gpui::{
-    point, px, App, BoxShadow, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
-};
+use gpui::{px, App, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window};
 
-use crate::shot_elements::shot_text;
+use crate::{css_shadow::css_shadow, shot_elements::shot_text};
 
 #[derive(IntoElement)]
 pub struct GpuiHelpTag {
@@ -23,13 +21,12 @@ impl RenderOnce for GpuiHelpTag {
             .bg(self.theme.surfaces().elevated)
             .border_1()
             .border_color(self.theme.color(GpuiThemeColor::HAIRLINE_STRONG))
-            .shadow(vec![BoxShadow {
-                color: self.theme.color(GpuiThemeColor::SHADOW).into(),
-                offset: point(px(0.), px(4.)),
-                blur_radius: px(12.),
-                spread_radius: px(0.),
-                inset: false,
-            }])
+            .shadow(vec![css_shadow(
+                self.theme.color(GpuiThemeColor::SHADOW),
+                px(4.),
+                px(12.),
+                px(0.),
+            )])
             .text_color(self.theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .whitespace_nowrap()
             // The border takes a point of the tag's padding.

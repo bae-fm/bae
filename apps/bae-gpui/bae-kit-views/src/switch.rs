@@ -3,12 +3,13 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor},
 };
 use gpui::{
-    div, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, ParentElement, Role,
+    div, prelude::FluentBuilder, px, AnyElement, App, ParentElement, Role,
     StatefulInteractiveElement, Styled, Toggled, Window,
 };
 
 use crate::{
     control::{over, Control},
+    css_shadow::css_shadow,
     shot_elements::{Role as ShotRole, Semantics},
 };
 
@@ -42,13 +43,12 @@ impl GpuiSwitch {
                 shadow.opacity(opacity),
             )
         };
-        let knob = div().size(px(14.)).rounded_full().bg(face).shadow(vec![BoxShadow {
-            color: shadow.into(),
-            offset: point(px(0.), px(1.)),
-            blur_radius: px(2.),
-            spread_radius: px(0.),
-            inset: false,
-        }]);
+        let knob = div().size(px(14.)).rounded_full().bg(face).shadow(vec![css_shadow(
+            shadow,
+            px(1.),
+            px(2.),
+            px(0.),
+        )]);
         let track = direction
             .row(div())
             .w(px(32.))

@@ -7,11 +7,11 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{control::Control, shot_elements, StatusChip};
+use bae_gpui_bae_kit_views::{control::Control, css_shadow, shot_elements, StatusChip};
 use bae_gpui_services::settings_navigation::{SettingsNavigation, SettingsPage};
 use gpui::{
-    div, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, Entity, InteractiveElement,
-    ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, Entity, InteractiveElement, ParentElement,
+    Pixels, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 const WIDTH: f32 = 190.;
@@ -145,13 +145,7 @@ impl GpuiSettingsSidebar {
             .p(ThemeSpace::RELATED)
             .rounded(ThemeRadius::CARD)
             .bg(theme.surfaces().surface)
-            .shadow(vec![BoxShadow {
-                color: theme.color(GpuiThemeColor::SHADOW).into(),
-                offset: point(px(0.), px(1.)),
-                blur_radius: px(4.),
-                spread_radius: px(0.),
-                inset: false,
-            }])
+            .shadow(vec![css_shadow(theme.color(GpuiThemeColor::SHADOW), px(1.), px(4.), px(0.))])
             .on_key_down(move |event, window, cx| {
                 if event.keystroke.modifiers.modified() {
                     return;

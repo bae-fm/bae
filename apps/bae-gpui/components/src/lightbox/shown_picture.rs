@@ -10,12 +10,12 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{
     ImageContent, ImageCore, ImageResult, ImageStore, LightboxFailure, PictureTileSource,
 };
-use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_bae_kit_views::{css_shadow, view_work_counter::ViewWorkCounter};
 use gpui::{
-    canvas, div, point, px, size, AnyElement, App, AppContext, AvailableSpace, Bounds, BoxShadow,
-    Context, Corners, DispatchPhase, Entity, EventEmitter, InteractiveElement, IntoElement,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, PinchEvent, Pixels,
-    Point, Render, RenderImage, ScrollEvent, Styled, Window,
+    canvas, div, point, px, size, AnyElement, App, AppContext, AvailableSpace, Bounds, Context,
+    Corners, DispatchPhase, Entity, EventEmitter, InteractiveElement, IntoElement, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, PinchEvent, Pixels, Point, Render,
+    RenderImage, ScrollEvent, Styled, Window,
 };
 
 use super::zoom::{Frame, Zoom};
@@ -276,13 +276,8 @@ impl<H: ImageCore> PictureView<H> {
         let (drawn, tiles) =
             self.picture.update(cx, |picture, cx| picture.drawn(frame, &image, cx));
         let visible = frame.area.intersect(&drawn);
-        let shadow = BoxShadow {
-            color: self.theme.color(GpuiThemeColor::SHADOW).into(),
-            offset: point(px(0.), px(0.)),
-            blur_radius: px(20.),
-            spread_radius: px(0.),
-            inset: false,
-        };
+        // The Mac app gives this shadow a SwiftUI radius of 20, a CSS blur of 40.
+        let shadow = css_shadow(self.theme.color(GpuiThemeColor::SHADOW), px(0.), px(40.), px(0.));
         let mut painted = self
             .gestures(div().id("lightbox-picture-box"), frame)
             .relative()

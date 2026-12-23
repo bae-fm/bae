@@ -7,11 +7,11 @@ use bae_gpui_bae_kit::{
     ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
-use bae_gpui_bae_kit_views::{rounded, shot_elements::labelled_image};
+use bae_gpui_bae_kit_views::{css_shadow, rounded, shot_elements::labelled_image};
 use gpui::{
-    div, fill, img, point, prelude::FluentBuilder, px, svg, AnyElement, App, Bounds, BoxShadow,
-    Corners, Easing, ElementId, IntoElement, ObjectFit, ParentElement, Pixels, RenderImage,
-    SharedString, Styled, StyledImage, TimedTransformation, Transformation, Window,
+    div, fill, img, prelude::FluentBuilder, px, svg, AnyElement, App, Bounds, BoxShadow, Corners,
+    Easing, ElementId, IntoElement, ObjectFit, ParentElement, Pixels, RenderImage, SharedString,
+    Styled, StyledImage, TimedTransformation, Transformation, Window,
 };
 
 use crate::artwork_picture::{ArtworkPicture, PictureSlot};
@@ -215,13 +215,7 @@ impl Artwork {
             ArtworkShadow::Tile => (9., 14.),
             ArtworkShadow::Bar => (4., 8.),
         };
-        Some(BoxShadow {
-            color: self.theme.color(GpuiThemeColor::SHADOW).into(),
-            offset: point(px(0.), px(y)),
-            blur_radius: px(blur),
-            spread_radius: px(0.),
-            inset: false,
-        })
+        Some(css_shadow(self.theme.color(GpuiThemeColor::SHADOW), px(y), px(blur), px(0.)))
     }
 
     fn dim_fill(self) -> gpui::Rgba {
