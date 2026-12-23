@@ -173,62 +173,137 @@ async fn scanned_and_typed_codes_stay_apart(_cx: &mut TestAppContext) {
     app.finish();
 }
 
+// As long as a real code, far wider than the column.
+const CODE: &str = "CVR1 UJZD EGXD NCF3 2EPF DZDO CIS2 JHTL GMXG EDN7 3U55 XTPL PFT7 V4SE \
+                    H2KV J72C EUVW 75EF R6ED T4SY WB5W 3DHO";
+
+/// Settings' restore code, open and settled over a fake core that made `CODE`.
+struct RestoreCode {
+    app: FakeApp,
+    window: HarnessWindow,
+    core: OwedAnswers,
+    counter: ViewWorkCounter,
+    /// The codes Print asked to print.
+    printed: Rc<RefCell<Vec<String>>>,
+}
+
+impl RestoreCode {
+    async fn open() -> Self {
+        let groups: Vec<String> = CODE.split(' ').map(Into::into).collect();
+        let mut masked_groups = vec!["••••".to_owned(); groups.len()];
+        masked_groups[0].clone_from(&groups[0]);
+        masked_groups[1].clone_from(&groups[1]);
+        masked_groups[groups.len() - 1].clone_from(&groups[groups.len() - 1]);
+        let host = FakeBridgeHost::empty_device();
+        let core = host.line.clone();
+        let app = FakeApp::open(host).await;
+        let share =
+            BridgeRestoreCodeShare { code: CODE.into(), masked_groups, qr_text: CODE.into() };
+        let calls = Arc::new(FakeRestoreCode::new(core.clone(), Ok(share)));
+        let reveal = app.cx.update(|cx| cx.new(|_| RestoreCodeReveal::default()));
+        let strings = english();
+        let shown = reveal.clone();
+        let printed = Rc::new(RefCell::new(Vec::new()));
+        let taken = printed.clone();
+        let view = app.cx.update(|cx| {
+            let strings = cx.new(|_| strings);
+            let theme = GpuiWindowTheme::fixed(theme(), cx);
+            cx.new(|cx| {
+                let print = move |code: &str, _: &mut gpui::Window, _: &mut gpui::App| {
+                    taken.borrow_mut().push(code.to_owned());
+                };
+                GpuiRestoreCode::new(shown, strings, theme, print, |_, _, _| (), cx)
+            })
+        });
+        let counter = app.cx.update(ViewWorkCounter::install);
+        let window = stage(&app, move |_, _| {
+            // A row gives the code its own width unless the code refuses it.
+            let column = div().w(px(600.)).flex().items_center();
+            column.child(view.clone()).into_any_element()
+        })
+        .await;
+        app.cx.update(|cx| {
+            reveal.update(cx, |reveal, cx| reveal.open(calls, &UnansweredCount::default(), cx));
+        });
+        app.settle().unwrap();
+        Self { app, window, core, counter, printed }
+    }
+
+    /// Presses one of the view's buttons, which asks core for nothing, within
+    /// the budget of one press.
+    fn press(&mut self, button: &'static str, press: &'static str) {
+        let calls = self.core.calls().len();
+        self.counter.take();
+        self.window.click(button);
+        self.app.cx.run_until_parked();
+        WorkBudget::discrete(press).check(&self.counter.take()).unwrap();
+        assert_eq!(self.core.calls().len(), calls, "{press} calls core");
+    }
+
+    /// What the window reads out.
+    fn read_out(&mut self) -> String {
+        self.window.activate_accessibility();
+        self.app.cx.run_until_parked();
+        self.window.tree().to_string()
+    }
+
+    /// The code is partly hidden, and no group of it is read out.
+    fn assert_masked(&mut self) {
+        assert!(self.window.visual.debug_bounds("restore-code").is_none(), "the code shows");
+        let tree = self.read_out();
+        assert!(tree.contains("Restore code, partly hidden"));
+        for group in ["CVR1", "UJZD", "3DHO"] {
+            assert!(!tree.contains(group), "the tree states {group}");
+        }
+    }
+
+    fn finish(self) {
+        close(self.window);
+        self.app.finish();
+    }
+}
+
 #[gpui::test]
 async fn masked_code_copies_whole_without_being_read_out(_cx: &mut TestAppContext) {
-    // As long as a real code, far wider than the column.
-    const CODE: &str = "CVR1 UJZD EGXD NCF3 2EPF DZDO CIS2 JHTL GMXG EDN7 3U55 XTPL PFT7 V4SE \
-                        H2KV J72C EUVW 75EF R6ED T4SY WB5W 3DHO";
-    let groups: Vec<String> = CODE.split(' ').map(Into::into).collect();
-    let mut masked_groups = vec!["••••".to_owned(); groups.len()];
-    masked_groups[0].clone_from(&groups[0]);
-    masked_groups[1].clone_from(&groups[1]);
-    masked_groups[groups.len() - 1].clone_from(&groups[groups.len() - 1]);
-    let host = FakeBridgeHost::empty_device();
-    let line = host.line.clone();
-    let app = FakeApp::open(host).await;
-    let share = BridgeRestoreCodeShare { code: CODE.into(), masked_groups, qr_text: CODE.into() };
-    let calls = Arc::new(FakeRestoreCode::new(line.clone(), Ok(share)));
-    let reveal = app.cx.update(|cx| cx.new(|_| RestoreCodeReveal::default()));
-    let strings = english();
-    let shown = reveal.clone();
-    let code = app.cx.update(|cx| {
-        let strings = cx.new(|_| strings);
-        let theme = GpuiWindowTheme::fixed(theme(), cx);
-        cx.new(|cx| GpuiRestoreCode::new(shown, strings, theme, |_, _, _| (), |_, _, _| (), cx))
-    });
-    let counter = app.cx.update(ViewWorkCounter::install);
-    let mut window = stage(&app, move |_, _| {
-        // A row gives the code its own width unless the code refuses it.
-        let column = div().w(px(600.)).flex().items_center();
-        column.child(code.clone()).into_any_element()
-    })
-    .await;
-    app.cx.update(|cx| {
-        reveal.update(cx, |reveal, cx| reveal.open(calls, &UnansweredCount::default(), cx));
-    });
-    app.settle().unwrap();
+    let mut code = RestoreCode::open().await;
     let generate = RecordedCall::new("generate_restore_code", "");
-    let generated =
-        |line: &OwedAnswers| line.calls().into_iter().filter(|call| *call == generate).count();
-    assert_eq!(generated(&line), 1);
-    let copy = window.visual.debug_bounds("restore-code-copy").expect("the code has its Copy");
+    assert_eq!(code.core.calls().into_iter().filter(|call| *call == generate).count(), 1);
+    let copy = code.window.visual.debug_bounds("restore-code-copy").expect("the code has its Copy");
     assert!(copy.right() <= px(600.), "Copy stays in the column");
 
-    window.visual.write_to_clipboard(ClipboardItem::new_string("Before".into()));
-    counter.take();
-    window.click("restore-code-copy");
-    app.cx.run_until_parked();
-    WorkBudget::discrete("Copy the restore code").check(&counter.take()).unwrap();
-    assert_eq!(window.visual.read_from_clipboard().unwrap().text().as_deref(), Some(CODE));
+    code.window.visual.write_to_clipboard(ClipboardItem::new_string("Before".into()));
+    code.press("restore-code-copy", "Copy the restore code");
+    assert_eq!(code.window.visual.read_from_clipboard().unwrap().text().as_deref(), Some(CODE));
+    code.assert_masked();
+    assert!(code.read_out().contains("Copied"));
+    code.finish();
+}
 
-    window.activate_accessibility();
-    app.cx.run_until_parked();
-    let tree = window.tree().to_string();
-    assert!(tree.contains("Restore code, partly hidden"));
-    assert!(tree.contains("Copied"));
-    for group in ["CVR1", "UJZD", "3DHO"] {
-        assert!(!tree.contains(group), "the tree states {group}");
-    }
-    close(window);
-    app.finish();
+#[gpui::test]
+async fn show_reveals_the_restore_code(_cx: &mut TestAppContext) {
+    let mut code = RestoreCode::open().await;
+    code.press("restore-code-show", "Show the restore code");
+    assert!(code.window.visual.debug_bounds("restore-code").is_some(), "the code shows");
+    let tree = code.read_out();
+    assert!(tree.contains(CODE), "the shown code is read out");
+    assert!(tree.contains("Hide"));
+    code.finish();
+}
+
+#[gpui::test]
+async fn hide_covers_the_restore_code_again(_cx: &mut TestAppContext) {
+    let mut code = RestoreCode::open().await;
+    code.press("restore-code-show", "Show the restore code");
+    code.press("restore-code-show", "Hide the restore code");
+    code.assert_masked();
+    code.finish();
+}
+
+#[gpui::test]
+async fn print_hands_over_the_whole_restore_code_once(_cx: &mut TestAppContext) {
+    let mut code = RestoreCode::open().await;
+    code.press("restore-code-print", "Print the restore code");
+    assert_eq!(*code.printed.borrow(), [CODE]);
+    code.assert_masked();
+    code.finish();
 }
