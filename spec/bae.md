@@ -9623,6 +9623,16 @@ The GPUI app compiles these counts into debug builds alone: in a release build
 each counting call does nothing. The source check requires each app view's
 render method to start with the call that counts the render.
 
+The GPUI album grid's tests open the grid over a fake library and act on it as
+a person does: they open, switch and close details, pick cards, reveal tracks,
+resize, scroll, group and sort. With the grid's motion running they check where
+each frame has the cards and the detail, and they limit the draws of each
+motion on displays of 60 and 120 Hz. Opening a detail, or switching it to
+another row, takes at most 38 and 69 draws, switching it within its row 5 and
+5, closing it 34 and 65, a change of columns from a window resize 35 and 66,
+one from the full-width setting 34 and 65, opening or closing the side pane 28
+and 53, and a quick run of these inputs 53 and 102.
+
 An ordinary input test locates controls by their identities and measured
 bounds. It finishes counting before it activates accessibility and draws the
 tree. An accessibility case can locate a control by role and label, confirm
