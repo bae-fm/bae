@@ -38,6 +38,9 @@ build:pipelining --@rules_rust//rust/settings:pipelined_compilation=true
 # from an empty static library that the same rustc makes, and adds it to every
 # C link of a Rust library.
 build --@rules_rust//rust/settings:experimental_use_allocator_libraries_with_mangled_symbols=true
+# That library takes the place of rules_rust's own one, written in C, which each
+# toolchain would still compile for its platform.
+build --@rules_rust//rust/settings:default_allocator_library=@rules_rust//ffi/rs:empty
 
 # What development uses of the Rust code: no debugging information in any
 # crate, every crate from the crate universes (both) at opt-level 3, coven's

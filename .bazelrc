@@ -31,8 +31,9 @@ build:box --//bazel/config:bridge=dev_linux
 # fragments build, and the tools that read Cargo manifests. Naming Linux here
 # puts it first, so those run on the box. A step that needs macOS (Swift, Apple
 # tools, C and links with Apple's SDK) or a toolchain that exists only for the
-# Mac still resolves to the Mac.
-build:box --extra_execution_platforms=//bazel/platforms:linux_x86_64
+# Mac still resolves to the Mac. The name is spelled as rules_rust's transition
+# for the toolchain's own files spells it, so that both have one configuration.
+build:box --extra_execution_platforms=@@//bazel/platforms:linux_x86_64
 # Android's build steps, the unit tests' among them, run on the box too: the
 # Mac's Android toolchains resolve only on a Mac (bazel/android/BUILD.bazel).
 build:box --//bazel/android:android_exec=linux

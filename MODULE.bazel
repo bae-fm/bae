@@ -127,7 +127,13 @@ bazel_dep(name = "rules_rust", version = "0.75.0")
 #
 # The steps that read a crate's Cargo.toml, for the variables cargo would set and
 # for its lints, are the same for every platform, so they run in one
-# configuration (bazel/platform_independent.bzl).
+# configuration (bazel/platform_independent.bzl). A toolchain's own libraries are
+# the same for each bridge configuration, so they build in one for each platform
+# (bazel/bridge_independent.bzl).
+#
+# A build script gets a program that fails in place of each C tool that it has no
+# toolchain for: one program under three names, which are links to it and need no
+# copying step.
 single_version_override(
     module_name = "rules_rust",
     patch_strip = 1,
@@ -138,6 +144,8 @@ single_version_override(
         "//bazel/patches:rules_rust-windows.patch",
         "//bazel/patches:rules_rust-bridge-crate-configs.patch",
         "//bazel/patches:rules_rust-platform-independent-steps.patch",
+        "//bazel/patches:rules_rust-one-toolchain-for-each-platform.patch",
+        "//bazel/patches:rules_rust-link-missing-tool-stubs.patch",
     ],
 )
 

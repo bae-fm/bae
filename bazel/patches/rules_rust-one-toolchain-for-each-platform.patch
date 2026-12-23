@@ -1,0 +1,37 @@
+diff --git a/rust/private/rust_allocator_libraries.bzl b/rust/private/rust_allocator_libraries.bzl
+--- a/rust/private/rust_allocator_libraries.bzl
++++ b/rust/private/rust_allocator_libraries.bzl
+@@ -1,5 +1,6 @@
+ """Rust allocator library rules"""
+ 
++load("@@//bazel:bridge_independent.bzl", "bridge_independent")
+ load("@rules_cc//cc:find_cc_toolchain.bzl", "use_cc_toolchain")
+ load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
+ load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
+@@ -291,6 +292,7 @@
+ 
+ rust_allocator_libraries = rule(
+     implementation = _rust_allocator_libraries_impl,
++    cfg = bridge_independent,
+     provides = [AllocatorLibrariesInfo],
+     attrs = {
+         "allocator_library": attr.label(
+diff --git a/rust/private/toolchain.bzl b/rust/private/toolchain.bzl
+--- a/rust/private/toolchain.bzl
++++ b/rust/private/toolchain.bzl
+@@ -3,6 +3,7 @@
+ Toolchain rules for Rust.
+ """
+ 
++load("@@//bazel:bridge_independent.bzl", "bridge_independent")
+ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+ load("@rules_cc//cc:find_cc_toolchain.bzl", "use_cc_toolchain")
+ load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
+@@ -683,6 +684,7 @@
+ 
+ rust_toolchain = rule(
+     implementation = _rust_toolchain_impl,
++    cfg = bridge_independent,
+     fragments = ["cpp"],
+     attrs = {
+         "allocator_library": attr.label(
