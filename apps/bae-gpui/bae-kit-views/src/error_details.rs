@@ -100,6 +100,7 @@ impl GpuiErrorDetails {
             .rounded(ThemeRadius::FIELD)
             .bg(theme.surfaces().background)
             .relative()
+            .mt(ThemeSpace::LINE)
             .py(ThemeSpace::RELATED)
             .pl(ThemeSpace::RELATED + ThemeSpace::LINE)
             .pr(ThemeSpace::SECTION + ThemeSpace::COMPACT)

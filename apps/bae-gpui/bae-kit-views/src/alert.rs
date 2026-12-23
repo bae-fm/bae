@@ -107,7 +107,7 @@ impl RenderOnce for GpuiAlert {
             div()
                 .flex()
                 .mx(ThemeSpace::COMPACT)
-                .mt(ThemeSpace::EDGE + ThemeSpace::LINE)
+                .mt(ThemeSpace::EDGE)
                 .child(div().min_w_0().child(details.element(theme, self.bundled_fonts, cx)))
         });
         let suppression = self
