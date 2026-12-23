@@ -1307,7 +1307,9 @@ device asks, Discogs only with a stored Discogs key), and last comes an
 adds the typed name, as that row does. The library is searched 200 ms after
 the last key and the catalogs 500 ms after it. The people the search and the catalogs
 found scroll once they are taller than 280 points, between the search field and
-the rows under them. The dropdown opens on macOS, Windows and Linux. The
+the rows under them. The dropdown opens on macOS, Windows and Linux. On
+Windows and Linux the dropdown is no taller than a popover shows, and the rows
+over the *Search* label scroll when they do not fit. The
 dropdown has no heading for the field's kind.
 Every person is a library row: the person's picture, their name and a second
 line that describes them. A library person's says

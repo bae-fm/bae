@@ -8,15 +8,15 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::Control,
     shot_elements::{self, shot_button, shot_text, Semantics},
-    WindowAction,
+    GpuiPopover, WindowAction,
 };
 use bae_gpui_form_fields::{
     AddEntryLabel, BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor,
 };
 use gpui::{
-    canvas, div, list, px, AnyElement, App, Entity, FocusHandle, IntoElement, ListAlignment,
-    ListSizingBehavior, ListState, ParentElement, Pixels, Role, SharedString, Styled, Subscription,
-    Window,
+    canvas, div, list, px, AnyElement, App, Entity, FocusHandle, InteractiveElement, IntoElement,
+    ListAlignment, ListSizingBehavior, ListState, ParentElement, Pixels, Role, SharedString,
+    StatefulInteractiveElement, Styled, Subscription, Window,
 };
 
 use crate::GpuiSearchSection;
@@ -31,6 +31,7 @@ type RowsInView = Rc<dyn Fn(Range<usize>, &mut App)>;
 /// rows the person may pick instead, a Search heading over the search field, what the search found,
 /// a line saying what the search could not ask, and an Add row last. The caller shows it in a
 /// popover under the control that opens it, `WIDTH` wide, and gives the popover's keys to `query`.
+/// The dropdown is no taller than a popover shows: the rows over the search scroll to fit.
 pub struct GpuiPickList {
     /// The search field. The caller searches for what the person types in it.
     pub query: Entity<TextEditor>,
@@ -113,13 +114,19 @@ impl GpuiPickList {
                 .child(shot_text(note, cx))
         });
         let add = content.add.map(|words| self.add_row(words, theme, cx));
+        // The rows over the search scroll when the dropdown would be taller than its popover
+        // shows, so the search and the Add row stay in it.
+        let over_search =
+            div().id("pick-list-chosen").min_h_0().overflow_y_scroll().child(
+                div().flex().flex_col().children(content.picked).children(content.suggested),
+            );
         div()
             .w(Self::WIDTH)
+            .max_h(GpuiPopover::BODY_HEIGHT)
             .flex()
             .flex_col()
             .p(ThemeSpace::RELATED)
-            .children(content.picked)
-            .children(content.suggested)
+            .child(over_search)
             .child(
                 GpuiSearchSection(text!(strings, Localizable, "Search").into_owned().into())
                     .element(theme, cx),
@@ -147,6 +154,7 @@ impl GpuiPickList {
         .absolute()
         .size_0();
         div()
+            .flex_none()
             .w_full()
             .relative()
             .child(

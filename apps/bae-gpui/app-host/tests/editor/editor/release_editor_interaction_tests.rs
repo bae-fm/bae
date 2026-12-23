@@ -9,7 +9,7 @@ use bae_gpui_release_editing::{
     AlbumArtistFieldLook, AlbumArtistFieldWidth, AlbumArtistPlaceholder, GpuiAlbumArtistField,
 };
 use bae_gpui_work_budgets::{credits_edit, WorkBudget};
-use gpui::TestAppContext;
+use gpui::{point, TestAppContext};
 
 use super::{
     host::{change_album_people, opening, EditorHost},
@@ -125,6 +125,36 @@ async fn adds_release_artist(_cx: &mut TestAppContext) {
     let added = credits().into_iter().chain([typed(ADDED)]).collect();
     assert_eq!(calls(&window, "release_edit.change"), [sent(added)]);
     assert!(calls(&window, "save_release_edit").is_empty());
+    window.finish();
+}
+
+/// A popover shows no more than `GpuiPopover::BODY_HEIGHT`, so the rows over the search of a
+/// longer dropdown scroll, and the Add row stays in it.
+#[gpui::test]
+async fn a_long_picker_keeps_its_add_row(_cx: &mut TestAppContext) {
+    let credits: Vec<_> = (1..=10).map(|number| picked(&format!("Guest {number}"))).collect();
+    let mut fixtures = FakePeopleFixtures::default();
+    library_finds(&mut fixtures, ADDED, &[]);
+    catalogs_find(&mut fixtures, ADDED, &[], Vec::new());
+    let mut window = open(credits.clone(), fixtures).await;
+    for character in ADDED.chars() {
+        window.input.type_text(&character.to_string());
+    }
+    window.app.cx.executor().advance_clock(Duration::from_millis(500));
+    window.app.settle().unwrap();
+
+    let dropdown = window.input.visual.debug_bounds("popover").expect("the dropdown is open");
+    let add = window.input.visual.debug_bounds("pick-list-add").expect("the Add row is drawn");
+    assert!(add.bottom() <= dropdown.bottom(), "{add:?} under {dropdown:?}");
+    let first = window.input.visual.debug_bounds("people-credit-0-remove").expect("a drawn row");
+    window.input.wheel(first.center(), point(0., -100.));
+    let last = window.input.visual.debug_bounds("people-credit-9-remove").expect("a drawn row");
+    assert!(last.bottom() < add.top(), "{last:?} under {add:?}");
+    window.input.click("pick-list-add");
+    window.app.settle().unwrap();
+
+    let added = credits.into_iter().chain([typed(ADDED)]).collect();
+    assert_eq!(calls(&window, "release_edit.change"), [sent(added)]);
     window.finish();
 }
 
