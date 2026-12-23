@@ -171,6 +171,7 @@ bae_swift_test_library(
         "WorkBudgets+SaveSettingsDiscogsKey.swift",
         "WorkBudgets+SelectHistoryTab.swift",
         "WorkBudgets+SetPrimaryRelease.swift",
+        "WorkBudgets+Settings.swift",
         "WorkBudgets+ShowArtists.swift",
         "WorkBudgets+ShowComposers.swift",
         "WorkBudgets+ShowHistoryOfPerson.swift",

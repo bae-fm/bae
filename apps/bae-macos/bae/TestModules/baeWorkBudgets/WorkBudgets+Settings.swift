@@ -1,0 +1,50 @@
+import BaeKitViews
+
+extension WorkBudgets {
+    static let settingsTurnExceptions: [TurnException] = [
+        addSettingsSaveFormatTurns,
+        changeAlbumDetailTurns,
+        changeSettingsSaveCodecTurns,
+        openSettingsSaveFormatTurns,
+        refuseSettingsSaveFormatNameTurns,
+        renameSettingsSaveFormatTurns,
+        typeSettingsFilenameTurns,
+        typeSettingsFolderNameTurns,
+    ]
+
+    static let settingsExceptions: [[Exception]] = [
+        chooseAlbumRatingSystemExceptions,
+        chooseTrackRatingSystemExceptions,
+        openRenameLibraryExceptions,
+        renameLibraryExceptions,
+        addSettingsSaveFormatExceptions,
+        changeAlbumDetailExceptions,
+        changeSettingsAccentExceptions,
+        changeSettingsMcpPortExceptions,
+        changeSettingsSaveBitDepthExceptions,
+        changeSettingsSaveBitrateExceptions,
+        changeSettingsSaveCodecExceptions,
+        leaveSettingsSubsonicNameExceptions,
+        changeSettingsSubsonicPasswordExceptions,
+        checkSettingsDiscogsKeyExceptions,
+        confirmDisableSettingsCastExceptions,
+        confirmDisableSettingsDiscogsExceptions,
+        copySettingsSubsonicAddressExceptions,
+        openAppearanceSettingsExceptions,
+        openAutomationSettingsExceptions,
+        openImportSettingsExceptions,
+        openSettingsSaveFormatExceptions,
+        openSubsonicSettingsExceptions,
+        playOnSettingsReceiverExceptions,
+        refuseAlbumDetailExceptions,
+        refuseSettingsMcpExceptions,
+        refuseSettingsSaveFormatNameExceptions,
+        rejectSettingsDiscogsKeyExceptions,
+        renameSettingsSaveFormatExceptions,
+        saveSettingsDiscogsKeyExceptions,
+        toggleSettingsMcpExceptions,
+        toggleSettingsSubsonicExceptions,
+        typeSettingsFilenameExceptions,
+        typeSettingsFolderNameExceptions,
+    ]
+}
