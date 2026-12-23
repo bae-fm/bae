@@ -1,7 +1,6 @@
 use bae_gpui_bae_kit::{
     bridge_words::DisplayName, BridgeArtistSortField, BridgeComposerSortField, BridgeSortField,
 };
-use bae_gpui_services::sort_criterion_representable::SortCriterionField;
 use gpui::TestAppContext;
 
 use super::{sort_row, terms, SortRow};
@@ -36,20 +35,32 @@ fn choose(window: &mut LayerWindow<SortRow>, id: &'static str, down: usize) {
     });
 }
 
-#[gpui::test]
-fn every_sort_field_name_is_translated(_cx: &mut TestAppContext) {
+/// The name a screen reader and the menus give `field` is in the person's language.
+fn assert_translated(field: &dyn DisplayName) {
     let (english, japanese) = (strings_in("en-US"), strings_in("ja"));
-    fn names<F: SortCriterionField + DisplayName + 'static>() -> Vec<Box<dyn DisplayName>> {
-        F::FIELDS.iter().map(|&(field, _)| Box::new(field) as Box<dyn DisplayName>).collect()
-    }
-    let fields = names::<BridgeSortField>()
-        .into_iter()
-        .chain(names::<BridgeComposerSortField>())
-        .chain(names::<BridgeArtistSortField>());
-    for field in fields {
-        let name = field.display_name(&english);
-        assert_ne!(field.display_name(&japanese), name, "{name} reads the same in Japanese");
-    }
+    let name = field.display_name(&english);
+    assert_ne!(field.display_name(&japanese), name, "{name} reads the same in Japanese");
+}
+
+macro_rules! field_name_is_translated {
+    ($($test:ident: $field:expr),+ $(,)?) => {$(
+        #[gpui::test]
+        fn $test(_cx: &mut TestAppContext) {
+            assert_translated(&$field);
+        }
+    )+};
+}
+
+field_name_is_translated! {
+    the_album_title_field_name_is_translated: BridgeSortField::Title,
+    the_album_artist_field_name_is_translated: BridgeSortField::Artist,
+    the_year_field_name_is_translated: BridgeSortField::Year,
+    the_date_added_field_name_is_translated: BridgeSortField::DateAdded,
+    the_composer_name_field_name_is_translated: BridgeComposerSortField::Name,
+    the_work_count_field_name_is_translated: BridgeComposerSortField::WorkCount,
+    the_linked_release_count_field_name_is_translated: BridgeComposerSortField::LinkedReleaseCount,
+    the_artist_name_field_name_is_translated: BridgeArtistSortField::Name,
+    the_album_count_field_name_is_translated: BridgeArtistSortField::AlbumCount,
 }
 
 #[gpui::test]
@@ -73,18 +84,40 @@ async fn the_pill_names_its_ascending_direction_once_pressed(_cx: &mut TestAppCo
     window.close();
 }
 
+fn removes_offered(window: &mut LayerWindow<SortRow>) -> bool {
+    names(window, "Button").iter().any(|name| name == "Remove sort criterion")
+}
+
 #[gpui::test]
-async fn the_row_adds_points_again_and_removes_fields(_cx: &mut TestAppContext) {
+async fn adding_a_criterion_sorts_by_the_field_chosen(_cx: &mut TestAppContext) {
     let mut window = sort_row("en-US").await;
-    assert!(!names(&mut window, "Button").iter().any(|name| name == "Remove sort criterion"));
+    assert!(!removes_offered(&mut window));
     // The first unused field is the title.
     choose(&mut window, "sort-add", 1);
     assert_eq!(terms(&window), [("dateAdded", false), ("title", true)]);
-    // The title's menu lists every field, and the second is the artist.
-    choose(&mut window, "sort-field-title", 2);
-    assert_eq!(terms(&window), [("dateAdded", false), ("artist", true)]);
+    assert!(removes_offered(&mut window));
+    window.close();
+}
+
+#[gpui::test]
+async fn choosing_a_pill_field_points_it_at_that_field(_cx: &mut TestAppContext) {
+    let mut window = sort_row("en-US").await;
+    // The pill's menu lists every field, and the second is the artist.
+    choose(&mut window, "sort-field-dateAdded", 2);
+    assert_eq!(terms(&window), [("artist", false)]);
+    window.close();
+}
+
+#[gpui::test]
+async fn removing_a_criterion_leaves_the_other(_cx: &mut TestAppContext) {
+    let mut window = sort_row("en-US").await;
+    window.view.update(&mut window.component.app.cx, |row, cx| {
+        row.criteria.add(BridgeSortField::Title);
+        cx.notify();
+    });
+    window.component.app.cx.run_until_parked();
     press(&mut window, "sort-remove-dateAdded");
-    assert_eq!(terms(&window), [("artist", true)]);
-    assert!(!names(&mut window, "Button").iter().any(|name| name == "Remove sort criterion"));
+    assert_eq!(terms(&window), [("title", true)]);
+    assert!(!removes_offered(&mut window));
     window.close();
 }
