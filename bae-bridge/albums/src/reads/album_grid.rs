@@ -4,10 +4,11 @@
 use crate::types::{
     BridgeAlbum, BridgeAlbumPlace, BridgeLibraryBrowseSection, BridgeSortCriterion,
 };
+use bae_bridge_shared::lists::values::MarkedWindow;
 use bae_bridge_shared::reads::album_card::{album_of, AlbumGridCard};
 use bae_bridge_shared::BridgeAlbumAppearance;
 use bae_store::list_windows::OrderKey;
-use bae_store::{exactly_one, DbError, ListPage, ListWindow, ReadContext, Store, WindowRead};
+use bae_store::{exactly_one, DbError, ListPage, ListWindow, ReadContext, Store};
 use std::collections::BTreeSet;
 
 mod key_reads;
@@ -20,6 +21,7 @@ mod place;
 mod position_reads;
 mod top_reads;
 mod window_reads;
+pub use list::AlbumWindowRead;
 use list::{
     album_key_at_on, album_page_read, album_tracks_in_order_on, album_window_of, album_window_read,
     albums_before_read, subscribe_album_counts, subscribe_sections, unshown_albums_read,
@@ -73,16 +75,24 @@ pub struct AlbumCounts {
 }
 
 /// Follow one window of the album grid under `sort`, flat or grouped by
-/// artist: the rows from the window's key on in the grid's order.
+/// artist: the rows from the window's key on in the grid's order, with the
+/// row of each of `cards`. A new request changes the window or the cards.
 pub fn subscribe_album_window(
     store: &Store,
     sort: &[BridgeSortCriterion],
     group_by_artist: bool,
-    initial: ListWindow,
-) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgeAlbumAppearance>, DbError> {
+    window: ListWindow,
+    cards: Vec<crate::BridgeAlbumCard>,
+) -> coven::ReconfigurableLiveQuery<
+    MarkedWindow<Vec<crate::BridgeAlbumCard>>,
+    AlbumWindowRead,
+    DbError,
+> {
     let order = AlbumOrder::new(sort, group_by_artist);
     store
-        .subscribe_reconfigurable(initial, move |window| album_window_read(&order, window))
+        .subscribe_reconfigurable(MarkedWindow { window, marks: cards }, move |request| {
+            album_window_read(&order, &request.window, &request.marks)
+        })
         .process(album_window_of)
 }
 

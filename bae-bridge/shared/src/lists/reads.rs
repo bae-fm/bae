@@ -3,10 +3,13 @@
 use std::future::Future;
 
 use bae_store::list_windows::OrderKey;
-use bae_store::live_query::LiveValues;
+use bae_store::live_query::{LiveRead, LiveRequest, LiveValues};
 use bae_store::{DbError, ListWindow};
 
-use super::values::{ListPosition, ListWindowValue, LiveListPosition, LiveListWindow};
+use super::values::{
+    ListPosition, ListWindowValue, LiveListPosition, LiveListWindow, LiveMarkedListWindow,
+    ViewedWindow,
+};
 use super::view::{ListReads, ListView, ListViewHandle, Visible};
 
 /// Follow a list's count when each row represents one item.
@@ -20,21 +23,66 @@ pub fn list_row_count<Count: Clone + PartialEq + Send + Sync + 'static>(
 
 /// The reads one list's view opens: `window` opens its live window, from
 /// `services`; `position` opens the live position of a key; and `key_at`
-/// reads the key at a position once.
-pub fn list_reads<Services, Rows, KeyAt>(
+/// reads the key at a position once. The list marks no row, so its window
+/// ignores the screen's marks.
+pub fn list_reads<Services, Rows, Marks, KeyAt>(
     services: &Services,
     window: impl Fn(&Services, ListWindow) -> LiveListWindow<Rows> + Send + Sync + 'static,
     position: impl Fn(&Services, OrderKey) -> LiveListPosition + Send + Sync + 'static,
     key_at: impl Fn(Services, u64) -> KeyAt + Send + Sync + 'static,
-) -> ListReads<Rows>
+) -> ListReads<Rows, Marks>
 where
     Services: Clone + Send + Sync + 'static,
     KeyAt: Future<Output = Result<Option<OrderKey>, DbError>> + Send + 'static,
 {
-    let (for_window, for_position, for_key) =
-        (services.clone(), services.clone(), services.clone());
+    let for_window = services.clone();
+    reads_of(
+        services,
+        move |request, _marks| ViewedWindow::Unmarked(window(&for_window, request)),
+        position,
+        key_at,
+    )
+}
+
+/// [`list_reads`] for a list whose `window` also takes what the screen marks
+/// among its rows.
+pub fn marking_list_reads<Services, Rows, Marks, KeyAt>(
+    services: &Services,
+    window: impl Fn(&Services, ListWindow, &Marks) -> LiveMarkedListWindow<Rows, Marks>
+        + Send
+        + Sync
+        + 'static,
+    position: impl Fn(&Services, OrderKey) -> LiveListPosition + Send + Sync + 'static,
+    key_at: impl Fn(Services, u64) -> KeyAt + Send + Sync + 'static,
+) -> ListReads<Rows, Marks>
+where
+    Services: Clone + Send + Sync + 'static,
+    KeyAt: Future<Output = Result<Option<OrderKey>, DbError>> + Send + 'static,
+{
+    let for_window = services.clone();
+    reads_of(
+        services,
+        move |request, marks| ViewedWindow::Marking(window(&for_window, request, marks)),
+        position,
+        key_at,
+    )
+}
+
+/// The reads of a list whose view opens `window`, with its position and key
+/// reads from `services`.
+fn reads_of<Services, Rows, Marks, KeyAt>(
+    services: &Services,
+    window: impl Fn(ListWindow, &Marks) -> ViewedWindow<Rows, Marks> + Send + Sync + 'static,
+    position: impl Fn(&Services, OrderKey) -> LiveListPosition + Send + Sync + 'static,
+    key_at: impl Fn(Services, u64) -> KeyAt + Send + Sync + 'static,
+) -> ListReads<Rows, Marks>
+where
+    Services: Clone + Send + Sync + 'static,
+    KeyAt: Future<Output = Result<Option<OrderKey>, DbError>> + Send + 'static,
+{
+    let (for_position, for_key) = (services.clone(), services.clone());
     ListReads {
-        window: Box::new(move |request| window(&for_window, request)),
+        window: Box::new(window),
         position: Box::new(move |key| position(&for_position, key)),
         key_at: Box::new(move |at| {
             let read = key_at(for_key.clone(), at);
@@ -51,13 +99,14 @@ where
 /// dropped, or the library closes; its handle then answers that it was
 /// cancelled. A library that has closed starts no view, and a view whose
 /// task panics ends, the panic reported as a bug.
-pub fn open_list_view<Row>(
+pub fn open_list_view<Row, Marks>(
     manager: &bae_app_base::LibraryManager,
-    reads: ListReads<Row>,
+    reads: ListReads<Row, Marks>,
     visible: Visible,
-) -> ListViewHandle<Row>
+) -> ListViewHandle<Row, Marks>
 where
     Row: Clone + PartialEq + Send + Sync + 'static,
+    Marks: Clone + Default + PartialEq + Send + Sync + 'static,
 {
     let stop = bae_app_base::CancellationToken::new();
     let changes = manager.undelivered_changes();
@@ -76,17 +125,19 @@ where
 
 /// One window of a list, as its first value at once, then one for each
 /// write at or before its last row and one each time the list's view moves
-/// it.
-pub fn list_window<Row: Clone + PartialEq + Send + 'static, Rows: Send + 'static>(
+/// it or marks other rows: each `Request` of `query`, the window with what it
+/// marks, whose read `resolve` makes the window's value of.
+pub fn list_window<Request, Read, Rows>(
     manager: &bae_app_base::LibraryManager,
-    query: coven::ReconfigurableLiveQuery<
-        bae_store::ListWindow,
-        bae_store::WindowRead<Row>,
-        bae_store::DbError,
-    >,
-    resolve: fn(bae_store::WindowRead<Row>) -> ListWindowValue<Rows>,
-) -> LiveListWindow<Rows> {
-    LiveListWindow::new(manager.until_closed(query), move |_read, window| Some(resolve(window)))
+    query: coven::ReconfigurableLiveQuery<Request, Read, bae_store::DbError>,
+    resolve: fn(Read) -> ListWindowValue<Rows>,
+) -> LiveRead<Request, ListWindowValue<Rows>>
+where
+    Request: LiveRequest,
+    Read: Clone + PartialEq + Send + 'static,
+    Rows: Send + 'static,
+{
+    LiveRead::new(manager.until_closed(query), move |_read, window| Some(resolve(window)))
 }
 
 /// How many rows of a list come before the row at a key, as one live query

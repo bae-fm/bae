@@ -73,7 +73,11 @@ internal open class FakeList<Row>(
                     ?: rows.indexOfFirst { idOf(it) >= id }.let { if (it < 0) rows.size else it }
             } ?: 0
         val stop = minOf(start + limit, rows.size)
-        return BridgeAlbumsListView(start.toULong(), wrap(if (start < stop) rows.subList(start, stop) else emptyList()))
+        return BridgeAlbumsListView(
+            start.toULong(),
+            wrap(if (start < stop) rows.subList(start, stop) else emptyList()),
+            emptyList(),
+        )
     }
 
     /** Deliver the list as it stands to every count, view and page open, the count first. */

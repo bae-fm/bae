@@ -805,7 +805,13 @@
         ) {
             guard case .albums(let albums) = rows else {
                 deliveries.owe(
-                    .success(BridgeAlbumsListView(start: 0, rows: rows))
+                    .success(
+                        BridgeAlbumsListView(
+                            start: 0,
+                            rows: rows,
+                            detailRows: []
+                        )
+                    )
                 )
                 return
             }
@@ -814,7 +820,8 @@
                 .success(
                     BridgeAlbumsListView(
                         start: UInt64(delivery.start),
-                        rows: .albums(rows: delivery.rows)
+                        rows: .albums(rows: delivery.rows),
+                        detailRows: []
                     )
                 )
             )

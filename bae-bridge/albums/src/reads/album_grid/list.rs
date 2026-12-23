@@ -9,6 +9,8 @@
 
 use super::order::{AlbumLead, AlbumOrder, GroupedSort, SortCode};
 use super::*;
+use crate::{BridgeAlbumCard, BridgeAlbumDetailRow};
+use bae_bridge_shared::lists::values::MarkedWindow;
 use bae_store::list_windows::sql_bound;
 use bae_store::{statement_optional, statement_rows};
 
@@ -240,31 +242,53 @@ macro_rules! key_of {
 }
 
 /// A row of the grid's window as its read returns it: the row's key, its
-/// album's card and, grouped by artist, the album's other credits.
-pub(crate) type WindowRow =
-    (OrderKey, AlbumGridCard, Option<bae_records::records::fragments::AlbumCreditsBeside>);
+/// album's card, grouped by artist the album's other credits, and the place
+/// among the cards asked about of the first one the row is.
+pub(crate) type WindowRow = (
+    OrderKey,
+    AlbumGridCard,
+    Option<bae_records::records::fragments::AlbumCreditsBeside>,
+    Option<u64>,
+);
 
-/// The read of the grid's rows in `window` under `order`, each with its key. A
-/// window from the top reads from the order's first row, and one from a key
-/// from the key's row.
+/// One window of the grid as the screen shows it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AlbumWindowRead {
+    /// The window the rows are of.
+    pub window: ListWindow,
+    /// The rows, each with its key.
+    pub rows: Vec<(BridgeAlbumAppearance, OrderKey)>,
+    /// Each card asked about, in the order asked, with its row among `rows`.
+    pub detail_rows: Vec<BridgeAlbumDetailRow>,
+}
+
+/// The read of the grid's rows in `window` under `order`, each with its key
+/// and with which of `cards` it is. A window from the top reads from the
+/// order's first row, and one from a key from the key's row.
 pub(crate) fn album_window_read(
     order: &AlbumOrder,
     window: &ListWindow,
+    cards: &[BridgeAlbumCard],
 ) -> Result<coven::ReadAs<WindowRow>, DbError> {
     let [first, second, third, fourth] = order.codes();
     let limit = sql_bound(window.limit);
+    let cards = serde_json::to_string(cards).expect("album cards serialize as JSON");
     macro_rules! rows {
         ($statement:expr, |$row:ident| $beside:expr) => {
-            coven::ReadAs::new($statement, |$row| (key_of!($row), $row.shown, $beside))
+            coven::ReadAs::new($statement, |$row| {
+                (key_of!($row), $row.shown, $beside, $row.detail_card)
+            })
         };
     }
     let Some(from) = &window.from else {
         return Ok(match order.lead {
             AlbumLead::Flat(sort) => {
-                rows!(FlatTopParams { sort, first, second, third, fourth, limit }, |row| None)
+                rows!(FlatTopParams { sort, first, second, third, fourth, limit, cards }, |row| {
+                    None
+                })
             }
             AlbumLead::Grouped(sort) => rows!(
-                GroupedTopParams { sort, first, second, third, fourth, limit },
+                GroupedTopParams { sort, first, second, third, fourth, limit, cards },
                 |row| Some(row.beside)
             ),
         });
@@ -288,6 +312,7 @@ pub(crate) fn album_window_read(
                     key_5,
                     key_6,
                     key_7,
+                    cards,
                 },
                 |$row| $beside
             )
@@ -301,16 +326,28 @@ pub(crate) fn album_window_read(
     })
 }
 
-/// The rows of `window` as the grid's read returned them, as the grid shows
-/// them: grouped by artist, a card's artist line is the album's other
-/// credits.
+/// The rows of `request`'s window as the grid's read returned them, as the
+/// grid shows them: grouped by artist, a card's artist line is the album's
+/// other credits.
 pub(crate) fn album_window_of(
-    window: &ListWindow,
+    request: &MarkedWindow<Vec<BridgeAlbumCard>>,
     rows: Vec<WindowRow>,
-) -> Result<WindowRead<BridgeAlbumAppearance>, DbError> {
+) -> Result<AlbumWindowRead, DbError> {
+    let marks: Vec<Option<u64>> = rows.iter().map(|(.., mark)| *mark).collect();
+    let cards = &request.marks;
+    let detail_rows = cards
+        .iter()
+        .map(|card| {
+            // The read marks a row with the first of the cards it is, which
+            // is an earlier one than `card` when a card was asked about twice.
+            let first = cards.iter().position(|other| other == card).map(|place| place as u64);
+            let row = marks.iter().position(|mark| *mark == first).map(|row| row as u64);
+            BridgeAlbumDetailRow { card: card.clone(), row }
+        })
+        .collect();
     let rows = rows
         .into_iter()
-        .map(|(key, shown, beside)| {
+        .map(|(key, shown, beside, _mark)| {
             let mut appearance = shown.record()?;
             if let Some(beside) = beside {
                 appearance.display_artist_line = beside.into_line()?;
@@ -318,7 +355,7 @@ pub(crate) fn album_window_of(
             Ok((appearance, key))
         })
         .collect::<Result<_, DbError>>()?;
-    Ok(WindowRead { window: window.clone(), rows })
+    Ok(AlbumWindowRead { window: request.window.clone(), rows, detail_rows })
 }
 
 /// The read of the cards of the flat grid sorted first by `first` under

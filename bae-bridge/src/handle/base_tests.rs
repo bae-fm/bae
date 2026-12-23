@@ -80,6 +80,54 @@ fn delete_album_takes_the_album_out_of_the_grid() {
     assert!(matches!(again, Err(bae_bridge_shared::BridgeError::Diagnostic { .. })), "{again:?}");
 }
 
+/// Setting the cards of the grid's open details marks their rows in the list's
+/// view, which keeps its window where it was.
+#[test]
+fn setting_detail_cards_marks_their_rows_in_the_same_window() {
+    let albums = ('A'..='L')
+        .map(|letter| bae_app_base::FixtureAlbum {
+            title: format!("Album {letter}"),
+            artists: vec!["Artist Name".to_string()],
+            tracks: bae_app_base::FixtureTracks::OneDisc(vec!["Track Title".to_string()]),
+            cover: None,
+        })
+        .collect();
+    let handle = bridge_handle_holding(&bae_app_base::LibraryFixture {
+        albums,
+        releases: Vec::new(),
+        watched_folders: Vec::new(),
+        playing: None,
+        playlists: Vec::new(),
+        works: Vec::new(),
+        track_seconds: 1,
+    });
+    let by_title = bae_bridge_shared::BridgeSortCriterion {
+        field: bae_bridge_shared::BridgeSortField::Title,
+        direction: bae_bridge_shared::BridgeSortDirection::Ascending,
+    };
+    let list = bae_bridge_albums::BridgeAlbumsList::AlbumGrid {
+        sort: vec![by_title],
+        group_by_artist: false,
+    };
+    // Two rows on screen at position 6: the window starts two rows above them.
+    let view = handle.handle().albums().subscribe_list_view(list, 6, 7);
+    let runtime = &handle.handle().runtime;
+    let before = runtime.block_on(view.clone().next()).expect("album window value");
+    let bae_bridge_albums::BridgeAlbumsListRows::Albums { rows } = &before.rows else {
+        panic!("the album grid's window holds albums");
+    };
+    assert_eq!((before.start, rows[1].album.title.as_str()), (4, "Album F"));
+    assert_eq!(before.detail_rows, []);
+
+    let card =
+        bae_bridge_albums::BridgeAlbumCard { album_id: rows[1].album.id.clone(), section_id: None };
+    view.set_detail_cards(vec![card.clone()]);
+
+    let after = runtime.block_on(view.clone().next()).expect("album window value");
+    assert_eq!(after.detail_rows, [bae_bridge_albums::BridgeAlbumDetailRow { card, row: Some(1) }]);
+    assert_eq!((after.start, after.rows), (before.start, before.rows));
+}
+
 /// A merge's picker finds every artist its text matches but the one merged,
 /// each as the artist list shows it; merging leaves one artist under the
 /// kept name, which an edit then renames.

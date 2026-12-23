@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::types::BridgeSortField;
+use crate::BridgeAlbumCard;
 use bae_bridge_shared::BridgeSortDirection;
 use bae_records::test_fixtures::aggregate_ordering::*;
 use bae_records::test_fixtures::album_listing::*;
@@ -16,6 +17,11 @@ use bae_store::test_fixtures::live_query::*;
 use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
 use std::collections::BTreeSet;
+
+/// The request of `window` with no card asked about.
+pub(crate) fn unmarked(window: ListWindow) -> MarkedWindow<Vec<BridgeAlbumCard>> {
+    MarkedWindow { window, marks: Vec::new() }
+}
 
 /// The albums of `picked` the grid under `sort` lists, in its order, as the
 /// read of their tracks names them.
@@ -98,7 +104,7 @@ fn top(limit: u64) -> ListWindow {
 async fn album_window_delivers_rows_count_and_cover_versions() {
     let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
-    let mut live = subscribe_album_window(&db, &[], false, top(50));
+    let mut live = subscribe_album_window(&db, &[], false, top(50), Vec::new());
     let counts = subscribe_album_count(&db, false).next_inline().await.unwrap().unwrap();
     assert_eq!((counts.albums, counts.rows), (1, 1));
 
@@ -131,7 +137,7 @@ fn album_window_follows_the_primary_releases_audio_location() {
         write_library(&test_records(a)).await;
         devices.converge_rows(library_rows::every_release).await;
 
-        let mut remote = subscribe_album_window(b, &[], false, top(10));
+        let mut remote = subscribe_album_window(b, &[], false, top(10), Vec::new());
         let initial = remote.next_inline().await.unwrap().result.unwrap();
         assert!(initial.rows.iter().all(|(row, _)| !row.primary_release_unplayable));
 
@@ -149,7 +155,7 @@ fn album_window_follows_the_primary_releases_audio_location() {
             updated.rows.iter().find(|(row, _)| row.primary_release_unplayable).unwrap();
         assert_eq!(unavailable.0.album.primary_release_id, RELEASE_EARLY);
 
-        let mut local = subscribe_album_window(a, &[], false, top(10));
+        let mut local = subscribe_album_window(a, &[], false, top(10), Vec::new());
         let local = local.next_inline().await.unwrap().result.unwrap();
         assert!(local.rows.iter().all(|(row, _)| !row.primary_release_unplayable));
     });
@@ -163,7 +169,7 @@ async fn album_window_reads_only_the_primary_releases_cover() {
     let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
     let records = bae_records::test_fixtures::test_records(&db);
     records.insert_release(&DbRelease::new_test(ALBUM_ID, OTHER_RELEASE_ID)).await.unwrap();
-    let mut live = subscribe_album_window(&db, &[], false, top(50));
+    let mut live = subscribe_album_window(&db, &[], false, top(50), Vec::new());
     live.next_inline().await.expect("the query stays open").result.unwrap();
 
     bae_records::test_fixtures::write_cover(
@@ -206,7 +212,7 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
         .release(OTHER_ALBUM_ID, OTHER_RELEASE_ID)
         .write(&records)
         .await;
-    let mut live = subscribe_album_window(&db, &sort, false, top(50));
+    let mut live = subscribe_album_window(&db, &sort, false, top(50), Vec::new());
     let requests = live.requests();
     let initial_event = live.next_inline().await.expect("the query stays open");
     assert_eq!(initial_event.revision.0, 0);
@@ -220,9 +226,9 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
     // The window from the second album on.
     let second = album_key_at(&db, &sort, false, 1).await.unwrap().unwrap();
     let from_second = ListWindow { from: Some(second), limit: 50 };
-    let revision = requests.set(from_second.clone()).unwrap();
+    let revision = requests.set(unmarked(from_second.clone())).unwrap();
     let event = live.next_inline().await.expect("the query stays open");
-    assert_eq!((&event.request, event.revision), (&from_second, revision));
+    assert_eq!((&event.request.window, event.revision), (&from_second, revision));
     let moved = event.result.unwrap();
     assert_eq!(moved.window, from_second);
     assert_eq!(moved.rows.len(), 1);
@@ -270,7 +276,7 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
     );
 
     // The top of the list holds it again, first.
-    requests.set(top(50)).unwrap();
+    requests.set(unmarked(top(50))).unwrap();
     let top_again = live.next_inline().await.expect("the query stays open").result.unwrap();
     assert_eq!(top_again.rows[0].0.album.id, OTHER_ALBUM_ID);
 
@@ -283,7 +289,7 @@ async fn album_window_subscription_moves_in_place_and_follows_its_range() {
 #[tokio::test]
 async fn album_window_ignores_an_unread_table() {
     let (db, _temp) = live_db(bae_app_base::SCHEMA).await;
-    let mut live = subscribe_album_window(&db, &[], false, top(50));
+    let mut live = subscribe_album_window(&db, &[], false, top(50), Vec::new());
     let initial = live.next_inline().await.expect("the query stays open").result.unwrap();
 
     bae_playback::tables::PlaybackQueueTables::new(db.clone())
@@ -298,7 +304,7 @@ async fn album_window_ignores_an_unread_table() {
         !live.is_marked_for_rerun(),
         "a write to a table the window does not read does not rerun the window"
     );
-    let moved = next_run_is_only_the_request(&mut live, top(49)).await.result.unwrap();
+    let moved = next_run_is_only_the_request(&mut live, unmarked(top(49))).await.result.unwrap();
     assert_eq!(moved.rows, initial.rows);
 }
 
@@ -307,7 +313,7 @@ fn album_page_subscription_delivers_a_write_materialized_by_sync() {
     bae_store::test_devices::run_two_store_test(bae_app_base::SCHEMA, async |devices| {
         let writer = devices.a();
         let reader = devices.b();
-        let mut live = subscribe_album_window(reader, &[], false, top(50));
+        let mut live = subscribe_album_window(reader, &[], false, top(50), Vec::new());
         assert!(live
             .next_inline()
             .await
@@ -440,8 +446,8 @@ fn first_window() -> ListWindow {
 
 async fn album_titles_next(
     live: &mut coven::ReconfigurableLiveQuery<
-        ListWindow,
-        WindowRead<BridgeAlbumAppearance>,
+        MarkedWindow<Vec<BridgeAlbumCard>>,
+        AlbumWindowRead,
         DbError,
     >,
 ) -> Vec<String> {
@@ -457,7 +463,7 @@ async fn a_language_change_reorders_the_window_a_list_shows() {
         field: BridgeSortField::Title,
         direction: BridgeSortDirection::Ascending,
     }];
-    let mut live = subscribe_album_window(&db, &by_title, false, first_window());
+    let mut live = subscribe_album_window(&db, &by_title, false, first_window(), Vec::new());
 
     assert_eq!(
         album_titles_next(&mut live).await,

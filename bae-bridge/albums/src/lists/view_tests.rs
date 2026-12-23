@@ -4,12 +4,14 @@
 
 use std::future::Future;
 
-use crate::lists::{ListReads, ListRows, ListViewHandle, ListWindowValue, LiveListWindow};
+use crate::lists::{
+    ListReads, ListRows, ListViewHandle, ListWindowValue, LiveListWindow, ViewRows,
+};
 use crate::reads::artist_list::{
     artist_key_at, subscribe_artist_position, subscribe_artist_window,
 };
 use bae_app_base::CancellationToken;
-use bae_bridge_shared::lists::values::{ListPosition, LiveListPosition};
+use bae_bridge_shared::lists::values::{ListPosition, LiveListPosition, ViewedWindow};
 use bae_bridge_shared::lists::view::{ListView, ListViewValue, Visible};
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::test_records;
@@ -68,15 +70,19 @@ fn reads(db: &Store, closing: &CancellationToken) -> ListReads {
     let (for_window, for_position, for_key) = (db.clone(), db.clone(), db.clone());
     let (window_closing, position_closing) = (closing.clone(), closing.clone());
     ListReads {
-        window: Box::new(move |window| {
-            LiveListWindow::new(
+        window: Box::new(move |window, _marks| {
+            ViewedWindow::Unmarked(LiveListWindow::new(
                 live(
                     subscribe_artist_window(&for_window, &[], window),
                     &window_closing,
                     &for_window,
                 ),
-                |_, read| Some(ListWindowValue::of(read, |rows| ListRows::Artists { rows })),
-            )
+                |_, read| {
+                    Some(ListWindowValue::of(read, |rows| {
+                        ViewRows::unmarked(ListRows::Artists { rows })
+                    }))
+                },
+            ))
         }),
         position: Box::new(move |key| {
             LiveListPosition::new(
@@ -98,8 +104,8 @@ fn reads(db: &Store, closing: &CancellationToken) -> ListReads {
 }
 
 /// The names of a value's rows.
-fn names(value: &ListViewValue<ListRows>) -> Vec<String> {
-    let ListRows::Artists { rows } = &value.rows else {
+fn names(value: &ListViewValue<ViewRows>) -> Vec<String> {
+    let ListRows::Artists { rows } = &value.rows.rows else {
         panic!("the artist list's window holds artists");
     };
     rows.iter().map(|row| row.name.clone()).collect()
@@ -110,7 +116,7 @@ fn named(range: std::ops::Range<usize>) -> Vec<String> {
 }
 
 /// The view's next value whose first row is at `start`.
-async fn value_at(view: &ListViewHandle, start: u64) -> ListViewValue<ListRows> {
+async fn value_at(view: &ListViewHandle, start: u64) -> ListViewValue<ViewRows> {
     tokio::time::timeout(HANG_GUARD, async {
         loop {
             let value = view.next().await.expect("the list's reads stay open");

@@ -1,8 +1,8 @@
 //! The views, counts and pages of the album grid and the artist and composer lists.
 
 use super::AlbumsServices;
-use crate::lists::ListReads;
-use bae_bridge_shared::lists::reads::{list_position, list_reads, list_window};
+use crate::lists::{ListMarks, ListReads, ViewRows};
+use bae_bridge_shared::lists::reads::{list_position, list_reads, list_window, marking_list_reads};
 
 impl AlbumsServices {
     /// Open the view of the list `reads` reads, with the rows `visible` on
@@ -11,7 +11,7 @@ impl AlbumsServices {
     /// dropped, or the library closes; its handle then answers that it was
     /// cancelled. A library that has closed starts no view, and a view whose
     /// task panics ends, the panic reported as a bug.
-    pub fn open_list_view(
+    pub(crate) fn open_list_view(
         &self,
         reads: ListReads,
         visible: bae_bridge_shared::lists::view::Visible,
@@ -19,17 +19,23 @@ impl AlbumsServices {
         bae_bridge_shared::lists::reads::open_list_view(self.library.manager(), reads, visible)
     }
 
-    /// The album grid's reads under `sort`, flat or grouped by artist.
-    pub fn album_list(
+    /// The album grid's reads under `sort`, flat or grouped by artist, whose
+    /// window marks the rows of the cards the screen sets.
+    pub(crate) fn album_list(
         &self,
         sort: Vec<crate::types::BridgeSortCriterion>,
         group_by_artist: bool,
     ) -> ListReads {
         let (window_sort, position_sort) = (sort.clone(), sort.clone());
-        list_reads(
+        marking_list_reads(
             self,
-            move |services, window| {
-                services.subscribe_album_window(&window_sort, group_by_artist, window)
+            move |services, window, cards: &ListMarks| {
+                services.subscribe_album_window(
+                    &window_sort,
+                    group_by_artist,
+                    window,
+                    cards.clone(),
+                )
             },
             move |services, key| {
                 services.subscribe_album_position(&position_sort, group_by_artist, key)
@@ -50,7 +56,10 @@ impl AlbumsServices {
     }
 
     /// The artist list's reads under `sort`.
-    pub fn artist_list(&self, sort: Vec<crate::types::BridgeArtistSortCriterion>) -> ListReads {
+    pub(crate) fn artist_list(
+        &self,
+        sort: Vec<crate::types::BridgeArtistSortCriterion>,
+    ) -> ListReads {
         let (window_sort, position_sort) = (sort.clone(), sort.clone());
         list_reads(
             self,
@@ -71,7 +80,10 @@ impl AlbumsServices {
     }
 
     /// The composer list's reads under `sort`.
-    pub fn composer_list(&self, sort: Vec<crate::types::BridgeComposerSortCriterion>) -> ListReads {
+    pub(crate) fn composer_list(
+        &self,
+        sort: Vec<crate::types::BridgeComposerSortCriterion>,
+    ) -> ListReads {
         let (window_sort, position_sort) = (sort.clone(), sort.clone());
         list_reads(
             self,
@@ -140,13 +152,15 @@ impl AlbumsServices {
 }
 
 impl AlbumsServices {
-    /// One window of the album grid under `sort`, flat or grouped by artist.
-    pub fn subscribe_album_window(
+    /// One window of the album grid under `sort`, flat or grouped by artist,
+    /// with the row of each of `cards`.
+    pub(crate) fn subscribe_album_window(
         &self,
         sort: &[crate::types::BridgeSortCriterion],
         group_by_artist: bool,
         window: bae_store::ListWindow,
-    ) -> crate::lists::LiveListWindow {
+        cards: ListMarks,
+    ) -> crate::lists::LiveMarkedListWindow {
         list_window(
             self.library.manager(),
             crate::reads::album_grid::subscribe_album_window(
@@ -154,10 +168,12 @@ impl AlbumsServices {
                 sort,
                 group_by_artist,
                 window,
+                cards,
             ),
             |read| {
-                crate::lists::ListWindowValue::of(read, |rows| crate::lists::ListRows::Albums {
-                    rows,
+                let crate::reads::album_grid::AlbumWindowRead { window, rows, detail_rows } = read;
+                crate::lists::ListWindowValue::of(bae_store::WindowRead { window, rows }, |rows| {
+                    ViewRows { rows: crate::lists::ListRows::Albums { rows }, detail_rows }
                 })
             },
         )
@@ -204,7 +220,7 @@ impl AlbumsServices {
     }
 
     /// One window of the artist list under `sort`.
-    pub fn subscribe_artist_window(
+    pub(crate) fn subscribe_artist_window(
         &self,
         sort: &[crate::types::BridgeArtistSortCriterion],
         window: bae_store::ListWindow,
@@ -213,8 +229,8 @@ impl AlbumsServices {
             self.library.manager(),
             crate::reads::artist_list::subscribe_artist_window(self.library.store(), sort, window),
             |read| {
-                crate::lists::ListWindowValue::of(read, |rows| crate::lists::ListRows::Artists {
-                    rows,
+                crate::lists::ListWindowValue::of(read, |rows| {
+                    ViewRows::unmarked(crate::lists::ListRows::Artists { rows })
                 })
             },
         )
@@ -243,7 +259,7 @@ impl AlbumsServices {
     }
 
     /// One window of the composer list under `sort`.
-    pub fn subscribe_composer_window(
+    pub(crate) fn subscribe_composer_window(
         &self,
         sort: &[crate::types::BridgeComposerSortCriterion],
         window: bae_store::ListWindow,
@@ -256,8 +272,8 @@ impl AlbumsServices {
                 window,
             ),
             |read| {
-                crate::lists::ListWindowValue::of(read, |rows| crate::lists::ListRows::Composers {
-                    rows,
+                crate::lists::ListWindowValue::of(read, |rows| {
+                    ViewRows::unmarked(crate::lists::ListRows::Composers { rows })
                 })
             },
         )

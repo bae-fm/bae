@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::reads::album_grid::order::{GroupedSort, SortCode};
-use crate::reads::album_grid::tests::{listed_in_order, page_of, place_of};
+use crate::reads::album_grid::tests::{listed_in_order, page_of, place_of, unmarked};
 use crate::reads::tests::library;
 use crate::types::BridgeSortField;
 use bae_bridge_shared::BridgeSortDirection;
@@ -23,6 +23,8 @@ use bae_store::{ListWindow, WindowRead};
 use bae_util::test_channels::HANG_GUARD;
 use std::collections::BTreeSet;
 
+#[path = "list_tests/detail_rows.rs"]
+mod detail_rows;
 #[path = "list_tests/reruns.rs"]
 mod reruns;
 
@@ -74,8 +76,8 @@ async fn window_under(
     sort: &[BridgeSortCriterion],
     group_by_artist: bool,
     window: ListWindow,
-) -> WindowRead<BridgeAlbumAppearance> {
-    subscribe_album_window(db, sort, group_by_artist, window)
+) -> AlbumWindowRead {
+    subscribe_album_window(db, sort, group_by_artist, window, Vec::new())
         .next_inline()
         .await
         .expect("the query stays open")
@@ -84,7 +86,7 @@ async fn window_under(
 }
 
 /// A window's rows without their keys.
-fn unkeyed(read: WindowRead<BridgeAlbumAppearance>) -> Vec<BridgeAlbumAppearance> {
+fn unkeyed(read: AlbumWindowRead) -> Vec<BridgeAlbumAppearance> {
     read.rows.into_iter().map(|(row, _key)| row).collect()
 }
 
@@ -480,7 +482,7 @@ async fn artist_sections_cover_unloaded_albums_and_match_page_and_reveal_order()
 #[tokio::test]
 async fn the_artist_sections_are_their_own_live_query() {
     let (db, _dir) = grouped_library().await;
-    let mut browse = subscribe_album_window(&db, &[], true, top(1));
+    let mut browse = subscribe_album_window(&db, &[], true, top(1), Vec::new());
     let mut sections = subscribe_album_sections(&db, &[]);
     let requests = browse.requests();
     browse.next_inline().await.expect("the query stays open").result.unwrap();
@@ -490,7 +492,7 @@ async fn the_artist_sections_are_their_own_live_query() {
     for position in [2, 0, 4] {
         let key = key_of_row(&db, &[], true, position).await;
         let window = from_key(key, 1);
-        requests.set(window.clone()).unwrap();
+        requests.set(unmarked(window.clone())).unwrap();
         let moved = browse.next_inline().await.expect("the query stays open").result.unwrap();
         assert_eq!(moved.window, window);
     }
@@ -806,7 +808,7 @@ fn flat_window(sort: SortCode) -> PlanOf {
     let [first, second, third, fourth] = std::array::from_fn(|_| String::new());
     #[rustfmt::skip]
     let params = FlatWindowParams {
-        sort, first, second, third, fourth, limit: 0,
+        sort, first, second, third, fourth, limit: 0, cards: String::new(),
         key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7,
     };
     sql_of(&params)
@@ -819,7 +821,7 @@ fn grouped_window(sort: GroupedSort) -> PlanOf {
     let [first, second, third, fourth] = std::array::from_fn(|_| String::new());
     #[rustfmt::skip]
     let params = GroupedWindowParams {
-        sort, first, second, third, fourth, limit: 0,
+        sort, first, second, third, fourth, limit: 0, cards: String::new(),
         key_0, key_1, key_2, key_3, key_4, key_5, key_6, key_7,
     };
     sql_of(&params)
@@ -828,13 +830,13 @@ fn grouped_window(sort: GroupedSort) -> PlanOf {
 /// The SQL of the flat grid's window from its top, sorted first by `sort`.
 fn flat_top(sort: SortCode) -> PlanOf {
     let [first, second, third, fourth] = std::array::from_fn(|_| String::new());
-    sql_of(&FlatTopParams { sort, first, second, third, fourth, limit: 0 })
+    sql_of(&FlatTopParams { sort, first, second, third, fourth, limit: 0, cards: String::new() })
 }
 
 /// The SQL of the grouped grid's window from its top, sorted first by `sort`.
 fn grouped_top(sort: GroupedSort) -> PlanOf {
     let [first, second, third, fourth] = std::array::from_fn(|_| String::new());
-    sql_of(&GroupedTopParams { sort, first, second, third, fourth, limit: 0 })
+    sql_of(&GroupedTopParams { sort, first, second, third, fourth, limit: 0, cards: String::new() })
 }
 
 /// The window `plan_of` reads first does `read` (`SEARCH` from a key, `SCAN`
@@ -921,8 +923,11 @@ async fn every_grid_sorts_window_from_the_top_holds_its_first_rows() {
                     &format!("{criteria:?}, grouped {group_by_artist}"),
                     || album_key_at_on(&sql, &order, 0),
                     |window| {
-                        let rows = sql.reads(&album_window_read(&order, window)?)?;
-                        album_window_of(window, rows)
+                        let request = unmarked(window.clone());
+                        let rows =
+                            sql.reads(&album_window_read(&order, window, &request.marks)?)?;
+                        let read = album_window_of(&request, rows)?;
+                        Ok(WindowRead { window: read.window, rows: read.rows })
                     },
                 )?;
             }

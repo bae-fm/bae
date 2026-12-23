@@ -23,6 +23,24 @@ async fn three_windows(
 /// sort column with the window's start or its last row.
 #[tokio::test]
 async fn a_write_reruns_only_the_count_and_the_window_holding_its_row() {
+    a_write_reruns_what_holds_its_row(|_| Vec::new()).await;
+}
+
+/// The same with Album B's card asked about, which marks its row.
+#[tokio::test]
+async fn a_write_reruns_the_same_with_a_card_set() {
+    a_write_reruns_what_holds_its_row(|group_by_artist| {
+        vec![BridgeAlbumCard {
+            album_id: grouped_album(1),
+            section_id: group_by_artist.then(|| PERSON_B.to_string()),
+        }]
+    })
+    .await;
+}
+
+/// Run the writes against windows asked about `cards_of` the grid, flat or
+/// grouped.
+async fn a_write_reruns_what_holds_its_row(cards_of: fn(bool) -> Vec<BridgeAlbumCard>) {
     for group_by_artist in [false, true] {
         let (db, _dir) = grouped_library().await;
         let sort = [BridgeSortCriterion {
@@ -56,7 +74,10 @@ async fn a_write_reruns_only_the_count_and_the_window_holding_its_row() {
             // Each write meets windows that have read the grid as it is.
             let mut live: Vec<_> = windows
                 .iter()
-                .map(|window| subscribe_album_window(&db, &sort, group_by_artist, window.clone()))
+                .map(|window| {
+                    let cards = cards_of(group_by_artist);
+                    subscribe_album_window(&db, &sort, group_by_artist, window.clone(), cards)
+                })
                 .collect();
             let mut count = subscribe_album_count(&db, group_by_artist);
             for query in &mut live {
@@ -97,7 +118,9 @@ async fn a_write_reruns_only_the_window_holding_its_row_under(
     let windows = three_windows(&db, sort, group_by_artist).await;
     let mut live: Vec<_> = windows
         .iter()
-        .map(|window| subscribe_album_window(&db, sort, group_by_artist, window.clone()))
+        .map(|window| {
+            subscribe_album_window(&db, sort, group_by_artist, window.clone(), Vec::new())
+        })
         .collect();
     // Each window's last row's first sort value, when it is full.
     let mut last_values = Vec::new();
@@ -207,7 +230,9 @@ async fn a_cover_written_for_an_album_reruns_only_the_window_showing_it() {
         let windows = three_windows(&db, &sort, group_by_artist).await;
         let mut live: Vec<_> = windows
             .iter()
-            .map(|window| subscribe_album_window(&db, &sort, group_by_artist, window.clone()))
+            .map(|window| {
+                subscribe_album_window(&db, &sort, group_by_artist, window.clone(), Vec::new())
+            })
             .collect();
         for query in &mut live {
             tokio::time::timeout(HANG_GUARD, query.next_inline())

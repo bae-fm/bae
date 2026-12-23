@@ -215,6 +215,7 @@ class ListBrowserPageStoreTest {
             BridgeAlbumsListView(
                 0uL,
                 BridgeAlbumsListRows.Albums(listOf(BridgeAlbumAppearance(staleAlbum, false, staleAlbum.artistLine))),
+                emptyList(),
             ),
         )
         fixture.idle()

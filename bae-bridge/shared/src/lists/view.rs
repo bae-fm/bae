@@ -7,9 +7,12 @@
 //! one below. When the rows on screen come near the window's edge, core
 //! starts the window again a screen above them, from a row the window holds,
 //! whose sort values are the new window's start; a row the window doesn't
-//! hold, after a jump, core finds by offset once. The view holds the latest
-//! answer of the window's live query and of its position's, until each
-//! reruns, and nothing else.
+//! hold, after a jump, core finds by offset once. A screen may also mark what
+//! it looks for among the window's rows ([`ListViewHandle::set_marks`]),
+//! which the view asks its window's query for with the window. The view holds
+//! the latest answer of the window's live query and of its position's, until
+//! each reruns, the rows on screen and the marks last reported, and nothing
+//! else.
 //!
 //! In debug builds, the store counts each value from the run of its query
 //! until the screen asks for the value after it (`Counted`), so the view
@@ -23,7 +26,7 @@
 //! holds the list's reads. The screen holds a [`ListViewHandle`]: it sends
 //! the rows on screen through it and receives the window's rows.
 
-use super::values::{ListPosition, ListWindowValue, LiveListPosition, LiveListWindow};
+use super::values::{ListPosition, ListWindowValue, LiveListPosition, ViewedWindow};
 use bae_app_base::CancellationToken;
 use bae_store::list_windows::OrderKey;
 use bae_store::live_query::LiveQueryError;
@@ -87,10 +90,14 @@ fn give_way<R>(
 /// once the list closes.
 pub type KeyAt = Pin<Box<dyn Future<Output = Result<Option<OrderKey>, LiveQueryError>> + Send>>;
 
+/// Opens a list's window, asked for the screen's marks.
+pub type OpenWindow<R, M> = Box<dyn Fn(ListWindow, &M) -> ViewedWindow<R, M> + Send + Sync>;
+
 /// The reads of one list that its view opens: its window, the position of a
-/// key, and the key at a position.
-pub struct ListReads<R> {
-    pub window: Box<dyn Fn(ListWindow) -> LiveListWindow<R> + Send + Sync>,
+/// key, and the key at a position. `M` is what the screen marks among the
+/// window's rows, nothing for a list that marks none.
+pub struct ListReads<R, M = ()> {
+    pub window: OpenWindow<R, M>,
     pub position: Box<dyn Fn(OrderKey) -> LiveListPosition + Send + Sync>,
     pub key_at: Box<dyn Fn(u64) -> KeyAt + Send + Sync>,
 }
@@ -164,9 +171,9 @@ enum Answer<R> {
 /// screen, with the position of its first row. The task [`ListView::open`]
 /// returns runs it; the screen's [`ListViewHandle`] reports the rows on
 /// screen and receives each value.
-pub struct ListView<R> {
-    reads: ListReads<R>,
-    state: State<R>,
+pub struct ListView<R, M = ()> {
+    reads: ListReads<R, M>,
+    state: State<R, M>,
     /// The share of the store's count of the screen's handle.
     #[expect(
         clippy::read_kept_state,
@@ -177,11 +184,13 @@ pub struct ListView<R> {
 
 /// The view's reads and the latest answer of each, for the window last
 /// requested.
-struct State<R> {
-    window: Option<LiveListWindow<R>>,
+struct State<R, M> {
+    window: Option<ViewedWindow<R, M>>,
     position: Option<LiveListPosition>,
     /// The window last requested.
     request: Option<ListWindow>,
+    /// What the screen last marked, which each window is asked for.
+    marks: M,
     /// The window's answer to `request`.
     answer: Option<ListWindowValue<R>>,
     /// The position of `request`'s first row: 0 for the list's top, else
@@ -198,12 +207,13 @@ struct State<R> {
     count: Option<Undelivered>,
 }
 
-impl<R> Default for State<R> {
+impl<R, M: Default> Default for State<R, M> {
     fn default() -> Self {
         Self {
             window: None,
             position: None,
             request: None,
+            marks: M::default(),
             answer: None,
             start: None,
             fresh: false,
@@ -212,7 +222,11 @@ impl<R> Default for State<R> {
     }
 }
 
-impl<R: Clone + Send + 'static> State<R> {
+impl<R, M> State<R, M>
+where
+    R: Clone + Send + 'static,
+    M: Clone + PartialEq + Send + Sync + 'static,
+{
     /// The window's answer, placed, once both reads answer `request`.
     fn placed(&self) -> Option<Placed<'_>> {
         let answer = self.answer.as_ref()?;
@@ -241,7 +255,11 @@ impl<R: Clone + Send + 'static> State<R> {
     /// no second time, so the view keeps the answer of each read it asks
     /// nothing new of: both for the window it last asked for, and the
     /// position for a window that starts at the same key.
-    fn request(&mut self, reads: &ListReads<R>, window: ListWindow) -> Result<(), LiveQueryError> {
+    fn request(
+        &mut self,
+        reads: &ListReads<R, M>,
+        window: ListWindow,
+    ) -> Result<(), LiveQueryError> {
         if self.request.as_ref() == Some(&window) {
             return Ok(());
         }
@@ -271,10 +289,8 @@ impl<R: Clone + Send + 'static> State<R> {
             }
         }
         match &self.window {
-            Some(read) => {
-                read.set(window.clone())?;
-            }
-            None => self.window = Some((reads.window)(window.clone())),
+            Some(read) => read.set(window.clone(), &self.marks)?,
+            None => self.window = Some((reads.window)(window.clone(), &self.marks)),
         }
         #[expect(
             clippy::read_kept_state,
@@ -284,6 +300,23 @@ impl<R: Clone + Send + 'static> State<R> {
             self.answer = None;
             self.fresh = false;
             self.request = Some(window);
+        }
+        Ok(())
+    }
+
+    /// Ask the window for `marks` from now on. The window and its start
+    /// stand, and so does its last answer until the query answers for
+    /// `marks`.
+    fn mark(&mut self, marks: M) -> Result<(), LiveQueryError> {
+        #[expect(
+            clippy::read_kept_state,
+            reason = "keeps what the screen last asked the window to mark, a parameter of the window's live query that each window the view asks for takes; no row of a read"
+        )]
+        {
+            self.marks = marks;
+        }
+        if let (Some(read), Some(window)) = (&self.window, &self.request) {
+            read.set(window.clone(), &self.marks)?;
         }
         Ok(())
     }
@@ -349,19 +382,24 @@ impl<R: Clone + Send + 'static> State<R> {
     }
 }
 
-impl<R: Clone + PartialEq + Send + Sync + 'static> ListView<R> {
+impl<R, M> ListView<R, M>
+where
+    R: Clone + PartialEq + Send + Sync + 'static,
+    M: Clone + Default + PartialEq + Send + Sync + 'static,
+{
     /// Open the view of the list `reads` reads, with the rows `visible` on
     /// screen: the handle the screen holds, and the view's task, which its
     /// owner runs until it returns or `stop` is cancelled. The handle's
     /// `cancel` cancels `stop`. The view counts in `changes`, the count of the
     /// store its reads read.
     pub fn open(
-        reads: ListReads<R>,
+        reads: ListReads<R, M>,
         visible: Visible,
         stop: CancellationToken,
         changes: UndeliveredChanges,
-    ) -> (ListViewHandle<R>, impl Future<Output = ()> + Send + 'static) {
+    ) -> (ListViewHandle<R, M>, impl Future<Output = ()> + Send + 'static) {
         let (reported, reports) = mpsc::unbounded_channel();
+        let (marked, marks) = mpsc::unbounded_channel();
         let (sent, received) = mpsc::channel(1);
         let screen = changes.read(None);
         screen.hand_to_app();
@@ -369,13 +407,14 @@ impl<R: Clone + PartialEq + Send + Sync + 'static> ListView<R> {
         let view = ListView { reads, state, screen: screen.clone() };
         let handle = ListViewHandle {
             visible: reported,
+            marked,
             values: tokio::sync::Mutex::new(received),
             handed: std::sync::Mutex::new(Handed::default()),
             screen,
             changes,
             stop,
         };
-        (handle, view.run(visible, reports, sent))
+        (handle, view.run(visible, reports, marks, sent))
     }
 
     /// Move the window where the rows `visible` on screen want it, once the
@@ -410,11 +449,12 @@ impl<R: Clone + PartialEq + Send + Sync + 'static> ListView<R> {
         mut self,
         mut shown: Visible,
         mut visible: mpsc::UnboundedReceiver<Reported>,
+        mut marks: mpsc::UnboundedReceiver<(M, Undelivered)>,
         values: mpsc::Sender<Sent<R>>,
     ) {
         let mut unsent: Option<Sent<R>> = None;
-        // The part of the count of the rows last reported, until the view has
-        // placed its window for them.
+        // The part of the count of the rows or marks last reported, until the
+        // view has asked its window for them.
         let mut reported: Option<Undelivered> = None;
         loop {
             match self.place(shown).await {
@@ -440,6 +480,18 @@ impl<R: Clone + PartialEq + Send + Sync + 'static> ListView<R> {
                     let (rows, part) = latest;
                     shown = rows;
                     reported = Some(part);
+                }
+                report = marks.recv() => {
+                    let Some((latest, part)) = report else { break };
+                    reported = Some(part);
+                    match self.state.mark(latest) {
+                        Ok(()) => {}
+                        Err(LiveQueryError::Cancelled) => break,
+                        Err(error) => {
+                            let count = self.state.count.take();
+                            give_way(&mut unsent, Err(error), count, &self.screen);
+                        }
+                    }
                 }
                 permit = values.reserve(), if unsent.is_some() => {
                     let Ok(permit) = permit else { break };
@@ -467,20 +519,22 @@ impl<R: Clone + PartialEq + Send + Sync + 'static> ListView<R> {
 /// The screen's handle on one list's view: it reports the rows on screen,
 /// and receives the window's rows. Cancelling it, or dropping it, ends the
 /// view.
-pub struct ListViewHandle<R> {
+pub struct ListViewHandle<R, M = ()> {
     visible: mpsc::UnboundedSender<Reported>,
+    marked: mpsc::UnboundedSender<(M, Undelivered)>,
     values: tokio::sync::Mutex<mpsc::Receiver<Sent<R>>>,
     /// The part of the store's count of the value [`Self::next`] last
     /// returned, until the screen asks again or cancels.
     handed: std::sync::Mutex<Handed>,
     /// The screen's share of the store's count, which its pulls pull.
     screen: ReadCount,
-    /// The store's count, which each report of the rows on screen counts in.
+    /// The store's count, which each report of the rows on screen or of the
+    /// marks counts in.
     changes: UndeliveredChanges,
     stop: CancellationToken,
 }
 
-impl<R> ListViewHandle<R> {
+impl<R, M> ListViewHandle<R, M> {
     /// The screen shows the rows `visible` now.
     pub fn set_visible(&self, visible: Visible) {
         let report = (visible, self.changes.start());
@@ -490,6 +544,16 @@ impl<R> ListViewHandle<R> {
             tracing::debug!(
                 "the list's view has ended and takes no report of the rows {refused:?}"
             );
+        }
+    }
+
+    /// The screen looks for `marks` among the window's rows now.
+    pub fn set_marks(&self, marks: M) {
+        let report = (marks, self.changes.start());
+        // A send fails only once the view has ended, which reads no more rows;
+        // the part drops with the refused report.
+        if self.marked.send(report).is_err() {
+            tracing::debug!("the list's view has ended and takes no report of the marks");
         }
     }
 
@@ -547,7 +611,7 @@ fn discard<R>(values: &mut mpsc::Receiver<Sent<R>>) {
     while values.try_recv().is_ok() {}
 }
 
-impl<R> Drop for ListViewHandle<R> {
+impl<R, M> Drop for ListViewHandle<R, M> {
     fn drop(&mut self) {
         self.stop.cancel();
     }

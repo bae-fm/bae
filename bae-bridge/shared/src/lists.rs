@@ -8,7 +8,11 @@ pub mod reads;
 pub mod values;
 pub mod view;
 
-impl<R: Clone + PartialEq + Send + Sync + 'static> crate::PulledRead for view::ListViewHandle<R> {
+impl<R, M> crate::PulledRead for view::ListViewHandle<R, M>
+where
+    R: Clone + PartialEq + Send + Sync + 'static,
+    M: Send + Sync + 'static,
+{
     type Value = view::ListViewValue<R>;
 
     async fn next(&self) -> Result<Self::Value, crate::BridgeError> {
@@ -29,19 +33,33 @@ impl<R: Clone + PartialEq + Send + Sync + 'static> crate::PulledRead for view::L
 #[macro_export]
 macro_rules! list_view_subscription {
     ($subscription:ident => $view:ident, rows: $rows:ty => $bridge_rows:ty, converted by $convert:expr) => {
+        $crate::list_view_subscription! {
+            $subscription => $view,
+            handle: $crate::lists::view::ListViewHandle<$rows>,
+            fields of window: $rows { rows: $bridge_rows = ($convert)(window) }
+        }
+    };
+    // A view whose record gives the window's rows in more than one field,
+    // over the handle `$handle`: each field is made of `$window`, the value's
+    // rows.
+    (
+        $subscription:ident => $view:ident,
+        handle: $handle:ty,
+        fields of $window:ident: $rows:ty { $($field:ident: $field_ty:ty = $value:expr),+ $(,)? }
+    ) => {
         /// The window's rows and the position of the first row.
         #[derive(Debug, Clone, uniffi::Record)]
         pub struct $view {
             pub start: u64,
-            pub rows: $bridge_rows,
+            $(pub $field: $field_ty),+
         }
 
         $crate::pulled_read! {
             /// The list's window around the rows on screen, read live.
-            $subscription: $crate::lists::view::ListViewHandle<$rows> => $view,
-            converted by |value: $crate::lists::view::ListViewValue<$rows>| $view {
-                start: value.start,
-                rows: ($convert)(value.rows),
+            $subscription: $handle => $view,
+            converted by |value: $crate::lists::view::ListViewValue<$rows>| {
+                let $window = value.rows;
+                $view { start: value.start, $($field: $value),+ }
             },
             built by list_view
         }

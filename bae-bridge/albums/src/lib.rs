@@ -23,8 +23,8 @@ mod types;
 
 pub use app_services::AlbumsServices;
 pub use lists::{
-    BridgeAlbumsList, BridgeAlbumsListCount, BridgeAlbumsListCountExtra, BridgeAlbumsListRows,
-    BridgeAlbumsPagedList,
+    BridgeAlbumCard, BridgeAlbumDetailRow, BridgeAlbumsList, BridgeAlbumsListCount,
+    BridgeAlbumsListCountExtra, BridgeAlbumsListRows, BridgeAlbumsPagedList,
 };
 pub use reads::album_grid::album_track_ids_in_browse_order;
 pub use screens::*;

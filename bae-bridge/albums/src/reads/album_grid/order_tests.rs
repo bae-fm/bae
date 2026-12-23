@@ -150,7 +150,7 @@ async fn window_of(
     group_by_artist: bool,
     window: ListWindow,
 ) -> Vec<(String, OrderKey)> {
-    subscribe_album_window(db, sort, group_by_artist, window)
+    subscribe_album_window(db, sort, group_by_artist, window, Vec::new())
         .next_inline()
         .await
         .expect("the query stays open")

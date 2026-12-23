@@ -124,7 +124,7 @@ async fn measure_albums(db: &Store, n: u64) {
                 &name,
                 n,
                 move |sql, position| album_key_at_on(sql, &order, position),
-                move |sql, window| Ok(sql.reads(&album_window_read(&order, window)?)?.len()),
+                move |sql, window| Ok(sql.reads(&album_window_read(&order, window, &[])?)?.len()),
                 move |sql, key| albums_before_on(sql, &order, key),
             )
             .await;

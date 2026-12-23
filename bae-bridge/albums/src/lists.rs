@@ -3,10 +3,49 @@
 use bae_bridge_shared::lists::{values, view};
 
 pub(crate) type ListRows = BridgeAlbumsListRows;
-pub(crate) type ListReads = view::ListReads<ListRows>;
-pub(crate) type ListViewHandle = view::ListViewHandle<ListRows>;
-pub(crate) type ListWindowValue = values::ListWindowValue<ListRows>;
-pub(crate) type LiveListWindow = values::LiveListWindow<ListRows>;
+/// What a screen marks among the rows of a list's window: the cards of the
+/// albums whose details the album grid shows.
+pub(crate) type ListMarks = Vec<BridgeAlbumCard>;
+pub(crate) type ListReads = view::ListReads<ViewRows, ListMarks>;
+pub(crate) type ListViewHandle = view::ListViewHandle<ViewRows, ListMarks>;
+pub(crate) type ListWindowValue = values::ListWindowValue<ViewRows>;
+pub(crate) type LiveListWindow = values::LiveListWindow<ViewRows>;
+pub(crate) type LiveMarkedListWindow = values::LiveMarkedListWindow<ViewRows, ListMarks>;
+
+/// The rows of a list's window as its view delivers them.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct ViewRows {
+    pub(crate) rows: ListRows,
+    /// Which of `rows` are the cards the screen set, which only the album
+    /// grid's window says.
+    pub(crate) detail_rows: Vec<BridgeAlbumDetailRow>,
+}
+
+impl ViewRows {
+    /// The rows of a list whose window marks none.
+    pub(crate) fn unmarked(rows: ListRows) -> Self {
+        Self { rows, detail_rows: Vec::new() }
+    }
+}
+
+/// One card of the album grid: the album's card, and grouped by artist the
+/// one in the group of the artist `section_id`. A window marks only the row
+/// with both, so a card with no section marks no row of the grid grouped by
+/// artist, and a card with one marks no row of the flat grid, whose cards
+/// have none.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, uniffi::Record)]
+pub struct BridgeAlbumCard {
+    pub album_id: String,
+    pub section_id: Option<String>,
+}
+
+/// A card the screen set, with the index of its row among the window's rows:
+/// `None` when the window doesn't contain the card.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeAlbumDetailRow {
+    pub card: BridgeAlbumCard,
+    pub row: Option<u64>,
+}
 
 #[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeAlbumsList {
