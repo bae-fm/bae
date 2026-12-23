@@ -122,6 +122,8 @@ bae_swift_test_library(
         "WorkBudgets+OpenWorkFromDetails.swift",
         "WorkBudgets+PickArtistInList.swift",
         "WorkBudgets+PickComposerInList.swift",
+        "WorkBudgets+PickKeptPicture.swift",
+        "WorkBudgets+PickSourcePicture.swift",
         "WorkBudgets+PlayAlbum.swift",
         "WorkBudgets+PlayAlbumFromCardMenu.swift",
         "WorkBudgets+PlayAlbumNext.swift",

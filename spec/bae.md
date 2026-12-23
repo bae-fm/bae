@@ -1368,6 +1368,7 @@ and a *Main* chip.
 **Browse sources…** in Edit opens *Pictures*: the kept pictures first, then each
 linked source's pictures (Wikimedia Commons, Discogs), which bae fetches as the
 sheet opens and never stores. Each section's heading counts its pictures. On a Mac each picture is a button that picks it, which VoiceOver reads by its section (a kept picture as "Kept in your library", a source's by the source) with the picture's chip (Main, From this Mac or Kept) as its value.
+VoiceOver reads the picked picture as selected.
 On Windows and Linux the picture you add from a file shows *From this computer*.
 Only Discogs and Wikimedia Commons
 give pictures, so the sections are theirs, and a source that gave none has no

@@ -135,9 +135,10 @@ struct MacPictureSources: View {
         let tile = MacPictureSections.Pick.source(
             MacPictureSections.SourcePicture(source: source, url: url)
         )
+        let picked = pick == tile
         return ZStack {
             PictureTile.selectionRing(
-                pick == tile,
+                picked,
                 round: false,
                 size: pictureTileSize
             )
@@ -158,6 +159,7 @@ struct MacPictureSources: View {
             .accessibilityValue(
                 picture.kept ? Text("Kept") : Text(verbatim: "")
             )
+            .accessibilityAddTraits(picked ? .isSelected : [])
         }
     }
 }

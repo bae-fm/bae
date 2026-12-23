@@ -21,17 +21,25 @@ enum PeopleWindow {
     /// Opens the Library alone on the list of `mode`, in the app's library
     /// window, whose alert shows the errors, with the sheets its pages
     /// present, and runs `body` once the list shows the person named
-    /// `row`. A test that names `artistSources` gives them as what the linked
-    /// sources answer for the artist. The test reads the fake's call log
-    /// through `HarnessWindow.app`.
+    /// `row`. A test that names `artistPictures` gives them as the pictures
+    /// the artist keeps, one that names `artistSources` gives them as what the
+    /// linked sources answer for the artist, and one that names `sourceImage`
+    /// gives the bytes of the sources' pictures. The test reads the fake's
+    /// call log through `HarnessWindow.app`.
     static func open(
         _ mode: LibraryBrowserMode,
         listing row: String,
+        artistPictures: [BridgePersonPicture]? = nil,
         artistSources: BridgePersonSourcePictures? = nil,
+        sourceImage: Data? = nil,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await HarnessWindow.open(
-            handle: handle(artistSources: artistSources),
+            handle: handle(
+                artistPictures: artistPictures,
+                artistSources: artistSources,
+                sourceImage: sourceImage
+            ),
             prepare: {
                 $0.service.mainAppMenuTarget.uiStore.setLibraryBrowserMode(mode)
             },
@@ -63,20 +71,57 @@ enum PeopleWindow {
     }
 
     /// The fake core that lists the run library's albums and people.
-    static func handle(artistSources: BridgePersonSourcePictures? = nil)
-        -> FakeAppHandle
-    {
+    static func handle(
+        artistPictures: [BridgePersonPicture]? = nil,
+        artistSources: BridgePersonSourcePictures? = nil,
+        sourceImage: Data? = nil
+    ) -> FakeAppHandle {
         let albums = FakeAlbumPage.runLibrary()
         var people = FakePeopleState.runLibrary(albums: albums)
+        // The run library's first person is the artist.
+        if let artistPictures {
+            people.persons[0].pictures = BridgePersonPictures(
+                pictures: artistPictures,
+                count: UInt32(artistPictures.count)
+            )
+        }
         if let artistSources {
-            // The run library's first person is the artist.
             people.persons[0].sourcePictures = artistSources
         }
         return FakeAppHandle(
             albumRows: albums.map(\.appearance),
             albumPages: albums,
             people: people,
+            personEditor: sourceImage.map(sourcesEditor),
             coverBytes: FakeAlbumPage.runCover
+        )
+    }
+
+    /// An editor fixture that gives the sources' pictures the bytes `image`.
+    /// Its head names a person whom no list has, so the artist's editor reads
+    /// its texts and menus from the run library.
+    private static func sourcesEditor(_ image: Data) -> FakePersonEditor {
+        let head = BridgePersonHead(
+            personId: "person-unlisted",
+            name: "Unlisted",
+            picture: nil,
+            alsoKnownAs: nil,
+            linked: [],
+            unlinked: []
+        )
+        let menu = BridgeTextMenu(rows: [], unreachable: nil)
+        return FakePersonEditor(
+            text: { _ in preconditionFailure("no editor reads this person") },
+            sourceMenus: BridgePersonSourceMenus(
+                name: menu,
+                bio: menu,
+                links: BridgeLinksMenu(rows: [], unreachable: nil)
+            ),
+            sourceImage: image,
+            catalog: [:],
+            editedHead: head,
+            linkedHead: head,
+            mergedHead: head
         )
     }
 }

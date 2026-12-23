@@ -508,6 +508,10 @@ enum Interaction: Hashable, Sendable {
     case savePerson
     /// A click on Browse sources… in the person editor opens the pictures.
     case browsePersonSources
+    /// A click on a kept picture in the pictures sheet picks it.
+    case pickKeptPicture
+    /// A click on a source's picture in the pictures sheet picks it.
+    case pickSourcePicture
     /// A click on Link <catalog>… in the person editor opens the catalog's
     /// artists.
     case openLinkCatalogSheet
@@ -738,6 +742,8 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             addToQueueFromHistoryMenuTurns,
             playQueuedEntryTurns,
             browsePersonSourcesTurns,
+            pickKeptPictureTurns,
+            pickSourcePictureTurns,
             editPersonTurns,
             openAlbumFromPersonPageTurns,
             openLinkCatalogSheetTurns,
@@ -930,6 +936,8 @@ extension WorkBudgets {
         turnOnQueueShuffleExceptions,
         turnOffQueueShuffleExceptions,
         browsePersonSourcesExceptions,
+        pickKeptPictureExceptions,
+        pickSourcePictureExceptions,
         editPersonExceptions,
         savePersonExceptions,
         openAlbumFromPersonPageExceptions,

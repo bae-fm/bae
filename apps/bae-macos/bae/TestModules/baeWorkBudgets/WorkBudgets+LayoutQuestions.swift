@@ -648,6 +648,10 @@ extension WorkBudgets {
         // face for its alignment guides. MacPictureViewer is a view around the
         // picked picture, which the stacks measure too.
         .browsePersonSources: 551,
+        // The tile's ring moves and the viewer shows the picked picture with
+        // its actions, whose buttons answer most of the questions.
+        .pickKeptPicture: 166,
+        .pickSourcePicture: 105,
         // The search field and the sheet's two buttons answer most of the
         // questions, in the three turns in which the sheet attaches and the
         // catalog's artists answer.

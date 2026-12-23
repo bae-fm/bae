@@ -11,6 +11,7 @@ bae_swift_test_library(
         "PersonMergeInteractionTests.swift",
         "PersonPageInteractionTests.swift",
         "PersonPageResizeTests.swift",
+        "PersonPicturesInteractionTests.swift",
         "PersonSaveInteractionTests.swift",
         "PersonSeeAllReadFailureTests.swift",
         "PersonSeeAllVirtualizationTests.swift",

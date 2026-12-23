@@ -157,13 +157,15 @@ public struct MacPictureSections: View {
     // MARK: - Tiles
 
     private func keptTile(_ picture: BridgePersonPicture) -> some View {
-        ZStack {
+        let picked = pick == Pick.kept(pictureId: picture.pictureId)
+        return ZStack {
             PictureTile.selectionRing(
-                pick == Pick.kept(pictureId: picture.pictureId),
+                picked,
                 round: false,
                 size: pictureTileSize
             )
             keptTileButton(picture)
+                .accessibilityAddTraits(picked ? .isSelected : [])
         }
     }
 

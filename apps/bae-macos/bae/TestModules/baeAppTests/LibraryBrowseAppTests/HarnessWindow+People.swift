@@ -1,6 +1,7 @@
 import AppKit
 import Testing
 
+@testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
@@ -47,6 +48,33 @@ extension HarnessWindow {
             try layerWords(in: sheet).contains("Other names")
         }
         return sheet
+    }
+
+    /// The person's pictures sheet, opened as setup from their editor.
+    func openPersonPictures() async throws -> NSWindow {
+        let editor = try await openPersonEditor()
+        try press(
+            try await layerControl(
+                named: "Browse sources…",
+                "the editor's Browse sources…"
+            )
+        )
+        try await settled("the pictures to open") {
+            editor.attachedSheet != nil
+        }
+        return try #require(editor.attachedSheet)
+    }
+
+    /// The tiles of the pictures sheet `sheet` that are named `name`, in the
+    /// order the sheet lists them.
+    func pictureTiles(named name: String, in sheet: NSWindow) throws
+        -> [AccessibilityTree.Node]
+    {
+        try AccessibilityTree.layerNodes(in: sheet)
+            .filter {
+                $0.role == NSAccessibility.Role.button.rawValue
+                    && $0.names.contains(name)
+            }
     }
 
     /// Presses the Back of the Library's heading.
