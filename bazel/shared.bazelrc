@@ -57,6 +57,16 @@ build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++cra
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+typed_lints_crates@-Copt-level=3
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/coven+/tools/@-Copt-level=3
 
+# Development names Rust symbols in the legacy format, in every crate, which
+# writes a hash for a symbol's generic arguments. rustc's default format writes
+# each argument's whole path, and those names are a large part of each program
+# and library the build machines write and move. A backtrace still names its
+# functions. The option is unstable, so each compile takes RUSTC_BOOTSTRAP. The
+# Mac app's optimized builds take these out again (bazel/macos).
+build --@rules_rust//rust/settings:extra_rustc_flag=-Zunstable-options
+build --@rules_rust//rust/settings:extra_rustc_flag=-Csymbol-mangling-version=legacy
+build --@rules_rust//rust/settings:extra_rustc_env=RUSTC_BOOTSTRAP=1
+
 # The settings of the Swift compiles and of the Apple links (bazel/swift.bazelrc).
 import %workspace%/bazel/swift.bazelrc
 

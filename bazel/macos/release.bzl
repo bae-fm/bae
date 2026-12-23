@@ -9,12 +9,17 @@ optimized dev app that a developer installs on their own Mac.
 """
 
 load("@rules_apple//apple:providers.bzl", "AppleBundleInfo")
+load(
+    ":development_flags.bzl",
+    "EXTRA_RUSTC_ENV",
+    "EXTRA_RUSTC_FLAG",
+    "without_legacy_symbols",
+)
 
 EDITION = "//bazel/macos:edition"
 KIND = "//bazel/macos:kind"
 _LTO = "@rules_rust//rust/settings:lto"
 _CODEGEN_UNITS = "@rules_rust//rust/settings:codegen_units"
-_EXTRA_FLAG = "@rules_rust//rust/settings:extra_rustc_flag"
 _PER_CRATE_FLAGS = "@rules_rust//rust/settings:per_crate_rustc_flag"
 
 # The per-crate flag of a development build that turns debug assertions on in
@@ -22,7 +27,12 @@ _PER_CRATE_FLAGS = "@rules_rust//rust/settings:per_crate_rustc_flag"
 _DEBUG_ASSERTIONS = "@-Cdebug-assertions=on"
 
 def _release_transition_impl(settings, attr):
-    return {
+    changed = without_legacy_symbols(settings)
+
+    # Line tables in every crate, as Cargo's release profile has, for the dSYM.
+    # A development build has no debug info, and the later flag wins.
+    changed[EXTRA_RUSTC_FLAG] = changed[EXTRA_RUSTC_FLAG] + ["-Cdebuginfo=line-tables-only"]
+    return changed | {
         "//command_line_option:apple_generate_dsym": True,
         "//command_line_option:compilation_mode": "opt",
         EDITION: attr.edition,
@@ -31,9 +41,6 @@ def _release_transition_impl(settings, attr):
         # slowest compile.
         _CODEGEN_UNITS: 1,
         _LTO: "fat",
-        # Line tables in every crate, as Cargo's release profile has, for the
-        # dSYM. A development build has no debug info, and the later flag wins.
-        _EXTRA_FLAG: settings[_EXTRA_FLAG] + ["-Cdebuginfo=line-tables-only"],
         _PER_CRATE_FLAGS: [
             flag
             for flag in settings[_PER_CRATE_FLAGS]
@@ -46,7 +53,7 @@ def _release_features_transition_impl(_settings, attr):
 
 _release_transition = transition(
     implementation = _release_transition_impl,
-    inputs = [_EXTRA_FLAG, _PER_CRATE_FLAGS],
+    inputs = [EXTRA_RUSTC_ENV, EXTRA_RUSTC_FLAG, _PER_CRATE_FLAGS],
     outputs = [
         "//command_line_option:apple_generate_dsym",
         "//command_line_option:compilation_mode",
@@ -54,7 +61,8 @@ _release_transition = transition(
         KIND,
         _CODEGEN_UNITS,
         _LTO,
-        _EXTRA_FLAG,
+        EXTRA_RUSTC_ENV,
+        EXTRA_RUSTC_FLAG,
         _PER_CRATE_FLAGS,
     ],
 )

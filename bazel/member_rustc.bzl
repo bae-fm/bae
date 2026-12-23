@@ -25,18 +25,9 @@ MEMBER_RUSTC_FLAGS = select({
 
 MEMBER_RUSTC_ENV = {"RUSTC_BOOTSTRAP": "1"}
 
-# The bridge instantiates Tokio's generic task code for each async operation.
-# The legacy format hashes generic arguments in symbol names and keeps function
-# names for backtraces.
-BRIDGE_RUSTC_FLAGS = select({
-    "//bazel:optimized": [],
-    "//conditions:default": [
-        "-Zunstable-options",
-        "-Csymbol-mangling-version=legacy",
-    ],
-}) + selects.with_or({
-    # The linker can discard unused sections even when the objects reuse
-    # section names.
+# The linker can discard unused sections even when the objects reuse section
+# names.
+BRIDGE_RUSTC_FLAGS = selects.with_or({
     ("//bazel/rust:debug_android", "//bazel/rust:debug_linux"): ["-Zno-unique-section-names"],
     "//conditions:default": [],
 })

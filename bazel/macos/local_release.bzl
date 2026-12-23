@@ -13,6 +13,7 @@ codegen unit (release.bzl), which optimize the whole graph in one action.
 """
 
 load("@rules_apple//apple:providers.bzl", "AppleBundleInfo")
+load(":development_flags.bzl", "EXTRA_RUSTC_ENV", "EXTRA_RUSTC_FLAG", "without_legacy_symbols")
 
 _LINKOPT = "//command_line_option:linkopt"
 _PER_CRATE_FLAGS = "@rules_rust//rust/settings:per_crate_rustc_flag"
@@ -27,7 +28,7 @@ _STRIP = ["-Wl,-S", "-Wl,-x"]
 _DEBUG_ASSERTIONS = "@-Cdebug-assertions=on"
 
 def _local_release_transition_impl(settings, _attr):
-    return {
+    return without_legacy_symbols(settings) | {
         "//command_line_option:compilation_mode": "opt",
         _LINKOPT: settings[_LINKOPT] + _STRIP,
         _PER_CRATE_FLAGS: [
@@ -39,9 +40,11 @@ def _local_release_transition_impl(settings, _attr):
 
 _local_release_transition = transition(
     implementation = _local_release_transition_impl,
-    inputs = [_LINKOPT, _PER_CRATE_FLAGS],
+    inputs = [EXTRA_RUSTC_ENV, EXTRA_RUSTC_FLAG, _LINKOPT, _PER_CRATE_FLAGS],
     outputs = [
         "//command_line_option:compilation_mode",
+        EXTRA_RUSTC_ENV,
+        EXTRA_RUSTC_FLAG,
         _LINKOPT,
         _PER_CRATE_FLAGS,
     ],
