@@ -103,6 +103,10 @@ final class InAppShotsTests: XCTestCase {
             guard clock.now < end else { throw Failed(description: "still animating") }
             await InAppScreen.displayed(frames: 1)
         }
+        // A spinner never ends. Two pictures in a row match only while it
+        // stands still, however long a slow Mac takes between them.
+        stopClock(of: window.layer)
+        defer { startClock(of: window.layer) }
         let frame = mark.convert(mark.bounds, to: nil)
         let display = scene.screen
         let url = ShotRequest.picture(of: id, in: out)
@@ -229,6 +233,18 @@ final class InAppShotsTests: XCTestCase {
                     && animation.duration < 10
             }
         return ends || (layer.sublayers ?? []).contains(where: isMoving)
+    }
+
+    /// Holds each animation of `layer` at the frame it shows.
+    private func stopClock(of layer: CALayer) {
+        let shown = layer.convertTime(CACurrentMediaTime(), from: nil)
+        layer.speed = 0
+        layer.timeOffset = shown
+    }
+
+    private func startClock(of layer: CALayer) {
+        layer.speed = 1
+        layer.timeOffset = 0
     }
 
     private func shownWindow(on scene: UIWindowScene) -> UIWindow? {
