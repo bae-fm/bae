@@ -11,8 +11,8 @@ use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, size, AnyView, App, AppContext, ClipboardItem, Context, Entity, FocusHandle,
-    Focusable, InteractiveElement, IntoElement, ParentElement, Render, Styled, TestAppContext,
-    Window,
+    Focusable, InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
+    StatefulInteractiveElement, Styled, TestAppContext, Window,
 };
 
 use super::stage::{lines, press_space, takes_clicks, Fixture};
@@ -438,6 +438,43 @@ async fn layer_tree_holds_what_the_view_sets(_cx: &mut TestAppContext) {
     assert!(!takes_clicks(&off), "{off}");
     let close = stage.node("Button", "Close").expect("the button is in the tree");
     assert!(takes_clicks(&close), "{close}");
+    stage.finish();
+}
+
+/// A sheet's content that reads a store of its window and the window's scheme.
+struct EnvironmentProbe {
+    store: Entity<SharedString>,
+    focus: FocusHandle,
+}
+
+impl Render for EnvironmentProbe {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let words = format!("{} {:?}", self.store.read(cx), window.appearance());
+        div().id("probe").track_focus(&self.focus).role(Role::Label).aria_label(words)
+    }
+}
+
+#[gpui::test]
+async fn layer_reads_the_environment(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let store = stage.app.cx.new(|_| SharedString::from("rip.log"));
+    let read = store.clone();
+    open_sheet(&mut stage, move |_, cx| {
+        let focus = cx.focus_handle();
+        let probe = cx.new(|_| EnvironmentProbe { store: read, focus: focus.clone() });
+        (probe.into(), focus)
+    });
+    let scheme = stage.window.visual.update(|window, _| window.appearance());
+    assert!(stage.node("Label", &format!("rip.log {scheme:?}")).is_some());
+
+    store.update(&mut stage.app.cx, |name, cx| {
+        *name = "cover.jpg".into();
+        cx.notify();
+    });
+    stage.settle();
+    assert!(stage.node("Label", &format!("cover.jpg {scheme:?}")).is_some());
     stage.finish();
 }
 
