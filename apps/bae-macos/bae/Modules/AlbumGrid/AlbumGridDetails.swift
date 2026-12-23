@@ -200,22 +200,25 @@ struct AlbumGridDetails {
 }
 
 extension AlbumGridDetails.Shown {
-    /// The details the grid's next input has, the places an anchor on their
-    /// cards takes, and whether the grid keeps what it drew instead. While it
-    /// waits, the input has the drawn detail alone, as one that closes.
-    struct Input {
-        let open: AlbumGridState.PlacedDetail?
-        let closing: AlbumGridState.PlacedDetail?
-        let places: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)]
-        let waits: Bool
+    /// The open album's detail that the grid draws; none while it waits.
+    var open: AlbumGridState.PlacedDetail? {
+        guard case .draws(let open, _, _) = self else { return nil }
+        return open
     }
 
-    var input: Input {
+    /// The detail drawn before that the grid draws apart from `open`: the one
+    /// that closes, or, while the grid waits, the drawn one alone.
+    var drawn: AlbumGridState.PlacedDetail? {
         switch self {
-        case .waits(let drawn):
-            Input(open: nil, closing: drawn, places: [], waits: true)
-        case .draws(let open, let closing, let places):
-            Input(open: open, closing: closing, places: places, waits: false)
+        case .waits(let drawn): drawn
+        case .draws(_, let closing, _): closing
         }
+    }
+
+    /// The places an anchor on a card with a detail takes; none while the
+    /// grid waits.
+    var places: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)] {
+        guard case .draws(_, _, let places) = self else { return [] }
+        return places
     }
 }

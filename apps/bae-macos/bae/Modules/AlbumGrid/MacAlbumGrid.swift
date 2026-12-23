@@ -115,28 +115,15 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = connectViewport()
-        let shown = details.shown.input
-        let cards = [shown.closing?.card, shown.open?.card].compactMap { $0 }
+        let shown = details.shown
+        let cards = [shown.drawn?.card, shown.open?.card].compactMap { $0 }
         let delivered = list.delivered
         AlbumGridView(
             viewport: viewport,
             sidePane: sidePane,
             input: AlbumGridInput(
                 layout: cells(of: delivered, with: cards),
-                open: shown.open.map { detail in
-                    AlbumGridInput.OpenDetail(
-                        card: detail.card,
-                        reader: ObjectIdentifier(detail.page.reader),
-                        listing: detail.listing
-                    ) { card in
-                        held.placeDetail(
-                            card,
-                            page: detail.page,
-                            listing: detail.listing
-                        )
-                    }
-                },
-                waits: shown.waits,
+                opening: opening(of: shown),
                 fullWidth: fullWidth,
                 heading: heading,
                 albumPlace: { keptPlace(among: shown.places) },
@@ -145,7 +132,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                     slotContent(
                         cell,
                         opening: shown.open?.page,
-                        closing: shown.closing?.page
+                        closing: shown.drawn?.page
                     )
                 },
                 strip: { section in
@@ -265,6 +252,31 @@ extension MacAlbumGrid {
     /// The details the grid draws and where.
     private var details: AlbumGridDetails {
         AlbumGridDetails(held: held, source: drawn, openCard: openAlbumCard)
+    }
+
+    private func opening(
+        of shown: AlbumGridDetails.Shown
+    ) -> AlbumGridInput.Opening {
+        switch shown {
+        case .waits:
+            .waits
+        case .draws(let open, _, _):
+            .draws(
+                open.map { detail in
+                    AlbumGridInput.OpenDetail(
+                        card: detail.card,
+                        reader: ObjectIdentifier(detail.page.reader),
+                        listing: detail.listing
+                    ) { card in
+                        held.placeDetail(
+                            card,
+                            page: detail.page,
+                            listing: detail.listing
+                        )
+                    }
+                }
+            )
+        }
     }
 
     /// What the grid asks core to place for the drawn detail's card.

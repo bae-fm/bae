@@ -15,12 +15,18 @@ struct AlbumGridInput {
     /// The grid's slots at a column count, from the list as the grid's view
     /// read it.
     let layout: (_ columnCount: Int) -> AlbumGridLayout
-    /// The card whose detail has its page and can open now.
-    let open: OpenDetail?
-    /// Whether the grid keeps drawing what it drew, in place of this input:
-    /// the reads that place a detail answer from different states of the
-    /// library.
-    let waits: Bool
+    /// What the grid does with the open album's detail.
+    let opening: Opening
+
+    enum Opening {
+        /// The reads that place a detail answer from different states of the
+        /// library: the grid keeps drawing what it drew, in place of this
+        /// input, and opens no detail.
+        case waits
+        /// The grid draws this input, and opens the detail of the card whose
+        /// page has answered and whose place is known.
+        case draws(OpenDetail?)
+    }
 
     struct OpenDetail {
         let card: AlbumGridOpenCard
@@ -207,7 +213,10 @@ final class AlbumGridDocumentView: NSView {
 
     /// Takes what the grid draws next; the next layout pass draws it.
     func take(_ input: AlbumGridInput, hosted: HostedEnvironment) {
-        keepsDrawnInput = input.waits && self.input != nil
+        switch input.opening {
+        case .waits: keepsDrawnInput = self.input != nil
+        case .draws: keepsDrawnInput = false
+        }
         guard !keepsDrawnInput else { return }
         self.input = input
         self.hosted = hosted
@@ -388,7 +397,7 @@ extension AlbumGridDocumentView {
         input: AlbumGridInput,
         viewport: AlbumGridViewport
     ) -> AlbumGridLayout {
-        guard width > 0, let open = input.open else {
+        guard width > 0, case .draws(let open?) = input.opening else {
             if layout.details.isEmpty { placedDetail = nil }
             return layout
         }
