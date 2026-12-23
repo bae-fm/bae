@@ -149,6 +149,7 @@ RUST_TARGETS = {
         "apps/bae-gpui/app-host/tests/settings_sync/main.rs": True,
         "apps/bae-gpui/app-host/tests/storage/main.rs": True,
         "apps/bae-gpui/app-host/tests/storage_transfers/main.rs": True,
+        "apps/bae-gpui/app-host/tests/sync_setup/main.rs": True,
         "apps/bae-gpui/app-host/tests/text/main.rs": True,
         "apps/bae-gpui/app-host/tests/waits_placeholders/main.rs": True,
         "apps/bae-gpui/app-host/tests/welcome_screen/main.rs": True,

@@ -11,8 +11,6 @@ use gpui::{
 
 use crate::{FieldColumn, GpuiTextField};
 
-const LABEL_WIDTH: Pixels = px(120.);
-
 /// An S3 key's two fields, as every S3 key sheet asks for it: the access key ID and the secret.
 /// The caller reads what the person typed from the two editors.
 pub struct GpuiS3KeyFields {
@@ -21,8 +19,11 @@ pub struct GpuiS3KeyFields {
 }
 
 impl GpuiS3KeyFields {
-    /// The fields as they show, holding what was typed before. The field the person types in next
-    /// takes the focus: the ID while it is empty, else the secret.
+    /// The width of the column that names each field.
+    pub const LABEL_WIDTH: Pixels = px(120.);
+
+    /// The fields as they show on a sheet of their own, holding what was typed before. The field
+    /// the person types in next takes the focus: the ID while it is empty, else the secret.
     pub fn new(
         access_key: String,
         secret_key: String,
@@ -32,6 +33,21 @@ impl GpuiS3KeyFields {
         cx: &mut App,
     ) -> Self {
         let id_is_empty = access_key.is_empty();
+        let fields = Self::unfocused(access_key, secret_key, strings, theme, window, cx);
+        let first = if id_is_empty { &fields.access_key } else { &fields.secret_key };
+        first.focus_handle(cx).focus(window, cx);
+        fields
+    }
+
+    /// The fields for a form that has others before them, which takes no focus.
+    pub fn unfocused(
+        access_key: String,
+        secret_key: String,
+        strings: &Strings,
+        theme: Entity<GpuiWindowTheme>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
         let mut field = |id: &'static str, label: String, input, value| {
             let options =
                 EditorOptions { id: id.into(), label: label.into(), placeholder: "".into(), input };
@@ -49,8 +65,6 @@ impl GpuiS3KeyFields {
             InputKind::Secret,
             secret_key,
         );
-        let first = if id_is_empty { &access_key } else { &secret_key };
-        first.focus_handle(cx).focus(window, cx);
         Self { access_key, secret_key }
     }
 
@@ -77,7 +91,7 @@ impl GpuiS3KeyFields {
         let spacing = ThemeSpace::RELATED + ThemeSpace::LINE;
         div().w_full().flex().flex_col().gap(spacing).children(above).child(FieldColumn::element(
             rows,
-            Some(LABEL_WIDTH),
+            Some(Self::LABEL_WIDTH),
             spacing,
             false,
             direction,

@@ -6,10 +6,11 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
 };
 use bae_gpui_bae_kit_views::Presentations;
+use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Context, Entity, FocusHandle, Render, Window};
 
-use crate::{component_window::ComponentWindow, test_strings::strings_in};
+use crate::{component_window::ComponentWindow, test_strings::strings_in, FakeApp};
 
 /// What a view under test takes from its window.
 pub struct LayerParts {
@@ -32,7 +33,17 @@ impl<V: Render> LayerWindow<V> {
         language: &'static str,
         view: impl FnOnce(LayerParts, &mut Window, &mut Context<V>) -> V + 'static,
     ) -> Self {
-        let component = ComponentWindow::open(move |window, cx| {
+        let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+        Self::open_in(app, language, view).await
+    }
+
+    /// [`Self::open`] in an app whose fake core the test has taken answers from.
+    pub async fn open_in(
+        app: FakeApp,
+        language: &'static str,
+        view: impl FnOnce(LayerParts, &mut Window, &mut Context<V>) -> V + 'static,
+    ) -> Self {
+        let component = ComponentWindow::open_in(app, move |window, cx| {
             let theme = GpuiTheme::resolve(Default::default(), window.appearance());
             let theme = GpuiWindowTheme::fixed(theme, cx);
             let strings = cx.new(|_| strings_in(language));

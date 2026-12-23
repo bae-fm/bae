@@ -1,10 +1,10 @@
-use std::sync::Arc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
     BridgeStorageFailure, BridgeStorageFolder, BridgeStorageLocation,
 };
-use bae_gpui_bae_kit_services::{StorageFolderBrowser, StorageFolderWork};
+use bae_gpui_bae_kit_services::{StorageFolderBrowser, StorageFolderProvider, StorageFolderWork};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeSync, OwedAnswers};
@@ -12,6 +12,8 @@ use bae_gpui_services::cloud_sync_setup::CloudSyncSetup;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
+
+use crate::test_strings::english;
 
 struct BrowserTest {
     browser: Entity<StorageFolderBrowser>,
@@ -184,4 +186,31 @@ fn not_empty_folder_is_named(cx: &mut TestAppContext) {
     assert!(!test.browser.update(cx, |browser, cx| browser.place(&refused, cx)));
     test.wait(cx);
     test.check("Refuse a folder that holds other files");
+}
+
+#[test]
+fn line_names_the_call() {
+    let strings = english();
+    let dropbox = StorageFolderProvider::Dropbox;
+    let one_drive = StorageFolderProvider::OneDrive {
+        children: Rc::new(|_| Box::pin(async { Ok(Vec::new()) })),
+    };
+    let title = |work: StorageFolderWork, provider| work.title(provider, &strings);
+    assert_eq!(
+        title(StorageFolderWork::SigningIn, &dropbox),
+        "Signing in to Dropbox in your browser…"
+    );
+    assert_eq!(title(StorageFolderWork::Listing, &dropbox), "Reading your shared Dropbox folders…");
+    assert_eq!(
+        title(StorageFolderWork::Listing, &one_drive),
+        "Reading the folders on your OneDrive…"
+    );
+    assert_eq!(
+        title(StorageFolderWork::MakingFolder("bae".into()), &dropbox),
+        "Making and sharing the bae folder…"
+    );
+    assert_eq!(
+        title(StorageFolderWork::MakingFolder("bae".into()), &one_drive),
+        "Making the bae folder…"
+    );
 }

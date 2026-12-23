@@ -32,6 +32,22 @@ pub enum BoxRow {
 }
 
 impl GpuiBox {
+    /// The line between two rows, for a caller that draws a run of rows of its own.
+    pub fn separator(theme: GpuiTheme, window: &Window) -> Div {
+        row_separator(theme, window).px(ThemeSpace::GROUP)
+    }
+
+    /// The box's radius at the corners a row shares with it.
+    pub fn corners(first: bool, last: bool) -> Corners<gpui::Pixels> {
+        let radius = |shared| if shared { ThemeRadius::CARD } else { px(0.) };
+        Corners {
+            top_left: radius(first),
+            top_right: radius(first),
+            bottom_right: radius(last),
+            bottom_left: radius(last),
+        }
+    }
+
     pub fn element(self, theme: GpuiTheme, strings: &Strings, window: &Window, cx: &App) -> Div {
         if self.rows.is_empty() {
             return match self.empty {
@@ -52,13 +68,13 @@ impl GpuiBox {
                 BoxRow::Nested(_) | BoxRow::JoinedNotice(_) => true,
                 BoxRow::Content(_) | BoxRow::Control(_) | BoxRow::Notice(_) => false,
             };
-            let separator = (index > 0 && !nested)
-                .then(|| row_separator(theme, window).px(ThemeSpace::GROUP).into_any_element());
+            let separator =
+                (index > 0 && !nested).then(|| Self::separator(theme, window).into_any_element());
             let row = match row {
                 BoxRow::Content(content) => row_content().child(content).into_any_element(),
                 BoxRow::Control(control) => control,
                 BoxRow::Row(mut row) => {
-                    row.corners = surface_corners(index == 0, index == last);
+                    row.corners = Self::corners(index == 0, index == last);
                     row.element(theme, strings, cx)
                 }
                 BoxRow::Nested(nested) => {
@@ -72,17 +88,6 @@ impl GpuiBox {
             };
             [separator, Some(row)].into_iter().flatten()
         }))
-    }
-}
-
-/// The surface's radius at the corners a row shares with it.
-fn surface_corners(first: bool, last: bool) -> Corners<gpui::Pixels> {
-    let radius = |shared| if shared { ThemeRadius::CARD } else { px(0.) };
-    Corners {
-        top_left: radius(first),
-        top_right: radius(first),
-        bottom_right: radius(last),
-        bottom_left: radius(last),
     }
 }
 

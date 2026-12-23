@@ -162,8 +162,8 @@ pub use release_editing::{
 pub use release_editor::ReleaseEditor;
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
 pub use storage_folder_browser::{
-    StorageFolderBrowser, StorageFolderListing, StorageFolderOperations, StorageFolderProvider,
-    StorageFolderWork,
+    StorageFolderBrowser, StorageFolderEvent, StorageFolderListing, StorageFolderOperations,
+    StorageFolderProvider, StorageFolderWork,
 };
 pub use storage_manager::{
     PendingStorageAction, StorageListRequest, StorageManagerReads, StorageManagerStore,

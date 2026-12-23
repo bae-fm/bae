@@ -1,11 +1,11 @@
 use std::{future::Future, pin::Pin, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    BridgeCloudProvider, BridgeError, BridgeErrorCategory, BridgeStorageFailure,
-    BridgeStorageFolder, BridgeStorageLocation,
+    bridge_words::DisplayName, strings::Strings, text, BridgeCloudProvider, BridgeError,
+    BridgeErrorCategory, BridgeStorageFailure, BridgeStorageFolder, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use gpui::{Context, Task};
+use gpui::{Context, EventEmitter, Task};
 
 type ProviderAnswer<V> = Pin<Box<dyn Future<Output = Result<V, BridgeError>>>>;
 
@@ -45,6 +45,39 @@ pub enum StorageFolderWork {
     MakingFolder(String),
 }
 
+impl StorageFolderWork {
+    /// What the line over the bar says while the call runs.
+    pub fn title(&self, provider: &StorageFolderProvider, strings: &Strings) -> String {
+        let title = match (self, provider) {
+            (Self::SigningIn, provider) => {
+                let name = provider.cloud().display_name(strings).into_owned();
+                text!(strings, Localizable, "Signing in to %@ in your browser…", name)
+            }
+            (Self::Listing, StorageFolderProvider::Dropbox) => {
+                text!(strings, Localizable, "Reading your shared Dropbox folders…")
+            }
+            (Self::Listing, StorageFolderProvider::OneDrive { .. }) => {
+                text!(strings, Localizable, "Reading the folders on your OneDrive…")
+            }
+            (Self::MakingFolder(name), StorageFolderProvider::Dropbox) => {
+                text!(strings, Localizable, "Making and sharing the %@ folder…", name)
+            }
+            (Self::MakingFolder(name), StorageFolderProvider::OneDrive { .. }) => {
+                text!(strings, Localizable, "Making the %@ folder…", name)
+            }
+        };
+        title.into_owned()
+    }
+}
+
+/// What a call's answer did to the folders the browser shows.
+pub enum StorageFolderEvent {
+    /// The browser shows a folder's list as the provider just gave it.
+    Listed,
+    /// The browser made the folder the person named, listed it last and chose it.
+    MadeFolder,
+}
+
 pub struct StorageFolderBrowser {
     operations: StorageFolderOperations,
     count: UnansweredCount,
@@ -55,6 +88,8 @@ pub struct StorageFolderBrowser {
     error: Option<BridgeError>,
     name_taken: bool,
 }
+
+impl EventEmitter<StorageFolderEvent> for StorageFolderBrowser {}
 
 impl StorageFolderBrowser {
     pub fn new(operations: StorageFolderOperations, count: UnansweredCount) -> Self {
@@ -68,6 +103,15 @@ impl StorageFolderBrowser {
             error: None,
             name_taken: false,
         }
+    }
+
+    pub fn provider(&self) -> &StorageFolderProvider {
+        &self.operations.provider
+    }
+
+    /// Whether setup found a folder holding other files, until the next call.
+    pub fn not_empty(&self) -> bool {
+        self.not_empty.is_some()
     }
 
     pub fn listing(&self) -> Option<&StorageFolderListing> {
@@ -150,9 +194,10 @@ impl StorageFolderBrowser {
         self.run(
             work,
             operation,
-            |browser, listing, _| {
+            |browser, listing, cx| {
                 browser.selected = None;
                 browser.listing = Some(listing);
+                cx.emit(StorageFolderEvent::Listed);
             },
             cx,
         );
@@ -172,7 +217,7 @@ impl StorageFolderBrowser {
         self.run(
             StorageFolderWork::MakingFolder(name.to_owned()),
             create,
-            |browser, created, _| {
+            |browser, created, cx| {
                 browser
                     .listing
                     .as_mut()
@@ -180,6 +225,7 @@ impl StorageFolderBrowser {
                     .folders
                     .push(created.clone());
                 browser.selected = Some(created);
+                cx.emit(StorageFolderEvent::MadeFolder);
             },
             cx,
         );

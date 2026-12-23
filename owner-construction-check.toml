@@ -1000,6 +1000,9 @@ task_types = [
     "bae_gpui_settings_window::settings_library::GpuiSettingsLibrary",
     "bae_gpui_settings_window::admin_changes_section::AdminChangesSection",
     "bae_gpui_settings_window::library_rename::RenameSheet",
+    # The folder picker is built over the browser of one provider's folder
+    # choice for as long as its caller shows the folders.
+    "bae_gpui_settings_window::gpui_folder_picker::GpuiFolderPicker",
     # The Storage Manager's footer, its queue rows and their pause buttons are built over the
     # open library's stores and writes for as long as they show.
     "bae_gpui_storage_manager::queue_pause_button::QueuePauses",
@@ -1555,6 +1558,9 @@ task_types = [
 # The restore code's screenshot scene opens its own reveal, so it counts that
 # reveal's answer itself.
 "apps/bae-gpui/component-shots/src/gpui_restore_code.rs" = ["draw"]
+# The folder picker's screenshot scenes build a browser over fixed folders, so each
+# scene takes it to the state its board shows.
+"apps/bae-gpui/component-shots/src/gpui_folder_picker.rs" = ["draw", "browser"]
 # The thumbnail strip's and the lightbox's screenshot scenes open a picture store over
 # a fake library, so they give it the pictures and wait for the decodes themselves.
 "apps/bae-gpui/component-shots/src/gallery_pictures.rs" = ["gallery"]

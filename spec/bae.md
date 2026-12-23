@@ -6358,7 +6358,8 @@ says what each provider needs.
 **S3 setup.** Dan, on the baeium edition, sets up a library in S3 storage on
 Cloudflare R2. The form asks for the endpoint, region and bucket, then the access key
 ID and secret access key, and nothing else: no profile, no key prefix, as the
-library takes all of the S3 storage. coven knows R2 by its endpoint's host and fills
+library takes all of the S3 storage. **Set up** stays off until the region, the bucket
+and both halves of the key are filled in. coven knows R2 by its endpoint's host and fills
 in how to talk to it
 ([coven E.3](https://github.com/bae-fm/coven/blob/main/spec/coven.md#e3-s3-settings-and-profiles)).
 When coven refuses a setup, bae says why in plain words, and the form stays as
@@ -6493,7 +6494,9 @@ On OneDrive, the picker names the current folder, lets the person open
 its subfolders, and creates new folders inside the current one. On the Mac,
 clicking the row chooses the folder, and the chevron opens it. VoiceOver reads
 each folder as a button with the folder's name. Pressing the button chooses
-the folder, and the *Open folder* action opens it. *New folder…*
+the folder, and the *Open folder* action opens it. On Windows and Linux the folder
+is a button that chooses it, and on OneDrive its chevron is a second button, *Open
+folder*. A long list of folders scrolls inside the picker. *New folder…*
 shows a name field, and *Create* adds the new folder to the list and chooses
 it. When a folder there already has the name, the picker refuses it, leaving the
 list as it was, and shows a notice with no background: *That name is taken*,
@@ -6501,7 +6504,8 @@ with *Choose another name.* under it. Set up
 needs a chosen folder, and checks it first: a folder holding anything returns to
 the list, saying the folder isn't empty and to choose an empty one or make a new
 one, and that folder isn't set up until another
-is chosen. The picker moves into a folder only once its folders have loaded; a
+is chosen. On Windows and Linux that notice is *Folder occupied*, with *Choose an
+empty folder or make a new one.* under it. The picker moves into a folder only once its folders have loaded; a
 listing that fails leaves the person where they were and shows the failure.
 If the top folder fails to list, the picker shows only the failure. On
 the Mac *Look again* lists the top again after someone makes or shares a

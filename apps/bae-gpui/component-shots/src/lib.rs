@@ -72,6 +72,7 @@ mod gpui_field_row;
 mod gpui_file_details;
 #[cfg(target_os = "linux")]
 mod gpui_file_row;
+mod gpui_folder_picker;
 #[cfg(target_os = "linux")]
 mod gpui_heart;
 #[cfg(target_os = "linux")]
@@ -192,6 +193,7 @@ mod gpui_restore_code;
 #[cfg(target_os = "linux")]
 mod gpui_row;
 #[cfg(target_os = "linux")]
+mod gpui_s3_form;
 mod gpui_s3_key_fields;
 #[cfg(target_os = "linux")]
 mod gpui_save_panel_format;
@@ -447,6 +449,8 @@ mod scenes {
             &super::gpui_side_pause::SCENES,
             &super::gpui_site_links::SCENES,
             &super::gpui_cloud_home::SCENES,
+            &super::gpui_folder_picker::SCENES,
+            &super::gpui_s3_form::SCENES,
             &super::gpui_thumbnail_strip::SCENES,
             &super::gpui_track_credits::SCENES,
             &super::gpui_track_columns::SCENES,
@@ -551,6 +555,15 @@ mod scenes {
         scene: Scene<ComponentDraw>,
         board: BoardSize,
     ) -> gpui::Result<CapturedShot> {
+        if scene.name.starts_with("gpui.component.folder-picker.") {
+            return renderer.capture(
+                scene.name,
+                board,
+                BaeShotLook::COMPONENT,
+                |_, cx| ShotStaging::open_component(cx, scene.draw),
+                |cx, window| super::gpui_folder_picker::settle(scene.name, cx, window),
+            );
+        }
         let settle = if scene.name == super::gpui_icon_button::BOXED_HOVER.name {
             super::gpui_icon_button::settle_boxed_hover
         } else if scene.name == super::gpui_album_header::UNPLAYABLE_HOVERED.name {
