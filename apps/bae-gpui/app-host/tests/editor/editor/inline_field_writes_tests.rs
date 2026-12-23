@@ -12,7 +12,7 @@ use gpui::{
     Window,
 };
 
-use super::host::{opening, EditorHost, PartSetup};
+use super::host::{answer, hold_answers, opening, EditorHost, PartSetup};
 use crate::component_window::ComponentWindow;
 
 /// The album title's and the pressing year's fields.
@@ -137,25 +137,6 @@ fn retype(fixture: &mut ComponentWindow<EditorHost<TwoFields>>, field: &'static 
     fixture.input("Focus the field", |window| window.click(field));
     fixture.input("Select the field's text", |window| window.shortcut("ctrl-a"));
     type_text(fixture, value);
-}
-
-/// Has the form answer its next changes only when the test sends on the returned channels.
-fn hold_answers(
-    fixture: &mut ComponentWindow<EditorHost<TwoFields>>,
-) -> [async_channel::Sender<()>; 2] {
-    let (first, first_held) = async_channel::unbounded();
-    let (second, second_held) = async_channel::unbounded();
-    let view = fixture.window;
-    fixture.app.cx.update(|cx| {
-        view.update(cx, |host, _, _| host.held.extend([first_held, second_held])).unwrap();
-    });
-    [first, second]
-}
-
-fn answer(fixture: &mut ComponentWindow<EditorHost<TwoFields>>, held: &async_channel::Sender<()>) {
-    fixture.app.counted(WorkBudget::discrete("The form answers"), |_| {
-        held.send_blocking(()).unwrap();
-    });
 }
 
 /// What the title's and the year's fields show.

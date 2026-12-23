@@ -15,7 +15,7 @@ use gpui::{
     TestAppContext, Window,
 };
 
-use super::host::{opening, EditorHost, PartSetup};
+use super::host::{answer, hold_answers, opening, EditorHost, PartSetup};
 use crate::component_window::ComponentWindow;
 
 type Fields = ComponentWindow<EditorHost<GpuiReleaseFields>>;
@@ -153,23 +153,6 @@ pub(super) async fn commits_text(id: &'static str, value: &str, expected: String
     assert_eq!(changes(&fields), [expected]);
     assert!(field_values(&mut fields).iter().any(|shown| shown == value));
     fields.finish();
-}
-
-/// Has the form answer its next changes only when the test sends on the returned channels.
-fn hold_answers(fields: &mut Fields) -> [async_channel::Sender<()>; 2] {
-    let (first, first_held) = async_channel::unbounded();
-    let (second, second_held) = async_channel::unbounded();
-    let view = fields.window;
-    fields.app.cx.update(|cx| {
-        view.update(cx, |host, _, _| host.held.extend([first_held, second_held])).unwrap();
-    });
-    [first, second]
-}
-
-fn answer(fields: &mut Fields, held: &async_channel::Sender<()>) {
-    fields.app.counted(WorkBudget::discrete("The form answers"), |_| {
-        held.send_blocking(()).unwrap();
-    });
 }
 
 fn medium(count: u32) -> BridgePressingFactEdit {

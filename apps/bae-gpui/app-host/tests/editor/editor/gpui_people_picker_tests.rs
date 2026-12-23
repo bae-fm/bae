@@ -11,7 +11,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Focusable, TestAppContext};
 
 use super::{
-    host::{change_album_people, opening, EditorHost},
+    host::{change_album_people, hold_answers, opening, EditorHost},
     people_fixtures::{catalogs_answer, catalogs_find, field_of, library_finds, picked},
 };
 use crate::{component_window::ComponentWindow, test_strings::strings_in};
@@ -208,12 +208,8 @@ async fn a_catalog_answer_replaces_the_failure_before_it(cx: &mut TestAppContext
 async fn two_removes_before_the_form_answers_keep_both(_cx: &mut TestAppContext) {
     let credits = vec![picked("Mara Quill"), picked("Juno Vale"), picked("Tomas Brell")];
     let mut picker = open(credits, FakePeopleFixtures::default()).await;
-    let (first, first_held) = async_channel::unbounded();
-    let (second, second_held) = async_channel::unbounded();
+    let [first, second] = hold_answers(&mut picker.window);
     let view = picker.window.window;
-    picker.window.app.cx.update(|cx| {
-        view.update(cx, |host, _, _| host.held.extend([first_held, second_held])).unwrap();
-    });
 
     // Both presses land while the rows still show all three.
     picker.window.input.click("people-credit-0-remove");

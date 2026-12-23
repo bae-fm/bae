@@ -23,6 +23,7 @@ use bae_gpui_fake_core::{
 use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_release_editing::{CreditsEditAction, PeoplePickerServices, ReleaseFieldWriter};
 use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, Styled, Window,
@@ -122,7 +123,7 @@ pub(super) struct EditorHost<Part: Render> {
     show: Show<Part>,
     /// The next change is applied once the first of these has a value, so that a test decides
     /// when the form answers. With none left, a change is applied at once.
-    pub(super) held: VecDeque<async_channel::Receiver<()>>,
+    held: VecDeque<async_channel::Receiver<()>>,
     /// Takes the focus from a field.
     pub(super) root: FocusHandle,
     stack: Entity<Presentations>,
@@ -237,6 +238,29 @@ impl<Part: Render> Render for EditorHost<Part> {
             .child(self.stack.clone());
         ViewWorkCounter::root(window_root, cx)
     }
+}
+
+/// Has the form answer its next two changes only when the test sends on the returned channels.
+pub(super) fn hold_answers<Part: Render>(
+    fixture: &mut ComponentWindow<EditorHost<Part>>,
+) -> [async_channel::Sender<()>; 2] {
+    let (first, first_held) = async_channel::unbounded();
+    let (second, second_held) = async_channel::unbounded();
+    let view = fixture.window;
+    fixture.app.cx.update(|cx| {
+        view.update(cx, |host, _, _| host.held.extend([first_held, second_held])).unwrap();
+    });
+    [first, second]
+}
+
+/// Has the form answer the change whose channel is `held`.
+pub(super) fn answer<Part: Render>(
+    fixture: &mut ComponentWindow<EditorHost<Part>>,
+    held: &async_channel::Sender<()>,
+) {
+    fixture.app.counted(WorkBudget::discrete("The form answers"), |_| {
+        held.send_blocking(()).unwrap();
+    });
 }
 
 /// The form a test opens on: a CD of two labels and one barcode, pressed in the US, whose status
