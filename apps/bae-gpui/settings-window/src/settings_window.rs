@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSpace},
     BridgeError,
 };
-use bae_gpui_bae_kit_services::{AppService, LibraryCalls, LibrarySessionHandle};
+use bae_gpui_bae_kit_services::{AppService, Library, LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
@@ -56,12 +56,13 @@ impl GpuiSettingsWindow {
         size(px(690.), px(600.))
     }
 
-    /// The window over the open library's `stores`, with what the desktop app
-    /// adds to them. `theme` is this window's, `ui` shows its errors and
+    /// The window over the open `library` and its `stores`, with what the
+    /// desktop app adds to them. `theme` is this window's, `ui` shows its errors and
     /// `report` logs a failed call and shows it.
     #[expect(clippy::too_many_arguments, reason = "each is one dependency of the window")]
     pub fn new<H: LibrarySessionHandle + LibraryCalls>(
         stores: &AppService<H>,
+        library: Rc<Library<H>>,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         bundled_fonts: bool,
@@ -103,7 +104,7 @@ impl GpuiSettingsWindow {
                 theme.clone(),
                 presentations.clone(),
                 stores.config_store().config().clone(),
-                stores.library().clone(),
+                library,
                 unanswered,
                 ui,
                 report,

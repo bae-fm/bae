@@ -38,6 +38,7 @@ use gpui::{
 /// The open library's services and stores: the shared ones, and what the desktop app adds to them.
 pub(super) struct AppService<H: DesktopServices> {
     shared: bae_gpui_bae_kit_services::AppService<H>,
+    library: Rc<Library<H>>,
     browse: Entity<LibraryBrowseSession>,
     profile: Entity<CurrentProfile>,
     #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -90,7 +91,7 @@ impl<H: DesktopServices> AppService<H> {
             cx,
         );
         let browse = LibraryBrowseSession::new(
-            library,
+            library.clone(),
             lists,
             ui_store.clone(),
             unanswered.clone(),
@@ -158,6 +159,7 @@ impl<H: DesktopServices> AppService<H> {
         browse.update(cx, |browse, cx| browse.start(cx));
         Self {
             shared,
+            library,
             browse,
             profile,
             #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -277,6 +279,7 @@ impl<H: DesktopServices> AppService<H> {
         drop(self.import_folder_entry);
         let browse_ends = self.browse.update(cx, LibraryBrowseSession::suspend);
         drop(self.browse);
+        drop(self.library);
         let sort_write = self.sort_language.close();
         let desktop_ends = self.desktop_subscriptions.update(cx, DesktopSubscriptions::stop);
         drop(self.desktop_subscriptions);
@@ -350,6 +353,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
         cx.new(|cx| {
             GpuiSettingsWindow::new(
                 &self.shared,
+                self.library.clone(),
                 strings,
                 theme,
                 bundled_fonts,

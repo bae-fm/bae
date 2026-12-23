@@ -178,8 +178,9 @@ impl<H: LibrarySessionHandle> AppService<H> {
         &self.config_store.config().read(cx).library_id
     }
 
-    /// The open library's reads and writes.
-    pub fn library(&self) -> &Rc<Library<H>> {
+    /// The library's operations, through which a test changes the open library.
+    #[cfg(feature = "test-utils")]
+    pub fn library(&self) -> &Library<H> {
         &self.library
     }
 
