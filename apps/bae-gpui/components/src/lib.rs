@@ -56,6 +56,7 @@ mod site_mark;
 mod step;
 mod stepper;
 mod text_field;
+mod thumbnail_strip;
 mod token;
 mod window;
 
@@ -114,5 +115,6 @@ pub use site_mark::SiteMark;
 pub use step::{GpuiStep, GpuiStepActions};
 pub use stepper::GpuiStepper;
 pub use text_field::GpuiTextField;
+pub use thumbnail_strip::GpuiThumbnailStrip;
 pub use token::GpuiToken;
 pub use window::{GpuiWindow, WindowFrame, WindowToolbar};

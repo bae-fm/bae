@@ -908,6 +908,11 @@ task_types = [
     "bae_gpui_components::artwork_picture::ArtworkPicture",
     "bae_gpui_components::picture_load::PictureLoad",
     "bae_gpui_components::picture_load::State",
+    # A mounted strip keeps a load for each picture it lists and drops them
+    # when it leaves the window.
+    "bae_gpui_components::thumbnail_strip::GpuiThumbnailStrip",
+    "bae_gpui_components::thumbnail_strip::Strip",
+    "bae_gpui_components::thumbnail_strip::Thumbnail",
     # A viewer closes the source and its reads when it leaves the picture.
     "bae_gpui_bae_kit_services::picture_tile_source::PictureTileSource",
     "bae_gpui_bae_kit_services::picture_tile_source::Read",
