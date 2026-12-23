@@ -117,8 +117,11 @@ struct MacSettingsPeople: View {
     @CountsBody(MacSettingsPeople.self)
     private var countsBody
 
-    /// Back to the Library page.
-    let onBack: () -> Void
+    /// The pages open over the Library page, which Back takes this page off.
+    /// A binding and not a closure, which SwiftUI would count as changed on
+    /// each run of the Library page's body and run this page again.
+    @Binding
+    private var path: [MacSettingsLibrary.Page]
 
     @Environment(MembershipStore.self)
     private var store
@@ -172,10 +175,10 @@ struct MacSettingsPeople: View {
     }
 
     init(
-        onBack: @escaping () -> Void,
+        path: Binding<[MacSettingsLibrary.Page]>,
         subpage: Subpage = .people
     ) {
-        self.onBack = onBack
+        _path = path
         _subpage = State(initialValue: subpage)
     }
 
@@ -380,10 +383,10 @@ extension MacSettingsPeople {
     /// the view, whose new `presence` object on each update would make the
     /// heading that holds the action draw again with nothing changed.
     private var backAction: () -> Void {
-        let (shown, onBack, subpage) = (shown, onBack, $subpage)
+        let (shown, path, subpage) = (shown, $path, $subpage)
         return {
             switch shown {
-            case .people: onBack()
+            case .people: path.wrappedValue.removeLast()
             case .person, .devices: subpage.wrappedValue = .people
             }
         }

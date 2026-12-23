@@ -501,7 +501,7 @@ extension ShotScene {
         return ShotStage(
             SettingsWindowShot(
                 page: MacSettingsPeople(
-                    onBack: {},
+                    path: .constant([]),
                     subpage: .person(memberId: otherMemberId)
                 )
                 .environment(
@@ -621,7 +621,7 @@ extension ShotScene {
         )
         let window = SettingsWindowShot(
             shown: shown,
-            page: MacSettingsPeople(onBack: {}, subpage: subpage)
+            page: MacSettingsPeople(path: .constant([]), subpage: subpage)
                 .environment(PreviewData.previewSync())
                 .environment(
                     PreviewData.connectedConfigStore(storage: storage)

@@ -35,7 +35,7 @@ struct MacSettingsPeopleTests {
             adminChanges: [.members: [change]]
         )
         let page = MacSettingsPeople(
-            onBack: {},
+            path: .constant([]),
             subpage: .person(memberId: removed)
         )
         .environment(store)

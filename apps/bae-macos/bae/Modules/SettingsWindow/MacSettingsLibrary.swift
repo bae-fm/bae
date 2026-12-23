@@ -48,7 +48,7 @@ struct MacSettingsLibrary: View {
     private var restoreCode = RestoreCodeReveal()
 
     /// The pages the Library pane opens.
-    private enum Page: Hashable {
+    enum Page: Hashable {
         case sync, people
     }
 
@@ -104,7 +104,7 @@ struct MacSettingsLibrary: View {
                         onRemoveLibrary: onRemoveLibrary
                     )
                 case .people:
-                    MacSettingsPeople(onBack: { path.removeLast() })
+                    MacSettingsPeople(path: $path)
                 }
             }
         }

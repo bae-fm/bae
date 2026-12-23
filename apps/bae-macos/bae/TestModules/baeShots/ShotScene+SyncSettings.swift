@@ -407,7 +407,7 @@ func peopleSettingsWindow(
         over: SettingsWindowShot(
             shown: .fixtureSynced,
             undoneSetup: nil,
-            page: MacSettingsPeople(onBack: {}, subpage: subpage)
+            page: MacSettingsPeople(path: .constant([]), subpage: subpage)
                 .environment(
                     PreviewData.previewSync()
                 )
