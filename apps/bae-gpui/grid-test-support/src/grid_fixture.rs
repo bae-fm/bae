@@ -479,6 +479,13 @@ impl GridFixture {
         self.settle();
     }
 
+    /// Turn grouping by artist on, then scroll to the top of the list: the grid
+    /// keeps the album on top in place, with its artist's heading above the view.
+    pub(crate) fn group_and_scroll_to_top(&mut self) {
+        self.group_by_artist(true);
+        self.scroll(-HEIGHT);
+    }
+
     /// The work the test's window has done since it was last taken.
     pub(crate) fn work(&self) -> std::collections::HashMap<gpui::WindowId, WindowWork> {
         self.counter.take()

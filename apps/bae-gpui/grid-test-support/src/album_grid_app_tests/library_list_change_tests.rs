@@ -1,7 +1,7 @@
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use crate::grid_fixture::{Albums, GridFixture};
+use crate::grid_fixture::{grouping_budget, Albums, GridFixture};
 
 /// Album 7 starts a row in three columns, and another order puts it in a row
 /// further down.
@@ -10,10 +10,15 @@ const TOP: &str = "album-card-album-7-";
 /// The two are in one row either way.
 const NEXT: &str = "album-card-album-8-";
 
-/// Whether the row of [`TOP`] shows [`NEXT`] before it.
-fn next_leads(fixture: &mut GridFixture) -> bool {
+/// Whether the row shows `first` before `second`.
+fn leads(fixture: &mut GridFixture, first: &'static str, second: &'static str) -> bool {
     let mut left = |id| fixture.bounds(id).unwrap_or_else(|| panic!("no card {id}")).origin.x;
-    left(NEXT) < left(TOP)
+    left(first) < left(second)
+}
+
+/// Six artists' albums, which the flat grid lists in the same order.
+fn six_artists() -> Albums {
+    Albums::grouped(&[5; 6])
 }
 
 fn resort_budget() -> WorkBudget {
@@ -24,14 +29,85 @@ fn resort_budget() -> WorkBudget {
     )
 }
 
+/// The work limit of turning grouping on or off with a card down the list on
+/// top, which takes `draws`.
+fn regrouping_down_the_list(draws: usize) -> WorkBudget {
+    grouping_budget().allow_draws(
+        draws,
+        "a regroup's six draws, then core's place of the first card of the row that the card on \
+         top lands in, which the grid follows next, and the open detail's row at its new place",
+    )
+}
+
+/// Turn grouping by artist on or off within `budget`, and check that the card on
+/// top, which is `before` until then and `after` from then on, keeps its height
+/// on screen.
+fn regroup(
+    fixture: &mut GridFixture,
+    grouped: bool,
+    before: &'static str,
+    after: &'static str,
+    budget: WorkBudget,
+) {
+    let top = fixture.top_of(before);
+    fixture.within(budget, |fixture| fixture.group_by_artist(grouped));
+    assert_eq!(fixture.top_of(after), top);
+}
+
+#[gpui::test]
+async fn grouping_at_the_top(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(six_artists()).await;
+    let (flat, grouped) = ("album-card-album-1-", "album-card-album-1-artist-1");
+    regroup(&mut fixture, true, flat, grouped, grouping_budget());
+    regroup(&mut fixture, false, grouped, flat, grouping_budget());
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn grouping_in_the_middle(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(six_artists()).await;
+    fixture.scroll(700.);
+    let budget = regrouping_down_the_list(7);
+    regroup(&mut fixture, true, TOP, "album-card-album-7-artist-2", budget);
+    // Grouped, album 7's row starts with album 6, which the grid then keeps.
+    let (grouped, flat) = ("album-card-album-6-artist-2", "album-card-album-6-");
+    regroup(&mut fixture, false, grouped, flat, regrouping_down_the_list(7));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn grouping_in_the_middle_with_a_detail_open(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(six_artists()).await;
+    fixture.scroll(700.);
+    fixture.click(TOP);
+    let under = fixture.top_of("test-detail-album-7") - fixture.top_of(TOP);
+    let grouped = "album-card-album-7-artist-2";
+    regroup(&mut fixture, true, TOP, grouped, regrouping_down_the_list(8));
+    assert_eq!(fixture.top_of("test-detail-album-7") - fixture.top_of(grouped), under);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn sorting_at_the_top(_cx: &mut TestAppContext) {
+    const FIRST: &str = "album-card-album-1-";
+    const SECOND: &str = "album-card-album-2-";
+    let mut fixture = GridFixture::open(Albums::flat(30)).await;
+    assert!(leads(&mut fixture, FIRST, SECOND));
+    fixture.within(resort_budget(), |fixture| fixture.reverse_sort());
+    // Album 1 is now listed last, and the grid follows it to the list's end,
+    // although nobody has scrolled.
+    assert!(leads(&mut fixture, SECOND, FIRST));
+    fixture.finish();
+}
+
 #[gpui::test]
 async fn sorting_in_the_middle(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(30)).await;
     fixture.scroll(700.);
     let before = fixture.top_of(TOP);
-    assert!(!next_leads(&mut fixture));
+    assert!(leads(&mut fixture, TOP, NEXT));
     fixture.within(resort_budget(), |fixture| fixture.reverse_sort());
-    assert!(next_leads(&mut fixture));
+    assert!(leads(&mut fixture, NEXT, TOP));
     assert_eq!(fixture.top_of(TOP), before);
     fixture.finish();
 }
@@ -43,9 +119,9 @@ async fn sorting_in_the_middle_with_a_detail_open(_cx: &mut TestAppContext) {
     fixture.click(TOP);
     let before = fixture.top_of(TOP);
     let under = fixture.top_of("test-detail-album-7") - before;
-    assert!(!next_leads(&mut fixture));
+    assert!(leads(&mut fixture, TOP, NEXT));
     fixture.within(resort_budget(), |fixture| fixture.reverse_sort());
-    assert!(next_leads(&mut fixture));
+    assert!(leads(&mut fixture, NEXT, TOP));
     assert_eq!(fixture.top_of(TOP), before);
     assert_eq!(fixture.top_of("test-detail-album-7") - before, under);
     fixture.finish();

@@ -342,6 +342,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         Some(self.opened.clone().unwrap_or(AlbumCard { album_id, section_id: None }))
     }
 
+    /// The slot on top of the drawn rows at the grid's offset.
+    fn top_slot(&self) -> Option<AlbumGridAnchor> {
+        let frame = self.frame.as_ref()?;
+        AlbumGridAnchor::on_top(
+            &frame.rows,
+            self.offset,
+            &|position| frame.card_at(position),
+            self.shown.as_ref().map(detail::ShownDetail::card),
+        )
+    }
+
     /// The person scrolls to `offset`: the slot then on top is the one the
     /// grid keeps.
     fn scroll_to(&mut self, offset: f64, cx: &mut Context<Self>) {
@@ -351,13 +362,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return;
         }
         self.offset = offset;
-        let detail = self.shown.as_ref().map(detail::ShownDetail::card);
-        self.anchor = AlbumGridAnchor::on_top(
-            &frame.rows,
-            offset,
-            &|position| frame.card_at(position),
-            detail,
-        );
+        self.anchor = self.top_slot();
         cx.emit(AlbumGridScrolled(px(offset as f32)));
         cx.notify();
     }

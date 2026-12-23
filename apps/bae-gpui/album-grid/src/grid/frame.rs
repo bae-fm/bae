@@ -339,6 +339,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             .map(|(listed, _)| &listed.order)
             .or_else(|| self.frame.as_ref().map(|frame| &frame.listed.order))
             .cloned();
+        // A change keeps the slot on top, also before the person first scrolls.
+        if self.anchor.is_none() {
+            self.anchor = self.top_slot();
+        }
         if let Some(order) = &order {
             self.follow_places(order, cx);
         }
