@@ -3,17 +3,15 @@
 //! chosen albums in the grid's order and every album. Each numbers the whole
 //! grid, so the sort it sorts by first is a parameter too.
 
-// Where the album's card is in the flat grid: the card in the group of the
-// artist `section` when that group holds one, else its first card. No row when
-// the grid shows no card of the album.
+// Where the card of `cards`, a JSON array of one card, is in the flat grid. No
+// row when the grid shows no card of its album.
 coven::read!(
     FlatAlbumPlaceRead(
         first: String,
         second: String,
         third: String,
         fourth: String,
-        album: String,
-        section: Option<String>
+        cards: String
     ) {
         position: u64,
         section_id: Option<String>
@@ -21,45 +19,33 @@ coven::read!(
     record Option<BridgeAlbumPlace> { position, section_id },
     r#"
     SELECT numbered.position, numbered.section_id
-    FROM @crate::reads::album_grid::order_fragments::FlatAlbumCards(
+    FROM @crate::reads::album_grid::order_fragments::RequestedCards(cards: :cards) AS requested
+    CROSS JOIN @crate::reads::album_grid::order_fragments::FlatAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
-    WHERE numbered.album_id = :album
-    ORDER BY :section IS NOT NULL AND numbered.section_id = :section DESC, numbered.position
-    LIMIT 1
+            ON numbered.album_id = requested.album_id
 "#
 );
 
-// The albums of the cards of the flat grid from one card to another, both
-// included, in the grid's order, each album once. Each end is its album's card
-// in the group of its section when that group holds one, else its album's
-// first card. With no card of the first end's album the albums are the second
-// end's alone, and with no card of the second end's there are none.
+// The albums of the cards of the flat grid from the first card of `cards`, a
+// JSON array of two cards, to the second, both included, in the grid's order,
+// each album once. With no card of the first end's album the albums are the
+// second end's alone, and with no card of the second end's there are none.
 coven::read!(
-    FlatAlbumsBetween(
-        first: String,
-        second: String,
-        third: String,
-        fourth: String,
-        from_album: String,
-        from_section: Option<String>,
-        to_album: String,
-        to_section: Option<String>,
-    ),
+    FlatAlbumsBetween(first: String, second: String, third: String, fourth: String, cards: String),
     r#"
     WITH card AS MATERIALIZED (
              SELECT numbered.album_id, numbered.section_id, numbered.position
              FROM @crate::reads::album_grid::order_fragments::FlatAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered),
+         chosen AS (
+             SELECT requested.place, numbered.position
+             FROM @crate::reads::album_grid::order_fragments::RequestedCards(cards: :cards)
+                  AS requested
+             CROSS JOIN card AS numbered ON numbered.album_id = requested.album_id),
          ends (low, high) AS (
              SELECT min(coalesce(f, t), t), max(coalesce(f, t), t)
-             FROM (SELECT (SELECT numbered.position FROM card AS numbered
-                           WHERE numbered.album_id = :from_album
-    ORDER BY :from_section IS NOT NULL AND numbered.section_id = :from_section DESC, numbered.position
-    LIMIT 1) AS f,
-                          (SELECT numbered.position FROM card AS numbered
-                           WHERE numbered.album_id = :to_album
-    ORDER BY :to_section IS NOT NULL AND numbered.section_id = :to_section DESC, numbered.position
-    LIMIT 1) AS t))
+             FROM (SELECT (SELECT chosen.position FROM chosen WHERE chosen.place = 0) AS f,
+                          (SELECT chosen.position FROM chosen WHERE chosen.place = 1) AS t))
     SELECT card.album_id
     FROM card
     JOIN ends ON card.position BETWEEN ends.low AND ends.high
@@ -96,17 +82,15 @@ coven::read!(
 "#
 );
 
-// Where the album's card is in the grid grouped by artist: the card in the group of the
-// artist `section` when that group holds one, else its first card. No row when
-// the grid shows no card of the album.
+// Where the card of `cards`, a JSON array of one card, is in the grid grouped
+// by artist. No row when the grid shows no card of its album.
 coven::read!(
     GroupedAlbumPlaceRead(
         first: String,
         second: String,
         third: String,
         fourth: String,
-        album: String,
-        section: Option<String>
+        cards: String
     ) {
         position: u64,
         section_id: Option<String>
@@ -114,45 +98,42 @@ coven::read!(
     record Option<BridgeAlbumPlace> { position, section_id },
     r#"
     SELECT numbered.position, numbered.section_id
-    FROM @crate::reads::album_grid::order_fragments::GroupedAlbumCards(
+    FROM @crate::reads::album_grid::order_fragments::RequestedGroupedCards(
+             cards: :cards, first: :first, second: :second, third: :third,
+             fourth: :fourth) AS requested
+    CROSS JOIN @crate::reads::album_grid::order_fragments::GroupedAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered
-    WHERE numbered.album_id = :album
-    ORDER BY :section IS NOT NULL AND numbered.section_id = :section DESC, numbered.position
-    LIMIT 1
+            ON numbered.album_id = requested.album_id
+           AND numbered.section_id = requested.section_id
 "#
 );
 
-// The albums of the cards of the grid grouped by artist from one card to another, both
-// included, in the grid's order, each album once. Each end is its album's card
-// in the group of its section when that group holds one, else its album's
-// first card. With no card of the first end's album the albums are the second
-// end's alone, and with no card of the second end's there are none.
+// As `FlatAlbumsBetween`, for the grid grouped by artist.
 coven::read!(
     GroupedAlbumsBetween(
         first: String,
         second: String,
         third: String,
         fourth: String,
-        from_album: String,
-        from_section: Option<String>,
-        to_album: String,
-        to_section: Option<String>,
+        cards: String,
     ),
     r#"
     WITH card AS MATERIALIZED (
              SELECT numbered.album_id, numbered.section_id, numbered.position
              FROM @crate::reads::album_grid::order_fragments::GroupedAlbumCards(
              first: :first, second: :second, third: :third, fourth: :fourth) AS numbered),
+         chosen AS (
+             SELECT requested.place, numbered.position
+             FROM @crate::reads::album_grid::order_fragments::RequestedGroupedCards(
+                      cards: :cards, first: :first, second: :second, third: :third,
+                      fourth: :fourth) AS requested
+             CROSS JOIN card AS numbered
+                     ON numbered.album_id = requested.album_id
+                    AND numbered.section_id = requested.section_id),
          ends (low, high) AS (
              SELECT min(coalesce(f, t), t), max(coalesce(f, t), t)
-             FROM (SELECT (SELECT numbered.position FROM card AS numbered
-                           WHERE numbered.album_id = :from_album
-    ORDER BY :from_section IS NOT NULL AND numbered.section_id = :from_section DESC, numbered.position
-    LIMIT 1) AS f,
-                          (SELECT numbered.position FROM card AS numbered
-                           WHERE numbered.album_id = :to_album
-    ORDER BY :to_section IS NOT NULL AND numbered.section_id = :to_section DESC, numbered.position
-    LIMIT 1) AS t))
+             FROM (SELECT (SELECT chosen.position FROM chosen WHERE chosen.place = 0) AS f,
+                          (SELECT chosen.position FROM chosen WHERE chosen.place = 1) AS t))
     SELECT card.album_id
     FROM card
     JOIN ends ON card.position BETWEEN ends.low AND ends.high

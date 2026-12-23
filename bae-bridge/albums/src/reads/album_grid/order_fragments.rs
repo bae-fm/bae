@@ -1,6 +1,7 @@
 //! The album grid's order as SQL: its rows with the terms it sorts them by,
 //! which the grid's window, page, position and key reads compare and sort, and
-//! its cards numbered in that order.
+//! its cards numbered in that order, and which card in that order each card a
+//! caller names is.
 
 // The rows of the flat grid, each album, with every value it
 // can sort them by first, and for each of the four places of its sort, the two
@@ -200,5 +201,43 @@ coven::fragment!(
                         entry.album_id) - 1 AS position
     FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
              first: :first, second: :second, third: :third, fourth: :fourth) AS entry
+"#
+);
+
+// The cards of `cards`, a JSON array, each with its place among them, its
+// album and the artist section it asks for.
+coven::fragment!(
+    RequestedCards(cards: String) { place: sql, album_id: sql, section_id: sql },
+    r#"
+    SELECT requested.key AS place,
+           requested.value ->> 'album_id' AS album_id,
+           requested.value ->> 'section_id' AS section_id
+    FROM json_each(:cards) AS requested
+"#
+);
+
+// Each card of `cards` as the grid grouped by artist has it: the album's card
+// in the group of the artist `section_id` when that group holds one, else the
+// album's first card in the grid's order. The window's marks, the card's place
+// and the albums between two cards are all found through this.
+coven::fragment!(
+    RequestedGroupedCards(
+        cards: String,
+        first: String,
+        second: String,
+        third: String,
+        fourth: String
+    ) { place: sql, album_id: sql, section_id: sql },
+    r#"
+    SELECT requested.place, requested.album_id,
+           (SELECT card.person_id
+            FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
+                     first: :first, second: :second, third: :third, fourth: :fourth) AS card
+            WHERE card.album_id = requested.album_id
+            ORDER BY card.person_id = requested.section_id DESC,
+                     card.first, card.first_back, card.second, card.second_back,
+                     card.third, card.third_back, card.fourth, card.fourth_back
+            LIMIT 1) AS section_id
+    FROM @crate::reads::album_grid::order_fragments::RequestedCards(cards: :cards) AS requested
 "#
 );

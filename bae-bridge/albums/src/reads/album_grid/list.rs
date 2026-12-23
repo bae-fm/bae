@@ -470,27 +470,18 @@ macro_rules! numbered {
     }};
 }
 
-/// The albums of the grid's cards under `order` from the card `from` to the
-/// card `to`, both included, each album once.
+/// The albums of the grid's cards under `order` from the first card of `cards`,
+/// a JSON array of two cards, to the second, both included, each album once.
 pub(crate) fn album_ids_between_on(
     sql: &ReadContext<'_>,
     order: &AlbumOrder,
-    from: AlbumCard<'_>,
-    to: AlbumCard<'_>,
+    cards: String,
 ) -> Result<Vec<String>, DbError> {
-    let owned =
-        |card: AlbumCard<'_>| (card.album_id.to_string(), card.section_id.map(str::to_string));
-    let ((from_album, from_section), (to_album, to_section)) = (owned(from), owned(to));
     Ok(numbered!(
         sql,
         order,
         FlatAlbumsBetweenParams,
-        GroupedAlbumsBetweenParams {
-            from_album: from_album,
-            from_section: from_section,
-            to_album: to_album,
-            to_section: to_section
-        },
+        GroupedAlbumsBetweenParams { cards: cards },
         |row| row.album_id
     ))
 }

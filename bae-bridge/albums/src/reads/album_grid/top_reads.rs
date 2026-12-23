@@ -29,7 +29,7 @@ coven::read!(
            entry.fourth_back AS key_6, entry.album_id AS key_7,
            shown.*,
            (SELECT json_group_array(requested.place)
-            FROM @crate::reads::album_grid::window_reads::RequestedCards(cards: :cards)
+            FROM @crate::reads::album_grid::order_fragments::RequestedCards(cards: :cards)
                  AS requested
             WHERE requested.album_id = entry.album_id) AS detail_cards
     FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
@@ -72,7 +72,7 @@ coven::read!(
            shown.*,
            beside.*,
            (SELECT json_group_array(requested.place)
-            FROM @crate::reads::album_grid::window_reads::RequestedGroupedCards(
+            FROM @crate::reads::album_grid::order_fragments::RequestedGroupedCards(
                      cards: :cards, first: :first, second: :second, third: :third,
                      fourth: :fourth) AS requested
             WHERE requested.album_id = entry.album_id

@@ -70,6 +70,31 @@ async fn shared_album_library() -> (Store, bae_util::test_files::TestFolder) {
     (db, dir)
 }
 
+/// Grouped by artist, the place of the card an album has in an artist's group
+/// follows a write that moves another album out from above it.
+#[tokio::test]
+async fn a_grouped_cards_place_follows_a_rename_above_it() {
+    let (db, _dir) = shared_album_library().await;
+    let sort = [BridgeSortCriterion {
+        field: BridgeSortField::Title,
+        direction: BridgeSortDirection::Ascending,
+    }];
+    let mut place = subscribe_album_place(&db, &sort, &album(1), true, Some(OTHER_PERSON));
+    let first = place.next_inline().await.expect("the query stays open").unwrap();
+    let under_other =
+        |position| Some(BridgeAlbumPlace { position, section_id: Some(OTHER_PERSON.to_string()) });
+    assert_eq!(first, under_other(2));
+
+    // Album 2 sorts before album 1 in the second artist's group.
+    test_records(&db).rename_album_for_test(&album(2), "Album 0a").await.unwrap();
+    let moved = tokio::time::timeout(HANG_GUARD, place.next_inline())
+        .await
+        .expect("the rename reruns the place")
+        .expect("the query stays open")
+        .unwrap();
+    assert_eq!(moved, under_other(3));
+}
+
 /// The albums between two cards, as a shift-click reads them.
 async fn between(
     db: &Store,

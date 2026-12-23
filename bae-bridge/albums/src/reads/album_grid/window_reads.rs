@@ -6,43 +6,6 @@
 //! row also says which of the cards the screen asked about it is: a JSON array
 //! of their places among them.
 
-// The cards of `cards`, a JSON array, each with its place among them, its
-// album and the artist section it asks for.
-coven::fragment!(
-    RequestedCards(cards: String) { place: sql, album_id: sql, section_id: sql },
-    r#"
-    SELECT requested.key AS place,
-           requested.value ->> 'album_id' AS album_id,
-           requested.value ->> 'section_id' AS section_id
-    FROM json_each(:cards) AS requested
-"#
-);
-
-// Each card of `cards` as the grid grouped by artist has it: the album's card
-// in the group of the artist `section_id` when that group holds one, else the
-// album's first card in the grid's order, as core's place of the card is.
-coven::fragment!(
-    RequestedGroupedCards(
-        cards: String,
-        first: String,
-        second: String,
-        third: String,
-        fourth: String
-    ) { place: sql, album_id: sql, section_id: sql },
-    r#"
-    SELECT requested.place, requested.album_id,
-           (SELECT card.person_id
-            FROM @crate::reads::album_grid::order_fragments::GroupedAlbumOrder(
-                     first: :first, second: :second, third: :third, fourth: :fourth) AS card
-            WHERE card.album_id = requested.album_id
-            ORDER BY card.person_id = requested.section_id DESC,
-                     card.first, card.first_back, card.second, card.second_back,
-                     card.third, card.third_back, card.fourth, card.fourth_back
-            LIMIT 1) AS section_id
-    FROM @crate::reads::album_grid::window_reads::RequestedCards(cards: :cards) AS requested
-"#
-);
-
 // The window of the flat grid, sorted first by `sort`.
 coven::read!(
     FlatWindow(
@@ -79,7 +42,7 @@ coven::read!(
            entry.fourth_back AS key_6, entry.album_id AS key_7,
            shown.*,
            (SELECT json_group_array(requested.place)
-            FROM @crate::reads::album_grid::window_reads::RequestedCards(cards: :cards)
+            FROM @crate::reads::album_grid::order_fragments::RequestedCards(cards: :cards)
                  AS requested
             WHERE requested.album_id = entry.album_id) AS detail_cards
     FROM @crate::reads::album_grid::order_fragments::FlatAlbumOrder(
@@ -136,7 +99,7 @@ coven::read!(
            shown.*,
            beside.*,
            (SELECT json_group_array(requested.place)
-            FROM @crate::reads::album_grid::window_reads::RequestedGroupedCards(
+            FROM @crate::reads::album_grid::order_fragments::RequestedGroupedCards(
                      cards: :cards, first: :first, second: :second, third: :third,
                      fourth: :fourth) AS requested
             WHERE requested.album_id = entry.album_id

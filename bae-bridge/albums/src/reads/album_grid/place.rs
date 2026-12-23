@@ -25,13 +25,13 @@ pub fn subscribe_album_place(
 ) -> coven::LiveQuery<Option<BridgeAlbumPlace>, DbError> {
     let order = AlbumOrder::new(sort, group_by_artist);
     let [first, second, third, fourth] = order.codes();
-    let (album, section) = (album_id.to_string(), section.map(str::to_string));
+    let cards = cards_parameter(&[AlbumCard { album_id, section_id: section }]);
     match order.lead {
         AlbumLead::Flat(_) => store
-            .subscribe(FlatAlbumPlaceReadParams { first, second, third, fourth, album, section })
+            .subscribe(FlatAlbumPlaceReadParams { first, second, third, fourth, cards })
             .process(|rows| Ok(FlatAlbumPlaceReadRow::records(rows)?)),
         AlbumLead::Grouped(_) => store
-            .subscribe(GroupedAlbumPlaceReadParams { first, second, third, fourth, album, section })
+            .subscribe(GroupedAlbumPlaceReadParams { first, second, third, fourth, cards })
             .process(|rows| Ok(GroupedAlbumPlaceReadRow::records(rows)?)),
     }
 }
@@ -50,25 +50,22 @@ pub async fn album_ids_between(
     to: AlbumCard<'_>,
 ) -> Result<Vec<String>, DbError> {
     let order = AlbumOrder::new(sort, group_by_artist);
-    let owned =
-        |card: AlbumCard<'_>| (card.album_id.to_string(), card.section_id.map(str::to_string));
-    let (from, to) = (owned(from), owned(to));
-    store
-        .read(move |sql| {
-            let from = AlbumCard { album_id: &from.0, section_id: from.1.as_deref() };
-            let to = AlbumCard { album_id: &to.0, section_id: to.1.as_deref() };
-            album_ids_between_on(&sql, &order, from, to)
-        })
-        .await
+    let cards = cards_parameter(&[from, to]);
+    store.read(move |sql| album_ids_between_on(&sql, &order, cards)).await
 }
 
 /// One card of the album grid: the album's card in the group of the artist
 /// `section_id` when the grid groups by artist and that group holds one,
 /// else the album's first card.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize)]
 pub struct AlbumCard<'a> {
     pub album_id: &'a str,
     pub section_id: Option<&'a str>,
+}
+
+/// `cards` as the reads that find them take them: a JSON array.
+fn cards_parameter(cards: &[AlbumCard<'_>]) -> String {
+    serde_json::to_string(cards).expect("album cards serialize as JSON")
 }
 
 #[cfg(test)]
