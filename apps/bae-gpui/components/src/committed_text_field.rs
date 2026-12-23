@@ -2,10 +2,12 @@ use std::{rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, TextEditor};
-use futures_util::future::{FutureExt, Shared};
+use futures_util::future::Shared;
 use gpui::{App, Context, Entity, Focusable, IntoElement, Render, Subscription, Task, Window};
 
-type Save = dyn Fn(String, &mut Window, &mut App) -> Task<()>;
+use crate::WriteQueue;
+
+type Save = dyn Fn(String, &mut Window, &mut App) -> Shared<Task<()>>;
 
 /// The editable draft and the writes that have been sent for it.
 pub struct CommittedTextField {
@@ -24,11 +26,37 @@ pub struct CommittedTextField {
 impl CommittedTextField {
     pub const DELAY: Duration = Duration::from_millis(400);
 
+    /// A field whose writes leave one at a time, each once `save` has answered the one before.
     pub fn new(
         options: EditorOptions,
         stored: String,
         theme: GpuiTheme,
         save: impl Fn(String, &mut Window, &mut App) -> Task<()> + 'static,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let writes = WriteQueue::default();
+        let save = Rc::new(save);
+        Self::queued(
+            options,
+            stored,
+            theme,
+            move |text, window, cx| {
+                let save = save.clone();
+                writes.push(move |window, cx| save(text, window, cx), window, cx)
+            },
+            window,
+            cx,
+        )
+    }
+
+    /// A field whose `save` puts each write in an order that it shares with other writes, and
+    /// returns that write's answer.
+    pub fn queued(
+        options: EditorOptions,
+        stored: String,
+        theme: GpuiTheme,
+        save: impl Fn(String, &mut Window, &mut App) -> Shared<Task<()>> + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -86,7 +114,7 @@ impl CommittedTextField {
         }
     }
 
-    fn on_blur(&mut self, window: &Window, cx: &mut Context<Self>) {
+    fn on_blur(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let stored_changed = std::mem::take(&mut self.stored_changed_in_focus);
         if std::mem::take(&mut self.suppress_blur) {
             return;
@@ -126,7 +154,7 @@ impl CommittedTextField {
         }));
     }
 
-    fn commit(&mut self, window: &Window, cx: &mut Context<Self>) -> bool {
+    fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         self.timer = None;
         let draft = self.editor.read(cx).text();
         if !std::mem::take(&mut self.edited) || draft == self.sent {
@@ -134,25 +162,8 @@ impl CommittedTextField {
         }
         let next = draft.to_owned();
         self.sent.clone_from(&next);
-        let previous = self.write.take();
         let save = self.save.clone();
-        let task = cx
-            .spawn_in(window, async move |_, cx| {
-                if let Some(previous) = previous {
-                    previous.await;
-                }
-                if let Ok(save) = cx.update(|window, cx| save(next, window, cx)) {
-                    save.await;
-                }
-            })
-            .shared();
-        // Keep polling the write even if the caller has no drain pending.
-        cx.spawn({
-            let task = task.clone();
-            async move |_, _| task.await
-        })
-        .detach();
-        self.write = Some(task);
+        self.write = Some(save(next, window, cx));
         true
     }
 }

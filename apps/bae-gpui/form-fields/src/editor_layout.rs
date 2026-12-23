@@ -3,7 +3,7 @@ use std::ops::Range;
 use bae_gpui_bae_kit::theme::GpuiThemeColor;
 use gpui::{
     fill, point, px, size, App, Bounds, ContentMask, Pixels, Point, ShapedLine, TextAlign, TextRun,
-    Window,
+    TruncateFrom, Window,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -122,7 +122,21 @@ impl EditorLayout {
                 color: color.into(),
                 ..TextRun::default()
             }];
-            let line = text_system.shape_line(display.into(), editor.style.size, &runs, None);
+            let mut line =
+                text_system.shape_line(display.clone().into(), editor.style.size, &runs, None);
+            if editor.cuts_long_value(window) && line.width() > bounds.size.width {
+                let (cut, cut_runs) = window
+                    .text_system()
+                    .line_wrapper(editor.font(), editor.style.size)
+                    .truncate_line(
+                        display.into(),
+                        bounds.size.width,
+                        "\u{2026}",
+                        &runs,
+                        TruncateFrom::End,
+                    );
+                line = window.text_system().shape_line(cut, editor.style.size, &cut_runs, None);
+            }
             if multiline && !placeholder && line.width() > bounds.size.width {
                 let wrapped = text_system
                     .shape_text(

@@ -149,6 +149,10 @@ pub use bae_bridge_shared::{
     BridgeTrackTableSide, BridgeValidationReason,
 };
 pub use bae_bridge_shared::{BridgeArtistField, BridgeDraftAlbum};
+pub use bae_bridge_shared::{
+    BridgeBarcodeRow, BridgeLabelRow, BridgeListPlace, BridgeMediaCount, BridgePackaging,
+    BridgePressingFacts, BridgeRawPressingEdit, BridgeReleaseStatus,
+};
 
 pub use bae_bridge_sync::{
     BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing,

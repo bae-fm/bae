@@ -57,6 +57,8 @@ mod gpui_icon_button;
 #[cfg(target_os = "linux")]
 mod gpui_import_destination;
 #[cfg(target_os = "linux")]
+mod gpui_inline_field;
+#[cfg(target_os = "linux")]
 mod gpui_item;
 #[cfg(target_os = "linux")]
 mod gpui_library_heading;
@@ -167,6 +169,8 @@ mod gpui_error_line;
 #[cfg(target_os = "linux")]
 mod gpui_form_field;
 #[cfg(target_os = "linux")]
+mod gpui_form_heading;
+#[cfg(target_os = "linux")]
 mod gpui_pin_field;
 #[cfg(target_os = "linux")]
 mod gpui_pop_up_button;
@@ -234,6 +238,8 @@ mod scenes {
             &super::gpui_icon_button::SCENES,
             &super::gpui_item::SCENES,
             &super::gpui_import_destination::SCENES,
+            &super::gpui_inline_field::SCENES,
+            &super::gpui_form_heading::SCENES,
             &super::gpui_note::SCENES,
             &super::gpui_picture_choice::SCENES,
             &super::gpui_progress_line::SCENES,

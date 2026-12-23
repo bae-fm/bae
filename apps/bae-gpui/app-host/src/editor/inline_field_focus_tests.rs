@@ -1,0 +1,98 @@
+//! An inline field's words stay where they are when the person clicks into the field and leaves
+//! it again.
+
+use bae_gpui_bae_kit::theme::AccentChoice;
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_components::{EditingCommitCommands, WriteQueue};
+use bae_gpui_release_editing::{GpuiInlineField, InlineFieldOptions};
+use gpui::{
+    div, px, AppContext, Bounds, Context, Entity, EntityInputHandler, FocusHandle,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, Styled, Task, TestAppContext,
+    Window,
+};
+
+use crate::component_window::{dark_theme, ComponentWindow};
+
+/// One inline field that fits its value, in a column 260 wide.
+pub(super) struct FittedField {
+    field: Entity<GpuiInlineField>,
+    root: FocusHandle,
+}
+
+impl FittedField {
+    pub(super) async fn open(value: &'static str) -> ComponentWindow<Self> {
+        ComponentWindow::open(move |window, cx| {
+            let root = cx.focus_handle();
+            root.focus(window, cx);
+            let field = cx.new(|cx| {
+                let options = InlineFieldOptions {
+                    id: "label".into(),
+                    label: "Label".into(),
+                    placeholder: "\u{2014}".into(),
+                    large: false,
+                    quiet: false,
+                    fits_value: true,
+                    empty_mark: false,
+                };
+                let writes = WriteQueue::default();
+                GpuiInlineField::new(
+                    options,
+                    value.into(),
+                    dark_theme(AccentChoice::Orchid),
+                    &EditingCommitCommands::default(),
+                    move |_, window, cx| writes.push(|_, _| Task::ready(()), window, cx),
+                    window,
+                    cx,
+                )
+            });
+            let editor = field.read(cx).field().read(cx).editor().clone();
+            editor.update(cx, |editor, _| editor.freeze_caret());
+            Self { field, root }
+        })
+        .await
+    }
+}
+
+impl Render for FittedField {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let window_root = div()
+            .size_full()
+            .pl(px(20.))
+            .pt(px(15.))
+            .track_focus(&self.root)
+            .child(div().w(px(260.)).flex().flex_col().child(self.field.clone()));
+        ViewWorkCounter::root(window_root, cx)
+    }
+}
+
+/// Where the field paints the first letter of its value.
+fn first_glyph(fixture: &mut ComponentWindow<FittedField>) -> Bounds<Pixels> {
+    let view = fixture.window;
+    let editor = fixture
+        .app
+        .cx
+        .read(|cx| view.read(cx).unwrap().field.read(cx).field().read(cx).editor().clone());
+    fixture.input.visual.update(|window, cx| {
+        editor.update(cx, |editor, cx| {
+            editor
+                .bounds_for_range(0..1, Bounds::default(), window, cx)
+                .expect("the field has painted its value")
+        })
+    })
+}
+
+#[gpui::test]
+async fn the_first_glyph_does_not_move(_cx: &mut TestAppContext) {
+    let mut fixture = FittedField::open("Harbor Records").await;
+    let at_rest = first_glyph(&mut fixture);
+    assert_eq!(at_rest.origin.x, px(20.), "the words keep the column's edge");
+
+    fixture.input("Focus the field", |window| window.click("label"));
+    fixture.input("Put the caret after the value", |window| window.shortcut("end"));
+    assert_eq!(first_glyph(&mut fixture), at_rest);
+
+    fixture.update("Leave the field", |view, window, cx| view.root.focus(window, cx));
+    assert_eq!(first_glyph(&mut fixture), at_rest);
+    fixture.finish();
+}

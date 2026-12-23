@@ -73,6 +73,7 @@ rust_library(
             "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
             "//apps/bae-gpui/search-signals:bae-gpui-search-signals",
             "//apps/bae-gpui/services:bae-gpui-services",
+            "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:dev_baeium": [
@@ -86,6 +87,7 @@ rust_library(
             "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
             "//apps/bae-gpui/search-signals:bae-gpui-search-signals",
             "//apps/bae-gpui/services:bae-gpui-services",
+            "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:dev_linux": [
@@ -99,6 +101,7 @@ rust_library(
             "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
             "//apps/bae-gpui/search-signals:bae-gpui-search-signals",
             "//apps/bae-gpui/services:bae-gpui-services",
+            "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:gpui_windows": [
@@ -112,6 +115,7 @@ rust_library(
             "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
             "//apps/bae-gpui/search-signals:bae-gpui-search-signals",
             "//apps/bae-gpui/services:bae-gpui-services",
+            "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:dev_windows": [
@@ -125,6 +129,7 @@ rust_library(
             "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
             "//apps/bae-gpui/search-signals:bae-gpui-search-signals",
             "//apps/bae-gpui/services:bae-gpui-services",
+            "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -138,6 +143,7 @@ rust_library(
             "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
             "//apps/bae-gpui/search-signals:bae-gpui-search-signals",
             "//apps/bae-gpui/services:bae-gpui-services",
+            "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:windows": [
@@ -151,6 +157,7 @@ rust_library(
             "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
             "//apps/bae-gpui/search-signals:bae-gpui-search-signals",
             "//apps/bae-gpui/services:bae-gpui-services",
+            "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
         ],
         "//bazel/config:windows_baeium": [
@@ -164,6 +171,7 @@ rust_library(
             "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
             "//apps/bae-gpui/search-signals:bae-gpui-search-signals",
             "//apps/bae-gpui/services:bae-gpui-services",
+            "@crates_bridge//:futures-util-0.3.34",
             "@crates_bridge//:gpui-0.3.0",
         ],
         "//bazel/config:gpui_linux_release": [
@@ -203,6 +211,7 @@ rust_library(
             "//apps/bae-gpui/library-kit:bae-gpui-library-kit",
             "//apps/bae-gpui/search-signals:bae-gpui-search-signals",
             "//apps/bae-gpui/services:bae-gpui-services",
+            "@crates//:futures-util-0.3.34",
             "@crates//:gpui-0.3.0",
         ],
         "//conditions:default": [],

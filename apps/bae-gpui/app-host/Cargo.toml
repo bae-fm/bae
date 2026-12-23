@@ -62,7 +62,6 @@ ignored = [
     "bae-gpui-library-kit",
     "bae-gpui-now-playing",
     "bae-gpui-playback-panes",
-    "bae-gpui-release-editing",
     "bae-gpui-services",
     "bae-gpui-shots-harness",
     "bae-gpui-test-support",

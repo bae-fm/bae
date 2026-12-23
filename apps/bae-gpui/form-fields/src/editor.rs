@@ -122,6 +122,7 @@ pub struct TextEditor {
     show_caret: bool,
     blink: Option<Task<()>>,
     empty_mark: bool,
+    fits_value: Option<Pixels>,
     pub(super) color: gpui::Rgba,
     font: Option<Font>,
     _focus: Subscription,
@@ -161,6 +162,7 @@ impl TextEditor {
             show_caret: true,
             blink: None,
             empty_mark: false,
+            fits_value: None,
             color: theme.color(GpuiThemeColor::TEXT_PRIMARY),
             font: None,
             _focus: on_focus,
@@ -236,6 +238,39 @@ impl TextEditor {
 
     pub fn set_empty_mark(&mut self) {
         self.empty_mark = true;
+    }
+
+    /// Makes the field as wide as its value, up to the width its column gives it, and
+    /// `empty_width` while it has none.
+    pub fn set_fits_value(&mut self, empty_width: Pixels) {
+        self.fits_value = Some(empty_width);
+    }
+
+    pub fn set_text_color(&mut self, color: AppearanceColor) {
+        self.color = self.theme.color(color);
+    }
+
+    /// Whether the field cuts a value that is too long for it with an ellipsis.
+    pub(super) fn cuts_long_value(&self, window: &Window) -> bool {
+        self.chrome == FieldChrome::Inline && !self.is_focused(window)
+    }
+
+    /// The words that give a field that fits its value its width, the caret's room after them.
+    fn width_from_value(&self, empty_width: Pixels, window: &Window) -> gpui::Div {
+        let text = self.display_text();
+        let words = if text.is_empty() { self.placeholder(window) } else { text };
+        let inset = ThemeSpace::COMPACT * 2.;
+        gpui::div()
+            .invisible()
+            .min_w(if text.is_empty() { empty_width - inset } else { px(0.) })
+            .overflow_hidden()
+            .whitespace_nowrap()
+            .pr(px(1.))
+            .font(self.font())
+            .text_size(self.style.size)
+            .line_height(self.text_height())
+            .h(self.text_height())
+            .child(words.to_owned())
     }
 
     pub fn freeze_caret(&mut self) {
@@ -635,14 +670,21 @@ impl Render for TextEditor {
                 .child(pin_cells::element(self, cells, window, cx))
                 .child(text.absolute().inset_0().h_full())
                 .into_any_element()
+        } else if let Some(empty_width) = self.fits_value {
+            gpui::div()
+                .relative()
+                .min_w_0()
+                .child(self.width_from_value(empty_width, window))
+                .child(text.absolute().inset_0())
+                .into_any_element()
         } else {
             text.into_any_element()
         };
         let ring = self.chrome.ring(self.theme, self.is_focused(window), self.invalid);
         let element =
             self.chrome
-                .element(self.theme, self.is_focused(window), self.invalid)
-                .when(self.pin.is_none(), |view| view.w_full())
+                .element(self.theme, self.enabled, self.is_focused(window), self.invalid)
+                .when(self.pin.is_none() && self.fits_value.is_none(), |view| view.w_full())
                 .min_w_0()
                 .id(self.options.id.clone())
                 .debug_selector(move || id.to_string())

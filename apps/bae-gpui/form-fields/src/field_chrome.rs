@@ -12,21 +12,32 @@ pub enum FieldChrome {
 }
 
 impl FieldChrome {
-    pub(super) fn element(self, theme: GpuiTheme, focused: bool, invalid: bool) -> Div {
+    /// The room between an inline field's edge and its words, which a column pulls the field
+    /// out by to keep the words on its own edge.
+    pub const INLINE_PULL: gpui::Pixels = ThemeSpace::COMPACT;
+
+    pub(super) fn element(
+        self,
+        theme: GpuiTheme,
+        enabled: bool,
+        focused: bool,
+        invalid: bool,
+    ) -> Div {
         let field = gpui::div().flex().items_center();
         match self {
             Self::Bare => field,
             Self::Inline => {
-                let hover = theme.color(GpuiThemeColor::HOVER);
+                let fill = theme.surfaces().field;
+                let edge = theme.color(GpuiThemeColor::FIELD_EDGE);
                 field
                     .min_h(px(22.))
-                    .px(ThemeSpace::COMPACT)
+                    .px(ThemeSpace::COMPACT - px(1.))
                     .py(ThemeSpace::LINE)
                     .rounded(ThemeRadius::CHIP)
                     .border_1()
-                    .border_color(if focused { theme.accent() } else { gpui::rgba(0) })
-                    .when(focused, |view| view.bg(hover))
-                    .hover(move |view| view.bg(hover))
+                    .border_color(if focused { edge } else { gpui::rgba(0) })
+                    .when(focused, |view| view.bg(fill))
+                    .when(enabled, |view| view.hover(move |view| view.bg(fill).border_color(edge)))
             }
             Self::Boxed | Self::Multiline => {
                 let danger = theme.color(GpuiThemeColor::DANGER);

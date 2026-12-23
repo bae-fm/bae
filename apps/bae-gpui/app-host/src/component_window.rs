@@ -30,7 +30,14 @@ impl<View: Render> ComponentWindow<View> {
     pub(crate) async fn open(
         build: impl FnOnce(&mut Window, &mut Context<View>) -> View + 'static,
     ) -> Self {
-        let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+        Self::open_in(FakeApp::open(FakeBridgeHost::empty_device()).await, build).await
+    }
+
+    /// [`Self::open`] in an app whose fake core the test has taken answers from.
+    pub(crate) async fn open_in(
+        app: FakeApp,
+        build: impl FnOnce(&mut Window, &mut Context<View>) -> View + 'static,
+    ) -> Self {
         let opening = app.cx.update(|cx| {
             cx.open_window(Default::default(), move |window, cx| cx.new(|cx| build(window, cx)))
         });

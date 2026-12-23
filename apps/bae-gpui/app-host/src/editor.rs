@@ -1,0 +1,6 @@
+//! The release editor's parts, each in a window of its own.
+
+mod host;
+mod inline_field_focus_tests;
+mod inline_field_width_tests;
+mod inline_field_writes_tests;
