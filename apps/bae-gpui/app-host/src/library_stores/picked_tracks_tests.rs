@@ -28,7 +28,6 @@ fn extends_over_the_range(cx: &mut TestAppContext) {
     let reads = Arc::new(FakeTrackLists {
         line: line.clone(),
         range: Some(Ok(vec!["b".into(), "c".into(), "d".into()])),
-        ordered: None,
     });
     picked.update(cx, |picked, cx| {
         picked.set("b".into(), true, cx);

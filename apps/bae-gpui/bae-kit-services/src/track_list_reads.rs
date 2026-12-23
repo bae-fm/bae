@@ -9,12 +9,6 @@ pub trait TrackListReads {
         anchor: String,
         target: String,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<Self>;
-
-    fn picked_in_order(
-        self: &Arc<Self>,
-        list: BridgeTrackList,
-        tracks: Vec<String>,
-    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<Self>;
 }
 
 impl TrackListReads for AppHandle {
@@ -25,13 +19,5 @@ impl TrackListReads for AppHandle {
         target: String,
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<> {
         self.clone().track_ids_between(list, anchor, target)
-    }
-
-    fn picked_in_order(
-        self: &Arc<Self>,
-        list: BridgeTrackList,
-        tracks: Vec<String>,
-    ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<> {
-        self.clone().picked_tracks_in_order(list, tracks)
     }
 }

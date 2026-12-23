@@ -11,22 +11,13 @@ public struct TrackListReads: Sendable {
             _ list: BridgeTrackList, _ anchorId: String, _ targetId: String
         )
             async throws -> [String]
-    /// The tracks a person picked in `list`, each once, in the order the list
-    /// shows them: what a drop of picked tracks puts where they land.
-    public let pickedInOrder:
-        @Sendable (_ list: BridgeTrackList, _ trackIds: [String]) async throws
-            -> [String]
 
     public init(
         idsBetween:
             @escaping @Sendable (BridgeTrackList, String, String) async throws
-            -> [String] = { _, _, _ in throw StubError.notImplemented },
-        pickedInOrder:
-            @escaping @Sendable (BridgeTrackList, [String]) async throws
-            -> [String] = { _, _ in throw StubError.notImplemented }
+            -> [String] = { _, _, _ in throw StubError.notImplemented }
     ) {
         self.idsBetween = idsBetween
-        self.pickedInOrder = pickedInOrder
     }
 
     public init(handle: any AppHandleProtocol) {
@@ -37,9 +28,6 @@ public struct TrackListReads: Sendable {
                     anchorId: $1,
                     targetId: $2
                 )
-            },
-            pickedInOrder: {
-                try await handle.pickedTracksInOrder(list: $0, trackIds: $1)
             }
         )
     }

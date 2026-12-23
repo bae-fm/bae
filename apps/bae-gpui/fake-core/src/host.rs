@@ -249,11 +249,7 @@ impl FakeLibrary {
                 can_create: BridgeCanCreatePlaylist { can_create: false },
                 pages: Arc::default(),
             },
-            track_lists: FakeTrackLists {
-                line: OwedAnswers::default(),
-                range: None,
-                ordered: None,
-            },
+            track_lists: FakeTrackLists { line: OwedAnswers::default(), range: None },
             tracks_of_choices: None,
             membership: Ok(BridgeMembership {
                 members: vec![people

@@ -20,7 +20,6 @@ every_build = [
     "AppHandle.picture_tiles",
     "AppHandle.release_memory",
     "AppHandle.remove_library",
-    "AppHandle.picked_tracks_in_order",
     "AppHandle.track_ids_between",
     "AppHandle.track_ids_of_choices",
     "BridgeDeviceReset.confirm",

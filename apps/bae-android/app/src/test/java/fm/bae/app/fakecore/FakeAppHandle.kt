@@ -251,11 +251,6 @@ internal open class FakeAppHandle(
         targetId: String,
     ): List<String> = unfaked("trackIdsBetween")
 
-    override suspend fun pickedTracksInOrder(
-        list: BridgeTrackList,
-        trackIds: List<String>,
-    ): List<String> = unfaked("pickedTracksInOrder")
-
     override suspend fun trackIdsOfChoices(
         choices: List<BridgeTrackChoice>,
         sortCriteria: List<BridgeSortCriterion>,

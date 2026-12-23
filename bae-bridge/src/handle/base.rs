@@ -14,13 +14,6 @@ forward! { AppHandle: async this => {
         bae_bridge_shared::track_lists::track_ids_between(&this.library, PickList::from_bridge(list)?, anchor_id, target_id).await.map_err(BridgeError::from)
     }
 
-    /// The tracks a person picked in `list`, each once, in the order the
-    /// list shows them, the picks it no longer shows after them in their
-    /// release's order: what a drop of picked tracks puts where they land.
-    fn picked_tracks_in_order(list: bae_bridge_shared::BridgeTrackList, track_ids: Vec<String>) -> Vec<String> {
-        bae_bridge_shared::track_lists::picked_tracks_in_order(&this.library, PickList::from_bridge(list)?, track_ids).await.map_err(BridgeError::from)
-    }
-
     /// The tracks `choices` name, in their order: what a drop or an add from
     /// the album grid puts in Up Next or a playlist. The albums go in the
     /// order the grid lists them under `sort_criteria` and `group_by_artist`.
