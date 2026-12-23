@@ -104,8 +104,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }()
     /// In-flight library-list reload, cancelled when a newer one supersedes it.
     private let reloadSlot = CancellableTaskSlot()
-    /// In-flight rename, cancelled on library close.
-    private let renameSlot = CancellableTaskSlot()
     /// The read of the name that Rename Library opens on, cancelled when a
     /// newer one starts and on library close.
     private let renameReadSlot = CancellableTaskSlot()
@@ -713,7 +711,6 @@ extension AppDelegate {
         // An open still in flight must not replace this session.
         opener.cancel()
         renameReadSlot.cancel()
-        renameSlot.cancel()
         copyResetSlot.cancel()
     }
 
@@ -819,27 +816,42 @@ extension AppDelegate {
         )
     }
 
-    /// Rename a library, showing a failure in the open sheet.
-    func renameLibrary(_ libraryId: String, to newName: String) {
+    /// Rename the library of `sheet` to the name it holds. The write runs on
+    /// after the sheet closes, as it does when the library closes: the sheet
+    /// shows a failure while it is open, and the app's alert shows one once it
+    /// has closed.
+    func renameLibrary(in sheet: RenameLibrarySheetState) {
         guard let appService else { return }
-        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let unanswered = requiredApplicationServices.wiring.unanswered
-        renameSlot.replace(
-            "rename of \(libraryId)",
-            counting: unanswered,
-            work: {
-                try await appService.renameLibrary(to: trimmed)
-            },
-            onSuccess: {
-                self.renameLibrarySheet = nil
-                self.reloadLibraries()
-            },
-            onError: {
-                baeAppLogger.error(
-                    "Failed to rename \(libraryId): \(String(reflecting: $0))"
-                )
-                self.renameLibrarySheet?.error = DisplayError($0)
-            }
+        let libraryId = sheet.id
+        let trimmed = sheet.newName.trimmingCharacters(
+            in: .whitespacesAndNewlines
         )
+        sheet.isSaving = true
+        sheet.error = nil
+        UnansweredCommand.task(
+            counting: requiredApplicationServices.wiring.unanswered
+        ) { [self] in
+            do {
+                try await appService.renameLibrary(to: trimmed)
+                if renameLibrarySheet === sheet { renameLibrarySheet = nil }
+                reloadLibraries()
+            }
+            catch {
+                baeAppLogger.error(
+                    "Failed to rename \(libraryId): \(String(reflecting: error))"
+                )
+                sheet.isSaving = false
+                guard let failure = DisplayError(error) else { return }
+                if renameLibrarySheet === sheet {
+                    sheet.error = failure
+                }
+                else {
+                    uiStore.showError(
+                        failure,
+                        title: String(localized: "Save failed")
+                    )
+                }
+            }
+        }
     }
 }

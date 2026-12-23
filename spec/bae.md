@@ -5480,7 +5480,10 @@ the people shows its notice in place of the lists, with Retry, which reads them
 again, as on Android. Removing a person or a device still asks first. A person's
 page closes, and the people page shows, once that person has left the
 library. Rename Library starts from the name as it stands when it opens, and
-the macOS menu bar always shows Rename Library, enabled for an admin.
+the macOS menu bar always shows Rename Library, enabled for an admin. On the
+Mac, its Cancel is off while the name saves, and a rename that fails after the
+sheet closed, as it does when the library closes, shows in an alert titled
+*Save failed*.
 
 Removing a person or a device, changing a role, renaming the library and
 approving a request are admin changes. Each is one write on the device that asks: coven checks it

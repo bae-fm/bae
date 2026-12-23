@@ -32,6 +32,8 @@ enum LeavingInteraction: Hashable, Sendable {
     case leavePeoplePaneWhileRenaming
     /// Core refuses a person's save once Cancel closed the editor.
     case failAPersonSaveAfterClosingTheEditor
+    /// **Rename** in Rename Library.
+    case submitALibraryRename
 }
 
 extension WorkBudgets {

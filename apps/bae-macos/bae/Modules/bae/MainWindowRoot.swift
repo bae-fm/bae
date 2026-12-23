@@ -213,17 +213,9 @@ struct MainWindowRoot: View {
                 )
             ) { sheet in
                 MacSettingsLibraryRename(
-                    // While the sheet closes, it shows the state it had before
-                    // `renameLibrarySheet` became nil, and writes nothing
-                    // back: its name field ends editing after Cancel.
-                    state: Binding(
-                        get: { appDelegate.renameLibrarySheet ?? sheet },
-                        set: { appDelegate.renameLibrarySheet? = $0 }
-                    ),
+                    state: sheet,
                     onCancel: { appDelegate.renameLibrarySheet = nil },
-                    onCommit: { newName in
-                        appDelegate.renameLibrary(sheet.id, to: newName)
-                    }
+                    onCommit: { appDelegate.renameLibrary(in: sheet) }
                 )
             }
     }

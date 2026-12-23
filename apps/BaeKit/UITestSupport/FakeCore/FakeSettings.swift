@@ -18,6 +18,8 @@
         public var libraryName: String?
         /// What this device keeps, which a read of it owes as its first value.
         public var deviceStorage: BridgeDeviceStorage?
+        /// What a rename of the library fails with, when a test sets it.
+        public let renameLibraryError = Recorded<BridgeError?>(nil)
         private let ratingState = Recorded<BridgeRatingSystems?>(nil)
         private let ratingSaveFailureState = Recorded<BridgeError?>(nil)
         let nameReads = CallLog<SilentLibraryName>()
@@ -197,7 +199,9 @@
         }
 
         public override func renameLibrary(name: String) async throws {
-            try await line.call("renameLibrary", name) {}
+            try await line.call("renameLibrary", name) {
+                if let error = renameLibraryError.value { throw error }
+            }
             deliverLibraryName(name)
         }
 

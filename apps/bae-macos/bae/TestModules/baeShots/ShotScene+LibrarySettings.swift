@@ -72,14 +72,12 @@ extension ShotScene {
             ShotStage(
                 OverWindow.attachedSheet(
                     MacSettingsLibraryRename(
-                        state: .constant(
-                            RenameLibrarySheetState(
-                                id: "home",
-                                newName: "Our music"
-                            )
+                        state: RenameLibrarySheetState(
+                            id: "home",
+                            newName: "Our music"
                         ),
                         onCancel: {},
-                        onCommit: { _ in }
+                        onCommit: {}
                     ),
                     over: SettingsWindowShot(
                         page: libraryPane(libraryFixture(admin: true))
