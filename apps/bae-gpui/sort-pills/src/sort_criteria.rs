@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeSortDirection,
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{focus_of, symbol, Control},
     GpuiMenuItem, MenuEntry, Presentations,
 };
 use bae_gpui_services::{
@@ -21,7 +21,7 @@ use gpui::{
 
 use crate::{
     sort_button::SortButton,
-    sort_pill::{focus_of, FieldAction, GpuiSortPill},
+    sort_pill::{FieldAction, GpuiSortPill},
 };
 
 type Replace<F> = Rc<dyn Fn(F, F, &mut Window, &mut App)>;

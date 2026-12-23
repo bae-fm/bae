@@ -10,15 +10,15 @@ use bae_gpui_bae_kit::{
     BridgeSortDirection,
 };
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
+    control::{focus_of, symbol, Control},
     GpuiMenuItem, MenuEntry, Presentations, WindowAction,
 };
 use bae_gpui_services::{
     sort_criterion_choices::SortCriterionPill, sort_criterion_representable::SortCriterionField,
 };
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, ElementId, Entity, FocusHandle,
-    InteractiveElement, IntoElement, ParentElement, SharedString, Styled, Window,
+    div, prelude::FluentBuilder, AnyElement, App, ElementId, Entity, InteractiveElement,
+    IntoElement, ParentElement, SharedString, Styled, Window,
 };
 
 use crate::sort_button::SortButton;
@@ -38,11 +38,6 @@ pub struct GpuiSortPill<F: SortCriterionField> {
     pub on_remove: WindowAction,
     pub stack: Entity<Presentations>,
     pub theme: GpuiTheme,
-}
-
-/// The focus of the button `id`, kept between draws.
-pub(crate) fn focus_of(id: &ElementId, window: &mut Window, cx: &mut App) -> FocusHandle {
-    window.use_keyed_state((id.clone(), "focus"), cx, |_, cx| cx.focus_handle()).read(cx).clone()
 }
 
 /// What a pill says, read from the strings before its buttons take the window.

@@ -19,6 +19,11 @@ use crate::{
     shot_elements::{self, Semantics},
 };
 
+/// The focus of the control `id`, kept between draws.
+pub fn focus_of(id: &ElementId, window: &mut Window, cx: &mut App) -> FocusHandle {
+    window.use_keyed_state((id.clone(), "focus"), cx, |_, cx| cx.focus_handle()).read(cx).clone()
+}
+
 /// The identity and availability of a control supplied by its view.
 pub struct Control {
     pub id: ElementId,
