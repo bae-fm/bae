@@ -425,7 +425,7 @@ impl LatestStream<f64> {
                     BridgeActivityLine::Pins,
                     BridgeActivityLine::MovingToThisDevice,
                 ];
-                let Some(line) = lines.into_iter().find(|line| bar_key(*line) == key) else {
+                let Some(line) = lines.into_iter().find(|line| line.stream_key() == key) else {
                     return Err((key, value));
                 };
                 match value {
@@ -449,13 +449,8 @@ impl LatestStream<f64> {
 
     /// One line's bar of a stream that `feed_bars` fills.
     pub fn bar(&self, line: BridgeActivityLine) -> LatestSource<f64> {
-        self.source(bar_key(line))
+        self.source(line.stream_key())
     }
-}
-
-/// Core keys each line's bar by the line's number as decimal text.
-fn bar_key(line: BridgeActivityLine) -> Vec<u8> {
-    (line as u8).to_string().into_bytes()
 }
 
 impl LatestStream<BridgeDownloadTransferProgress> {
