@@ -82,7 +82,9 @@ impl FindOnlineSectionGlyph {
                 ),
                 cx,
             )),
-            Self::Working => Some(GpuiSpinner::unnamed(strings, theme).into_any_element()),
+            Self::Working => {
+                Some(GpuiSpinner::unnamed(strings, theme).sized(px(11.)).into_any_element())
+            }
             // The count is no element of its own, as the board draws it.
             Self::Empty => Some(
                 StatusChip {
