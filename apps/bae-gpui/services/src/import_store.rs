@@ -16,7 +16,7 @@ pub struct ImportStore {
     summary: Option<BridgeImportQueueSummary>,
     folder_scans: Option<BridgeFolderScans>,
     scanning_folders: Vec<BridgeScanningFolder>,
-    pending_filter_entries: Vec<BridgePendingFilterEntry>,
+    pending_filter_entries: Option<Vec<BridgePendingFilterEntry>>,
     counts: Option<BridgeImportCounts>,
     raised: Vec<BridgeFolderScanAlert>,
     /// Hears each watched folder whose scan failed or that is not watched, while the folder
@@ -42,9 +42,9 @@ impl ImportStore {
         &self.scanning_folders
     }
 
-    /// Every entry of Found's filter. Empty before the list's first delivery.
-    pub fn pending_filter_entries(&self) -> &[BridgePendingFilterEntry] {
-        &self.pending_filter_entries
+    /// Every entry of Found's filter. None before the list's first delivery.
+    pub fn pending_filter_entries(&self) -> Option<&[BridgePendingFilterEntry]> {
+        self.pending_filter_entries.as_deref()
     }
 
     pub fn counts(&self) -> Option<&BridgeImportCounts> {
@@ -102,8 +102,8 @@ impl ImportStore {
         entries: Vec<BridgePendingFilterEntry>,
         cx: &mut Context<Self>,
     ) {
-        if self.pending_filter_entries != entries {
-            self.pending_filter_entries = entries;
+        if self.pending_filter_entries.as_ref() != Some(&entries) {
+            self.pending_filter_entries = Some(entries);
             cx.notify();
         }
     }

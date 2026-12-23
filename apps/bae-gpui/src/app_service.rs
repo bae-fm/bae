@@ -322,12 +322,8 @@ fn failure_report(
 
 /// Shows a watched folder's problem in `window`.
 fn scan_alert(ui: &Entity<UiStore>, window: WindowId) -> impl Fn(DisplayError, &mut App) + 'static {
-    let ui = ui.downgrade();
-    move |error, cx| {
-        if let Some(ui) = ui.upgrade() {
-            ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
-        }
-    }
+    let ui = ui.clone();
+    move |error, cx| ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx))
 }
 
 /// Reads the name in this device's person's profile, none until they have one.
