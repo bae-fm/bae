@@ -225,6 +225,7 @@ jobs:
         SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
         SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
       run: |
+        mkdir crashes
         for product in bae-windows-x64 bae-windows-arm64; do
           unzip -q "dist/$product.zip" -d "crashes/$product"
           unzip -q "dist/$product-symbols.zip" -d "crashes/$product"
