@@ -1,0 +1,59 @@
+diff --git a/rules/android_library/rule.bzl b/rules/android_library/rule.bzl
+--- a/rules/android_library/rule.bzl
++++ b/rules/android_library/rule.bzl
+@@ -18,6 +18,7 @@
+     "//rules:attrs.bzl",
+     _attrs = "attrs",
+ )
++load("//rules:android_split_transition.bzl", "android_transition")
+ load("//rules:utils.bzl", "ANDROID_SDK_TOOLCHAIN_TYPE")
+ load("//rules:visibility.bzl", "PROJECT_VISIBILITY")
+ load("@rules_java//java/common:java_info.bzl", "JavaInfo")
+@@ -153,6 +154,9 @@
+     """
+     return rule(
+         attrs = attrs,
++        # A library builds in the configuration of the APK's libraries, whether
++        # the APK, a unit test or the command names it, so it compiles once.
++        cfg = android_transition,
+         fragments = [
+             "android",
+             "bazel_android",  # NOTE: Only exists for Bazel
+diff --git a/rules/android_local_test/rule.bzl b/rules/android_local_test/rule.bzl
+--- a/rules/android_local_test/rule.bzl
++++ b/rules/android_local_test/rule.bzl
+@@ -13,7 +13,6 @@
+ # limitations under the License.
+ """Bazel rule for Android local test."""
+ 
+-load("//rules:android_host_hybrid_mode_transition.bzl", "android_host_hybrid_mode_transition")
+ load("//rules:utils.bzl", "ANDROID_SDK_TOOLCHAIN_TYPE")
+ load("//rules:visibility.bzl", "PROJECT_VISIBILITY")
+ load("@rules_java//java/common:java_info.bzl", "JavaInfo")
+@@ -22,7 +21,9 @@
+ 
+ visibility(PROJECT_VISIBILITY)
+ 
+-_DEFAULT_CFG = android_host_hybrid_mode_transition
++# No rule reads android_host_hybrid_mode, and setting it would give a test's
++# libraries a configuration apart from the APK's.
++_DEFAULT_CFG = None
+ 
+ def make_rule(
+         attrs = ATTRS,
+diff --git a/rules/android_split_transition.bzl b/rules/android_split_transition.bzl
+--- a/rules/android_split_transition.bzl
++++ b/rules/android_split_transition.bzl
+@@ -80,9 +80,9 @@
+         name = platform.name
+         split_options = dict(settings)
+ 
+-        # Disable fat APKs for the child configurations.
+-        split_options[utils.add_cls_prefix("android_platforms")] = []
+-        split_options[_ANDROID_PLATFORMS_SETTING] = []
++        # bae keeps android_platforms, which names one platform, so that a
++        # bridge library that a library here reaches builds in the command's
++        # own configuration (bae's bazel/bridge/defs.bzl).
+ 
+         # The cpu flag will be set by platform mapping if a mapping exists.
+         split_options[utils.add_cls_prefix("platforms")] = [platform]

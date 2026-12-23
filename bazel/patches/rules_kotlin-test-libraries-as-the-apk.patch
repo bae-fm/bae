@@ -1,0 +1,45 @@
+diff --git a/kotlin/internal/jvm/kt_android_local_test.bzl b/kotlin/internal/jvm/kt_android_local_test.bzl
+--- a/kotlin/internal/jvm/kt_android_local_test.bzl
++++ b/kotlin/internal/jvm/kt_android_local_test.bzl
+@@ -14,6 +14,10 @@
+ """Declaration of kt_android_local_test rule."""
+ 
+ load(
++    "@rules_android//rules:android_split_transition.bzl",
++    _android_transition = "android_transition",
++)
++load(
+     "@rules_android//rules/android_local_test:attrs.bzl",
+     _BASE_ATTRS = "ATTRS",
+ )
+@@ -22,8 +26,13 @@
+     _make_rule = "make_rule",
+ )
+ load(
++    "@rules_java//java:defs.bzl",
++    "JavaInfo",
++)
++load(
+     "//kotlin/internal:defs.bzl",
+     _JAVA_RUNTIME_TOOLCHAIN_TYPE = "JAVA_RUNTIME_TOOLCHAIN_TYPE",
++    _KtJvmInfo = "KtJvmInfo",
+     _TOOLCHAIN_TYPE = "TOOLCHAIN_TYPE",
+ )
+ load(
+@@ -40,6 +49,16 @@
+ )
+ 
+ _ATTRS = _utils.add_dicts(_BASE_ATTRS, _attrs.runnable_common_attr, {
++    # The libraries build in the configuration of the APK's, so a test and the
++    # APK compile each library once. android_library puts associates there
++    # itself.
++    "deps": attr.label_list(
++        cfg = _android_transition,
++        providers = [
++            [JavaInfo],
++            [_KtJvmInfo],
++        ],
++    ),
+     "jacocorunner": attr.label(
+         default = Label("@remote_java_tools//:jacoco_coverage_runner"),
+     ),

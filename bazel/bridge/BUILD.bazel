@@ -5,7 +5,7 @@ load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
-load(":defs.bzl", "bridge_library", "generator_config", "mac_bridge_library")
+load(":defs.bzl", "bridge_library", "generator_config", "mac_bridge_library", "phone_host_library")
 load(":features.bzl", "MACOS_BRIDGE_CONFIGS")
 
 package(default_visibility = ["//visibility:public"])
@@ -120,36 +120,11 @@ bridge_library(
 )
 
 # The phones' build for the machine that runs the Android app's host tests
-# (build-android-host.sh, debug): the libbae_bridge that those tests load. It
-# builds for the platform of the test run, the Mac or, under --config=box,
-# Linux, with that platform's crates.
-# On the Mac it builds in the Mac app's configuration (macos_library's Apple
-# options and platform), so that the third-party and coven crates, which the
-# bridge configuration does not change, compile once for the app and for the
-# Android shots.
-bridge_library(
+# (build-android-host.sh, debug): the libbae_bridge that those tests load, and
+# that the app's Kotlin bindings come from.
+phone_host_library(
     name = "phone_host_shared",
-    apple_arch = select({
-        "@platforms//os:linux": "",
-        "//conditions:default": "arm64",
-    }),
-    apple_platform_type = select({
-        "@platforms//os:linux": "",
-        "//conditions:default": "macos",
-    }),
-    config = select({
-        "@platforms//os:linux": "phone_host_linux",
-        "//conditions:default": "phone_host",
-    }),
     library = "//bae-bridge:bae_bridge_shared",
-    minimum_os = select({
-        "@platforms//os:linux": "",
-        "//conditions:default": "15.0",
-    }),
-    platform = select({
-        "@platforms//os:linux": None,
-        "//conditions:default": "@apple_support//platforms:macos_arm64",
-    }),
 )
 
 # --- The generator's configs ------------------------------------------------

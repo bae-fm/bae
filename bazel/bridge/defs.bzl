@@ -24,18 +24,10 @@ _APPLE_OPTIONS = [
     "//command_line_option:watchos_minimum_os",
 ]
 
-# The options that differ between the ways to the bridge: the APK's transition
-# sets dynamic_mode and clears android_platforms, a unit test's sets the hybrid
-# mode, and the Android shots set android_platforms to the phone's.
-_ANDROID_PLATFORMS = "@rules_android//flags:android_platforms"
-_HYBRID_MODE = "@rules_android//rules/flags:android_host_hybrid_mode"
-_ANDROID_OPTIONS = [
+_OPTIONS = _APPLE_OPTIONS + [
+    # The transition of Android's libraries turns this off, and every other way
+    # to a bridge has the command's.
     "//command_line_option:dynamic_mode",
-    _ANDROID_PLATFORMS,
-    _HYBRID_MODE,
-]
-
-_OPTIONS = _APPLE_OPTIONS + _ANDROID_OPTIONS + [
     # The iOS CPUs that a command or a test that builds for a device asks for.
     # The bridge names its own CPU, so an Apple build clears them: Bazel names
     # the configuration's output folder by each option that differs from the
@@ -50,9 +42,10 @@ _OPTIONS = _APPLE_OPTIONS + _ANDROID_OPTIONS + [
 _EDITION = "//bazel/macos:edition"
 _KIND = "//bazel/macos:kind"
 
-# The Mac app's build of its bridge, as bridge_library's attributes. The GPUI
-# app's Mac program builds with it too, so that the crates that the bridge
-# configuration does not change compile once for both.
+# The Mac app's build of its bridge, as bridge_library's attributes. The phones'
+# bridge for the Android tests on a Mac and the GPUI app's Mac program build with
+# it too, so that the crates that the bridge configuration does not change
+# compile once for the three.
 _MAC_APP_BUILD = {
     "apple_arch": "arm64",
     "apple_platform_type": "macos",
@@ -60,35 +53,27 @@ _MAC_APP_BUILD = {
     "platform": Label("@apple_support//platforms:macos_arm64"),
 }
 
+# The build of a bridge for the Linux workers, which sets no Apple option.
+_LINUX_BUILD = {"platform": Label("//bazel/platforms:linux_x86_64")}
+
 def _bridge_transition_impl(settings, attr):
     out = {option: settings[option] for option in _OPTIONS}
     out["//bazel/config:bridge"] = attr.config
     out[_EDITION] = "bae"
     out[_KIND] = "dev"
 
-    # No bridge is a hybrid-mode build, whichever Android test reaches it. The
-    # default gives every way to a bridge one configuration, so that its
-    # crates compile once.
-    out[_HYBRID_MODE] = False
+    # The APK, the unit tests and a direct build of the Kotlin bindings all
+    # reach the Android bridge, and the Kotlin libraries and the tests reach the
+    # phones' bridge for the test machine. One value for each bridge gives all
+    # of them one configuration, so Bazel compiles the bridge once.
+    out["//command_line_option:dynamic_mode"] = "off" if attr.config in ("android", "android_opt") else "default"
     if attr.platform:
         out["//command_line_option:platforms"] = [str(attr.platform)]
-    if attr.config in ("android", "android_opt"):
-        # The APK, the unit tests and a direct build of the Kotlin bindings all
-        # reach this library. Setting the APK's values gives all of them one
-        # configuration, so Bazel compiles the bridge once.
-        out["//command_line_option:dynamic_mode"] = "off"
-        out[_ANDROID_PLATFORMS] = []
     if attr.apple_platform_type:
         # An app reaches this library through rules_apple's transition, and the
         # bindings' genrules reach it directly. Setting every option that
         # transition sets gives both one configuration, so Bazel compiles the
-        # bridge once. The Android shots reach the Mac bridge with the phone's
-        # platform set, and the Mac app without it.
-        # The Android host tests and shots reach the Mac bridge through an
-        # Android rule that sets dynamic_mode to off, which the Mac app never
-        # sets, so the apple build sets its default.
-        out[_ANDROID_PLATFORMS] = []
-        out["//command_line_option:dynamic_mode"] = "default"
+        # bridge once.
         cpu = {"ios": "ios_", "macos": "darwin_"}[attr.apple_platform_type] + attr.apple_arch
         out.update({
             "//command_line_option:apple_platform_type": attr.apple_platform_type,
@@ -167,6 +152,33 @@ def mac_bridge_library(name, **kwargs):
         **kwargs: bridge_library's other attributes.
     """
     bridge_library(name = name, **(_MAC_APP_BUILD | kwargs))
+
+def phone_host_library(name, library):
+    """The phones' bridge for the machine that runs Android's build and tests.
+
+    The machine is the Mac or, under --config=box, Linux. android_exec names it:
+    the target platform is the phone's for the Kotlin library that compiles the
+    bindings and the machine's own for the tests, and both take one bridge.
+
+    Args:
+        name: the target's name.
+        library: the bridge's shared library.
+    """
+    bridge_library(
+        name = name,
+        config = select({
+            Label("//bazel/android:android_exec_linux"): "phone_host_linux",
+            Label("//bazel/android:android_exec_macos"): "phone_host",
+        }),
+        library = library,
+        **{
+            attribute: select({
+                Label("//bazel/android:android_exec_linux"): _LINUX_BUILD.get(attribute),
+                Label("//bazel/android:android_exec_macos"): value,
+            })
+            for attribute, value in _MAC_APP_BUILD.items()
+        }
+    )
 
 def generator_config(crate_roots, kind, features):
     """The command that writes a Swift generator's configuration.
