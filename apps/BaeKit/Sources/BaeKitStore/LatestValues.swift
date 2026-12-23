@@ -137,25 +137,30 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
 
     /// Take the changes a pull answers: keep each key's latest value and
     /// hand it to the views following the key. A key whose value tells a
-    /// failed read holds nothing, and the failures are answered. A value of
-    /// another kind is a bug in the bridge: its key holds nothing, and the
-    /// feed's first one is answered, for the caller to report.
+    /// failed read holds nothing. `reads` answers each key that got a value
+    /// of the stream's kind or a failed read, with the failure or none, and
+    /// no key that went away. A value of another kind is a bug in the
+    /// bridge: its key holds nothing, and the feed's first one is answered,
+    /// for the caller to report.
     @MainActor
     fileprivate func take(
         _ changes: [(key: Data, value: (any Sendable)?)]
-    ) -> (other: (any Sendable)?, failures: [any Error]) {
+    ) -> (other: (any Sendable)?, reads: [(key: Data, failure: (any Error)?)]) {
         var other: (any Sendable)?
-        var failures: [any Error] = []
+        var reads: [(key: Data, failure: (any Error)?)] = []
         let taken = changes.map { change in
             (
                 key: change.key,
                 value: change.value.flatMap { value -> Value? in
                     if let error = failure(value) {
-                        failures.append(error)
+                        reads.append((change.key, error))
                         return nil
                     }
-                    let kind = read(value)
-                    if kind == nil { other = value }
+                    guard let kind = read(value) else {
+                        other = value
+                        return nil
+                    }
+                    reads.append((change.key, nil))
                     return kind
                 }
             )
@@ -171,7 +176,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         for change in taken {
             routes.hand(change.value, to: change.key)
         }
-        return (first, failures)
+        return (first, reads)
     }
 
     /// The feed ended: hold nothing, and tell every view following a key.
@@ -181,16 +186,23 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         routes.handEveryKeyNothing()
     }
 
-    /// `fed(bugReporter:onFailedRead:_:)` for a feed that has no failed
-    /// reads, whose pulled failure is a bug, which goes to `bugReporter`.
+    /// `fed(bugReporter:onFailedRead:_:)` for a feed whose pulled failure is
+    /// a bug, which goes to `bugReporter`. `onKeyRead` hears each key that
+    /// gets a value or a failed read, once the stream holds what it got,
+    /// with the failure or none.
     func fed<Stream: FastStream>(
         bugReporter: any BridgeBugReporter,
+        onKeyRead:
+            @escaping @MainActor @Sendable (Data, (any Error)?) -> Void = {
+                _,
+                _ in
+            },
         _ open: () -> Stream
     ) -> LatestFeed {
         let streamName = "\(Value.self)"
         return fed(
             bugReporter: bugReporter,
-            onRead: {},
+            onKeyRead: onKeyRead,
             onFailedRead: { error in
                 reportStreamBug(
                     error,
@@ -206,19 +218,17 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
 
     /// Hold what `open` starts feeding, until the returned feed is
     /// cancelled or dropped, handing each pulled value to the views
-    /// following its key, and each failed read, pulled or told by a key's
-    /// value, to `onFailedRead`. The first pulled value of another kind goes
-    /// to `bugReporter`, and to `onFailedRead` as a failed read. `onRead`
-    /// hears each pull that answers with values, once the stream holds them.
+    /// following its key, and each failed pull to `onFailedRead`. The first
+    /// pulled value of another kind goes to `bugReporter`, and to
+    /// `onFailedRead` as a failed read.
     func fed<Stream: FastStream>(
         bugReporter: any BridgeBugReporter,
-        onRead: @escaping @MainActor @Sendable () -> Void = {},
         onFailedRead: @escaping @MainActor @Sendable (any Error) -> Void,
         _ open: () -> Stream
     ) -> LatestFeed {
         fed(
             bugReporter: bugReporter,
-            onRead: onRead,
+            onKeyRead: { _, _ in },
             onFailedRead: onFailedRead,
             onOtherKind: onFailedRead,
             open
@@ -227,7 +237,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
 
     private func fed<Stream: FastStream>(
         bugReporter: any BridgeBugReporter,
-        onRead: @escaping @MainActor @Sendable () -> Void,
+        onKeyRead: @escaping @MainActor @Sendable (Data, (any Error)?) -> Void,
         onFailedRead: @escaping @MainActor @Sendable (any Error) -> Void,
         onOtherKind: @escaping @MainActor @Sendable (any Error) -> Void,
         _ open: () -> Stream
@@ -246,14 +256,13 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
                 // work, so a test has nothing of it to hold.
                 unanswered: nil,
                 onValue: { [self] changes in
-                    let (other, failures) = take(
+                    let (other, reads) = take(
                         Stream.keyed(changes)
                             .map {
                                 (key: $0.key, value: $0.value)
                             }
                     )
-                    onRead()
-                    for failure in failures { onFailedRead(failure) }
+                    for (key, failure) in reads { onKeyRead(key, failure) }
                     guard let other else { return }
                     onOtherKind(
                         logger.reportBug(
@@ -432,6 +441,20 @@ extension LatestStream where Value == BridgeUploadTransfer {
     }
 }
 
+extension BridgeActivityLine {
+    /// The key the stream of the Activity bars holds this line's bar under:
+    /// the line's number as decimal text.
+    public var streamKey: Data { Data(String(rawValue).utf8) }
+
+    /// The line whose bar the stream holds under `streamKey`.
+    init?(streamKey: Data) {
+        guard let text = String(bytes: streamKey, encoding: .utf8),
+            let number = UInt8(text)
+        else { return nil }
+        self.init(rawValue: number)
+    }
+}
+
 extension LatestStream where Value == Double {
     /// The share of each file in flight its object has moved, by file id; a
     /// preview's holds `values` and nothing feeds it.
@@ -450,8 +473,8 @@ extension LatestStream where Value == Double {
     }
 
     /// The share of each Activity line's batch bytes done, by the line's
-    /// number as decimal text (`BridgeActivityLine`), none for a line whose
-    /// latest read failed; a preview's holds `values` and nothing feeds it.
+    /// `streamKey`, none for a line whose latest read failed; a preview's
+    /// holds `values` and nothing feeds it.
     public static func activityBars(holding values: [String: Value] = [:])
         -> LatestStream
     {
@@ -476,21 +499,31 @@ extension LatestStream where Value == Double {
         )
     }
 
-    /// Fill with the Activity lines' batches, telling `onRead` each pull that
-    /// answers and `onError` each failed read.
+    /// Fill with the Activity lines' batches, telling `onBar` each line that
+    /// gets a bar: why the line's latest read failed, or none for a share.
     public func feedBars(
         from appHandle: AppHandle,
         bugReporter: any BridgeBugReporter,
-        onRead: @escaping @MainActor @Sendable () -> Void,
-        onError: @escaping @MainActor @Sendable (any Error) -> Void
+        onBar:
+            @escaping @MainActor @Sendable (
+                BridgeActivityLine, (any Error)?
+            ) -> Void
     ) -> LatestFeed {
         fed(
             bugReporter: bugReporter,
-            onRead: onRead,
-            onFailedRead: onError
-        ) {
-            appHandle.feedActivityBars()
-        }
+            onKeyRead: { key, failure in
+                guard let line = BridgeActivityLine(streamKey: key) else {
+                    logger.reportBug(
+                        operation: "FastValueStream.next",
+                        detail: "no Activity line has the key \(Array(key))",
+                        to: bugReporter
+                    )
+                    return
+                }
+                onBar(line, failure)
+            },
+            { appHandle.feedActivityBars() }
+        )
     }
 
     /// Fill with the files being sent.

@@ -312,9 +312,9 @@ struct LatestFeedTests {
     }
 
     @Test(
-        "a line's failed bar read empties its bar and shows until every line has a bar"
+        "a line's failed bar read empties its bar and shows until that line is read again"
     )
-    func aLinesFailedBarReadShowsUntilEveryLineHasABar() async throws {
+    func aLinesFailedBarReadShowsUntilThatLineIsReadAgain() async throws {
         let handle = ActivityBarsHandle()
         let store = SyncActivityStore()
         let feed = store.feedBars(
@@ -326,11 +326,11 @@ struct LatestFeedTests {
         let following = ValueFollowing<Double> { value, _ in shown.last = value
         }
         defer { following.stop() }
-        following.follow(store.bar(.uploads))
-        try await read(.uploads, 0.3, from: handle, into: store)
+        following.follow(store.bar(.pins))
+        try await read(.pins, 0.3, from: handle, into: store)
 
         deliver(
-            .uploads,
+            .pins,
             .failed(
                 error: .Diagnostic(category: .database, detail: "no bar")
             ),
@@ -339,17 +339,16 @@ struct LatestFeedTests {
         try await Wait.until { store.error != nil }
         #expect(shown.last == nil)
 
-        // Other lines' bars arrive while the uploads' line has none.
-        try await read(.pins, 0.1, from: handle, into: store)
-        try await read(.movingToThisDevice, 0.2, from: handle, into: store)
+        // The moving line has had no bar.
+        try await read(.uploads, 0.1, from: handle, into: store)
         #expect(store.error != nil)
 
-        try await read(.uploads, 0.3, from: handle, into: store)
+        try await read(.pins, 0.3, from: handle, into: store)
         #expect(store.error == nil)
     }
 
-    @Test("a line read again before its failure is pulled leaves no error")
-    func aLineReadBeforeItsFailureArrivesLeavesNoError() async throws {
+    @Test("one line's new bar leaves another line's failure listed")
+    func oneLinesNewBarLeavesAnotherLinesFailureListed() async throws {
         let handle = ActivityBarsHandle()
         let store = SyncActivityStore()
         let feed = store.feedBars(
@@ -357,17 +356,43 @@ struct LatestFeedTests {
             bugReporter: RecordingBugReporter()
         )
         defer { feed.cancel() }
-        try await read(.uploads, 0.1, from: handle, into: store)
-        try await read(.pins, 0.2, from: handle, into: store)
-        try await read(.movingToThisDevice, 0.3, from: handle, into: store)
+        let uploads = BridgeError.Diagnostic(
+            category: .database,
+            detail: "no uploads bar"
+        )
+        let pins = BridgeError.Diagnostic(
+            category: .database,
+            detail: "no pins bar"
+        )
+        deliver(.uploads, .failed(error: uploads), from: handle)
+        deliver(.pins, .failed(error: pins), from: handle)
 
-        // A pull answers the values it has before the failure it holds, so
-        // no bar follows this failure.
+        try await read(.uploads, 0.2, from: handle, into: store)
+        #expect(store.error == DisplayError(pins))
+
+        try await read(.pins, 0.4, from: handle, into: store)
+        #expect(store.error == nil)
+    }
+
+    @Test(
+        "a failed pull of the Activity bars is a reported bug the panel doesn't list"
+    )
+    func aFailedPullOfTheBarsIsAReportedBug() async throws {
+        let handle = ActivityBarsHandle()
+        let store = SyncActivityStore()
+        let bugs = RecordingBugReporter()
+        let feed = store.feedBars(from: handle, bugReporter: bugs)
+        defer { feed.cancel() }
+
+        // The feed has pulled once it has taken a bar.
+        try await read(.uploads, 0.1, from: handle, into: store)
+
         handle.bars.fail(
             BridgeError.Diagnostic(category: .database, detail: "read failed")
         )
-        // Settled once the feed pulls again, after the store took the failure.
+        // Settled once the feed pulls again, after it took the failure.
         try await Wait.until { handle.line.isSettled }
+        #expect(bugs.operations == ["FastValueStream.next"])
         #expect(store.error == nil)
     }
 }

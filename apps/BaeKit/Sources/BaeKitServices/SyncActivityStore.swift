@@ -28,16 +28,16 @@ public final class SyncActivityStore {
     /// The share of each transfer line's batch bytes done, by line.
     public nonisolated let bars: LatestStream<Double>
 
-    /// The reads that can fail, each until it is read again. `bars` is the
-    /// stream of the transfer lines' bars, whose failures the store keeps as
-    /// one: it counts as read again once every line has a bar.
+    /// The reads that can fail, each until it is read again.
     public enum Read: CaseIterable, Sendable {
         case indicator
         case syncing
         case uploads
         case pins
         case movingToThisDevice
-        case bars
+        case uploadsBar
+        case pinsBar
+        case movingToThisDeviceBar
     }
 
     private let failures = ReadFailures<Read>(logger: logger)
@@ -63,12 +63,11 @@ public final class SyncActivityStore {
     }
 
     /// The share of a transfer line's batch bytes done, which the stream hands
-    /// the native bar. Core keys each line's bar by the
-    /// line's number as decimal text.
+    /// the native bar.
     public nonisolated func bar(_ line: BridgeActivityLine)
         -> LatestSource<Double>
     {
-        bars.source(for: String(line.rawValue))
+        bars.source(for: line.streamKey)
     }
 
     public func apply(indicator: BridgeSyncIndicator) {
@@ -100,33 +99,34 @@ public final class SyncActivityStore {
         failures.fail(error, in: read)
     }
 
-    private static let barLines: [BridgeActivityLine] = [
-        .uploads, .pins, .movingToThisDevice,
-    ]
-
-    /// Clear the bars' failed read once every line has a bar, since a line
-    /// whose read failed has none until core reads it again.
-    private func clearBarsFailureOnceRead() {
-        guard Self.barLines.allSatisfy({ bar($0).holdsValue }) else { return }
-        failures.answered(.bars)
+    /// The read of `line`'s bar.
+    private static func barRead(_ line: BridgeActivityLine) -> Read {
+        switch line {
+        case .uploads: .uploadsBar
+        case .pins: .pinsBar
+        case .movingToThisDevice: .movingToThisDeviceBar
+        }
     }
 }
 
 extension SyncActivityStore {
-    /// Fill the transfer lines' bars, showing a failed read as the panel's
-    /// failure to read sync's state.
+    /// Fill the transfer lines' bars, showing a line's failed read as the
+    /// panel's failure to read sync's state until the line is read again.
     public nonisolated func feedBars(
         from appHandle: AppHandle,
         bugReporter: any BridgeBugReporter
     ) -> LatestFeed {
         bars.feedBars(
             from: appHandle,
-            bugReporter: bugReporter,
-            onRead: { [self] in clearBarsFailureOnceRead() },
-            onError: { [self] error in
-                fail(error, in: .bars)
-                clearBarsFailureOnceRead()
+            bugReporter: bugReporter
+        ) { [self] line, failure in
+            let read = Self.barRead(line)
+            if let failure {
+                fail(failure, in: read)
             }
-        )
+            else {
+                failures.answered(read)
+            }
+        }
     }
 }
