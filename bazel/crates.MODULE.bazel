@@ -120,6 +120,13 @@ crate.annotation(
     crate = "bindgen",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
+    version = "0.65.1",
+)
+
+crate.annotation(
+    crate = "bindgen",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
     version = "0.72.1",
 )
 
@@ -149,6 +156,20 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
     version = "1.8.1",
+)
+
+crate.annotation(
+    crate = "codepage-437",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.1.0",
+)
+
+crate.annotation(
+    crate = "core-foundation-sys",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.7.0",
 )
 
 crate.annotation(
@@ -397,6 +418,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "nokhwa-bindings-macos",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.2.4",
+)
+
+crate.annotation(
     crate = "num-bigint-dig",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
@@ -453,6 +481,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "prettyplease",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.2.37",
+)
+
+crate.annotation(
     crate = "proc-macro2",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
@@ -485,6 +520,13 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
     version = "3.9.0",
+)
+
+crate.annotation(
+    crate = "rustix",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.38.44",
 )
 
 crate.annotation(
@@ -624,13 +666,6 @@ crate.annotation(
     crate = "windows_aarch64_msvc",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
-    version = "0.52.6",
-)
-
-crate.annotation(
-    crate = "windows_aarch64_msvc",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates"],
     version = "0.53.1",
 )
 
@@ -638,21 +673,7 @@ crate.annotation(
     crate = "windows_x86_64_gnu",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
-    version = "0.52.6",
-)
-
-crate.annotation(
-    crate = "windows_x86_64_gnu",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates"],
     version = "0.53.1",
-)
-
-crate.annotation(
-    crate = "windows_x86_64_msvc",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates"],
-    version = "0.52.6",
 )
 
 crate.annotation(
@@ -778,6 +799,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "codepage-437",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.1.0",
+)
+
+crate.annotation(
     crate = "cpal",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_bridge"],
@@ -810,6 +838,13 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_bridge"],
     version = "0.8.22",
+)
+
+crate.annotation(
+    crate = "csv",
+    override_target_lib = "@crates//:csv-1.4.0",
+    repositories = ["crates_bridge"],
+    version = "1.4.0",
 )
 
 crate.annotation(
@@ -1449,21 +1484,7 @@ crate.annotation(
     crate = "windows_aarch64_msvc",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_bridge"],
-    version = "0.52.6",
-)
-
-crate.annotation(
-    crate = "windows_aarch64_msvc",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates_bridge"],
     version = "0.53.1",
-)
-
-crate.annotation(
-    crate = "windows_x86_64_msvc",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates_bridge"],
-    version = "0.52.6",
 )
 
 crate.annotation(
@@ -1582,6 +1603,14 @@ crate.annotation(
 crate.annotation(
     crate = "bindgen",
     build_script_use_cc_toolchain = "off",
+    override_target_lib = "@crates//:bindgen-0.65.1",
+    repositories = ["crates_motion"],
+    version = "0.65.1",
+)
+
+crate.annotation(
+    crate = "bindgen",
+    build_script_use_cc_toolchain = "off",
     override_target_lib = "@crates//:bindgen-0.72.1",
     repositories = ["crates_motion"],
     version = "0.72.1",
@@ -1638,6 +1667,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "codepage-437",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_motion"],
+    version = "0.1.0",
+)
+
+crate.annotation(
     crate = "const-random-macro",
     override_target_proc_macro = "@crates//:const-random-macro-0.1.18",
     repositories = ["crates_motion"],
@@ -1684,6 +1720,13 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_motion"],
     version = "0.2.4",
+)
+
+crate.annotation(
+    crate = "csv",
+    override_target_lib = "@crates//:csv-1.4.0",
+    repositories = ["crates_motion"],
+    version = "1.4.0",
 )
 
 crate.annotation(
@@ -2094,6 +2137,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "prettyplease",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_motion"],
+    version = "0.2.37",
+)
+
+crate.annotation(
     crate = "proc-macro2",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_motion"],
@@ -2161,6 +2211,13 @@ crate.annotation(
     override_target_lib = "@crates//:rustc_version-0.4.1",
     repositories = ["crates_motion"],
     version = "0.4.1",
+)
+
+crate.annotation(
+    crate = "rustix",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_motion"],
+    version = "0.38.44",
 )
 
 crate.annotation(
@@ -2392,13 +2449,6 @@ crate.annotation(
     override_target_proc_macro = "@crates//:windows-interface-0.59.3",
     repositories = ["crates_motion"],
     version = "0.59.3",
-)
-
-crate.annotation(
-    crate = "windows_x86_64_gnu",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates_motion"],
-    version = "0.52.6",
 )
 
 crate.annotation(

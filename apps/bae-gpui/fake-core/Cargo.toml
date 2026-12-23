@@ -7,12 +7,15 @@ license = "LicenseRef-UNLICENSED"
 publish = false
 
 [dependencies]
+async-channel = { workspace = true }
 async-trait = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
 bae-gpui-services = { workspace = true }
 gpui = { workspace = true }
+image = { workspace = true }
+qrcode = { workspace = true }
 
 [dev-dependencies]
 bae-gpui-bae-kit = { workspace = true, features = ["test-utils"] }

@@ -35,7 +35,9 @@ pub mod oauth_linking;
 pub mod output_store;
 pub mod outputs;
 pub mod picked_tracks;
+pub mod qr_code_decoder;
 pub mod rating_systems_store;
+pub mod scanner_camera;
 pub mod settings_navigation;
 #[cfg(target_os = "windows")]
 pub mod share;

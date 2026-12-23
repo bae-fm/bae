@@ -52,6 +52,7 @@ mod people;
 mod pull_queue;
 #[cfg(any(test, feature = "test-utils"))]
 mod release_editing;
+mod scanner_camera;
 #[cfg(any(test, feature = "test-utils"))]
 mod search;
 #[cfg(any(test, feature = "test-utils"))]
@@ -103,6 +104,7 @@ pub use {
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use pull_queue::FakeStream;
+pub use scanner_camera::{code_picture, FakeScannerCamera};
 
 #[cfg(any(test, feature = "test-utils"))]
 mod config_settings;

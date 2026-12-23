@@ -85,6 +85,7 @@ rust_library(
             "//apps/bae-gpui/welcome-screen:bae-gpui-welcome-screen",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_baeium": [
@@ -119,6 +120,7 @@ rust_library(
             "//apps/bae-gpui/welcome-screen:bae-gpui-welcome-screen",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_linux": [
@@ -153,6 +155,7 @@ rust_library(
             "//apps/bae-gpui/welcome-screen:bae-gpui-welcome-screen",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows": [
@@ -187,6 +190,7 @@ rust_library(
             "//apps/bae-gpui/welcome-screen:bae-gpui-welcome-screen",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -221,6 +225,7 @@ rust_library(
             "//apps/bae-gpui/welcome-screen:bae-gpui-welcome-screen",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:url-2.5.9",
         ],
         "//bazel/config:app_lint": [
@@ -255,6 +260,7 @@ rust_library(
             "//apps/bae-gpui/welcome-screen:bae-gpui-welcome-screen",
             "//apps/bae-gpui:bae-gpui",
             "@crates//:gpui-0.3.0",
+            "@crates//:image-0.25.10",
             "@crates//:url-2.5.9",
         ],
         "//conditions:default": [],

@@ -5994,8 +5994,21 @@ shows or prints. Where no QR code can hold what a sheet would show, bae says in
 its place that it could not draw the QR code and that the person can still copy
 the code. Where no QR code can hold what a printed page would show, the page
 says in its place that the person can still type the code.
-On the Mac, VoiceOver reads the scanner's live camera picture as an image
-named *Camera*.
+On Windows and Linux the scanner is a sheet titled **Scan a code**, with the
+camera's picture and **Cancel**. The camera opens with the sheet, at its format
+nearest 1920×1080, and bae reads the code from the newest picture off the UI
+thread. A spinner says the camera is starting until its first picture shows.
+The first code that reads starts at once, as on a Mac, and an S3 code without
+the key goes on to **S3 key**. A code that doesn't read says why under the
+picture, and the camera reads on. When the system keeps bae from the camera, or
+no camera opens, or the open one stops, the sheet says which in place of the
+picture and adds **Enter code**, which opens the sheet for a typed or pasted
+code and opens no camera. An accepted code, **Cancel**, Escape, **Enter code**
+and closing the window stop the camera. bae writes no picture to disk or to a
+log.
+
+On the Mac, Windows and Linux, a screen reader reads the scanner's live camera
+picture as an image named *Camera*.
 
 The new device's welcome takes the pairing code like any other code, scanned or
 typed, and sends a request that carries the name the device gave itself. The
@@ -9275,6 +9288,13 @@ scanned code starts a restore without **Continue**. They check that the fake
 core receives one restore call for the scanned code and that the library
 opens, even if the camera repeats the code. They also check that the app
 ignores a code that the camera reports after **Cancel**.
+
+The GPUI scanner tests open the scanner from a test screen with a fake camera,
+whose pictures go to the real decoder and the real code form. They check a
+turned code, a refused code the camera goes on showing, an accepted code, a
+camera whose access is off and a missing one, **Cancel**, Escape and closing
+the window, a camera that answers after its sheet closed, the sheet's
+accessible names and keys, and that a burst of pictures draws once.
 
 The Mac album grid and heading tests give the fake ordered album and artist
 rows, groups, covers and album details. The tests check what the grid draws

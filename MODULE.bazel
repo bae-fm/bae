@@ -1041,6 +1041,19 @@ crate.annotation(
     for triple in BINDGEN_TRIPLES
 ]
 
+# The GPUI code scanner's V4L2 bindings, which bindgen makes from the Linux
+# sysroot's linux/videodev2.h.
+crate.annotation_select(
+    build_script_data = BINDGEN_TRIPLES["x86_64-unknown-linux-gnu"]["data"],
+    build_script_env = {
+        "BINDGEN_EXTRA_CLANG_ARGS": BINDGEN_TRIPLES["x86_64-unknown-linux-gnu"]["clang_args"],
+        "LIBCLANG_PATH": BINDGEN_TRIPLES["x86_64-unknown-linux-gnu"]["libclang"],
+    },
+    crate = "v4l2-sys-mit",
+    repositories = ["crates", "crates_motion"],
+    triples = ["x86_64-unknown-linux-gnu"],
+)
+
 [
     crate.annotation_select(
         build_script_data = BINDGEN_TRIPLES[triple]["data"] + BINDGEN_TRIPLES[triple].get("host_data", []) + [BINDGEN_TRIPLES[triple]["ffmpeg_data"]],

@@ -59,11 +59,12 @@ NAMES = {
     "Account", "AirPlay", "Amaray", "Amazon", "Android", "Apple", "Backblaze",
     "Cast", "Cloudflare", "Commons", "Disc", "Discogs", "Dropbox", "Edison", "Edisona",
     "Finder", "Google", "Keychain", "Klíčenk", "Mac", "Microsoft", "MusicBrainz",
-    "OneDrive", "Settings", "Subsonic", "System", "Wikimedia", "Wikipedia", "Едісона",
+    "OneDrive", "Settings", "Subsonic", "System", "Wikimedia", "Wikipedia", "Windows",
+    "Едісона",
 }
 # These words are names only inside these phrases: alone they are ordinary
 # words.
-NAME_PHRASES = ("System Settings", "iCloud Keychain", "Apple Account", "Disc ID", "Wikimedia Commons", "Vikimedya Commons")
+NAME_PHRASES = ("System Settings", "Windows Settings", "iCloud Keychain", "Apple Account", "Disc ID", "Wikimedia Commons", "Vikimedya Commons")
 PHRASE_ONLY = {"Settings", "System", "Account", "Keychain", "Disc", "Commons"}
 
 # Controls a string names by their label: a button whose label is an icon, so

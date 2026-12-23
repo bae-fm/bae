@@ -90,6 +90,8 @@ mod gpui_progress;
 #[cfg(target_os = "linux")]
 mod gpui_progress_line;
 #[cfg(target_os = "linux")]
+mod gpui_qr_scanner;
+#[cfg(target_os = "linux")]
 mod gpui_queue_insert_line;
 #[cfg(target_os = "linux")]
 mod gpui_radio;
@@ -214,6 +216,7 @@ mod scenes {
             &super::gpui_picture_choice::SCENES,
             &super::gpui_progress_line::SCENES,
             &super::gpui_radio::SCENES,
+            &super::gpui_qr_scanner::SCENES,
             &super::gpui_section::SCENES,
             &super::gpui_segmented_control::SCENES,
             &super::gpui_content_unavailable::SCENES,

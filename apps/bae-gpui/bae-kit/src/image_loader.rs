@@ -1,7 +1,9 @@
 use std::{io::Cursor, sync::Arc};
 
 use gpui::RenderImage;
-use image::{imageops::FilterType, DynamicImage, Frame, ImageDecoder, ImageError, ImageReader};
+use image::{
+    imageops::FilterType, DynamicImage, Frame, ImageDecoder, ImageError, ImageReader, RgbaImage,
+};
 
 pub struct ImageLoader;
 
@@ -18,11 +20,15 @@ impl ImageLoader {
             // pixel's edge, which moves the picture up and left.
             image = image.resize(max_edge, max_edge, FilterType::Triangle);
         }
-        let mut pixels = image.into_rgba8();
+        Ok(Self::render(image.into_rgba8()))
+    }
+
+    /// The image GPUI draws from RGBA pixels, which it takes blue first.
+    pub fn render(mut pixels: RgbaImage) -> Arc<RenderImage> {
         for pixel in pixels.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
         }
-        Ok(Arc::new(RenderImage::new([Frame::new(pixels)])))
+        Arc::new(RenderImage::new([Frame::new(pixels)]))
     }
 
     pub fn decoded_byte_cost(image: &RenderImage) -> Option<usize> {

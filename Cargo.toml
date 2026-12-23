@@ -282,7 +282,10 @@ if-watch = { version = "3.2", features = ["tokio"] }
 image = { version = "0.25", default-features = false }
 ocrs = { version = "=0.14.0", default-features = false }
 rten = { version = "=0.28.0", default-features = false, features = ["onnx_format"] }
-rxing = { version = "=0.9.4", default-features = false, features = ["decoders", "multi_barcode_readers", "no_character_set_support", "oned"] }
+rxing = { version = "=0.9.4", default-features = false, features = ["decoders", "encoding_rs", "multi_barcode_readers", "oned", "qrcode"] }
+# The GPUI code scanner's camera. Its default `decoding` feature builds
+# mozjpeg; the scanner decodes MJPEG frames with `image`.
+nokhwa = { version = "=0.10.11", default-features = false }
 # Encodes the QR codes the GPUI app shows.
 qrcode = { version = "=0.14.1", default-features = false }
 jpeg-decoder = { version = "0.3", default-features = false }
