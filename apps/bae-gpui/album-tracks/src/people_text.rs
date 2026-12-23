@@ -10,8 +10,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::shot_elements::shot_painted_text;
 use bae_gpui_components::GpuiLinkText;
 use gpui::{
-    div, prelude::FluentBuilder, App, ElementId, IntoElement, ParentElement, RenderOnce, Rgba,
-    SharedString, Styled, Window,
+    div, prelude::FluentBuilder, App, ElementId, InteractiveElement, IntoElement, ParentElement,
+    RenderOnce, Rgba, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 /// Opens the page a name links to.
@@ -52,19 +52,28 @@ impl RenderOnce for GpuiPeopleText {
         }
         let phrases = phrases.into_iter().map(|phrase| {
             let view = div().flex().when(self.one_line, |view| view.min_w_0().truncate());
-            view.children(phrase.into_iter().map(|(index, run)| match run.page {
-                Some(page) => {
-                    let open = self.open.clone();
-                    GpuiLinkText {
-                        id: ElementId::NamedInteger(self.id.clone(), index as u64),
-                        text: run.text.into(),
-                        tint: self.tint,
-                        theme: self.theme,
-                        open: Rc::new(move |window, cx| open(page.clone(), window, cx)),
+            view.children(phrase.into_iter().map(|(index, run)| {
+                match run.page {
+                    Some(page) => {
+                        let open = self.open.clone();
+                        GpuiLinkText {
+                            id: ElementId::NamedInteger(self.id.clone(), index as u64),
+                            text: run.text.into(),
+                            tint: self.tint,
+                            theme: self.theme,
+                            open: Rc::new(move |window, cx| open(page.clone(), window, cx)),
+                        }
+                        .into_any_element()
                     }
-                    .into_any_element()
+                    // Not `labelled_text`: a shot records the sentence these words
+                    // are part of, below.
+                    None => div()
+                        .id(ElementId::NamedInteger(self.id.clone(), index as u64))
+                        .role(Role::Label)
+                        .aria_value(SharedString::from(run.text.clone()))
+                        .child(run.text)
+                        .into_any_element(),
                 }
-                None => run.text.into_any_element(),
             }))
         });
         let view = div()

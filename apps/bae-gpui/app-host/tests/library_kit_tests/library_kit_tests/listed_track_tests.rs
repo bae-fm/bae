@@ -5,8 +5,10 @@ use std::{cell::RefCell, num::NonZeroU32, rc::Rc, sync::Arc};
 use bae_gpui_album_tracks::TrackRemoval;
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeCreditedName, BridgeError, BridgeListedTrack, BridgePlayOutcome, BridgeRatingTarget,
-    BridgeStars, BridgeTrackCredits, BridgeTrackDisplay, BridgeTrackList, BridgeTrackRating,
+    BridgeCreditRole, BridgeCreditedName, BridgeCreditsSection, BridgeDetailsCredit, BridgeError,
+    BridgeListedTrack, BridgeNameLink, BridgePersonLink, BridgePlayOutcome, BridgeRatingTarget,
+    BridgeStars, BridgeTermLabel, BridgeTrackCredits, BridgeTrackDisplay, BridgeTrackList,
+    BridgeTrackRating,
 };
 use bae_gpui_bae_kit_services::{PreparedLibrary, QueueItemsAdded};
 use bae_gpui_bae_kit_views::{
@@ -640,6 +642,63 @@ async fn credits_show_their_first_answer_and_a_name_opens_its_person(_cx: &mut T
     stage.choose("track-credit-0-0-0", 0);
     assert!(!stage.window.shows("track-credits"));
     assert_eq!(stage.page(), Some(LibraryPage::Person("artist-1".into())));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_reads_each_word_of_the_credits(_cx: &mut TestAppContext) {
+    let person = |name: &str, id: &str| BridgeNameLink {
+        name: name.into(),
+        link: BridgePersonLink::Artist { id: id.into() },
+        picture: None,
+    };
+    let credit = |role: &str, people| BridgeDetailsCredit {
+        role: BridgeCreditRole {
+            role: BridgeTermLabel::Verbatim { text: role.into() },
+            qualifiers: Vec::new(),
+        },
+        people,
+        picture: None,
+        tracks: None,
+    };
+    let mut answer = credits(1, "Juno Vale");
+    let rows = vec![
+        credit("Piano", vec![person("Juno Vale", "artist-1"), person("Tomas Reye", "artist-2")]),
+        credit("Drums", vec![person("Juno Vale", "artist-1")]),
+    ];
+    answer.sections = vec![BridgeCreditsSection::Musicians { credits: rows }];
+    let mut stage = credits_stage(|answers| {
+        answers.set("track-1".into(), vec![Ok(Some(answer))]);
+    })
+    .await;
+    stage.open_menu("row-1");
+    stage.choose(CREDITS_LINE, 1);
+    stage.window.input.activate_accessibility();
+    stage.window.app.settle().unwrap();
+
+    let words: Vec<String> = stage
+        .window
+        .input
+        .read_in_order()
+        .iter()
+        .filter_map(|node| {
+            let aria = &node["aria"];
+            aria["value"].as_str().or_else(|| aria["label"].as_str()).map(str::to_owned)
+        })
+        .collect();
+    let popover = [
+        "Track Title 1",
+        "Track 1",
+        "Musicians",
+        "Juno Vale",
+        " and ",
+        "Tomas Reye",
+        "Piano",
+        "Juno Vale",
+        "Drums",
+    ];
+    assert!(words.windows(popover.len()).any(|read| read == popover), "{words:?}");
+    stage.window.input("Close the popover", |window| window.shortcut("escape"));
     stage.finish();
 }
 

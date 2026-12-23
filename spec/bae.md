@@ -1847,7 +1847,8 @@ In Details every name, work and writer draws in the accent, and roles,
 instruments, tracks and the words between a work's writers are grey. In a track's credits on a phone a link draws
 in its row's own text colour. A link underlines under the pointer.
 A desktop's screen reader reads the sheet's cover and links, then its head, then each
-credits section by its heading, and Done last.
+credits section by its heading, and Done last. It reads the words between linked
+names, such as a work's *by*, in the sheet and in the album page's header.
 On Android a credit line that names several people, such as a work's *by* and its writers, is one text with each name a link inside it, so TalkBack reads it as one sentence.
 On Android, TalkBack finds each credits section and the catalog links as a region named by its heading (*Links* for the
 catalog links) and reads each row's names before the tracks it covers.
@@ -1868,7 +1869,10 @@ in Details. It has no Other section
 and no tracks column. On a computer a name opens its person's page and a work
 its page, which closes the popover, and the popover also closes when the track
 leaves the library. On Windows and Linux credits taller than the popover
-scroll inside it.
+scroll inside it, and a screen reader reads the popover's words in the order the
+popover shows them: the title, the number, then each section by its heading,
+and in each row the name or the work, then the role or the composers, with the
+words between linked names.
 On Android the album's menu offers *Set as primary release* above *Delete
 album…* when the album holds more than one release and the release in view is
 not the primary one.
