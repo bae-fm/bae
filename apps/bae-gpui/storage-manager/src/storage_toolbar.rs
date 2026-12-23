@@ -73,7 +73,7 @@ pub struct GpuiStorageToolbar {
     look: StorageBarLook,
     search: SearchField,
     inspector: FocusHandle,
-    _observe: [Subscription; 2],
+    _observe: Subscription,
 }
 
 /// The Filter field and the subscription that hears it.
@@ -90,16 +90,10 @@ impl GpuiStorageToolbar {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        // The field keeps the words and colours it is made with, so a change to either makes it
-        // again.
-        let observe = [
-            cx.observe_in(&look.strings, window, |toolbar, _, window, cx| {
-                toolbar.make_search(window, cx)
-            }),
-            cx.observe_in(&look.theme, window, |toolbar, _, window, cx| {
-                toolbar.make_search(window, cx)
-            }),
-        ];
+        // The field keeps the words it is made with, so a change of language makes it again.
+        let observe = cx.observe_in(&look.strings, window, |toolbar, _, window, cx| {
+            toolbar.make_search(window, cx)
+        });
         let search = search_field(&handlers, &look, window, cx);
         let toolbar =
             Self { state, handlers, look, search, inspector: cx.focus_handle(), _observe: observe };
@@ -233,7 +227,7 @@ fn search_field(
         placeholder: label,
         input: InputKind::Text,
     };
-    let theme = look.theme.read(cx).theme();
+    let theme = look.theme.clone();
     let field = cx.new(|cx| {
         GpuiSearchField::new(
             SearchFieldKind::Filter,
