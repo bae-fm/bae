@@ -10,6 +10,7 @@ bae_swift_test_library(
         "AlbumGridColumnChangeTests.swift",
         "AlbumGridResizeTests.swift",
         "AlbumGridRevealTests.swift",
+        "AlbumGridThumbDragTests.swift",
         "AlbumLeavesTheListTests.swift",
         "CardMenuQueueInteractionTests.swift",
         "DeleteAlbumInteractionTests.swift",

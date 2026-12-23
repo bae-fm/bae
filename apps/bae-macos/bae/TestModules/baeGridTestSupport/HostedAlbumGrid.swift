@@ -35,6 +35,37 @@ struct HostedAlbumGrid {
             )
         }
 
+    /// `albums` as the grid lists them: a grouped grid's cards take their
+    /// artist lines from its sections.
+    static func appearances(grouped: Bool) -> [BridgeAlbumAppearance] {
+        albums.map {
+            BridgeAlbumAppearance(
+                album: $0,
+                primaryReleaseUnplayable: false,
+                displayArtistLine: grouped ? nil : $0.artistLine
+            )
+        }
+    }
+
+    /// A loaded album list over `rows`, grouped when there are `sections`.
+    static func list(
+        over rows: [BridgeAlbumAppearance],
+        sections: [BridgeLibraryBrowseSection] = []
+    ) async -> AlbumList {
+        let list = AlbumList(
+            queries: queries(
+                rows,
+                answers: UnansweredCount(),
+                sections: sections
+            ),
+            onError: { error in
+                preconditionFailure("Hosted grid failed: \(error)")
+            }
+        )
+        await list.loadInitial()
+        return list
+    }
+
     /// What the grid's count carries: the flat grid's every card shows an
     /// artist line, and a grouped grid's cards show the lines its sections
     /// name.
@@ -92,22 +123,8 @@ struct HostedAlbumGrid {
     ) async throws -> HostedAlbumGrid {
         let uiStore = UiStore()
         let rows =
-            fixtureRows
-            ?? Self.albums.map {
-                BridgeAlbumAppearance(
-                    album: $0,
-                    primaryReleaseUnplayable: false,
-                    displayArtistLine: sections.isEmpty ? $0.artistLine : nil
-                )
-            }
-        let answers = UnansweredCount()
-        let list = AlbumList(
-            queries: Self.queries(rows, answers: answers, sections: sections),
-            onError: { error in
-                preconditionFailure("Hosted grid failed: \(error)")
-            }
-        )
-        await list.loadInitial()
+            fixtureRows ?? Self.appearances(grouped: !sections.isEmpty)
+        let list = await Self.list(over: rows, sections: sections)
         if preloaded {
             list.preloadRows(
                 rows: rows,

@@ -270,7 +270,8 @@ final class AlbumGridViewport {
     /// Takes the rows the grid lays out and the slots they hold, as the grid
     /// draws them, so that this layout pass and the grid's slots agree. A
     /// new column count puts the anchor on top unless an animated change
-    /// carries it. An anchor on `albumPlace`'s card moves to where core
+    /// carries it. An anchor on a placeholder takes its album once the row
+    /// has loaded, and an anchor on `albumPlace`'s card moves to where core
     /// places that card.
     func lay(
         _ rows: AlbumGridRows?,
@@ -290,6 +291,13 @@ final class AlbumGridViewport {
                 rows: rows,
                 layout: layout
             )
+        }
+        if let anchor {
+            let loaded = AlbumGridPlace.takingLoaded(anchor, layout: layout)
+            if loaded != anchor {
+                state.anchor = loaded
+                onAnchor()
+            }
         }
         if let albumPlace {
             let before = state

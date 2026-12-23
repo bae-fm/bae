@@ -259,6 +259,20 @@ enum AlbumGridPlace {
         return next
     }
 
+    /// `anchor`, with the album of its placeholder once that row has loaded,
+    /// as after a drag of the scroll bar's thumb to rows the list had yet to
+    /// read.
+    static func takingLoaded(
+        _ anchor: AlbumGridAnchor,
+        layout: AlbumGridLayout
+    ) -> AlbumGridAnchor {
+        guard case .placeholder = anchor.shows,
+            let index = layout.index(of: anchor.slot),
+            let shows = AlbumGridAnchorSlot(layout[index])
+        else { return anchor }
+        return AlbumGridAnchor(shows: shows, delta: anchor.delta)
+    }
+
     /// `anchor`, once the rows hold an album carried into a new list: at the
     /// first slot of its row the grid can keep on top, a slot before it in
     /// the row or else its own. A row starts at a multiple of `columns`.
