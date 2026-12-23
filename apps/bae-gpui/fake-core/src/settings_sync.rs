@@ -68,7 +68,7 @@ impl FakeAddDevice {
 
 impl AddDeviceCalls for FakeAddDevice {
     async fn add_device(self: Arc<Self>) -> Result<BridgeAddDevice, BridgeError> {
-        self.line.call("add_device", "", || Ok(self.adding.clone())).await
+        self.line.write("add_device", "", || Ok(self.adding.clone())).await
     }
 
     async fn end_add_device(self: Arc<Self>, id: String) -> Result<(), BridgeError> {
@@ -111,7 +111,7 @@ impl S3KeyCalls for FakeAccessKey {
     ) -> Result<BridgeAccessKeyOutcome, BridgeError> {
         let (cancelled, _guard) = cancellation.watched();
         self.line
-            .call("use_access_key", &access_key, || {
+            .write("use_access_key", &access_key, || {
                 if matches!(self.outcome, BridgeAccessKeyOutcome::Cancelled) {
                     assert!(*cancelled.borrow(), "The model cancelled the key check");
                 }

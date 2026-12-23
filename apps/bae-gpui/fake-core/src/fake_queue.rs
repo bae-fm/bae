@@ -21,7 +21,7 @@ impl FakeQueue {
         name: &'static str,
         arguments: String,
     ) -> Result<Option<NonZeroU32>, BridgeError> {
-        self.line.answer(name, &arguments, &self.add).await
+        self.line.write_answer(name, &arguments, &self.add).await
     }
 
     async fn edit(
@@ -29,7 +29,7 @@ impl FakeQueue {
         name: &'static str,
         arguments: String,
     ) -> Result<(), BridgeError> {
-        self.line.answer(name, &arguments, &self.edit).await
+        self.line.write_answer(name, &arguments, &self.edit).await
     }
 }
 
@@ -98,7 +98,7 @@ impl Queue for FakeQueue {
         position: u64,
     ) -> Result<bool, BridgeError> {
         let arguments = format!("{entry_id}, {lane:?}, {position}");
-        self.line.answer("reorder_entry", &arguments, &self.move_entry).await
+        self.line.write_answer("reorder_entry", &arguments, &self.move_entry).await
     }
 
     fn skip_to_entry(

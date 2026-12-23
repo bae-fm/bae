@@ -304,10 +304,26 @@ impl OwedAnswers {
         arguments: &str,
         answer: &Option<Result<T, BridgeError>>,
     ) -> Result<T, BridgeError> {
-        self.call(name, arguments, || {
-            answer.clone().unwrap_or_else(|| self.unexpected(RecordedCall::new(name, arguments)))
-        })
-        .await
+        self.call(name, arguments, || self.supplied(name, arguments, answer)).await
+    }
+
+    /// [`Self::answer`] for a save, which answers when [`Self::write`] does.
+    pub(super) async fn write_answer<T: Clone>(
+        &self,
+        name: &str,
+        arguments: &str,
+        answer: &Option<Result<T, BridgeError>>,
+    ) -> Result<T, BridgeError> {
+        self.write(name, arguments, || self.supplied(name, arguments, answer)).await
+    }
+
+    fn supplied<T: Clone>(
+        &self,
+        name: &str,
+        arguments: &str,
+        answer: &Option<Result<T, BridgeError>>,
+    ) -> Result<T, BridgeError> {
+        answer.clone().unwrap_or_else(|| self.unexpected(RecordedCall::new(name, arguments)))
     }
 
     pub async fn call<T>(
@@ -320,7 +336,8 @@ impl OwedAnswers {
         answer()
     }
 
-    /// Give the write its turn, then hand on queued read updates before its reply.
+    /// A save: give it its turn to make its change, then hand on the queued reads before it
+    /// answers, a failed change's error included.
     pub(super) async fn write<T>(
         &self,
         name: &str,
@@ -328,7 +345,7 @@ impl OwedAnswers {
         change: impl FnOnce() -> Result<T, BridgeError>,
     ) -> Result<T, BridgeError> {
         let ticket = self.wait_for_answer(RecordedCall::new(name, arguments), false).await?;
-        let result = change()?;
+        let result = change();
         let mut queued = false;
         await_answer(poll_fn(|cx| {
             let mut state = self.state.lock().unwrap();
@@ -348,7 +365,7 @@ impl OwedAnswers {
             }
         }))
         .await?;
-        Ok(result)
+        result
     }
 
     pub async fn image<T>(

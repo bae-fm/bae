@@ -2,13 +2,13 @@
 
 use std::{sync::Arc, task::Poll, time::Duration};
 
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{BridgeError, BridgeLookupCatalog, BridgePersonHead};
 use bae_gpui_bae_kit_services::*;
 use bae_gpui_bae_kit_store::{FastStream, PulledSubscription, ScreenSubscription, UnansweredCount};
 use gpui::{AppContext, Task, TestAppContext};
 
 use crate::fake_core_contract::poll;
-use crate::{FakeBridgeHost, OwedAnswers, PullQueue, SettleStep};
+use crate::{FakeBridgeHost, FakePeople, FakePeopleFixtures, OwedAnswers, PullQueue, SettleStep};
 
 /// A press whose command makes the one call `name`.
 fn press(
@@ -247,4 +247,72 @@ fn a_read_that_moves_waits_in_the_fake_for_a_first_answer_again() {
     read.owe(Ok(2));
     assert_eq!(line.settle_step(false, count.value()), Ok(SettleStep::Delivered));
     assert_eq!(poll(&mut next), Poll::Ready(Ok(2)));
+}
+
+#[test]
+fn a_failed_write_answers_after_the_reader_pulled_again() {
+    let line = OwedAnswers::default();
+    let (read, mut next) = answered_read(&line);
+    let mut write = Box::pin(line.write("write", "", || {
+        read.owe(Ok(2));
+        Err::<(), _>(BridgeError::internal("The write failed"))
+    }));
+    assert!(poll(&mut write).is_pending());
+    assert!(line.hand_on_next());
+    assert!(poll(&mut write).is_pending());
+
+    assert!(line.hand_on_next());
+    assert_eq!(poll(&mut next), Poll::Ready(Ok(2)));
+    assert!(!line.hand_on_next());
+    let mut after = Box::pin(read.clone().next());
+    assert!(poll(&mut after).is_pending());
+    assert!(line.hand_on_next());
+    assert_eq!(poll(&mut write), Poll::Ready(Err(BridgeError::internal("The write failed"))));
+}
+
+fn person_head(name: &str) -> BridgePersonHead {
+    BridgePersonHead {
+        person_id: "person-1".into(),
+        name: name.into(),
+        picture: None,
+        also_known_as: None,
+        linked: Vec::new(),
+        unlinked: Vec::new(),
+    }
+}
+
+#[test]
+fn a_person_link_answers_after_the_head_read_took_the_linked_head() {
+    let line = OwedAnswers::default();
+    let mut fixtures = FakePeopleFixtures::default();
+    fixtures.head.set("person-1".into(), vec![Ok(Some(person_head("Before")))]);
+    fixtures.editor.link_record.set(
+        ("person-1".into(), BridgeLookupCatalog::Discogs, "7".into()),
+        vec![Ok(person_head("After"))],
+    );
+    let people = Arc::new(FakePeople::new(line.clone(), Arc::new(fixtures)));
+    let values = people.person_head("person-1".into()).unwrap().values;
+    let mut first = Box::pin(values.clone().next());
+    assert!(poll(&mut first).is_pending());
+    assert!(line.hand_on_next());
+    assert!(poll(&mut first).is_ready());
+    let mut next = Box::pin(values.clone().next());
+    assert!(poll(&mut next).is_pending());
+
+    let mut link = Box::pin(people.link_person_catalog_record(
+        "person-1".into(),
+        BridgeLookupCatalog::Discogs,
+        "7".into(),
+    ));
+    assert!(poll(&mut link).is_pending());
+    assert!(line.hand_on_next());
+    assert!(poll(&mut link).is_pending());
+
+    assert!(line.hand_on_next());
+    let Poll::Ready(Ok(linked)) = poll(&mut next) else { panic!("the head read has a value") };
+    assert_eq!(linked.value, Some(person_head("After")));
+    let mut after = Box::pin(values.next());
+    assert!(poll(&mut after).is_pending());
+    assert!(line.hand_on_next());
+    assert_eq!(poll(&mut link), Poll::Ready(Ok(())));
 }

@@ -296,7 +296,8 @@ impl ReleaseEditing for FakeReleaseEditing {
             None => Err(BridgeError::internal("The test gave no release edit save answer")),
         };
         let arguments = format!("{}, {accepts_track_data_loss}", form.release);
-        self.answer("save_release_edit", arguments, saved)
+        let line = self.line.clone();
+        Box::pin(async move { line.write("save_release_edit", &arguments, || saved).await })
     }
 
     fn head(&self) -> ReleaseEditRead<FakeReleaseEditForm, Option<BridgeReleaseEditHead>> {

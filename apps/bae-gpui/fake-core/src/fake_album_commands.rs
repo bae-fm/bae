@@ -26,7 +26,7 @@ impl FakeAlbumCommands {
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static + use<> {
         let line = self.line.clone();
         let result = self.write.clone();
-        async move { line.answer(operation, &arguments, &result).await }
+        async move { line.write_answer(operation, &arguments, &result).await }
     }
 }
 

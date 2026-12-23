@@ -10208,6 +10208,11 @@ calls in order of name, arguments and arrival. A test can hold calls by
 name until it releases them. The app takes a read’s answer when it pulls
 again or ends the read, and a call’s answer when the call returns.
 
+A save, a call that writes the library’s rows, makes its change when the
+fixture answers it. When a reader then waits with an answer, the save waits for
+another turn, so it returns after the app took that answer, as a save of the
+bridge does. A save whose change fails returns its error at the same point.
+
 The test can check which reads remain open, which calls wait, how many
 readers await a first answer, how many images the fake owes and whether
 the app still needs to take an answer. An idle reader waiting for a change

@@ -63,7 +63,7 @@ impl ReleaseEditor for FakeReleaseEditor {
         release_ids: Vec<String>,
     ) -> Result<BridgeUploadReleasesOutcome, BridgeError> {
         self.line
-            .call("upload_releases", &format!("{release_ids:?}"), || match &self.upload {
+            .write("upload_releases", &format!("{release_ids:?}"), || match &self.upload {
                 Some(answer) => answer.clone(),
                 None => Ok(BridgeUploadReleasesOutcome::Complete {
                     receipt: BridgeUploadReceipt { release_ids },
@@ -79,11 +79,9 @@ impl ReleaseEditor for FakeReleaseEditor {
     ) -> Result<(), BridgeError> {
         let folder = path_bytes(&folder);
         self.line
-            .call(
-                "move_releases_to_this_device",
-                &format!("{release_ids:?}, {folder:?}"),
-                || Ok(()),
-            )
+            .write("move_releases_to_this_device", &format!("{release_ids:?}, {folder:?}"), || {
+                Ok(())
+            })
             .await
     }
 }
@@ -102,23 +100,23 @@ impl FakeAppHandleDownloads {
 
 impl Downloads for FakeAppHandleDownloads {
     async fn queue_pins(self: Arc<Self>, release_ids: Vec<String>) -> Result<(), BridgeError> {
-        self.settings.line.call("queue_pin_releases", &format!("{release_ids:?}"), || Ok(())).await
+        self.settings.line.write("queue_pin_releases", &format!("{release_ids:?}"), || Ok(())).await
     }
 
     async fn unpin_releases(self: Arc<Self>, release_ids: Vec<String>) -> Result<(), BridgeError> {
-        self.settings.line.call("unpin_releases", &format!("{release_ids:?}"), || Ok(())).await
+        self.settings.line.write("unpin_releases", &format!("{release_ids:?}"), || Ok(())).await
     }
 
     async fn set_downloads_paused(self: Arc<Self>, paused: bool) -> Result<(), BridgeError> {
-        self.settings.line.call("set_downloads_paused", &paused.to_string(), || Ok(())).await
+        self.settings.line.write("set_downloads_paused", &paused.to_string(), || Ok(())).await
     }
 
     async fn cancel_download(self: Arc<Self>, release_id: String) -> Result<(), BridgeError> {
-        self.settings.line.call("cancel_download", &release_id, || Ok(())).await
+        self.settings.line.write("cancel_download", &release_id, || Ok(())).await
     }
 
     async fn retry_download(self: Arc<Self>, release_id: String) -> Result<(), BridgeError> {
-        self.settings.line.call("retry_download", &release_id, || Ok(())).await
+        self.settings.line.write("retry_download", &release_id, || Ok(())).await
     }
 
     async fn set_ask_before_unpinning(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {

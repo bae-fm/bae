@@ -177,22 +177,22 @@ impl FakeSync {
     }
 
     pub async fn retry_now(&self) -> Result<BridgeSyncRetryOutcome, BridgeError> {
-        self.line.call("retry_now", "", || self.replies.lock().unwrap().retry.clone()).await
+        self.line.write("retry_now", "", || self.replies.lock().unwrap().retry.clone()).await
     }
 
     pub async fn retry_outbox(&self) -> Result<(), BridgeError> {
-        self.line.call("retry_outbox", "", || self.replies.lock().unwrap().outbox.clone()).await
+        self.line.write("retry_outbox", "", || self.replies.lock().unwrap().outbox.clone()).await
     }
 
     pub async fn reconnect_sync(&self) -> Result<(), BridgeError> {
         self.line
-            .call("reconnect_sync", "", || self.replies.lock().unwrap().reconnect.clone())
+            .write("reconnect_sync", "", || self.replies.lock().unwrap().reconnect.clone())
             .await
     }
 
     pub async fn cancel_release_transition(&self, release: String) -> Result<(), BridgeError> {
         self.line
-            .call("cancel_release_transition", &release, || {
+            .write("cancel_release_transition", &release, || {
                 self.replies.lock().unwrap().cancel_transition.clone()
             })
             .await
@@ -354,7 +354,11 @@ impl FakeSync {
     }
 
     pub async fn sign_in(&self, provider: BridgeCloudProvider) -> Result<(), BridgeError> {
-        self.fixture("sign_in", &provider, |replies| &replies.sign_in).await
+        self.line
+            .write("sign_in", &format!("{provider:?}"), || {
+                self.reply("sign_in", &provider, |replies| &replies.sign_in)
+            })
+            .await
     }
 
     pub async fn dropbox_shared_folders(&self) -> Result<Vec<BridgeStorageFolder>, BridgeError> {
@@ -397,17 +401,19 @@ impl FakeSync {
         key: &K,
         replies: impl FnOnce(&FakeSyncReplies) -> &FakeAnswers<K, T>,
     ) -> Result<T, BridgeError> {
-        self.line
-            .call(name, &format!("{key:?}"), || {
-                replies(&self.replies.lock().unwrap())
-                    .get(name, key)?
-                    .into_iter()
-                    .next()
-                    .ok_or_else(|| {
-                        BridgeError::internal(format!("The test supplied no answer for {name}"))
-                    })?
-            })
-            .await
+        self.line.call(name, &format!("{key:?}"), || self.reply(name, key, replies)).await
+    }
+
+    /// The answer the test supplied to the call `name` with `key`.
+    fn reply<K: std::fmt::Debug + PartialEq, T: Clone>(
+        &self,
+        name: &str,
+        key: &K,
+        replies: impl FnOnce(&FakeSyncReplies) -> &FakeAnswers<K, T>,
+    ) -> Result<T, BridgeError> {
+        replies(&self.replies.lock().unwrap()).get(name, key)?.into_iter().next().ok_or_else(
+            || BridgeError::internal(format!("The test supplied no answer for {name}")),
+        )?
     }
 }
 

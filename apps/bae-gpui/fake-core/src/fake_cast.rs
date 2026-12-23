@@ -45,7 +45,7 @@ impl Cast for FakeCast {
                 BridgeAirPlayCodeAnswer::Cancelled => return Err(BridgeError::Cancelled),
             }
         }
-        self.line.answer("cast_answer", &device_id, &self.outcome).await
+        self.line.write_answer("cast_answer", &device_id, &self.outcome).await
     }
 
     fn stop_casting(&self) {
@@ -53,7 +53,7 @@ impl Cast for FakeCast {
     }
 
     async fn set_enabled(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
-        self.line.answer("set_enabled", &enabled.to_string(), &self.write).await
+        self.line.write_answer("set_enabled", &enabled.to_string(), &self.write).await
     }
 
     async fn set_transcode_format(
@@ -61,6 +61,6 @@ impl Cast for FakeCast {
         format: BridgeCastTranscodeFormat,
     ) -> Result<(), BridgeError> {
         let arguments = format!("{format:?}");
-        self.line.answer("set_transcode_format", &arguments, &self.write).await
+        self.line.write_answer("set_transcode_format", &arguments, &self.write).await
     }
 }

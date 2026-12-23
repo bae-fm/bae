@@ -26,7 +26,7 @@ impl FakeOutputs {
         arguments: String,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static + use<> {
         let line = self.settings.line.clone();
-        async move { line.call(name, &arguments, || Ok(())).await }
+        async move { line.write(name, &arguments, || Ok(())).await }
     }
 }
 

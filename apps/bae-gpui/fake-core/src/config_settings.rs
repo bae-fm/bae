@@ -133,7 +133,7 @@ impl FakeConfigSettings {
     }
 
     pub async fn set_sort_language(&self, tag: String) -> Result<(), BridgeError> {
-        self.line.call("set_sort_language", &tag, || Ok(())).await
+        self.line.write("set_sort_language", &tag, || Ok(())).await
     }
 
     pub fn subscribe_subsonic(&self) -> Arc<PulledValues<BridgeSubsonicView>> {

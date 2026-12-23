@@ -89,7 +89,7 @@ impl FakePlayback {
         name: &'static str,
         arguments: String,
     ) -> Result<(), BridgeError> {
-        self.line.answer(name, &arguments, &self.write).await
+        self.line.write_answer(name, &arguments, &self.write).await
     }
 
     async fn play(
@@ -97,7 +97,7 @@ impl FakePlayback {
         name: &'static str,
         arguments: String,
     ) -> Result<BridgePlayOutcome, BridgeError> {
-        self.line.answer(name, &arguments, &self.play).await
+        self.line.write_answer(name, &arguments, &self.play).await
     }
 }
 

@@ -344,7 +344,7 @@ impl FakeMemberSettings {
         device: u64,
     ) -> Result<BridgeDeviceCutOff, BridgeError> {
         self.line
-            .call("confirm_device_cut_off", &device.to_string(), || {
+            .write("confirm_device_cut_off", &device.to_string(), || {
                 self.replies.lock().unwrap().cut_off.clone()
             })
             .await

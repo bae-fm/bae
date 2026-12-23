@@ -98,14 +98,16 @@ pub struct FakeImportList {
     progress: RefCell<Weak<FakeStream<BridgeImportFastValueChange>>>,
 }
 
+/// A closure that makes `$fake`'s command `$name` through `$send`, `call` for a read and `save`
+/// for a save.
 macro_rules! command {
-    ($fake:ident, $field:ident, $name:literal, $arg:pat => $key:expr) => {{
+    ($fake:ident.$send:ident, $field:ident, $name:literal, $arg:pat => $key:expr) => {{
         let fake = $fake.clone();
-        Box::new(move |$arg| fake.call($name, &$key, &fake.fixtures.$field))
+        Box::new(move |$arg| fake.$send($name, &$key, &fake.fixtures.$field))
     }};
-    ($fake:ident, $field:ident, $name:literal, ($($args:ident),+)) => {{
+    ($fake:ident.$send:ident, $field:ident, $name:literal, ($($args:ident),+)) => {{
         let fake = $fake.clone();
-        Box::new(move |$($args),+| fake.call($name, &($($args),+), &fake.fixtures.$field))
+        Box::new(move |$($args),+| fake.$send($name, &($($args),+), &fake.fixtures.$field))
     }};
 }
 
@@ -137,22 +139,27 @@ impl FakeImportList {
                 PulledValues::map(source, std::convert::identity)
             }),
             selection: Box::new(move || selection.selection()),
-            view_change: command!(self, change, "view_change", (before, after, keys)),
-            reveal_candidate: command!(self, reveal, "reveal_candidate", (request, key)),
-            candidate_position: command!(self, position, "candidate_position", (request, key)),
+            view_change: command!(self.call, change, "view_change", (before, after, keys)),
+            reveal_candidate: command!(self.call, reveal, "reveal_candidate", (request, key)),
+            candidate_position: command!(self.call, position, "candidate_position", (request, key)),
             first_identifying_candidate: command!(
-                self, identifying, "first_identifying_candidate", order => order
+                self.call, identifying, "first_identifying_candidate", order => order
             ),
-            keys: command!(self, keys, "keys", request => request),
-            keys_between: command!(self, range, "keys_between", (request, from, to)),
+            keys: command!(self.call, keys, "keys", request => request),
+            keys_between: command!(self.call, range, "keys_between", (request, from, to)),
             selection_source_folders: command!(
-                self,
+                self.call,
                 folders,
                 "selection_source_folders",
                 (request, keys)
             ),
-            combine_selection: command!(self, combine, "combine_selection", (request, keys)),
-            separate_selection: command!(self, separate, "separate_selection", (request, keys)),
+            combine_selection: command!(self.save, combine, "combine_selection", (request, keys)),
+            separate_selection: command!(
+                self.save,
+                separate,
+                "separate_selection",
+                (request, keys)
+            ),
             selection_action_progress: Box::new(move |report, cx| {
                 let source = FakeStream::new(&progress.line, "selection_action_progress");
                 progress.progress.replace(Arc::downgrade(&source));
@@ -164,7 +171,7 @@ impl FakeImportList {
                 )
             }),
             run_selection_action: command!(
-                self,
+                self.save,
                 action,
                 "run_selection_action",
                 (request, action, keys)
@@ -182,10 +189,28 @@ impl FakeImportList {
         key: &K,
         answers: &FakeAnswers<K, V>,
     ) -> ImportAnswer<V> {
-        let answer = first(answers, name, key);
-        let arguments = format!("{key:?}");
-        let line = self.line.clone();
+        let (line, arguments, answer) = self.command_parts(name, key, answers);
         Box::pin(async move { line.call(name, &arguments, || answer).await })
+    }
+
+    fn save<K: PartialEq + std::fmt::Debug, V: Clone + 'static>(
+        &self,
+        name: &'static str,
+        key: &K,
+        answers: &FakeAnswers<K, V>,
+    ) -> ImportAnswer<V> {
+        let (line, arguments, answer) = self.command_parts(name, key, answers);
+        Box::pin(async move { line.write(name, &arguments, || answer).await })
+    }
+
+    /// The line a command waits in, the arguments it records and the answer the test gave it.
+    fn command_parts<K: PartialEq + std::fmt::Debug, V: Clone>(
+        &self,
+        name: &'static str,
+        key: &K,
+        answers: &FakeAnswers<K, V>,
+    ) -> (OwedAnswers, String, Result<V, BridgeError>) {
+        (self.line.clone(), format!("{key:?}"), first(answers, name, key))
     }
 
     fn selection(self: &Rc<Self>) -> ImportSelectionQuery {

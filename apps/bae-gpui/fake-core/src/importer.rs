@@ -58,14 +58,14 @@ impl FakeImporter {
         self.steps.lock().unwrap().upgrade().expect("a pick follows its step").owe(Ok(step));
     }
 
-    fn call<V: Send + 'static>(
+    fn save<V: Send + 'static>(
         &self,
         name: &'static str,
         arguments: String,
         answer: Result<V, BridgeError>,
     ) -> impl Future<Output = Result<V, BridgeError>> + Send + 'static {
         let line = self.settings.line.clone();
-        async move { line.call(name, &arguments, || answer).await }
+        async move { line.write(name, &arguments, || answer).await }
     }
 
     fn outcome(
@@ -75,7 +75,7 @@ impl FakeImporter {
     ) -> impl Future<Output = Result<BridgePaneOutcome, BridgeError>> + Send + 'static {
         let answer =
             self.outcomes.lock().unwrap().pop_front().unwrap_or(Ok(BridgePaneOutcome::Done));
-        self.call(name, arguments, answer)
+        self.save(name, arguments, answer)
     }
 
     fn write<V: Send + 'static>(
@@ -85,7 +85,7 @@ impl FakeImporter {
         value: V,
     ) -> impl Future<Output = Result<V, BridgeError>> + Send + 'static {
         let failure = self.failures.lock().unwrap().pop_front();
-        self.call(name, arguments, failure.map_or(Ok(value), Err))
+        self.save(name, arguments, failure.map_or(Ok(value), Err))
     }
 }
 
@@ -142,7 +142,7 @@ impl Importer for FakeImporter {
         path: Vec<u8>,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send + 'static {
         let answer = self.add_failure.lock().unwrap().clone().map_or(Ok(()), Err);
-        self.call("add_watched_folder", format!("{path:?}"), answer)
+        self.save("add_watched_folder", format!("{path:?}"), answer)
     }
 
     fn combine_folder(
@@ -155,7 +155,7 @@ impl Importer for FakeImporter {
             .unwrap()
             .get("combine_folder", &key)
             .and_then(|answers| crate::import_list::first_of(answers, "combine_folder"));
-        self.call("combine_folder", format!("{key:?}"), answer)
+        self.save("combine_folder", format!("{key:?}"), answer)
     }
 
     fn apply_candidate_external_metadata(
@@ -195,7 +195,9 @@ impl Importer for FakeImporter {
             self.documents.lock().unwrap().get("read_candidate_document", &file_id).and_then(
                 |answers| crate::import_list::first_of(answers, "read_candidate_document"),
             );
-        self.call("read_candidate_document", format!("{candidate_key:?}, {file_id:?}"), answer)
+        let line = self.settings.line.clone();
+        let arguments = format!("{candidate_key:?}, {file_id:?}");
+        async move { line.call("read_candidate_document", &arguments, || answer).await }
     }
 
     writes! {

@@ -20,7 +20,7 @@ impl FakePlaylistWrites {
         name: &'static str,
         arguments: String,
     ) -> Result<(), BridgeError> {
-        self.line.answer(name, &arguments, &self.write).await
+        self.line.write_answer(name, &arguments, &self.write).await
     }
 }
 
@@ -33,7 +33,7 @@ impl PlaylistWrites for FakePlaylistWrites {
         track_ids: Vec<String>,
     ) -> Result<String, BridgeError> {
         let arguments = format!("{list:?}, {name}, {sharing:?}, {track_ids:?}");
-        self.line.answer("create_of_picked", &arguments, &self.create).await
+        self.line.write_answer("create_of_picked", &arguments, &self.create).await
     }
 
     fn append_picked(

@@ -444,7 +444,7 @@ impl PersonWrites for FakePeople {
         let key = person_id;
         let call = "edit_person";
         self.line
-            .call(call, &format!("{key:?}"), || {
+            .write(call, &format!("{key:?}"), || {
                 self.edits.lock().unwrap().push(edit);
                 let head = single_answer(&self.fixtures.editor.edit, call, &key)?;
                 self.heads.lock().unwrap().publish(key, head);
@@ -461,7 +461,7 @@ impl PersonWrites for FakePeople {
         let key = (person_id, bytes);
         let call = "keep_person_picture";
         self.line
-            .call(call, &format!("{key:?}"), || {
+            .write(call, &format!("{key:?}"), || {
                 single_answer(&self.fixtures.editor.keep_picture, call, &key)
             })
             .await
@@ -475,7 +475,7 @@ impl PersonWrites for FakePeople {
         let key = (person_id, picture_id);
         let call = "set_main_person_picture";
         self.line
-            .call(call, &format!("{key:?}"), || {
+            .write(call, &format!("{key:?}"), || {
                 single_answer(&self.fixtures.editor.set_main_picture, call, &key)
             })
             .await
@@ -489,7 +489,7 @@ impl PersonWrites for FakePeople {
         let key = (person_id, picture_id);
         let call = "remove_person_picture";
         self.line
-            .call(call, &format!("{key:?}"), || {
+            .write(call, &format!("{key:?}"), || {
                 single_answer(&self.fixtures.editor.remove_picture, call, &key)
             })
             .await
@@ -504,7 +504,7 @@ impl PersonWrites for FakePeople {
         let key = (person_id, catalog, record_id);
         let call = "link_person_catalog_record";
         self.line
-            .call(call, &format!("{key:?}"), || {
+            .write(call, &format!("{key:?}"), || {
                 let head = single_answer(&self.fixtures.editor.link_record, call, &key)?;
                 self.heads.lock().unwrap().publish(key.0, head);
                 Ok(())
@@ -520,7 +520,7 @@ impl PersonWrites for FakePeople {
         let key = (person_id, url);
         let call = "keep_person_source_picture";
         self.line
-            .call(call, &format!("{key:?}"), || {
+            .write(call, &format!("{key:?}"), || {
                 single_answer(&self.fixtures.editor.keep_source_picture, call, &key)
             })
             .await
@@ -535,7 +535,7 @@ impl PersonWrites for FakePeople {
         let key = (person_id, other_id, format!("{kept:?}"));
         let call = "merge_people";
         self.line
-            .call(call, &format!("{key:?}"), || {
+            .write(call, &format!("{key:?}"), || {
                 let head = single_answer(&self.fixtures.editor.merge, call, &key)?;
                 self.heads.lock().unwrap().publish(key.0, head);
                 Ok(())
