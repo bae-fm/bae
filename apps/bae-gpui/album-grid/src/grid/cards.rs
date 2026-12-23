@@ -268,10 +268,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             detail: self.shown.clone(),
         });
         let mut detail = self.lay(view, window, cx);
-        let replaced = before
-            .as_ref()
-            .and_then(|before| before.detail.clone())
-            .filter(|was| self.shown.as_ref().map(ShownDetail::album_id) != Some(was.album_id()));
+        // The details the draw before had, open or closing, that these rows
+        // don't have.
+        let drawn_before = before.as_ref().and_then(|before| before.detail.clone());
+        let closing = self.motion.iter().flat_map(|moving| moving.closing.iter().cloned());
+        let mut left: Vec<_> = closing.chain(drawn_before).collect();
+        left.retain(|detail| {
+            self.shown.as_ref().is_none_or(|shown| shown.scope() != detail.scope())
+        });
         self.follow_motion(before, cx);
         let mut drawn = Drawn::default();
         let Some(frame) = &self.frame else { return drawn };
@@ -350,8 +354,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 AlbumGridRow::Detail { .. } => {}
             }
         }
-        if let Some(replaced) = replaced {
-            self.give_focus_back(&replaced, window, cx);
+        // The Tab key can reach a closing detail's controls.
+        for detail in left {
+            self.give_focus_back(&detail, window, cx);
         }
         // The closing details go under the open one.
         self.place_closing(&rows, count, height, &draw, &mut drawn, window, cx);
@@ -507,8 +512,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             if self.posed.get(&key).is_some_and(|posed| posed.at == to) {
                 continue;
             }
-            // The Tab key can still reach its controls.
-            self.give_focus_back(&detail, window, cx);
             if in_view(at, height) {
                 let measured: MeasuredDetail =
                     measure_shown(&detail, metrics.row_width, at[OPACITY], true, window, cx);

@@ -48,6 +48,24 @@ async fn a_closing_detail_takes_no_input(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+/// Focus that reaches a closing detail goes back to the album's card, also as
+/// the detail comes to rest.
+#[gpui::test]
+async fn focus_leaves_a_detail_that_comes_to_rest(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(6)).await;
+    fixture.click("album-card-album-1-");
+    fixture.allow_motion();
+    fixture.click_to_first_draw("album-card-album-1-");
+    fixture.pass_the_springs();
+    // Back from the first card, to the last control: the closing detail's.
+    fixture.window.shortcut("shift-tab");
+    fixture.settle();
+    assert_eq!(fixture.bounds("album-detail-closing"), None);
+    fixture.press_space();
+    assert_eq!(fixture.open_album(), Some("album-1".into()));
+    fixture.finish();
+}
+
 #[gpui::test]
 async fn closing_with_reduced_motion_gives_the_focus_back_to_the_card(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;

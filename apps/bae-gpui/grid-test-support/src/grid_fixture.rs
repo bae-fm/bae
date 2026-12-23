@@ -153,6 +153,9 @@ impl Albums {
 /// A frame at 60 Hz.
 const FRAME: std::time::Duration = std::time::Duration::from_nanos(16_666_667);
 
+/// More frames than the slowest spring takes.
+const MOTION_FRAMES: u32 = 40;
+
 /// The height of the test's detail of an album once it has read it.
 pub(crate) const DETAIL_HEIGHT: f32 = 200.;
 
@@ -511,6 +514,11 @@ impl GridFixture {
         self.app.cx.run_until_parked();
     }
 
+    /// Let longer than any spring takes pass, with no frame drawn.
+    pub(crate) fn pass_the_springs(&mut self) {
+        self.app.cx.executor().advance_clock(FRAME * MOTION_FRAMES);
+    }
+
     /// Click the control `id` and stop at the first draw with every answer the
     /// click asks for, before any frame of a motion.
     pub(crate) fn click_to_first_draw(&mut self, id: &'static str) {
@@ -525,7 +533,7 @@ impl GridFixture {
         &mut self,
         controls: &[&'static str],
     ) -> Vec<Vec<Option<gpui::Bounds<Pixels>>>> {
-        (0..40)
+        (0..MOTION_FRAMES)
             .map(|_| {
                 self.frame();
                 self.covered(controls)
