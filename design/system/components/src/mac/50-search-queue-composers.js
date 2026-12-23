@@ -87,7 +87,7 @@
     function SidePause(props) {
       var disc = props.kind === 'disc';
       var title = (disc ? 'Disc ' : 'Side ') + (props.label || (disc ? '1' : 'A')) + ' ended';
-      return h('div', { className: 'bae-m-scrim' }, h('div', { className: 'bae-m-face-sheet bae-m-sidepause', role: 'dialog', 'aria-label': P.namesSidePause ? title : null },
+      return h('div', { className: 'bae-m-scrim' }, h('div', { className: 'bae-m-face-sheet bae-m-sidepause', role: 'dialog', 'aria-label': title },
         h('div', { className: 'bae-m-sidepause-title' }, title),
         h('div', { className: 'bae-muted' }, 'Playback is paused. Press Play to continue.'),
         props.countdown ? h('div', { className: 'bae-m-sidepause-count' }, 'The next ' + (disc ? 'disc' : 'side') + ' starts in ' + props.countdown + ' seconds.') : null,
