@@ -10,13 +10,23 @@ check_srcs()
 # product code that calls what exists under debug assertions alone fails the
 # check. Agents who add or edit Windows code, or code under
 # `cfg(debug_assertions)` in the GPUI app, build `selected_metadata`, and CI on
-# main builds `compile_test`. The check skips Windows code under
-# `cfg(debug_assertions)`, which the Windows test workflow compiles when someone
-# runs it.
+# main builds `compile_test`, which compiles the release program too. The check
+# skips Windows code under `cfg(debug_assertions)`, which the Windows test
+# workflow compiles when someone runs it.
 windows_metadata(
     name = "release_metadata",
     debug_assertions = False,
     program = "//apps/bae-gpui:bae",
+    tags = ["manual"],
+)
+
+# The release program, which compiles with `--cfg=bae_release` and
+# `--cfg=bae_native_crashes`. Its crash capture code compiles here and not in
+# `release_metadata`.
+windows_metadata(
+    name = "bae_release_metadata",
+    debug_assertions = False,
+    program = "//apps/bae-gpui:bae_release",
     tags = ["manual"],
 )
 
@@ -39,5 +49,8 @@ build_test(
     name = "compile_test",
     size = "small",
     tags = ["ci", "manual"],
-    targets = [":release_metadata"],
+    targets = [
+        ":bae_release_metadata",
+        ":release_metadata",
+    ],
 )

@@ -1388,6 +1388,10 @@ filegroup(
     }),
 )
 
+# The release program compiles the sources of `bae` with that program's
+# dependencies, and libloading, which loads the crash runtime.
+_APP = existing_rule("bae")
+
 rust_binary(
     name = "bae_release",
     srcs = glob(["src/**/*.rs"]),
@@ -1397,18 +1401,15 @@ rust_binary(
     rustc_env = MEMBER_RUSTC_ENV,
     rustc_env_files = ["//apps/bae-gpui/native:release.env"],
     rustc_flags = ["--cfg=bae_native_crashes", "--cfg=bae_release"] + MEMBER_RUSTC_FLAGS,
-    data = [":crash_runtime"],
-    deps = [
-        ":bae-gpui",
-        "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
-        "//apps/bae-gpui/services:bae-gpui-services",
-        "@crates//:gpui-0.3.0",
-        "@crates//:gpui_platform-0.3.0",
-        "@crates//:libloading-0.8.9",
-    ] + select({
-        "//apps/bae-gpui/native:is_windows": ["@crates//:windows-sys-0.61.2"],
-        "//conditions:default": [],
+    # The Windows compile check runs on Linux, where MSVC, which builds the
+    # crash runtime, does not run.
+    data = select({
+        "//bazel/config:gpui_windows": [],
+        "//conditions:default": [":crash_runtime"],
     }),
+    deps = _APP["deps"] + ["@crates//:libloading-0.8.9"],
+    proc_macro_deps = _APP["proc_macro_deps"],
+    aliases = _APP["aliases"],
     tags = ["manual"],
     target_compatible_with = select({
         "//bazel/platforms:is_linux_x86_64": [],
