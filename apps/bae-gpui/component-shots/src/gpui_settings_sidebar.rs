@@ -1,4 +1,7 @@
-use bae_gpui_bae_kit::{bridge_words::StatusTone, theme::GpuiThemeColor};
+use bae_gpui_bae_kit::{
+    bridge_words::StatusTone,
+    theme::{GpuiThemeColor, ThemeSpace},
+};
 use bae_gpui_services::settings_navigation::{SettingsNavigation, SettingsPage};
 use bae_gpui_settings_window::{GpuiSettingsSidebar, PaneStatus};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -50,6 +53,8 @@ fn draw(
     preview(
         div()
             .flex()
+            .py(ThemeSpace::RELATED)
+            .pl(ThemeSpace::RELATED)
             .bg(theme.surfaces().background)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(sidebar),

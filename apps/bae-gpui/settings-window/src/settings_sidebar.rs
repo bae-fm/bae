@@ -11,8 +11,7 @@ use bae_gpui_bae_kit_views::{control::Control, shot_elements, StatusChip};
 use bae_gpui_services::settings_navigation::{SettingsNavigation, SettingsPage};
 use gpui::{
     div, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, Entity, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
-    Window,
+    ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 const WIDTH: f32 = 190.;
@@ -131,10 +130,11 @@ impl GpuiSettingsSidebar {
                 shot_elements::shot_button(row, semantics, focus, cx)
             })
             .collect::<Vec<_>>();
+        let list_name = text!(strings, Localizable, "Settings panes").into_owned();
         let panel = div()
             .id("settings-panes")
             .role(Role::TabList)
-            .aria_label(text!(strings, Localizable, "Settings panes").into_owned())
+            .aria_label(list_name.clone())
             .flex_none()
             .w(px(WIDTH))
             .min_h_0()
@@ -174,6 +174,8 @@ impl GpuiSettingsSidebar {
                 cx.stop_propagation();
             })
             .children(rows);
-        panel.into_any_element()
+        let mut semantics = shot_elements::Semantics::new(shot_elements::Role::Other, "TabList");
+        semantics.label = Some(list_name);
+        shot_elements::observed(panel, semantics, cx)
     }
 }

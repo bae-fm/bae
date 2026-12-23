@@ -207,6 +207,11 @@ impl FakeApp {
         });
         self.cx.run_until_parked();
         let root = opening.await.expect("the Settings window opened");
+        // The window draws its own caption, as on a desktop with client decorations.
+        self.cx.simulate_window_decorations_change(
+            root.into(),
+            Decorations::Client { tiling: Tiling::default() },
+        );
         let mut window = HarnessWindow::new(root.into(), &self.cx);
         window.resize(GpuiSettingsWindow::content_size());
         window.scale(1.);

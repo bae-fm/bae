@@ -458,9 +458,11 @@
     }
     // The Settings window, 690 by 600 unless given: the panes’ sidebar beside the open pane under its heading (`title`, with `back` on a page inside a pane). `front`: the window stands in front of another window, so it casts the shadow macOS draws under a front window.
     function SettingsWindow(props) {
+      var lights = P.windowControls === 'lights';
       return h('div', { className: cx('bae-m-window bae-m-settingswin', props.front && 'bae-m-window-front'), style: { width: Number(props.width || 690), height: Number(props.height || 600) } },
+        lights ? null : windowButtons(P),
         h(P.SettingsSidebar, { pane: props.pane, status: props.status, statusLabel: props.statusLabel, statusPane: props.statusPane, statusTone: props.statusTone }),
-        P.windowControls === 'lights' ? macLights(true) : windowButtons(P),
+        lights ? macLights(true) : null,
         h('main', { className: 'bae-m-main' },
           h(P.PageHeading, { title: props.title, back: props.back }),
           props.children));

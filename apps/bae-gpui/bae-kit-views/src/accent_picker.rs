@@ -6,13 +6,10 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, ElementId, Entity, IntoElement,
-    ParentElement, Styled, Window,
+    ParentElement, SharedString, Styled, Window,
 };
 
-use crate::{
-    choice_group::{Choice, ChoiceGroup},
-    shot_elements::shot_text,
-};
+use crate::choice_group::{Choice, ChoiceGroup};
 
 pub struct GpuiAccentPicker;
 
@@ -32,13 +29,14 @@ impl GpuiAccentPicker {
             .iter()
             .map(|&accent| Choice::new(accent.key(), accent_name(accent, strings)))
             .collect::<Vec<_>>();
+        // The chosen swatch already says its name, so a shot records it there alone.
         let name = accent_name(selected, strings);
         let name = GpuiThemeTextStyle::BODY
             .styled_div(true)
             .font(GpuiThemeTextStyle::BODY.font_for(strings.locales().translation()))
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
             .whitespace_nowrap()
-            .child(shot_text(direction.line(&name), cx));
+            .child(SharedString::from(direction.line(&name)));
         let group = ChoiceGroup {
             id: id.into(),
             label: text!(strings, Appearance, "Accent").into(),

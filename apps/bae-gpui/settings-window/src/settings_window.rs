@@ -118,7 +118,7 @@ impl GpuiSettingsWindow {
         window.focus(&focus, cx);
         Self {
             focus,
-            frame: GpuiWindow::new(cx),
+            frame: GpuiWindow::after_content(cx),
             strings,
             theme,
             presentations,

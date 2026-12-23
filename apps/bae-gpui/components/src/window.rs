@@ -55,7 +55,18 @@ pub struct WindowToolbar {
 
 impl GpuiWindow {
     pub fn new(cx: &App) -> Self {
-        Self { minimize: cx.focus_handle(), zoom: cx.focus_handle(), close: cx.focus_handle() }
+        Self::with_tab_index(0, cx)
+    }
+
+    /// The caption of a window whose content comes before the caption buttons in
+    /// the keyboard order.
+    pub fn after_content(cx: &App) -> Self {
+        Self::with_tab_index(1, cx)
+    }
+
+    fn with_tab_index(index: isize, cx: &App) -> Self {
+        let handle = || cx.focus_handle().tab_index(index);
+        Self { minimize: handle(), zoom: handle(), close: handle() }
     }
 
     pub fn frame(

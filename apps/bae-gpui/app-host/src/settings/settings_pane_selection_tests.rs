@@ -33,3 +33,18 @@ async fn an_arrow_key_chooses_the_next_pane(_cx: &mut TestAppContext) {
     assert!(!settings.texts().contains(&"Theme".to_string()));
     settings.finish();
 }
+
+/// The pane list comes before the caption buttons and the pane in the keyboard
+/// order.
+#[gpui::test]
+async fn tab_first_reaches_the_pane_list(_cx: &mut TestAppContext) {
+    let mut settings = Settings::open(FakeLibrary::new("library-1")).await;
+    settings.read_aloud();
+
+    let budget = WorkBudget::discrete("tab_first_reaches_the_pane_list");
+    settings.interaction(budget, |window| window.shortcut("tab"));
+    let tree = settings.window.tree();
+    let focused = tree["gpui_focus"].as_str().expect("a control takes the keyboard");
+    assert_eq!(tree["nodes"][focused]["aria"]["label"], "Appearance", "{tree}");
+    settings.finish();
+}
