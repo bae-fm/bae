@@ -14,15 +14,15 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     anchored, deferred, div, point, prelude::FluentBuilder, px, size, Anchor, AnyElement, App,
-    Bounds, BoxShadow, Context, Div, Entity, EventEmitter, FocusHandle, Focusable,
-    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Point, Render,
-    RenderOnce, Role, ScrollHandle, Stateful, StatefulInteractiveElement, Styled, Subscription,
-    Task, Window,
+    Bounds, Context, Div, Entity, EventEmitter, FocusHandle, Focusable, InteractiveElement,
+    IntoElement, KeyDownEvent, ParentElement, Pixels, Point, Render, RenderOnce, Role,
+    ScrollHandle, Stateful, StatefulInteractiveElement, Styled, Subscription, Task, Window,
 };
 
 use crate::{
     focus::{ConfirmControl, FocusNext, FocusPrevious},
     menu_line::{line_height, menu_line, words_inset, LineLook, MenuLine},
+    modal_overlay::raised_shadow,
     shot_elements::shot_overlay,
     ButtonSize, MenuEntry, WindowAction,
 };
@@ -136,13 +136,7 @@ fn menu_face(depth: usize, theme: GpuiTheme) -> Stateful<Div> {
         .border_1()
         .border_color(theme.color(GpuiThemeColor::HAIRLINE_STRONG))
         .rounded(ThemeRadius::CARD)
-        .shadow(vec![BoxShadow {
-            color: theme.color(GpuiThemeColor::SHADOW).into(),
-            offset: point(px(0.), px(8.)),
-            blur_radius: px(24.),
-            spread_radius: px(0.),
-            inset: false,
-        }])
+        .shadow(raised_shadow(theme))
         // The border takes a point of the padding around the lines.
         .p(ThemeSpace::COMPACT - px(1.))
 }

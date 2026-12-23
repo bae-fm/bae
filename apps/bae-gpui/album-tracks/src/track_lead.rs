@@ -11,15 +11,16 @@ use bae_gpui_bae_kit_views::{
     WindowAction,
 };
 use gpui::{
-    div, AnyElement, App, Div, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
-    Role, SharedString, StatefulInteractiveElement, Styled,
+    div, prelude::FluentBuilder, AnyElement, App, Div, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
 };
 
 /// What a track's Play and Pause button does.
 pub struct TrackLeadActions {
     pub focus: FocusHandle,
     pub on_play: WindowAction,
-    pub on_toggle_play_pause: WindowAction,
+    pub on_pause: WindowAction,
+    pub on_resume: WindowAction,
 }
 
 /// A track row's lead, before the title: the track's number at rest, Play under
@@ -47,19 +48,21 @@ impl GpuiTrackLead {
     ) -> AnyElement {
         let Self { number, current, hover, width } = self;
         let direction = TextDirection::translated(strings);
-        // A track that loads draws as playing, so a row draws the same before and
-        // after its track starts.
-        let playing = matches!(
-            current,
-            Some(BridgeCurrentTrackState::Playing | BridgeCurrentTrackState::Loading)
-        );
         let side = GpuiThemeIcon::MEDIUM.symbol_size();
-        // Every piece lies over the others and ends where the column ends, so the
-        // row keeps its size whichever shows, and a glyph wider than the column
-        // reaches past its start. A piece that does not show has no element, so
-        // neither the pointer nor a screen reader finds it.
-        let piece = |content: AnyElement| -> Div {
-            let piece = div().absolute().top_0().bottom_0().flex().items_center().child(content);
+        // Every piece stays in the row, lying over the others and ending where
+        // the column ends, so the row keeps its size and a glyph wider than the
+        // column reaches past its start. A piece that does not show is invisible,
+        // which takes no clicks, and has no role, because GPUI gives a screen
+        // reader an invisible element that has one.
+        let piece = |shows: bool, content: AnyElement| -> Div {
+            let piece = div()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .flex()
+                .items_center()
+                .when(!shows, Styled::invisible)
+                .child(content);
             if direction.is_rtl() {
                 piece.left_0()
             } else {
@@ -67,47 +70,73 @@ impl GpuiTrackLead {
             }
         };
 
-        let shown = if hover {
-            let (label, icon, perform) = match current {
-                Some(_) => {
-                    let (label, icon) = if playing {
-                        (text!(strings, Localizable, "Pause"), "pause.svg")
-                    } else {
-                        (text!(strings, Localizable, "Play"), "play_arrow.svg")
-                    };
-                    (label, icon, actions.on_toggle_play_pause)
-                }
-                None => (text!(strings, Localizable, "Play"), "play_arrow.svg", actions.on_play),
-            };
+        let shows_number = !hover && current.is_none();
+        let style = GpuiThemeTextStyle::DETAIL;
+        let line = style
+            .styled_div(true)
+            .font(style.tabular_font())
+            .whitespace_nowrap()
+            .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY));
+        let number = if shows_number {
+            words("track-number", number, line, cx).into_any_element()
+        } else {
+            line.child(number).into_any_element()
+        };
+
+        // A track that loads draws as playing, so a row draws the same before and
+        // after its track starts.
+        let (label, icon, perform) = match current {
+            None => (text!(strings, Localizable, "Play"), "play_arrow.svg", actions.on_play),
+            Some(BridgeCurrentTrackState::Paused) => {
+                (text!(strings, Localizable, "Play"), "play_arrow.svg", actions.on_resume)
+            }
+            Some(BridgeCurrentTrackState::Playing | BridgeCurrentTrackState::Loading) => {
+                (text!(strings, Localizable, "Pause"), "pause.svg", actions.on_pause)
+            }
+        };
+        let glyph = symbol(icon, side, theme.color(GpuiThemeColor::TEXT_PRIMARY));
+        let play = if hover {
             let control = Control::new("track-play", label, &actions.focus);
-            let glyph = symbol(icon, side, theme.color(GpuiThemeColor::TEXT_PRIMARY));
             let view = control
                 .element(div().size(side).flex_none(), Role::Button, theme)
                 .active(|style| style.opacity(0.5))
                 .child(glyph);
             control.pressed_button(view, false, move |window, cx| perform(window, cx), cx)
-        } else if current.is_some() {
+        } else {
+            glyph.into_any_element()
+        };
+
+        let shows_speaker = !hover && current.is_some();
+        let glyph = symbol("volume_up.svg", GpuiThemeIcon::SMALL.symbol_size(), theme.accent());
+        let speaker = if shows_speaker {
             let label = if current == Some(BridgeCurrentTrackState::Paused) {
                 text!(strings, Localizable, "Paused")
             } else {
                 text!(strings, Localizable, "Now playing")
             };
-            let glyph = symbol("volume_up.svg", GpuiThemeIcon::SMALL.symbol_size(), theme.accent());
             labelled_image("track-speaker", label.into(), glyph, cx)
         } else {
-            let style = GpuiThemeTextStyle::DETAIL;
-            style
-                .styled_div(true)
-                .font(style.tabular_font())
-                .id("track-number")
-                .role(Role::Label)
-                .aria_value(number.clone())
-                .whitespace_nowrap()
-                .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                .child(shot_text(number, cx))
-                .into_any_element()
+            glyph.into_any_element()
         };
 
-        div().relative().flex_none().w(width).h(side).child(piece(shown)).into_any_element()
+        div()
+            .relative()
+            .flex_none()
+            .w(width)
+            .h(side)
+            .child(piece(shows_number, number))
+            .child(piece(hover, play))
+            .child(piece(shows_speaker, speaker))
+            .into_any_element()
     }
+}
+
+/// A div that paints `text` and that a screen reader reads as `text`.
+pub(crate) fn words(
+    id: &'static str,
+    text: SharedString,
+    view: Div,
+    cx: &App,
+) -> gpui::Stateful<Div> {
+    view.id(id).role(Role::Label).aria_value(text.clone()).child(shot_text(text, cx))
 }

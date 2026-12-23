@@ -41,7 +41,8 @@ fn album_row(
     let actions = TrackLeadActions {
         focus,
         on_play: Rc::new(asked.press("play")),
-        on_toggle_play_pause: Rc::new(asked.press("play or pause")),
+        on_pause: Rc::new(asked.press("pause")),
+        on_resume: Rc::new(asked.press("resume")),
     };
     let strings = english();
     let mut row = GpuiTrackRow::album(id, track, px(22.), actions, &strings);

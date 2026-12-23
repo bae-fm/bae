@@ -71,7 +71,7 @@ pub use menu::{
 };
 pub use menu_opener::MenuOpener;
 pub use menu_view::{GpuiMenu, GpuiMenuInPlace, MenuEvent, MenuKind, MenuPlacement, MenuRequest};
-pub use modal_overlay::{face_shadow, modal_overlay};
+pub use modal_overlay::{face_shadow, modal_overlay, raised_shadow};
 pub use motion_settings::MotionSettings;
 pub use notice::{
     notice_glyph_icon, GpuiNotice, NoticeAction, NoticeButtons, NoticeCentered, NoticeDetails,

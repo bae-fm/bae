@@ -1,17 +1,13 @@
-use std::{cell::RefCell, rc::Rc};
-
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::BridgeCurrentTrackState;
-use bae_gpui_bae_kit_views::{
-    shot_elements::{Paint, ShotPaint},
-    view_work_counter::ViewWorkCounter,
-};
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, App, Bounds, InteractiveElement, IntoElement, Modifiers, ParentElement, Pixels,
     StatefulInteractiveElement, Styled, TestAppContext, Window,
 };
+use serde_json::Value;
 
 use super::{album_row, read_in_order, track, Asked};
 use crate::{
@@ -45,16 +41,16 @@ async fn glyphs_have_their_own_boxes(_cx: &mut TestAppContext) {
     window.activate_accessibility();
     app.cx.run_until_parked();
     let read = read_in_order(&window.tree());
-    let boxes = painted_boxes(&mut window);
+    let boxes = window.painted_elements();
     let glyphs =
         [("Play", "Button"), ("Now playing", "Image"), ("Pause", "Button")].map(|(name, role)| {
             assert!(
                 read.iter().any(|node| node["role"] == role && node["label"] == name),
                 "a screen reader finds the {role} {name}: {read:?}"
             );
-            let (_, bounds) = boxes
+            let (_, _, bounds) = boxes
                 .iter()
-                .find(|(label, _)| label == name)
+                .find(|(_, label, _)| label == name)
                 .unwrap_or_else(|| panic!("{name} has no box: {boxes:?}"));
             bounds.size
         });
@@ -64,61 +60,74 @@ async fn glyphs_have_their_own_boxes(_cx: &mut TestAppContext) {
     app.finish();
 }
 
+/// Under the pointer and off it the current row keeps its size and stays within
+/// the budgets, and a press of its Pause pauses.
 #[gpui::test]
 async fn pointer_swaps_the_current_rows_glyph(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let counter = app.cx.update(ViewWorkCounter::install);
     let asked = Asked::default();
-    for reads in [false, true] {
-        let mut window = hovering_row(&app, asked.clone()).await;
-        if reads {
-            window.activate_accessibility();
-            app.cx.run_until_parked();
-        }
-        let size = window.visual.debug_bounds("hovered-row").unwrap().size;
-        for (over, glyph, role) in [(true, "Pause", "Button"), (false, "Now playing", "Image")] {
-            counter.take();
-            let row = window.visual.debug_bounds("hovered-row").unwrap();
-            let to = if over { row.center() } else { point(px(5.), row.bottom() + px(100.)) };
-            window.visual.simulate_mouse_move(to, None, Modifiers::none());
-            app.cx.run_until_parked();
-            let work = counter.take();
-            if reads {
-                let read = read_in_order(&window.tree());
-                let glyphs = read
-                    .iter()
-                    .filter(|node| node["role"] == "Button" || node["role"] == "Image")
-                    .collect::<Vec<_>>();
-                assert_eq!(glyphs.len(), 1, "{glyphs:?}");
-                assert_eq!(
-                    (&glyphs[0]["role"], &glyphs[0]["label"]),
-                    (&role.into(), &glyph.into())
-                );
-            } else {
-                WorkBudget::discrete("Move the pointer over or off a row").check(&work).unwrap();
-            }
-            assert_eq!(window.visual.debug_bounds("hovered-row").unwrap().size, size);
-            if over {
-                counter.take();
-                window.click("track-play");
-                app.cx.run_until_parked();
-                if !reads {
-                    WorkBudget::discrete("Press a row's Pause").check(&counter.take()).unwrap();
-                }
-                assert_eq!(asked.take(), ["play or pause"]);
-            }
-        }
-        close(window);
-    }
+    let mut window = hovering_row(&app, BridgeCurrentTrackState::Playing, asked.clone()).await;
+    let size = row_bounds(&mut window).size;
+
+    counter.take();
+    move_pointer(&app, &mut window, true);
+    WorkBudget::discrete("Move the pointer over a row").check(&counter.take()).unwrap();
+    assert_eq!(row_bounds(&mut window).size, size);
+
+    window.click("track-play");
+    app.cx.run_until_parked();
+    WorkBudget::discrete("Press a row's Pause").check(&counter.take()).unwrap();
+    assert_eq!(asked.take(), ["pause"]);
+
+    move_pointer(&app, &mut window, false);
+    WorkBudget::discrete("Move the pointer off a row").check(&counter.take()).unwrap();
+    assert_eq!(row_bounds(&mut window).size, size);
+    close(window);
+    app.finish();
+}
+
+/// A screen reader finds one glyph on the current row, under the pointer and off
+/// it.
+#[gpui::test]
+async fn current_row_names_one_glyph(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let playing = BridgeCurrentTrackState::Playing;
+    let mut window = hovering_row(&app, playing, Asked::default()).await;
+    window.activate_accessibility();
+    app.cx.run_until_parked();
+
+    move_pointer(&app, &mut window, true);
+    assert_eq!(glyphs(&mut window), [("Button".into(), "Pause".into())]);
+    move_pointer(&app, &mut window, false);
+    assert_eq!(glyphs(&mut window), [("Image".into(), "Now playing".into())]);
+    close(window);
+    app.finish();
+}
+
+#[gpui::test]
+async fn play_resumes_the_paused_row(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let asked = Asked::default();
+    let mut window = hovering_row(&app, BridgeCurrentTrackState::Paused, asked.clone()).await;
+    move_pointer(&app, &mut window, true);
+    window.click("track-play");
+    app.cx.run_until_parked();
+    assert_eq!(asked.take(), ["resume"]);
+    close(window);
     app.finish();
 }
 
 /// A window of the current track's row, which the pointer hovers.
-async fn hovering_row(app: &FakeApp, asked: Asked) -> HarnessWindow {
-    let playing = track("Low Tide Hours", "4", Some(BridgeCurrentTrackState::Playing));
+async fn hovering_row(
+    app: &FakeApp,
+    current: BridgeCurrentTrackState,
+    asked: Asked,
+) -> HarnessWindow {
+    let current = track("Low Tide Hours", "4", Some(current));
     stage(app, move |window: &mut Window, cx: &mut App| {
         let hover = window.use_keyed_state("hover", cx, |_, _| false);
-        let row = album_row("row", &playing, *hover.read(cx), &asked, window, cx);
+        let row = album_row("row", &current, *hover.read(cx), &asked, window, cx);
         div()
             .id("hovered-row")
             .debug_selector(|| "hovered-row".into())
@@ -135,21 +144,23 @@ async fn hovering_row(app: &FakeApp, asked: Asked) -> HarnessWindow {
     .await
 }
 
-/// Each named element the window paints and its box, as a shot records them.
-fn painted_boxes(window: &mut HarnessWindow) -> Vec<(String, Bounds<Pixels>)> {
-    let painted = Rc::new(RefCell::new(Vec::new()));
-    let found = painted.clone();
-    window.visual.update(|window, cx| {
-        cx.set_global(ShotPaint::new(move |paint| {
-            if let Paint::Element(element) = paint {
-                let bounds = element.bounds;
-                found.borrow_mut().extend(element.semantics.label.map(|label| (label, bounds)));
-            }
-            None
-        }));
-        window.refresh();
-        window.draw(cx).clear(cx);
-        cx.remove_global::<ShotPaint>();
-    });
-    painted.take()
+fn row_bounds(window: &mut HarnessWindow) -> Bounds<Pixels> {
+    window.visual.debug_bounds("hovered-row").unwrap()
+}
+
+/// Moves the pointer onto the row, or off it below.
+fn move_pointer(app: &FakeApp, window: &mut HarnessWindow, over: bool) {
+    let row = row_bounds(window);
+    let to = if over { row.center() } else { point(px(5.), row.bottom() + px(100.)) };
+    window.visual.simulate_mouse_move(to, None, Modifiers::none());
+    app.cx.run_until_parked();
+}
+
+/// The role and name of each glyph a screen reader reads.
+fn glyphs(window: &mut HarnessWindow) -> Vec<(Value, Value)> {
+    read_in_order(&window.tree())
+        .into_iter()
+        .filter(|node| node["role"] == "Button" || node["role"] == "Image")
+        .map(|node| (node["role"].clone(), node["label"].clone()))
+        .collect()
 }

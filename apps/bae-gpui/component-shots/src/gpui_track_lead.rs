@@ -23,7 +23,8 @@ fn draw(current: Option<BridgeCurrentTrackState>, hover: bool, cx: &App) -> AnyE
     let actions = TrackLeadActions {
         focus: cx.focus_handle(),
         on_play: Rc::new(|_, _| ()),
-        on_toggle_play_pause: Rc::new(|_, _| ()),
+        on_pause: Rc::new(|_, _| ()),
+        on_resume: Rc::new(|_, _| ()),
     };
     let lead = GpuiTrackLead { number: "4".into(), current, hover, width: px(22.) };
     preview(lead.element(actions, look.theme(), &look.strings(), cx))

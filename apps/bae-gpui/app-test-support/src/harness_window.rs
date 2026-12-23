@@ -101,16 +101,21 @@ impl HarnessWindow {
     /// Each text the window paints and where it paints it, in paint order, as a
     /// shot records them.
     pub fn painted_texts(&mut self) -> Vec<(String, Bounds<Pixels>)> {
+        let texts = self.painted_elements().into_iter().filter(|(role, ..)| *role == Role::Text);
+        texts.map(|(_, text, bounds)| (text, bounds)).collect()
+    }
+
+    /// Each labelled element the window paints, with its role, label and box, as a
+    /// shot records them.
+    pub fn painted_elements(&mut self) -> Vec<(Role, String, Bounds<Pixels>)> {
         let painted = Rc::new(RefCell::new(Vec::new()));
         let found = painted.clone();
         self.visual.update(|window, cx| {
             cx.set_global(ShotPaint::new(move |paint| {
                 if let Paint::Element(element) = paint {
-                    if element.semantics.role == Role::Text {
-                        let bounds = element.bounds;
-                        let text = element.semantics.label.map(|text| (text, bounds));
-                        found.borrow_mut().extend(text);
-                    }
+                    let (role, bounds) = (element.semantics.role, element.bounds);
+                    let labelled = element.semantics.label.map(|label| (role, label, bounds));
+                    found.borrow_mut().extend(labelled);
                 }
                 None
             }));

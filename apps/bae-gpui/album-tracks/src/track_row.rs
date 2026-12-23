@@ -13,10 +13,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_store::Track;
 use bae_gpui_bae_kit_views::{
-    control::Control,
-    face_shadow,
-    shot_elements::{shot_selected, shot_text},
-    ButtonAction, ButtonSize, Heart, Stars, WindowAction,
+    control::Control, raised_shadow, shot_elements::shot_selected, ButtonAction, ButtonSize, Heart,
+    Stars, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiIconButton, GpuiPersonTag, IconButtonLook};
 use gpui::{
@@ -25,7 +23,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, Window,
 };
 
-use crate::{GpuiTrackLead, TrackLeadActions};
+use crate::{track_lead::words, GpuiTrackLead, TrackLeadActions};
 
 /// What leads a track row.
 pub enum TrackRowLead {
@@ -48,9 +46,8 @@ pub enum TrackRowLead {
 }
 
 /// Where a row is in its list's drag of a row.
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum TrackRowLift {
-    #[default]
     Resting,
     /// Left faint in its place.
     Lifted,
@@ -68,7 +65,6 @@ pub enum TrackRowPlace {
 }
 
 /// What a row of a list other than the album page shows besides its track.
-#[derive(Default)]
 pub struct TrackRowListed {
     /// The person the row names before its length, with their picture.
     pub who: Option<BridgeMemberRef>,
@@ -167,11 +163,13 @@ impl GpuiTrackRow {
     }
 
     /// A track of a list other than the album page: its cover, its title over its
-    /// credit line and album, its length and rating. It has no lead until its
-    /// list sets one.
+    /// credit line and album, its length and rating. `current` is what playback
+    /// does with the track, on the current track's row. The row has no lead until
+    /// its list sets one.
     pub fn listed(
         id: impl Into<ElementId>,
         track: &BridgeListedTrack,
+        current: Option<BridgeCurrentTrackState>,
         listed: TrackRowListed,
         strings: &Strings,
     ) -> Self {
@@ -184,7 +182,7 @@ impl GpuiTrackRow {
             subtitle: (!line.is_empty()).then(|| line.into()),
             duration: strings.desktop_duration(track.duration_clock).into(),
             place: TrackRowPlace::Listed { cover: display.cover_image.clone(), listed },
-            current: None,
+            current,
             hover: false,
             picked: false,
             rating: track.rating,
@@ -258,12 +256,16 @@ impl GpuiTrackRow {
         let Self { id, lead, title, subtitle, duration, place, current, hover, picked, rating } =
             self;
         let direction = TextDirection::translated(strings);
-        let (cover_ref, listed) = match place {
-            TrackRowPlace::Album => (None, None),
-            TrackRowPlace::Listed { cover, listed } => (Some(cover), Some(listed)),
+        // The album page's row has no cover, person or remove button, and no list
+        // drags it.
+        let (cover_ref, who, lift, bleed, remove) = match place {
+            TrackRowPlace::Album => (None, None, TrackRowLift::Resting, false, None),
+            TrackRowPlace::Listed {
+                cover,
+                listed: TrackRowListed { who, lift, bleed, remove },
+            } => (Some(cover), who, lift, bleed, remove),
         };
-        let shows_cover = listed.is_some();
-        let TrackRowListed { who, lift, bleed, remove } = listed.unwrap_or_default();
+        let shows_cover = cover_ref.is_some();
 
         // The fill bleeds past the text column so the text stays aligned with the
         // header above the list: on the album page and a page's rows by the
@@ -392,7 +394,7 @@ impl GpuiTrackRow {
             .map(|row| if shows_cover { row.h(Self::LISTED_HEIGHT) } else { row.h_full() })
             .when_some(fill, |row, fill| row.bg(fill))
             .when(lift == TrackRowLift::Dragging, |row| {
-                row.shadow(face_shadow(theme)).opacity(0.75)
+                row.shadow(raised_shadow(theme)).opacity(0.75)
             })
             .children(lead)
             .children(cover)
@@ -437,11 +439,6 @@ impl GpuiTrackRow {
             }
         }
     }
-}
-
-/// A div that paints `text` and that a screen reader reads as `text`.
-fn words(id: &'static str, text: SharedString, view: Div, cx: &App) -> gpui::Stateful<Div> {
-    view.id(id).role(Role::Label).aria_value(text.clone()).child(shot_text(text, cx))
 }
 
 /// The credit line and the album joined by a comma, the line under a title in

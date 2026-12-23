@@ -71,17 +71,17 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 18] = [
         album(|row| row.rating = BridgeTrackRating::Hidden, w, cx)
     }),
     component("gpui.component.track-row.in-a-list", |w, cx| {
-        listed(TrackRowListed::default(), |_| (), px(0.), w, cx)
+        listed(at_rest(), |_| (), px(0.), w, cx)
     }),
     component("gpui.component.track-row.remove-on-hover", |w, cx| {
         let remove = TrackRowRemove { focus: cx.focus_handle(), perform: Rc::new(|_, _| ()) };
-        let place = TrackRowListed { remove: Some(remove), ..Default::default() };
+        let place = TrackRowListed { remove: Some(remove), ..at_rest() };
         listed(place, |row| row.hover = true, px(0.), w, cx)
     }),
     component("gpui.component.track-row.playlist-number", |w, cx| {
         let width = px(20.);
         listed(
-            TrackRowListed::default(),
+            at_rest(),
             |row| row.lead = TrackRowLead::Hanging { text: Some("4".into()), width },
             GpuiTrackRow::hang(width),
             w,
@@ -97,7 +97,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 18] = [
             avatar_version: None,
         };
         listed(
-            TrackRowListed { who: Some(who), ..Default::default() },
+            TrackRowListed { who: Some(who), ..at_rest() },
             |row| row.lead = TrackRowLead::Hanging { text: Some("9:41 PM".into()), width },
             GpuiTrackRow::hang(width),
             w,
@@ -105,18 +105,23 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 18] = [
         )
     }),
     component("gpui.component.track-row.on-a-page", |w, cx| {
-        let place = TrackRowListed { bleed: true, ..Default::default() };
+        let place = TrackRowListed { bleed: true, ..at_rest() };
         listed(place, |row| row.hover = true, px(8.), w, cx)
     }),
     component("gpui.component.track-row.lifted", |w, cx| {
-        let place = TrackRowListed { lift: TrackRowLift::Lifted, ..Default::default() };
+        let place = TrackRowListed { lift: TrackRowLift::Lifted, ..at_rest() };
         listed(place, |_| (), px(0.), w, cx)
     }),
     component("gpui.component.track-row.dragging", |w, cx| {
-        let place = TrackRowListed { lift: TrackRowLift::Dragging, ..Default::default() };
+        let place = TrackRowListed { lift: TrackRowLift::Dragging, ..at_rest() };
         listed(place, |_| (), px(0.), w, cx)
     }),
 ];
+
+/// A listed row's place with no person, drag, bleed or remove button.
+fn at_rest() -> TrackRowListed {
+    TrackRowListed { who: None, lift: TrackRowLift::Resting, bleed: false, remove: None }
+}
 
 fn stars(mine: Option<BridgeStars>) -> BridgeTrackRating {
     BridgeTrackRating::Stars { mine }
@@ -137,7 +142,8 @@ fn album(change: impl FnOnce(&mut GpuiTrackRow), window: &mut Window, cx: &mut A
     let actions = TrackLeadActions {
         focus: cx.focus_handle(),
         on_play: Rc::new(|_, _| ()),
-        on_toggle_play_pause: Rc::new(|_, _| ()),
+        on_pause: Rc::new(|_, _| ()),
+        on_resume: Rc::new(|_, _| ()),
     };
     let strings = BaeShotLook::COMPONENT.strings();
     let mut row = GpuiTrackRow::album("row", &track, px(22.), actions, &strings);
@@ -177,7 +183,7 @@ fn listed(
         rating: stars(None),
     };
     let strings = BaeShotLook::COMPONENT.strings();
-    let mut row = GpuiTrackRow::listed("row", &track, place, &strings);
+    let mut row = GpuiTrackRow::listed("row", &track, None, place, &strings);
     change(&mut row);
     let row = drawn(row, window, cx);
     preview(div().w_full().flex().flex_col().pl(margin).child(row))

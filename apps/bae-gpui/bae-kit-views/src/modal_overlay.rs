@@ -27,3 +27,14 @@ pub fn face_shadow(theme: GpuiTheme) -> Vec<BoxShadow> {
         inset: false,
     }]
 }
+
+/// The shadow under a raised face, as under a menu or a dragged track row.
+pub fn raised_shadow(theme: GpuiTheme) -> Vec<BoxShadow> {
+    vec![BoxShadow {
+        color: theme.color(GpuiThemeColor::SHADOW).into(),
+        offset: point(px(0.), px(8.)),
+        blur_radius: px(24.),
+        spread_radius: px(0.),
+        inset: false,
+    }]
+}
