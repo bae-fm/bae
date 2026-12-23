@@ -61,7 +61,6 @@ ignored = [
     "bae-gpui-fixtures",
     "bae-gpui-import-confirmation",
     "bae-gpui-import-window",
-    "bae-gpui-library-browse",
     "bae-gpui-library-kit",
     "bae-gpui-now-playing",
     "bae-gpui-picture-gallery",

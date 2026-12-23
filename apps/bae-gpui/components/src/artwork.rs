@@ -43,6 +43,9 @@ pub enum ArtworkShadow {
 #[derive(Clone, Copy, PartialEq)]
 pub struct Artwork {
     pub side: Pixels,
+    /// The frame is a square as wide as its container, and `side` is the side
+    /// the picture decodes at.
+    pub fills_width: bool,
     pub mask: ArtworkMask,
     pub fit: bool,
     pub selected: bool,
@@ -56,6 +59,7 @@ impl Artwork {
     pub fn square(side: Pixels, theme: GpuiTheme) -> Self {
         Self {
             side,
+            fills_width: false,
             mask: ArtworkMask::Rounded(ThemeRadius::COVER),
             fit: false,
             selected: false,
@@ -232,7 +236,10 @@ impl Artwork {
         let ring_outset = RING_GAP + RING_WIDTH;
         div()
             .relative()
-            .size(self.side)
+            .map(|frame| match self.fills_width {
+                true => frame.w_full().aspect_square(),
+                false => frame.size(self.side),
+            })
             .flex_none()
             .rounded(radius)
             .when_some(self.drop_shadow(), |frame, shadow| frame.shadow(vec![shadow]))

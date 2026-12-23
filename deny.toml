@@ -447,6 +447,7 @@ deny = [
     { crate = "bae-gpui-library-browse", wrappers = [
         "bae-gpui-playback-panes",
         "bae-gpui-library-screen",
+        "bae-gpui-app-host", # Hosted library page tests.
         "bae-gpui-component-shots",
         "bae-gpui-shots",
     ] },

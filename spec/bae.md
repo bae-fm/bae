@@ -4226,7 +4226,8 @@ titled *Not on this device* and says that line, and on iOS it closes with
 to queue for such a release, and no pin control; its upload line, when this device uploads some of its files, stays.
 The album still opens when this device cannot play its primary release,
 and its tile in the library grid shows dimmed, as does its tile on an
-artist's page on a Mac.
+artist's page on a Mac, on Windows and on Linux. On Windows and Linux the
+accessible name of the artist page's tile adds *Not on this device*.
 VoiceOver on a Mac and TalkBack on Android say *Not on this device* for
 such an album. bae names the device
 that alone holds the audio file with the lowest file id among the release's
