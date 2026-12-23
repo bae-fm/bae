@@ -18,6 +18,7 @@ struct Probe {
     reads: Rc<RefCell<Vec<(u64, u64)>>>,
     count: OpenRead<LibraryListCount<()>>,
     rows: OpenRead<ListViewDelivery<Row>>,
+    sections: OpenRead<()>,
 }
 
 impl Probe {
@@ -25,7 +26,12 @@ impl Probe {
         let reads = Rc::new(RefCell::new(Vec::new()));
         let count: OpenRead<LibraryListCount<()>> = Rc::default();
         let rows: OpenRead<ListViewDelivery<Row>> = Rc::default();
-        let probe = Self { reads: reads.clone(), count: count.clone(), rows: rows.clone() };
+        let probe = Self {
+            reads: reads.clone(),
+            count: count.clone(),
+            rows: rows.clone(),
+            sections: Rc::default(),
+        };
         let count_line = line.clone();
         let view_line = line.clone();
         let queries = BridgeListQueries {
@@ -49,6 +55,23 @@ impl Probe {
             sections: None,
         };
         (probe, queries)
+    }
+
+    /// The same probe with a list that also reads its sections.
+    fn grouped(line: &OwedAnswers) -> (Self, BridgeListQueries<Row>) {
+        let (probe, mut queries) = Self::new(line);
+        let sections = probe.sections.clone();
+        let line = line.clone();
+        queries.sections = Some(Box::new(move || {
+            let source = PullQueue::new(&line, "list sections");
+            sections.replace(Some(source.clone()));
+            Ok(PulledValues::map(source, std::convert::identity))
+        }));
+        (probe, queries)
+    }
+
+    fn sections(&self) -> Arc<PullQueue<()>> {
+        self.sections.borrow().as_ref().unwrap().clone()
     }
 
     fn deliver(&self, rows: Vec<Row>, count: usize) {
@@ -138,9 +161,20 @@ struct TestList {
 
 impl TestList {
     fn new(cx: &mut TestAppContext) -> Self {
+        Self::with(cx, Probe::new)
+    }
+
+    fn grouped(cx: &mut TestAppContext) -> Self {
+        Self::with(cx, Probe::grouped)
+    }
+
+    fn with(
+        cx: &mut TestAppContext,
+        probe: impl FnOnce(&OwedAnswers) -> (Probe, BridgeListQueries<Row>),
+    ) -> Self {
         let line = OwedAnswers::default();
         let settled = cx.update(|cx| Settling::install(cx, line.clone()));
-        let (probe, queries) = Probe::new(&line);
+        let (probe, queries) = probe(&line);
         let count = UnansweredCount::default();
         let list = cx.new(|_| {
             List::new(
@@ -382,4 +416,42 @@ fn holds_started_together_are_reported_whole(cx: &mut TestAppContext) {
         list.set_visible(0..16, None);
     });
     assert_eq!(*test.probe.reads.borrow(), [(0, 0), (0, 12), (0, 15)]);
+}
+
+#[gpui::test]
+fn failed_sections_first_fails_the_first_read(cx: &mut TestAppContext) {
+    let test = TestList::grouped(cx);
+    test.open(cx);
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
+    test.probe.sections().owe(Err(error.clone()));
+    test.deliver_one(cx);
+    test.show_count(3, 3);
+    test.show_rows(0, vec!["a0000", "a0001", "a0002"]);
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.initial_error(), Some(&error));
+        assert!(!list.answers_the_request());
+    });
+}
+
+#[gpui::test]
+fn failed_sections_after_a_retry_leave_the_old_ones_unanswered(cx: &mut TestAppContext) {
+    let test = TestList::grouped(cx);
+    test.open(cx);
+    test.probe.sections().owe(Ok(()));
+    test.show_count(3, 3);
+    test.show_rows(0, vec!["a0000", "a0001", "a0002"]);
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| assert!(list.answers_the_request()));
+
+    test.list.update(cx, |list, cx| list.retry(cx));
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
+    test.show_count(3, 3);
+    test.show_rows(0, vec!["a0002", "a0001", "a0000"]);
+    test.probe.sections().owe(Err(error.clone()));
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.read_error(), Some(&error));
+        assert!(!list.answers_the_request());
+    });
 }

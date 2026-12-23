@@ -178,18 +178,18 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
                         &self.unanswered,
                         cx,
                         |list, answer| {
-                            list.sections_answered = true;
                             match answer {
                                 Err(error) => list.failed(error),
-                                Ok(sections) => list.set_sections(Some(sections)),
+                                Ok(sections) => {
+                                    list.sections_answered = true;
+                                    list.set_sections(Some(sections));
+                                    list.update_first_answer();
+                                }
                             }
                             list.settle_waits();
                             Delivery::Changed
                         },
-                        |list| {
-                            list.sections_answered = true;
-                            list.settle_waits();
-                        },
+                        |list| list.settle_waits(),
                         move |error| on_cancel_error(error),
                     );
                 }
@@ -311,7 +311,7 @@ impl<Row: 'static, Id: PartialEq + 'static, Extra: 'static, Sections: 'static>
     }
 
     fn update_first_answer(&mut self) {
-        if self.fresh_window && self.count.is_some() {
+        if self.fresh_window && self.count.is_some() && self.sections_answered {
             self.first_read_answered = true;
             self.initial_error = None;
         }
