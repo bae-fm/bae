@@ -90,10 +90,7 @@ fn own(shown: &BridgeTrackArtistDisplay) -> Option<&BridgeArtistField> {
 /// picker under itself. A track that takes the album's artists shows *Album artist*.
 pub struct GpuiAlbumArtistField<S, H> {
     shown: BridgeTrackArtistDisplay,
-    placeholder: AlbumArtistPlaceholder,
-    width: AlbumArtistFieldWidth,
-    /// Its names in the secondary color, as in a release's identity.
-    secondary: bool,
+    look: AlbumArtistFieldLook,
     services: PeoplePickerServices<S, H>,
     stack: Entity<Presentations>,
     on_edit: CreditsEditAction,
@@ -109,6 +106,7 @@ pub struct GpuiAlbumArtistField<S, H> {
 pub struct AlbumArtistFieldLook {
     pub placeholder: AlbumArtistPlaceholder,
     pub width: AlbumArtistFieldWidth,
+    /// Its names in the secondary color, as in a release's identity.
     pub secondary: bool,
 }
 
@@ -127,12 +125,9 @@ impl<S: PersonSources, H: ImageCore> GpuiAlbumArtistField<S, H> {
             cx.observe(services.theme(), |_, _, cx| cx.notify()),
             cx.observe(services.strings(), |_, _, cx| cx.notify()),
         ];
-        let AlbumArtistFieldLook { placeholder, width, secondary } = look;
         Self {
             shown,
-            placeholder,
-            width,
-            secondary,
+            look,
             services,
             stack,
             on_edit,
@@ -195,8 +190,8 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
             .element(theme, true, is_open, false)
             .gap(ThemeSpace::INLINE)
             .min_w_0()
-            .when(self.width == AlbumArtistFieldWidth::Column, |field| field.w_full())
-            .text_color(theme.color(if self.secondary {
+            .when(self.look.width == AlbumArtistFieldWidth::Column, |field| field.w_full())
+            .text_color(theme.color(if self.look.secondary {
                 GpuiThemeColor::TEXT_SECONDARY
             } else {
                 GpuiThemeColor::TEXT_PRIMARY
@@ -207,7 +202,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
                 (chrome.child(words(shown.clone()).text_color(tertiary)), shown)
             }
             (_, None) => {
-                let shown = self.placeholder.words(strings);
+                let shown = self.look.placeholder.words(strings);
                 (chrome.child(words(shown.clone()).text_color(tertiary)), shown)
             }
             (_, Some(summary)) => {
@@ -256,7 +251,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
                     .relative()
                     .flex()
                     .min_w_0()
-                    .when(self.width == AlbumArtistFieldWidth::Column, |field| field.flex_1())
+                    .when(self.look.width == AlbumArtistFieldWidth::Column, |field| field.flex_1())
                     .child(shot_button(button, semantics, &self.focus, cx))
                     .child(self.anchor.record()),
             )

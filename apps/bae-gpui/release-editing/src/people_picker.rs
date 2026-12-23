@@ -3,7 +3,8 @@
 use std::{rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{CatalogSaysLine, DisplayError, SourceNames, StatusTone},
+    bridge_credit_line,
+    bridge_words::{BridgeText, CatalogSaysLine, DisplayError, SourceNames, StatusTone},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSize},
@@ -32,7 +33,7 @@ use gpui::{
     SharedString, Subscription, Task, WeakEntity, Window,
 };
 
-use crate::{credits_edit::printed_name, CreditsEdit};
+use crate::CreditsEdit;
 
 /// How long typing pauses before the catalogs are asked: each ask is a request to a service that
 /// limits how often bae may ask.
@@ -338,7 +339,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
                 self.person_row(
                     format!("people-credit-{index}").into(),
                     LibraryRowPicture::Cover(image),
-                    printed_name(&credit.credited).to_owned().into(),
+                    bridge_credit_line(vec![credit.credited.clone()]).text(self.strings(cx)).into(),
                     None,
                     chip,
                     (

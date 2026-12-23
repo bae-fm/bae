@@ -37,16 +37,3 @@ impl CreditsEdit {
         }
     }
 }
-
-/// The name a credit prints: a picked person's chosen credit name or their own, or a new
-/// person's printed name or their name.
-pub(crate) fn printed_name(credit: &BridgeCredited) -> &str {
-    match &credit.artist {
-        BridgePersonAssignment::Picked { artist, credit_name } => {
-            credit_name.as_ref().map_or(&artist.name, |other| &other.name)
-        }
-        BridgePersonAssignment::Credit { credit } => {
-            credit.credited_as.as_ref().unwrap_or(&credit.name)
-        }
-    }
-}
