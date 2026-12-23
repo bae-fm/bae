@@ -39,6 +39,11 @@ concurrency:
 permissions:
   contents: read
 
+# bash with pipefail: a step stops when any command of a pipe fails.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # A publishing run names each secret it lacks before it builds.
   secrets:
@@ -191,7 +196,6 @@ jobs:
         ls -l "$PRODUCT-symbols.zip"
 
     - name: Upload the symbols to Sentry
-      # baeium reports no crash.
       if: inputs.publish && matrix.edition == 'bae'
       env:
         SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
@@ -241,7 +245,9 @@ jobs:
 
     - name: Write the checksums
       working-directory: dist
-      run: sha256sum ./*.apk | tee SHA256SUMS
+      run: |
+        sha256sum bae-android.apk bae-android-x86_64.apk \
+          baeium-android.apk baeium-android-x86_64.apk | tee SHA256SUMS
 
     # The Releases API creates the tag: the workflow token may not push a tag
     # whose commit touches workflow files.
@@ -262,6 +268,7 @@ jobs:
         body: |
           Phones and tablets take bae-android.apk or baeium-android.apk. The
           x86_64 files are for devices and emulators with an Intel or AMD CPU.
+        fail_on_unmatched_files: true
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -36,6 +36,11 @@ concurrency:
 permissions:
   contents: read
 
+# bash with pipefail: a step stops when any command of a pipe fails.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # A publishing run names each secret it lacks before it builds.
   secrets:
@@ -181,7 +186,7 @@ jobs:
         # shellcheck disable=SC2086
         ARCHIVE="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files "$TARGET" | grep '\.zip$')"
         # shellcheck disable=SC2086
-        DSYM_FILE="$(bae-bazel cquery $BAZEL_FLAGS --output_groups=dsyms --output=files "$TARGET" | head -1)"
+        DSYM_FILE="$(bae-bazel cquery $BAZEL_FLAGS --output_groups=dsyms --output=files "$TARGET" | sed -n 1p)"
         mkdir -p target/app
         ditto -x -k "$ARCHIVE" target/app
         APP_PATH="$PWD/target/app/${PRODUCT_NAME}.app"
@@ -221,7 +226,7 @@ jobs:
     - name: Package dSYM
       if: matrix.edition == 'full'
       run: |
-        ditto -c -k --sequesterRsrc --keepParent "$DSYM_PATH" target/$DSYM_ZIP
+        ditto -c -k --sequesterRsrc --keepParent "$DSYM_PATH" "target/$DSYM_ZIP"
         echo "BAE_DSYM_PATH=$DSYM_PATH" >> "$GITHUB_ENV"
 
     - name: Upload dSYM to Sentry
@@ -284,7 +289,7 @@ jobs:
       env:
         APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       run: |
-        IDENTITY=$(security find-identity -v -p codesigning | grep "$APPLE_TEAM_ID" | head -1 | sed 's/.*"\(.*\)".*/\1/')
+        IDENTITY=$(security find-identity -v -p codesigning | grep "$APPLE_TEAM_ID" | sed -n '1s/.*"\(.*\)".*/\1/p')
         echo "Using signing identity: $IDENTITY"
 
         # Sign Sparkle.framework nested components
@@ -336,7 +341,7 @@ jobs:
         APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       run: |
         DMG_PATH="target/$DMG_NAME"
-        IDENTITY=$(security find-identity -v -p codesigning | grep "$APPLE_TEAM_ID" | head -1 | sed 's/.*"\(.*\)".*/\1/')
+        IDENTITY=$(security find-identity -v -p codesigning | grep "$APPLE_TEAM_ID" | sed -n '1s/.*"\(.*\)".*/\1/p')
 
         mkdir -p target
 
@@ -510,7 +515,9 @@ jobs:
 
     - name: Write the checksums
       working-directory: dist
-      run: sha256sum ./*.dmg | tee SHA256SUMS
+      run: |
+        sha256sum bae-macos.dmg bae-macos-intel.dmg \
+          baeium-macos.dmg baeium-macos-intel.dmg | tee SHA256SUMS
 
     # The tag is created by the release action via the Releases API, not `git
     # push`: the workflow token may not push a tag whose commit touches workflow
@@ -534,6 +541,7 @@ jobs:
           dist/bae-intel.dSYM.zip
           dist/bae-macos-build.log
           dist/SHA256SUMS
+        fail_on_unmatched_files: true
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

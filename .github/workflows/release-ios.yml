@@ -40,6 +40,11 @@ concurrency:
 permissions:
   contents: read
 
+# bash with pipefail: a step stops when any command of a pipe fails.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # A publishing run names each secret it lacks before it builds.
   secrets:
@@ -117,8 +122,9 @@ jobs:
         } >> "$GITHUB_ENV"
 
     - name: Build the app
-      # shellcheck disable=SC2086
-      run: bae-bazel build $BAZEL_FLAGS --output_groups=+dsyms "$TARGET"
+      run: |
+        # shellcheck disable=SC2086
+        bae-bazel build $BAZEL_FLAGS --output_groups=+dsyms "$TARGET"
 
     - name: Unpack the app
       run: |
@@ -127,7 +133,7 @@ jobs:
         # shellcheck disable=SC2086
         IPA="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files "$TARGET" | grep '\.ipa$')"
         # shellcheck disable=SC2086
-        DSYM_FILE="$(bae-bazel cquery $BAZEL_FLAGS --output_groups=dsyms --output=files "$TARGET" | head -1)"
+        DSYM_FILE="$(bae-bazel cquery $BAZEL_FLAGS --output_groups=dsyms --output=files "$TARGET" | sed -n 1p)"
         mkdir -p target/dSYMs
         ditto -x -k "$IPA" target
         APP_PATH="$PWD/target/Payload/bae.app"
@@ -284,7 +290,7 @@ jobs:
 
     - name: Write the checksums
       working-directory: dist
-      run: sha256sum ./*.ipa | tee SHA256SUMS
+      run: sha256sum bae-ios.ipa | tee SHA256SUMS
 
     # The Releases API creates the tag: the workflow token may not push a tag
     # whose commit touches workflow files.
@@ -302,6 +308,7 @@ jobs:
           TestFlight has this build. bae-ios.ipa is the same app with no
           signature, which AltStore, Sideloadly or Xcode can install after
           signing it with your own Apple ID.
+        fail_on_unmatched_files: true
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

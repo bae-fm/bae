@@ -41,6 +41,11 @@ concurrency:
 permissions:
   contents: read
 
+# bash with pipefail: a step stops when any command of a pipe fails.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # A publishing run names each secret it lacks before it builds.
   secrets:
@@ -252,6 +257,7 @@ jobs:
         body: |
           Unpack the archive for your CPU and run bin/bae or bin/baeium. The app
           needs Debian 13, Ubuntu 25.04 or a newer system, and a Vulkan driver.
+        fail_on_unmatched_files: true
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
