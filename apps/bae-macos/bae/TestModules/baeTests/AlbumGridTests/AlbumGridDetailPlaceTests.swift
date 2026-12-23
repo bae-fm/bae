@@ -169,30 +169,24 @@ struct AlbumGridDetailPlaceTests {
         #expect(place == .wait)
     }
 
-    /// An artist's section of `count` albums from `firstPosition`.
-    private static func section(
-        _ id: String,
-        from firstPosition: UInt64,
-        count: UInt64
-    ) -> BridgeLibraryBrowseSection {
-        BridgeLibraryBrowseSection(
-            id: id,
-            title: "Artist Name",
-            image: nil,
-            firstPosition: firstPosition,
-            albumCount: count,
-            artistLines: Array(repeating: false, count: Int(count))
-        )
-    }
-
     @Test("A grouped grid puts the card in the group its position is in")
     func groupedPosition() {
         let place = found(
             marked: Self.mark(row: 3),
             place: nil,
             grouping: .byArtist([
-                Self.section("first", from: 0, count: 23),
-                Self.section("second", from: 23, count: 1),
+                BridgeLibraryBrowseSection.fixture(
+                    "first",
+                    title: "Artist Name",
+                    firstPosition: 0,
+                    albumCount: 23
+                ),
+                BridgeLibraryBrowseSection.fixture(
+                    "second",
+                    title: "Artist Name",
+                    firstPosition: 23,
+                    albumCount: 1
+                ),
             ])
         )
         #expect(place == .at(23, sectionId: "second"))
@@ -203,7 +197,14 @@ struct AlbumGridDetailPlaceTests {
         let place = found(
             marked: Self.mark(row: 3),
             place: nil,
-            grouping: .byArtist([Self.section("first", from: 0, count: 23)])
+            grouping: .byArtist([
+                BridgeLibraryBrowseSection.fixture(
+                    "first",
+                    title: "Artist Name",
+                    firstPosition: 0,
+                    albumCount: 23
+                )
+            ])
         )
         #expect(place == .wait)
     }
