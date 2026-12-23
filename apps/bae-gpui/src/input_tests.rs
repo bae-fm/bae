@@ -1,5 +1,5 @@
 use super::tests::counted;
-use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use bae_gpui_work_budgets::WorkBudget;
@@ -49,6 +49,8 @@ fn open(
         cx.bind_keys([KeyBinding::new("space", Playback, Some("Player && !BaeTextEditor"))])
     });
     let handle = cx.open_window(size(px(320.), px(160.)), |window, cx| {
+        let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+        let theme = GpuiWindowTheme::fixed(theme, cx);
         let editor = BoxedField::editor(
             EditorOptions {
                 id: "input".into(),
@@ -57,7 +59,7 @@ fn open(
                 input: kind,
             },
             text.to_owned(),
-            GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
+            theme,
             window,
             cx,
         );
@@ -259,6 +261,8 @@ fn composition_precedes_shortcuts_in_modal_search(cx: &mut TestAppContext) {
     let window = cx.open_window(size(px(320.), px(160.)), |window, cx| {
         let root = cx.focus_handle();
         root.focus(window, cx);
+        let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+        let theme = GpuiWindowTheme::fixed(theme, cx);
         let field = cx.new(|cx| {
             GpuiSearchField::new(
                 SearchFieldKind::Search,
@@ -269,7 +273,7 @@ fn composition_precedes_shortcuts_in_modal_search(cx: &mut TestAppContext) {
                     input: InputKind::Text,
                 },
                 String::new(),
-                GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
+                theme,
                 TextDirection::LeftToRight,
                 window,
                 cx,

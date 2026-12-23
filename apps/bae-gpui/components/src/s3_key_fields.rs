@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiTheme, ThemeSpace},
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use gpui::{
@@ -27,7 +27,7 @@ impl GpuiS3KeyFields {
         access_key: String,
         secret_key: String,
         strings: &Strings,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
@@ -35,7 +35,7 @@ impl GpuiS3KeyFields {
         let mut field = |id: &'static str, label: String, input, value| {
             let options =
                 EditorOptions { id: id.into(), label: label.into(), placeholder: "".into(), input };
-            BoxedField::editor(options, value, theme, window, cx)
+            BoxedField::editor(options, value, theme.clone(), window, cx)
         };
         let access_key = field(
             "s3-access-key-id",

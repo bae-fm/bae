@@ -1,4 +1,7 @@
-use bae_gpui_bae_kit::{text_direction::TextDirection, theme::ThemeSpace};
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection,
+    theme::{GpuiWindowTheme, ThemeSpace},
+};
 use bae_gpui_components::{FieldColumn, FieldNote, GpuiTextField};
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -53,7 +56,8 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
             _ => InputKind::Text,
         },
     };
-    let editor = BoxedField::editor(options, value.to_owned(), theme, window, cx);
+    let window_theme = GpuiWindowTheme::fixed(theme, cx);
+    let editor = BoxedField::editor(options, value.to_owned(), window_theme, window, cx);
     editor.update(cx, |editor, cx| {
         editor.freeze_caret();
         editor.set_invalid(matches!(state, State::Error), cx);

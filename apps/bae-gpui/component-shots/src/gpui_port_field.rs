@@ -1,4 +1,6 @@
-use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace};
+use bae_gpui_bae_kit::theme::{
+    GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace,
+};
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiErrorLine};
 use bae_gpui_components::GpuiPortField;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -14,10 +16,11 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 fn draw(invalid: bool, window: &mut Window, cx: &mut App) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
     let theme = look.theme();
+    let window_theme = GpuiWindowTheme::fixed(theme, cx);
     let field = GpuiPortField::stored(
         "port",
         "4533".into(),
-        theme,
+        window_theme,
         &look.strings(),
         |_, _, _| Task::ready(()),
         window,

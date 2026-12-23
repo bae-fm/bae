@@ -9,7 +9,7 @@ pub(super) const CELL_HEIGHT: Pixels = px(48.);
 pub(super) const CELL_STEP: Pixels = px(48.);
 
 pub(super) fn element(editor: &TextEditor, cells: usize, window: &Window, cx: &App) -> Div {
-    let theme = editor.theme;
+    let theme = editor.theme(cx);
     let value = editor.text().as_bytes();
     let error = editor.invalid();
     let danger = theme.color(GpuiThemeColor::DANGER);

@@ -282,6 +282,7 @@ impl AccentChoice {
 
 const SEMANTIC_COLORS: &str = "
 /// A colour with a value for each window appearance.
+#[derive(Clone, Copy)]
 pub struct AppearanceColor {
     light: u32,
     dark: u32,

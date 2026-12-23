@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    theme::{GpuiTheme, ThemeSpace},
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::GpuiErrorLine;
 use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
@@ -19,7 +19,7 @@ impl GpuiPinField {
         id: impl Into<SharedString>,
         value: String,
         count: usize,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         strings: &Strings,
         window: &mut Window,
         cx: &mut App,

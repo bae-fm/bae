@@ -1,6 +1,9 @@
 use std::{rc::Rc, time::Duration};
 
-use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiTheme};
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection,
+    theme::{GpuiTheme, GpuiWindowTheme},
+};
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, AlertAnswer, AlertButtonRole,
     AlertRequest, ButtonAction, GpuiButton, GpuiSpinner, MotionSettings, PopoverPlacement,
@@ -126,6 +129,7 @@ impl Render for SheetContent {
 
 fn search_field(window: &mut Window, cx: &mut App) -> Entity<GpuiSearchField> {
     let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+    let theme = GpuiWindowTheme::fixed(theme, cx);
     cx.new(|cx| {
         let options = EditorOptions {
             id: "search".into(),

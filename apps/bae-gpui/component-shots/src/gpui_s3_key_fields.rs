@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{bridge_words::StatusTone, text_direction::TextDirection};
+use bae_gpui_bae_kit::{
+    bridge_words::StatusTone, text_direction::TextDirection, theme::GpuiWindowTheme,
+};
 use bae_gpui_bae_kit_views::{GpuiNotice, NoticeHeading, NoticeLook, NoticeRow};
 use bae_gpui_components::GpuiS3KeyFields;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -36,7 +38,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
             access_key.into(),
             secret_key.into(),
             &look.strings(),
-            theme,
+            GpuiWindowTheme::fixed(theme, cx),
             window,
             cx,
         );

@@ -1,6 +1,6 @@
 use std::{rc::Rc, time::Duration};
 
-use bae_gpui_bae_kit::{diagnostics::debug_answered_field_gone, theme::GpuiTheme};
+use bae_gpui_bae_kit::{diagnostics::debug_answered_field_gone, theme::GpuiWindowTheme};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, TextEditor};
 use futures_util::future::Shared;
 use gpui::{App, Context, Entity, Focusable, IntoElement, Render, Subscription, Task, Window};
@@ -34,7 +34,7 @@ impl CommittedTextField {
     pub fn new(
         options: EditorOptions,
         stored: String,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         save: impl Fn(String, &mut Window, &mut App) -> Task<()> + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -59,7 +59,7 @@ impl CommittedTextField {
     pub fn queued(
         options: EditorOptions,
         stored: String,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         save: impl Fn(String, &mut Window, &mut App) -> Shared<Task<()>> + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,

@@ -4,7 +4,7 @@
 use std::collections::VecDeque;
 
 use bae_gpui_bae_kit::{
-    theme::{AccentChoice, GpuiTheme},
+    theme::{AccentChoice, GpuiWindowTheme},
     BridgeBarcodeRow, BridgeLabelRow, BridgeListPlace, BridgeMediaCount, BridgeMedium,
     BridgePackaging, BridgePressingFacts, BridgePressingOffers, BridgeRawLabelEdit,
     BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeReleaseArea, BridgeReleaseStatus,
@@ -32,7 +32,7 @@ pub(super) struct PartSetup {
     pub(super) values: BridgeRawReleaseEdit,
     pub(super) writer: ReleaseFieldWriter,
     pub(super) commands: EditingCommitCommands,
-    pub(super) theme: GpuiTheme,
+    pub(super) theme: Entity<GpuiWindowTheme>,
 }
 
 /// Shows a part the form that a change returned.
@@ -101,7 +101,7 @@ impl<Part: Render> EditorHost<Part> {
                 values: form.edit(),
                 writer,
                 commands: commands.clone(),
-                theme: dark_theme(AccentChoice::Orchid),
+                theme: GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx),
             };
             let part = cx.new(|cx| build(setup, window, cx));
             Self { form, part, commands, show, held: VecDeque::new(), root }

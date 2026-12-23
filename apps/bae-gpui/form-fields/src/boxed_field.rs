@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeTextStyle};
+use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, GpuiWindowTheme};
 use gpui::{App, AppContext, Entity, Window};
 
 use crate::{EditorOptions, FieldChrome, InputKind, TextEditor};
@@ -9,7 +9,7 @@ impl BoxedField {
     pub fn editor(
         options: EditorOptions,
         value: String,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<TextEditor> {

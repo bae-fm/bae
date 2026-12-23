@@ -7,7 +7,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
-    theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, ThemeOpacity},
+    theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity},
 };
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::{CommittedTextField, FieldNote, GpuiTextField, GpuiToken};
@@ -22,6 +22,8 @@ use crate::{
     component_window::{dark_theme, ComponentWindow},
     painted_scene::Painter,
 };
+
+mod theme_tests;
 
 struct FieldWindow {
     root: FocusHandle,
@@ -88,6 +90,7 @@ impl Fixture {
         let base = ComponentWindow::open(move |window, cx| {
             let root = cx.focus_handle();
             root.focus(window, cx);
+            let window_theme = GpuiWindowTheme::fixed(theme, cx);
             let field = cx.new(|cx| {
                 CommittedTextField::new(
                     EditorOptions {
@@ -97,7 +100,7 @@ impl Fixture {
                         input,
                     },
                     value,
-                    theme,
+                    window_theme,
                     move |text, _, cx| {
                         sent.borrow_mut().push(text);
                         let Some(held) = held.clone() else {
@@ -405,6 +408,7 @@ struct DimmedField {
 impl DimmedField {
     fn new(input: InputKind, enabled: bool, window: &mut Window, cx: &mut App) -> Entity<Self> {
         let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+        let theme = GpuiWindowTheme::fixed(theme, cx);
         let editor = BoxedField::editor(
             EditorOptions {
                 id: "region".into(),

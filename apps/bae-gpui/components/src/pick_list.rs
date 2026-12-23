@@ -3,7 +3,7 @@ use std::{cell::RefCell, ops::Range, rc::Rc};
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
@@ -67,7 +67,7 @@ impl GpuiPickList {
         placeholder: SharedString,
         field_label: SharedString,
         on_add: impl Fn(&mut Window, &mut App) + 'static,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
         cx: &mut App,
     ) -> Self {

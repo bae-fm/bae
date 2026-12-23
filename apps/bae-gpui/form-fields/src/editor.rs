@@ -1,17 +1,17 @@
 use std::{ops::Range, time::Duration};
 
 use bae_gpui_bae_kit::theme::{
-    AppearanceColor, GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeSize,
-    ThemeSpace,
+    AppearanceColor, GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity,
+    ThemeSize, ThemeSpace,
 };
 use bae_gpui_bae_kit_views::{control::ControlElement, shot_elements, Pasteboard};
 use gpui::prelude::*;
 use gpui::{
     actions, canvas, px, AccessibleAction, App, Bounds, Context, CursorStyle, ElementInputHandler,
-    EntityInputHandler, EventEmitter, FocusHandle, Focusable, Font, Global, InteractiveElement,
-    IntoElement, KeyBinding, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels, Point, Render,
-    Role, SharedString, StatefulInteractiveElement, Styled, Subscription, Task, UTF16Selection,
-    Window,
+    Entity, EntityInputHandler, EventEmitter, FocusHandle, Focusable, Font, Global,
+    InteractiveElement, IntoElement, KeyBinding, MouseButton, MouseDownEvent, MouseMoveEvent,
+    Pixels, Point, Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription,
+    Task, UTF16Selection, Window,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -123,10 +123,10 @@ pub struct TextEditor {
     blink: Option<Task<()>>,
     empty_mark: bool,
     fits_value: Option<Pixels>,
-    pub(super) color: gpui::Rgba,
+    pub(super) color: AppearanceColor,
     font: Option<Font>,
     _focus: Subscription,
-    pub(super) theme: GpuiTheme,
+    theme: Entity<GpuiWindowTheme>,
     pub(super) style: GpuiThemeTextStyle,
     pub(super) layout: Option<EditorLayout>,
     _blur: Subscription,
@@ -136,11 +136,12 @@ impl TextEditor {
     pub fn new(
         options: EditorOptions,
         text: String,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         bind_keys(cx);
+        cx.observe(&theme, |_, _, cx| cx.notify()).detach();
         let focus = cx.focus_handle().tab_stop(true);
         let on_focus = cx.on_focus(&focus, window, Self::focused);
         let blur = cx.on_blur(&focus, window, Self::blur);
@@ -163,7 +164,7 @@ impl TextEditor {
             blink: None,
             empty_mark: false,
             fits_value: None,
-            color: theme.color(GpuiThemeColor::TEXT_PRIMARY),
+            color: GpuiThemeColor::TEXT_PRIMARY,
             font: None,
             _focus: on_focus,
             layout: None,
@@ -227,13 +228,18 @@ impl TextEditor {
         self.pin
     }
 
+    /// The theme of the field's window.
+    pub(super) fn theme(&self, cx: &App) -> GpuiTheme {
+        self.theme.read(cx).theme()
+    }
+
     pub(super) fn invalid(&self) -> bool {
         self.invalid
     }
 
     pub fn set_search(&mut self, color: AppearanceColor) {
         self.search = true;
-        self.color = self.theme.color(color);
+        self.color = color;
     }
 
     pub fn set_empty_mark(&mut self) {
@@ -247,7 +253,7 @@ impl TextEditor {
     }
 
     pub fn set_text_color(&mut self, color: AppearanceColor) {
-        self.color = self.theme.color(color);
+        self.color = color;
     }
 
     /// Whether the field cuts a value that is too long for it with an ellipsis.
@@ -620,10 +626,12 @@ impl Render for TextEditor {
             _ if self.search => Role::SearchInput,
             _ => Role::TextInput,
         };
+        let theme = self.theme(cx);
         let id = self.options.id.clone();
         let entity = cx.entity();
-        let text =
-            canvas(move |bounds, window, cx| EditorLayout::new(entity.read(cx), bounds, window), {
+        let text = canvas(
+            move |bounds, window, cx| EditorLayout::new(entity.read(cx), bounds, window, cx),
+            {
                 let entity = cx.entity();
                 move |bounds, layout: EditorLayout, window, cx| {
                     entity.update(cx, |editor, cx| {
@@ -638,9 +646,10 @@ impl Render for TextEditor {
                         editor.layout = Some(layout);
                     });
                 }
-            })
-            .w_full()
-            .h(self.text_height());
+            },
+        )
+        .w_full()
+        .h(self.text_height());
 
         let value = if self.kind() == InputKind::Secret {
             "•".repeat(self.text().graphemes(true).count())
@@ -658,7 +667,7 @@ impl Render for TextEditor {
             font_family: self.style.family.into(),
             font_size: self.style.size.into(),
             font_weight: self.style.weight,
-            color: self.color.into(),
+            color: theme.color(self.color).into(),
             ..Default::default()
         });
         if self.kind() != InputKind::Secret && !self.selection().range().is_empty() {
@@ -680,10 +689,10 @@ impl Render for TextEditor {
         } else {
             text.into_any_element()
         };
-        let ring = self.chrome.ring(self.theme, self.is_focused(window), self.invalid);
+        let ring = self.chrome.ring(theme, self.is_focused(window), self.invalid);
         let element =
             self.chrome
-                .element(self.theme, self.enabled, self.is_focused(window), self.invalid)
+                .element(theme, self.enabled, self.is_focused(window), self.invalid)
                 .when(self.pin.is_none() && self.fits_value.is_none(), |view| view.w_full())
                 .min_w_0()
                 .id(self.options.id.clone())

@@ -1,3 +1,4 @@
+use bae_gpui_bae_kit::theme::GpuiWindowTheme;
 use bae_gpui_components::{EditingCommitCommands, WriteQueue};
 use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_release_editing::{GpuiInlineField, InlineFieldOptions};
@@ -69,10 +70,11 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             empty_mark: false,
         };
         let writes = WriteQueue::default();
+        let theme = GpuiWindowTheme::fixed(BaeShotLook::COMPONENT.theme(), cx);
         let field = GpuiInlineField::new(
             options,
             row.value.into(),
-            BaeShotLook::COMPONENT.theme(),
+            theme,
             &EditingCommitCommands::new(cx),
             move |_, window, cx| writes.push(|_, _| Task::ready(()), window, cx),
             window,

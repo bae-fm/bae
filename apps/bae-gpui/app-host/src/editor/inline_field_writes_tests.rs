@@ -47,7 +47,7 @@ fn field(
         GpuiInlineField::new(
             options,
             value,
-            setup.theme,
+            setup.theme.clone(),
             &setup.commands,
             move |value, window, cx| {
                 let change =

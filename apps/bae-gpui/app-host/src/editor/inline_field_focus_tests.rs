@@ -1,7 +1,7 @@
 //! An inline field's words stay where they are when the person clicks into the field and leaves
 //! it again.
 
-use bae_gpui_bae_kit::theme::AccentChoice;
+use bae_gpui_bae_kit::theme::{AccentChoice, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::{EditingCommitCommands, WriteQueue};
 use bae_gpui_form_fields::{EditorOptions, InputKind};
@@ -40,10 +40,11 @@ impl FittedField {
                     empty_mark: false,
                 };
                 let writes = WriteQueue::default();
+                let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);
                 GpuiInlineField::new(
                     options,
                     value.into(),
-                    dark_theme(AccentChoice::Orchid),
+                    theme,
                     &EditingCommitCommands::new(cx),
                     move |_, window, cx| writes.push(|_, _| Task::ready(()), window, cx),
                     window,

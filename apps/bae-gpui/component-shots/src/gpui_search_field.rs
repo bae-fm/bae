@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::{text, text_direction::TextDirection};
+use bae_gpui_bae_kit::{text, text_direction::TextDirection, theme::GpuiWindowTheme};
 use bae_gpui_components::{GpuiSearchField, SearchFieldKind};
 use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -52,12 +52,13 @@ fn draw(
         placeholder: label.into(),
         input: InputKind::Text,
     };
+    let theme = GpuiWindowTheme::fixed(look.theme(), cx);
     let field = cx.new(|cx| {
         GpuiSearchField::new(
             kind,
             options,
             value.to_owned(),
-            look.theme(),
+            theme,
             TextDirection::LeftToRight,
             window,
             cx,

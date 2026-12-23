@@ -6,7 +6,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     strings::Strings,
-    theme::{AccentChoice, GpuiTheme},
+    theme::{AccentChoice, GpuiTheme, GpuiWindowTheme},
 };
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::{GpuiPickList, PickListContent};
@@ -103,7 +103,7 @@ impl Fixture {
                     "Find a thing, or type a new name".into(),
                     "Thing".into(),
                     move |_, _| added.set(added.get() + 1),
-                    theme,
+                    GpuiWindowTheme::fixed(theme, cx),
                     window,
                     cx,
                 );

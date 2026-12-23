@@ -122,10 +122,22 @@ impl Painter {
         window_size: Size<Pixels>,
         build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
     ) -> Painted {
+        self.paint_after(window_size, build, |_| ())
+    }
+
+    /// What a window of `window_size` paints once `change` has run and it has settled again.
+    pub(crate) fn paint_after<V: Render>(
+        &mut self,
+        window_size: Size<Pixels>,
+        build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+        change: impl FnOnce(&mut App),
+    ) -> Painted {
         let window: AnyWindowHandle =
             self.cx.open_window(window_size, build).expect("the window opens").into();
         self.cx.simulate_window_scale_factor_change(window, SCALE);
         component_settle(&mut self.cx, window).expect("the window draws");
+        self.cx.update(change);
+        component_settle(&mut self.cx, window).expect("the window draws the change");
         self.cx.capture_screenshot(window).expect("the renderer keeps the scene");
         let painted = std::mem::take(&mut *self.painted.lock().expect("no renderer call panicked"));
         self.cx

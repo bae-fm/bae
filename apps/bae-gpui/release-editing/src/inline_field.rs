@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle};
+use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme};
 use bae_gpui_components::{CommittedTextField, EditingCommitCommands};
 use bae_gpui_form_fields::{EditorOptions, FieldChrome};
 use futures_util::future::Shared;
@@ -36,7 +36,7 @@ impl GpuiInlineField {
     pub fn new(
         options: InlineFieldOptions,
         value: String,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         commands: &EditingCommitCommands,
         save: impl Fn(String, &mut Window, &mut App) -> Shared<Task<()>> + 'static,
         window: &mut Window,

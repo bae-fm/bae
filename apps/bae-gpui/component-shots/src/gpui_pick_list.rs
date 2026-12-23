@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
-    theme::{GpuiThemeIcon, ThemeRadius, ThemeSize, ThemeSpace},
+    theme::{GpuiThemeIcon, GpuiWindowTheme, ThemeRadius, ThemeSize, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, ButtonAction, GpuiItem, GpuiPopover, PopoverArrow,
@@ -53,7 +53,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
             "Find a thing, or type a new name".into(),
             "Thing".into(),
             |_, _| (),
-            theme,
+            GpuiWindowTheme::fixed(theme, cx),
             window,
             cx,
         );

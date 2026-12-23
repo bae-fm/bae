@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeTextStyle, ThemeSpace},
+    theme::{GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use gpui::{
@@ -17,7 +17,7 @@ impl GpuiPortField {
     pub fn draft(
         id: impl Into<SharedString>,
         value: String,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         strings: &Strings,
         window: &mut Window,
         cx: &mut App,
@@ -30,7 +30,7 @@ impl GpuiPortField {
     pub fn stored(
         id: impl Into<SharedString>,
         value: String,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         strings: &Strings,
         save: impl Fn(String, &mut Window, &mut App) -> Task<()> + 'static,
         window: &mut Window,

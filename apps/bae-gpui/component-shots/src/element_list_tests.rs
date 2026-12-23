@@ -1,6 +1,6 @@
 //! What a shot lists of the elements it draws.
 
-use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, ThemeSpace};
+use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace};
 use bae_gpui_bae_kit_views::{
     control::Control, modal_overlay, ButtonAction, ButtonKind, GpuiButton,
 };
@@ -75,7 +75,8 @@ fn secret_fields(window: &mut Window, cx: &mut App) -> AnyElement {
     let mut field = |id: &'static str, label: &'static str, input, value: &str| {
         let options =
             EditorOptions { id: id.into(), label: label.into(), placeholder: "".into(), input };
-        let editor = BoxedField::editor(options, value.to_owned(), theme, window, cx);
+        let window_theme = GpuiWindowTheme::fixed(theme, cx);
+        let editor = BoxedField::editor(options, value.to_owned(), window_theme, window, cx);
         editor.update(cx, |editor, _| editor.freeze_caret());
         editor
     };
@@ -139,7 +140,8 @@ fn code_sheet(window: &mut Window, cx: &mut App) -> AnyElement {
         placeholder: "Restore code or invite".into(),
         input: InputKind::Text,
     };
-    let field = BoxedField::editor(options, String::new(), theme, window, cx);
+    let window_theme = GpuiWindowTheme::fixed(theme, cx);
+    let field = BoxedField::editor(options, String::new(), window_theme, window, cx);
     field.update(cx, |field, _| field.freeze_caret());
     let footer = GpuiSheetFooter {
         leading: Vec::new(),

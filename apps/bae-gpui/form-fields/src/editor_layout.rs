@@ -91,16 +91,19 @@ impl Row {
 }
 
 impl EditorLayout {
-    pub(super) fn new(editor: &TextEditor, bounds: Bounds<Pixels>, window: &mut Window) -> Self {
+    pub(super) fn new(
+        editor: &TextEditor,
+        bounds: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &App,
+    ) -> Self {
+        let theme = editor.theme(cx);
         let source = editor.display_text();
         let placeholder = source.is_empty();
         let height = editor.style.line_height.unwrap_or(px(20.));
         let text_system = window.text_system();
-        let color = if placeholder {
-            editor.theme.color(GpuiThemeColor::TEXT_TERTIARY)
-        } else {
-            editor.color
-        };
+        let color =
+            theme.color(if placeholder { GpuiThemeColor::TEXT_TERTIARY } else { editor.color });
         let multiline = matches!(editor.kind(), InputKind::Multiline | InputKind::GroupedCode);
         let mut start = 0;
         let mut rows = Vec::new();
@@ -272,16 +275,18 @@ impl EditorLayout {
         }
         let focused = editor.is_focused(window);
         let selection = editor.selection().range();
-        let accent = editor.theme.accent();
+        let theme = editor.theme(cx);
+        let text_color = theme.color(editor.color);
+        let accent = theme.accent();
         window.with_content_mask(Some(ContentMask { bounds: self.viewport }), |window| {
             if focused && !selection.is_empty() {
-                let color = editor.theme.text_selection();
+                let color = theme.text_selection();
                 for bounds in self.range_bounds(selection.clone()) {
                     window.paint_quad(fill(bounds, color));
                 }
             }
             for (index, row) in self.rows.iter().enumerate() {
-                row.paint(self.origin(index), self.height, editor.color, window, cx);
+                row.paint(self.origin(index), self.height, text_color, window, cx);
             }
             if let Some(marked) = editor.marked() {
                 for mut bounds in self.range_bounds(marked) {

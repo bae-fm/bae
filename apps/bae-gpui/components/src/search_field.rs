@@ -1,6 +1,8 @@
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeOpacity, ThemeRadius, ThemeSpace},
+    theme::{
+        GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, ThemeOpacity, ThemeRadius, ThemeSpace,
+    },
 };
 use bae_gpui_bae_kit_views::control::symbol;
 use bae_gpui_form_fields::{EditorEvent, EditorOptions, TextEditor};
@@ -19,7 +21,7 @@ pub enum SearchFieldKind {
 pub struct GpuiSearchField {
     editor: Entity<TextEditor>,
     kind: SearchFieldKind,
-    theme: GpuiTheme,
+    theme: Entity<GpuiWindowTheme>,
     direction: TextDirection,
     _observe: Subscription,
     _events: Subscription,
@@ -30,13 +32,14 @@ impl GpuiSearchField {
         kind: SearchFieldKind,
         options: EditorOptions,
         text: String,
-        theme: GpuiTheme,
+        theme: Entity<GpuiWindowTheme>,
         direction: TextDirection,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let editor_theme = theme.clone();
         let editor = cx.new(|cx| {
-            let mut editor = TextEditor::new(options, text, theme, window, cx);
+            let mut editor = TextEditor::new(options, text, editor_theme, window, cx);
             editor.set_escape_handler();
             editor.set_search(if kind == SearchFieldKind::Filter {
                 GpuiThemeColor::TEXT_SECONDARY
@@ -69,7 +72,7 @@ impl gpui::EventEmitter<SearchEvent> for GpuiSearchField {}
 impl Render for GpuiSearchField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
-        let theme = self.theme;
+        let theme = self.theme.read(cx).theme();
         let editor = self.editor.read(cx);
         let focus = editor.focus_handle(cx);
         let opacity = if editor.enabled() { 1. } else { ThemeOpacity::OFF };

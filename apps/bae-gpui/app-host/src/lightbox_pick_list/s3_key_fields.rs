@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     strings::Strings,
     text_direction::TextDirection,
-    theme::{AccentChoice, GpuiTheme},
+    theme::{AccentChoice, GpuiTheme, GpuiWindowTheme},
 };
 use bae_gpui_bae_kit_views::{
     focus, view_work_counter::ViewWorkCounter, GpuiNotice, NoticeHeading, NoticeLook, NoticeRow,
@@ -87,8 +87,15 @@ impl Fixture {
             ComponentWindow::open(move |window, cx| {
                 let root = cx.focus_handle();
                 let strings = english();
-                let fields =
-                    GpuiS3KeyFields::new(access_key, secret_key, &strings, theme, window, cx);
+                let window_theme = GpuiWindowTheme::fixed(theme, cx);
+                let fields = GpuiS3KeyFields::new(
+                    access_key,
+                    secret_key,
+                    &strings,
+                    window_theme,
+                    window,
+                    cx,
+                );
                 for editor in [&fields.access_key, &fields.secret_key] {
                     editor.update(cx, |editor, _| editor.freeze_caret());
                 }
