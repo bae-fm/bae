@@ -130,12 +130,12 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
 
     /// Take the changes a pull answers: keep each key's latest value and
     /// hand it to the views following the key. A value of another kind is a
-    /// bug in the bridge: its key holds nothing. Answers whether the pull had
-    /// none, and the feed's first one, for the caller to report.
+    /// bug in the bridge: its key holds nothing, and the feed's first one is
+    /// answered, for the caller to report.
     @MainActor
     fileprivate func take(
         _ changes: [(key: Data, value: (any Sendable)?)]
-    ) -> (ofItsKind: Bool, toReport: (any Sendable)?) {
+    ) -> (any Sendable)? {
         var other: (any Sendable)?
         let taken = changes.map { change in
             (
@@ -158,7 +158,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         for change in taken {
             routes.hand(change.value, to: change.key)
         }
-        return (other == nil, first)
+        return first
     }
 
     /// The feed ended: hold nothing, and tell every view following a key.
@@ -196,7 +196,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     /// following its key, and each pulled failure to `onFailedRead`. The
     /// first pulled value of another kind goes to `bugReporter`, and to
     /// `onFailedRead` as a failed read. `onRead` hears each pull that answers
-    /// with values of the stream's kind alone.
+    /// with values, once the stream holds them.
     func fed<Stream: FastStream>(
         bugReporter: any BridgeBugReporter,
         onRead: @escaping @MainActor @Sendable () -> Void = {},
@@ -233,14 +233,14 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
                 // work, so a test has nothing of it to hold.
                 unanswered: nil,
                 onValue: { [self] changes in
-                    let taken = take(
+                    let other = take(
                         Stream.keyed(changes)
                             .map {
                                 (key: $0.key, value: $0.value)
                             }
                     )
-                    if taken.ofItsKind { onRead() }
-                    guard let other = taken.toReport else { return }
+                    onRead()
+                    guard let other else { return }
                     onOtherKind(
                         logger.reportBug(
                             operation: "\(Stream.self).next",

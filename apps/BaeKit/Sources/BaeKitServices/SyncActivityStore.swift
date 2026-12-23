@@ -29,7 +29,8 @@ public final class SyncActivityStore {
     public nonisolated let bars: LatestStream<Double>
 
     /// The reads that can fail, each until it is read again. `bars` is the
-    /// stream of the transfer lines' bars.
+    /// stream of the transfer lines' bars, whose failures name no line: it
+    /// counts as read again once every line has a bar.
     public enum Read: CaseIterable, Sendable {
         case indicator
         case syncing
@@ -99,8 +100,17 @@ public final class SyncActivityStore {
         failures.fail(error, in: read)
     }
 
-    /// The bars' stream answered.
-    private func barsArrived() {
+    private static let barLines: [BridgeActivityLine] = [
+        .uploads, .pins, .movingToThisDevice,
+    ]
+
+    /// Clear the bars' failed read once every line has a bar, since core
+    /// takes a line's bar out of the stream when a read of the line fails. The
+    /// line may have its bar back before the app pulls the failure. Core also
+    /// writes that bar again, from the rows it read before, when the line's
+    /// transfer progresses, so this can clear before the line is read again.
+    private func clearBarsFailureOnceRead() {
+        guard Self.barLines.allSatisfy({ bar($0).holdsValue }) else { return }
         failures.answered(.bars)
     }
 }
@@ -115,8 +125,11 @@ extension SyncActivityStore {
         bars.feedBars(
             from: appHandle,
             bugReporter: bugReporter,
-            onRead: { [self] in barsArrived() },
-            onError: { [self] error in fail(error, in: .bars) }
+            onRead: { [self] in clearBarsFailureOnceRead() },
+            onError: { [self] error in
+                fail(error, in: .bars)
+                clearBarsFailureOnceRead()
+            }
         )
     }
 }

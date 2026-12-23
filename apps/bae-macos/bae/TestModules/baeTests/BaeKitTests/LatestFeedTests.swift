@@ -277,8 +277,30 @@ struct LatestFeedTests {
         for feed in feeds { feed.cancel() }
     }
 
-    @Test("a failed read of the Activity bars shows until a bar arrives")
-    func anArrivingBarClearsTheFailedRead() async throws {
+    /// Delivers `line`'s bar and waits until the store has taken it, and with
+    /// it everything delivered before.
+    private func read(
+        _ line: BridgeActivityLine,
+        _ share: Double,
+        from handle: ActivityBarsHandle,
+        into store: SyncActivityStore
+    ) async throws {
+        let shown = ShownShare()
+        let following = ValueFollowing<Double> { value, _ in shown.last = value
+        }
+        defer { following.stop() }
+        following.follow(store.bar(line))
+        handle.bars.deliver([
+            BridgeFastValueChange(
+                key: Data(String(line.rawValue).utf8),
+                value: .batchShare(fraction: share)
+            )
+        ])
+        try await Wait.until { shown.last == share }
+    }
+
+    @Test("a failed read of the Activity bars shows until every line has a bar")
+    func aFailedBarsReadShowsUntilEveryLineHasABar() async throws {
         let handle = ActivityBarsHandle()
         let store = SyncActivityStore()
         let feed = store.feedBars(
@@ -288,16 +310,37 @@ struct LatestFeedTests {
         defer { feed.cancel() }
 
         handle.bars.fail(
-            BridgeError.Diagnostic(category: .internal, detail: "no bars")
+            BridgeError.Diagnostic(category: .database, detail: "no bars")
         )
         try await Wait.until { store.error != nil }
 
-        handle.bars.deliver([
-            BridgeFastValueChange(
-                key: Data("0".utf8),
-                value: .batchShare(fraction: 0.5)
-            )
-        ])
-        try await Wait.until { store.error == nil }
+        // Other lines' bars arrive while the uploads' line has none.
+        try await read(.pins, 0.1, from: handle, into: store)
+        try await read(.movingToThisDevice, 0.2, from: handle, into: store)
+        #expect(store.error != nil)
+
+        try await read(.uploads, 0.3, from: handle, into: store)
+        #expect(store.error == nil)
+    }
+
+    @Test("a line read again before its failure is pulled leaves no error")
+    func aLineReadBeforeItsFailureArrivesLeavesNoError() async throws {
+        let handle = ActivityBarsHandle()
+        let store = SyncActivityStore()
+        let feed = store.feedBars(
+            from: handle,
+            bugReporter: RecordingBugReporter()
+        )
+        defer { feed.cancel() }
+        try await read(.uploads, 0.1, from: handle, into: store)
+        try await read(.pins, 0.2, from: handle, into: store)
+        try await read(.movingToThisDevice, 0.3, from: handle, into: store)
+
+        // A pull answers the values it has before the failure it holds.
+        handle.bars.fail(
+            BridgeError.Diagnostic(category: .database, detail: "read failed")
+        )
+        try await read(.pins, 0.4, from: handle, into: store)
+        #expect(store.error == nil)
     }
 }

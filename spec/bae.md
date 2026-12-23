@@ -6405,7 +6405,12 @@ can't read and, on desktops, a library that failed to open while
 another stays open. Each entry gives the title of the problem. The panel also lists a failure
 to read the sync state and any sync failure. A sync failure offers *Open sync
 settings*, which closes the panel and opens the Sync page, on iOS through
-Settings and its Library page. A file that can't move shows where the person can retry or cancel it, on
+Settings and its Library page. A failure to read the sync state stays listed
+until that read answers again. A failed read of a transfer line's bar names no
+line, so it stays listed while any of the three lines has no bar. A line whose
+read failed gets a bar again when its transfer next progresses, computed from
+the rows it read before, so the failure can leave the list before bae reads
+that line again. A file that can't move shows where the person can retry or cancel it, on
 its release in Storage Manager, and a change that can't go out shows in its
 change box, which offers *Dismiss* once the change has ended and no retry,
 never in the panel. Nothing in the panel retries. A row shows no
