@@ -3,7 +3,10 @@
 use std::rc::Rc;
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
+use bae_gpui_bae_kit::{
+    strings::{LocalePreferences, MessageBugs, Strings},
+    theme::{GpuiTheme, GpuiWindowTheme},
+};
 use bae_gpui_bae_kit_views::{
     control::Control, focus, view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction,
     ContextMenu, GpuiButton, GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
@@ -30,6 +33,15 @@ pub(super) fn press_space(window: &mut HarnessWindow) {
         prefer_character_input: false,
     });
     window.visual.simulate_event(KeyUpEvent { keystroke });
+}
+
+/// The app's strings in `language`, which fail the test on a message bug.
+pub(super) fn strings_in(language: &str) -> Strings {
+    let languages = vec![language.into()];
+    Strings::new(
+        LocalePreferences { languages, ..Default::default() }.resolve(),
+        MessageBugs::new(|message| panic!("{message}")),
+    )
 }
 
 /// A disabled control's node takes no click.
@@ -113,6 +125,11 @@ pub(super) struct Fixture {
 
 impl Fixture {
     pub(super) async fn open() -> Self {
+        Self::open_in("en-US").await
+    }
+
+    /// A window whose layers read in `language`.
+    pub(super) async fn open_in(language: &'static str) -> Self {
         let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let answers = Answers::default();
         let seen = answers.clone();
@@ -123,7 +140,7 @@ impl Fixture {
                 cx.new(|cx| {
                     let theme = GpuiTheme::resolve(Default::default(), window.appearance());
                     let theme = GpuiWindowTheme::fixed(theme, cx);
-                    let strings = cx.new(|_| bae_gpui_shots_harness::BaeShotLook::SCREEN.strings());
+                    let strings = cx.new(|_| strings_in(language));
                     let root = cx.focus_handle();
                     let stack = cx.new(|cx| {
                         Presentations::new(root.clone(), theme, strings, true, window, cx)

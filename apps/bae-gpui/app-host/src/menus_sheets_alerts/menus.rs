@@ -1,23 +1,24 @@
-use std::{rc::Rc, time::Duration};
+use std::{cell::Cell, rc::Rc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{
-    strings::{LocalePreferences, MessageBugs, Strings},
-    theme::{GpuiTheme, GpuiWindowTheme},
-};
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::{
-    control::Control, focus, pop_up_entries, view_work_counter::ViewWorkCounter, GpuiMenuItem,
-    GpuiPopUpButton, MenuDetail, MenuEntry, MenuKind, MenuPlacement, MenuRequest, MenuSubmenu,
-    PopUpChoose, PopUpEntry, PopUpOption, Presentations,
+    control::Control,
+    focus, pop_up_entries,
+    shot_elements::{Paint, Role as ShotRole, ShotPaint},
+    view_work_counter::ViewWorkCounter,
+    GpuiMenuItem, GpuiPopUpButton, MenuDetail, MenuEntry, MenuKind, MenuLines, MenuPlacement,
+    MenuRequest, MenuSubmenu, PopUpChoose, PopUpEntry, PopUpOption, Presentations,
 };
+use bae_gpui_components::GpuiInlineMenu;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, size, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers,
+    div, point, px, size, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers,
     MouseButton, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
-use super::stage::{answering, lines, press_space, takes_clicks, Fixture};
+use super::stage::{answering, lines, press_space, strings_in, takes_clicks, Fixture};
 use crate::FakeApp;
 
 fn submenu(title: &str, entries: Vec<MenuEntry>) -> MenuEntry {
@@ -291,45 +292,65 @@ async fn a_menu_closes_when_another_window_takes_the_keys(_cx: &mut TestAppConte
     stage.finish();
 }
 
-/// A window whose pop-up button opens its choices.
-struct PopUpStage {
+/// Which button opens the choices.
+#[derive(Clone, Copy)]
+enum Chooser {
+    PopUp { native: bool },
+    InlineMenu,
+}
+
+/// A window whose button opens its choices.
+struct ChooserStage {
     root: FocusHandle,
     stack: Entity<Presentations>,
     focus: FocusHandle,
-    native: bool,
+    chooser: Chooser,
 }
 
-impl Render for PopUpStage {
+impl Render for ChooserStage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(debug_assertions)]
         ViewWorkCounter::render(window, cx);
-        let pop_up = GpuiPopUpButton {
-            control: Control::new("share", "Share with", &self.focus),
-            value: "Only me".into(),
-            entries: Rc::new(|_| {
-                let choices = vec![option("Off", 0, None), option("Only me", 1, None)];
-                pop_up_entries(choices, &1, choose_value())
-            }),
-            native: self.native,
-            width: None,
-            stack: self.stack.clone(),
-            theme: GpuiTheme::resolve(Default::default(), window.appearance()),
+        let entries: MenuLines = Rc::new(|_| {
+            let choices = vec![option("Off", 0, None), option("Only me", 1, None)];
+            pop_up_entries(choices, &1, choose_value())
+        });
+        let stack = self.stack.clone();
+        let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+        let button = match self.chooser {
+            Chooser::PopUp { native } => GpuiPopUpButton {
+                control: Control::new("share", "Share with", &self.focus),
+                value: "Only me".into(),
+                entries,
+                native,
+                width: None,
+                stack,
+                theme,
+            }
+            .into_any_element(),
+            Chooser::InlineMenu => GpuiInlineMenu {
+                control: Control::new("share", "Only me", &self.focus),
+                entries,
+                stack,
+                theme,
+            }
+            .into_any_element(),
         };
         let content = div()
             .size_full()
             .relative()
             .pt(px(100.))
-            .pl(px(100.))
+            .pl(px(300.))
             .flex()
             .flex_col()
             .items_start()
-            .child(pop_up)
+            .child(button)
             .child(self.stack.clone());
         ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
     }
 }
 
-async fn open_pop_up(native: bool, language: &'static str) -> (FakeApp, HarnessWindow) {
+async fn open_chooser(chooser: Chooser, language: &'static str) -> (FakeApp, HarnessWindow) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let opening = app.cx.update(|cx| {
         focus::bind_keys(cx);
@@ -337,17 +358,11 @@ async fn open_pop_up(native: bool, language: &'static str) -> (FakeApp, HarnessW
             cx.new(|cx| {
                 let theme = GpuiTheme::resolve(Default::default(), window.appearance());
                 let theme = GpuiWindowTheme::fixed(theme, cx);
-                let languages = vec![language.into()];
-                let strings = cx.new(|_| {
-                    Strings::new(
-                        LocalePreferences { languages, ..Default::default() }.resolve(),
-                        MessageBugs::new(|message| panic!("{message}")),
-                    )
-                });
+                let strings = cx.new(|_| strings_in(language));
                 let root = cx.focus_handle();
                 let stack =
                     cx.new(|cx| Presentations::new(root.clone(), theme, strings, true, window, cx));
-                PopUpStage { root, stack, focus: cx.focus_handle(), native }
+                ChooserStage { root, stack, focus: cx.focus_handle(), chooser }
             })
         })
     });
@@ -359,14 +374,14 @@ async fn open_pop_up(native: bool, language: &'static str) -> (FakeApp, HarnessW
     (app, window)
 }
 
-fn close_pop_up(app: FakeApp, mut window: HarnessWindow) {
+fn close_chooser(app: FakeApp, mut window: HarnessWindow) {
     window.visual.update(|window, _| window.remove_window());
     app.finish();
 }
 
 #[gpui::test]
 async fn a_menu_button_is_a_pop_up_that_press_opens(_cx: &mut TestAppContext) {
-    let (app, mut window) = open_pop_up(false, "en-US").await;
+    let (app, mut window) = open_chooser(Chooser::PopUp { native: false }, "en-US").await;
     let button = window.visual.debug_bounds("share").unwrap();
     window.click("share");
     app.settle().unwrap();
@@ -379,13 +394,13 @@ async fn a_menu_button_is_a_pop_up_that_press_opens(_cx: &mut TestAppContext) {
     press_space(&mut window);
     app.settle().unwrap();
     assert!(window.visual.debug_bounds("menu-face-0").is_some());
-    close_pop_up(app, window);
+    close_chooser(app, window);
 }
 
 /// Open a pop-up's menu in `language` and check that it reaches `out` points
 /// past the button's leading edge.
 async fn check_pop_up_menu_edge(native: bool, language: &'static str, out: Pixels) {
-    let (app, mut window) = open_pop_up(native, language).await;
+    let (app, mut window) = open_chooser(Chooser::PopUp { native }, language).await;
     let button = window.visual.debug_bounds("share").unwrap();
     window.click("share");
     app.settle().unwrap();
@@ -394,7 +409,7 @@ async fn check_pop_up_menu_edge(native: bool, language: &'static str, out: Pixel
     let measured =
         if language == "ar" { face.right() - button.right() } else { button.left() - face.left() };
     assert_eq!(measured, out);
-    close_pop_up(app, window);
+    close_chooser(app, window);
 }
 
 // The boards set the menu 31 points before a plain button's leading edge and
@@ -420,9 +435,45 @@ async fn a_filled_pop_ups_menu_mirrors_from_the_right(_cx: &mut TestAppContext) 
     check_pop_up_menu_edge(true, "ar", px(19.)).await;
 }
 
+/// Where the window paints `words`, as a shot records them.
+fn painted_words(window: &mut HarnessWindow, words: &'static str) -> Bounds<Pixels> {
+    let painted = Rc::new(Cell::new(None));
+    let found = painted.clone();
+    window.visual.update(|window, cx| {
+        cx.set_global(ShotPaint::new(move |paint| {
+            if let Paint::Element(element) = paint {
+                let label = element.semantics.label.as_deref();
+                if element.semantics.role == ShotRole::Text && label == Some(words) {
+                    found.set(Some(element.bounds));
+                }
+            }
+            None
+        }));
+        window.refresh();
+        window.draw(cx).clear(cx);
+        cx.remove_global::<ShotPaint>();
+    });
+    painted.get().expect("the window paints the words")
+}
+
+#[gpui::test]
+async fn an_inline_menu_reads_from_the_right(_cx: &mut TestAppContext) {
+    let (app, mut window) = open_chooser(Chooser::InlineMenu, "ar").await;
+    let button = window.visual.debug_bounds("share").unwrap();
+    let value = painted_words(&mut window, "Only me");
+    assert_eq!(value.right(), button.right());
+    assert!(value.left() > button.left(), "the arrow stands to the value's left");
+    window.click("share");
+    app.settle().unwrap();
+    let face = window.visual.debug_bounds("menu-face-0").unwrap();
+    assert_eq!(face.right(), button.right());
+    assert!(face.top() >= button.bottom(), "{face:?} under {button:?}");
+    close_chooser(app, window);
+}
+
 #[gpui::test]
 async fn a_hidden_view_in_the_label_leaves_the_pop_up(_cx: &mut TestAppContext) {
-    let (app, mut window) = open_pop_up(false, "en-US").await;
+    let (app, mut window) = open_chooser(Chooser::PopUp { native: false }, "en-US").await;
     window.activate_accessibility();
     app.settle().unwrap();
     let tree = window.tree();
@@ -433,7 +484,7 @@ async fn a_hidden_view_in_the_label_leaves_the_pop_up(_cx: &mut TestAppContext) 
         .expect("the pop-up is in the tree");
     assert_eq!(pop_up["aria"]["role"], "ComboBox", "{pop_up}");
     assert_eq!(pop_up["aria"]["value"], "Only me", "{pop_up}");
-    close_pop_up(app, window);
+    close_chooser(app, window);
 }
 
 #[gpui::test]

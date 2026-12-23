@@ -10,9 +10,9 @@ use bae_gpui_components::{GpuiSearchField, GpuiSheet, SearchFieldKind, SheetLayo
 use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, size, AnyView, App, AppContext, ClipboardItem, Context, Entity, FocusHandle,
-    Focusable, InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, TestAppContext, Window,
+    div, point, px, size, AnyView, App, AppContext, Bounds, ClipboardItem, Context, Entity,
+    FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Render, Role,
+    SharedString, StatefulInteractiveElement, Styled, TestAppContext, Window,
 };
 
 use super::stage::{lines, press_space, takes_clicks, Fixture};
@@ -325,6 +325,32 @@ async fn a_popover_closes_on_escape_and_an_outside_press(_cx: &mut TestAppContex
         assert!(!stage.is_open(id));
     }
     assert!(stage.answers().is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_popovers_arrow_is_near_its_left_edge_from_the_right(_cx: &mut TestAppContext) {
+    // The boards set the arrow 40 points from the trailing edge, which is the
+    // left one in Arabic.
+    let mut stage = Fixture::open_in("ar").await;
+    let anchor = Bounds::new(point(px(340.), px(100.)), size(px(120.), px(22.)));
+    stage
+        .update(|stage, window, cx| {
+            let (content, focus) = sheet_content(window, cx);
+            let request = PopoverRequest {
+                anchor,
+                placement: PopoverPlacement::Trailing,
+                width: px(280.),
+                flush: false,
+                content,
+                focus,
+            };
+            stage.stack.update(cx, |stack, cx| stack.open_popover(request, window, cx))
+        })
+        .expect("the popover opens");
+    let face = stage.bounds("popover");
+    assert_eq!(face.left(), anchor.center().x - px(40.));
+    assert!(face.top() >= anchor.bottom(), "{face:?} under {anchor:?}");
     stage.finish();
 }
 
