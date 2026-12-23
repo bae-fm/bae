@@ -27,24 +27,38 @@ pub fn leaving(element: Div) -> Div {
     element.on_action(|_: &Leaving, _, _| {})
 }
 
+/// Whether `control` is in a view on its way out, as [`leaving`] declares.
+pub(crate) fn is_leaving(control: &FocusHandle, window: &Window, cx: &App) -> bool {
+    window.is_action_available_in(&Leaving, control, cx)
+}
+
 /// Route Tab and Shift-Tab through the window's registered tab stops.
 pub fn window_root(element: Div, focus: &FocusHandle) -> Div {
     element
         .track_focus(focus)
         .key_context(WINDOW)
-        .on_action(|_: &FocusNext, window, cx| step(Window::focus_next, window, cx))
-        .on_action(|_: &FocusPrevious, window, cx| step(Window::focus_prev, window, cx))
+        .on_action(|_: &FocusNext, window, cx| {
+            step(Window::focus_next, |to, window, cx| !is_leaving(to, window, cx), window, cx)
+        })
+        .on_action(|_: &FocusPrevious, window, cx| {
+            step(Window::focus_prev, |to, window, cx| !is_leaving(to, window, cx), window, cx)
+        })
 }
 
-/// Move the focus by `to_next` to a control that is not leaving. When each tab
-/// stop is, the focus stays where it was.
-fn step(to_next: fn(&mut Window, &mut App), window: &mut Window, cx: &mut App) {
+/// Move the focus by `to_next` until it reaches a control that `takes` it.
+/// When no tab stop does, the focus stays where it was.
+pub(crate) fn step(
+    to_next: fn(&mut Window, &mut App),
+    takes: impl Fn(&FocusHandle, &Window, &App) -> bool,
+    window: &mut Window,
+    cx: &mut App,
+) {
     let start = window.focused(cx);
     let mut passed = Vec::new();
     loop {
         to_next(window, cx);
         let Some(focused) = window.focused(cx) else { return };
-        if !window.is_action_available_in(&Leaving, &focused, cx) {
+        if takes(&focused, window, cx) {
             return;
         }
         if passed.contains(&focused) {

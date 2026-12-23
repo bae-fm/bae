@@ -13,7 +13,7 @@ use gpui::{
 
 use crate::{
     control::Control,
-    focus::{FocusNext, FocusPrevious},
+    focus::{self, FocusNext, FocusPrevious},
     modal_overlay, popover, AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiCheckbox,
     GpuiErrorDetails, GpuiErrorDetailsText, GpuiMenu, MenuEvent, MenuRequest, PopoverPlacement,
 };
@@ -588,28 +588,8 @@ impl Presentations {
 
 /// Move to the next tab stop inside `scope`.
 fn cycle(scope: &FocusHandle, forward: bool, window: &mut Window, cx: &mut App) {
-    let start = window.focused(cx);
-    let mut passed = Vec::new();
-    loop {
-        if forward {
-            window.focus_next(cx);
-        } else {
-            window.focus_prev(cx);
-        }
-        let Some(focused) = window.focused(cx) else {
-            return;
-        };
-        if scope.contains(&focused, window) {
-            return;
-        }
-        if passed.contains(&focused) {
-            break;
-        }
-        passed.push(focused);
-    }
-    if let Some(start) = start {
-        window.focus(&start, cx);
-    }
+    let to_next = if forward { Window::focus_next } else { Window::focus_prev };
+    focus::step(to_next, |to, window, _| scope.contains(to, window), window, cx);
 }
 
 impl Render for Presentations {
