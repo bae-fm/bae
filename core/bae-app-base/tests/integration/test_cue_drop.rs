@@ -58,7 +58,7 @@ fn sheet_of(draft: &bae_import::ReleaseEditParts) -> bae_import::SheetGroup {
 
 /// The text of the one `FILE` line of the sheet `sheet`.
 fn line_of(sheet: &bae_import::SheetGroup) -> String {
-    let bae_import::SheetBoundAudio::One(line) = &sheet.bound_audio else {
+    let bae_import::SheetLines::One(line) = &sheet.bound_audio else {
         panic!("the sheet has one line that plays audio: {sheet:?}")
     };
     line.file_reference.clone()

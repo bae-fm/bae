@@ -183,7 +183,8 @@ extension MappingFixtures {
                 ?? .unresolved(requested: [containerId]),
             boundAudio: reference.bound == nil
                 ? .none : .one(reference: reference),
-            unboundReferences: reference.bound == nil ? [reference] : nil,
+            unboundReferences: reference.bound == nil
+                ? .one(reference: reference) : .none,
             assigned: assigned,
             sideChoices: BridgeSheetSideChoice.discs(2)
         )

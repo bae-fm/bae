@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    BridgeMappingContainer, BridgeMediumSide, BridgeSheetBound, BridgeSheetBoundAudio,
-    BridgeSheetGroup, BridgeSheetReferenceOptions, BridgeSheetSideChoice, BridgeTrackSide,
+    BridgeMappingContainer, BridgeMediumSide, BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines,
+    BridgeSheetReferenceOptions, BridgeSheetSideChoice, BridgeTrackSide,
 };
 use bae_gpui_release_editing::{GpuiImportSheetCaption, SheetCaptionActions};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -78,13 +78,13 @@ fn sheet(disc: u32, name: &str, audio: Option<&str>) -> BridgeSheetGroup {
     let (bound, bound_audio, unbound_references) = match line.bound.clone() {
         Some(container) => (
             BridgeSheetBound::Describes { container },
-            BridgeSheetBoundAudio::One { reference: line },
-            None,
+            BridgeSheetLines::One { reference: line },
+            BridgeSheetLines::None,
         ),
         None => (
-            BridgeSheetBound::Unresolved { requested: Vec::new() },
-            BridgeSheetBoundAudio::None,
-            Some(vec![line]),
+            BridgeSheetBound::Unresolved { requested: vec![line.file_reference.clone()] },
+            BridgeSheetLines::None,
+            BridgeSheetLines::One { reference: line },
         ),
     };
     let choice = BridgeSheetSideChoice {

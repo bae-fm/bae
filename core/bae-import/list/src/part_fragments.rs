@@ -163,9 +163,10 @@ coven::fragment!(
                 WHERE sa.candidate_key = s.candidate_key
                     AND sa.sheet_relative_path = s.relative_path
             ))) ELSE json_object('binding', 'describes_files', 'audio_count', n.count) END
-            WHEN 'unresolved' THEN json_object('binding', 'unresolved', 'requested',
-            json((
-                SELECT json_group_array(r.file_reference ORDER BY r.seq)
+            WHEN 'unresolved' THEN json((
+                SELECT CASE COUNT(*) WHEN 0 THEN json_object('binding', 'describes_nothing')
+                    ELSE json_object('binding', 'unresolved', 'requested',
+                        json_group_array(r.file_reference ORDER BY r.seq)) END
                 FROM refs AS r
                 WHERE r.sheet = s.relative_path AND NOT EXISTS (
                     SELECT 1
@@ -173,7 +174,7 @@ coven::fragment!(
                     WHERE sa.candidate_key = s.candidate_key
                         AND sa.sheet_relative_path = s.relative_path
                         AND sa.file_reference = r.file_reference)
-            ))) WHEN 'refused_codec' THEN json_object('binding', 'refused_codec', 'codec',
+            )) WHEN 'refused_codec' THEN json_object('binding', 'refused_codec', 'codec',
             s.sheet_binding_codec) ELSE json_object('binding', s.sheet_binding) END,
             'place', s.sheet_place, 'assigned', json((
                 SELECT json_object('medium', c.medium, 'side', c.side, 'kind', c.kind,
@@ -195,15 +196,14 @@ coven::fragment!(
                     ORDER BY r.seq)) END
                 FROM reference_json AS r
                 WHERE r.sheet = s.relative_path AND r.bound
-            )), 'unbound_references', CASE WHEN EXISTS (
-                SELECT 1
+            )), 'unbound_references', json((
+                SELECT CASE COUNT(*) WHEN 0 THEN json_object('kind', 'none') WHEN 1 THEN
+                    json_object('kind', 'one', 'reference', json(MIN(r.json))) ELSE
+                    json_object('kind', 'several', 'references', json_group_array(json(r.json)
+                    ORDER BY r.seq)) END
                 FROM reference_json AS r
                 WHERE r.sheet = s.relative_path AND NOT r.bound
-            ) THEN json((
-                SELECT json_group_array(json(r.json) ORDER BY r.seq)
-                FROM reference_json AS r
-                WHERE r.sheet = s.relative_path AND NOT r.bound
-            )) END, 'side_choices', CASE WHEN s.sheet_binding = 'resolved' THEN json((
+            )), 'side_choices', CASE WHEN s.sheet_binding = 'resolved' THEN json((
                 SELECT json
                 FROM side_choices
             )) ELSE json('[]') END) AS sheet_json

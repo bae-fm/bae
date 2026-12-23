@@ -250,7 +250,8 @@ extension ImportMappingTracksLayoutTests {
                 : .unresolved(requested: [longAudioName]),
             boundAudio: reference.bound == nil
                 ? .none : .one(reference: reference),
-            unboundReferences: reference.bound == nil ? [reference] : nil,
+            unboundReferences: reference.bound == nil
+                ? .one(reference: reference) : .none,
             assigned: .disc(1),
             sideChoices: BridgeSheetSideChoice.discs(2)
         )

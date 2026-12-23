@@ -82,7 +82,7 @@ extension ShotScene {
             name: "Northbound.cue",
             bound: .describes(container: container),
             boundAudio: .one(reference: line),
-            unboundReferences: nil,
+            unboundReferences: .none,
             assigned: nil,
             sideChoices: BridgeSheetSideChoice.discs(1)
         )

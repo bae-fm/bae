@@ -22,8 +22,8 @@ use bae_import_base::mapping::{
 use bae_import_base::ImportError;
 use bae_import_base::MappingContainer;
 use bae_import_base::SheetBound;
-use bae_import_base::SheetBoundAudio;
 use bae_import_base::SheetGroup;
+use bae_import_base::SheetLines;
 use bae_import_base::TrackAudition;
 use bae_import_base::TrackSource;
 use bae_import_base::TrackTableRow;
@@ -43,10 +43,10 @@ struct ReferenceJson {
     options: Vec<OptionJson>,
 }
 
-/// A sheet's FILE lines that play audio, tagged by how many there are.
+/// Some of a sheet's FILE lines, tagged by how many there are.
 #[derive(serde::Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-enum BoundAudioJson {
+enum LinesJson {
     None,
     One { reference: ReferenceJson },
     Several { references: Vec<ReferenceJson> },
@@ -66,8 +66,8 @@ struct SheetJson {
     bound: BoundJson,
     place: String,
     assigned: Option<bae_records::DbSheetSideColumns>,
-    bound_audio: BoundAudioJson,
-    unbound_references: Option<Vec<ReferenceJson>>,
+    bound_audio: LinesJson,
+    unbound_references: LinesJson,
     side_choices: Vec<bae_records::DbSheetSideColumns>,
 }
 
@@ -86,6 +86,8 @@ enum BoundJson {
     DescribesFiles {
         audio_count: u32,
     },
+    /// Bound to none, with no `FILE` line that asks for one.
+    DescribesNothing,
     /// Bound to none, with the files its `FILE` lines ask for and the
     /// folder lacks.
     Unresolved {
@@ -126,6 +128,7 @@ fn sheet_group(sheet: SheetJson) -> Result<SheetGroup, ImportError> {
         BoundJson::ResolvedToNone => {
             return Err(internal(format!("{} is bound to no audio", sheet.sheet_id)))
         }
+        BoundJson::DescribesNothing => SheetBound::DescribesNothing,
         BoundJson::Unresolved { requested } => SheetBound::Unresolved { requested },
         BoundJson::RefusedTiming => SheetBound::RefusedTiming,
         BoundJson::RefusedCodec { codec } => SheetBound::RefusedCodec { codec },
@@ -148,17 +151,8 @@ fn sheet_group(sheet: SheetJson) -> Result<SheetGroup, ImportError> {
         .into_iter()
         .map(|choice| choice.decoded().map_err(internal))
         .collect::<Result<_, _>>()?;
-    let bound_audio = match sheet.bound_audio {
-        BoundAudioJson::None => SheetBoundAudio::None,
-        BoundAudioJson::One { reference } => SheetBoundAudio::One(reference_options(reference)?),
-        BoundAudioJson::Several { references } => SheetBoundAudio::Several(
-            references.into_iter().map(reference_options).collect::<Result<_, _>>()?,
-        ),
-    };
-    let unbound_references = sheet
-        .unbound_references
-        .map(|references| references.into_iter().map(reference_options).collect())
-        .transpose()?;
+    let bound_audio = sheet_lines(sheet.bound_audio)?;
+    let unbound_references = sheet_lines(sheet.unbound_references)?;
     Ok(SheetGroup {
         sheet_id: sheet.sheet_id,
         name: sheet.name,
@@ -167,6 +161,16 @@ fn sheet_group(sheet: SheetJson) -> Result<SheetGroup, ImportError> {
         unbound_references,
         assigned,
         side_choices,
+    })
+}
+
+fn sheet_lines(lines: LinesJson) -> Result<SheetLines, ImportError> {
+    Ok(match lines {
+        LinesJson::None => SheetLines::None,
+        LinesJson::One { reference } => SheetLines::One(reference_options(reference)?),
+        LinesJson::Several { references } => SheetLines::Several(
+            references.into_iter().map(reference_options).collect::<Result<_, _>>()?,
+        ),
     })
 }
 

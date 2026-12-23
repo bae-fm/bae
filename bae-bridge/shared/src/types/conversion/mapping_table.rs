@@ -82,10 +82,8 @@ impl BridgeSheetGroup {
             sheet_id,
             name,
             bound: BridgeSheetBound::from_core(bound),
-            bound_audio: BridgeSheetBoundAudio::from_core(bound_audio),
-            unbound_references: unbound_references.map(|references| {
-                references.into_iter().map(BridgeSheetReferenceOptions::from_core).collect()
-            }),
+            bound_audio: BridgeSheetLines::from_core(bound_audio),
+            unbound_references: BridgeSheetLines::from_core(unbound_references),
             assigned: assigned.map(BridgeSheetSideChoice::from_core),
             side_choices: side_choices.into_iter().map(BridgeSheetSideChoice::from_core).collect(),
         }
@@ -93,7 +91,7 @@ impl BridgeSheetGroup {
 }
 
 mirror_enum! {
-    BridgeSheetBoundAudio = bae_import::SheetBoundAudio,
+    BridgeSheetLines = bae_import::SheetLines,
     from_core: pub fn,
     variants: {
         None,
@@ -108,6 +106,7 @@ mirror_enum! {
     variants: {
         Describes(container: (BridgeMappingContainer)),
         DescribesFiles { audio_file_count },
+        DescribesNothing,
         Unresolved { requested },
         RefusedCodec { codec },
         RefusedTiming,

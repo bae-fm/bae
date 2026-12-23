@@ -95,7 +95,7 @@ struct MacImportSheetCaption: View {
     private var audio: some View {
         switch sheet.boundAudio {
         case .none:
-            if sheet.unboundReferences == nil {
+            if case .none = sheet.unboundReferences {
                 boundText
             }
         case .one(let reference):
@@ -109,11 +109,19 @@ struct MacImportSheetCaption: View {
                 }
             }
         }
-        if let unbound = sheet.unboundReferences {
-            ImportSheetUnboundMenu(
-                references: unbound,
-                onBind: { bind($0, to: $1) }
-            )
+        switch sheet.unboundReferences {
+        case .none:
+            EmptyView()
+        case .one(let reference):
+            ImportSheetUnboundMenu { items(reference) }
+        case .several(let references):
+            ImportSheetUnboundMenu {
+                for reference in references {
+                    MacMenuSubmenu(verbatim: reference.fileReference) {
+                        items(reference)
+                    }
+                }
+            }
         }
     }
 

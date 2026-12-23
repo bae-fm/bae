@@ -611,7 +611,7 @@ extension PreviewReleaseLibrary {
             line.bound = nil
             sheet.bound = .unresolved(requested: [fileReference])
             sheet.boundAudio = .none
-            sheet.unboundReferences = [line]
+            sheet.unboundReferences = .one(reference: line)
             return true
         }
     }

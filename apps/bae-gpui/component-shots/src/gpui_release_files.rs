@@ -3,7 +3,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     BridgeAudioDamage, BridgeFileAudition, BridgeMappingContainer, BridgeMappingFile,
     BridgeMappingFileRow, BridgeMappingRole, BridgePreviewTarget, BridgeSheetBound,
-    BridgeSheetBoundAudio, BridgeSheetGroup, BridgeSheetReferenceOptions,
+    BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions,
 };
 use bae_gpui_release_editing::{
     AuditionActions, GpuiReleaseFiles, ReleaseFileList, SheetCaptionActions,
@@ -112,8 +112,8 @@ fn ignored_sheet() -> BridgeSheetGroup {
         sheet_id: "Northbound.cue".into(),
         name: "Northbound.cue".into(),
         bound: BridgeSheetBound::Describes { container: audio },
-        bound_audio: BridgeSheetBoundAudio::One { reference: line },
-        unbound_references: None,
+        bound_audio: BridgeSheetLines::One { reference: line },
+        unbound_references: BridgeSheetLines::None,
         assigned: None,
         side_choices: Vec::new(),
     }

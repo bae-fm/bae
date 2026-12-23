@@ -6,7 +6,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiTheme, BridgeMappingContainer, BridgeMappingFileRow,
     BridgeMediumSide, BridgeSheetBindingOffer, BridgeSheetBindingOption, BridgeSheetBound,
-    BridgeSheetBoundAudio, BridgeSheetGroup, BridgeSheetReferenceOptions, BridgeSheetSideChoice,
+    BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions, BridgeSheetSideChoice,
     BridgeTrackSide,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
@@ -130,8 +130,8 @@ pub(super) fn one_line_sheet(
         sheet_id: "disc.cue".into(),
         name: "Disc audio.cue".into(),
         bound: BridgeSheetBound::Describes { container: bound },
-        bound_audio: BridgeSheetBoundAudio::One { reference: line },
-        unbound_references: None,
+        bound_audio: BridgeSheetLines::One { reference: line },
+        unbound_references: BridgeSheetLines::None,
         assigned: Some(disc(1)),
         side_choices: vec![disc(1), disc(2)],
     }

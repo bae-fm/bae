@@ -105,7 +105,8 @@ extension ImportMappingTracksLayoutTests {
             boundAudio: secondAssigned
                 ? .several(references: references)
                 : .one(reference: references[0]),
-            unboundReferences: secondAssigned ? nil : [references[1]],
+            unboundReferences: secondAssigned
+                ? .none : .one(reference: references[1]),
             assigned: secondAssigned ? .disc(1) : nil,
             sideChoices: secondAssigned ? BridgeSheetSideChoice.discs(1) : []
         )
@@ -200,7 +201,7 @@ extension ImportMappingTracksLayoutTests {
             name: "Collection.cue",
             bound: .describesFiles(audioFileCount: 2),
             boundAudio: .several(references: references),
-            unboundReferences: nil,
+            unboundReferences: .none,
             assigned: .disc(1),
             sideChoices: BridgeSheetSideChoice.discs(1)
         )

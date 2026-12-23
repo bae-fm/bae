@@ -3,7 +3,7 @@
 
 use bae_gpui_bae_kit::{
     BridgeMediumSide, BridgeSheetBindingOffer, BridgeSheetBindingOption, BridgeSheetBound,
-    BridgeSheetBoundAudio, BridgeSheetGroup, BridgeSheetPlace,
+    BridgeSheetGroup, BridgeSheetLines, BridgeSheetPlace,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::FakeReleaseEditSnapshot;
@@ -39,7 +39,7 @@ fn change(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
         ReleaseFormChange::SheetFile { audio_file_id: Some(file), .. } => {
             assert_eq!(file, REPLACEMENT.0);
             let audio = container(REPLACEMENT.0, REPLACEMENT.1);
-            let BridgeSheetBoundAudio::One { reference } = &mut sheet.bound_audio else {
+            let BridgeSheetLines::One { reference } = &mut sheet.bound_audio else {
                 panic!("the sheet has one FILE line");
             };
             reference.bound = Some(audio.clone());

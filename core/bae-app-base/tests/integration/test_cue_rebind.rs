@@ -175,7 +175,7 @@ fn sheet_run(
     let [bae_import::TrackTableRun::Sheet { sheet, .. }] = side.runs.as_slice() else {
         panic!("one sheet carves every track: {:?}", side.runs);
     };
-    let (bae_import::SheetBoundAudio::One(line), bae_import::SheetBound::Describes(container)) =
+    let (bae_import::SheetLines::One(line), bae_import::SheetBound::Describes(container)) =
         (&sheet.bound_audio, &sheet.bound)
     else {
         panic!("the sheet's one line plays one file: {sheet:?}");

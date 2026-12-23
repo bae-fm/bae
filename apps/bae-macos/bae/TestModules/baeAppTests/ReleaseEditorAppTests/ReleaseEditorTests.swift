@@ -267,7 +267,7 @@ extension ReleaseEditorTests {
                 )
             ),
             boundAudio: .one(reference: line),
-            unboundReferences: nil,
+            unboundReferences: .none,
             assigned: .disc(1),
             sideChoices: BridgeSheetSideChoice.discs(2)
         )

@@ -218,7 +218,7 @@ fn a_sheet_caption_offers_its_lines_audio_files_as_the_import_pane_does() {
     );
     assert_eq!(
         sheet.bound_audio,
-        crate::SheetBoundAudio::One(SheetReferenceOptions {
+        crate::SheetLines::One(SheetReferenceOptions {
             file_reference: "image.flac".to_string(),
             bound: Some(crate::MappingContainer {
                 file_id: "image".to_string(),
@@ -231,7 +231,7 @@ fn a_sheet_caption_offers_its_lines_audio_files_as_the_import_pane_does() {
             ],
         })
     );
-    assert_eq!(sheet.unbound_references, None);
+    assert_eq!(sheet.unbound_references, crate::SheetLines::None);
 }
 
 /// A sheet whose lines play from two files heads all its tracks once, and
@@ -251,7 +251,7 @@ fn a_sheet_of_two_lines_heads_its_tracks_once() {
     assert_eq!(runs(&sides[0]), [(Some("sheet"), vec!["t1", "t2", "t3"])]);
     let sheet = only_caption(&sides[0]);
     assert_eq!(sheet.bound, crate::SheetBound::DescribesFiles { audio_file_count: 2 });
-    let crate::SheetBoundAudio::Several(lines) = &sheet.bound_audio else {
+    let crate::SheetLines::Several(lines) = &sheet.bound_audio else {
         panic!("each line has its own choices: {:?}", sheet.bound_audio);
     };
     assert_eq!(

@@ -91,10 +91,10 @@ pub struct BridgeSheetGroup {
     pub bound: BridgeSheetBound,
     /// The sheet's FILE lines that play audio, as the caption's Audio file
     /// pop-up offers them.
-    pub bound_audio: BridgeSheetBoundAudio,
-    /// The sheet's FILE lines that play no audio, in the sheet's order, each
-    /// offered from a menu of its own; `None` where every line plays audio.
-    pub unbound_references: Option<Vec<BridgeSheetReferenceOptions>>,
+    pub bound_audio: BridgeSheetLines,
+    /// The sheet's FILE lines that play no audio, as the caption's pop-up
+    /// for them offers them.
+    pub unbound_references: BridgeSheetLines,
     /// The side or disc the sheet's first track is on, with its heading,
     /// which the caption's place pop-up names; `None` where the sheet is
     /// ignored, or an import leaves its tracks out.
@@ -104,18 +104,18 @@ pub struct BridgeSheetGroup {
     pub side_choices: Vec<BridgeSheetSideChoice>,
 }
 
-/// The FILE lines of a track sheet that play audio, by how the caption's
-/// Audio file pop-up offers them. Mirror of bae-import's `SheetBoundAudio`.
+/// Some of a track sheet's FILE lines, those that play audio or those that
+/// play none, by how a caption's pop-up offers them. Mirror of bae-import's
+/// `SheetLines`.
 #[cfg(desktop)]
 #[derive(Debug, Clone, uniffi::Enum)]
-pub enum BridgeSheetBoundAudio {
-    /// No line plays audio, so the caption names what the sheet describes
-    /// as text.
+pub enum BridgeSheetLines {
+    /// No line, so the caption has no pop-up for them.
     None,
-    /// One line plays audio: its choices sit directly in the pop-up.
+    /// One line: its choices sit directly in the pop-up.
     One { reference: BridgeSheetReferenceOptions },
-    /// Several lines play audio: the pop-up has a submenu per line, in the
-    /// sheet's order.
+    /// Several lines: the pop-up has a submenu per line, in the sheet's
+    /// order.
     Several { references: Vec<BridgeSheetReferenceOptions> },
 }
 
@@ -135,6 +135,9 @@ pub enum BridgeSheetBound {
     DescribesFiles {
         audio_file_count: u32,
     },
+    /// The sheet describes no audio, and has no `FILE` line that asks for
+    /// some.
+    DescribesNothing,
     /// It describes nothing: the directive named audio that is not in the
     /// folder, named several and only some are here, or the user cleared the
     /// binding. `requested` is what the directive asked for, so the header can

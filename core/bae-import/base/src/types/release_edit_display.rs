@@ -159,15 +159,15 @@ fn bound_lines(
     line_count: u32,
     mut lines: Vec<(crate::folder_scanner::SheetReferenceOptions, crate::MappingContainer)>,
     unbound: Option<&[bae_records::records::sheet_files::DbSheetLine]>,
-) -> (crate::SheetBound, crate::SheetBoundAudio) {
+) -> (crate::SheetBound, crate::SheetLines) {
     let audio = match line_count {
-        0 => crate::SheetBoundAudio::None,
+        0 => crate::SheetLines::None,
         1 if unbound.is_none() => {
             let (line, played) = lines.pop().expect("one line");
-            return (crate::SheetBound::Describes(played), crate::SheetBoundAudio::One(line));
+            return (crate::SheetBound::Describes(played), crate::SheetLines::One(line));
         }
-        1 => crate::SheetBoundAudio::One(lines.pop().expect("one line").0),
-        _ => crate::SheetBoundAudio::Several(lines.iter().map(|(line, _)| line.clone()).collect()),
+        1 => crate::SheetLines::One(lines.pop().expect("one line").0),
+        _ => crate::SheetLines::Several(lines.iter().map(|(line, _)| line.clone()).collect()),
     };
     let bound = match unbound {
         Some(unbound) => crate::SheetBound::Unresolved {
@@ -234,17 +234,19 @@ fn sheet_captions(rows: &[&ReleaseEditTrackRow]) -> Vec<crate::SheetGroup> {
 }
 
 /// The lines of a sheet that play no audio, each with the audio files it
-/// can play from, as the caption's amber menus offer them; `None` where every
-/// line plays audio.
+/// can play from, as the caption's amber pop-up offers them; the sheet's
+/// query lists them where there are some.
 fn unbound_references(
     lines: Option<&[bae_records::records::sheet_files::DbSheetLine]>,
-) -> Option<Vec<crate::folder_scanner::SheetReferenceOptions>> {
-    lines.map(|lines| {
-        lines
-            .iter()
-            .map(|line| reference_options(line.file_reference.clone(), None, &line.options))
-            .collect()
-    })
+) -> crate::SheetLines {
+    let options = |line: &bae_records::records::sheet_files::DbSheetLine| {
+        reference_options(line.file_reference.clone(), None, &line.options)
+    };
+    match lines {
+        None => crate::SheetLines::None,
+        Some([only]) => crate::SheetLines::One(options(only)),
+        Some(several) => crate::SheetLines::Several(several.iter().map(options).collect()),
+    }
 }
 
 /// The Files list's row of a CUE sheet none of whose tracks stay: the sheet's

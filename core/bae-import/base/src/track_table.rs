@@ -132,10 +132,10 @@ pub struct SheetGroup {
     pub bound: SheetBound,
     /// The sheet's FILE lines that play audio, as the caption's Audio file
     /// pop-up offers them; independent of track inclusion.
-    pub bound_audio: SheetBoundAudio,
-    /// The sheet's FILE lines that play no audio, in the sheet's order, each
-    /// offered from a menu of its own; `None` where every line plays audio.
-    pub unbound_references: Option<Vec<SheetReferenceOptions>>,
+    pub bound_audio: SheetLines,
+    /// The sheet's FILE lines that play no audio, as the caption's pop-up
+    /// for them offers them.
+    pub unbound_references: SheetLines,
     /// The side or disc the sheet's first track is on, with its heading,
     /// which the caption's place pop-up names; `None` where the sheet is
     /// ignored, or an import leaves its tracks out.
@@ -144,17 +144,16 @@ pub struct SheetGroup {
     pub side_choices: Vec<bae_records::DbSheetSideChoice>,
 }
 
-/// The FILE lines of a track sheet that play audio, by how the caption's
-/// Audio file pop-up offers them.
+/// Some of a track sheet's FILE lines, those that play audio or those that
+/// play none, by how a caption's pop-up offers them.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SheetBoundAudio {
-    /// No line plays audio, so the caption names what the sheet describes
-    /// as text.
+pub enum SheetLines {
+    /// No line, so the caption has no pop-up for them.
     None,
-    /// One line plays audio: its choices sit directly in the pop-up.
+    /// One line: its choices sit directly in the pop-up.
     One(SheetReferenceOptions),
-    /// Several lines play audio: the pop-up has a submenu per line, in the
-    /// sheet's order.
+    /// Several lines: the pop-up has a submenu per line, in the sheet's
+    /// order.
     Several(Vec<SheetReferenceOptions>),
 }
 
@@ -171,6 +170,9 @@ pub enum SheetBound {
     /// The sheet describes several audio files, one per distinct `FILE`
     /// reference. The caption has no single container to name.
     DescribesFiles { audio_file_count: u32 },
+    /// The sheet describes no audio, and has no `FILE` line that asks for
+    /// some.
+    DescribesNothing,
     /// It describes nothing: the directive named audio that is not in the
     /// folder, named several and only some are here, or the user cleared the
     /// binding. `requested` is what the directive asked for, so the caption

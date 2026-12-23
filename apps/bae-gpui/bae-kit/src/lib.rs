@@ -188,7 +188,7 @@ pub use bae_bridge_shared::{
 };
 pub use bae_bridge_shared::{
     BridgeMappingContainer, BridgeMediumSide, BridgeSheetBindingOffer, BridgeSheetBindingOption,
-    BridgeSheetBound, BridgeSheetBoundAudio, BridgeSheetGroup, BridgeSheetReferenceOptions,
+    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions,
     BridgeSheetSideChoice, BridgeTrackSide,
 };
 

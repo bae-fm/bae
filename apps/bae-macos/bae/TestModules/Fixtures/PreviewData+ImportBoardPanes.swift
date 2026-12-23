@@ -457,7 +457,8 @@ extension PreviewData {
             bound: bound,
             boundAudio: reference.bound == nil
                 ? .none : .one(reference: reference),
-            unboundReferences: reference.bound == nil ? [reference] : nil,
+            unboundReferences: reference.bound == nil
+                ? .one(reference: reference) : .none,
             assigned: .disc(UInt32(number)),
             sideChoices: BridgeSheetSideChoice.discs(2)
         )

@@ -93,7 +93,7 @@ extension ShotScene {
                 ? .describes(container: audio)
                 : .unresolved(requested: [longAudioName]),
             boundAudio: bound ? .one(reference: reference) : .none,
-            unboundReferences: bound ? nil : [reference],
+            unboundReferences: bound ? .none : .one(reference: reference),
             assigned: .disc(1),
             sideChoices: BridgeSheetSideChoice.discs(2)
         )

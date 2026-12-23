@@ -15,7 +15,7 @@ use bae_import_base::watched_path::host_root;
 use bae_import_base::ImportError;
 use bae_import_base::MappingContainer;
 use bae_import_base::SheetBound;
-use bae_import_base::SheetBoundAudio;
+use bae_import_base::SheetLines;
 use bae_import_base::TrackTableRow;
 use bae_import_base::TrackTableRun;
 use bae_types::pressing::{made_of, Medium};
@@ -427,7 +427,7 @@ async fn a_sheet_s_entries_carry_their_starts_and_bind_to_its_slices() {
     );
     assert_eq!(
         sheet.bound_audio,
-        SheetBoundAudio::One(SheetReferenceOptions {
+        SheetLines::One(SheetReferenceOptions {
             file_reference: "CDImage.flac".into(),
             bound: Some(MappingContainer {
                 file_id: "CDImage.flac".into(),
@@ -440,7 +440,7 @@ async fn a_sheet_s_entries_carry_their_starts_and_bind_to_its_slices() {
             }],
         })
     );
-    assert_eq!(sheet.unbound_references, None);
+    assert_eq!(sheet.unbound_references, SheetLines::None);
     let SheetBound::Describes(container) = &sheet.bound else {
         panic!("expected a bound sheet, got {:?}", sheet.bound);
     };
@@ -677,6 +677,28 @@ async fn a_sheet_that_describes_nothing_says_what_it_asked_for() {
     assert_eq!(sheet.bound, SheetBound::Unresolved { requested: vec!["CDImage.wav".to_string()] },);
 }
 
+/// A sheet of data tracks alone has no track to play and so no `FILE` line to
+/// fill: it asks for nothing and has no line to bind.
+#[tokio::test]
+async fn a_sheet_with_no_track_to_play_asks_for_nothing() {
+    let tmp = TestFolder::new();
+    write_flac(&tmp, "01.flac");
+    tmp.write(
+        "CDImage.cue",
+        "FILE \"CDImage.bin\" BINARY\n TRACK 01 MODE1/2352\n INDEX 01 00:00:00\n",
+    );
+
+    let table = blank_table(&scan(tmp.path())).await;
+    let Some(MappingFileRow::Sheet(sheet)) =
+        table_files(&table).iter().find(|row| matches!(row, MappingFileRow::Sheet(_)))
+    else {
+        panic!("expected a sheet row among {:?}", table_files(&table));
+    };
+    assert_eq!(sheet.bound, SheetBound::DescribesNothing);
+    assert_eq!(sheet.bound_audio, SheetLines::None);
+    assert_eq!(sheet.unbound_references, SheetLines::None);
+}
+
 /// The projection keeps the two meanings of a sheet separate: one that carves
 /// audio heads those track rows, while one that carves nothing remains a file
 /// the user can resolve from the files section.
@@ -749,7 +771,7 @@ async fn invalid_cue_times_are_not_reported_as_missing_audio() {
     assert_eq!(sheet.bound, SheetBound::RefusedTiming);
     assert_eq!(
         sheet.bound_audio,
-        SheetBoundAudio::One(SheetReferenceOptions {
+        SheetLines::One(SheetReferenceOptions {
             file_reference: "disc.flac".into(),
             bound: Some(MappingContainer { file_id: "disc.flac".into(), name: "disc.flac".into() }),
             options: vec![SheetBindingOption {
@@ -759,7 +781,7 @@ async fn invalid_cue_times_are_not_reported_as_missing_audio() {
             }],
         })
     );
-    assert_eq!(sheet.unbound_references, None);
+    assert_eq!(sheet.unbound_references, SheetLines::None);
 }
 
 #[tokio::test]
@@ -774,7 +796,7 @@ async fn partial_sheet_keeps_assigned_and_missing_references_even_without_choice
     assert_eq!(sheet.bound, SheetBound::Unresolved { requested: vec!["absent.wav".into()] });
     assert_eq!(
         sheet.bound_audio,
-        SheetBoundAudio::One(SheetReferenceOptions {
+        SheetLines::One(SheetReferenceOptions {
             file_reference: "first.wav".into(),
             bound: Some(MappingContainer {
                 file_id: "first.flac".into(),
@@ -789,11 +811,11 @@ async fn partial_sheet_keeps_assigned_and_missing_references_even_without_choice
     );
     assert_eq!(
         sheet.unbound_references,
-        Some(vec![SheetReferenceOptions {
+        SheetLines::One(SheetReferenceOptions {
             file_reference: "absent.wav".into(),
             bound: None,
             options: vec![]
-        }])
+        })
     );
 }
 
@@ -810,10 +832,10 @@ async fn codec_refusal_does_not_invent_a_current_assignment() {
         panic!("refused CUE remains listed");
     };
     assert_eq!(sheet.bound, SheetBound::RefusedCodec { codec: "MP3".into() });
-    assert_eq!(sheet.bound_audio, SheetBoundAudio::None);
+    assert_eq!(sheet.bound_audio, SheetLines::None);
     assert_eq!(
         sheet.unbound_references,
-        Some(vec![SheetReferenceOptions {
+        SheetLines::One(SheetReferenceOptions {
             file_reference: "disc.mp3".into(),
             bound: None,
             options: vec![SheetBindingOption {
@@ -821,7 +843,7 @@ async fn codec_refusal_does_not_invent_a_current_assignment() {
                 name: "disc.mp3".into(),
                 offer: SheetBindingOffer::RefusedCodec { codec: "MP3".into() }
             }],
-        }])
+        })
     );
 }
 
@@ -849,7 +871,7 @@ async fn the_first_of_competing_sheets_carves_and_the_rest_stay_listed() {
     assert!(
         matches!(&sheet.bound, SheetBound::Describes(container) if container.file_id == "disc.flac")
     );
-    let SheetBoundAudio::One(reference) = &sheet.bound_audio else {
+    let SheetLines::One(reference) = &sheet.bound_audio else {
         panic!("the sheet's one line plays audio: {:?}", sheet.bound_audio);
     };
     assert_eq!(reference.bound.as_ref().map(|file| file.file_id.as_str()), Some("disc.flac"));
@@ -923,8 +945,8 @@ async fn a_multi_file_sheet_stays_described_when_ignored_without_probing() {
         panic!("the CUE heads its entries");
     };
     assert_eq!(sheet.bound, SheetBound::DescribesFiles { audio_file_count: 2 });
-    assert_eq!(sheet.bound_audio, SheetBoundAudio::Several(expected.clone()));
-    assert_eq!(sheet.unbound_references, None);
+    assert_eq!(sheet.bound_audio, SheetLines::Several(expected.clone()));
+    assert_eq!(sheet.unbound_references, SheetLines::None);
     assert_eq!(entries.len(), 3);
 
     let mut sheet_places = SheetPlaceEdits::default();
@@ -938,8 +960,8 @@ async fn a_multi_file_sheet_stays_described_when_ignored_without_probing() {
     };
     assert_eq!(sheet.assigned, None);
     assert_eq!(sheet.bound, SheetBound::DescribesFiles { audio_file_count: 2 });
-    assert_eq!(sheet.bound_audio, SheetBoundAudio::Several(expected.clone()));
-    assert_eq!(sheet.unbound_references, None);
+    assert_eq!(sheet.bound_audio, SheetLines::Several(expected.clone()));
+    assert_eq!(sheet.unbound_references, SheetLines::None);
     for (name, count) in ["first.flac", "second.flac"].into_iter().zip(opens) {
         assert_eq!(bae_audio::test_reads::probes(&tmp.path().join(name)), count);
     }

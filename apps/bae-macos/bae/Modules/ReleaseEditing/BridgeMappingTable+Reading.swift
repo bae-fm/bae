@@ -41,7 +41,8 @@ extension BridgeSheetBound {
     var lineCut: LineCut {
         switch self {
         case .describes: .fileName
-        case .describesFiles, .unresolved, .refusedCodec, .refusedTiming:
+        case .describesFiles, .describesNothing, .unresolved, .refusedCodec,
+            .refusedTiming:
             .prose
         }
     }
@@ -54,16 +55,13 @@ extension BridgeSheetBound {
                 "ui.import.sheet.audio_files",
                 Int(audioFileCount)
             )
+        case .describesNothing:
+            localizedCoreString("ui.import.sheet.describes_nothing")
         case .unresolved(let requested):
-            if requested.isEmpty {
-                localizedCoreString("ui.import.sheet.describes_nothing")
-            }
-            else {
-                localizedCoreString(
-                    "ui.import.sheet.asked_for",
-                    requested.formatted(.list(type: .and))
-                )
-            }
+            localizedCoreString(
+                "ui.import.sheet.asked_for",
+                requested.formatted(.list(type: .and))
+            )
         case .refusedCodec(let codec):
             localizedCoreString(bridgeSheetRefusedCodecKey(), codec)
         case .refusedTiming:

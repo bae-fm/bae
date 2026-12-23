@@ -1,4 +1,4 @@
-//! The menus that bind a CUE sheet's FILE lines to audio files, one line's choices or a submenu
+//! The menus that bind a CUE sheet's FILE lines to audio files: one line's choices, or a submenu
 //! per line.
 
 use std::rc::Rc;
@@ -12,16 +12,12 @@ use gpui::{App, Window};
 /// Binds one FILE line, by its text, to an audio file's id, or to none.
 pub(crate) type BindLine = Rc<dyn Fn(String, Option<String>, &mut Window, &mut App)>;
 
-/// The menu of `references`' audio: the choices directly for one line, a submenu per line for
-/// several.
-pub(crate) fn binding_menu(
+/// The menu of several FILE lines: a submenu per line, in the sheet's order.
+pub(crate) fn line_submenus(
     references: &[BridgeSheetReferenceOptions],
     bind: &BindLine,
     strings: &Strings,
 ) -> Vec<MenuEntry> {
-    if let [only] = references {
-        return line_choices(only, bind, strings);
-    }
     references
         .iter()
         .map(|reference| {
@@ -46,8 +42,9 @@ fn line_title(reference: &BridgeSheetReferenceOptions, strings: &Strings) -> Str
     }
 }
 
-/// Each audio file core offers or refuses for one line, in core's order, then binding none.
-fn line_choices(
+/// The menu of one FILE line: each audio file core offers or refuses for it, in core's order,
+/// then binding none.
+pub(crate) fn line_choices(
     reference: &BridgeSheetReferenceOptions,
     bind: &BindLine,
     strings: &Strings,

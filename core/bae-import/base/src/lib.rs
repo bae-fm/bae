@@ -82,7 +82,7 @@ pub use mapping::{
 };
 pub use session::{MetadataPresentation, PaneCommand, PaneFailure, PaneOutcome};
 pub use track_table::{
-    MappingContainer, SheetBound, SheetBoundAudio, SheetGroup, TrackArtistDisplay, TrackAudition,
+    MappingContainer, SheetBound, SheetGroup, SheetLines, TrackArtistDisplay, TrackAudition,
     TrackSource, TrackTableRow, TrackTableRun, TrackTableSide,
 };
 #[cfg(any(test, feature = "test-utils"))]

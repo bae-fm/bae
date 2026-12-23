@@ -238,7 +238,7 @@ extension PreviewData {
             )
         ),
         boundAudio: .one(reference: sheetReferenceOptions),
-        unboundReferences: nil,
+        unboundReferences: .none,
         assigned: .disc(1),
         sideChoices: BridgeSheetSideChoice.discs(2)
     )

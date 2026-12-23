@@ -2,42 +2,21 @@ import BaeKit
 import BaeKitViews
 import SwiftUI
 
-/// The audio choices core offers for the CUE FILE references with no audio
-/// bound, as one menu on the sheet's caption: the choices directly for one
-/// reference, a submenu per reference for several. Only an import's sheet has
-/// such references, so each also offers binding none.
+/// The pop-up on the sheet's caption for the CUE FILE references with no
+/// audio bound, whose menu the caption fills with their choices. Only an
+/// import's sheet has such references, so each also offers binding none.
 struct ImportSheetUnboundMenu: View {
     @CountsBody(ImportSheetUnboundMenu.self)
     private var countsBody
 
-    let references: [BridgeSheetReferenceOptions]
-    let onBind: (BridgeSheetReferenceOptions, String?) -> Void
+    @MacMenuBuilder
+    let items: () -> [MacMenuEntry]
 
     @State
     private var hovering = false
 
     var body: some View {
-        MacButton(
-            kind: .plain,
-            menu: {
-                if let only = references.first, references.count == 1 {
-                    ImportSheetBindingItems(
-                        reference: only,
-                        onBind: { onBind(only, $0) }
-                    )
-                }
-                else {
-                    for reference in references {
-                        MacMenuSubmenu(verbatim: reference.fileReference) {
-                            ImportSheetBindingItems(
-                                reference: reference,
-                                onBind: { onBind(reference, $0) }
-                            )
-                        }
-                    }
-                }
-            }
-        ) {
+        MacButton(kind: .plain, menu: items) {
             Text(localizedCoreString("ui.import.sheet.choose_audio"))
                 .themeText(.mono)
                 .foregroundStyle(Theme.warning)

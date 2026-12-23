@@ -2,7 +2,7 @@
 //! changed. Core splits the lines into the bound and the unbound.
 
 use bae_gpui_bae_kit::{
-    BridgeSheetBindingOffer, BridgeSheetBound, BridgeSheetBoundAudio, BridgeSheetGroup,
+    BridgeSheetBindingOffer, BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines,
     BridgeSheetReferenceOptions,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
@@ -48,14 +48,14 @@ fn assignment_sheet(second_assigned: bool) -> BridgeSheetGroup {
         let references = vec![first, second];
         (
             BridgeSheetBound::DescribesFiles { audio_file_count: 2 },
-            BridgeSheetBoundAudio::Several { references },
-            None,
+            BridgeSheetLines::Several { references },
+            BridgeSheetLines::None,
         )
     } else {
         (
             BridgeSheetBound::Unresolved { requested: vec!["Second.wav".into()] },
-            BridgeSheetBoundAudio::One { reference: first },
-            Some(vec![second]),
+            BridgeSheetLines::One { reference: first },
+            BridgeSheetLines::One { reference: second },
         )
     };
     BridgeSheetGroup {
@@ -151,8 +151,8 @@ mod bound_cue_references_are_not_listed {
             sheet_id: "Collection.cue".into(),
             name: "Collection.cue".into(),
             bound: BridgeSheetBound::DescribesFiles { audio_file_count: 2 },
-            bound_audio: BridgeSheetBoundAudio::Several { references: references.into() },
-            unbound_references: None,
+            bound_audio: BridgeSheetLines::Several { references: references.into() },
+            unbound_references: BridgeSheetLines::None,
             assigned: Some(disc(1)),
             side_choices: vec![disc(1)],
         }

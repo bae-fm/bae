@@ -434,10 +434,12 @@ async fn a_cleared_sheet_can_be_bound_again() {
             }
             _ => None,
         })
-        .expect("the cleared sheet is a row of its own")
-        .expect("the cleared line plays no audio");
+        .expect("the cleared sheet is a row of its own");
+    let crate::SheetLines::One(cleared) = &options else {
+        panic!("the cleared line alone plays no audio, got {options:?}");
+    };
     assert!(
-        options[0].options.iter().any(|option| option.file_id == "Test Album.flac"
+        cleared.options.iter().any(|option| option.file_id == "Test Album.flac"
             && option.offer == crate::folder_scanner::SheetBindingOffer::Offered),
         "the picker offers the container after the clear: {options:?}"
     );

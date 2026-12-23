@@ -88,7 +88,7 @@ async fn the_editor_s_sheet_lines_each_name_the_file_their_bodies_play_from() {
     let [bae_import::TrackTableRun::Sheet { sheet, rows }] = side.runs.as_slice() else {
         panic!("the sheet carves every track: {:?}", side.runs);
     };
-    let bae_import::SheetBoundAudio::Several(lines) = &sheet.bound_audio else {
+    let bae_import::SheetLines::Several(lines) = &sheet.bound_audio else {
         panic!("each line plays its own file: {:?}", sheet.bound_audio);
     };
     let sources: Vec<&str> = lines

@@ -15,7 +15,7 @@ impl BridgeText for BridgeSheetBound {
             Self::DescribesFiles { audio_file_count } => {
                 text!(strings, Core, "ui.import.sheet.audio_files", *audio_file_count).into_owned()
             }
-            Self::Unresolved { requested } if requested.is_empty() => {
+            Self::DescribesNothing => {
                 text!(strings, Core, "ui.import.sheet.describes_nothing").into_owned()
             }
             Self::Unresolved { requested } => {
