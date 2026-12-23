@@ -1,5 +1,11 @@
-# The settings of the Swift compiles, which shared.bazelrc imports. Only the
-# Mac and iPhone apps compile Swift (.shots, app-plumbing).
+# The settings of the Swift compiles and of the Apple programs' links, which
+# shared.bazelrc imports. Only the Mac and iPhone apps compile Swift and link
+# Apple programs (.shots, app-plumbing).
+
+# A link of an app or a test bundle drops the code and data that the program
+# cannot reach (-dead_strip), which the Apple toolchain alone defines as a
+# feature. An optimized build's links do so without it.
+build --features=dead_strip
 
 # Swift compiles take the SDK's C and Swift modules as inputs that Bazel builds
 # once and caches (rules_swift's explicit modules), where each compile built

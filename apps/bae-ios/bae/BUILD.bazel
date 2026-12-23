@@ -9,6 +9,7 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/ios:swift.bzl", "IOS_ONLY", "IOS_SWIFT_COPTS")
 load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
+load("//bazel:test_host.bzl", "TEST_HOST_LINKOPTS")
 
 # The iPhone app, the shots host and the bundles of tests that
 # apps/bae-ios/test.sh runs, as apps/bae-ios/bae/project.yml defines them.
@@ -136,6 +137,7 @@ ios_application(
     families = ["iphone"],
     features = TEST_BUNDLE_FEATURES,
     infoplists = [":info_plist"],
+    linkopts = TEST_HOST_LINKOPTS,
     minimum_os_version = MINIMUM_OS,
     provisioning_profile = "//bazel/ios:team_provisioning_profile",
     resources = [":app_resources"],
@@ -364,6 +366,7 @@ ios_application(
     families = FAMILIES,
     features = TEST_BUNDLE_FEATURES,
     infoplists = ["//bazel/ios:ShotsHost-Info.plist"],
+    linkopts = TEST_HOST_LINKOPTS,
     minimum_os_version = MINIMUM_OS,
     resources = [":shots_host_resources"],
     deps = ["//apps/bae-ios/bae/TestModules/baeShotsHost"],

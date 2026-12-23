@@ -7,6 +7,7 @@ load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test", "mac_test_tool")
 load("//bazel:swift_package.bzl", "edition_independent_swift_package")
+load("//bazel:test_host.bzl", "TEST_HOST_LINKOPTS")
 load("//bazel/macos:python_step.bzl", "python_step")
 load("//bazel/macos:local_release.bzl", "local_release_app")
 load("//bazel/macos:release.bzl", "release_app", "release_features_files")
@@ -83,13 +84,14 @@ apple_resource_group(
         # before signing and another for the runner to unpack.
         features = ["apple.tree_artifact_outputs"],
         infoplists = ["//bazel/macos:Info.plist", "//bazel/macos:" + policy],
+        linkopts = linkopts,
         minimum_os_version = "15.0",
         resources = [":app_resources"],
         deps = ["//apps/bae-macos/bae/Modules/bae:bae"],
     )
-    for name, bundle_id, policy in [
-        ("bae", "fm.bae.desktop.xcode", "TestHost.plist"),
-        ("bae_ui_tested", "fm.bae.desktop.uitests", "UITested.plist"),
+    for name, bundle_id, policy, linkopts in [
+        ("bae", "fm.bae.desktop.xcode", "TestHost.plist", TEST_HOST_LINKOPTS),
+        ("bae_ui_tested", "fm.bae.desktop.uitests", "UITested.plist", []),
     ]
 ]
 

@@ -57,7 +57,7 @@ build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++cra
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_rust++crate+typed_lints_crates@-Copt-level=3
 build --@rules_rust//rust/settings:per_crate_rustc_flag=external/coven+/tools/@-Copt-level=3
 
-# The Swift compiles' settings (bazel/swift.bazelrc).
+# The settings of the Swift compiles and of the Apple links (bazel/swift.bazelrc).
 import %workspace%/bazel/swift.bazelrc
 
 # xcstringstool (Xcode 27.2) saves each .strings file through a temporary
