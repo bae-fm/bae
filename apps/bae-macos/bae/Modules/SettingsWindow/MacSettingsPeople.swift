@@ -21,6 +21,28 @@ private struct CutOffStep {
 enum CutOffReason {
     case providerRequestRunning
     case deviceNotGone
+
+    /// What happened to the confirmation.
+    var title: String {
+        switch self {
+        case .providerRequestRunning:
+            String(localized: "This device is still syncing with the cloud")
+        case .deviceNotGone:
+            String(
+                localized: "This device’s removal has not reached this Mac yet"
+            )
+        }
+    }
+
+    /// What to do before confirming again.
+    var message: String {
+        switch self {
+        case .providerRequestRunning:
+            String(localized: "Wait for the sync to end.")
+        case .deviceNotGone:
+            String(localized: "Try again after the next sync.")
+        }
+    }
 }
 
 /// A removed device whose cut-off confirmation changed nothing, and why.
@@ -63,25 +85,17 @@ enum CutOffAlerts {
         _ reason: CutOffReason,
         onRetry: @escaping @MainActor () -> Void
     ) -> (MacAlertWords, [MacAlertButton]) {
-        let title: String
-        let message: String
-        let dismiss: String
-        switch reason {
-        case .providerRequestRunning:
-            title = String(
-                localized: "This device is still syncing with the cloud"
-            )
-            message = String(localized: "Wait for the sync to end.")
-            dismiss = String(localized: "Cancel")
-        case .deviceNotGone:
-            title = String(
-                localized: "This device’s removal has not reached this Mac yet"
-            )
-            message = String(localized: "Try again after the next sync.")
-            dismiss = String(localized: "Not yet")
-        }
+        let dismiss =
+            switch reason {
+            case .providerRequestRunning: String(localized: "Cancel")
+            case .deviceNotGone: String(localized: "Not yet")
+            }
         return (
-            MacAlertWords(title, message: message, statesFailure: true),
+            MacAlertWords(
+                reason.title,
+                message: reason.message,
+                statesFailure: true
+            ),
             [
                 MacAlertButton(String(localized: "Try again"), action: onRetry),
                 MacAlertButton(dismiss, role: .cancel),
@@ -688,11 +702,10 @@ extension MacSettingsPeople {
             case .providerRequestRunning: reason = .providerRequestRunning
             case .deviceNotGone: reason = .deviceNotGone
             }
-            let (words, _) = CutOffAlerts.retry(reason) {}
             presence.show(
-                DisplayError(line: words.message ?? words.title),
+                DisplayError(line: reason.message),
                 orAlertIn: uiStore,
-                title: words.title
+                title: reason.title
             ) { _ in
                 cutOffRetry = CutOffRetry(device: device, reason: reason)
             }
