@@ -376,7 +376,7 @@ targets:
         optional: true
   # UI tests: they launch the app as it ships and read what its screen shows,
   # for what the hosted tests cannot reach: a launch, and which recognizer
-  # takes a real touch. apps/bae-ios/test.sh builds and runs them.
+  # takes a real touch.
   baeUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -558,19 +558,6 @@ schemes:
       config: Debug
     archive:
       config: Release
-  # The release builds the selected bundles together for each destination.
-  # The run uses each bundle's scheme to launch the app with its own settings.
-  baeSimulatorTests:
-    build:
-      targets:
-        bae: [test]
-        baeAppTests: [test]
-        baeAppSmokeTests: [test]
-    test:
-      config: Debug
-      targets:
-        - baeUITests
-        - baeKitTests
   baeHostedTests:
     build:
       targets:

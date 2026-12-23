@@ -16,8 +16,8 @@ load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 load("//bazel:test_host.bzl", "TEST_HOST_LINKOPTS")
 
-# The iPhone app, the shots host and the bundles of tests that
-# apps/bae-ios/test.sh runs, as apps/bae-ios/bae/project.yml defines them.
+# The iPhone app, the shots host and the bundles of tests, as
+# apps/bae-ios/bae/project.yml defines them for Xcode.
 #
 # Gazelle writes the BUILD file of each folder of Swift files in Modules and
 # TestModules (`builds bazel run //:swift_gazelle`): one module for each
@@ -116,8 +116,7 @@ apple_resource_group(
     ],
 )
 
-# The app for the simulator, signed ad hoc with no entitlements, as
-# apps/bae-ios/test.sh builds it for the simulator.
+# The app for the simulator, signed ad hoc with no entitlements.
 ios_application(
     name = "bae",
     bundle_id = "fm.bae.bae",
@@ -179,10 +178,10 @@ ios_release_app(
     tags = ["manual"],
 )
 
-# The app that the hosted tests run on this Mac, as apps/bae-ios/test.sh builds it
-# for the Mac: an iPhone app for the device SDK, signed with the team's
-# wildcard profile and its signing identity, which only this Mac's keychain
-# holds. Its actions run on the worker that advertises `signing`, this Mac's.
+# The app that the hosted tests run on this Mac: an iPhone app for the device
+# SDK, signed with the team's wildcard profile and its signing identity, which
+# only this Mac's keychain holds. Its actions run on the worker that advertises
+# `signing`, this Mac's.
 ios_application(
     name = "bae_on_mac",
     bundle_id = "fm.bae.bae",

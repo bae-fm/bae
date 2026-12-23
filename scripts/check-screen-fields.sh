@@ -4,7 +4,7 @@
 # writes beside the app's bindings, and the dependency files of the app's Swift
 # sources or its compiled classes.
 #
-#   scripts/check-screen-fields.sh ios      after apps/bae-ios/test.sh --build-only
+#   scripts/check-screen-fields.sh ios      after an xcodebuild build with XCODE_IOS_ARGS
 #   scripts/check-screen-fields.sh android [full|baeium]
 #                                           after the edition's Kotlin compile
 set -euo pipefail

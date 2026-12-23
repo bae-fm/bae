@@ -897,12 +897,6 @@ checker_py_test(
 )
 
 checker_py_test(
-    name = "xcresult_tests_ran_test",
-    data = ["xcresult-tests-ran.py"],
-    main = "tests/xcresult-tests-ran-test.py",
-)
-
-checker_py_test(
     name = "xcframework_test",
     data = ["//bae-bridge:check_srcs_py"],
     main = "tests/xcframework-test.py",

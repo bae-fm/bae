@@ -10,8 +10,8 @@ _xcode_ios_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../apps/bae-ios/bae" && pw
 # that doesn't yet as given, so a tree named by its linked path was recorded
 # under one path by the build that created it and another by the next; every
 # compile command names the tree, so that next build recompiled all of it (889
-# Swift files for test.sh's tree). A folder that doesn't exist (CI, before the
-# links) is named as given.
+# Swift files). A folder that doesn't exist (CI, before the links) is named
+# as given.
 _xcode_trees_real() {
     local folder="$1" leaf="$2" real
     if real="$(cd "$folder" 2>/dev/null && pwd -P)"; then
