@@ -48,7 +48,6 @@ pub mod subsonic_store;
 pub mod track_save;
 pub mod ui_store;
 pub mod user_defaults_codable;
-#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod web_links;
 #[cfg(target_os = "windows")]
 mod window_owner;
