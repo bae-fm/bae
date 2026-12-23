@@ -295,12 +295,12 @@ impl CountdownLine {
         report_bug: Rc<dyn Fn(&str)>,
         cx: &mut Context<Self>,
     ) -> Entity<TickingLabel> {
-        let seconds = timeline.read(cx).seconds();
+        let timeline = timeline.read(cx);
         let strings = strings.read(cx);
-        let words: Vec<SharedString> = (0..=seconds)
+        let words: Vec<SharedString> = (0..=timeline.seconds())
             .map(|second| countdown.line_with_seconds(second, strings).into())
             .collect();
-        let line: SharedString = countdown.line_with_seconds(seconds, strings).into();
+        let line: SharedString = timeline.line(strings).into();
         let align = if TextDirection::translated(strings).is_rtl() {
             TextAlign::Right
         } else {
