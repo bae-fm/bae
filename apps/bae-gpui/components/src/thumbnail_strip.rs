@@ -143,6 +143,7 @@ struct Widths {
 }
 
 /// The row the strip scrolls along.
+#[derive(Clone)]
 struct Row {
     widths: Widths,
     /// The point of the row the shown picture's middle is at.
@@ -197,9 +198,8 @@ impl Row {
 /// Where the strip's row stands.
 struct Position<Id> {
     current: Id,
-    /// The row's widths, and the shown picture's place in it, as the strip last drew them.
-    widths: Widths,
-    at: Pixels,
+    /// The row as the strip last drew it.
+    row: Row,
     /// The window's width the strip was drawn in.
     window: Pixels,
     /// The point of the row that the strip's middle comes to rest on.
@@ -341,15 +341,14 @@ where
         let now = cx.background_executor().now();
         let position = self.position.get_or_insert_with(|| Position {
             current: current.clone(),
-            widths: row.widths.clone(),
-            at: row.current,
+            row: row.clone(),
             window: width,
             middle: row.current,
             glide: None,
             shown: row.current,
         });
-        let moved = position.current == *current && position.at != row.current;
-        if moved || position.widths != row.widths || position.window != width {
+        let moved = position.current == *current && position.row.current != row.current;
+        if moved || position.row.widths != row.widths || position.window != width {
             position.middle = row.current;
             position.glide = None;
         } else if position.current != *current {
@@ -357,8 +356,7 @@ where
             position.glide = Some((now, position.shown));
         }
         position.current = current.clone();
-        position.widths.clone_from(&row.widths);
-        position.at = row.current;
+        position.row.clone_from(row);
         position.window = width;
         if cx.reduce_motion() {
             position.glide = None;
