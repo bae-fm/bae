@@ -675,7 +675,7 @@ fn placeholder<H>(
     draw: &Draw<H>,
 ) -> Placed {
     let side = GpuiAlbumTile::cover_side(draw.card_width);
-    let square = GpuiPlaceholderLine { size: size(side, side), radius: ThemeRadius::ARTWORK };
+    let square = GpuiPlaceholderLine { size: size(side, side), radius: ThemeRadius::COVER };
     let element = div()
         .id(("album-card-placeholder", position))
         .debug_selector(move || format!("album-card-placeholder-{position}"))
