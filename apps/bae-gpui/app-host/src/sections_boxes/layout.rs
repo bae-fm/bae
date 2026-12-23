@@ -16,8 +16,8 @@ use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, size, AppContext, ClipboardItem, Context, FocusHandle, InteractiveElement,
-    IntoElement, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, ParentElement, Render, Styled,
-    TestAppContext, TextOverflow, Window, WindowAppearance, WindowHandle,
+    IntoElement, Modifiers, ParentElement, Render, Styled, TestAppContext, TextOverflow, Window,
+    WindowAppearance, WindowHandle,
 };
 
 use crate::FakeApp;
@@ -256,13 +256,7 @@ async fn disclosure_removes_children_and_restores_focus(_cx: &mut TestAppContext
     input.shortcut("enter");
     press("Open with Return", &counter);
     assert!(input.visual.debug_bounds("child").is_some());
-    let keystroke = Keystroke::parse("space").unwrap();
-    input.visual.simulate_event(KeyDownEvent {
-        keystroke: keystroke.clone(),
-        is_held: false,
-        prefer_character_input: false,
-    });
-    input.visual.simulate_event(KeyUpEvent { keystroke });
+    input.press_space();
     press("Close with Space", &counter);
     assert!(input.visual.debug_bounds("child").is_none());
     assert_eq!(app.host.line.calls().len(), calls);

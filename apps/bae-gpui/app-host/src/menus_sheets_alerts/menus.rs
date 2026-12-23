@@ -18,7 +18,7 @@ use gpui::{
     MouseButton, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
-use super::stage::{answering, lines, press_space, takes_clicks, Fixture};
+use super::stage::{answering, lines, takes_clicks, Fixture};
 use crate::{test_strings::strings_in, FakeApp};
 
 fn submenu(title: &str, entries: Vec<MenuEntry>) -> MenuEntry {
@@ -390,7 +390,7 @@ async fn a_menu_button_is_a_pop_up_that_press_opens(_cx: &mut TestAppContext) {
     window.shortcut("escape");
     app.settle().unwrap();
     assert!(window.visual.debug_bounds("menu-face-0").is_none());
-    press_space(&mut window);
+    window.press_space();
     app.settle().unwrap();
     assert!(window.visual.debug_bounds("menu-face-0").is_some());
     close_chooser(app, window);

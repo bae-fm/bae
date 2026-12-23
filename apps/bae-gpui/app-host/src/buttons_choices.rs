@@ -24,9 +24,9 @@ use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, prelude::FluentBuilder, px, App, AppContext, Context, Entity, FocusHandle,
-    IntoElement, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, ParentElement, Render, SharedString, Styled, TestAppContext,
-    Window, WindowAppearance, WindowHandle,
+    IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    ParentElement, Render, SharedString, Styled, TestAppContext, Window, WindowAppearance,
+    WindowHandle,
 };
 
 use crate::painted_scene::Painter;
@@ -492,16 +492,6 @@ async fn open_choices(
     (counter, window, input)
 }
 
-fn press_space(input: &mut HarnessWindow) {
-    let keystroke = Keystroke::parse("space").unwrap();
-    input.visual.simulate_event(KeyDownEvent {
-        keystroke: keystroke.clone(),
-        is_held: false,
-        prefer_character_input: false,
-    });
-    input.visual.simulate_event(KeyUpEvent { keystroke });
-}
-
 #[gpui::test]
 async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
@@ -514,7 +504,7 @@ async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
         .check(&counter.take())
         .unwrap();
     assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().selected.clone()).as_ref(), "three");
-    press_space(&mut input);
+    input.press_space();
     app.settle().unwrap();
     WorkBudget::discrete("Press Space on the selected option").check(&counter.take()).unwrap();
     assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().changes), 1);
@@ -764,7 +754,7 @@ async fn switch_moves_once_per_activation_and_stops_requesting_frames(_cx: &mut 
     assert_eq!(painted_switch_knob(&mut input), on);
     assert_eq!(app.cx.read(|cx| window.read(cx).unwrap().toggles), 1);
 
-    press_space(&mut input);
+    input.press_space();
     assert_eq!(painted_switch_knob(&mut input), off);
     app.settle().unwrap();
     WorkBudget::discrete("Change the switch with Space").check(&counter.take()).unwrap();

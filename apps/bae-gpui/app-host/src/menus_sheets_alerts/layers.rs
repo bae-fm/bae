@@ -15,7 +15,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, TestAppContext, Window,
 };
 
-use super::stage::{lines, press_space, takes_clicks, Fixture};
+use super::stage::{lines, takes_clicks, Fixture};
 
 /// Open an alert whose buttons answer into `answers`.
 fn open_alert(stage: &mut Fixture, title: &'static str) -> PresentationId {
@@ -160,7 +160,7 @@ async fn an_alert_is_a_sheet_on_its_window(_cx: &mut TestAppContext) {
     stage.keys("tab");
     stage.keys("tab");
     stage.keys("tab");
-    press_space(&mut stage.window);
+    stage.window.press_space();
     stage.settle();
     assert_eq!(stage.answers().len(), 1, "Tab stays on the alert's buttons");
     assert_ne!(stage.answers(), ["next"]);
@@ -526,7 +526,7 @@ async fn system_sheet(_cx: &mut TestAppContext) {
     open_sheet(&mut stage, sheet_content);
     for _ in 0..4 {
         stage.keys("tab");
-        press_space(&mut stage.window);
+        stage.window.press_space();
         stage.settle();
     }
     assert!(stage.answers().is_empty(), "Tab never leaves the sheet for the window behind");

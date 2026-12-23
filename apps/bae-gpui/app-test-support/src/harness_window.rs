@@ -1,6 +1,6 @@
 use gpui::{
-    px, AnyWindowHandle, Modifiers, Pixels, Point, ScrollDelta, ScrollEvent, Size, TestAppContext,
-    VisualTestContext,
+    px, AnyWindowHandle, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, Pixels, Point,
+    ScrollDelta, ScrollEvent, Size, TestAppContext, VisualTestContext,
 };
 use serde_json::Value;
 
@@ -26,6 +26,17 @@ impl HarnessWindow {
 
     pub fn shortcut(&mut self, keys: &str) {
         self.visual.simulate_keystrokes(keys);
+    }
+
+    /// Press and release Space, which is what presses a focused button.
+    pub fn press_space(&mut self) {
+        let keystroke = Keystroke::parse("space").expect("Space is a keystroke");
+        self.visual.simulate_event(KeyDownEvent {
+            keystroke: keystroke.clone(),
+            is_held: false,
+            prefer_character_input: false,
+        });
+        self.visual.simulate_event(KeyUpEvent { keystroke });
     }
 
     pub fn wheel(&mut self, position: Point<Pixels>, lines: Point<f32>) {

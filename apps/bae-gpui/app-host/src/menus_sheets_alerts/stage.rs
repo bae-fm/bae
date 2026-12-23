@@ -12,25 +12,13 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, ParentElement, Pixels, Point, Render, Styled,
-    Window,
+    div, px, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement, Modifiers,
+    ParentElement, Pixels, Point, Render, Styled, Window,
 };
 
 use crate::{test_strings::strings_in, FakeApp};
 
 pub(super) type Answers = Rc<std::cell::RefCell<Vec<String>>>;
-
-/// Press and release Space, which is what presses a focused button.
-pub(super) fn press_space(window: &mut HarnessWindow) {
-    let keystroke = Keystroke::parse("space").unwrap();
-    window.visual.simulate_event(KeyDownEvent {
-        keystroke: keystroke.clone(),
-        is_held: false,
-        prefer_character_input: false,
-    });
-    window.visual.simulate_event(KeyUpEvent { keystroke });
-}
 
 /// A disabled control's node takes no click.
 pub(super) fn takes_clicks(node: &serde_json::Value) -> bool {
