@@ -4,6 +4,4 @@ The toolbar shows the title, storage filter, search and Inspector toggle. Minimi
 
 See `MacStorageToolbar` for the component’s props and states.
 
-## App counterpart
-
-The Windows and Linux app has none yet.
+**In the code:** Windows and Linux: `GpuiStorageToolbar` (`apps/bae-gpui/storage-manager/src/storage_toolbar.rs`).
