@@ -4438,7 +4438,7 @@ added. On desktop, the person chooses between the full library, local releases
 and uploaded releases. Text typed in the filter field narrows the list to the
 releases whose album library search finds
 (§2.3), as each character is typed, and blank text narrows nothing. It shows
-the shown list's count and total size, and says there are no matches when the
+the shown list's count and total size, leaving out a total of zero, and says there are no matches when the
 text narrows it to none. It sorts by album title (ignoring ASCII
 case), artist (§2.3), media (a release stating none last), file count, size,
 storage — a failed download first, then uploading, then pinning: files
@@ -4545,7 +4545,8 @@ or on the move: uploads, pins
 place what holds the whole queue back (Paused, Waiting for network, Waiting for
 Wi-Fi, Retrying at the earliest retry's time, the first that holds), an export
 with how far its release has been written, and a control that pauses or
-resumes the whole queue. The upload queue shows Paused while the person paused
+resumes the whole queue. A queue with no rate to show, such as pins while the
+queue runs a move to this device, shows none. The upload queue shows Paused while the person paused
 it and also while sync isn't running, and its control offers Resume only while
 the person paused it. The upload queue shows Retrying at the earliest time
 coven gives a file's retry or a provider's cooldown to end. A queue holding

@@ -64,7 +64,7 @@ pub struct BridgeStorageSort {
 
 /// Filter applied to the Storage Manager list: every release, the uploaded
 /// ones, or the local ones.
-#[derive(Debug, Clone, Copy, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeStorageFilter {
     All,
     Remote,

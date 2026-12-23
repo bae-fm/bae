@@ -89,6 +89,29 @@ impl TickingLabel {
         }
     }
 
+    /// The words the label shows.
+    pub fn text(&self) -> &SharedString {
+        &self.text
+    }
+
+    /// The label's width, that of the widest words it can show.
+    pub fn width(&mut self, window: &Window) -> Pixels {
+        if let Some(width) = self.width {
+            return width;
+        }
+        let text_system = window.text_system();
+        let width = self
+            .widest
+            .iter()
+            .map(|words| {
+                text_system.shape_line(words.clone(), self.size, &[self.run(words)], None).width()
+            })
+            .fold(Pixels::ZERO, Pixels::max)
+            .ceil();
+        self.width = Some(width);
+        width
+    }
+
     fn run(&self, text: &SharedString) -> TextRun {
         TextRun {
             len: text.len(),
@@ -102,24 +125,8 @@ impl TickingLabel {
 impl Render for TickingLabel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::view_work_counter::ViewWorkCounter::render(window, cx);
+        let width = self.width(window);
         let text_system = window.text_system();
-        let width = match self.width {
-            Some(width) => width,
-            None => {
-                let width = self
-                    .widest
-                    .iter()
-                    .map(|words| {
-                        text_system
-                            .shape_line(words.clone(), self.size, &[self.run(words)], None)
-                            .width()
-                    })
-                    .fold(Pixels::ZERO, Pixels::max)
-                    .ceil();
-                self.width = Some(width);
-                width
-            }
-        };
         let line =
             text_system.shape_line(self.text.clone(), self.size, &[self.run(&self.text)], None);
         let height = self.height;

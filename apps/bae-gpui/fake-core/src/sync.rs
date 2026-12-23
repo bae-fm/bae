@@ -114,6 +114,8 @@ pub struct FakeSyncReplies {
     pub retry: Result<BridgeSyncRetryOutcome, BridgeError>,
     pub reconnect: Result<(), BridgeError>,
     pub outbox: Result<(), BridgeError>,
+    /// What pausing or resuming uploads answers.
+    pub pause: Result<(), BridgeError>,
     pub cancel_transition: Result<(), BridgeError>,
     pub access_key: BridgeAccessKeyOutcome,
     pub sign_in: FakeAnswers<BridgeCloudProvider, ()>,
@@ -131,6 +133,7 @@ impl Default for FakeSyncReplies {
             retry: Ok(BridgeSyncRetryOutcome::Synced),
             reconnect: Ok(()),
             outbox: Ok(()),
+            pause: Ok(()),
             cancel_transition: Ok(()),
             access_key: BridgeAccessKeyOutcome::Saved { replaced: None },
             sign_in: FakeAnswers::default(),
@@ -164,6 +167,7 @@ impl FakeSync {
     pub async fn set_sync_paused(&self, paused: bool) -> Result<(), BridgeError> {
         self.line
             .write("set_sync_paused", &paused.to_string(), || {
+                self.replies.lock().unwrap().pause.clone()?;
                 self.uploads_paused.lock().unwrap().change(|value| {
                     *value = paused;
                     Ok(())

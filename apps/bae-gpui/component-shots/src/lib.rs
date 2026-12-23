@@ -174,6 +174,10 @@ mod gpui_step_actions;
 #[cfg(target_os = "linux")]
 mod gpui_stepper;
 #[cfg(target_os = "linux")]
+mod gpui_storage_footer;
+#[cfg(target_os = "linux")]
+mod gpui_storage_toolbar;
+#[cfg(target_os = "linux")]
 mod gpui_switch;
 #[cfg(target_os = "linux")]
 mod gpui_thumbnail_strip;
@@ -181,6 +185,8 @@ mod gpui_thumbnail_strip;
 mod gpui_track_lead;
 #[cfg(target_os = "linux")]
 mod gpui_track_row;
+#[cfg(target_os = "linux")]
+mod gpui_transfer_queue_rate;
 #[cfg(target_os = "linux")]
 mod gpui_window;
 
@@ -237,6 +243,9 @@ mod scenes {
     /// flat however many components there are.
     pub fn registry() -> impl Iterator<Item = Scene<ComponentDraw>> {
         const COMPONENTS: &[&[Scene<ComponentDraw>]] = &[
+            &super::gpui_storage_footer::SCENES,
+            &super::gpui_storage_toolbar::SCENES,
+            &super::gpui_transfer_queue_rate::SCENES,
             &super::gpui_window::SCENES,
             &super::gpui_album_tile::SCENES,
             &super::gpui_artist_group_heading::SCENES,

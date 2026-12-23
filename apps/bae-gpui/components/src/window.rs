@@ -49,6 +49,8 @@ pub struct GpuiWindow {
 }
 
 pub struct WindowToolbar {
+    /// The window's name, at the left of the bar.
+    pub title: Option<AnyElement>,
     pub tabs: AnyElement,
     pub search: AnyElement,
 }
@@ -170,12 +172,13 @@ fn title_row(toolbar: Option<WindowToolbar>, buttons: Option<[AnyElement; 3]>) -
     let row = div().flex().items_stretch().flex_none();
     let buttons =
         div().flex_none().flex().gap(ThemeSpace::INLINE).children(buttons.into_iter().flatten());
-    let Some(WindowToolbar { tabs, search }) = toolbar else {
+    let Some(WindowToolbar { title, tabs, search }) = toolbar else {
         return row.child(drag_region(true)).child(buttons);
     };
     let caption_width =
         if client { ThemeSize::HIT_TARGET * 3. + ThemeSpace::INLINE * 2. } else { gpui::px(0.) };
-    row.child(drag_region(client).min_w(caption_width)).child(div().flex_none().child(tabs)).child(
+    let lead = drag_region(client).min_w(caption_width).flex().items_center().children(title);
+    row.child(lead).child(div().flex_none().child(tabs)).child(
         div()
             .flex_1()
             .min_w(caption_width)
