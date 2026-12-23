@@ -102,12 +102,16 @@ impl<S: PersonSources, H: ImageCore> Render for RemotePicture<S, H> {
         }
         let theme = self.style.theme;
         let label = text!(self.services.strings.read(cx), Localizable, "Fetching pictures…");
+        let corners = self.style.mask.corners(self.style.side);
         div()
+            .rounded_tl(corners.top_left)
+            .rounded_tr(corners.top_right)
+            .rounded_bl(corners.bottom_left)
+            .rounded_br(corners.bottom_right)
             .size(self.style.side)
             .flex()
             .items_center()
             .justify_center()
-            .rounded(self.style.mask.radius(self.style.side))
             .bg(theme.surfaces().elevated)
             .child(GpuiSpinner::new(label.into_owned(), theme))
             .into_any_element()

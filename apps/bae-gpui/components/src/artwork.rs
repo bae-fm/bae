@@ -10,8 +10,8 @@ use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::shot_elements::labelled_image;
 use gpui::{
     div, fill, img, point, prelude::FluentBuilder, px, svg, AnyElement, App, Bounds, BoxShadow,
-    Easing, ElementId, IntoElement, ObjectFit, ParentElement, Pixels, RenderImage, SharedString,
-    Styled, StyledImage, TimedTransformation, Transformation, Window,
+    Corners, Easing, ElementId, IntoElement, ObjectFit, ParentElement, Pixels, RenderImage,
+    SharedString, Styled, StyledImage, TimedTransformation, Transformation, Window,
 };
 
 use crate::artwork_picture::{ArtworkPicture, PictureSlot};
@@ -46,15 +46,28 @@ impl LoadWords {
 pub enum ArtworkMask {
     Rounded(Pixels),
     Round,
+    /// A radius for each corner, as a cell of a picture made of four has.
+    Corners(Corners<Pixels>),
 }
 
 impl ArtworkMask {
-    pub fn radius(self, side: Pixels) -> Pixels {
+    /// The radius of each corner of a picture `side` wide.
+    pub fn corners(self, side: Pixels) -> Corners<Pixels> {
         match self {
-            Self::Rounded(radius) => radius,
-            Self::Round => side / 2.,
+            Self::Rounded(radius) => Corners::all(radius),
+            Self::Round => Corners::all(side / 2.),
+            Self::Corners(corners) => corners,
         }
     }
+}
+
+/// Round `element`'s corners as `corners` says.
+pub(crate) fn rounded<S: Styled>(element: S, corners: Corners<Pixels>) -> S {
+    element
+        .rounded_tl(corners.top_left)
+        .rounded_tr(corners.top_right)
+        .rounded_bl(corners.bottom_left)
+        .rounded_br(corners.bottom_right)
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -152,12 +165,12 @@ impl Artwork {
         let face = self.frame(match image {
             Some(image) => img(image)
                 .size_full()
-                .rounded(self.mask.radius(self.side))
+                .map(|image| rounded(image, self.mask.corners(self.side)))
                 .object_fit(if self.fit { ObjectFit::Contain } else { ObjectFit::Cover })
                 .into_any_element(),
             None => div()
                 .size_full()
-                .rounded(self.mask.radius(self.side))
+                .map(|tile| rounded(tile, self.mask.corners(self.side)))
                 .bg(self.missing_fill())
                 .into_any_element(),
         });
@@ -178,30 +191,30 @@ impl Artwork {
         image: Option<&Arc<RenderImage>>,
         window: &mut Window,
     ) -> gpui::Result<()> {
-        let radius = self.mask.radius(self.side);
+        let corners = self.mask.corners(self.side);
         if let Some(shadow) = self.drop_shadow() {
-            window.paint_drop_shadows(bounds, radius.into(), &[shadow]);
+            window.paint_drop_shadows(bounds, corners, &[shadow]);
         }
         if self.selected {
             let ring_outset = RING_GAP + RING_WIDTH;
             window.paint_quad(
                 fill(bounds.dilate(ring_outset), self.theme.accent())
-                    .corner_radii(radius + ring_outset),
+                    .corner_radii(corners.map(|radius| *radius + ring_outset)),
             );
             window.paint_quad(
                 fill(bounds.dilate(RING_GAP), self.theme.surfaces().background)
-                    .corner_radii(radius + RING_GAP),
+                    .corner_radii(corners.map(|radius| *radius + RING_GAP)),
             );
         }
         if let Some(image) = image {
             let fit = if self.fit { ObjectFit::Contain } else { ObjectFit::Cover };
             let image_bounds = fit.get_bounds(bounds, image.size(0));
-            window.paint_image(bounds, image_bounds, radius.into(), image.clone(), 0, false)?;
+            window.paint_image(bounds, image_bounds, corners, image.clone(), 0, false)?;
         } else {
-            window.paint_quad(fill(bounds, self.missing_fill()).corner_radii(radius));
+            window.paint_quad(fill(bounds, self.missing_fill()).corner_radii(corners));
         }
         if self.dimmed {
-            window.paint_quad(fill(bounds, self.dim_fill()).corner_radii(radius));
+            window.paint_quad(fill(bounds, self.dim_fill()).corner_radii(corners));
         }
         Ok(())
     }
@@ -225,14 +238,27 @@ impl Artwork {
     }
 
     pub(crate) fn loading(self, label: Option<SharedString>, cx: &App) -> AnyElement {
-        let radius = self.mask.radius(self.side);
         if !self.pulses_while_loading || cx.reduce_motion() {
             return self.face(None, label, cx);
         }
         let side = f32::from(self.side);
-        let radius = f32::from(radius);
+        let corners = self.mask.corners(self.side);
+        let [top_left, top_right, bottom_right, bottom_left] =
+            [corners.top_left, corners.top_right, corners.bottom_right, corners.bottom_left]
+                .map(f32::from);
+        // The tile's outline, clockwise, with an arc at each corner.
+        let outline = format!(
+            "M{top_left},0 H{} A{top_right},{top_right} 0 0 1 {side},{top_right} V{} \
+             A{bottom_right},{bottom_right} 0 0 1 {},{side} H{bottom_left} \
+             A{bottom_left},{bottom_left} 0 0 1 0,{} V{top_left} \
+             A{top_left},{top_left} 0 0 1 {top_left},0 Z",
+            side - top_right,
+            side - bottom_right,
+            side - bottom_right,
+            side - bottom_left,
+        );
         let bytes = format!(
-            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {side} {side}"><rect width="{side}" height="{side}" rx="{radius}"/></svg>"#,
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {side} {side}"><path d="{outline}"/></svg>"#,
         );
         let tile = svg()
             .data(bytes.as_bytes())
@@ -251,7 +277,7 @@ impl Artwork {
     }
 
     pub(crate) fn frame(self, picture: impl IntoElement) -> AnyElement {
-        let radius = self.mask.radius(self.side);
+        let corners = self.mask.corners(self.side);
         let ring_outset = RING_GAP + RING_WIDTH;
         div()
             .relative()
@@ -260,27 +286,27 @@ impl Artwork {
                 false => frame.size(self.side),
             })
             .flex_none()
-            .rounded(radius)
+            .map(|frame| rounded(frame, corners))
             .when_some(self.drop_shadow(), |frame, shadow| frame.shadow(vec![shadow]))
             .when(self.selected, |frame| {
                 frame.child(
                     div()
                         .absolute()
                         .inset(-RING_GAP)
-                        .rounded(radius + RING_GAP)
+                        .map(|ring| rounded(ring, corners.map(|radius| *radius + RING_GAP)))
                         .bg(self.theme.surfaces().background),
                 )
             })
             .child(picture)
             .when(self.dimmed, |frame| {
-                frame.child(div().absolute().inset_0().rounded(radius).bg(self.dim_fill()))
+                frame.child(rounded(div().absolute().inset_0(), corners).bg(self.dim_fill()))
             })
             .when(self.selected, |frame| {
                 frame.child(
                     div()
                         .absolute()
                         .inset(-ring_outset)
-                        .rounded(radius + ring_outset)
+                        .map(|ring| rounded(ring, corners.map(|radius| *radius + ring_outset)))
                         .border(RING_WIDTH)
                         .border_color(self.theme.accent()),
                 )

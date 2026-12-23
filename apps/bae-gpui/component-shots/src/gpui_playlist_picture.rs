@@ -1,5 +1,7 @@
 use crate::scenes::{board_picture, component, preview, ComponentDraw};
-use bae_gpui_bae_kit::{BridgeImageRef, BridgeLibraryImageType, BridgePlaylistCover};
+use bae_gpui_bae_kit::{
+    theme::ThemeRadius, BridgeImageRef, BridgeLibraryImageType, BridgePlaylistCover,
+};
 use bae_gpui_components::PlaylistPicture;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{px, AnyElement, App, Window};
@@ -31,11 +33,15 @@ fn cover(title: &str) -> BridgeImageRef {
 }
 
 fn draw(cover: BridgePlaylistCover, window: &mut Window, cx: &mut App) -> AnyElement {
-    preview(PlaylistPicture { side: px(120.), theme: BaeShotLook::COMPONENT.theme() }.element(
-        &cover,
-        |index, picture, style| {
+    preview(
+        PlaylistPicture {
+            side: px(120.),
+            radius: ThemeRadius::ARTWORK,
+            theme: BaeShotLook::COMPONENT.theme(),
+        }
+        .element(&cover, |index, picture, style| {
             let image = picture.map(|_| board_picture(TITLES[index], style.side, window, cx));
             style.face(image, None, cx)
-        },
-    ))
+        }),
+    )
 }

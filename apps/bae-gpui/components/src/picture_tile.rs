@@ -79,22 +79,26 @@ impl PictureTile {
         let selected = self.artwork.selected;
         let mask = match self.artwork.mask {
             ArtworkMask::Round => ArtworkMask::Round,
-            ArtworkMask::Rounded(_) => ArtworkMask::Rounded(ThemeRadius::ARTWORK),
+            ArtworkMask::Rounded(_) | ArtworkMask::Corners(_) => {
+                ArtworkMask::Rounded(ThemeRadius::ARTWORK)
+            }
         };
         let artwork = Artwork { selected: false, mask, ..self.artwork };
-        let radius = artwork.mask.radius(artwork.side);
+        let corners = artwork.mask.corners(artwork.side);
         let ring = px(3.);
         div()
             .relative()
             .size(artwork.side)
-            .rounded(radius)
+            .map(|tile| crate::artwork::rounded(tile, corners))
             .child(draw(artwork))
             .when(selected, |tile| {
                 tile.child(
                     div()
                         .absolute()
                         .inset(-ring)
-                        .rounded(radius + ring)
+                        .map(|border| {
+                            crate::artwork::rounded(border, corners.map(|radius| *radius + ring))
+                        })
                         .border(ring)
                         .border_color(theme.accent()),
                 )

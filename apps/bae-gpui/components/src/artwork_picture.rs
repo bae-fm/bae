@@ -5,8 +5,8 @@ use bae_gpui_bae_kit_views::{
     shot_elements::{shot_button, Role as ShotRole, Semantics},
 };
 use gpui::{
-    div, px, AnyElement, App, Context, FocusHandle, IntoElement, ParentElement, Render, Role,
-    SharedString, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, App, Context, FocusHandle, IntoElement,
+    ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{artwork::LoadWords, Artwork, PictureLoad};
@@ -97,7 +97,7 @@ impl Artwork {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(self.mask.radius(self.side))
+                    .map(|button| crate::artwork::rounded(button, self.mask.corners(self.side)))
                     .bg(self.theme.accent().opacity(0.14))
                     .child(symbol("refresh.svg", icon.symbol_size(), self.theme.accent())),
                 Role::Button,

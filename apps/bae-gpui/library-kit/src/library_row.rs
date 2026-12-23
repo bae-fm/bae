@@ -232,8 +232,12 @@ impl LibraryRowPicture {
                 };
                 draw(0, cover.as_ref(), style, window, cx)
             }
-            Self::Playlist(cover) => PlaylistPicture { side: ThemeSize::ROW_ARTWORK, theme }
-                .element(cover, |index, image, style| draw(index, image, style, window, cx)),
+            Self::Playlist(cover) => PlaylistPicture {
+                side: ThemeSize::ROW_ARTWORK,
+                radius: ThemeRadius::ARTWORK,
+                theme,
+            }
+            .element(cover, |index, image, style| draw(index, image, style, window, cx)),
         }
     }
 }
