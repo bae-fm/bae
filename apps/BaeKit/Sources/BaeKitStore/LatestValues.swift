@@ -82,6 +82,8 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     private struct Held {
         var backing: Backing
         var values: [Data: Value]
+        /// Whether the feed has pulled a value of another kind.
+        var pulledAnotherKind = false
     }
 
     let routes = KeyRoutes<Value>()
@@ -127,30 +129,36 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     }
 
     /// Take the changes a pull answers: keep each key's latest value and
-    /// hand it to the views following the key.
+    /// hand it to the views following the key. A value of another kind is a
+    /// bug in the bridge: its key holds nothing, and the feed's first one is
+    /// answered, for the caller to report.
     @MainActor
-    fileprivate func take(_ changes: [(key: Data, value: (any Sendable)?)]) {
+    fileprivate func take(
+        _ changes: [(key: Data, value: (any Sendable)?)]
+    ) -> (any Sendable)? {
+        var other: (any Sendable)?
         let taken = changes.map { change in
             (
                 key: change.key,
-                value: change.value.map { value in
-                    guard let read = read(value) else {
-                        preconditionFailure(
-                            "a \(Value.self) stream was fed \(value)"
-                        )
-                    }
-                    return read
+                value: change.value.flatMap { value in
+                    let kind = read(value)
+                    if kind == nil { other = value }
+                    return kind
                 }
             )
         }
-        held.withLockUnchecked { held in
+        let first = held.withLockUnchecked { held -> (any Sendable)? in
             for change in taken {
                 held.values[change.key] = change.value
             }
+            guard other != nil, !held.pulledAnotherKind else { return nil }
+            held.pulledAnotherKind = true
+            return other
         }
         for change in taken {
             routes.hand(change.value, to: change.key)
         }
+        return first
     }
 
     /// The feed ended: hold nothing, and tell every view following a key.
@@ -160,14 +168,15 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         routes.handEveryKeyNothing()
     }
 
-    /// `fed(onFailedRead:_:)` for a feed that has no failed reads, whose
-    /// pulled failure is a bug, which goes to `bugReporter`.
+    /// `fed(bugReporter:onFailedRead:_:)` for a feed that has no failed
+    /// reads, whose pulled failure is a bug, which goes to `bugReporter`.
     func fed<Stream: FastStream>(
         bugReporter: any BridgeBugReporter,
         _ open: () -> Stream
     ) -> LatestFeed {
         let streamName = "\(Value.self)"
         return fed(
+            bugReporter: bugReporter,
             onFailedRead: { error in
                 reportStreamBug(
                     error,
@@ -176,15 +185,33 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
                     to: bugReporter
                 )
             },
+            onOtherKind: { _ in },
             open
         )
     }
 
     /// Hold what `open` starts feeding, until the returned feed is
     /// cancelled or dropped, handing each pulled value to the views
-    /// following its key, and each pulled failure to `onFailedRead`.
+    /// following its key, and each pulled failure to `onFailedRead`. The
+    /// first pulled value of another kind goes to `bugReporter`, and to
+    /// `onFailedRead` as a failed read.
     func fed<Stream: FastStream>(
+        bugReporter: any BridgeBugReporter,
         onFailedRead: @escaping @MainActor @Sendable (any Error) -> Void,
+        _ open: () -> Stream
+    ) -> LatestFeed {
+        fed(
+            bugReporter: bugReporter,
+            onFailedRead: onFailedRead,
+            onOtherKind: onFailedRead,
+            open
+        )
+    }
+
+    private func fed<Stream: FastStream>(
+        bugReporter: any BridgeBugReporter,
+        onFailedRead: @escaping @MainActor @Sendable (any Error) -> Void,
+        onOtherKind: @escaping @MainActor @Sendable (any Error) -> Void,
         _ open: () -> Stream
     ) -> LatestFeed {
         let stream = open()
@@ -201,11 +228,19 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
                 // work, so a test has nothing of it to hold.
                 unanswered: nil,
                 onValue: { [self] changes in
-                    take(
+                    let other = take(
                         Stream.keyed(changes)
                             .map {
                                 (key: $0.key, value: $0.value)
                             }
+                    )
+                    guard let other else { return }
+                    onOtherKind(
+                        logger.reportBug(
+                            operation: "\(Stream.self).next",
+                            detail: "a \(Value.self) stream was fed \(other)",
+                            to: bugReporter
+                        )
                     )
                 },
                 onError: onFailedRead
@@ -341,13 +376,20 @@ extension OutboxStore {
     /// outbox's transfers, telling `onError` each failed read.
     public nonisolated func feedTransfers(
         from appHandle: AppHandle,
+        bugReporter: any BridgeBugReporter,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) -> [LatestFeed] {
         switch appHandle.transfers().feedOutboxTransfers() {
         case .streams(let releases, let total):
             return [
-                releaseProgress.fed(onFailedRead: onError) { releases },
-                filesBeingSent.fed(onFailedRead: onError) { total },
+                releaseProgress.fed(
+                    bugReporter: bugReporter,
+                    onFailedRead: onError
+                ) { releases },
+                filesBeingSent.fed(
+                    bugReporter: bugReporter,
+                    onFailedRead: onError
+                ) { total },
             ]
         }
     }
@@ -408,9 +450,12 @@ extension LatestStream where Value == Double {
     /// read.
     public func feedBars(
         from appHandle: AppHandle,
+        bugReporter: any BridgeBugReporter,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) -> LatestFeed {
-        fed(onFailedRead: onError) { appHandle.feedActivityBars() }
+        fed(bugReporter: bugReporter, onFailedRead: onError) {
+            appHandle.feedActivityBars()
+        }
     }
 
     /// Fill with the files being sent.

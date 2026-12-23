@@ -186,18 +186,35 @@ impl<Row: 'static> BridgeListQueries<Row, BridgeTransfersListCountExtra> {
     pub fn transfers(
         transfers: Arc<BridgeTransfers>,
         list: BridgeTransfersList,
-        rows: impl Fn(BridgeTransfersListRows) -> Vec<Row> + Send + Sync + 'static,
+        rows: impl Fn(BridgeTransfersListRows) -> Result<Vec<Row>, BridgeError> + Send + Sync + 'static,
     ) -> Self {
         let count_transfers = transfers.clone();
         let count_list = list.clone();
         let rows = Arc::new(rows);
         Self {
             view: Box::new(move |first, last| {
-                Ok(window!(
-                    transfers.subscribe_list_view(list.clone(), first, last),
-                    bae_bridge_transfers::BridgeTransfersListView,
-                    rows.clone()
-                ))
+                let source = transfers.subscribe_list_view(list.clone(), first, last);
+                let visible = source.clone();
+                let cancel = source.clone();
+                let rows = rows.clone();
+                let values = PulledValues::new(
+                    move || {
+                        let read = source.clone();
+                        let rows = rows.clone();
+                        async move {
+                            let value = read.next().await?;
+                            Ok(ListViewDelivery {
+                                start: value.start as usize,
+                                rows: rows(value.rows)?,
+                            })
+                        }
+                    },
+                    move || cancel.clone().cancel(),
+                );
+                Ok(ListViewQuery {
+                    set_visible: Box::new(move |first, last| visible.set_visible(first, last)),
+                    values,
+                })
             }),
             count: Box::new(move || {
                 Ok(values!(

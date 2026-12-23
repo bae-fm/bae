@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import Foundation
 import Observation
 import Testing
@@ -75,7 +76,8 @@ private final class QueuedChangeStream: TransfersFastValueStream,
     }
 }
 
-/// A handle-less transfers area whose upload total is `stream`.
+/// A handle-less transfers area whose upload total and upload file shares are
+/// `stream`.
 private final class UploadTotalTransfers: BridgeTransfers, @unchecked Sendable {
     private let stream: QueuedChangeStream
 
@@ -91,9 +93,13 @@ private final class UploadTotalTransfers: BridgeTransfers, @unchecked Sendable {
     override func feedOutboxTransfers() -> BridgeOutboxFeeds {
         .streams(releases: QueuedChangeStream(), total: stream)
     }
+
+    override func feedUploadFileShares() -> TransfersFastValueStream {
+        stream
+    }
 }
 
-/// A handle-less `AppHandle` whose upload total is `stream`.
+/// A handle-less `AppHandle` whose transfers area feeds `stream`.
 private final class UploadTotalHandle: AppHandle, @unchecked Sendable {
     let stream = QueuedChangeStream()
 
@@ -125,6 +131,13 @@ private final class Shown {
     var last: BridgeUploadTransfer? { values.last?.0 }
 }
 
+/// What a native view following a file's share was last handed.
+@MainActor
+@Observable
+private final class ShownShare {
+    var last: Double?
+}
+
 @MainActor
 @Suite("LatestFeed")
 struct LatestFeedTests {
@@ -136,7 +149,9 @@ struct LatestFeedTests {
         let failed = FailedReads()
         let stream = LatestStream<BridgeUploadTransfer>.uploadTotal()
         let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
-            .feedTransfers(from: handle) { _ in failed.count += 1 }
+            .feedTransfers(from: handle, bugReporter: RecordingBugReporter()) {
+                _ in failed.count += 1
+            }
         let shown = Shown()
         let following = ValueFollowing<BridgeUploadTransfer> {
             shown.values.append(($0, $1))
@@ -166,7 +181,9 @@ struct LatestFeedTests {
         let handle = UploadTotalHandle()
         let stream = LatestStream<BridgeUploadTransfer>.uploadTotal()
         let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
-            .feedTransfers(from: handle) { _ in }
+            .feedTransfers(from: handle, bugReporter: RecordingBugReporter()) {
+                _ in
+            }
         // A first view tells the test when the stream holds the value.
         let arrived = Shown()
         let first = ValueFollowing<BridgeUploadTransfer> {
@@ -191,6 +208,55 @@ struct LatestFeedTests {
 
         first.stop()
         following.stop()
+        for feed in feeds { feed.cancel() }
+    }
+
+    @Test(
+        "a pulled value of another kind is one reported bug, empties its key and leaves the feed running"
+    )
+    func aValueOfAnotherKindIsAReportedBug() async throws {
+        let handle = UploadTotalHandle()
+        let bugs = RecordingBugReporter()
+        let stream = LatestStream<Double>.fileShares()
+        let feed = stream.feedUploads(from: handle, bugReporter: bugs)
+        let shown = ShownShare()
+        let following = ValueFollowing<Double> { value, _ in
+            shown.last = value
+        }
+        following.follow(stream.source(for: "file"))
+        let key = Data("file".utf8)
+        handle.stream.push(key, .fileShare(fraction: 0.25))
+        try await Wait.until { shown.last == 0.25 }
+
+        handle.stream.push(key, .exportPercent(percent: 3))
+        try await Wait.until { shown.last == nil }
+
+        handle.stream.push(key, .exportPercent(percent: 4))
+        handle.stream.push(key, .fileShare(fraction: 0.5))
+        try await Wait.until { shown.last == 0.5 }
+        #expect(bugs.operations == ["TransfersFastValueStream.next"])
+
+        following.stop()
+        feed.cancel()
+    }
+
+    @Test(
+        "a value of another kind is also a failed read, on a feed that has failed reads"
+    )
+    func aValueOfAnotherKindIsAlsoAFailedRead() async throws {
+        let handle = UploadTotalHandle()
+        let bugs = RecordingBugReporter()
+        let failed = FailedReads()
+        let stream = LatestStream<BridgeUploadTransfer>.uploadTotal()
+        let feeds = OutboxStore(uploadsPaused: false, filesBeingSent: stream)
+            .feedTransfers(from: handle, bugReporter: bugs) { _ in
+                failed.count += 1
+            }
+
+        handle.stream.push(Data(), .exportPercent(percent: 3))
+        try await Wait.until { failed.count == 1 }
+        #expect(bugs.operations == ["TransfersFastValueStream.next"])
+
         for feed in feeds { feed.cancel() }
     }
 }

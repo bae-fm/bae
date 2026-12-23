@@ -206,8 +206,15 @@ final class CommonSubscriptions {
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         feeds =
-            outboxStore.feedTransfers(from: appHandle, onError: onError) + [
-                syncActivityStore.feedBars(from: appHandle),
+            outboxStore.feedTransfers(
+                from: appHandle,
+                bugReporter: bugReporter,
+                onError: onError
+            ) + [
+                syncActivityStore.feedBars(
+                    from: appHandle,
+                    bugReporter: bugReporter
+                ),
                 downloadStore.releaseProgress.feed(
                     from: appHandle,
                     bugReporter: bugReporter

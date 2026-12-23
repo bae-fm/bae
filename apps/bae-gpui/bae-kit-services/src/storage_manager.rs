@@ -6,7 +6,7 @@ use bae_bridge_transfers::{
     BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeReleaseStorageAction, BridgeStorageFilter, BridgeStorageSort,
+    BridgeError, BridgeReleaseStorageAction, BridgeStorageFilter, BridgeStorageSort, BugReporter,
 };
 use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, Pixels, Subscription};
@@ -51,8 +51,26 @@ pub struct StorageManagerReads {
     pub output_queue: OpenQueue<BridgeReleaseQueueRun>,
 }
 
+/// The rows of a window of the storage list. Rows of another list are a bug in the bridge: it goes
+/// to `reporter`, and the read fails with it.
+fn storage_rows(
+    reporter: &dyn BugReporter,
+    rows: BridgeTransfersListRows,
+) -> Result<Vec<BridgeStorageRow>, BridgeError> {
+    match rows {
+        BridgeTransfersListRows::Storage { rows } => Ok(rows),
+        _ => {
+            let operation = "Read the storage list";
+            let detail = "The storage list delivered rows of another list";
+            tracing::error!(operation, detail, "The GPUI app reported a bug");
+            reporter.report(operation, detail);
+            Err(BridgeError::internal(detail))
+        }
+    }
+}
+
 impl StorageManagerReads {
-    pub(crate) fn bridge(transfers: Arc<BridgeTransfers>) -> Self {
+    pub(crate) fn bridge(transfers: Arc<BridgeTransfers>, reporter: Arc<dyn BugReporter>) -> Self {
         let list = transfers.clone();
         let selection = transfers.clone();
         let between = transfers.clone();
@@ -61,9 +79,9 @@ impl StorageManagerReads {
         let downloads = transfers.clone();
         Self {
             list: Box::new(move |request| {
-                BridgeListQueries::transfers(list.clone(), request.into(), |value| match value {
-                    BridgeTransfersListRows::Storage { rows } => rows,
-                    other => panic!("The storage list delivered {other:?}"),
+                let reporter = reporter.clone();
+                BridgeListQueries::transfers(list.clone(), request.into(), move |rows| {
+                    storage_rows(reporter.as_ref(), rows)
                 })
             }),
             selection: Box::new(move |filter, search| {
@@ -452,3 +470,7 @@ fn open_queue<V: PartialEq + 'static>(
         move |error| on_cancel(error),
     );
 }
+
+#[cfg(test)]
+#[path = "storage_manager_tests.rs"]
+mod tests;

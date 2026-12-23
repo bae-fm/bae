@@ -534,8 +534,11 @@ impl Library<AppHandle> {
         self.handle.editing()
     }
 
-    pub fn storage_manager_reads(&self) -> crate::StorageManagerReads {
-        crate::StorageManagerReads::bridge(self.handle.transfers())
+    pub fn storage_manager_reads(
+        &self,
+        reporter: Arc<dyn BugReporter>,
+    ) -> crate::StorageManagerReads {
+        crate::StorageManagerReads::bridge(self.handle.transfers(), reporter)
     }
 
     pub fn storage_reads(&self) -> crate::StorageReads {

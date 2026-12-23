@@ -102,8 +102,12 @@ public final class SyncActivityStore {
 extension SyncActivityStore {
     /// Fill the transfer lines' bars, showing a failed read as the panel's
     /// failure to read sync's state.
-    public nonisolated func feedBars(from appHandle: AppHandle) -> LatestFeed {
-        bars.feedBars(from: appHandle) { [self] error in
+    public nonisolated func feedBars(
+        from appHandle: AppHandle,
+        bugReporter: any BridgeBugReporter
+    ) -> LatestFeed {
+        bars.feedBars(from: appHandle, bugReporter: bugReporter) {
+            [self] error in
             fail(error, in: .bars)
         }
     }
