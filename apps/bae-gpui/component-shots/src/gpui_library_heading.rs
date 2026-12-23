@@ -1,9 +1,12 @@
+use std::{cell::RefCell, rc::Rc};
+
 use bae_gpui_album_grid::{GpuiLibraryHeading, GpuiLibraryViewTitle};
 use bae_gpui_bae_kit::text;
+use bae_gpui_bae_kit_services::HeaderCollapse;
 use bae_gpui_bae_kit_views::control::Control;
 use bae_gpui_components::GpuiBackButton;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, AnyElement, App, ParentElement, Styled, Window};
+use gpui::{div, px, AnyElement, App, ParentElement, Styled, Window};
 
 use crate::scenes::{component, preview, preview_slot, ComponentDraw};
 
@@ -53,26 +56,27 @@ fn draw(row: Row, _: &mut Window, cx: &mut App) -> AnyElement {
         )
     });
     let name = match row {
-        Row::BackBesideAList => Some(text!(&strings, Localizable, "Artists")),
-        Row::BackAlone => None,
-        Row::Top | Row::Scrolled | Row::Controls => Some(text!(&strings, Localizable, "Albums")),
+        Row::BackAlone => {
+            let back = back.expect("Back alone has Back");
+            return preview(div().w_full().child(GpuiLibraryHeading::Back(back).element(theme)));
+        }
+        Row::BackBesideAList => text!(&strings, Localizable, "Artists"),
+        Row::Top | Row::Scrolled | Row::Controls => text!(&strings, Localizable, "Albums"),
     };
-    let title = name.map(|name| GpuiLibraryViewTitle {
+    let title = GpuiLibraryViewTitle {
         control: Control::new("library-view", name, &cx.focus_handle()),
         menu_open: false,
         open_menu: Box::new(|_, _| {}),
-    });
+    };
     let controls = matches!(row, Row::Controls).then(|| preview_slot("Group and sort", cx));
+    let mut collapse = HeaderCollapse::default();
+    if !matches!(row, Row::Top) {
+        collapse.update(px(64.));
+    }
+    let collapse = Rc::new(RefCell::new(collapse));
     preview(
-        div().w_full().child(
-            GpuiLibraryHeading {
-                back,
-                title,
-                controls,
-                collapse: if matches!(row, Row::Top) { 0. } else { 1. },
-                theme,
-            }
-            .element(cx),
-        ),
+        div()
+            .w_full()
+            .child(GpuiLibraryHeading::Titled { back, title, controls, collapse }.element(theme)),
     )
 }
