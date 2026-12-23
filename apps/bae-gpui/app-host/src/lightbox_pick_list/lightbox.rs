@@ -693,6 +693,26 @@ async fn a_zoomed_picture_pans_by_a_drag_and_a_wheel(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_press_on_an_arrow_over_a_zoomed_picture_leaves_it_where_it_is(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(PAIR).await;
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
+    let middle = stage.bounds("lightbox-picture").center();
+    stage.double_click(middle);
+    let zoomed = stage.bounds("lightbox-drawn");
+    let arrow = stage.bounds("lightbox-next").center();
+    assert!(stage.bounds("lightbox-picture").contains(&arrow), "the arrow lies over the picture");
+
+    // The button stays down after the move, so that the arrow is not yet clicked.
+    stage.input("Drag from the arrow", 3, "the press and the move", |window| {
+        window.visual.simulate_mouse_down(arrow, MouseButton::Left, Modifiers::none());
+        let to = arrow + point(px(30.), px(20.));
+        window.visual.simulate_mouse_move(to, MouseButton::Left, Modifiers::none());
+    });
+    assert_eq!(stage.bounds("lightbox-drawn"), zoomed);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_ctrl_wheel_zooms_about_the_pointer(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front"]).await;
     stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));

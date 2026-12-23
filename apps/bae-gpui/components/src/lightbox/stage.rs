@@ -26,8 +26,9 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_services::lightbox_place::{LightboxImage, LightboxNeighbors};
 use gpui::{
     div, point, px, relative, size, AnyElement, App, AvailableSpace, Bounds, Context, Element,
-    ElementId, Entity, FocusHandle, GlobalElementId, InspectorElementId, IntoElement, LayoutId,
-    ParentElement, Pixels, Render, SharedString, Style, Styled, WeakEntity, Window,
+    ElementId, Entity, FocusHandle, GlobalElementId, InspectorElementId, InteractiveElement,
+    IntoElement, LayoutId, MouseButton, ParentElement, Pixels, Render, SharedString, Style, Styled,
+    WeakEntity, Window,
 };
 
 use super::{
@@ -211,7 +212,12 @@ where
                 cx,
             );
             let place = point(side(leading, ThemeSpace::EDGE, ARROW), top + (below - ARROW) / 2.);
-            (Bounds::new(place, size(ARROW, ARROW)), element)
+            // A zoomed or wide picture lies under an arrow, which takes its own press. A wheel
+            // and a pinch over it still move the picture.
+            let element = div()
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .child(element);
+            (Bounds::new(place, size(ARROW, ARROW)), element.into_any_element())
         };
         let neighbors = self.neighbors.as_ref();
         if let Some(neighbors) = neighbors {
