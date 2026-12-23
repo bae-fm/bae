@@ -3,6 +3,15 @@
 module(name = "bae")
 
 bazel_dep(name = "apple_support", version = "2.13.0")
+
+# Its C++ toolchain writes one module map once more for each platform and
+# deployment target.
+single_version_override(
+    module_name = "apple_support",
+    patch_strip = 1,
+    patches = ["//bazel/patches:apple_support-one-module-map.patch"],
+    version = "2.13.0",
+)
 bazel_dep(name = "rules_apple", version = "5.5.0")
 
 # rules_apple's macOS test runner passes a filter's names to xcodebuild as they
