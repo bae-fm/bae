@@ -231,10 +231,12 @@ alias(
         name = "machete/" + crate.replace("/", "+"),
         srcs = ["run-check.sh"],
         args = [
+            "$(rootpath run-machete.sh)",
             "$(rootpath :cargo_machete)",
             crate,
         ],
         data = [
+            "run-machete.sh",
             "//%s:check_srcs_cargo" % crate,
             "//%s:check_srcs_rs" % crate,
             "//:Cargo.toml",
