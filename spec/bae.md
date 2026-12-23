@@ -9642,11 +9642,14 @@ element of another process, with the elements it contains.
 #### When the GPUI app has settled
 
 A GPUI interaction test counts first reads from scheduling through the
-application of their result or cancellation. It counts commands until they
-return to the app and pictures through delivery after decoding. A finite
-timer or frame callback counts until its work ends. An idle read waiting for
-a future value, a repeating indicator and ordinary playback progress leave
-the window free to settle.
+application of their result or cancellation. It counts a command from the press
+until it ends, except while the command waits for an answer that the test hands
+on: a call's answer in the fake, a list's answers, the end of a read or the
+person's answer to a question. A read that a command opens is no part of the
+command. It counts pictures through delivery after decoding. A finite timer or
+frame callback counts until its work ends. An idle read waiting for a future
+value, a repeating indicator and ordinary playback progress leave the window
+free to settle.
 
 The harness drains ready tasks and the resulting draws. It hands on one
 answer when the app's pending first reads and picture fetches have reached
