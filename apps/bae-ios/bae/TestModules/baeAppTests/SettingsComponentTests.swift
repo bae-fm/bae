@@ -115,13 +115,12 @@ final class SettingsComponentTests: HostedTestCase {
     private func assertRenameFailureShowsAlert(
         dismiss: (HostedScreen) async throws -> Void
     ) async throws {
-        let host = FakeBridgeHost()
-        let answers = host.line
+        let library = FakeLibrary()
+        let answers = library.line
         answers.hold(call: "rename")
-        let messages = SessionMessages()
-        let screen = try await HostedScreen.viewOnFakeHost(
-            DelayedRenameSheet(answers: answers, messages: messages),
-            over: host,
+        let screen = try await HostedScreen.fakeSheet(
+            FailingRenameSheet(answers: answers),
+            in: library,
             for: self
         )
         try await screen.untilSettled("the name sheet to show")
@@ -132,10 +131,13 @@ final class SettingsComponentTests: HostedTestCase {
         try await dismiss(screen)
         XCTAssertTrue(answers.handOnHeld(call: "rename"))
         try await screen.untilSettled("the rename alert to settle")
-        XCTAssertEqual(answers.calls.all, [RecordedCall("rename", "Name")])
+        XCTAssertEqual(
+            answers.calls.all.filter { $0.name == "rename" },
+            [RecordedCall("rename", "Name")]
+        )
         XCTAssertNil(screen.find(.button("Save")), "The name sheet should close.")
         XCTAssertNotNil(
-            screen.find(.text(DelayedRenameSheet.alertPrefix + DelayedRenameSheet.failureLine)),
+            screen.find(.text(FailingRenameSheet.alertPrefix + FailingRenameSheet.failureLine)),
             "The alert should say what was not saved, then why."
         )
         XCTAssertNotNil(screen.find(.button("OK")), "The alert should offer OK.")
@@ -157,7 +159,8 @@ private final class PageScrollBugReporter: BridgeBugReporter {
     }
 }
 
-private struct DelayedRenameSheet: View {
+/// The name sheet over a write that fails once the test hands its answer on.
+private struct FailingRenameSheet: View {
     nonisolated static let failureLine = "The profile write failed."
     nonisolated static let alertPrefix = "Not saved: "
 
@@ -166,32 +169,22 @@ private struct DelayedRenameSheet: View {
     }
 
     let answers: OwedAnswers
-    let messages: SessionMessages
-
-    @State
-    private var isShown = true
 
     var body: some View {
-        Text("Library")
-            .overlay { SessionAlertContainer().environment(messages) }
-            .sheet(isPresented: $isShown) {
-                IosNameSheet(
-                    Text("Your name"),
-                    action: Text("Save"),
-                    current: " Name ",
-                    placeholder: Text("Name"),
-                    onSave: { name in
-                        try await answers.call("rename", name) {
-                            throw Failure(errorDescription: Self.failureLine)
-                        }
-                    },
-                    onFailure: { _ in },
-                    alertLine: { "\(Self.alertPrefix)\($0)" }
-                ) {
-                    EmptyView()
+        IosNameSheet(
+            Text("Your name"),
+            action: Text("Save"),
+            current: " Name ",
+            placeholder: Text("Name"),
+            onSave: { name in
+                try await answers.call("rename", name) {
+                    throw Failure(errorDescription: Self.failureLine)
                 }
-                .environment(messages)
-                .environment(\.commandCount, answers.unanswered)
-            }
+            },
+            onFailure: { _ in },
+            alertLine: { "\(Self.alertPrefix)\($0)" }
+        ) {
+            EmptyView()
+        }
     }
 }
