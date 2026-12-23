@@ -5241,11 +5241,11 @@ ko = "{edition}을 종료한 다음 이 에디션을 다시 여세요."
 zh-Hans = "退出 {edition}，然后重新打开此版本。"
 zh-Hant = "結束 {edition}，然後重新開啟此版本。"
 
-[messages."ui.gpui.folder_open.no_library.title"]
+[messages."ui.folder_open.no_library.title"]
 comment = "Title of the notice shown when bae is asked to open a folder while no library is open."
 value = "No library open"
 
-[messages."ui.gpui.folder_open.no_library.title".translations]
+[messages."ui.folder_open.no_library.title".translations]
 de = "Keine Bibliothek geöffnet"
 fr = "Aucune bibliothèque ouverte"
 es = "No hay ninguna biblioteca abierta"
@@ -5274,11 +5274,11 @@ ko = "열린 보관함이 없음"
 zh-Hans = "没有打开的资料库"
 zh-Hant = "沒有開啟的資料庫"
 
-[messages."ui.gpui.folder_open.no_library"]
+[messages."ui.folder_open.no_library"]
 comment = "What to do after bae was asked to open a folder while no library is open."
 value = "Open a library, then add the folder again."
 
-[messages."ui.gpui.folder_open.no_library".translations]
+[messages."ui.folder_open.no_library".translations]
 de = "Öffne eine Bibliothek und füge den Ordner dann erneut hinzu."
 fr = "Ouvrez une bibliothèque, puis ajoutez à nouveau le dossier."
 es = "Abre una biblioteca y vuelve a añadir la carpeta."

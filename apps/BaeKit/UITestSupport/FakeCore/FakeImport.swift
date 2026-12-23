@@ -130,6 +130,13 @@
                 return pictureBytes
             }
 
+            public override func addWatchedFolder(path: Data) async throws {
+                try await line.call(
+                    "import.addWatchedFolder",
+                    path.base64EncodedString()
+                ) {}
+            }
+
             public override func separateCandidate(key: Data) async throws {
                 try await line.call(
                     "import.separateCandidate",

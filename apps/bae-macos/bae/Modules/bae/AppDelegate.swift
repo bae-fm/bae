@@ -32,7 +32,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return applicationServices
     }
     var uiStore = UiStore()
-    var screen: AppScreen = .loading(.findingLibraries)
+    var screen: AppScreen = .loading(.findingLibraries) {
+        didSet { takeInOpenedFolders() }
+    }
+    /// The folders macOS opened with the app that it has yet to take in, which
+    /// wait while the screen is loading.
+    @ObservationIgnored
+    var openedFolders: [URL] = []
     /// The library open in flight by id, whose steps the loading screen
     /// shows; nil while nothing opens one.
     var openProgress: LibraryOpenProgress?
@@ -692,7 +698,9 @@ extension AppDelegate {
         }
         shutdownCoordinator.finish(for: service)
         closingSteps = nil
-        releaseLibrarySession(service)
+        if releaseLibrarySession(service) {
+            screen = .home
+        }
         if let failure { uiStore.showError(failure) }
     }
 
@@ -756,15 +764,18 @@ extension AppDelegate {
         }
     }
 
-    private func releaseLibrarySession(_ service: AppService) {
-        guard appService === service else { return }
+    /// Let go of `service`'s closed library, and say whether it was the open
+    /// one. The caller chooses the screen that follows.
+    @discardableResult
+    private func releaseLibrarySession(_ service: AppService) -> Bool {
+        guard appService === service else { return false }
         service.deactivateMediaControls()
         appService = nil
         uiStore = UiStore()
         welcomeInitialMode = nil
         renameLibrarySheet = nil
         loadError = nil
-        screen = .home
+        return true
     }
 
     /// Reload the library list, keeping the last good one on failure.

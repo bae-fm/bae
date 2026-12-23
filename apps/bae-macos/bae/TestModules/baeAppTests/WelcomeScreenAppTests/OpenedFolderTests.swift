@@ -1,0 +1,124 @@
+import AppKit
+import BaeKit
+import BaeKitStore
+import FakeCore
+import Testing
+
+@testable import bae
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeTestSupport
+@testable import baeWelcomeTestSupport
+
+/// The test's welcome window, which shares its name with the app's.
+private typealias Welcome = baeWelcomeTestSupport.WelcomeWindow
+
+/// What the app does with a folder that macOS opens with it, from Finder's
+/// Open With or a drop on the Dock icon.
+@MainActor
+@Suite("Folders that macOS opens with the app")
+struct OpenedFolderTests {
+    private static let library = BridgeLibrary.fake(name: "Home library")
+
+    @Test("a folder opened while a library opens is taken in once it is open")
+    func folderWaitsForTheOpeningLibrary() async throws {
+        try await Self.withFolder { folder in
+            try await Welcome.with(libraries: [Self.library]) { welcome in
+                let delegate = welcome.app.delegate
+                delegate.openLocalLibrary(id: Self.library.id)
+                delegate.application(NSApp, open: [folder])
+
+                try await welcome.settle {
+                    !welcome.calls("import.addWatchedFolder").isEmpty
+                }
+                #expect(welcome.app.libraryIsOpen)
+                #expect(
+                    welcome.calls("import.addWatchedFolder") == [
+                        folder.pathBytes.base64EncodedString()
+                    ]
+                )
+                #expect(welcome.window.attachedSheet == nil)
+            }
+        }
+    }
+
+    @Test("a folder opened while an opening fails is reported")
+    func folderOfAFailedOpeningIsReported() async throws {
+        let busy = BridgeOpenError.Failed(
+            error: .Diagnostic(category: .databaseBusy, detail: "database busy")
+        )
+        try await Self.withFolder { folder in
+            try await Welcome.with(libraries: [Self.library]) { welcome in
+                welcome.host.openError.change { $0 = busy }
+                let delegate = welcome.app.delegate
+                try await Self.expectNoLibraryReported(by: welcome) {
+                    delegate.openLocalLibrary(id: Self.library.id)
+                    delegate.application(NSApp, open: [folder])
+                }
+            }
+        }
+    }
+
+    @Test("a folder opened on the welcome screen is reported")
+    func folderOnTheWelcomeIsReported() async throws {
+        try await Self.withFolder { folder in
+            try await Welcome.with { welcome in
+                try await Self.expectNoLibraryReported(by: welcome) {
+                    welcome.app.delegate.application(NSApp, open: [folder])
+                }
+            }
+        }
+    }
+
+    @Test("a folder opened while the library closes is reported")
+    func folderOfAClosingLibraryIsReported() async throws {
+        try await Self.withFolder { folder in
+            try await Welcome.with(libraries: [Self.library]) { welcome in
+                let delegate = welcome.app.delegate
+                delegate.openLocalLibrary(id: Self.library.id)
+                try await welcome.settle { welcome.app.libraryIsOpen }
+
+                try await Self.expectNoLibraryReported(by: welcome) {
+                    delegate.closeLibrary()
+                    delegate.application(NSApp, open: [folder])
+                }
+            }
+        }
+    }
+
+    /// Runs `open`, which leaves no library open for the folders it hands
+    /// the app, and expects the alert that says so.
+    private static func expectNoLibraryReported(
+        by welcome: Welcome,
+        _ open: () -> Void
+    ) async throws {
+        try await welcome.withKeyFocus {
+            open()
+            try await welcome.settle { welcome.window.attachedSheet != nil }
+            // The alert keeps its last two words on one line, with a no-break
+            // space between them.
+            let words = try welcome.words()
+                .map { $0.replacingOccurrences(of: "\u{00A0}", with: " ") }
+            #expect(words.contains("No library open"))
+            #expect(
+                words.contains("Open a library, then add the folder again.")
+            )
+        }
+        #expect(!welcome.app.libraryIsOpen)
+        #expect(welcome.calls("import.addWatchedFolder").isEmpty)
+    }
+
+    private static func withFolder(
+        _ body: (URL) async throws -> Void
+    ) async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        let folder = root.appendingPathComponent("Album")
+        try FileManager.default.createDirectory(
+            at: folder,
+            withIntermediateDirectories: true
+        )
+        defer { try? FileManager.default.removeItem(at: root) }
+        try await body(folder)
+    }
+}

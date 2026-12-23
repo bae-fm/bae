@@ -169,9 +169,32 @@ extension AppDelegate {
 
     func application(_: NSApplication, open urls: [URL]) {
         guard runtime.startsApplicationServices else { return }
-        guard let entry = appService?.importFolderEntry else { return }
-        for url in urls {
-            entry.take(url)
+        openedFolders += urls
+        takeInOpenedFolders()
+    }
+
+    /// Take the folders macOS opened with the app into the open library, or
+    /// say that no library is open. They wait while the screen is loading.
+    func takeInOpenedFolders() {
+        if case .loading = screen { return }
+        let folders = openedFolders
+        if folders.isEmpty { return }
+        openedFolders = []
+        guard let entry = appService?.importFolderEntry else {
+            // With no window to show the alert, open the primary one.
+            if ErrorAlertWindow.frontmost() == nil {
+                showMainWindow()
+            }
+            uiStore.showError(
+                DisplayError(
+                    line: localizedCoreString("ui.folder_open.no_library")
+                ),
+                title: localizedCoreString("ui.folder_open.no_library.title")
+            )
+            return
+        }
+        for folder in folders {
+            entry.take(folder)
         }
     }
 }

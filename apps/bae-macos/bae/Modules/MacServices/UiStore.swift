@@ -75,7 +75,7 @@ public enum ErrorAlertWindow: String {
     }
 
     @MainActor
-    static func frontmost() -> Self? {
+    public static func frontmost() -> Self? {
         // The window getters hand back autoreleased windows, and a caller
         // with no pool of its own would keep them alive for its whole run.
         return autoreleasepool {

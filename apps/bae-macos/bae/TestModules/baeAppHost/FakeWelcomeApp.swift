@@ -19,7 +19,7 @@ struct FakeWelcomeApp {
 
     let window: NSWindow
     let counter: ViewWorkCounter
-    private let delegate: AppDelegate
+    let delegate: AppDelegate
 
     var libraryIsOpen: Bool { delegate.hasShell }
     var libraryChange: String? { delegate.libraryChange }

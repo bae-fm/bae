@@ -59,8 +59,8 @@ pub(super) fn show_folder_without_library(
     let strings = notice_strings(reporter);
     let copy = NoticeCopy::new(
         &strings,
-        text!(strings, Core, "ui.gpui.folder_open.no_library.title"),
-        text!(strings, Core, "ui.gpui.folder_open.no_library"),
+        text!(strings, Core, "ui.folder_open.no_library.title"),
+        text!(strings, Core, "ui.folder_open.no_library"),
         None,
     );
     let appearance = cx.global::<GpuiAppearancePreferences>().appearance();

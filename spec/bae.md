@@ -158,6 +158,13 @@ says that another address is not a folder on this computer. While no library
 is open, as at the welcome view, the app says to open one and takes in none of
 them.
 
+The macOS app takes in the folders that macOS opens with it, from Finder's Open
+With or a drop on its Dock icon (§3.1). While it finds, opens, closes or resets
+a library, as in the launch that such a folder starts, the folders wait, and
+the app takes them into the library that is then open. While no library is open,
+as at the welcome view, the app says in an alert to open one and add the folder
+again, and takes in none of them.
+
 The Windows and Linux app draws the macOS app's
 screens with the same layout, colours and controls, with these differences:
 
