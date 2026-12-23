@@ -117,13 +117,6 @@ crate.annotation(
 )
 
 crate.annotation(
-    crate = "aws-types",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates"],
-    version = "1.6.0",
-)
-
-crate.annotation(
     crate = "bindgen",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
@@ -631,6 +624,13 @@ crate.annotation(
     crate = "windows_aarch64_msvc",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
+    version = "0.52.6",
+)
+
+crate.annotation(
+    crate = "windows_aarch64_msvc",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
     version = "0.53.1",
 )
 
@@ -638,7 +638,21 @@ crate.annotation(
     crate = "windows_x86_64_gnu",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates"],
+    version = "0.52.6",
+)
+
+crate.annotation(
+    crate = "windows_x86_64_gnu",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
     version = "0.53.1",
+)
+
+crate.annotation(
+    crate = "windows_x86_64_msvc",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.52.6",
 )
 
 crate.annotation(
@@ -710,20 +724,6 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_bridge"],
     version = "1.18.1",
-)
-
-crate.annotation(
-    crate = "aws-smithy-runtime-api-macros",
-    override_target_proc_macro = "@crates//:aws-smithy-runtime-api-macros-1.1.0",
-    repositories = ["crates_bridge"],
-    version = "1.1.0",
-)
-
-crate.annotation(
-    crate = "aws-types",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates_bridge"],
-    version = "1.6.0",
 )
 
 crate.annotation(
@@ -1449,7 +1449,21 @@ crate.annotation(
     crate = "windows_aarch64_msvc",
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_bridge"],
+    version = "0.52.6",
+)
+
+crate.annotation(
+    crate = "windows_aarch64_msvc",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
     version = "0.53.1",
+)
+
+crate.annotation(
+    crate = "windows_x86_64_msvc",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.52.6",
 )
 
 crate.annotation(
@@ -1563,20 +1577,6 @@ crate.annotation(
     build_script_use_cc_toolchain = "off",
     repositories = ["crates_motion"],
     version = "1.18.1",
-)
-
-crate.annotation(
-    crate = "aws-smithy-runtime-api-macros",
-    override_target_proc_macro = "@crates//:aws-smithy-runtime-api-macros-1.1.0",
-    repositories = ["crates_motion"],
-    version = "1.1.0",
-)
-
-crate.annotation(
-    crate = "aws-types",
-    build_script_use_cc_toolchain = "off",
-    repositories = ["crates_motion"],
-    version = "1.6.0",
 )
 
 crate.annotation(
@@ -2178,14 +2178,6 @@ crate.annotation(
 )
 
 crate.annotation(
-    crate = "rustversion",
-    build_script_use_cc_toolchain = "off",
-    override_target_proc_macro = "@crates//:rustversion-1.0.22",
-    repositories = ["crates_motion"],
-    version = "1.0.22",
-)
-
-crate.annotation(
     crate = "rxing-one-d-proc-derive",
     override_target_proc_macro = "@crates//:rxing-one-d-proc-derive-0.9.2",
     repositories = ["crates_motion"],
@@ -2400,6 +2392,13 @@ crate.annotation(
     override_target_proc_macro = "@crates//:windows-interface-0.59.3",
     repositories = ["crates_motion"],
     version = "0.59.3",
+)
+
+crate.annotation(
+    crate = "windows_x86_64_gnu",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_motion"],
+    version = "0.52.6",
 )
 
 crate.annotation(

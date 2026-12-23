@@ -275,15 +275,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
 
 [[package]]
-name = "arc-swap"
-version = "1.9.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c049c0be4daef0b145cb3555416b3b8ef5b7888a38aea1a3a155801fe7b0810b"
-dependencies = [
- "rustversion",
-]
-
-[[package]]
 name = "arg_enum_proc_macro"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -691,18 +682,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "aws-credential-types"
-version = "1.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e93964ffdaf57857f544be3666a5f57570bb699e934700f11b49708f61bb556e"
-dependencies = [
- "aws-smithy-async",
- "aws-smithy-runtime-api",
- "aws-smithy-types",
- "zeroize",
-]
-
-[[package]]
 name = "aws-lc-rs"
 version = "1.18.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -723,288 +702,6 @@ dependencies = [
  "dunce",
  "fs_extra",
  "pkg-config",
-]
-
-[[package]]
-name = "aws-runtime"
-version = "1.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b8a9911551b4ea6ca13805ef52ed96f7d2bbb43cc3b4a14cb0776a71f33cfaa"
-dependencies = [
- "aws-credential-types",
- "aws-sigv4",
- "aws-smithy-async",
- "aws-smithy-eventstream",
- "aws-smithy-http",
- "aws-smithy-runtime",
- "aws-smithy-runtime-api",
- "aws-smithy-types",
- "aws-types",
- "bytes",
- "bytes-utils",
- "fastrand",
- "http",
- "http-body",
- "percent-encoding",
- "pin-project-lite",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "aws-sdk-s3"
-version = "1.152.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "004d5acbd6850ab58789a43822e0a2ef23927a46b012c17f8fa51253103db9f8"
-dependencies = [
- "arc-swap",
- "aws-credential-types",
- "aws-runtime",
- "aws-sigv4",
- "aws-smithy-async",
- "aws-smithy-checksums",
- "aws-smithy-eventstream",
- "aws-smithy-http",
- "aws-smithy-json",
- "aws-smithy-observability",
- "aws-smithy-runtime",
- "aws-smithy-runtime-api",
- "aws-smithy-schema",
- "aws-smithy-types",
- "aws-smithy-xml",
- "aws-types",
- "bytes",
- "fastrand",
- "hex",
- "hmac 0.13.0",
- "http",
- "http-body",
- "lru",
- "percent-encoding",
- "regex-lite",
- "sha2 0.11.0",
- "tracing",
- "url",
-]
-
-[[package]]
-name = "aws-sigv4"
-version = "1.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2312577f088c9fbf4206dfdb884cf1de9407b43e1a923cbed5237775116fc24b"
-dependencies = [
- "aws-credential-types",
- "aws-smithy-eventstream",
- "aws-smithy-http",
- "aws-smithy-runtime-api",
- "aws-smithy-types",
- "bytes",
- "form_urlencoded",
- "hex",
- "hmac 0.13.0",
- "http",
- "percent-encoding",
- "sha2 0.11.0",
- "time",
- "tracing",
-]
-
-[[package]]
-name = "aws-smithy-async"
-version = "1.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f02e407fb3b54891734224b9ffac8a71fdd35f542500fa1af95754a6b2beb316"
-dependencies = [
- "futures-util",
- "pin-project-lite",
- "tokio",
-]
-
-[[package]]
-name = "aws-smithy-checksums"
-version = "0.65.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b67ecd999972b58e67cab052f5129906c08c25883bd0788ceefc55ef97d61307"
-dependencies = [
- "aws-smithy-http",
- "aws-smithy-types",
- "bytes",
- "crc-fast",
- "hex",
- "http",
- "http-body",
- "http-body-util",
- "md-5 0.11.0",
- "pin-project-lite",
- "sha1 0.11.0",
- "sha2 0.11.0",
- "tracing",
-]
-
-[[package]]
-name = "aws-smithy-eventstream"
-version = "0.61.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "80c2051c2f1016fb8e6548dd07b8bc2ac9c3fe583721444b92f515e856d31609"
-dependencies = [
- "aws-smithy-types",
- "bytes",
- "crc32fast",
-]
-
-[[package]]
-name = "aws-smithy-http"
-version = "0.64.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "639b4d8f8555f24a9be649811c3eb0b4d4616f4d61daf0c32e28873bc1ea9af1"
-dependencies = [
- "aws-smithy-eventstream",
- "aws-smithy-runtime-api",
- "aws-smithy-types",
- "bytes",
- "bytes-utils",
- "futures-core",
- "futures-util",
- "http",
- "http-body",
- "http-body-util",
- "percent-encoding",
- "pin-project-lite",
- "pin-utils",
- "tracing",
-]
-
-[[package]]
-name = "aws-smithy-json"
-version = "0.63.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3385d469edbe8b60cc72002784652b5efca39178192aa9cc4b44c9875c6bdc18"
-dependencies = [
- "aws-smithy-runtime-api",
- "aws-smithy-schema",
- "aws-smithy-types",
-]
-
-[[package]]
-name = "aws-smithy-observability"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8e86338c869539a581bf161247762a6e87f92c5c075060057b5ed6d06632ed0c"
-dependencies = [
- "aws-smithy-runtime-api",
-]
-
-[[package]]
-name = "aws-smithy-runtime"
-version = "1.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d6e302ac1d88b99652489df31abdec6ac42a2ab2ac3982ad0ac49f64dfaf28ba"
-dependencies = [
- "aws-smithy-async",
- "aws-smithy-http",
- "aws-smithy-observability",
- "aws-smithy-runtime-api",
- "aws-smithy-schema",
- "aws-smithy-types",
- "bytes",
- "fastrand",
- "http",
- "http-body",
- "http-body-util",
- "pin-project-lite",
- "pin-utils",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "aws-smithy-runtime-api"
-version = "1.19.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c0730c16f91124c6a2abb4932c77e299288b3dd9f967ea2e9ec48cc6731e87a4"
-dependencies = [
- "aws-smithy-async",
- "aws-smithy-runtime-api-macros",
- "aws-smithy-types",
- "bytes",
- "http",
- "pin-project-lite",
- "tokio",
- "tracing",
- "zeroize",
-]
-
-[[package]]
-name = "aws-smithy-runtime-api-macros"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "221eaa237ddf1ca79b60d1372aad77e47f9c0ea5b3ce5099da8c61d027dc77b3"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.117",
-]
-
-[[package]]
-name = "aws-smithy-schema"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8f395d93304280b64b7632fea798d177e74897fe7f063416ce627cd6fa24829"
-dependencies = [
- "aws-smithy-runtime-api",
- "aws-smithy-types",
- "http",
-]
-
-[[package]]
-name = "aws-smithy-types"
-version = "1.8.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "69bb407740a197147da48238ecc94498493c9e85445732360cec180296ca45f1"
-dependencies = [
- "base64-simd",
- "bytes",
- "bytes-utils",
- "futures-core",
- "http",
- "http-body",
- "http-body-util",
- "itoa",
- "num-integer",
- "pin-project-lite",
- "pin-utils",
- "ryu",
- "serde",
- "time",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "aws-smithy-xml"
-version = "0.62.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b932c8d6dc127fc980eecd78f8694ae9b9551b69a93a7def2a199c1c0033daf"
-dependencies = [
- "aws-smithy-runtime-api",
- "aws-smithy-schema",
- "aws-smithy-types",
- "xmlparser",
-]
-
-[[package]]
-name = "aws-types"
-version = "1.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "209f3a6d82a6e9e5f94abbed94c7a26e1c052341002bf57a5fb5481f625896fc"
-dependencies = [
- "aws-credential-types",
- "aws-smithy-async",
- "aws-smithy-runtime-api",
- "aws-smithy-schema",
- "aws-smithy-types",
- "rustc_version",
- "tracing",
 ]
 
 [[package]]
@@ -1082,16 +779,6 @@ name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
-
-[[package]]
-name = "base64-simd"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "339abbe78e73178762e23bea9dfd08e697eb3f3301cd4be981c0f78ba5859195"
-dependencies = [
- "outref",
- "vsimd",
-]
 
 [[package]]
 name = "base64ct"
@@ -1311,16 +998,6 @@ name = "bytes"
 version = "1.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
-
-[[package]]
-name = "bytes-utils"
-version = "0.1.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7dafe3a8757b027e2be6e4e5601ed563c55989fcf1546e933c66c8eb3a058d35"
-dependencies = [
- "bytes",
- "either",
-]
 
 [[package]]
 name = "calendrical_calculations"
@@ -1786,7 +1463,7 @@ dependencies = [
 [[package]]
 name = "coven"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-base",
  "coven-builder",
@@ -1805,7 +1482,7 @@ dependencies = [
 [[package]]
 name = "coven-base"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -1822,7 +1499,7 @@ dependencies = [
 [[package]]
 name = "coven-builder"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-base",
  "coven-crypto",
@@ -1841,7 +1518,7 @@ dependencies = [
 [[package]]
 name = "coven-crypto"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "android-native-keyring-store",
  "apple-native-keyring-store",
@@ -1849,17 +1526,21 @@ dependencies = [
  "chacha20 0.10.2",
  "chacha20poly1305 0.11.0",
  "coven-foundation",
+ "crc-fast",
  "ed25519-dalek",
  "getrandom 0.4.3",
  "hex",
  "hkdf 0.13.0",
  "hmac 0.13.0",
  "keyring-core",
+ "percent-encoding",
  "security-framework",
  "serde",
+ "sha1 0.11.0",
  "sha2 0.11.0",
  "subtle",
  "thiserror 2.0.21",
+ "time",
  "tracing",
  "uuid",
  "windows-native-keyring-store",
@@ -1871,7 +1552,7 @@ dependencies = [
 [[package]]
 name = "coven-database"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-database-base",
  "coven-database-domains",
@@ -1882,7 +1563,7 @@ dependencies = [
 [[package]]
 name = "coven-database-base"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-format",
@@ -1903,7 +1584,7 @@ dependencies = [
 [[package]]
 name = "coven-database-domains"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database-base",
@@ -1923,7 +1604,7 @@ dependencies = [
 [[package]]
 name = "coven-database-owners"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database-base",
@@ -1946,7 +1627,7 @@ dependencies = [
 [[package]]
 name = "coven-database-transactions"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database-base",
@@ -1965,7 +1646,7 @@ dependencies = [
 [[package]]
 name = "coven-format"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-foundation",
@@ -1981,7 +1662,7 @@ dependencies = [
 [[package]]
 name = "coven-foundation"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "block2 0.6.2",
  "futures-lite",
@@ -2010,7 +1691,7 @@ dependencies = [
 [[package]]
 name = "coven-handle"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-base",
  "coven-crypto",
@@ -2026,7 +1707,7 @@ dependencies = [
 [[package]]
 name = "coven-merge"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-foundation",
  "rusqlite",
@@ -2036,7 +1717,7 @@ dependencies = [
 [[package]]
 name = "coven-schema"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "sqlive-compose",
 ]
@@ -2044,13 +1725,9 @@ dependencies = [
 [[package]]
 name = "coven-storage"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "async-trait",
- "aws-credential-types",
- "aws-sdk-s3",
- "aws-smithy-async",
- "aws-smithy-runtime-api",
  "base64 0.23.1",
  "block2 0.6.2",
  "bytes",
@@ -2061,6 +1738,7 @@ dependencies = [
  "hex",
  "http",
  "http-body",
+ "httpdate",
  "jni 0.22.4",
  "ndk-context",
  "oauth2",
@@ -2069,11 +1747,13 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "open",
  "reqwest",
+ "roxmltree 0.21.3",
  "rusqlite",
  "rustls-platform-verifier",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "time",
  "tokio",
  "tracing",
  "url",
@@ -2084,7 +1764,7 @@ dependencies = [
 [[package]]
 name = "coven-sync"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -2106,7 +1786,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-base"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "async-trait",
  "coven-crypto",
@@ -2128,7 +1808,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-files"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -2145,7 +1825,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-history"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -2154,7 +1834,6 @@ dependencies = [
  "coven-merge",
  "coven-storage",
  "coven-sync-base",
- "coven-sync-files",
  "coven-sync-objects",
  "futures-util",
  "serde",
@@ -2166,7 +1845,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-invites"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -2188,7 +1867,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-keys"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "async-trait",
  "coven-crypto",
@@ -2211,7 +1890,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-loop"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -2236,7 +1915,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-objects"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -2254,7 +1933,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-operations"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -2277,7 +1956,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-retention"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -2299,7 +1978,7 @@ dependencies = [
 [[package]]
 name = "coven-sync-sequence"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "coven-crypto",
  "coven-database",
@@ -2393,7 +2072,6 @@ dependencies = [
  "alsa",
  "alsa-sys",
  "anyhow",
- "arc-swap",
  "argon2",
  "arrayref",
  "arrayvec",
@@ -2419,31 +2097,13 @@ dependencies = [
  "atspi-common",
  "atspi-proxies",
  "autocfg",
- "aws-credential-types",
  "aws-lc-rs",
  "aws-lc-sys",
- "aws-runtime",
- "aws-sdk-s3",
- "aws-sigv4",
- "aws-smithy-async",
- "aws-smithy-checksums",
- "aws-smithy-eventstream",
- "aws-smithy-http",
- "aws-smithy-json",
- "aws-smithy-observability",
- "aws-smithy-runtime",
- "aws-smithy-runtime-api",
- "aws-smithy-runtime-api-macros",
- "aws-smithy-schema",
- "aws-smithy-types",
- "aws-smithy-xml",
- "aws-types",
  "axum",
  "axum-core",
  "backtrace",
  "base64 0.22.1",
  "base64 0.23.1",
- "base64-simd",
  "base64ct",
  "bindgen 0.72.1",
  "bindgen 0.73.2",
@@ -2464,7 +2124,6 @@ dependencies = [
  "byteorder",
  "byteorder-lite",
  "bytes",
- "bytes-utils",
  "calendrical_calculations",
  "calloop",
  "calloop-wayland-source",
@@ -2528,8 +2187,6 @@ dependencies = [
  "cpubits",
  "cpufeatures 0.2.17",
  "cpufeatures 0.3.0",
- "crc",
- "crc-catalog",
  "crc-fast",
  "crc32fast",
  "crossbeam-deque",
@@ -2813,7 +2470,6 @@ dependencies = [
  "option-ext",
  "ordered-float",
  "ordered-stream",
- "outref",
  "panic-as-error",
  "parking",
  "parking_lot",
@@ -2833,7 +2489,6 @@ dependencies = [
  "pin-project",
  "pin-project-internal",
  "pin-project-lite",
- "pin-utils",
  "piper",
  "pkcs1",
  "pkcs8",
@@ -2879,7 +2534,6 @@ dependencies = [
  "ref-cast-impl",
  "regex",
  "regex-automata",
- "regex-lite",
  "regex-syntax",
  "renderdoc-sys",
  "reqwest",
@@ -2914,7 +2568,6 @@ dependencies = [
  "rustls-pki-types",
  "rustls-platform-verifier",
  "rustls-webpki",
- "rustversion",
  "rxing",
  "rxing-one-d-proc-derive",
  "ryu",
@@ -3057,7 +2710,6 @@ dependencies = [
  "uuid",
  "vcpkg",
  "version_check",
- "vsimd",
  "waker-fn",
  "walkdir",
  "want",
@@ -3093,10 +2745,13 @@ dependencies = [
  "windows-reserved-names",
  "windows-result 0.4.1",
  "windows-strings 0.5.1",
+ "windows-sys 0.52.0",
  "windows-sys 0.60.2",
  "windows-sys 0.61.2",
+ "windows-targets 0.52.6",
  "windows-targets 0.53.5",
  "windows-threading 0.2.1",
+ "windows_x86_64_gnu 0.52.6",
  "windows_x86_64_gnu 0.53.1",
  "winnow 0.7.15",
  "winnow 1.0.3",
@@ -3108,7 +2763,6 @@ dependencies = [
  "xcursor",
  "xkbcommon",
  "xkeysym",
- "xmlparser",
  "xmlwriter",
  "yazi",
  "yeslogic-fontconfig-sys",
@@ -3156,29 +2810,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "crc"
-version = "3.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9710d3b3739c2e349eb44fe848ad0b7c8cb1e42bd87ee49371df2f7acaf3e675"
-dependencies = [
- "crc-catalog",
-]
-
-[[package]]
-name = "crc-catalog"
-version = "2.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19d374276b40fb8bbdee95aef7c7fa6b5316ec764510eb64b8dd0e2ed0d7e7f5"
-
-[[package]]
 name = "crc-fast"
-version = "1.9.0"
+version = "1.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2fd92aca2c6001b1bf5ba0ff84ee74ec8501b52bbef0cac80bf25a6c1d87a83d"
+checksum = "e75b2483e97a5a7da73ac68a05b629f9c53cff58d8ed1c77866079e18b00dba5"
 dependencies = [
- "crc",
  "digest 0.10.7",
- "rustversion",
  "spin 0.10.1",
 ]
 
@@ -3409,9 +3046,6 @@ name = "deranged"
 version = "0.5.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7cd812cc2bc1d69d4764bd80df88b4317eaef9e773c75226407d9bc0876b211c"
-dependencies = [
- "powerfmt",
-]
 
 [[package]]
 name = "derive_builder"
@@ -3509,7 +3143,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -3716,7 +3350,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5002,9 +4636,9 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "httpdate"
-version = "1.0.3"
+version = "1.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
+checksum = "62d75c6c4b2ce8385bdbe2bd2355b3df6a50f75d42b18d460d05c6e094c025b3"
 
 [[package]]
 name = "hybrid-array"
@@ -5018,13 +4652,12 @@ dependencies = [
 
 [[package]]
 name = "hyper"
-version = "1.8.1"
+version = "1.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ab2d4f250c3d7b1c9fcdff1cece94ea4e2dfbec68614f7b87cb205f24ca9d11"
+checksum = "0b4103e2402359816f712c8d94e2258d6a1af36030e67bdec27448b22526eb0c"
 dependencies = [
  "atomic-waker",
  "bytes",
- "futures-channel",
  "futures-core",
  "http",
  "http-body",
@@ -5032,7 +4665,6 @@ dependencies = [
  "httpdate",
  "itoa",
  "pin-project-lite",
- "pin-utils",
  "smallvec",
  "tokio",
  "want",
@@ -5089,7 +4721,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.57.0",
+ "windows-core 0.61.2",
 ]
 
 [[package]]
@@ -6604,7 +6236,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -6675,9 +6307,9 @@ dependencies = [
 
 [[package]]
 name = "num-conv"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cf97ec579c3c42f953ef76dbf8d55ac91fb219dde70e49aa4a6b7d74e9919050"
+checksum = "521739c6d2bac4aa25192232afe6841231376b2b26d4d9fae5ecf8ca5772e441"
 
 [[package]]
 name = "num-derive"
@@ -7231,15 +6863,9 @@ dependencies = [
 ]
 
 [[package]]
-name = "outref"
-version = "0.5.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1a80800c0488c3a21695ea981a54918fbb37abf04f4d0720c453632255e2ff0e"
-
-[[package]]
 name = "panic-as-error"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "tracing",
 ]
@@ -7409,12 +7035,6 @@ name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
-
-[[package]]
-name = "pin-utils"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b870d8c151b6f2fb93e84a13146138f05d02ed11c7e7c54f8826aaaf7c9f184"
 
 [[package]]
 name = "piper"
@@ -8024,12 +7644,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "regex-lite"
-version = "0.1.9"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
-
-[[package]]
 name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8404,7 +8018,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -8461,7 +8075,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -9021,7 +8635,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -9088,7 +8702,7 @@ dependencies = [
 [[package]]
 name = "sqlive"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "futures-lite",
  "panic-as-error",
@@ -9104,7 +8718,7 @@ dependencies = [
 [[package]]
 name = "sqlive-compose"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "hex",
  "proc-macro2",
@@ -9120,7 +8734,7 @@ dependencies = [
 [[package]]
 name = "sqlive-compose-macros"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -9130,7 +8744,7 @@ dependencies = [
 [[package]]
 name = "sqlive-reads"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 dependencies = [
  "hex",
  "rusqlite",
@@ -9378,7 +8992,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -9464,9 +9078,9 @@ dependencies = [
 
 [[package]]
 name = "time"
-version = "0.3.47"
+version = "0.3.55"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "743bd48c283afc0388f9b8827b976905fb217ad9e647fae3a379a9283c4def2c"
+checksum = "cdb87b95ec50ddfa440816d227a17b2ccbdda963a316a727fda0fc4334f7d134"
 dependencies = [
  "deranged",
  "num-conv",
@@ -9478,15 +9092,15 @@ dependencies = [
 
 [[package]]
 name = "time-core"
-version = "0.1.8"
+version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7694e1cfe791f8d31026952abf09c69ca6f6fa4e1a1229e18988f06a04a12dca"
+checksum = "9e1c906769ad99c88eaa54e728060edef082f8e358ff32030cb7c7d315e81109"
 
 [[package]]
 name = "time-macros"
-version = "0.2.27"
+version = "0.2.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e70e4c5a0e0a8a4823ad65dfe1a6930e4f4d756dcd9dd7939022b5e8c501215"
+checksum = "7e689342a48d2ea927c87ea50cabf8594854bf940e9310208848d680d668ed85"
 dependencies = [
  "num-conv",
  "time-core",
@@ -9915,7 +9529,7 @@ checksum = "f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e"
 dependencies = [
  "memoffset",
  "tempfile",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -10238,12 +9852,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
-name = "vsimd"
-version = "0.8.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c3082ca00d5a5ef149bb8b555a72ae84c9c59f7250f013ac822ac2e49b19c64"
-
-[[package]]
 name = "vswhom"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -10281,9 +9889,9 @@ dependencies = [
 
 [[package]]
 name = "want"
-version = "0.3.1"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bfa7760aed19e106de2c7c0b581b509f2f25d3dacaf737cb82ac61bc6d760b0e"
+checksum = "ec4cdd0dd910afe868b7ef477227d8d538b46b3075031afee8a9f2acb0a2ed0b"
 dependencies = [
  "try-lock",
 ]
@@ -10737,7 +10345,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -10975,7 +10583,7 @@ dependencies = [
 [[package]]
 name = "windows-reserved-names"
 version = "0.1.0"
-source = "git+https://github.com/bae-fm/coven?rev=82d94f5777193f441a188de69033e8dce316ce87#82d94f5777193f441a188de69033e8dce316ce87"
+source = "git+https://github.com/bae-fm/coven?rev=eabf6805d2a6b19c21df6266ae4cb173c30e7785#eabf6805d2a6b19c21df6266ae4cb173c30e7785"
 
 [[package]]
 name = "windows-result"
@@ -11296,7 +10904,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d6f32a0ff4a9f6f01231eb2059cc85479330739333e0e58cadf03b6af2cca10"
 dependencies = [
  "cfg-if",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -11411,12 +11019,6 @@ name = "xml-rs"
 version = "0.8.29"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
-
-[[package]]
-name = "xmlparser"
-version = "0.13.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "66fee0b777b0f5ac1c69bb06d361268faafa61cd4682ae064a171c16c433e9e4"
 
 [[package]]
 name = "xmlwriter"

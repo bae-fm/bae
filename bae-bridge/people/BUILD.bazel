@@ -665,7 +665,7 @@ rust_test(
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "//core/bae-views:bae-views",
-            "@crates//:time-0.3.47",
+            "@crates//:time-0.3.55",
         ],
         "//bazel/config:dev_baeium": [
             "//core/bae-app-base:bae-app-base",
@@ -676,7 +676,7 @@ rust_test(
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "//core/bae-views:bae-views",
-            "@crates//:time-0.3.47",
+            "@crates//:time-0.3.55",
         ],
         "//bazel/config:dev_linux": [
             "//core/bae-app-base:bae-app-base",
@@ -687,7 +687,7 @@ rust_test(
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "//core/bae-views:bae-views",
-            "@crates//:time-0.3.47",
+            "@crates//:time-0.3.55",
         ],
         "//bazel/config:dev_windows": [
             "//core/bae-app-base:bae-app-base",
@@ -698,7 +698,7 @@ rust_test(
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "//core/bae-views:bae-views",
-            "@crates//:time-0.3.47",
+            "@crates//:time-0.3.55",
         ],
         "//bazel/config:dev_windows_baeium": [
             "//core/bae-app-base:bae-app-base",
@@ -709,7 +709,7 @@ rust_test(
             "//core/bae-store:bae-store",
             "//core/bae-util:bae-util",
             "//core/bae-views:bae-views",
-            "@crates//:time-0.3.47",
+            "@crates//:time-0.3.55",
         ],
         "//conditions:default": [],
     }),

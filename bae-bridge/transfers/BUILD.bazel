@@ -641,7 +641,7 @@ rust_test(
             "//core/bae-util:bae-util",
             "//core/bae-views:bae-views",
             "@crates//:coven-0.1.0",
-            "@crates//:time-0.3.47",
+            "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_baeium": [
@@ -653,7 +653,7 @@ rust_test(
             "//core/bae-util:bae-util",
             "//core/bae-views:bae-views",
             "@crates//:coven-0.1.0",
-            "@crates//:time-0.3.47",
+            "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_linux": [
@@ -665,7 +665,7 @@ rust_test(
             "//core/bae-util:bae-util",
             "//core/bae-views:bae-views",
             "@crates//:coven-0.1.0",
-            "@crates//:time-0.3.47",
+            "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_windows": [
@@ -677,7 +677,7 @@ rust_test(
             "//core/bae-util:bae-util",
             "//core/bae-views:bae-views",
             "@crates//:coven-0.1.0",
-            "@crates//:time-0.3.47",
+            "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -689,7 +689,7 @@ rust_test(
             "//core/bae-util:bae-util",
             "//core/bae-views:bae-views",
             "@crates//:coven-0.1.0",
-            "@crates//:time-0.3.47",
+            "@crates//:time-0.3.55",
             "@crates//:tokio-1.53.3",
         ],
         "//conditions:default": [],

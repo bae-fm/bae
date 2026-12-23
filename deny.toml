@@ -19,10 +19,6 @@ ignore = [
     # fxhash: unmaintained hasher, pinned by hashers <- tracing-etw (the Windows
     # ETW logging layer). No upgrade path until tracing-etw drops it.
     "RUSTSEC-2025-0057",
-    # pin-utils: unmaintained, pulled in by aws-smithy-http <- aws-sdk-s3 <- coven-storage.
-    # No maintained release replaces it until the AWS SDK drops it; it is a few
-    # pinning macros with no runtime state.
-    "RUSTSEC-2026-0441",
     # zvariant, zbus_names, zvariant_derive: unmaintained standalone crates,
     # pulled by coven-foundation's Linux Secret Service keyring store via zbus 5.
     # No safe upgrade until that dependency chain moves to zbus 6, which
@@ -105,12 +101,9 @@ multiple-versions = "warn"
 # Every HTTPS request checks certificates with rustls-platform-verifier, through
 # coven's reqwest client. Native root lists come from openssl-probe, which on
 # Android looks only at Termux's path, not /system/etc/security/cacerts, so a
-# client trusting native roots fails there: the AWS SDK's own client panicked with
-# "TrustStore configured to enable native roots but no valid root certificates
-# parsed!" and an S3 restore failed. The verifier reads the OS's certificate files
-# on Linux. Only rustls-platform-verifier may link rustls-native-certs.
+# client trusting native roots fails there. The verifier reads the OS's certificate
+# files on Linux. Only rustls-platform-verifier may link rustls-native-certs.
 deny = [
-    { crate = "aws-smithy-http-client", reason = "S3 runs over coven's reqwest client; this client reads native roots, which openssl-probe doesn't find on Android" },
     { crate = "rustls-native-certs", wrappers = ["rustls-platform-verifier"], reason = "openssl-probe finds no native root list on Android; trust comes from rustls-platform-verifier" },
     { crate = "webpki-roots", wrappers = ["ureq"], reason = "Velopack links its HTTP source; bae supplies a local FileSource and uses platform trust for GitHub" },
     { crate = "ureq", wrappers = ["velopack"], reason = "Velopack includes the unused HTTP source; bae sends update requests through reqwest" },

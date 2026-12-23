@@ -34,7 +34,6 @@ alsa-sys-0_4_0 = { package = "alsa-sys", version = "=0.4.0", default-features = 
 anstyle-1_0_13 = { package = "anstyle", version = "=1.0.13", default-features = true, features = ["std"] }
 anyhow-1_0_102 = { package = "anyhow", version = "=1.0.102", default-features = true, features = ["std"] }
 apple-native-keyring-store-1_0_2 = { package = "apple-native-keyring-store", version = "=1.0.2", default-features = false, features = ["protected", "security-framework"] }
-arc-swap-1_9_2 = { package = "arc-swap", version = "=1.9.2", default-features = false }
 argon2-0_6_0 = { package = "argon2", version = "=0.6.0", default-features = false, features = ["zeroize"] }
 arrayref-0_3_9 = { package = "arrayref", version = "=0.3.9", default-features = false }
 arrayvec-0_7_9 = { package = "arrayvec", version = "=0.7.9", default-features = false, features = ["std"] }
@@ -52,31 +51,13 @@ async-trait-0_1_92 = { package = "async-trait", version = "=0.1.92", default-fea
 atomic-0_5_3 = { package = "atomic", version = "=0.5.3", default-features = true, features = ["fallback"] }
 atomic-waker-1_1_2 = { package = "atomic-waker", version = "=1.1.2", default-features = false }
 autocfg-1_5_0 = { package = "autocfg", version = "=1.5.0", default-features = false }
-aws-credential-types-1_3_0 = { package = "aws-credential-types", version = "=1.3.0", default-features = false }
 aws-lc-rs-1_18_1 = { package = "aws-lc-rs", version = "=1.18.1", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 aws-lc-sys-0_45_0 = { package = "aws-lc-sys", version = "=0.45.0", default-features = false, features = ["prebuilt-nasm"] }
-aws-runtime-1_10_0 = { package = "aws-runtime", version = "=1.10.0", default-features = false, features = ["event-stream", "http-1x"] }
-aws-sdk-s3-1_152_0 = { package = "aws-sdk-s3", version = "=1.152.0", default-features = false, features = ["rt-tokio"] }
-aws-sigv4-1_6_0 = { package = "aws-sigv4", version = "=1.6.0", default-features = true, features = ["http1", "sign-eventstream", "sign-http"] }
-aws-smithy-async-1_3_0 = { package = "aws-smithy-async", version = "=1.3.0", default-features = false, features = ["rt-tokio"] }
-aws-smithy-checksums-0_65_0 = { package = "aws-smithy-checksums", version = "=0.65.0", default-features = false }
-aws-smithy-eventstream-0_61_4 = { package = "aws-smithy-eventstream", version = "=0.61.4", default-features = false }
-aws-smithy-http-0_64_1 = { package = "aws-smithy-http", version = "=0.64.1", default-features = false, features = ["aws-smithy-eventstream", "event-stream"] }
-aws-smithy-json-0_63_1 = { package = "aws-smithy-json", version = "=0.63.1", default-features = false }
-aws-smithy-observability-0_3_0 = { package = "aws-smithy-observability", version = "=0.3.0", default-features = false }
-aws-smithy-runtime-1_16_0 = { package = "aws-smithy-runtime", version = "=1.16.0", default-features = false, features = ["client"] }
-aws-smithy-runtime-api-1_19_0 = { package = "aws-smithy-runtime-api", version = "=1.19.0", default-features = true, features = ["client", "http-1x", "http-auth"] }
-aws-smithy-runtime-api-macros-1_1_0 = { package = "aws-smithy-runtime-api-macros", version = "=1.1.0", default-features = false }
-aws-smithy-schema-0_2_1 = { package = "aws-smithy-schema", version = "=0.2.1", default-features = false }
-aws-smithy-types-1_8_1 = { package = "aws-smithy-types", version = "=1.8.1", default-features = false, features = ["byte-stream-poll-next", "http-body-1-x", "rt-tokio"] }
-aws-smithy-xml-0_62_1 = { package = "aws-smithy-xml", version = "=0.62.1", default-features = false }
-aws-types-1_6_0 = { package = "aws-types", version = "=1.6.0", default-features = false }
 axum-0_8_9 = { package = "axum", version = "=0.8.9", default-features = true, features = ["form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"] }
 axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features = false, features = ["tracing"] }
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64-simd-0_8_0 = { package = "base64-simd", version = "=0.8.0", default-features = true, features = ["alloc", "detect", "std"] }
 base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
 basic-toml-0_1_10 = { package = "basic-toml", version = "=0.1.10", default-features = false }
 bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = false, features = ["runtime"] }
@@ -97,7 +78,6 @@ bytemuck_derive-1_12_1 = { package = "bytemuck_derive", version = "=1.12.1", def
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
-bytes-utils-0_1_4 = { package = "bytes-utils", version = "=0.1.4", default-features = true, features = ["std"] }
 calendrical_calculations-0_2_4 = { package = "calendrical_calculations", version = "=0.2.4", default-features = false }
 camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = false, features = ["serde1"] }
 cargo-platform-0_3_3 = { package = "cargo-platform", version = "=0.3.3", default-features = false }
@@ -140,38 +120,36 @@ core-text-21_0_0 = { package = "core-text", version = "=21.0.0", default-feature
 core_detect-1_0_0 = { package = "core_detect", version = "=1.0.0", default-features = true }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
 coreaudio-rs-0_14_2 = { package = "coreaudio-rs", version = "=0.14.2", default-features = false, features = ["audio_toolbox", "core_audio"] }
-coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
-coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["in-memory-keychain", "test-utils"] }
-coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["compiler"] }
-coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["dev-tools", "test-utils"] }
-coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
+coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
+coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["in-memory-keychain", "test-utils"] }
+coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["compiler"] }
+coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["dev-tools", "test-utils"] }
+coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
-crc-3_3_0 = { package = "crc", version = "=3.3.0", default-features = false }
-crc-catalog-2_4_0 = { package = "crc-catalog", version = "=2.4.0", default-features = false }
-crc-fast-1_9_0 = { package = "crc-fast", version = "=1.9.0", default-features = true, features = ["alloc", "digest", "ffi", "panic-handler", "std"] }
+crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
@@ -196,7 +174,7 @@ dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-fea
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
 data-url-0_3_2 = { package = "data-url", version = "=0.3.2", default-features = true, features = ["alloc", "std"] }
 der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
-deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true, features = ["powerfmt"] }
+deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
 derivative-2_2_0 = { package = "derivative", version = "=2.2.0", default-features = false }
 derive_builder_core-0_20_2 = { package = "derive_builder_core", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
 derive_builder_macro-0_20_2 = { package = "derive_builder_macro", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
@@ -306,9 +284,9 @@ http-1_5_0 = { package = "http", version = "=1.5.0", default-features = true, fe
 http-body-1_1_0 = { package = "http-body", version = "=1.1.0", default-features = false }
 http-body-util-0_1_3 = { package = "http-body-util", version = "=0.1.3", default-features = true }
 httparse-1_10_1 = { package = "httparse", version = "=1.10.1", default-features = true, features = ["std"] }
-httpdate-1_0_3 = { package = "httpdate", version = "=1.0.3", default-features = false }
+httpdate-1_0_4 = { package = "httpdate", version = "=1.0.4", default-features = false }
 hybrid-array-0_4_13 = { package = "hybrid-array", version = "=0.4.13", default-features = false }
-hyper-1_8_1 = { package = "hyper", version = "=1.8.1", default-features = true, features = ["client", "http1", "server"] }
+hyper-1_13_1 = { package = "hyper", version = "=1.13.1", default-features = true, features = ["client", "http1", "server"] }
 hyper-rustls-0_27_7 = { package = "hyper-rustls", version = "=0.27.7", default-features = false, features = ["aws-lc-rs", "http1", "tls12"] }
 hyper-util-0_1_20 = { package = "hyper-util", version = "=0.1.20", default-features = true, features = ["client", "client-legacy", "client-proxy", "http1", "server", "service", "tokio"] }
 iana-time-zone-0_1_65 = { package = "iana-time-zone", version = "=0.1.65", default-features = false, features = ["fallback"] }
@@ -394,7 +372,6 @@ macro_rules_attribute-proc_macro-0_2_3 = { package = "macro_rules_attribute-proc
 matchers-0_2_0 = { package = "matchers", version = "=0.2.0", default-features = false }
 matchit-0_8_4 = { package = "matchit", version = "=0.8.4", default-features = true }
 md-5-0_10_6 = { package = "md-5", version = "=0.10.6", default-features = true, features = ["std"] }
-md-5-0_11_0 = { package = "md-5", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 mdns-sd-0_20_2 = { package = "mdns-sd", version = "=0.20.2", default-features = true, features = ["async", "log", "logging"] }
 memchr-2_8_0 = { package = "memchr", version = "=2.8.0", default-features = true, features = ["alloc", "std"] }
 memmap2-0_9_12 = { package = "memmap2", version = "=0.9.12", default-features = false }
@@ -418,8 +395,8 @@ num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-feature
 num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-bigint-dig-0_9_1 = { package = "num-bigint-dig", version = "=0.9.1", default-features = true, features = ["rand", "serde", "std", "u64_digit", "zeroize"] }
 num-complex-0_4_6 = { package = "num-complex", version = "=0.4.6", default-features = false, features = ["std"] }
-num-conv-0_2_0 = { package = "num-conv", version = "=0.2.0", default-features = false }
-num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = true, features = ["i128", "std"] }
+num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
+num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
 num-iter-0_1_46 = { package = "num-iter", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
 num-rational-0_4_2 = { package = "num-rational", version = "=0.4.2", default-features = false, features = ["num-bigint", "num-bigint-std", "std"] }
 num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "libm", "std"] }
@@ -454,8 +431,7 @@ once_cell-1_21_4 = { package = "once_cell", version = "=1.21.4", default-feature
 opaque-debug-0_3_1 = { package = "opaque-debug", version = "=0.3.1", default-features = false }
 open-5_4_4 = { package = "open", version = "=5.4.4", default-features = false }
 option-ext-0_2_0 = { package = "option-ext", version = "=0.2.0", default-features = false }
-outref-0_5_2 = { package = "outref", version = "=0.5.2", default-features = false }
-panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
@@ -472,7 +448,6 @@ pico-args-0_5_0 = { package = "pico-args", version = "=0.5.0", default-features 
 pin-project-1_2_0 = { package = "pin-project", version = "=1.2.0", default-features = false }
 pin-project-internal-1_2_0 = { package = "pin-project-internal", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pin-utils-0_1_0 = { package = "pin-utils", version = "=0.1.0", default-features = false }
 pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
 pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 pkg-config-0_3_33 = { package = "pkg-config", version = "=0.3.33", default-features = false }
@@ -521,7 +496,6 @@ ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features 
 ref-cast-impl-1_0_25 = { package = "ref-cast-impl", version = "=1.0.25", default-features = false }
 regex-1_13_2 = { package = "regex", version = "=1.13.2", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 regex-automata-0_4_19 = { package = "regex-automata", version = "=0.4.19", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
-regex-lite-0_1_9 = { package = "regex-lite", version = "=0.1.9", default-features = true, features = ["std", "string"] }
 regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-features = true, features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
 resvg-0_49_0 = { package = "resvg", version = "=0.49.0", default-features = false, features = ["gif", "image-webp", "memmap-fonts", "raster-images", "system-fonts", "text"] }
@@ -582,7 +556,7 @@ serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", def
 serial_test-3_4_0 = { package = "serial_test", version = "=3.4.0", default-features = true, features = ["async", "logging"] }
 serial_test_derive-3_4_0 = { package = "serial_test_derive", version = "=3.4.0", default-features = true, features = ["async"] }
 sha1-0_10_6 = { package = "sha1", version = "=0.10.6", default-features = true, features = ["std"] }
-sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
+sha1-0_11_0 = { package = "sha1", version = "=0.11.0", default-features = false }
 sha1_smol-1_0_1 = { package = "sha1_smol", version = "=1.0.1", default-features = false }
 sha2-0_10_9 = { package = "sha2", version = "=0.10.9", default-features = true, features = ["std"] }
 sha2-0_11_0 = { package = "sha2", version = "=0.11.0", default-features = true, features = ["alloc", "oid", "zeroize"] }
@@ -609,10 +583,10 @@ spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false,
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
 spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
-sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["compiler"] }
-sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
+sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["compiler"] }
+sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
 sse-stream-0_2_6 = { package = "sse-stream", version = "=0.2.6", default-features = true }
 stable_deref_trait-1_2_1 = { package = "stable_deref_trait", version = "=1.2.1", default-features = false, features = ["alloc"] }
 static_assertions-1_1_0 = { package = "static_assertions", version = "=1.1.0", default-features = false }
@@ -644,8 +618,8 @@ thiserror-impl-1_0_69 = { package = "thiserror-impl", version = "=1.0.69", defau
 thiserror-impl-2_0_21 = { package = "thiserror-impl", version = "=2.0.21", default-features = false }
 thread_local-1_1_9 = { package = "thread_local", version = "=1.1.9", default-features = false }
 tiff-0_11_3 = { package = "tiff", version = "=0.11.3", default-features = true, features = ["deflate", "fax", "jpeg", "lzw"] }
-time-0_3_47 = { package = "time", version = "=0.3.47", default-features = true, features = ["alloc", "formatting", "parsing", "std"] }
-time-core-0_1_8 = { package = "time-core", version = "=0.1.8", default-features = false }
+time-0_3_55 = { package = "time", version = "=0.3.55", default-features = true, features = ["alloc", "formatting", "parsing", "std"] }
+time-core-0_1_9 = { package = "time-core", version = "=0.1.9", default-features = false }
 tiny-keccak-2_0_2 = { package = "tiny-keccak", version = "=2.0.2", default-features = true, features = ["shake"] }
 tiny-skia-0_12_0 = { package = "tiny-skia", version = "=0.12.0", default-features = true, features = ["png-format", "simd", "std"] }
 tiny-skia-path-0_12_0 = { package = "tiny-skia-path", version = "=0.12.0", default-features = true, features = ["std"] }
@@ -710,11 +684,10 @@ utf_types-1_0_0 = { package = "utf_types", version = "=1.0.0", default-features 
 uuid-1_28_0 = { package = "uuid", version = "=1.28.0", default-features = true, features = ["rng", "serde", "sha1", "std", "v4", "v5", "v7"] }
 vcpkg-0_2_15 = { package = "vcpkg", version = "=0.2.15", default-features = false }
 version_check-0_9_5 = { package = "version_check", version = "=0.9.5", default-features = false }
-vsimd-0_8_0 = { package = "vsimd", version = "=0.8.0", default-features = false, features = ["alloc", "detect", "std"] }
 wait-timeout-0_2_1 = { package = "wait-timeout", version = "=0.2.1", default-features = false }
 waker-fn-1_2_0 = { package = "waker-fn", version = "=1.2.0", default-features = false }
 walkdir-2_5_0 = { package = "walkdir", version = "=2.5.0", default-features = false }
-want-0_3_1 = { package = "want", version = "=0.3.1", default-features = false }
+want-0_3_2 = { package = "want", version = "=0.3.2", default-features = false }
 wayland-backend-0_3_17 = { package = "wayland-backend", version = "=0.3.17", default-features = false, features = ["client_system", "dlopen", "log"] }
 wayland-client-0_31_15 = { package = "wayland-client", version = "=0.31.15", default-features = false }
 wayland-scanner-0_31_11 = { package = "wayland-scanner", version = "=0.31.11", default-features = false }
@@ -727,16 +700,18 @@ wgpu-core-31_0_1 = { package = "wgpu-core", version = "=31.0.1", default-feature
 wgpu-hal-31_0_1 = { package = "wgpu-hal", version = "=31.0.1", default-features = false, features = ["gles", "portable-atomic", "renderdoc", "vulkan"] }
 windows-implement-0_60_2 = { package = "windows-implement", version = "=0.60.2", default-features = false }
 windows-interface-0_59_3 = { package = "windows-interface", version = "=0.59.3", default-features = false }
-windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+windows_aarch64_msvc-0_52_6 = { package = "windows_aarch64_msvc", version = "=0.52.6", default-features = false }
 windows_aarch64_msvc-0_53_1 = { package = "windows_aarch64_msvc", version = "=0.53.1", default-features = false }
+windows_x86_64_gnu-0_52_6 = { package = "windows_x86_64_gnu", version = "=0.52.6", default-features = false }
 windows_x86_64_gnu-0_53_1 = { package = "windows_x86_64_gnu", version = "=0.53.1", default-features = false }
+windows_x86_64_msvc-0_52_6 = { package = "windows_x86_64_msvc", version = "=0.52.6", default-features = false }
 windows_x86_64_msvc-0_53_1 = { package = "windows_x86_64_msvc", version = "=0.53.1", default-features = false }
 winnow-0_7_15 = { package = "winnow", version = "=0.7.15", default-features = true, features = ["alloc", "std"] }
 winnow-1_0_3 = { package = "winnow", version = "=1.0.3", default-features = true, features = ["alloc", "ascii", "binary", "parser", "simd", "std"] }
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }
 writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = true, features = ["alloc", "either"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
-xmlparser-0_13_6 = { package = "xmlparser", version = "=0.13.6", default-features = true, features = ["std"] }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
 yasna-0_6_0 = { package = "yasna", version = "=0.6.0", default-features = true, features = ["std", "time"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
@@ -788,7 +763,6 @@ allocator-api2-0_2_21 = { package = "allocator-api2", version = "=0.2.21", defau
 alsa-sys-0_4_0 = { package = "alsa-sys", version = "=0.4.0", default-features = false }
 anstyle-1_0_13 = { package = "anstyle", version = "=1.0.13", default-features = true, features = ["std"] }
 anyhow-1_0_102 = { package = "anyhow", version = "=1.0.102", default-features = true, features = ["std"] }
-arc-swap-1_9_2 = { package = "arc-swap", version = "=1.9.2", default-features = false }
 argon2-0_6_0 = { package = "argon2", version = "=0.6.0", default-features = false, features = ["zeroize"] }
 arrayref-0_3_9 = { package = "arrayref", version = "=0.3.9", default-features = false }
 arrayvec-0_7_9 = { package = "arrayvec", version = "=0.7.9", default-features = false, features = ["std"] }
@@ -806,31 +780,13 @@ async-trait-0_1_92 = { package = "async-trait", version = "=0.1.92", default-fea
 atomic-0_5_3 = { package = "atomic", version = "=0.5.3", default-features = true, features = ["fallback"] }
 atomic-waker-1_1_2 = { package = "atomic-waker", version = "=1.1.2", default-features = false }
 autocfg-1_5_0 = { package = "autocfg", version = "=1.5.0", default-features = false }
-aws-credential-types-1_3_0 = { package = "aws-credential-types", version = "=1.3.0", default-features = false }
 aws-lc-rs-1_18_1 = { package = "aws-lc-rs", version = "=1.18.1", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 aws-lc-sys-0_45_0 = { package = "aws-lc-sys", version = "=0.45.0", default-features = false, features = ["prebuilt-nasm"] }
-aws-runtime-1_10_0 = { package = "aws-runtime", version = "=1.10.0", default-features = false, features = ["event-stream", "http-1x"] }
-aws-sdk-s3-1_152_0 = { package = "aws-sdk-s3", version = "=1.152.0", default-features = false, features = ["rt-tokio"] }
-aws-sigv4-1_6_0 = { package = "aws-sigv4", version = "=1.6.0", default-features = true, features = ["http1", "sign-eventstream", "sign-http"] }
-aws-smithy-async-1_3_0 = { package = "aws-smithy-async", version = "=1.3.0", default-features = false, features = ["rt-tokio"] }
-aws-smithy-checksums-0_65_0 = { package = "aws-smithy-checksums", version = "=0.65.0", default-features = false }
-aws-smithy-eventstream-0_61_4 = { package = "aws-smithy-eventstream", version = "=0.61.4", default-features = false }
-aws-smithy-http-0_64_1 = { package = "aws-smithy-http", version = "=0.64.1", default-features = false, features = ["aws-smithy-eventstream", "event-stream"] }
-aws-smithy-json-0_63_1 = { package = "aws-smithy-json", version = "=0.63.1", default-features = false }
-aws-smithy-observability-0_3_0 = { package = "aws-smithy-observability", version = "=0.3.0", default-features = false }
-aws-smithy-runtime-1_16_0 = { package = "aws-smithy-runtime", version = "=1.16.0", default-features = false, features = ["client"] }
-aws-smithy-runtime-api-1_19_0 = { package = "aws-smithy-runtime-api", version = "=1.19.0", default-features = true, features = ["client", "http-1x", "http-auth"] }
-aws-smithy-runtime-api-macros-1_1_0 = { package = "aws-smithy-runtime-api-macros", version = "=1.1.0", default-features = false }
-aws-smithy-schema-0_2_1 = { package = "aws-smithy-schema", version = "=0.2.1", default-features = false }
-aws-smithy-types-1_8_1 = { package = "aws-smithy-types", version = "=1.8.1", default-features = false, features = ["byte-stream-poll-next", "http-body-1-x", "rt-tokio"] }
-aws-smithy-xml-0_62_1 = { package = "aws-smithy-xml", version = "=0.62.1", default-features = false }
-aws-types-1_6_0 = { package = "aws-types", version = "=1.6.0", default-features = false }
 axum-0_8_9 = { package = "axum", version = "=0.8.9", default-features = true, features = ["form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"] }
 axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features = false, features = ["tracing"] }
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64-simd-0_8_0 = { package = "base64-simd", version = "=0.8.0", default-features = true, features = ["alloc", "detect", "std"] }
 base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
 basic-toml-0_1_10 = { package = "basic-toml", version = "=0.1.10", default-features = false }
 bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = false, features = ["runtime"] }
@@ -850,7 +806,6 @@ bytemuck_derive-1_12_1 = { package = "bytemuck_derive", version = "=1.12.1", def
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
-bytes-utils-0_1_4 = { package = "bytes-utils", version = "=0.1.4", default-features = true, features = ["std"] }
 calendrical_calculations-0_2_4 = { package = "calendrical_calculations", version = "=0.2.4", default-features = false }
 camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = false, features = ["serde1"] }
 cargo-platform-0_3_3 = { package = "cargo-platform", version = "=0.3.3", default-features = false }
@@ -886,38 +841,36 @@ convert_case-0_10_0 = { package = "convert_case", version = "=0.10.0", default-f
 convert_case-0_11_0 = { package = "convert_case", version = "=0.11.0", default-features = false }
 core_detect-1_0_0 = { package = "core_detect", version = "=1.0.0", default-features = true }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
-coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
-coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["in-memory-keychain", "test-utils"] }
-coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["compiler"] }
-coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["dev-tools", "test-utils"] }
-coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
+coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
+coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["in-memory-keychain", "test-utils"] }
+coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["compiler"] }
+coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["dev-tools", "test-utils"] }
+coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
-crc-3_3_0 = { package = "crc", version = "=3.3.0", default-features = false }
-crc-catalog-2_4_0 = { package = "crc-catalog", version = "=2.4.0", default-features = false }
-crc-fast-1_9_0 = { package = "crc-fast", version = "=1.9.0", default-features = true, features = ["alloc", "digest", "ffi", "panic-handler", "std"] }
+crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
@@ -941,7 +894,7 @@ dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-fea
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
 data-url-0_3_2 = { package = "data-url", version = "=0.3.2", default-features = true, features = ["alloc", "std"] }
 der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
-deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true, features = ["powerfmt"] }
+deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
 derivative-2_2_0 = { package = "derivative", version = "=2.2.0", default-features = false }
 derive_builder_core-0_20_2 = { package = "derive_builder_core", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
 derive_builder_macro-0_20_2 = { package = "derive_builder_macro", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
@@ -1047,9 +1000,9 @@ http-1_5_0 = { package = "http", version = "=1.5.0", default-features = true, fe
 http-body-1_1_0 = { package = "http-body", version = "=1.1.0", default-features = false }
 http-body-util-0_1_3 = { package = "http-body-util", version = "=0.1.3", default-features = true }
 httparse-1_10_1 = { package = "httparse", version = "=1.10.1", default-features = true, features = ["std"] }
-httpdate-1_0_3 = { package = "httpdate", version = "=1.0.3", default-features = false }
+httpdate-1_0_4 = { package = "httpdate", version = "=1.0.4", default-features = false }
 hybrid-array-0_4_13 = { package = "hybrid-array", version = "=0.4.13", default-features = false }
-hyper-1_8_1 = { package = "hyper", version = "=1.8.1", default-features = true, features = ["client", "http1", "server"] }
+hyper-1_13_1 = { package = "hyper", version = "=1.13.1", default-features = true, features = ["client", "http1", "server"] }
 hyper-rustls-0_27_7 = { package = "hyper-rustls", version = "=0.27.7", default-features = false, features = ["aws-lc-rs", "http1", "tls12"] }
 hyper-util-0_1_20 = { package = "hyper-util", version = "=0.1.20", default-features = true, features = ["client", "client-legacy", "client-proxy", "http1", "server", "service", "tokio"] }
 icu_calendar-2_4_0 = { package = "icu_calendar", version = "=2.4.0", default-features = true, features = ["compiled_data", "ixdtf"] }
@@ -1134,7 +1087,6 @@ macro_rules_attribute-proc_macro-0_2_3 = { package = "macro_rules_attribute-proc
 matchers-0_2_0 = { package = "matchers", version = "=0.2.0", default-features = false }
 matchit-0_8_4 = { package = "matchit", version = "=0.8.4", default-features = true }
 md-5-0_10_6 = { package = "md-5", version = "=0.10.6", default-features = true, features = ["std"] }
-md-5-0_11_0 = { package = "md-5", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 mdns-sd-0_20_2 = { package = "mdns-sd", version = "=0.20.2", default-features = true, features = ["async", "log", "logging"] }
 memchr-2_8_0 = { package = "memchr", version = "=2.8.0", default-features = true, features = ["alloc", "std"] }
 memmap2-0_9_12 = { package = "memmap2", version = "=0.9.12", default-features = false }
@@ -1159,8 +1111,8 @@ num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-feature
 num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-bigint-dig-0_9_1 = { package = "num-bigint-dig", version = "=0.9.1", default-features = true, features = ["rand", "serde", "std", "u64_digit", "zeroize"] }
 num-complex-0_4_6 = { package = "num-complex", version = "=0.4.6", default-features = false, features = ["std"] }
-num-conv-0_2_0 = { package = "num-conv", version = "=0.2.0", default-features = false }
-num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = true, features = ["i128", "std"] }
+num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
+num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
 num-iter-0_1_46 = { package = "num-iter", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
 num-rational-0_4_2 = { package = "num-rational", version = "=0.4.2", default-features = false, features = ["num-bigint", "num-bigint-std", "std"] }
 num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "libm", "std"] }
@@ -1174,8 +1126,7 @@ ogg_pager-0_7_2 = { package = "ogg_pager", version = "=0.7.2", default-features 
 once_cell-1_21_4 = { package = "once_cell", version = "=1.21.4", default-features = true, features = ["alloc", "race", "std"] }
 opaque-debug-0_3_1 = { package = "opaque-debug", version = "=0.3.1", default-features = false }
 open-5_4_4 = { package = "open", version = "=5.4.4", default-features = false }
-outref-0_5_2 = { package = "outref", version = "=0.5.2", default-features = false }
-panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
@@ -1191,7 +1142,6 @@ pico-args-0_5_0 = { package = "pico-args", version = "=0.5.0", default-features 
 pin-project-1_2_0 = { package = "pin-project", version = "=1.2.0", default-features = false }
 pin-project-internal-1_2_0 = { package = "pin-project-internal", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pin-utils-0_1_0 = { package = "pin-utils", version = "=0.1.0", default-features = false }
 pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
 pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 pkg-config-0_3_33 = { package = "pkg-config", version = "=0.3.33", default-features = false }
@@ -1240,7 +1190,6 @@ ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features 
 ref-cast-impl-1_0_25 = { package = "ref-cast-impl", version = "=1.0.25", default-features = false }
 regex-1_13_2 = { package = "regex", version = "=1.13.2", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 regex-automata-0_4_19 = { package = "regex-automata", version = "=0.4.19", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
-regex-lite-0_1_9 = { package = "regex-lite", version = "=0.1.9", default-features = true, features = ["std", "string"] }
 regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-features = true, features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
 resvg-0_49_0 = { package = "resvg", version = "=0.49.0", default-features = false, features = ["gif", "image-webp", "memmap-fonts", "raster-images", "system-fonts", "text"] }
@@ -1325,10 +1274,10 @@ spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false,
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
 spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
-sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["compiler"] }
-sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
+sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["compiler"] }
+sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
 sse-stream-0_2_6 = { package = "sse-stream", version = "=0.2.6", default-features = true }
 stable_deref_trait-1_2_1 = { package = "stable_deref_trait", version = "=1.2.1", default-features = false, features = ["alloc"] }
 static_assertions-1_1_0 = { package = "static_assertions", version = "=1.1.0", default-features = false }
@@ -1358,8 +1307,8 @@ thiserror-impl-1_0_69 = { package = "thiserror-impl", version = "=1.0.69", defau
 thiserror-impl-2_0_21 = { package = "thiserror-impl", version = "=2.0.21", default-features = false }
 thread_local-1_1_9 = { package = "thread_local", version = "=1.1.9", default-features = false }
 tiff-0_11_3 = { package = "tiff", version = "=0.11.3", default-features = true, features = ["deflate", "fax", "jpeg", "lzw"] }
-time-0_3_47 = { package = "time", version = "=0.3.47", default-features = true, features = ["alloc", "formatting", "parsing", "std"] }
-time-core-0_1_8 = { package = "time-core", version = "=0.1.8", default-features = false }
+time-0_3_55 = { package = "time", version = "=0.3.55", default-features = true, features = ["alloc", "formatting", "parsing", "std"] }
+time-core-0_1_9 = { package = "time-core", version = "=0.1.9", default-features = false }
 tiny-keccak-2_0_2 = { package = "tiny-keccak", version = "=2.0.2", default-features = true, features = ["shake"] }
 tiny-skia-0_12_0 = { package = "tiny-skia", version = "=0.12.0", default-features = true, features = ["png-format", "simd", "std"] }
 tiny-skia-path-0_12_0 = { package = "tiny-skia-path", version = "=0.12.0", default-features = true, features = ["std"] }
@@ -1432,11 +1381,10 @@ uuid-1_28_0 = { package = "uuid", version = "=1.28.0", default-features = true, 
 vcpkg-0_2_15 = { package = "vcpkg", version = "=0.2.15", default-features = false }
 velopack-1_2_161 = { package = "velopack", version = "=1.2.161", default-features = true, features = ["public-utils"] }
 version_check-0_9_5 = { package = "version_check", version = "=0.9.5", default-features = false }
-vsimd-0_8_0 = { package = "vsimd", version = "=0.8.0", default-features = false, features = ["alloc", "detect", "std"] }
 wait-timeout-0_2_1 = { package = "wait-timeout", version = "=0.2.1", default-features = false }
 waker-fn-1_2_0 = { package = "waker-fn", version = "=1.2.0", default-features = false }
 walkdir-2_5_0 = { package = "walkdir", version = "=2.5.0", default-features = false }
-want-0_3_1 = { package = "want", version = "=0.3.1", default-features = false }
+want-0_3_2 = { package = "want", version = "=0.3.2", default-features = false }
 wayland-backend-0_3_17 = { package = "wayland-backend", version = "=0.3.17", default-features = false, features = ["client_system", "dlopen", "log"] }
 wayland-client-0_31_15 = { package = "wayland-client", version = "=0.31.15", default-features = false }
 wayland-scanner-0_31_11 = { package = "wayland-scanner", version = "=0.31.11", default-features = false }
@@ -1460,15 +1408,20 @@ windows-link-0_2_1 = { package = "windows-link", version = "=0.2.1", default-fea
 windows-native-keyring-store-1_1_0 = { package = "windows-native-keyring-store", version = "=1.1.0", default-features = true, features = ["search"] }
 windows-numerics-0_3_1 = { package = "windows-numerics", version = "=0.3.1", default-features = true, features = ["std"] }
 windows-registry-0_6_1 = { package = "windows-registry", version = "=0.6.1", default-features = true, features = ["std"] }
-windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
 windows-result-0_4_1 = { package = "windows-result", version = "=0.4.1", default-features = false, features = ["std"] }
 windows-strings-0_5_1 = { package = "windows-strings", version = "=0.5.1", default-features = false, features = ["std"] }
-windows-sys-0_60_2 = { package = "windows-sys", version = "=0.60.2", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Security", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_IO", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
-windows-sys-0_61_2 = { package = "windows-sys", version = "=0.61.2", default-features = true, features = ["Wdk", "Wdk_Foundation", "Wdk_Storage", "Wdk_Storage_FileSystem", "Wdk_System", "Wdk_System_IO", "Wdk_System_Threading", "Win32", "Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys-0_52_0 = { package = "windows-sys", version = "=0.52.0", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_SystemInformation"] }
+windows-sys-0_60_2 = { package = "windows-sys", version = "=0.60.2", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_IO", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
+windows-sys-0_61_2 = { package = "windows-sys", version = "=0.61.2", default-features = true, features = ["Wdk", "Wdk_Foundation", "Wdk_Storage", "Wdk_Storage_FileSystem", "Wdk_System", "Wdk_System_IO", "Wdk_System_Threading", "Win32", "Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Credentials", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_ProcessStatus", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-targets-0_52_6 = { package = "windows-targets", version = "=0.52.6", default-features = false }
 windows-targets-0_53_5 = { package = "windows-targets", version = "=0.53.5", default-features = false }
 windows-threading-0_2_1 = { package = "windows-threading", version = "=0.2.1", default-features = false }
+windows_aarch64_msvc-0_52_6 = { package = "windows_aarch64_msvc", version = "=0.52.6", default-features = false }
 windows_aarch64_msvc-0_53_1 = { package = "windows_aarch64_msvc", version = "=0.53.1", default-features = false }
+windows_x86_64_gnu-0_52_6 = { package = "windows_x86_64_gnu", version = "=0.52.6", default-features = false }
 windows_x86_64_gnu-0_53_1 = { package = "windows_x86_64_gnu", version = "=0.53.1", default-features = false }
+windows_x86_64_msvc-0_52_6 = { package = "windows_x86_64_msvc", version = "=0.52.6", default-features = false }
 windows_x86_64_msvc-0_53_1 = { package = "windows_x86_64_msvc", version = "=0.53.1", default-features = false }
 winnow-0_7_15 = { package = "winnow", version = "=0.7.15", default-features = true, features = ["alloc", "std"] }
 winnow-1_0_3 = { package = "winnow", version = "=1.0.3", default-features = true, features = ["alloc", "ascii", "binary", "parser", "simd", "std"] }
@@ -1476,7 +1429,6 @@ write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = fa
 writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = true, features = ["alloc", "either"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
 xml-1_4_0 = { package = "xml", version = "=1.4.0", default-features = false }
-xmlparser-0_13_6 = { package = "xmlparser", version = "=0.13.6", default-features = true, features = ["std"] }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
 yasna-0_6_0 = { package = "yasna", version = "=0.6.0", default-features = true, features = ["std", "time"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
@@ -1529,7 +1481,6 @@ aes-gcm-0_10_3 = { package = "aes-gcm", version = "=0.10.3", default-features = 
 aho-corasick-1_1_4 = { package = "aho-corasick", version = "=1.1.4", default-features = false, features = ["perf-literal", "std"] }
 allocator-api2-0_2_21 = { package = "allocator-api2", version = "=0.2.21", default-features = false, features = ["alloc"] }
 anyhow-1_0_102 = { package = "anyhow", version = "=1.0.102", default-features = true, features = ["std"] }
-arc-swap-1_9_2 = { package = "arc-swap", version = "=1.9.2", default-features = false }
 argon2-0_6_0 = { package = "argon2", version = "=0.6.0", default-features = false, features = ["zeroize"] }
 arrayref-0_3_9 = { package = "arrayref", version = "=0.3.9", default-features = false }
 arrayvec-0_7_9 = { package = "arrayvec", version = "=0.7.9", default-features = false, features = ["std"] }
@@ -1537,30 +1488,13 @@ async-channel-2_5_0 = { package = "async-channel", version = "=2.5.0", default-f
 async-compat-0_2_5 = { package = "async-compat", version = "=0.2.5", default-features = false }
 async-task-4_8_0 = { package = "async-task", version = "=4.8.0", default-features = true, features = ["std"] }
 atomic-waker-1_1_2 = { package = "atomic-waker", version = "=1.1.2", default-features = false }
-aws-credential-types-1_3_0 = { package = "aws-credential-types", version = "=1.3.0", default-features = false }
 aws-lc-rs-1_18_1 = { package = "aws-lc-rs", version = "=1.18.1", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 aws-lc-sys-0_45_0 = { package = "aws-lc-sys", version = "=0.45.0", default-features = false, features = ["prebuilt-nasm"] }
-aws-runtime-1_10_0 = { package = "aws-runtime", version = "=1.10.0", default-features = false, features = ["event-stream", "http-1x"] }
-aws-sdk-s3-1_152_0 = { package = "aws-sdk-s3", version = "=1.152.0", default-features = false, features = ["rt-tokio"] }
-aws-sigv4-1_6_0 = { package = "aws-sigv4", version = "=1.6.0", default-features = true, features = ["http1", "sign-eventstream", "sign-http"] }
-aws-smithy-async-1_3_0 = { package = "aws-smithy-async", version = "=1.3.0", default-features = false, features = ["rt-tokio"] }
-aws-smithy-checksums-0_65_0 = { package = "aws-smithy-checksums", version = "=0.65.0", default-features = false }
-aws-smithy-eventstream-0_61_4 = { package = "aws-smithy-eventstream", version = "=0.61.4", default-features = false }
-aws-smithy-http-0_64_1 = { package = "aws-smithy-http", version = "=0.64.1", default-features = false, features = ["aws-smithy-eventstream", "event-stream"] }
-aws-smithy-json-0_63_1 = { package = "aws-smithy-json", version = "=0.63.1", default-features = false }
-aws-smithy-observability-0_3_0 = { package = "aws-smithy-observability", version = "=0.3.0", default-features = false }
-aws-smithy-runtime-1_16_0 = { package = "aws-smithy-runtime", version = "=1.16.0", default-features = false, features = ["client"] }
-aws-smithy-runtime-api-1_19_0 = { package = "aws-smithy-runtime-api", version = "=1.19.0", default-features = true, features = ["client", "http-1x", "http-auth"] }
-aws-smithy-schema-0_2_1 = { package = "aws-smithy-schema", version = "=0.2.1", default-features = false }
-aws-smithy-types-1_8_1 = { package = "aws-smithy-types", version = "=1.8.1", default-features = false, features = ["byte-stream-poll-next", "http-body-1-x", "rt-tokio"] }
-aws-smithy-xml-0_62_1 = { package = "aws-smithy-xml", version = "=0.62.1", default-features = false }
-aws-types-1_6_0 = { package = "aws-types", version = "=1.6.0", default-features = false }
 axum-0_8_9 = { package = "axum", version = "=0.8.9", default-features = false, features = ["http1", "query", "tokio"] }
 axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features = false }
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64-simd-0_8_0 = { package = "base64-simd", version = "=0.8.0", default-features = true, features = ["alloc", "detect", "std"] }
 base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
 bit_field-0_10_4 = { package = "bit_field", version = "=0.10.4", default-features = false }
 bitflags-1_3_2 = { package = "bitflags", version = "=1.3.2", default-features = true }
@@ -1574,7 +1508,6 @@ bytemuck-1_25_0 = { package = "bytemuck", version = "=1.25.0", default-features 
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
-bytes-utils-0_1_4 = { package = "bytes-utils", version = "=0.1.4", default-features = true, features = ["std"] }
 calendrical_calculations-0_2_4 = { package = "calendrical_calculations", version = "=0.2.4", default-features = false }
 camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = false, features = ["serde1"] }
 cargo-platform-0_3_3 = { package = "cargo-platform", version = "=0.3.3", default-features = false }
@@ -1595,38 +1528,36 @@ concurrent-queue-2_5_0 = { package = "concurrent-queue", version = "=2.5.0", def
 const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
 const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
-coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store"] }
-coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store"] }
-coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store"] }
-coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store"] }
-coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store"] }
-coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store"] }
+coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store"] }
+coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store"] }
+coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store"] }
+coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store"] }
+coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
-crc-3_3_0 = { package = "crc", version = "=3.3.0", default-features = false }
-crc-catalog-2_4_0 = { package = "crc-catalog", version = "=2.4.0", default-features = false }
-crc-fast-1_9_0 = { package = "crc-fast", version = "=1.9.0", default-features = true, features = ["alloc", "digest", "ffi", "panic-handler", "std"] }
+crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
@@ -1641,7 +1572,7 @@ dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-fea
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
 data-url-0_3_2 = { package = "data-url", version = "=0.3.2", default-features = true, features = ["alloc", "std"] }
 der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
-deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true, features = ["powerfmt"] }
+deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
 derive_more-2_1_1 = { package = "derive_more", version = "=2.1.1", default-features = true, features = ["add", "add_assign", "deref", "deref_mut", "from_str", "mul", "mul_assign", "not", "std"] }
 digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
 digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
@@ -1722,9 +1653,9 @@ http-1_5_0 = { package = "http", version = "=1.5.0", default-features = true, fe
 http-body-1_1_0 = { package = "http-body", version = "=1.1.0", default-features = false }
 http-body-util-0_1_3 = { package = "http-body-util", version = "=0.1.3", default-features = true }
 httparse-1_10_1 = { package = "httparse", version = "=1.10.1", default-features = true, features = ["std"] }
-httpdate-1_0_3 = { package = "httpdate", version = "=1.0.3", default-features = false }
+httpdate-1_0_4 = { package = "httpdate", version = "=1.0.4", default-features = false }
 hybrid-array-0_4_13 = { package = "hybrid-array", version = "=0.4.13", default-features = false }
-hyper-1_8_1 = { package = "hyper", version = "=1.8.1", default-features = true, features = ["client", "http1", "server"] }
+hyper-1_13_1 = { package = "hyper", version = "=1.13.1", default-features = true, features = ["client", "http1", "server"] }
 hyper-rustls-0_27_7 = { package = "hyper-rustls", version = "=0.27.7", default-features = false, features = ["aws-lc-rs", "http1", "tls12"] }
 hyper-util-0_1_20 = { package = "hyper-util", version = "=0.1.20", default-features = true, features = ["client", "client-legacy", "client-proxy", "http1", "server", "service", "tokio"] }
 icu_calendar-2_4_0 = { package = "icu_calendar", version = "=2.4.0", default-features = true, features = ["compiled_data", "ixdtf"] }
@@ -1798,7 +1729,6 @@ lyon_path-1_0_19 = { package = "lyon_path", version = "=1.0.19", default-feature
 matchers-0_2_0 = { package = "matchers", version = "=0.2.0", default-features = false }
 matchit-0_8_4 = { package = "matchit", version = "=0.8.4", default-features = true }
 md-5-0_10_6 = { package = "md-5", version = "=0.10.6", default-features = true, features = ["std"] }
-md-5-0_11_0 = { package = "md-5", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 mdns-sd-0_20_2 = { package = "mdns-sd", version = "=0.20.2", default-features = true, features = ["async", "log", "logging"] }
 memchr-2_8_0 = { package = "memchr", version = "=2.8.0", default-features = true, features = ["alloc", "std"] }
 memmap2-0_9_12 = { package = "memmap2", version = "=0.9.12", default-features = false }
@@ -1817,8 +1747,8 @@ num-0_4_3 = { package = "num", version = "=0.4.3", default-features = true, feat
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
 num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-complex-0_4_6 = { package = "num-complex", version = "=0.4.6", default-features = false, features = ["std"] }
-num-conv-0_2_0 = { package = "num-conv", version = "=0.2.0", default-features = false }
-num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = true, features = ["i128", "std"] }
+num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
+num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
 num-iter-0_1_46 = { package = "num-iter", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
 num-rational-0_4_2 = { package = "num-rational", version = "=0.4.2", default-features = false, features = ["num-bigint", "num-bigint-std", "std"] }
 num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "libm", "std"] }
@@ -1830,8 +1760,7 @@ ogg_pager-0_7_2 = { package = "ogg_pager", version = "=0.7.2", default-features 
 once_cell-1_21_4 = { package = "once_cell", version = "=1.21.4", default-features = true, features = ["alloc", "race", "std"] }
 opaque-debug-0_3_1 = { package = "opaque-debug", version = "=0.3.1", default-features = false }
 open-5_4_4 = { package = "open", version = "=5.4.4", default-features = false }
-outref-0_5_2 = { package = "outref", version = "=0.5.2", default-features = false }
-panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
@@ -1840,7 +1769,6 @@ percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", def
 pico-args-0_5_0 = { package = "pico-args", version = "=0.5.0", default-features = true, features = ["eq-separator"] }
 pin-project-1_2_0 = { package = "pin-project", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pin-utils-0_1_0 = { package = "pin-utils", version = "=0.1.0", default-features = false }
 pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
 pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
@@ -1873,7 +1801,6 @@ read-fonts-0_41_0 = { package = "read-fonts", version = "=0.41.0", default-featu
 ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features = false }
 regex-1_13_2 = { package = "regex", version = "=1.13.2", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 regex-automata-0_4_19 = { package = "regex-automata", version = "=0.4.19", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
-regex-lite-0_1_9 = { package = "regex-lite", version = "=0.1.9", default-features = true, features = ["std", "string"] }
 regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-features = true, features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
 resvg-0_49_0 = { package = "resvg", version = "=0.49.0", default-features = false, features = ["gif", "image-webp", "memmap-fonts", "raster-images", "system-fonts", "text"] }
@@ -1935,9 +1862,9 @@ spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false,
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
 spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
-sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
 sse-stream-0_2_6 = { package = "sse-stream", version = "=0.2.6", default-features = true }
 stable_deref_trait-1_2_1 = { package = "stable_deref_trait", version = "=1.2.1", default-features = false, features = ["alloc"] }
 static_assertions-1_1_0 = { package = "static_assertions", version = "=1.1.0", default-features = false }
@@ -1955,8 +1882,8 @@ thiserror-1_0_69 = { package = "thiserror", version = "=1.0.69", default-feature
 thiserror-2_0_21 = { package = "thiserror", version = "=2.0.21", default-features = true, features = ["std"] }
 thread_local-1_1_9 = { package = "thread_local", version = "=1.1.9", default-features = false }
 tiff-0_11_3 = { package = "tiff", version = "=0.11.3", default-features = true, features = ["deflate", "fax", "jpeg", "lzw"] }
-time-0_3_47 = { package = "time", version = "=0.3.47", default-features = true, features = ["alloc", "parsing", "std"] }
-time-core-0_1_8 = { package = "time-core", version = "=0.1.8", default-features = false }
+time-0_3_55 = { package = "time", version = "=0.3.55", default-features = true, features = ["alloc", "parsing", "std"] }
+time-core-0_1_9 = { package = "time-core", version = "=0.1.9", default-features = false }
 tiny-skia-0_12_0 = { package = "tiny-skia", version = "=0.12.0", default-features = true, features = ["png-format", "simd", "std"] }
 tiny-skia-path-0_12_0 = { package = "tiny-skia-path", version = "=0.12.0", default-features = true, features = ["std"] }
 tinystr-0_8_5 = { package = "tinystr", version = "=0.8.5", default-features = false, features = ["alloc", "zerovec"] }
@@ -2003,10 +1930,9 @@ utf8_iter-1_0_4 = { package = "utf8_iter", version = "=1.0.4", default-features 
 utf_types-1_0_0 = { package = "utf_types", version = "=1.0.0", default-features = false }
 uuid-1_28_0 = { package = "uuid", version = "=1.28.0", default-features = true, features = ["fast-rng", "macro-diagnostics", "rng", "serde", "sha1", "std", "v4", "v5", "v7"] }
 velopack-1_2_161 = { package = "velopack", version = "=1.2.161", default-features = true, features = ["public-utils"] }
-vsimd-0_8_0 = { package = "vsimd", version = "=0.8.0", default-features = false, features = ["alloc", "detect", "std"] }
 waker-fn-1_2_0 = { package = "waker-fn", version = "=1.2.0", default-features = false }
 walkdir-2_5_0 = { package = "walkdir", version = "=2.5.0", default-features = false }
-want-0_3_1 = { package = "want", version = "=0.3.1", default-features = false }
+want-0_3_2 = { package = "want", version = "=0.3.2", default-features = false }
 web-time-1_1_0 = { package = "web-time", version = "=1.1.0", default-features = false }
 webpki-roots-1_0_12 = { package = "webpki-roots", version = "=1.0.12", default-features = false }
 weezl-0_1_12 = { package = "weezl", version = "=0.1.12", default-features = true, features = ["alloc", "std"] }
@@ -2020,19 +1946,21 @@ windows-link-0_2_1 = { package = "windows-link", version = "=0.2.1", default-fea
 windows-native-keyring-store-1_1_0 = { package = "windows-native-keyring-store", version = "=1.1.0", default-features = true, features = ["search"] }
 windows-numerics-0_3_1 = { package = "windows-numerics", version = "=0.3.1", default-features = true, features = ["std"] }
 windows-registry-0_6_1 = { package = "windows-registry", version = "=0.6.1", default-features = true, features = ["std"] }
-windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
 windows-result-0_4_1 = { package = "windows-result", version = "=0.4.1", default-features = false, features = ["std"] }
 windows-strings-0_5_1 = { package = "windows-strings", version = "=0.5.1", default-features = false, features = ["std"] }
-windows-sys-0_60_2 = { package = "windows-sys", version = "=0.60.2", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Security", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_IO", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
-windows-sys-0_61_2 = { package = "windows-sys", version = "=0.61.2", default-features = true, features = ["Wdk", "Wdk_Foundation", "Wdk_Storage", "Wdk_Storage_FileSystem", "Wdk_System", "Wdk_System_IO", "Wdk_System_Threading", "Win32", "Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys-0_52_0 = { package = "windows-sys", version = "=0.52.0", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_SystemInformation"] }
+windows-sys-0_60_2 = { package = "windows-sys", version = "=0.60.2", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_IO", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
+windows-sys-0_61_2 = { package = "windows-sys", version = "=0.61.2", default-features = true, features = ["Wdk", "Wdk_Foundation", "Wdk_Storage", "Wdk_Storage_FileSystem", "Wdk_System", "Wdk_System_IO", "Wdk_System_Threading", "Win32", "Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Credentials", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-targets-0_52_6 = { package = "windows-targets", version = "=0.52.6", default-features = false }
 windows-targets-0_53_5 = { package = "windows-targets", version = "=0.53.5", default-features = false }
 windows-threading-0_2_1 = { package = "windows-threading", version = "=0.2.1", default-features = false }
+windows_x86_64_gnu-0_52_6 = { package = "windows_x86_64_gnu", version = "=0.52.6", default-features = false }
 windows_x86_64_gnu-0_53_1 = { package = "windows_x86_64_gnu", version = "=0.53.1", default-features = false }
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }
 writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = true, features = ["alloc", "either"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
 xml-1_4_0 = { package = "xml", version = "=1.4.0", default-features = false }
-xmlparser-0_13_6 = { package = "xmlparser", version = "=0.13.6", default-features = true, features = ["std"] }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = false, features = ["alloc", "derive", "zerofrom"] }
 zerocopy-0_8_42 = { package = "zerocopy", version = "=0.8.42", default-features = false, features = ["derive", "simd", "zerocopy-derive"] }
@@ -2066,7 +1994,6 @@ allocator-api2-0_2_21 = { package = "allocator-api2", version = "=0.2.21", defau
 alsa-sys-0_4_0 = { package = "alsa-sys", version = "=0.4.0", default-features = false }
 anstyle-1_0_13 = { package = "anstyle", version = "=1.0.13", default-features = true, features = ["std"] }
 anyhow-1_0_102 = { package = "anyhow", version = "=1.0.102", default-features = true, features = ["std"] }
-arc-swap-1_9_2 = { package = "arc-swap", version = "=1.9.2", default-features = false }
 argon2-0_6_0 = { package = "argon2", version = "=0.6.0", default-features = false, features = ["zeroize"] }
 arrayref-0_3_9 = { package = "arrayref", version = "=0.3.9", default-features = false }
 arrayvec-0_7_9 = { package = "arrayvec", version = "=0.7.9", default-features = false, features = ["std"] }
@@ -2084,31 +2011,13 @@ async-trait-0_1_92 = { package = "async-trait", version = "=0.1.92", default-fea
 atomic-0_5_3 = { package = "atomic", version = "=0.5.3", default-features = true, features = ["fallback"] }
 atomic-waker-1_1_2 = { package = "atomic-waker", version = "=1.1.2", default-features = false }
 autocfg-1_5_0 = { package = "autocfg", version = "=1.5.0", default-features = false }
-aws-credential-types-1_3_0 = { package = "aws-credential-types", version = "=1.3.0", default-features = false }
 aws-lc-rs-1_18_1 = { package = "aws-lc-rs", version = "=1.18.1", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 aws-lc-sys-0_45_0 = { package = "aws-lc-sys", version = "=0.45.0", default-features = false, features = ["prebuilt-nasm"] }
-aws-runtime-1_10_0 = { package = "aws-runtime", version = "=1.10.0", default-features = false, features = ["event-stream", "http-1x"] }
-aws-sdk-s3-1_152_0 = { package = "aws-sdk-s3", version = "=1.152.0", default-features = false, features = ["rt-tokio"] }
-aws-sigv4-1_6_0 = { package = "aws-sigv4", version = "=1.6.0", default-features = true, features = ["http1", "sign-eventstream", "sign-http"] }
-aws-smithy-async-1_3_0 = { package = "aws-smithy-async", version = "=1.3.0", default-features = false, features = ["rt-tokio"] }
-aws-smithy-checksums-0_65_0 = { package = "aws-smithy-checksums", version = "=0.65.0", default-features = false }
-aws-smithy-eventstream-0_61_4 = { package = "aws-smithy-eventstream", version = "=0.61.4", default-features = false }
-aws-smithy-http-0_64_1 = { package = "aws-smithy-http", version = "=0.64.1", default-features = false, features = ["aws-smithy-eventstream", "event-stream"] }
-aws-smithy-json-0_63_1 = { package = "aws-smithy-json", version = "=0.63.1", default-features = false }
-aws-smithy-observability-0_3_0 = { package = "aws-smithy-observability", version = "=0.3.0", default-features = false }
-aws-smithy-runtime-1_16_0 = { package = "aws-smithy-runtime", version = "=1.16.0", default-features = false, features = ["client"] }
-aws-smithy-runtime-api-1_19_0 = { package = "aws-smithy-runtime-api", version = "=1.19.0", default-features = true, features = ["client", "http-1x", "http-auth"] }
-aws-smithy-runtime-api-macros-1_1_0 = { package = "aws-smithy-runtime-api-macros", version = "=1.1.0", default-features = false }
-aws-smithy-schema-0_2_1 = { package = "aws-smithy-schema", version = "=0.2.1", default-features = false }
-aws-smithy-types-1_8_1 = { package = "aws-smithy-types", version = "=1.8.1", default-features = false, features = ["byte-stream-poll-next", "http-body-1-x", "rt-tokio"] }
-aws-smithy-xml-0_62_1 = { package = "aws-smithy-xml", version = "=0.62.1", default-features = false }
-aws-types-1_6_0 = { package = "aws-types", version = "=1.6.0", default-features = false }
 axum-0_8_9 = { package = "axum", version = "=0.8.9", default-features = true, features = ["form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"] }
 axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features = false, features = ["tracing"] }
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64-simd-0_8_0 = { package = "base64-simd", version = "=0.8.0", default-features = true, features = ["alloc", "detect", "std"] }
 base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
 basic-toml-0_1_10 = { package = "basic-toml", version = "=0.1.10", default-features = false }
 bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = false, features = ["runtime"] }
@@ -2128,7 +2037,6 @@ bytemuck_derive-1_12_1 = { package = "bytemuck_derive", version = "=1.12.1", def
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
-bytes-utils-0_1_4 = { package = "bytes-utils", version = "=0.1.4", default-features = true, features = ["std"] }
 calendrical_calculations-0_2_4 = { package = "calendrical_calculations", version = "=0.2.4", default-features = false }
 camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = false, features = ["serde1"] }
 cargo-platform-0_3_3 = { package = "cargo-platform", version = "=0.3.3", default-features = false }
@@ -2164,38 +2072,36 @@ convert_case-0_10_0 = { package = "convert_case", version = "=0.10.0", default-f
 convert_case-0_11_0 = { package = "convert_case", version = "=0.11.0", default-features = false }
 core_detect-1_0_0 = { package = "core_detect", version = "=1.0.0", default-features = true }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
-coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
-coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["in-memory-keychain", "test-utils"] }
-coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["compiler"] }
-coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["dev-tools", "test-utils"] }
-coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
+coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
+coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["in-memory-keychain", "test-utils"] }
+coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["compiler"] }
+coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["dev-tools", "test-utils"] }
+coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
-crc-3_3_0 = { package = "crc", version = "=3.3.0", default-features = false }
-crc-catalog-2_4_0 = { package = "crc-catalog", version = "=2.4.0", default-features = false }
-crc-fast-1_9_0 = { package = "crc-fast", version = "=1.9.0", default-features = true, features = ["alloc", "digest", "ffi", "panic-handler", "std"] }
+crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
@@ -2219,7 +2125,7 @@ dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-fea
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
 data-url-0_3_2 = { package = "data-url", version = "=0.3.2", default-features = true, features = ["alloc", "std"] }
 der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
-deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true, features = ["powerfmt"] }
+deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
 derivative-2_2_0 = { package = "derivative", version = "=2.2.0", default-features = false }
 derive_builder_core-0_20_2 = { package = "derive_builder_core", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
 derive_builder_macro-0_20_2 = { package = "derive_builder_macro", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
@@ -2325,9 +2231,9 @@ http-1_5_0 = { package = "http", version = "=1.5.0", default-features = true, fe
 http-body-1_1_0 = { package = "http-body", version = "=1.1.0", default-features = false }
 http-body-util-0_1_3 = { package = "http-body-util", version = "=0.1.3", default-features = true }
 httparse-1_10_1 = { package = "httparse", version = "=1.10.1", default-features = true, features = ["std"] }
-httpdate-1_0_3 = { package = "httpdate", version = "=1.0.3", default-features = false }
+httpdate-1_0_4 = { package = "httpdate", version = "=1.0.4", default-features = false }
 hybrid-array-0_4_13 = { package = "hybrid-array", version = "=0.4.13", default-features = false }
-hyper-1_8_1 = { package = "hyper", version = "=1.8.1", default-features = true, features = ["client", "http1", "server"] }
+hyper-1_13_1 = { package = "hyper", version = "=1.13.1", default-features = true, features = ["client", "http1", "server"] }
 hyper-rustls-0_27_7 = { package = "hyper-rustls", version = "=0.27.7", default-features = false, features = ["aws-lc-rs", "http1", "tls12"] }
 hyper-util-0_1_20 = { package = "hyper-util", version = "=0.1.20", default-features = true, features = ["client", "client-legacy", "client-proxy", "http1", "server", "service", "tokio"] }
 icu_calendar-2_4_0 = { package = "icu_calendar", version = "=2.4.0", default-features = true, features = ["compiled_data", "ixdtf"] }
@@ -2412,7 +2318,6 @@ macro_rules_attribute-proc_macro-0_2_3 = { package = "macro_rules_attribute-proc
 matchers-0_2_0 = { package = "matchers", version = "=0.2.0", default-features = false }
 matchit-0_8_4 = { package = "matchit", version = "=0.8.4", default-features = true }
 md-5-0_10_6 = { package = "md-5", version = "=0.10.6", default-features = true, features = ["std"] }
-md-5-0_11_0 = { package = "md-5", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 mdns-sd-0_20_2 = { package = "mdns-sd", version = "=0.20.2", default-features = true, features = ["async", "log", "logging"] }
 memchr-2_8_0 = { package = "memchr", version = "=2.8.0", default-features = true, features = ["alloc", "std"] }
 memmap2-0_9_12 = { package = "memmap2", version = "=0.9.12", default-features = false }
@@ -2438,8 +2343,8 @@ num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-feature
 num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-bigint-dig-0_9_1 = { package = "num-bigint-dig", version = "=0.9.1", default-features = true, features = ["rand", "serde", "std", "u64_digit", "zeroize"] }
 num-complex-0_4_6 = { package = "num-complex", version = "=0.4.6", default-features = false, features = ["std"] }
-num-conv-0_2_0 = { package = "num-conv", version = "=0.2.0", default-features = false }
-num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = true, features = ["i128", "std"] }
+num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
+num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
 num-iter-0_1_46 = { package = "num-iter", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
 num-rational-0_4_2 = { package = "num-rational", version = "=0.4.2", default-features = false, features = ["num-bigint", "num-bigint-std", "std"] }
 num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "libm", "std"] }
@@ -2453,8 +2358,7 @@ ogg_pager-0_7_2 = { package = "ogg_pager", version = "=0.7.2", default-features 
 once_cell-1_21_4 = { package = "once_cell", version = "=1.21.4", default-features = true, features = ["alloc", "race", "std"] }
 opaque-debug-0_3_1 = { package = "opaque-debug", version = "=0.3.1", default-features = false }
 open-5_4_4 = { package = "open", version = "=5.4.4", default-features = false }
-outref-0_5_2 = { package = "outref", version = "=0.5.2", default-features = false }
-panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
@@ -2470,7 +2374,6 @@ pico-args-0_5_0 = { package = "pico-args", version = "=0.5.0", default-features 
 pin-project-1_2_0 = { package = "pin-project", version = "=1.2.0", default-features = false }
 pin-project-internal-1_2_0 = { package = "pin-project-internal", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pin-utils-0_1_0 = { package = "pin-utils", version = "=0.1.0", default-features = false }
 pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
 pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
 pkg-config-0_3_33 = { package = "pkg-config", version = "=0.3.33", default-features = false }
@@ -2519,7 +2422,6 @@ ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features 
 ref-cast-impl-1_0_25 = { package = "ref-cast-impl", version = "=1.0.25", default-features = false }
 regex-1_13_2 = { package = "regex", version = "=1.13.2", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 regex-automata-0_4_19 = { package = "regex-automata", version = "=0.4.19", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
-regex-lite-0_1_9 = { package = "regex-lite", version = "=0.1.9", default-features = true, features = ["std", "string"] }
 regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-features = true, features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
 resvg-0_49_0 = { package = "resvg", version = "=0.49.0", default-features = false, features = ["gif", "image-webp", "memmap-fonts", "raster-images", "system-fonts", "text"] }
@@ -2604,10 +2506,10 @@ spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false,
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
 spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
-sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["compiler"] }
-sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
+sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["compiler"] }
+sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
 sse-stream-0_2_6 = { package = "sse-stream", version = "=0.2.6", default-features = true }
 stable_deref_trait-1_2_1 = { package = "stable_deref_trait", version = "=1.2.1", default-features = false, features = ["alloc"] }
 static_assertions-1_1_0 = { package = "static_assertions", version = "=1.1.0", default-features = false }
@@ -2637,8 +2539,8 @@ thiserror-impl-1_0_69 = { package = "thiserror-impl", version = "=1.0.69", defau
 thiserror-impl-2_0_21 = { package = "thiserror-impl", version = "=2.0.21", default-features = false }
 thread_local-1_1_9 = { package = "thread_local", version = "=1.1.9", default-features = false }
 tiff-0_11_3 = { package = "tiff", version = "=0.11.3", default-features = true, features = ["deflate", "fax", "jpeg", "lzw"] }
-time-0_3_47 = { package = "time", version = "=0.3.47", default-features = true, features = ["alloc", "formatting", "parsing", "std"] }
-time-core-0_1_8 = { package = "time-core", version = "=0.1.8", default-features = false }
+time-0_3_55 = { package = "time", version = "=0.3.55", default-features = true, features = ["alloc", "formatting", "parsing", "std"] }
+time-core-0_1_9 = { package = "time-core", version = "=0.1.9", default-features = false }
 tiny-keccak-2_0_2 = { package = "tiny-keccak", version = "=2.0.2", default-features = true, features = ["shake"] }
 tiny-skia-0_12_0 = { package = "tiny-skia", version = "=0.12.0", default-features = true, features = ["png-format", "simd", "std"] }
 tiny-skia-path-0_12_0 = { package = "tiny-skia-path", version = "=0.12.0", default-features = true, features = ["std"] }
@@ -2711,11 +2613,10 @@ uuid-1_28_0 = { package = "uuid", version = "=1.28.0", default-features = true, 
 vcpkg-0_2_15 = { package = "vcpkg", version = "=0.2.15", default-features = false }
 velopack-1_2_161 = { package = "velopack", version = "=1.2.161", default-features = true, features = ["public-utils"] }
 version_check-0_9_5 = { package = "version_check", version = "=0.9.5", default-features = false }
-vsimd-0_8_0 = { package = "vsimd", version = "=0.8.0", default-features = false, features = ["alloc", "detect", "std"] }
 wait-timeout-0_2_1 = { package = "wait-timeout", version = "=0.2.1", default-features = false }
 waker-fn-1_2_0 = { package = "waker-fn", version = "=1.2.0", default-features = false }
 walkdir-2_5_0 = { package = "walkdir", version = "=2.5.0", default-features = false }
-want-0_3_1 = { package = "want", version = "=0.3.1", default-features = false }
+want-0_3_2 = { package = "want", version = "=0.3.2", default-features = false }
 wayland-backend-0_3_17 = { package = "wayland-backend", version = "=0.3.17", default-features = false, features = ["client_system", "dlopen", "log"] }
 wayland-client-0_31_15 = { package = "wayland-client", version = "=0.31.15", default-features = false }
 wayland-scanner-0_31_11 = { package = "wayland-scanner", version = "=0.31.11", default-features = false }
@@ -2739,15 +2640,20 @@ windows-link-0_2_1 = { package = "windows-link", version = "=0.2.1", default-fea
 windows-native-keyring-store-1_1_0 = { package = "windows-native-keyring-store", version = "=1.1.0", default-features = true, features = ["search"] }
 windows-numerics-0_3_1 = { package = "windows-numerics", version = "=0.3.1", default-features = true, features = ["std"] }
 windows-registry-0_6_1 = { package = "windows-registry", version = "=0.6.1", default-features = true, features = ["std"] }
-windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
 windows-result-0_4_1 = { package = "windows-result", version = "=0.4.1", default-features = false, features = ["std"] }
 windows-strings-0_5_1 = { package = "windows-strings", version = "=0.5.1", default-features = false, features = ["std"] }
-windows-sys-0_60_2 = { package = "windows-sys", version = "=0.60.2", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Security", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_IO", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
-windows-sys-0_61_2 = { package = "windows-sys", version = "=0.61.2", default-features = true, features = ["Wdk", "Wdk_Foundation", "Wdk_Storage", "Wdk_Storage_FileSystem", "Wdk_System", "Wdk_System_IO", "Wdk_System_Threading", "Win32", "Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys-0_52_0 = { package = "windows-sys", version = "=0.52.0", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_SystemInformation"] }
+windows-sys-0_60_2 = { package = "windows-sys", version = "=0.60.2", default-features = true, features = ["Win32", "Win32_Foundation", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_IO", "Win32_System_Threading", "Win32_System_WindowsProgramming"] }
+windows-sys-0_61_2 = { package = "windows-sys", version = "=0.61.2", default-features = true, features = ["Wdk", "Wdk_Foundation", "Wdk_Storage", "Wdk_Storage_FileSystem", "Wdk_System", "Wdk_System_IO", "Wdk_System_Threading", "Win32", "Win32_Foundation", "Win32_Globalization", "Win32_NetworkManagement", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking", "Win32_Networking_WinSock", "Win32_Security", "Win32_Security_Authorization", "Win32_Security_Credentials", "Win32_Storage", "Win32_Storage_FileSystem", "Win32_System", "Win32_System_Console", "Win32_System_Diagnostics", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_ProcessStatus", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-targets-0_52_6 = { package = "windows-targets", version = "=0.52.6", default-features = false }
 windows-targets-0_53_5 = { package = "windows-targets", version = "=0.53.5", default-features = false }
 windows-threading-0_2_1 = { package = "windows-threading", version = "=0.2.1", default-features = false }
+windows_aarch64_msvc-0_52_6 = { package = "windows_aarch64_msvc", version = "=0.52.6", default-features = false }
 windows_aarch64_msvc-0_53_1 = { package = "windows_aarch64_msvc", version = "=0.53.1", default-features = false }
+windows_x86_64_gnu-0_52_6 = { package = "windows_x86_64_gnu", version = "=0.52.6", default-features = false }
 windows_x86_64_gnu-0_53_1 = { package = "windows_x86_64_gnu", version = "=0.53.1", default-features = false }
+windows_x86_64_msvc-0_52_6 = { package = "windows_x86_64_msvc", version = "=0.52.6", default-features = false }
 windows_x86_64_msvc-0_53_1 = { package = "windows_x86_64_msvc", version = "=0.53.1", default-features = false }
 winnow-0_7_15 = { package = "winnow", version = "=0.7.15", default-features = true, features = ["alloc", "std"] }
 winnow-1_0_3 = { package = "winnow", version = "=1.0.3", default-features = true, features = ["alloc", "ascii", "binary", "parser", "simd", "std"] }
@@ -2755,7 +2661,6 @@ write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = fa
 writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = true, features = ["alloc", "either"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
 xml-1_4_0 = { package = "xml", version = "=1.4.0", default-features = false }
-xmlparser-0_13_6 = { package = "xmlparser", version = "=0.13.6", default-features = true, features = ["std"] }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
 yasna-0_6_0 = { package = "yasna", version = "=0.6.0", default-features = true, features = ["std", "time"] }
 yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
@@ -2814,7 +2719,6 @@ alsa-0_11_0 = { package = "alsa", version = "=0.11.0", default-features = true, 
 alsa-sys-0_4_0 = { package = "alsa-sys", version = "=0.4.0", default-features = false }
 anstyle-1_0_13 = { package = "anstyle", version = "=1.0.13", default-features = true, features = ["std"] }
 anyhow-1_0_102 = { package = "anyhow", version = "=1.0.102", default-features = true, features = ["std"] }
-arc-swap-1_9_2 = { package = "arc-swap", version = "=1.9.2", default-features = false }
 argon2-0_6_0 = { package = "argon2", version = "=0.6.0", default-features = false, features = ["zeroize"] }
 arrayref-0_3_9 = { package = "arrayref", version = "=0.3.9", default-features = false }
 arrayvec-0_7_9 = { package = "arrayvec", version = "=0.7.9", default-features = false, features = ["std"] }
@@ -2845,31 +2749,13 @@ atspi-0_29_0 = { package = "atspi", version = "=0.29.0", default-features = fals
 atspi-common-0_13_0 = { package = "atspi-common", version = "=0.13.0", default-features = true, features = ["wrappers", "zbus"] }
 atspi-proxies-0_13_0 = { package = "atspi-proxies", version = "=0.13.0", default-features = true, features = ["wrappers"] }
 autocfg-1_5_0 = { package = "autocfg", version = "=1.5.0", default-features = false }
-aws-credential-types-1_3_0 = { package = "aws-credential-types", version = "=1.3.0", default-features = false }
 aws-lc-rs-1_18_1 = { package = "aws-lc-rs", version = "=1.18.1", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
 aws-lc-sys-0_45_0 = { package = "aws-lc-sys", version = "=0.45.0", default-features = false, features = ["prebuilt-nasm"] }
-aws-runtime-1_10_0 = { package = "aws-runtime", version = "=1.10.0", default-features = false, features = ["event-stream", "http-1x"] }
-aws-sdk-s3-1_152_0 = { package = "aws-sdk-s3", version = "=1.152.0", default-features = false, features = ["rt-tokio"] }
-aws-sigv4-1_6_0 = { package = "aws-sigv4", version = "=1.6.0", default-features = true, features = ["http1", "sign-eventstream", "sign-http"] }
-aws-smithy-async-1_3_0 = { package = "aws-smithy-async", version = "=1.3.0", default-features = false, features = ["rt-tokio"] }
-aws-smithy-checksums-0_65_0 = { package = "aws-smithy-checksums", version = "=0.65.0", default-features = false }
-aws-smithy-eventstream-0_61_4 = { package = "aws-smithy-eventstream", version = "=0.61.4", default-features = false }
-aws-smithy-http-0_64_1 = { package = "aws-smithy-http", version = "=0.64.1", default-features = false, features = ["aws-smithy-eventstream", "event-stream"] }
-aws-smithy-json-0_63_1 = { package = "aws-smithy-json", version = "=0.63.1", default-features = false }
-aws-smithy-observability-0_3_0 = { package = "aws-smithy-observability", version = "=0.3.0", default-features = false }
-aws-smithy-runtime-1_16_0 = { package = "aws-smithy-runtime", version = "=1.16.0", default-features = false, features = ["client"] }
-aws-smithy-runtime-api-1_19_0 = { package = "aws-smithy-runtime-api", version = "=1.19.0", default-features = true, features = ["client", "http-1x", "http-auth"] }
-aws-smithy-runtime-api-macros-1_1_0 = { package = "aws-smithy-runtime-api-macros", version = "=1.1.0", default-features = false }
-aws-smithy-schema-0_2_1 = { package = "aws-smithy-schema", version = "=0.2.1", default-features = false }
-aws-smithy-types-1_8_1 = { package = "aws-smithy-types", version = "=1.8.1", default-features = false, features = ["byte-stream-poll-next", "http-body-1-x", "rt-tokio"] }
-aws-smithy-xml-0_62_1 = { package = "aws-smithy-xml", version = "=0.62.1", default-features = false }
-aws-types-1_6_0 = { package = "aws-types", version = "=1.6.0", default-features = false }
 axum-0_8_9 = { package = "axum", version = "=0.8.9", default-features = true, features = ["form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"] }
 axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features = false, features = ["tracing"] }
 backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
-base64-simd-0_8_0 = { package = "base64-simd", version = "=0.8.0", default-features = true, features = ["alloc", "detect", "std"] }
 base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = false, features = ["alloc"] }
 basic-toml-0_1_10 = { package = "basic-toml", version = "=0.1.10", default-features = false }
 bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = false, features = ["runtime"] }
@@ -2891,7 +2777,6 @@ bytemuck_derive-1_12_1 = { package = "bytemuck_derive", version = "=1.12.1", def
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
-bytes-utils-0_1_4 = { package = "bytes-utils", version = "=0.1.4", default-features = true, features = ["std"] }
 calendrical_calculations-0_2_4 = { package = "calendrical_calculations", version = "=0.2.4", default-features = false }
 calloop-0_14_5 = { package = "calloop", version = "=0.14.5", default-features = false }
 calloop-wayland-source-0_4_2 = { package = "calloop-wayland-source", version = "=0.4.2", default-features = false }
@@ -2932,39 +2817,37 @@ convert_case-0_11_0 = { package = "convert_case", version = "=0.11.0", default-f
 core_detect-1_0_0 = { package = "core_detect", version = "=1.0.0", default-features = true }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
 cosmic-text-0_19_0 = { package = "cosmic-text", version = "=0.19.0", default-features = true, features = ["fontconfig", "std", "swash", "sys-locale"] }
-coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
-coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["in-memory-keychain", "test-utils"] }
-coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["compiler"] }
-coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["dev-tools", "test-utils"] }
-coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
+coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
+coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["in-memory-keychain", "test-utils"] }
+coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["compiler"] }
+coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["dev-tools", "test-utils"] }
+coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
 cpubits-0_1_1 = { package = "cpubits", version = "=0.1.1", default-features = false }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
-crc-3_3_0 = { package = "crc", version = "=3.3.0", default-features = false }
-crc-catalog-2_4_0 = { package = "crc-catalog", version = "=2.4.0", default-features = false }
-crc-fast-1_9_0 = { package = "crc-fast", version = "=1.9.0", default-features = true, features = ["alloc", "digest", "ffi", "panic-handler", "std"] }
+crc-fast-1_10_0 = { package = "crc-fast", version = "=1.10.0", default-features = false, features = ["alloc", "digest", "std"] }
 crc32fast-1_5_6 = { package = "crc32fast", version = "=1.5.6", default-features = true, features = ["std"] }
 crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
 crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
@@ -2988,7 +2871,7 @@ dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-fea
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
 data-url-0_3_2 = { package = "data-url", version = "=0.3.2", default-features = true, features = ["alloc", "std"] }
 der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
-deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true, features = ["powerfmt"] }
+deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true }
 derivative-2_2_0 = { package = "derivative", version = "=2.2.0", default-features = false }
 derive_builder-0_20_2 = { package = "derive_builder", version = "=0.20.2", default-features = true, features = ["std"] }
 derive_builder_core-0_20_2 = { package = "derive_builder_core", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
@@ -3107,9 +2990,9 @@ http-1_5_0 = { package = "http", version = "=1.5.0", default-features = true, fe
 http-body-1_1_0 = { package = "http-body", version = "=1.1.0", default-features = false }
 http-body-util-0_1_3 = { package = "http-body-util", version = "=0.1.3", default-features = true }
 httparse-1_10_1 = { package = "httparse", version = "=1.10.1", default-features = true, features = ["std"] }
-httpdate-1_0_3 = { package = "httpdate", version = "=1.0.3", default-features = false }
+httpdate-1_0_4 = { package = "httpdate", version = "=1.0.4", default-features = false }
 hybrid-array-0_4_13 = { package = "hybrid-array", version = "=0.4.13", default-features = false, features = ["zeroize"] }
-hyper-1_8_1 = { package = "hyper", version = "=1.8.1", default-features = true, features = ["client", "http1", "server"] }
+hyper-1_13_1 = { package = "hyper", version = "=1.13.1", default-features = true, features = ["client", "http1", "server"] }
 hyper-rustls-0_27_7 = { package = "hyper-rustls", version = "=0.27.7", default-features = false, features = ["aws-lc-rs", "http1", "tls12"] }
 hyper-util-0_1_20 = { package = "hyper-util", version = "=0.1.20", default-features = true, features = ["client", "client-legacy", "client-proxy", "http1", "server", "service", "tokio"] }
 iana-time-zone-0_1_65 = { package = "iana-time-zone", version = "=0.1.65", default-features = false, features = ["fallback"] }
@@ -3234,8 +3117,8 @@ num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-feature
 num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
 num-bigint-dig-0_9_1 = { package = "num-bigint-dig", version = "=0.9.1", default-features = true, features = ["rand", "serde", "std", "u64_digit", "zeroize"] }
 num-complex-0_4_6 = { package = "num-complex", version = "=0.4.6", default-features = false, features = ["std"] }
-num-conv-0_2_0 = { package = "num-conv", version = "=0.2.0", default-features = false }
-num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = true, features = ["i128", "std"] }
+num-conv-0_2_2 = { package = "num-conv", version = "=0.2.2", default-features = false }
+num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
 num-iter-0_1_46 = { package = "num-iter", version = "=0.1.46", default-features = false, features = ["i128", "std"] }
 num-rational-0_4_2 = { package = "num-rational", version = "=0.4.2", default-features = false, features = ["num-bigint", "num-bigint-std", "std"] }
 num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-features = true, features = ["i128", "libm", "std"] }
@@ -3255,8 +3138,7 @@ openssl-probe-0_2_1 = { package = "openssl-probe", version = "=0.2.1", default-f
 option-ext-0_2_0 = { package = "option-ext", version = "=0.2.0", default-features = false }
 ordered-float-5_5_1 = { package = "ordered-float", version = "=5.5.1", default-features = false }
 ordered-stream-0_2_0 = { package = "ordered-stream", version = "=0.2.0", default-features = false }
-outref-0_5_2 = { package = "outref", version = "=0.5.2", default-features = false }
-panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
@@ -3275,7 +3157,6 @@ pico-args-0_5_0 = { package = "pico-args", version = "=0.5.0", default-features 
 pin-project-1_2_0 = { package = "pin-project", version = "=1.2.0", default-features = false }
 pin-project-internal-1_2_0 = { package = "pin-project-internal", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
-pin-utils-0_1_0 = { package = "pin-utils", version = "=0.1.0", default-features = false }
 piper-0_2_5 = { package = "piper", version = "=0.2.5", default-features = true, features = ["futures-io", "std"] }
 pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
 pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = false, features = ["alloc", "pem", "std"] }
@@ -3330,7 +3211,6 @@ ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features 
 ref-cast-impl-1_0_25 = { package = "ref-cast-impl", version = "=1.0.25", default-features = false }
 regex-1_13_2 = { package = "regex", version = "=1.13.2", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 regex-automata-0_4_19 = { package = "regex-automata", version = "=0.4.19", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
-regex-lite-0_1_9 = { package = "regex-lite", version = "=0.1.9", default-features = true, features = ["std", "string"] }
 regex-syntax-0_8_12 = { package = "regex-syntax", version = "=0.8.12", default-features = true, features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 renderdoc-sys-1_1_0 = { package = "renderdoc-sys", version = "=1.1.0", default-features = false }
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
@@ -3428,10 +3308,10 @@ spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, fe
 spirv-0_4_0_sdk-1_4_341_0 = { package = "spirv", version = "=0.4.0+sdk-1.4.341.0", default-features = false }
 spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
-sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
-sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["compiler"] }
-sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
-sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false, features = ["test-utils"] }
+sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
+sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["compiler"] }
+sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false, features = ["test-utils"] }
 sse-stream-0_2_6 = { package = "sse-stream", version = "=0.2.6", default-features = true }
 stable_deref_trait-1_2_1 = { package = "stable_deref_trait", version = "=1.2.1", default-features = false, features = ["alloc"] }
 static_assertions-1_1_0 = { package = "static_assertions", version = "=1.1.0", default-features = false }
@@ -3463,8 +3343,8 @@ thiserror-impl-1_0_69 = { package = "thiserror-impl", version = "=1.0.69", defau
 thiserror-impl-2_0_21 = { package = "thiserror-impl", version = "=2.0.21", default-features = false }
 thread_local-1_1_9 = { package = "thread_local", version = "=1.1.9", default-features = false }
 tiff-0_11_3 = { package = "tiff", version = "=0.11.3", default-features = true, features = ["deflate", "fax", "jpeg", "lzw"] }
-time-0_3_47 = { package = "time", version = "=0.3.47", default-features = true, features = ["alloc", "formatting", "parsing", "std"] }
-time-core-0_1_8 = { package = "time-core", version = "=0.1.8", default-features = false }
+time-0_3_55 = { package = "time", version = "=0.3.55", default-features = true, features = ["alloc", "formatting", "parsing", "std"] }
+time-core-0_1_9 = { package = "time-core", version = "=0.1.9", default-features = false }
 tiny-keccak-2_0_2 = { package = "tiny-keccak", version = "=2.0.2", default-features = true, features = ["shake"] }
 tiny-skia-0_12_0 = { package = "tiny-skia", version = "=0.12.0", default-features = true, features = ["png-format", "simd", "std"] }
 tiny-skia-path-0_12_0 = { package = "tiny-skia-path", version = "=0.12.0", default-features = true, features = ["std"] }
@@ -3536,12 +3416,11 @@ uuid-1_28_0 = { package = "uuid", version = "=1.28.0", default-features = true, 
 vcpkg-0_2_15 = { package = "vcpkg", version = "=0.2.15", default-features = false }
 velopack-1_2_161 = { package = "velopack", version = "=1.2.161", default-features = true, features = ["public-utils"] }
 version_check-0_9_5 = { package = "version_check", version = "=0.9.5", default-features = false }
-vsimd-0_8_0 = { package = "vsimd", version = "=0.8.0", default-features = false, features = ["alloc", "detect", "std"] }
 wait-timeout-0_2_1 = { package = "wait-timeout", version = "=0.2.1", default-features = false }
 waitpid-any-0_3_1 = { package = "waitpid-any", version = "=0.3.1", default-features = false }
 waker-fn-1_2_0 = { package = "waker-fn", version = "=1.2.0", default-features = false }
 walkdir-2_5_0 = { package = "walkdir", version = "=2.5.0", default-features = false }
-want-0_3_1 = { package = "want", version = "=0.3.1", default-features = false }
+want-0_3_2 = { package = "want", version = "=0.3.2", default-features = false }
 wayland-backend-0_3_17 = { package = "wayland-backend", version = "=0.3.17", default-features = false, features = ["client_system", "dlopen", "log"] }
 wayland-client-0_31_15 = { package = "wayland-client", version = "=0.31.15", default-features = false }
 wayland-cursor-0_31_14 = { package = "wayland-cursor", version = "=0.31.14", default-features = false }
@@ -3563,9 +3442,12 @@ wgpu-sync-31_0_1 = { package = "wgpu-sync", version = "=31.0.1", default-feature
 wgpu-types-31_0_1 = { package = "wgpu-types", version = "=31.0.1", default-features = false, features = ["std", "web"] }
 windows-implement-0_60_2 = { package = "windows-implement", version = "=0.60.2", default-features = false }
 windows-interface-0_59_3 = { package = "windows-interface", version = "=0.59.3", default-features = false }
-windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "82d94f5777193f441a188de69033e8dce316ce87", default-features = false }
+windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "eabf6805d2a6b19c21df6266ae4cb173c30e7785", default-features = false }
+windows_aarch64_msvc-0_52_6 = { package = "windows_aarch64_msvc", version = "=0.52.6", default-features = false }
 windows_aarch64_msvc-0_53_1 = { package = "windows_aarch64_msvc", version = "=0.53.1", default-features = false }
+windows_x86_64_gnu-0_52_6 = { package = "windows_x86_64_gnu", version = "=0.52.6", default-features = false }
 windows_x86_64_gnu-0_53_1 = { package = "windows_x86_64_gnu", version = "=0.53.1", default-features = false }
+windows_x86_64_msvc-0_52_6 = { package = "windows_x86_64_msvc", version = "=0.52.6", default-features = false }
 windows_x86_64_msvc-0_53_1 = { package = "windows_x86_64_msvc", version = "=0.53.1", default-features = false }
 winnow-0_7_15 = { package = "winnow", version = "=0.7.15", default-features = true, features = ["alloc", "std"] }
 winnow-1_0_3 = { package = "winnow", version = "=1.0.3", default-features = true, features = ["alloc", "ascii", "binary", "parser", "simd", "std"] }
@@ -3578,7 +3460,6 @@ xcursor-0_3_12 = { package = "xcursor", version = "=0.3.12", default-features = 
 xkbcommon-0_8_0 = { package = "xkbcommon", version = "=0.8.0", default-features = false, features = ["as-raw-xcb-connection", "memmap2", "wayland", "x11"] }
 xkeysym-0_2_1 = { package = "xkeysym", version = "=0.2.1", default-features = false }
 xml-1_4_0 = { package = "xml", version = "=1.4.0", default-features = false }
-xmlparser-0_13_6 = { package = "xmlparser", version = "=0.13.6", default-features = true, features = ["std"] }
 xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
 yasna-0_6_0 = { package = "yasna", version = "=0.6.0", default-features = true, features = ["std", "time"] }
 yazi-0_2_2 = { package = "yazi", version = "=0.2.2", default-features = false, features = ["std"] }
