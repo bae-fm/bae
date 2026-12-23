@@ -363,18 +363,20 @@ impl GpuiReleaseFields {
     /// A press that sends the change that `change` makes when its turn comes, after the text
     /// of the field with the focus. A tap's click comes before the field's blur, and a change
     /// that removes a row takes its fields, so text sent after the change would be lost.
+    /// `answered` runs once the form has answered the change.
     fn sends(
         &self,
         change: impl Fn(&mut App) -> ReleaseFormChange + Clone + 'static,
+        answered: impl Fn(&mut App) + Clone + 'static,
     ) -> WindowAction {
         let writer = self.setup.writer.clone();
         let commands = self.setup.commands.clone();
         Rc::new(move |window, cx| {
-            let (writer, change) = (writer.clone(), change.clone());
+            let (writer, change, answered) = (writer.clone(), change.clone(), answered.clone());
             commands.commit_active_edits(cx).detach();
             // The fields take the request before the deferred change is sent.
             window.defer(cx, move |window, cx| {
-                drop(writer.send(change, window, cx));
+                drop(writer.send_then(change, answered, window, cx));
             });
         })
     }
@@ -391,24 +393,32 @@ impl GpuiReleaseFields {
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         let shown = self.shown.clone();
-        let add = self.sends(move |cx| {
-            let mut entries = (list.entries)(shown.read(cx));
-            entries.push((list.blank)());
-            (list.change)(entries)
-        });
+        let add = self.sends(
+            move |cx| {
+                let mut entries = (list.entries)(shown.read(cx));
+                entries.push((list.blank)());
+                (list.change)(entries)
+            },
+            |_| {},
+        );
         let add = self.add_button(list.add_id, add_words, add, window, cx);
         let mut lines = Vec::new();
         for (position, EntryLine { key, removal_name, fields }) in entries.into_iter().enumerate() {
             let (shown, rows) = (self.shown.clone(), rows.clone());
-            let remove = self.sends(move |cx| {
-                let mut entries = (list.entries)(shown.read(cx));
-                // A second press on one Remove finds its entry already gone.
-                if let Some(position) = rows.read(cx).position(key) {
-                    entries.remove(position);
-                    rows.update(cx, |rows, _| rows.leaving = Some(key));
-                }
-                (list.change)(entries)
-            });
+            let answered = rows.clone();
+            let remove = self.sends(
+                move |cx| {
+                    let mut entries = (list.entries)(shown.read(cx));
+                    // A second press on one Remove finds its entry already gone.
+                    if let Some(position) = rows.read(cx).position(key) {
+                        entries.remove(position);
+                        rows.update(cx, |rows, _| rows.leaving = Some(key));
+                    }
+                    (list.change)(entries)
+                },
+                // The form has taken the removal by now, or it never will.
+                move |cx| answered.update(cx, |rows, _| rows.leaving = None),
+            );
             // The button's id is its place in the list, so the keyboard focus stays there when
             // the entry below moves up.
             let id = (list.remove_id, position);

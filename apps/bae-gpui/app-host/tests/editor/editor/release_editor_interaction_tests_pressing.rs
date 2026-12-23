@@ -1,13 +1,15 @@
 //! Each thing a person does to a pressing's facts sends one change and shows the form that
 //! answers it.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use bae_gpui_bae_kit::{
     BridgeBarcodeRow, BridgeCandidateEditField, BridgeDiscogsDetail, BridgeLabelRow,
     BridgeListPlace, BridgeMediaCount, BridgeMedium, BridgePackaging, BridgePressingFactEdit,
     BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeReleaseArea, BridgeReleaseStatus,
 };
 use bae_gpui_bae_kit_services::{ReleaseEditForm, ReleaseFormChange};
-use bae_gpui_fake_core::FakeReleaseEditSnapshot;
+use bae_gpui_fake_core::{FakeReleaseEditForm, FakeReleaseEditSnapshot};
 use bae_gpui_release_editing::{GpuiReleaseFields, ReleaseFieldsSetup};
 use bae_gpui_work_budgets::{release_field_change, WorkBudget};
 use gpui::{
@@ -70,10 +72,16 @@ async fn open_on(
         }
         _ => change_rows(form, change),
     };
-    EditorHost::open(opening, change, build, |fields, form, window, cx| {
-        fields.set_values(form.edit().pressing, form.pressing_offers(), window, cx)
-    })
-    .await
+    EditorHost::open(opening, change, build, show).await
+}
+
+fn show(
+    fields: &mut GpuiReleaseFields,
+    form: &FakeReleaseEditForm,
+    window: &mut Window,
+    cx: &mut Context<GpuiReleaseFields>,
+) {
+    fields.set_values(form.edit().pressing, form.pressing_offers(), window, cx)
 }
 
 async fn open() -> Fields {
@@ -292,6 +300,45 @@ async fn an_edit_behind_a_remove_stays_with_its_row(_cx: &mut TestAppContext) {
     let typed = vec![label("C", "CL 719")];
     assert_eq!(changes(&fields), [sent_labels(removed), sent_labels(typed)]);
     assert!(field_values(&mut fields).iter().any(|shown| shown == "C"));
+    fields.finish();
+}
+
+#[gpui::test]
+async fn a_failed_removal_keeps_typed_text_with_its_entry(_cx: &mut TestAppContext) {
+    let entries = [label("Label A", "AB 100"), label("Label B", "CL 719"), label("Label C", "D 3")];
+    let mut start = opening();
+    change_rows(&mut start, &ReleaseFormChange::Labels(entries.to_vec()));
+    // The form does not take the first change, as when core refuses a removal.
+    let refused = AtomicBool::new(false);
+    let change = move |form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange| {
+        if refused.swap(true, Ordering::Relaxed) {
+            change_rows(form, change);
+        }
+    };
+    let mut fields = EditorHost::open(start, change, build, show).await;
+    press_remove(&mut fields, "Remove a label", "remove-label-0");
+    fields.input("Focus the field", |window| window.click("label-name-1"));
+    fields.input("Select the field's text", |window| window.shortcut("ctrl-a"));
+    fields.input("Type a character", |window| window.type_text("X"));
+
+    // Something else then takes the last label out of the form.
+    let view = fields.window;
+    fields.app.counted(WorkBudget::discrete("The form loses a label"), |app| {
+        app.cx.update(|cx| {
+            view.update(cx, |host, window, cx| {
+                let (mut pressing, offers) =
+                    (host.form.edit().pressing, host.form.pressing_offers());
+                pressing.labels.truncate(2);
+                host.part.update(cx, |part, cx| part.set_values(pressing, offers, window, cx));
+            })
+            .unwrap()
+        });
+    });
+    fields.input("Press Return", |window| window.shortcut("enter"));
+
+    let removed = entries[1..].to_vec();
+    let typed = vec![entries[0].clone(), label("X", "CL 719")];
+    assert_eq!(changes(&fields), [sent_labels(removed), sent_labels(typed)]);
     fields.finish();
 }
 
