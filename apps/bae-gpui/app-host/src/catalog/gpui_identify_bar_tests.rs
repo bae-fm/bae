@@ -63,24 +63,45 @@ async fn bar(app: &FakeApp, asked: &Asked) -> HarnessWindow {
     window
 }
 
-#[gpui::test]
-async fn each_control_runs_its_command(_cx: &mut TestAppContext) {
+/// A press of the bar's button `id` runs the command `what` and no other.
+async fn press_runs(id: &'static str, what: &'static str) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let counter = app.cx.update(ViewWorkCounter::install);
     let asked = Asked::default();
     let mut window = bar(&app, &asked).await;
     counter.take();
 
-    for (id, what) in [
-        ("identify-bar-automatic", "automatic"),
-        ("identify-bar-search", "search"),
-        ("identify-bar-import", "import"),
-    ] {
-        window.click(id);
-        app.cx.run_until_parked();
-        WorkBudget::discrete("Press a control of the bar").check(&counter.take()).unwrap();
-        assert_eq!(asked.take(), [what]);
-    }
+    window.click(id);
+    app.cx.run_until_parked();
+    WorkBudget::discrete("Press a control of the bar").check(&counter.take()).unwrap();
+    assert_eq!(asked.take(), [what]);
+    close(window);
+    app.finish();
+}
+
+#[gpui::test]
+async fn automatic_runs_its_command(_cx: &mut TestAppContext) {
+    press_runs("identify-bar-automatic", "automatic").await;
+}
+
+#[gpui::test]
+async fn search_runs_its_command(_cx: &mut TestAppContext) {
+    press_runs("identify-bar-search", "search").await;
+}
+
+#[gpui::test]
+async fn import_runs_its_command(_cx: &mut TestAppContext) {
+    press_runs("identify-bar-import", "import").await;
+}
+
+#[gpui::test]
+async fn the_metadata_menu_runs_the_picked_command(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
+    let asked = Asked::default();
+    let mut window = bar(&app, &asked).await;
+    counter.take();
+
     window.click("identify-bar-metadata");
     app.cx.run_until_parked();
     WorkBudget::discrete("Open the Metadata menu").check(&counter.take()).unwrap();
@@ -89,8 +110,13 @@ async fn each_control_runs_its_command(_cx: &mut TestAppContext) {
     WorkBudget::discrete("Clear the metadata").check(&counter.take()).unwrap();
     assert_eq!(asked.take(), ["clear"]);
     close(window);
+    app.finish();
+}
 
-    let mut window = bar(&app, &asked).await;
+#[gpui::test]
+async fn tab_reaches_the_controls_in_order(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let mut window = bar(&app, &Asked::default()).await;
     window.activate_accessibility();
     app.cx.run_until_parked();
     let mut order = Vec::new();
