@@ -8,8 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     accesskit::Toggled, div, prelude::FluentBuilder, px, AnyElement, App, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Role, SharedString, Stateful, StatefulInteractiveElement,
-    Styled,
+    IntoElement, ParentElement, Pixels, Role, Stateful, StatefulInteractiveElement, Styled,
 };
 
 use crate::{
@@ -184,7 +183,7 @@ pub(crate) fn menu_line(
                 view,
                 enabled: item.enabled,
                 submenu: false,
-                semantics: semantics(&item.title, item.enabled, item.checked),
+                semantics: semantics("menuitemradio", item.enabled),
             }
         }
         MenuEntry::Submenu(submenu) => {
@@ -243,7 +242,7 @@ pub(crate) fn menu_line(
                 view,
                 enabled: true,
                 submenu: true,
-                semantics: semantics(&submenu.title, true, false),
+                semantics: semantics("menuitem", true),
             }
         }
     }
@@ -277,10 +276,9 @@ fn mark(checked: bool, color: gpui::Rgba) -> gpui::Div {
     })
 }
 
-fn semantics(title: &SharedString, enabled: bool, checked: bool) -> Semantics {
-    let mut semantics = Semantics::new(ShotRole::Other, "menuitem");
-    semantics.label = Some(title.to_string());
+/// A line as the boards record one: its words are the text inside it.
+fn semantics(native: &'static str, enabled: bool) -> Semantics {
+    let mut semantics = Semantics::new(ShotRole::Other, native);
     semantics.enabled = enabled;
-    semantics.selected = Some(checked);
     semantics
 }
