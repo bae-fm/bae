@@ -111,7 +111,14 @@ impl<Part: Render> EditorHost<Part> {
             let window_theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);
             let strings = cx.new(|_| strings_in("en-US"));
             let stack = cx.new(|cx| {
-                Presentations::new(root.clone(), window_theme.clone(), strings.clone(), true, window, cx)
+                Presentations::new(
+                    root.clone(),
+                    window_theme.clone(),
+                    strings.clone(),
+                    true,
+                    window,
+                    cx,
+                )
             });
             let setup = PartSetup {
                 values: form.edit(),

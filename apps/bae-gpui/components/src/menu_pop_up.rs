@@ -1,0 +1,71 @@
+//! A face that shows what is chosen and opens the choices in a menu under it.
+
+use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit_views::{
+    control::{help_tip, Control},
+    focus::kept_focus,
+    shot_elements::{shot_button, Role as ShotRole, Semantics},
+    MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest, Presentations,
+};
+use gpui::{
+    div, prelude::FluentBuilder, App, Div, ElementId, Entity, InteractiveElement, IntoElement,
+    ParentElement, RenderOnce, Rgba, Role, SharedString, StatefulInteractiveElement, Styled,
+    Window,
+};
+
+#[derive(IntoElement)]
+pub struct GpuiMenuPopUp {
+    pub id: ElementId,
+    /// Names what the pop-up chooses.
+    pub label: SharedString,
+    /// What is chosen, as a screen reader reads it.
+    pub value: SharedString,
+    /// The tooltip.
+    pub help: SharedString,
+    pub face: Div,
+    /// The face's fill under the pointer and while the menu is open.
+    pub lit: Rgba,
+    pub entries: MenuLines,
+    pub stack: Entity<Presentations>,
+    pub theme: GpuiTheme,
+}
+
+impl RenderOnce for GpuiMenuPopUp {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = kept_focus(self.id.clone(), window, cx);
+        let control = Control::new(self.id, self.label, &focus);
+        let opener = MenuOpener::of(&control.id, &self.stack, window, cx);
+        let expanded = opener.is_open(cx);
+        let lit = self.lit;
+        let view = control
+            .element(self.face, Role::ComboBox, self.theme)
+            .hover(move |style| style.bg(lit))
+            .when(expanded, |view| view.bg(lit))
+            .tooltip(help_tip(self.help, self.theme))
+            .aria_value(self.value.clone())
+            .aria_expanded(expanded);
+        let mut semantics = Semantics::new(ShotRole::Popup, "combobox");
+        semantics.label = Some(control.label.to_string());
+        semantics.value = Some(self.value.to_string());
+        let (entries, record) = (self.entries, opener.anchor().record());
+        let button = control.action(view, false, move |window, cx| {
+            let lines = entries(cx);
+            opener.open(
+                |button, _| MenuRequest {
+                    entries: lines,
+                    kind: MenuKind::Menu,
+                    placement: MenuPlacement::Below(button),
+                    highlighted: None,
+                },
+                window,
+                cx,
+            );
+        });
+        div()
+            .relative()
+            .flex()
+            .min_w_0()
+            .child(shot_button(button.menu(true), semantics, &control.focus, cx))
+            .child(record)
+    }
+}

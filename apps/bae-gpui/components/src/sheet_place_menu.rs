@@ -13,14 +13,14 @@ use bae_gpui_bae_kit::{
     BridgeSheetPlace, BridgeSheetSideChoice,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, symbol, Control},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
-    GpuiMenuItem, MenuEntry, MenuKind, MenuOpener, MenuPlacement, MenuRequest, Presentations,
+    control::symbol, shot_elements::shot_text, GpuiMenuItem, MenuEntry, Presentations,
 };
 use gpui::{
-    div, App, ElementId, Entity, InteractiveElement, IntoElement, ParentElement, RenderOnce, Role,
-    StatefulInteractiveElement, Styled, Window,
+    div, App, ElementId, Entity, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
+    Window,
 };
+
+use crate::menu_pop_up::GpuiMenuPopUp;
 
 /// Sends the place the person picks.
 type Assign = Rc<dyn Fn(BridgeSheetPlace, &mut Window, &mut App)>;
@@ -40,23 +40,19 @@ pub struct GpuiSheetPlaceMenu {
 }
 
 impl RenderOnce for GpuiSheetPlaceMenu {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus = window.use_keyed_state(self.id.clone(), cx, |_, cx| cx.focus_handle());
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let strings = self.strings.read(cx);
         let ignored = text!(strings, Core, "ui.import.sheet.ignored").into_owned();
-        let value = match &self.assigned {
+        let value: SharedString = match &self.assigned {
             Some(assigned) => assigned.heading.heading_text(strings),
             None => ignored.clone(),
-        };
+        }
+        .into();
         let help = text!(strings, Core, "ui.import.sheet.place_help").into_owned();
         let label = text!(strings, Localizable, "Side or disc").into_owned();
         let direction = self.stack.read(cx).direction(cx);
-        let control = Control::new(self.id, label, focus.read(cx));
-        let opener = MenuOpener::of(&control.id, &self.stack, window, cx);
-        let expanded = opener.is_open(cx);
         let theme = self.theme;
         let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
-        let pressed = theme.color(GpuiThemeColor::PRESSED);
         let face = direction
             .row(GpuiThemeTextStyle::STRONG.styled_div(true))
             .items_center()
@@ -68,38 +64,20 @@ impl RenderOnce for GpuiSheetPlaceMenu {
             .text_color(primary)
             .child(shot_text(value.clone(), cx))
             .child(symbol("keyboard_arrow_down.svg", GpuiThemeIcon::BADGE.symbol_size(), primary));
-        let view = control
-            .element(face, Role::ComboBox, theme)
-            .hover(move |style| style.bg(pressed))
-            .tooltip(help_tip(help.into(), theme))
-            .aria_value(value.clone())
-            .aria_expanded(expanded);
-        let mut semantics = Semantics::new(ShotRole::Popup, "combobox");
-        semantics.label = Some(control.label.to_string());
-        semantics.value = Some(value);
-        let record = opener.anchor().record();
-        let entries = SheetPlaceLines { choices: self.choices, assigned: self.assigned, ignored };
-        let assign = self.assign;
-        let strings = self.strings;
-        let button = control.action(view, false, move |window, cx| {
-            let lines = entries.entries(assign.clone(), strings.read(cx));
-            opener.open(
-                |button, _| MenuRequest {
-                    entries: lines,
-                    kind: MenuKind::Menu,
-                    placement: MenuPlacement::Below(button),
-                    highlighted: None,
-                },
-                window,
-                cx,
-            );
-        });
-        div()
-            .relative()
-            .flex()
-            .flex_none()
-            .child(shot_button(button.menu(true), semantics, &control.focus, cx))
-            .child(record)
+        let lines = SheetPlaceLines { choices: self.choices, assigned: self.assigned, ignored };
+        let (assign, strings) = (self.assign, self.strings);
+        let pop_up = GpuiMenuPopUp {
+            id: self.id,
+            label: label.into(),
+            value,
+            help: help.into(),
+            face,
+            lit: theme.color(GpuiThemeColor::PRESSED),
+            entries: Rc::new(move |cx| lines.entries(assign.clone(), strings.read(cx))),
+            stack: self.stack,
+            theme,
+        };
+        div().flex_none().child(pop_up)
     }
 }
 

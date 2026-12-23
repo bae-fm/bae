@@ -11,6 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control},
+    focus::kept_focus,
     WindowAction,
 };
 use gpui::{
@@ -44,7 +45,10 @@ impl AuditionActions {
             return SourceAudition { playing: true, perform: Rc::new(move |_, cx| stop(cx)) };
         }
         let (preview, target) = (self.preview.clone(), audition.target.clone());
-        SourceAudition { playing: false, perform: Rc::new(move |_, cx| preview(target.clone(), cx)) }
+        SourceAudition {
+            playing: false,
+            perform: Rc::new(move |_, cx| preview(target.clone(), cx)),
+        }
     }
 }
 
@@ -58,7 +62,7 @@ pub struct SourceAuditionButton {
 
 impl RenderOnce for SourceAuditionButton {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus = window.use_keyed_state(self.id.clone(), cx, |_, cx| cx.focus_handle());
+        let focus = kept_focus(self.id.clone(), window, cx);
         let strings = self.strings.read(cx);
         let playing = self.audition.playing;
         let label = if playing {
@@ -72,7 +76,7 @@ impl RenderOnce for SourceAuditionButton {
         } else {
             ("play_arrow.svg", self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
         };
-        let control = Control::new(self.id, label.clone(), focus.read(cx));
+        let control = Control::new(self.id, label.clone(), &focus);
         let face =
             div().flex().flex_none().child(symbol(icon, GpuiThemeIcon::CHIP.symbol_size(), color));
         let view = control

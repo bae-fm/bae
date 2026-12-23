@@ -7,9 +7,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, StatusGlyph, WindowAction,
+    control::Control, focus::kept_focus, shot_elements::shot_text, StatusGlyph, WindowAction,
 };
-use bae_gpui_components::LineCut;
+use bae_gpui_components::{cut_words, LineCut};
 use gpui::{
     div, prelude::FluentBuilder, App, ElementId, Entity, IntoElement, ParentElement, RenderOnce,
     Role, SharedString, Styled, Window,
@@ -47,14 +47,13 @@ impl RenderOnce for GpuiReleaseFileRow {
             Some(ReleaseFileAction::Audition(audition)) => (None, Some(audition)),
             None => (None, None),
         };
-        let name = GpuiThemeTextStyle::MONO
-            .styled_div(true)
-            .min_w_0()
-            .overflow_hidden()
-            .whitespace_nowrap()
-            .text_overflow(LineCut::FileName.overflow())
-            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(shot_text(self.name.clone(), cx));
+        let name = cut_words(
+            self.name.clone(),
+            LineCut::FileName,
+            theme,
+            GpuiThemeColor::TEXT_PRIMARY,
+            cx,
+        );
         let damage = self.damage.map(|damage| {
             let glyph = StatusGlyph {
                 tone: StatusTone::Warning,
@@ -103,8 +102,8 @@ impl RenderOnce for GpuiReleaseFileRow {
         match open {
             None => content.into_any_element(),
             Some(open) => {
-                let focus = window.use_keyed_state(self.id.clone(), cx, |_, cx| cx.focus_handle());
-                let control = Control::new(self.id, self.name, focus.read(cx));
+                let focus = kept_focus(self.id.clone(), window, cx);
+                let control = Control::new(self.id, self.name, &focus);
                 let view = control.element(content, Role::Button, theme);
                 control.pressed_button(view, false, move |window, cx| open(window, cx), cx)
             }

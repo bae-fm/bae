@@ -52,8 +52,7 @@ impl RenderOnce for GpuiReleaseFiles {
         let rows = ClippedRows::new(
             "release-files",
             count,
-            // The first line has no hairline over it.
-            move |row| 2 * usize::from(kinds.list.is_sheet(row)) + usize::from(row > 0),
+            move |row| kinds.list.kind(row),
             move |row| lines.line(row),
         );
         div().flex().flex_col().w_full().gap(ThemeSpace::RELATED).child(heading).child(rows)
@@ -68,12 +67,27 @@ impl ReleaseFileList {
         }
     }
 
-    fn is_sheet(&self, row: usize) -> bool {
-        match self {
-            Self::Release { rows, .. } => matches!(rows[row], BridgeMappingFileRow::Sheet { .. }),
-            Self::SkippedFolder { .. } => false,
-        }
+    /// The parts of a line that set its height, one bit each: a sheet's caption, a file's Play
+    /// button or damage, and the hairline over every line but the first.
+    fn kind(&self, row: usize) -> usize {
+        let (sheet, play, damaged) = match self {
+            Self::Release { rows, .. } => match &rows[row] {
+                BridgeMappingFileRow::File { file } => (false, false, is_damaged(file)),
+                BridgeMappingFileRow::Sheet { .. } => (true, false, false),
+            },
+            Self::SkippedFolder { files, .. } => {
+                let file = &files[row];
+                (false, file.audition.is_some(), is_damaged(file))
+            }
+        };
+        [sheet, play, damaged, row > 0]
+            .into_iter()
+            .fold(0, |kind, part| 2 * kind + usize::from(part))
     }
+}
+
+fn is_damaged(file: &BridgeMappingFile) -> bool {
+    matches!(file.role, BridgeMappingRole::DamagedImage | BridgeMappingRole::DamagedAudio { .. })
 }
 
 impl GpuiReleaseFiles {

@@ -57,8 +57,8 @@ pub(crate) fn line_choices(
             // A file core refuses is listed dimmed with core's reason, so the menu explains
             // itself.
             Some(reason) => {
-                let title = format!("{}: {reason}", option.name);
-                MenuEntry::Item(GpuiMenuItem::new(title, |_, _| {}).enabled(false))
+                let title = text!(strings, Localizable, "%@: %@", &option.name, &reason);
+                MenuEntry::Item(GpuiMenuItem::new(title.into_owned(), |_, _| {}).enabled(false))
             }
             None => {
                 let (bind, line, file) = (bind.clone(), line.clone(), option.file_id.clone());
@@ -75,7 +75,9 @@ pub(crate) fn line_choices(
     let bind = bind.clone();
     let nothing = text!(strings, Core, "ui.import.sheet.describes_nothing").into_owned();
     let item = GpuiMenuItem::new(nothing, move |window, cx| bind(line.clone(), None, window, cx));
-    entries.push(MenuEntry::Divider);
+    if !entries.is_empty() {
+        entries.push(MenuEntry::Divider);
+    }
     entries.push(MenuEntry::Item(item.checked(reference.bound.is_none())));
     entries
 }

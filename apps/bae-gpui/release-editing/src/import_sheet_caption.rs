@@ -7,21 +7,19 @@ use bae_gpui_bae_kit::{
     bridge_words::BridgeText,
     strings::Strings,
     text,
-    theme::{
-        AppearanceColor, GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
-    },
-    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines,
-    BridgeSheetReferenceOptions,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
+    BridgeSheetBound, BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions,
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
-    GpuiDivider, MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest, Presentations,
+    focus::kept_focus,
+    shot_elements::shot_text,
+    GpuiDivider, MenuLines, Presentations,
 };
-use bae_gpui_components::{line_width, GpuiSheetPlaceMenu, LineCut};
+use bae_gpui_components::{cut_words, line_width, GpuiMenuPopUp, GpuiSheetPlaceMenu, LineCut};
 use gpui::{
-    div, prelude::FluentBuilder, px, App, Div, ElementId, Entity, InteractiveElement, IntoElement,
-    ParentElement, RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, px, App, Div, ElementId, Entity, InteractiveElement, IntoElement, ParentElement,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::{
@@ -68,12 +66,12 @@ impl RenderOnce for GpuiImportSheetCaption {
             let (bind, sheet_id) = (actions.bind.clone(), sheet.sheet_id.clone());
             Rc::new(move |line, file, window, cx| bind(sheet_id.clone(), line, file, window, cx))
         };
-        // A format name, so it is not translated.
+        let cue = text!(strings.read(cx), Core, "core.audio.layout.cue").into_owned();
         let format = GpuiThemeTextStyle::DETAIL
             .styled_div(true)
             .flex_none()
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text("CUE", cx));
+            .child(shot_text(cue, cx));
         // The arrow points from the sheet to its audio, so it turns round where the row reads
         // right to left.
         let arrow = GpuiThemeTextStyle::BODY
@@ -103,8 +101,7 @@ impl RenderOnce for GpuiImportSheetCaption {
                 Some(audio.several_lines(references.clone(), bind))
             }
         };
-        let unbound =
-            unbound_entries.map(|entries| audio.unbound(id("unbound"), entries, window, cx));
+        let unbound = unbound_entries.map(|entries| audio.unbound(id("unbound"), entries, cx));
         let row = direction
             .row(div())
             .items_center()
@@ -136,8 +133,8 @@ fn sheet_name(
     cx: &mut App,
     open: impl Fn(&mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    let focus = window.use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle());
-    let control = Control::new(id, name.clone(), focus.read(cx));
+    let focus = kept_focus(id.clone(), window, cx);
+    let control = Control::new(id, name.clone(), &focus);
     let share = shares_room(&name.clone().into(), window);
     let words = cut_words(name.into(), LineCut::FileName, theme, GpuiThemeColor::TEXT_PRIMARY, cx)
         .hover(|style| style.underline());
@@ -148,29 +145,9 @@ fn sheet_name(
 /// The room of one of a caption's two names: an equal share of what the row has, up to the
 /// name's own width, so that a narrow caption cuts both and a wide one neither.
 fn shares_room(words: &SharedString, window: &Window) -> Div {
-    div().flex().flex_grow(1.).flex_basis(px(0.)).min_w_0().max_w(line_width(
-        words.clone(),
-        GpuiThemeTextStyle::MONO,
-        window,
-    ))
-}
-
-/// Monospace words on one line, cut where `cut` says when they run out of room.
-fn cut_words(
-    words: SharedString,
-    cut: LineCut,
-    theme: GpuiTheme,
-    color: AppearanceColor,
-    cx: &App,
-) -> Div {
-    GpuiThemeTextStyle::MONO
-        .styled_div(true)
-        .min_w_0()
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .text_overflow(cut.overflow())
-        .text_color(theme.color(color))
-        .child(shot_text(words, cx))
+    let style = GpuiThemeTextStyle::MONO;
+    let width = line_width(words.clone(), style.font(), style.size, window);
+    div().flex().flex_grow(1.).flex_basis(px(0.)).min_w_0().max_w(width)
 }
 
 /// The audio end of a caption: what the sheet's FILE lines play, and the menus that bind them.
@@ -202,8 +179,8 @@ impl SheetAudio {
         &self,
         bound: &BridgeSheetBound,
         entries: MenuLines,
-        window: &mut Window,
-        cx: &mut App,
+        window: &Window,
+        cx: &App,
     ) -> gpui::AnyElement {
         let value: SharedString = bound.text(self.strings.read(cx)).into();
         let words = cut_words(
@@ -214,24 +191,17 @@ impl SheetAudio {
             cx,
         );
         let room = shares_room(&value, window);
-        room.child(self.menu_button(self.id.clone(), words, value, entries, window, cx))
-            .into_any_element()
+        room.child(self.menu_button(self.id.clone(), words, value, entries, cx)).into_any_element()
     }
 
     /// The pop-up that binds the lines that play no audio.
-    fn unbound(
-        &self,
-        id: ElementId,
-        entries: MenuLines,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> gpui::AnyElement {
+    fn unbound(&self, id: ElementId, entries: MenuLines, cx: &App) -> gpui::AnyElement {
         let value: SharedString =
             text!(self.strings.read(cx), Core, "ui.import.sheet.choose_audio").into_owned().into();
         let words =
             cut_words(value.clone(), LineCut::Prose, self.theme, GpuiThemeColor::WARNING, cx)
                 .flex_none();
-        self.menu_button(id, words, value, entries, window, cx)
+        self.menu_button(id, words, value, entries, cx).into_any_element()
     }
 
     fn one_line(&self, reference: BridgeSheetReferenceOptions, bind: BindLine) -> MenuLines {
@@ -255,47 +225,20 @@ impl SheetAudio {
         words: Div,
         value: SharedString,
         entries: MenuLines,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> gpui::AnyElement {
-        let focus = window.use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle());
+        cx: &App,
+    ) -> GpuiMenuPopUp {
         let label = text!(self.strings.read(cx), Localizable, "Audio file").into_owned();
-        let control = Control::new(id, label, focus.read(cx));
-        let opener = MenuOpener::of(&control.id, &self.stack, window, cx);
-        let expanded = opener.is_open(cx);
-        let hover = self.theme.color(GpuiThemeColor::HOVER);
-        let face = div().flex().min_w_0().rounded(ThemeRadius::CHIP).child(words);
-        let view = control
-            .element(face, Role::ComboBox, self.theme)
-            .hover(move |style| style.bg(hover))
-            .when(expanded, |view| view.bg(hover))
-            .tooltip(help_tip(value.clone(), self.theme))
-            .aria_value(value.clone())
-            .aria_expanded(expanded);
-        let mut semantics = Semantics::new(ShotRole::Popup, "combobox");
-        semantics.label = Some(control.label.to_string());
-        semantics.value = Some(value.to_string());
-        let record = opener.anchor().record();
-        let button = control.action(view, false, move |window, cx| {
-            let lines = entries(cx);
-            opener.open(
-                |button, _| MenuRequest {
-                    entries: lines,
-                    kind: MenuKind::Menu,
-                    placement: MenuPlacement::Below(button),
-                    highlighted: None,
-                },
-                window,
-                cx,
-            );
-        });
-        div()
-            .relative()
-            .flex()
-            .min_w_0()
-            .child(shot_button(button.menu(true), semantics, &control.focus, cx))
-            .child(record)
-            .into_any_element()
+        GpuiMenuPopUp {
+            id,
+            label: label.into(),
+            value: value.clone(),
+            help: value,
+            face: div().flex().min_w_0().rounded(ThemeRadius::CHIP).child(words),
+            lit: self.theme.color(GpuiThemeColor::HOVER),
+            entries,
+            stack: self.stack.clone(),
+            theme: self.theme,
+        }
     }
 }
 

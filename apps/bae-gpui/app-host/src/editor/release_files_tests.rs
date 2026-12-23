@@ -40,7 +40,7 @@ impl Files {
         cx: &mut Context<Self>,
         list: impl FnOnce(&FakeReleaseEditSnapshot, &Calls) -> ReleaseFileList,
     ) -> Self {
-        let PartSetup { form, stack, strings, theme, .. } = setup;
+        let PartSetup { form, stack, live_strings: strings, theme, .. } = setup;
         let theme = theme.read(cx).theme();
         let calls = Calls::default();
         let list = list(form.snapshot(), &calls);
@@ -123,30 +123,70 @@ fn built(fixture: &mut ComponentWindow<EditorHost<Files>>, id: &'static str) -> 
     fixture.input.visual.debug_bounds(id).is_some()
 }
 
-#[gpui::test]
-async fn a_long_list_of_files_builds_the_rows_near_the_viewport(_cx: &mut TestAppContext) {
-    let files = (0..500)
-        .map(|row| file(&format!("file-{row:03}.log"), BridgeMappingRole::Document))
-        .collect();
-    let mut fixture = open(files, Files::release).await;
-    for (label, width) in [("Show the list wide", px(520.)), ("Narrow the list", px(260.))] {
-        fixture.update(label, move |host, _, cx| {
+mod a_long_list_of_files_builds_the_rows_near_the_viewport {
+    use super::*;
+
+    /// Opens 500 files in a list `width` points wide, then scrolls it to its end.
+    async fn check(width: Pixels) {
+        let files = (0..500)
+            .map(|row| file(&format!("file-{row:03}.log"), BridgeMappingRole::Document))
+            .collect();
+        let mut fixture = open(files, Files::release).await;
+        fixture.update("Give the list its width", move |host, _, cx| {
             host.part.update(cx, |part, cx| {
                 part.width = width;
                 cx.notify();
             })
         });
-        assert!(built(&mut fixture, "release-file-file-000.log"), "{width:?}");
-        assert!(built(&mut fixture, "release-file-file-009.log"), "{width:?}");
-        assert!(!built(&mut fixture, "release-file-file-030.log"), "{width:?}");
-        assert!(!built(&mut fixture, "release-file-file-499.log"), "{width:?}");
+        assert!(built(&mut fixture, "release-file-file-000.log"));
+        assert!(built(&mut fixture, "release-file-file-009.log"));
+        assert!(!built(&mut fixture, "release-file-file-030.log"));
+        assert!(!built(&mut fixture, "release-file-file-499.log"));
+
+        fixture.counted(WorkBudget::discrete("Scroll to the end"), |window| {
+            window.wheel(point(px(100.), px(200.)), point(0., -10_000.))
+        });
+        assert!(built(&mut fixture, "release-file-file-499.log"));
+        assert!(!built(&mut fixture, "release-file-file-000.log"));
+        fixture.finish();
     }
 
-    fixture.counted(WorkBudget::discrete("Scroll to the end"), |window| {
-        window.wheel(point(px(100.), px(200.)), point(0., -10_000.))
-    });
-    assert!(built(&mut fixture, "release-file-file-499.log"));
-    assert!(!built(&mut fixture, "release-file-file-000.log"));
+    #[gpui::test]
+    async fn wide(_cx: &mut TestAppContext) {
+        check(px(520.)).await;
+    }
+
+    #[gpui::test]
+    async fn narrow(_cx: &mut TestAppContext) {
+        check(px(260.)).await;
+    }
+}
+
+/// A skipped folder's audio row has a Play button, which no document row has, so it takes its
+/// own height and the rows after it start where it ends.
+#[gpui::test]
+async fn a_row_with_a_play_button_keeps_its_own_height(_cx: &mut TestAppContext) {
+    let target = BridgePreviewTarget {
+        path: b"d.flac".to_vec(),
+        name: "d.flac".into(),
+        start_sample: 0,
+        end_sample: None,
+    };
+    let mut audio = file("d.flac", BridgeMappingRole::Audio);
+    audio.audition = Some(BridgeFileAudition { target, previewing: false });
+    let document = |id| file(id, BridgeMappingRole::Document);
+    let files =
+        vec![document("a.log"), document("b.log"), document("c.log"), audio, document("e.log")];
+    let mut fixture = open(files, Files::skipped_folder).await;
+    // The button's box is 15.5 px, which a window at one pixel per point rounds to the 15 px of a
+    // document's line.
+    fixture.input.scale(2.);
+    fixture.app.settle().unwrap();
+    let mut top = |id| fixture.input.visual.debug_bounds(id).expect("the row is built").top();
+    let (b, c, e) =
+        (top("release-file-b.log"), top("release-file-c.log"), top("release-file-e.log"));
+    // From c to e are a document's row and the audio's, which is the taller.
+    assert!(e - c > (c - b) * 2., "documents at {b:?}, {c:?} and {e:?}");
     fixture.finish();
 }
 
