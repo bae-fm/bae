@@ -1,62 +1,138 @@
-//! A detail opens and closes on the spring, and the rows below its card move
-//! with it.
+//! A detail opens, switches and closes on the spring at each scroll place of
+//! the list, for an album of the last row in view and one of the first, in the
+//! Mac tests' two window sizes.
 
-use gpui::{px, Pixels, TestAppContext};
+use gpui::{px, TestAppContext};
 
 use crate::{
-    grid_fixture::{height_of, spring_closing_budget, spring_opening_budget, Albums, GridFixture},
+    grid_fixture::{spring_closing_budget, spring_opening_budget, Albums, GridFixture},
+    grid_motion_frame::{
+        assert_arrivals_move_up, assert_keeps_detail, assert_moves_its_height, assert_on_their_way,
+        assert_stacked, assert_steady, in_both_windows, FAR,
+    },
     test_detail::DETAIL_HEIGHT,
 };
 
-/// Open the detail of `card` and close it again. The card stays where it is,
-/// and the detail and the card of the next row pass through places between
-/// where they start and end.
-async fn opens_and_closes(scrolled: f32, card: &'static str, below: &'static str) {
-    let mut fixture = GridFixture::open(Albums::flat(30)).await;
-    fixture.scroll(scrolled);
+#[derive(Clone, Copy)]
+enum Place {
+    Top,
+    Middle,
+    End,
+    /// Thirteen points short of the end, where a detail that opens in the last
+    /// row moves the scroll offset by less than a row's gap.
+    ShortOfEnd,
+}
+
+#[derive(Clone, Copy)]
+enum Row {
+    First,
+    Last,
+}
+
+in_both_windows! {
+    from_the_top_of_the_list_in_the_last_row: opens_switches_and_closes(Place::Top, Row::Last);
+    from_the_top_of_the_list_in_the_first_row: opens_switches_and_closes(Place::Top, Row::First);
+    from_the_middle_in_the_last_row: opens_switches_and_closes(Place::Middle, Row::Last);
+    from_the_middle_in_the_first_row: opens_switches_and_closes(Place::Middle, Row::First);
+    from_the_end_in_the_last_row: opens_switches_and_closes(Place::End, Row::Last);
+    from_the_end_in_the_first_row: opens_switches_and_closes(Place::End, Row::First);
+    thirteen_points_short_of_the_end_in_the_last_row: opens_switches_and_closes(
+        Place::ShortOfEnd,
+        Row::Last
+    );
+    cards_coming_into_view_move_from_the_old_rows: arrivals_move_up();
+}
+
+/// The grid of 40 albums in a window of `size`, with its motions running.
+async fn scrolled_to(size: (f32, f32), place: Place) -> GridFixture {
+    let mut fixture = GridFixture::open(Albums::flat(40)).await;
+    fixture.resize(size.0, size.1);
+    if !matches!(place, Place::Top) {
+        fixture.scroll(FAR);
+        let end = f32::from(fixture.offset());
+        match place {
+            Place::Top | Place::End => {}
+            Place::Middle => fixture.scroll(-end / 2.),
+            Place::ShortOfEnd => fixture.scroll(-13.),
+        }
+    }
     fixture.allow_motion();
-    let controls = [card, below, "album-detail"];
-    let start = fixture.covered(&controls);
+    fixture
+}
 
-    let opening = spring_opening_budget("Open a detail on the spring");
-    fixture.within(opening, |fixture| {
-        fixture.click_to_first_draw(card);
-        let first = fixture.covered(&controls);
-        assert_eq!(first[..2], start[..2], "the first draw shows the change's start");
-        assert_eq!(height_of(first[2]), Pixels::ZERO);
-        let frames = fixture.motion_frames(&controls);
-        let end = frames.last().expect("the spring has frames");
-        assert_eq!(height_of(end[2]), px(DETAIL_HEIGHT));
-        let moving = frames.iter().filter(|frame| {
-            height_of(frame[2]) > Pixels::ZERO && height_of(frame[2]) < px(DETAIL_HEIGHT)
-        });
-        assert!(moving.count() > 3, "the detail grows on the spring");
-        assert!(frames.iter().all(|frame| frame[0] == start[0]), "the card stays");
-        assert!(frames.iter().any(|frame| frame[1] != start[1] && frame[1] != end[1]));
-    });
-    let open = fixture.covered(&controls);
+/// Open the detail of the first card of the row, open the card beside it in its
+/// place, and close that one.
+async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
+    let mut fixture = scrolled_to(size, place).await;
+    // A row with a card beside the opened one: the last row of the list can
+    // have one card.
+    let rows: Vec<_> = fixture.shown().rows().into_iter().filter(|row| row.len() >= 2).collect();
+    let cards = match row {
+        Row::First => rows.first(),
+        Row::Last => rows.last(),
+    };
+    let cards = cards.expect("a row of the view has two cards");
+    let (opened, beside) = (cards[0], cards[1]);
 
-    let closing = spring_closing_budget("Close a detail on the spring");
-    fixture.within(closing, |fixture| {
-        fixture.click_to_first_draw(card);
-        assert_eq!(height_of(fixture.bounds("album-detail-closing")), px(DETAIL_HEIGHT));
-        let frames = fixture.motion_frames(&[card, below, "album-detail-closing"]);
-        let end = frames.last().expect("the spring has frames");
-        assert_eq!(end[2], None);
-        assert!(frames.iter().all(|frame| frame[0] == open[0]), "the card stays");
-        assert_eq!(end[1], start[1]);
-        assert!(frames.iter().any(|frame| frame[1] != open[1] && frame[1] != end[1]));
+    let before = fixture.shown();
+    fixture.within(spring_opening_budget("Open a detail on the spring"), |fixture| {
+        fixture.click_to_first_draw(opened);
+        let frames = fixture.motion();
+        let after = frames.last().expect("the spring has frames");
+        assert_stacked(&frames);
+        assert_steady(&frames, opened, &before, after);
+        assert_on_their_way(&frames, opened, &before, after);
+        // In the last row of the view the detail opens below the view, and the
+        // grid draws none of it.
+        if after.detail_in_view() {
+            assert_moves_its_height(&frames, px(DETAIL_HEIGHT));
+        }
     });
+    fixture.assert_scroll_inside_content();
+
+    let before = fixture.shown();
+    fixture.within(spring_opening_budget("Press the card beside the open one"), |fixture| {
+        fixture.click_to_first_draw(beside);
+        let frames = fixture.motion();
+        assert_stacked(&frames);
+        if before.detail_in_view() {
+            assert_keeps_detail(&frames, &before);
+        }
+    });
+    fixture.assert_scroll_inside_content();
+
+    let before = fixture.shown();
+    fixture.within(spring_closing_budget("Close a detail on the spring"), |fixture| {
+        fixture.click_to_first_draw(beside);
+        let frames = fixture.motion();
+        let after = frames.last().expect("the spring has frames");
+        assert!(after.detail.is_none() && after.closing.is_none());
+        assert_stacked(&frames);
+        assert_steady(&frames, beside, &before, after);
+        // In the last row at the end of the list the detail stands below the
+        // view, and closes unseen.
+        if before.detail_in_view() {
+            assert_moves_its_height(&frames, px(DETAIL_HEIGHT));
+        }
+    });
+    fixture.assert_scroll_inside_content();
     fixture.finish();
 }
 
-#[gpui::test]
-async fn from_the_top_of_the_list_in_the_first_row(_cx: &mut TestAppContext) {
-    opens_and_closes(0., "album-card-album-1-", "album-card-album-4-").await;
-}
-
-#[gpui::test]
-async fn from_the_middle_in_the_first_row(_cx: &mut TestAppContext) {
-    // Three rows of three down, the fourth row is on top.
-    opens_and_closes(981., "album-card-album-10-", "album-card-album-13-").await;
+/// Close a detail at the top of the list: the cards that come into view move up
+/// from where the old rows put them.
+async fn arrivals_move_up(size: (f32, f32)) {
+    let mut fixture = scrolled_to(size, Place::Top).await;
+    let opened = fixture.shown().rows()[0][0];
+    fixture.click_to_first_draw(opened);
+    fixture.motion();
+    let before = fixture.shown();
+    fixture.within(spring_closing_budget("Close a detail by its card"), |fixture| {
+        fixture.click_to_first_draw(opened);
+        let frames = fixture.motion();
+        let after = frames.last().expect("the spring has frames");
+        assert_arrivals_move_up(&frames, &before, after);
+    });
+    assert!(fixture.bounds("test-detail-album-1").is_none());
+    fixture.finish();
 }

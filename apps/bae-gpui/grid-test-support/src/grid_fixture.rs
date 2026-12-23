@@ -143,9 +143,6 @@ impl Albums {
 /// A frame at 60 Hz.
 const FRAME: std::time::Duration = std::time::Duration::from_nanos(16_666_667);
 
-/// More frames than the slowest spring takes.
-const MOTION_FRAMES: u32 = 40;
-
 pub(crate) struct GridFixture {
     app: FakeApp,
     pub(crate) window: HarnessWindow,
@@ -164,6 +161,8 @@ pub(crate) struct GridFixture {
     /// The tracks the grid flashed, in order.
     flashes: Rc<RefCell<Vec<String>>>,
     counter: ViewWorkCounter,
+    /// The id of each card of the albums the fixture opened with.
+    pub(crate) card_ids: Vec<&'static str>,
     _preferences: TempDir,
 }
 
@@ -243,6 +242,14 @@ pub(crate) fn grouping_budget() -> WorkBudget {
 }
 
 impl GridFixture {
+    /// More frames than the slowest spring takes.
+    const MOTION_FRAMES: u32 = 40;
+
+    /// How far down its content the grid has scrolled.
+    pub(crate) fn offset(&self) -> Pixels {
+        self.offsets.borrow().last().copied().unwrap_or(Pixels::ZERO)
+    }
+
     pub(crate) async fn open(albums: Albums) -> Self {
         Self::open_ranging(albums, Vec::new()).await
     }
@@ -257,6 +264,12 @@ impl GridFixture {
         app.settle().unwrap();
         let core = FakeBridgeHost::empty_device();
         let line = core.line.clone();
+        // A test names its controls by string slices that live as long as it does.
+        let card_ids = albums
+            .flat
+            .iter()
+            .map(|row| &*Box::leak(format!("album-card-{}-", row.album.id).into_boxed_str()))
+            .collect();
         let (rows, sections) = albums.listed();
         let mut browse = FakeAlbumBrowse::new(line.clone(), rows, sections);
         browse.range = range;
@@ -328,6 +341,7 @@ impl GridFixture {
             details,
             flashes,
             counter,
+            card_ids,
             _preferences: preferences,
         };
         fixture.settle();
@@ -411,14 +425,20 @@ impl GridFixture {
 
     /// Make the grid's view `height` high.
     pub(crate) fn resize_height(&mut self, height: f32) {
-        self.window.resize(size(px(WIDTH), px(height)));
+        self.resize(WIDTH, height);
+    }
+
+    /// Make the grid's window `width` by `height`.
+    pub(crate) fn resize(&mut self, width: f32, height: f32) {
+        self.window.resize(size(px(width), px(height)));
         self.settle();
     }
 
     /// Resize the grid's window to `width` and stop at its first draw, before
     /// any frame of a motion.
     pub(crate) fn resize_to_first_draw(&mut self, width: f32) {
-        self.window.resize(size(px(width), px(HEIGHT)));
+        let height = self.window.visual.update(|window, _| window.viewport_size().height);
+        self.window.resize(size(px(width), height));
         self.app.cx.run_until_parked();
     }
 
@@ -444,7 +464,7 @@ impl GridFixture {
 
     /// Let longer than any spring takes pass, with no frame drawn.
     pub(crate) fn pass_the_springs(&mut self) {
-        self.app.cx.executor().advance_clock(FRAME * MOTION_FRAMES);
+        self.app.cx.executor().advance_clock(FRAME * Self::MOTION_FRAMES);
     }
 
     /// How opaque the panel of the open detail, and the view in it, paint.
@@ -477,10 +497,16 @@ impl GridFixture {
         &mut self,
         controls: &[&'static str],
     ) -> Vec<Vec<Option<gpui::Bounds<Pixels>>>> {
-        (0..MOTION_FRAMES)
+        self.each_motion_frame(|fixture| fixture.covered(controls))
+    }
+
+    /// Show the frames of a motion, more of them than the slowest spring takes,
+    /// and `read` each.
+    pub(crate) fn each_motion_frame<T>(&mut self, mut read: impl FnMut(&mut Self) -> T) -> Vec<T> {
+        (0..Self::MOTION_FRAMES)
             .map(|_| {
                 self.frame();
-                self.covered(controls)
+                read(self)
             })
             .collect()
     }
