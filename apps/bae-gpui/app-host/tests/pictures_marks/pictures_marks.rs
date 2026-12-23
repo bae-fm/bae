@@ -383,7 +383,7 @@ impl Render for LogoFixture {
                 glow: true,
                 theme: GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
             }
-            .element("logo-fixture".into(), window, cx)
+            .element("logo-fixture".into(), cx)
         });
         ViewWorkCounter::root(
             div()

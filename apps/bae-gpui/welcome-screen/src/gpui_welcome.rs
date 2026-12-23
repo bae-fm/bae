@@ -19,14 +19,15 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{GpuiProgressContainer, ProgressLook, ProgressStep};
 use bae_gpui_services::{load_error::LoadError, this_computer::ThisComputer};
 use gpui::{
-    div, AnyElement, App, AppContext, Context, Entity, EventEmitter, IntoElement, ParentElement,
-    Render, Styled, Subscription, WeakEntity, Window,
+    div, AnyElement, AnyView, App, AppContext, Context, Entity, EventEmitter, IntoElement,
+    ParentElement, Render, StyleRefinement, Styled, Subscription, WeakEntity, Window,
 };
 
 use crate::{
     gpui_welcome_add_code::{AddCodeEvent, AddCodeStart, GpuiWelcomeAddCode},
     gpui_welcome_create::{CreateEvent, GpuiWelcomeCreate},
     gpui_welcome_library_details::GpuiWelcomeLibraryDetails,
+    gpui_welcome_logo::{GpuiWelcomeLogo, LogoSlot},
     library_removal_alerts, GpuiWelcomeHome, UnfinishedRemovalShown, WelcomeChoice,
 };
 
@@ -99,6 +100,9 @@ pub struct GpuiWelcome<H: LibraryBootstrapHost> {
     running: Option<RunningRemoval>,
     /// The removal alert that is open or about to open.
     removal_alert: Option<RemovalAlert>,
+    /// Where the screen leaves room for the logo that `logo` draws.
+    logo_slot: Rc<LogoSlot>,
+    logo: Entity<GpuiWelcomeLogo>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -129,6 +133,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             cx.observe(&context.theme, |_, _, cx| cx.notify()),
             cx.observe(&context.strings, |_, _, cx| cx.notify()),
         ];
+        let logo_slot = Rc::new(LogoSlot::default());
+        let logo = cx.new(|cx| GpuiWelcomeLogo::new(logo_slot.clone(), context.theme.clone(), cx));
         let mut view = Self {
             wiring,
             removals,
@@ -139,6 +145,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             finishing: None,
             running: None,
             removal_alert: None,
+            logo_slot,
+            logo,
             _subscriptions: subscriptions,
         };
         view.removals_changed(cx);
@@ -438,6 +446,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
 impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
+        self.logo_slot.clear();
         self.resume_unfinished(window, cx);
         self.present_removal(window, cx);
         match &self.flow {
@@ -462,7 +471,9 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
             drop(weak.update(cx, |view, cx| view.choose(choice, window, cx)));
         });
         let theme = context.theme.read(cx).theme();
+        let slot = self.logo_slot.clone();
         let home = GpuiWelcomeHome {
+            logo: Rc::new(move |side, cx| slot.element(side, cx)),
             listing,
             launch_problem: context.launch_problems.sign_in_problem(context.strings.read(cx)),
             load_error: context.load_error.clone(),
@@ -504,4 +515,19 @@ fn step_line(
 ) -> Entity<GpuiProgressContainer> {
     let (strings, theme) = (strings.clone(), theme.clone());
     cx.new(|cx| GpuiProgressContainer::new(strings, theme, ProgressLook::Note, idle, cx))
+}
+
+/// The welcome screen as a window shows it: the screen, kept as it is while its logo floats,
+/// with the logo over it.
+pub fn welcome_element<H: LibraryBootstrapHost>(
+    welcome: &Entity<GpuiWelcome<H>>,
+    cx: &App,
+) -> AnyElement {
+    let logo = welcome.read(cx).logo.clone();
+    div()
+        .size_full()
+        .relative()
+        .child(AnyView::from(welcome.clone()).cached(StyleRefinement::default().size_full()))
+        .child(logo)
+        .into_any_element()
 }

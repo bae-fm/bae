@@ -6,9 +6,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor},
 };
 use gpui::{
-    canvas, div, img, point, px, radians, size, AnyElement, App, Bounds, Corners, DevicePixels,
-    ElementId, Global, ParentElement, Pixels, RenderImage, Rgba, SharedString, Size, Styled,
-    SvgSize, TransformationMatrix, Window,
+    canvas, point, px, radians, size, AnyElement, App, Bounds, Corners, DevicePixels, ElementId,
+    Global, Pixels, RenderImage, Rgba, SharedString, Size, Styled, SvgSize, TransformationMatrix,
+    Window,
 };
 
 use crate::{logo_motion::LogoPose, shot_elements::labelled_image};
@@ -81,12 +81,32 @@ impl Logo {
         px((f32::from(side) * 0.52).round())
     }
 
-    pub fn element(self, id: ElementId, window: &mut Window, cx: &mut App) -> AnyElement {
+    /// The box the logo takes: its sheep over its word.
+    pub fn size(side: Pixels) -> Size<Pixels> {
+        let word_height = px((f32::from(Self::word_width(side)) * (736. / 1556.)).round());
+        let gap = px((f32::from(side) * 0.06).round());
+        size(side, side * SHEEP_ASPECT + gap + word_height)
+    }
+
+    /// The logo in a box of its own, which the view that holds it draws.
+    pub fn element(self, id: ElementId, cx: &App) -> AnyElement {
+        let box_size = Self::size(self.side);
+        let mark =
+            canvas(|_, _, _| (), move |bounds, (), window, cx| self.paint(id, bounds, window, cx))
+                .w(box_size.width)
+                .h(box_size.height)
+                .flex_none();
+        labelled_image("logo", "bae".into(), mark, cx)
+    }
+
+    /// Paint the logo with its box at `bounds`, and its glow around it. While it moves, ask for
+    /// the next frame, which draws the current view again.
+    pub fn paint(self, id: ElementId, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
         let Logo { side, bob, glow, theme } = self;
         let sheep_height = side * SHEEP_ASPECT;
         let word_width = Self::word_width(side);
-        let word_height = px((f32::from(word_width) * (736. / 1556.)).round());
         let gap = px((f32::from(side) * 0.06).round());
+        let word_height = Self::size(side).height - sheep_height - gap;
         let scale = window.scale_factor();
         let device_pixels =
             |side: Pixels| DevicePixels::from((f32::from(side) * scale).round() as i32);
@@ -104,13 +124,14 @@ impl Logo {
         }
         let image = cache.read(cx).sheep.clone();
         let word_mask = cache.read(cx).word.clone();
-        let glow_drawing = cache.read(cx).glow.clone().map(|image| {
-            img(image)
-                .absolute()
-                .left((side - glow_side) / 2.)
-                .top(sheep_height * GLOW_CENTRE - glow_side / 2.)
-                .size(glow_side)
-        });
+        if let Some(glow_image) = cache.read(cx).glow.clone() {
+            let origin = bounds.origin
+                + point((side - glow_side) / 2., sheep_height * GLOW_CENTRE - glow_side / 2.);
+            let glow_bounds = Bounds::new(origin, size(glow_side, glow_side));
+            window
+                .paint_image(glow_bounds, glow_bounds, Corners::default(), glow_image, 0, false)
+                .expect("the bundled logo's glow paints");
+        }
         let animate = bob && !cx.reduce_motion();
         let epoch = animate.then(|| {
             if !cx.has_global::<LogoEpoch>() {
@@ -123,66 +144,54 @@ impl Logo {
         } else {
             theme.color(GpuiThemeColor::TEXT_PRIMARY)
         };
-        let pieces = canvas(
-            |_, _, _| (),
-            move |bounds, (), window, cx| {
-                let sheep = Bounds::new(bounds.origin, size(side, sheep_height));
-                let word = Bounds::new(
-                    bounds.origin + point((side - word_width) / 2., sheep_height + gap),
-                    size(word_width, word_height),
-                );
-                let clip = window.content_mask().bounds;
-                let sheep_visible = !sheep.intersect(&clip).is_empty();
-                let word_visible = !word.intersect(&clip).is_empty();
-                if animate && (sheep_visible || word_visible) {
-                    window.request_animation_frame();
-                }
-                let elapsed =
-                    epoch.map(|epoch| (cx.background_executor().now() - epoch).as_secs_f64());
-                let scale = window.scale_factor();
-                if sheep_visible {
-                    let rise = LogoPose::rise_at(elapsed, sheep_height, 0.04, 0.);
-                    let bounds = Bounds::new(sheep.origin + point(px(0.), rise), sheep.size);
-                    window
-                        .paint_image(bounds, bounds, Corners::default(), image, 0, false)
-                        .expect("the bundled logo paints");
-                }
-                if word_visible {
-                    let pose = LogoPose::at(elapsed, word_height, 0.15, 2.);
-                    let transformation = centre_transform(word, pose, scale);
-                    if glow {
-                        let edge = TransformationMatrix::unit()
-                            .translate(point(px(1.), px(1.)).scale(scale))
-                            .compose(transformation);
-                        window
-                            .paint_svg(
-                                word,
-                                word_mask.path.clone(),
-                                Some(word_mask.svg.as_bytes()),
-                                edge,
-                                theme.color(GpuiThemeColor::LOGO_WORD_EDGE).into(),
-                                cx,
-                            )
-                            .expect("the bundled word edge paints");
-                    }
-                    window
-                        .paint_svg(
-                            word,
-                            word_mask.path.clone(),
-                            Some(word_mask.svg.as_bytes()),
-                            transformation,
-                            word_color.into(),
-                            cx,
-                        )
-                        .expect("the bundled word paints");
-                }
-            },
-        )
-        .w(side)
-        .h(sheep_height + gap + word_height)
-        .flex_none();
-        let mark = div().relative().children(glow_drawing).child(pieces);
-        labelled_image("logo", "bae".into(), mark, cx)
+        let sheep = Bounds::new(bounds.origin, size(side, sheep_height));
+        let word = Bounds::new(
+            bounds.origin + point((side - word_width) / 2., sheep_height + gap),
+            size(word_width, word_height),
+        );
+        let clip = window.content_mask().bounds;
+        let sheep_visible = !sheep.intersect(&clip).is_empty();
+        let word_visible = !word.intersect(&clip).is_empty();
+        if animate && (sheep_visible || word_visible) {
+            window.request_animation_frame();
+        }
+        let elapsed = epoch.map(|epoch| (cx.background_executor().now() - epoch).as_secs_f64());
+        if sheep_visible {
+            let rise = LogoPose::rise_at(elapsed, sheep_height, 0.04, 0.);
+            let bounds = Bounds::new(sheep.origin + point(px(0.), rise), sheep.size);
+            window
+                .paint_image(bounds, bounds, Corners::default(), image, 0, false)
+                .expect("the bundled logo paints");
+        }
+        if word_visible {
+            let pose = LogoPose::at(elapsed, word_height, 0.15, 2.);
+            let transformation = centre_transform(word, pose, scale);
+            if glow {
+                let edge = TransformationMatrix::unit()
+                    .translate(point(px(1.), px(1.)).scale(scale))
+                    .compose(transformation);
+                window
+                    .paint_svg(
+                        word,
+                        word_mask.path.clone(),
+                        Some(word_mask.svg.as_bytes()),
+                        edge,
+                        theme.color(GpuiThemeColor::LOGO_WORD_EDGE).into(),
+                        cx,
+                    )
+                    .expect("the bundled word edge paints");
+            }
+            window
+                .paint_svg(
+                    word,
+                    word_mask.path.clone(),
+                    Some(word_mask.svg.as_bytes()),
+                    transformation,
+                    word_color.into(),
+                    cx,
+                )
+                .expect("the bundled word paints");
+        }
     }
 }
 

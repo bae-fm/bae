@@ -16,12 +16,13 @@ mod gpui_welcome_join;
 mod gpui_welcome_join_ended;
 mod gpui_welcome_library_details;
 mod gpui_welcome_library_list;
+mod gpui_welcome_logo;
 mod gpui_welcome_name_step;
 mod gpui_welcome_reset;
 mod library_removal_alerts;
 mod welcome_choice;
 
-pub use gpui_welcome::{GpuiWelcome, GpuiWelcomeContext, WelcomeEvent};
+pub use gpui_welcome::{welcome_element, GpuiWelcome, GpuiWelcomeContext, WelcomeEvent};
 pub use gpui_welcome_actions::GpuiWelcomeActions;
 pub use gpui_welcome_bootstrap_status::reset_progress;
 pub use gpui_welcome_home::{GpuiWelcomeHome, UnfinishedRemovalShown};

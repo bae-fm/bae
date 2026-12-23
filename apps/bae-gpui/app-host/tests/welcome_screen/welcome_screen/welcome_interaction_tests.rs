@@ -5,6 +5,7 @@ use bae_gpui_bae_kit::{
     BridgeLibraryStanding, BridgeLibraryState, BridgeOpenError, BridgeStandingState,
     BridgeStorageLocation,
 };
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{fake_now, FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Modifiers, TestAppContext};
@@ -424,5 +425,26 @@ async fn a_failed_open_shows_once_the_list_answers(_cx: &mut TestAppContext) {
     app.host.line.release("list_libraries");
     app.settle().unwrap();
     assert!(app.window.visual.debug_bounds("retry-library").is_some());
+    app.finish();
+}
+
+#[gpui::test]
+async fn the_floating_logo_draws_without_the_screen_around_it(_cx: &mut TestAppContext) {
+    let mut app = welcome(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(|cx| {
+        cx.set_reduce_motion(false);
+        ViewWorkCounter::install(cx)
+    });
+    app.window.visual.update(|window, _| window.refresh());
+    app.cx.run_until_parked();
+    counter.take();
+    app.cx.executor().advance_clock(Duration::from_millis(16));
+    app.window.visual.update(|window, cx| window.simulate_next_frame(cx));
+    app.cx.run_until_parked();
+    let drawn: Vec<_> =
+        counter.take().into_values().flat_map(|work| work.renders.into_keys()).collect();
+    assert!(drawn.iter().any(|view| view.ends_with("::GpuiWelcomeLogo")), "{drawn:?}");
+    assert!(!drawn.iter().any(|view| view.ends_with("::GpuiWelcome")), "{drawn:?}");
+    app.cx.update(|cx| cx.set_reduce_motion(true));
     app.finish();
 }

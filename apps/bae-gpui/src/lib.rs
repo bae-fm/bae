@@ -64,7 +64,7 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert, artwork::GpuiArtworkAnalyzer,
     desktop_services::DesktopServices, file_panels::FilePanels,
 };
-use bae_gpui_welcome_screen::{GpuiWelcome, ResetPrompt};
+use bae_gpui_welcome_screen::{welcome_element, GpuiWelcome, ResetPrompt};
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
@@ -138,7 +138,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
             AppScreen::StartupFailure(failure) => failure.clone().into_any_element(),
             AppScreen::Home => match (self.profile_view(), &self.welcome) {
                 (Some(profile), _) => profile,
-                (None, Some((welcome, _))) => welcome.clone().into_any_element(),
+                (None, Some((welcome, _))) => welcome_element(welcome, cx),
                 // Before the library host runs there is nothing to show.
                 (None, None) => div().into_any_element(),
             },
@@ -152,7 +152,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
                 app_screen::reset(self, library_id, ResetPrompt::Unfinished, theme, cx)
             }
             AppScreen::RestoreUnfinished { .. } => match &self.welcome {
-                Some((welcome, _)) => welcome.clone().into_any_element(),
+                Some((welcome, _)) => welcome_element(welcome, cx),
                 None => div().into_any_element(),
             },
         };

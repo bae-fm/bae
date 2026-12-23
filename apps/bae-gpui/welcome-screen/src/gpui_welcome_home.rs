@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{AppProblem, LibraryListing};
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, Logo, NoticeLook, NoticeRow, Presentations, WindowAction,
+    shot_elements::shot_text, NoticeLook, NoticeRow, Presentations, WindowAction,
 };
 use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::load_error::{LoadError, LoadStep};
@@ -37,6 +37,8 @@ pub struct UnfinishedRemovalShown {
 /// The first screen: open a library on this computer, or create one.
 #[derive(IntoElement)]
 pub struct GpuiWelcomeHome {
+    /// The element that stands for the logo at the width the screen gives it.
+    pub logo: Rc<dyn Fn(Pixels, &mut App) -> AnyElement>,
     pub listing: LibraryListing,
     /// What launch found wrong, shown above `load_error` and never replaced by it.
     pub launch_problem: Option<AppProblem>,
@@ -88,11 +90,7 @@ impl RenderOnce for GpuiWelcomeHome {
         let tagline =
             text!(self.strings.read(cx), Localizable, "Your music, everywhere").into_owned();
         let side = if first_run { px(120.) } else { px(72.) };
-        let logo = Logo { side, bob: true, glow: true, theme: self.theme }.element(
-            "welcome-logo".into(),
-            window,
-            cx,
-        );
+        let logo = (self.logo)(side, cx);
         let header = div()
             .flex()
             .flex_col()
