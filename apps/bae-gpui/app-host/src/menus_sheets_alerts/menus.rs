@@ -144,7 +144,7 @@ async fn face_height_follows_the_window(_cx: &mut TestAppContext) {
 async fn menu_opens_on_the_anchors_display(_cx: &mut TestAppContext) {
     let mut first = Fixture::open().await;
     let mut second = Fixture::open().await;
-    second.window.resize(size(px(500.), px(300.)));
+    second.layers.window.resize(size(px(500.), px(300.)));
     second.settle();
     for (stage, room) in
         [(&mut first, size(px(800.), px(600.))), (&mut second, size(px(500.), px(300.)))]
@@ -180,10 +180,10 @@ async fn scroll_range_is_what_the_face_hides(_cx: &mut TestAppContext) {
     let face = stage.bounds("menu-face-0");
     let first = stage.bounds("menu-line-0").top();
     assert_eq!(first - face.top(), px(6.));
-    stage.window.wheel(face.center(), point(0., -10_000.));
+    stage.layers.window.wheel(face.center(), point(0., -10_000.));
     stage.settle();
     assert_eq!(face.bottom() - stage.bounds("menu-line-99").bottom(), px(6.));
-    stage.window.wheel(face.center(), point(0., 10_000.));
+    stage.layers.window.wheel(face.center(), point(0., 10_000.));
     stage.settle();
     assert_eq!(stage.bounds("menu-line-0").top(), first);
     stage.finish();
@@ -200,7 +200,7 @@ async fn showing_a_line_moves_least_far(_cx: &mut TestAppContext) {
     stage.keys("down");
     assert_eq!(stage.bounds("menu-line-0").top(), first, "a shown line moves nothing");
     for _ in 0..30 {
-        stage.window.shortcut("down");
+        stage.layers.window.shortcut("down");
     }
     stage.settle();
     assert_eq!(face.bottom() - stage.bounds("menu-line-31").bottom(), px(6.));
@@ -271,7 +271,7 @@ async fn a_menu_stays_open_while_its_window_takes_the_keys_back(_cx: &mut TestAp
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();
     let id = stage.menu_under_opener(lines(2, &answers));
-    stage.window.visual.update(|window, _| window.activate_window());
+    stage.layers.window.visual.update(|window, _| window.activate_window());
     stage.settle();
     assert!(stage.is_open(id));
     stage.finish();
@@ -282,7 +282,7 @@ async fn a_menu_closes_when_another_window_takes_the_keys(_cx: &mut TestAppConte
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();
     let id = stage.menu_under_opener(lines(2, &answers));
-    stage.window.visual.deactivate_window();
+    stage.layers.window.visual.deactivate_window();
     stage.settle();
     assert!(!stage.is_open(id));
     assert!(stage.answers().is_empty());
@@ -482,9 +482,9 @@ async fn keyboard_wraps_skips_and_escape_closes_one_level(_cx: &mut TestAppConte
     stage.keys("down");
     stage.keys("up");
     stage.keys("right");
-    assert!(stage.window.visual.debug_bounds("menu-face-1").is_some());
+    assert!(stage.layers.window.visual.debug_bounds("menu-face-1").is_some());
     stage.input("Close the submenu", |window| window.shortcut("escape"));
-    assert!(stage.window.visual.debug_bounds("menu-face-1").is_none());
+    assert!(stage.layers.window.visual.debug_bounds("menu-face-1").is_none());
     assert!(stage.is_open(id));
     stage.keys("down");
     assert!(stage.highlighted("First"), "the highlight wraps past the last line");
@@ -505,13 +505,13 @@ async fn type_to_select_forgets_its_prefix_after_a_pause(_cx: &mut TestAppContex
     stage.keys("e");
     stage.keys("n");
     assert!(stage.highlighted("Rename"));
-    stage.app.cx.background_executor.advance_clock(Duration::from_millis(1001));
+    stage.layers.app.cx.background_executor.advance_clock(Duration::from_millis(1001));
     stage.settle();
     stage.keys("a");
     assert!(stage.highlighted("Add"));
     stage.keys("space");
     assert!(stage.answers().is_empty(), "a space within a prefix types a space");
-    stage.app.cx.background_executor.advance_clock(Duration::from_millis(1001));
+    stage.layers.app.cx.background_executor.advance_clock(Duration::from_millis(1001));
     stage.settle();
     stage.keys("space");
     assert_eq!(stage.answers(), ["Add"]);
@@ -531,22 +531,22 @@ async fn a_submenu_opens_after_the_pointer_rests_on_it(_cx: &mut TestAppContext)
     ]);
     let (more, other) =
         (stage.bounds("menu-line-0").center(), stage.bounds("menu-line-1").center());
-    stage.window.visual.simulate_mouse_move(more, None, Modifiers::none());
+    stage.layers.window.visual.simulate_mouse_move(more, None, Modifiers::none());
     stage.settle();
-    assert!(stage.window.visual.debug_bounds("menu-face-1").is_none());
-    stage.window.visual.simulate_mouse_move(other, None, Modifiers::none());
+    assert!(stage.layers.window.visual.debug_bounds("menu-face-1").is_none());
+    stage.layers.window.visual.simulate_mouse_move(other, None, Modifiers::none());
     stage.settle();
-    stage.counter.take();
-    stage.app.cx.background_executor.advance_clock(Duration::from_millis(180));
+    stage.layers.counter.take();
+    stage.layers.app.cx.background_executor.advance_clock(Duration::from_millis(180));
     stage.settle();
     WorkBudget::discrete("A submenu's wait that the pointer left")
         .allow_draws(0, "the cancelled wait opens nothing")
-        .check(&stage.counter.take())
+        .check(&stage.layers.counter.take())
         .unwrap();
-    assert!(stage.window.visual.debug_bounds("menu-face-1").is_none());
-    stage.window.visual.simulate_mouse_move(more, None, Modifiers::none());
+    assert!(stage.layers.window.visual.debug_bounds("menu-face-1").is_none());
+    stage.layers.window.visual.simulate_mouse_move(more, None, Modifiers::none());
     stage.settle();
-    stage.app.cx.background_executor.advance_clock(Duration::from_millis(180));
+    stage.layers.app.cx.background_executor.advance_clock(Duration::from_millis(180));
     stage.settle();
     let parent = stage.bounds("menu-face-0");
     let child = stage.bounds("menu-face-1");
@@ -615,11 +615,11 @@ async fn focus_returns_after_nested_menu(_cx: &mut TestAppContext) {
         stage.has_opener = false;
         cx.notify();
     });
-    stage.window.visual.update(|window, cx| {
+    stage.layers.window.visual.update(|window, cx| {
         window.simulate_next_frame(cx);
     });
     stage.settle();
-    assert!(stage.window.visual.debug_bounds("menu-face-0").is_none());
+    assert!(stage.layers.window.visual.debug_bounds("menu-face-0").is_none());
     assert!(stage.update(|stage, window, _| stage.next.is_focused(window)));
     assert_eq!(stage.answers(), ["Inside"], "a menu of a control that left chooses nothing");
     stage.finish();
@@ -629,7 +629,11 @@ async fn focus_returns_after_nested_menu(_cx: &mut TestAppContext) {
 async fn right_click_menu_key_and_shift_f10_open_a_rows_menu(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let row = stage.bounds("row");
-    stage.window.visual.simulate_mouse_down(row.center(), MouseButton::Right, Modifiers::none());
+    stage.layers.window.visual.simulate_mouse_down(
+        row.center(),
+        MouseButton::Right,
+        Modifiers::none(),
+    );
     stage.settle();
     assert_eq!(stage.bounds("menu-face-0").origin, row.center());
     stage.keys("escape");
@@ -644,7 +648,7 @@ async fn right_click_menu_key_and_shift_f10_open_a_rows_menu(_cx: &mut TestAppCo
         stage.has_row = false;
         cx.notify();
     });
-    stage.window.shortcut("enter");
+    stage.layers.window.shortcut("enter");
     stage.settle();
     assert!(stage.answers().is_empty(), "a recycled row's command does nothing");
     stage.finish();

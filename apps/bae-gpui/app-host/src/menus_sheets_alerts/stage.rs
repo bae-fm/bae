@@ -9,13 +9,12 @@ use bae_gpui_bae_kit_views::{
     ContextMenu, GpuiButton, GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
     PresentationId, Presentations,
 };
-use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, Context, Entity, FocusHandle, InteractiveElement, IntoElement, Modifiers,
     ParentElement, Pixels, Point, Render, Styled, Window,
 };
 
-use crate::{layer_window::LayerWindow, FakeApp};
+use crate::layer_window::LayerWindow;
 
 pub(super) type Answers = Rc<std::cell::RefCell<Vec<String>>>;
 
@@ -90,11 +89,8 @@ impl Render for Stage {
 }
 
 pub(super) struct Fixture {
-    pub(super) stage: Entity<Stage>,
-    pub(super) window: HarnessWindow,
-    pub(super) counter: ViewWorkCounter,
+    pub(super) layers: LayerWindow<Stage>,
     pub(super) answers: Answers,
-    pub(super) app: FakeApp,
 }
 
 impl Fixture {
@@ -106,7 +102,7 @@ impl Fixture {
     pub(super) async fn open_in(language: &'static str) -> Self {
         let answers = Answers::default();
         let seen = answers.clone();
-        let opened = LayerWindow::open(language, move |parts, window, cx| {
+        let layers = LayerWindow::open(language, move |parts, window, cx| {
             let opener = cx.focus_handle();
             window.focus(&opener, cx);
             Stage {
@@ -122,32 +118,26 @@ impl Fixture {
             }
         })
         .await;
-        let LayerWindow { view: stage, window, counter, app } = opened;
-        Self { stage, window, counter, answers, app }
+        Self { layers, answers }
     }
 
     pub(super) fn settle(&mut self) {
-        self.app.settle().unwrap();
+        self.layers.app.settle().unwrap();
     }
 
     /// Run `input` and check the draws it took against the limit for one input.
     pub(super) fn input(&mut self, name: &'static str, input: impl FnOnce(&mut HarnessWindow)) {
-        self.settle();
-        self.counter.take();
-        input(&mut self.window);
-        self.settle();
-        WorkBudget::discrete(name)
-            .allow_draws(3, "GPUI draws the press, the release and the answer")
-            .check(&self.counter.take())
-            .unwrap();
+        let why = "GPUI draws the press, the release and the answer";
+        self.layers.input(name, 3, why, input);
     }
 
     pub(super) fn update<R>(
         &mut self,
         update: impl FnOnce(&mut Stage, &mut Window, &mut Context<Stage>) -> R,
     ) -> R {
-        let stage = self.stage.clone();
+        let stage = self.layers.view.clone();
         let result = self
+            .layers
             .window
             .visual
             .update(|window, cx| stage.update(cx, |stage, cx| update(stage, window, cx)));
@@ -177,19 +167,20 @@ impl Fixture {
     }
 
     pub(super) fn bounds(&mut self, selector: &'static str) -> gpui::Bounds<Pixels> {
-        self.window
+        self.layers
+            .window
             .visual
             .debug_bounds(selector)
             .unwrap_or_else(|| panic!("nothing is drawn as {selector}"))
     }
 
     pub(super) fn click_at(&mut self, position: Point<Pixels>) {
-        self.window.visual.simulate_click(position, Modifiers::none());
+        self.layers.window.visual.simulate_click(position, Modifiers::none());
         self.settle();
     }
 
     pub(super) fn keys(&mut self, keys: &str) {
-        self.window.shortcut(keys);
+        self.layers.window.shortcut(keys);
         self.settle();
     }
 
@@ -203,11 +194,11 @@ impl Fixture {
 
     /// The accessibility node of `role` named `label`.
     pub(super) fn node(&mut self, role: &str, label: &str) -> Option<serde_json::Value> {
-        if !self.window.visual.update(|window, _| window.is_a11y_active()) {
-            self.window.activate_accessibility();
+        if !self.layers.window.visual.update(|window, _| window.is_a11y_active()) {
+            self.layers.window.activate_accessibility();
             self.settle();
         }
-        let tree = self.window.tree();
+        let tree = self.layers.window.tree();
         tree["nodes"]
             .as_object()
             .expect("GPUI reports nodes")
@@ -221,9 +212,8 @@ impl Fixture {
         node["aria"]["selected"] == true
     }
 
-    pub(super) fn finish(mut self) {
-        self.window.visual.update(|window, _| window.remove_window());
-        self.app.finish();
+    pub(super) fn finish(self) {
+        self.layers.close();
     }
 }
 
