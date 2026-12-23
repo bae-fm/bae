@@ -59,6 +59,26 @@ async fn a_closing_detail_takes_no_press(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+/// A detail that opens at the row edge where another still closes takes the
+/// press over it.
+#[gpui::test]
+async fn the_open_detail_takes_a_press_over_a_closing_one(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(9)).await;
+    fixture.resize_height(1000.);
+    fixture.click("album-card-album-1-");
+    fixture.allow_motion();
+    fixture.click_to_first_draw("album-card-album-4-");
+    fixture.click_to_first_draw("album-card-album-2-");
+    // Far enough open to show its close button, with the first still closing.
+    (0..5).for_each(|_| fixture.frame());
+    assert!(fixture.bounds("album-detail-closing").is_some());
+    fixture.within(press_budget("Press the open detail's close button"), |fixture| {
+        fixture.click_to_first_draw("test-detail-close-album-2");
+    });
+    assert_eq!(fixture.open_album(), None);
+    fixture.finish();
+}
+
 #[gpui::test]
 async fn tab_passes_over_a_closing_detail(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;

@@ -119,9 +119,13 @@ impl MeasuredDetail {
             .into_any_element();
         let view = self.content.downcast_mut::<DetailContent>().expect("`measure` built it");
         view.child.style().opacity = Some(opacity);
-        let layer = if closing { Layer::ClosingDetail } else { Layer::OpenDetail };
-        let part =
-            |element, bounds, clip| Placed { layer, bounds, element, under_pinned: false, clip };
+        let part = |element, bounds, clip| Placed {
+            layer: Layer::Detail,
+            bounds,
+            element,
+            under_pinned: false,
+            clip,
+        };
         let mut placed = vec![
             part(back, bounds, None),
             part(self.content, full, Some(bounds)),

@@ -175,8 +175,8 @@ impl Placed {
 pub(super) enum Layer {
     /// The pinned strip, the headings and the cards.
     Rows,
-    ClosingDetail,
-    OpenDetail,
+    /// The closing details, and the open one over them.
+    Detail,
     Thumb,
 }
 
@@ -363,8 +363,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if let Some(left) = left {
             self.give_focus_back(&left, window, cx);
         }
-        // The closing details go under the open one.
-        self.place_closing(&rows, height, &draw, &mut drawn, window, cx);
+        // The closing details go just under the open one.
+        let mut details = self.place_closing(&rows, height, &draw, window, cx);
         if let Some(row) = open {
             let shown = self.shown.as_ref().expect("a detail row is a shown detail's");
             let place = SlotPlace::Detail(shown.position());
@@ -373,19 +373,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             let at = self.pose(moved, place, to, window);
             if in_view(at, height) {
                 let detail = detail.take().expect("rows with a detail row come with its view");
-                let at_reading = below_open.unwrap_or(drawn.elements.len());
-                drawn.elements.splice(
-                    at_reading..at_reading,
-                    detail.placed(
-                        bounds_of(at),
-                        px(metrics.row_width as f32),
-                        at[OPACITY],
-                        false,
-                        draw.theme,
-                    ),
-                );
+                details.extend(detail.placed(
+                    bounds_of(at),
+                    px(metrics.row_width as f32),
+                    at[OPACITY],
+                    false,
+                    draw.theme,
+                ));
             }
         }
+        let at_reading = below_open.unwrap_or(drawn.elements.len());
+        drawn.elements.splice(at_reading..at_reading, details);
         if let Some(thumb) = self.thumb(view, draw.theme, cx) {
             drawn.elements.push(thumb);
         }
@@ -491,21 +489,21 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
     }
 
-    /// Draw each closing detail where it is on its way shut, under the row that
-    /// had its card, and drop the ones that have closed.
+    /// Each closing detail where it is on its way shut, under the row that had
+    /// its card. Drops the ones that have closed.
     fn place_closing(
         &mut self,
         rows: &AlbumGridRows,
         height: f64,
         draw: &Draw<H>,
-        drawn: &mut Drawn,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) {
-        let Some(moving) = &mut self.motion else { return };
+    ) -> Vec<Placed> {
+        let Some(moving) = &mut self.motion else { return Vec::new() };
         let details = mem::take(&mut moving.closing);
         let metrics = rows.metrics();
         let mut closing = Vec::new();
+        let mut placed = Vec::new();
         for detail in details {
             let key = MotionKey::Detail(detail.album_id().to_owned());
             // The card of an album that has left the list is gone, and another
@@ -530,7 +528,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             if in_view(at, height) {
                 let measured: MeasuredDetail =
                     measure_shown(&detail, metrics.row_width, true, window, cx);
-                drawn.elements.extend(measured.placed(
+                placed.extend(measured.placed(
                     bounds_of(at),
                     px(metrics.row_width as f32),
                     at[OPACITY],
@@ -543,6 +541,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if let Some(moving) = &mut self.motion {
             moving.closing = closing;
         }
+        placed
     }
 
     /// The draw's views are built and placed, so a motion that waits for them

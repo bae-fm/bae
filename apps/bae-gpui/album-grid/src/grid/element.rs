@@ -78,7 +78,8 @@ impl<H: ImageCore> Element for GridElement<H> {
         // stop under the pinned strip.
         let top =
             drawn.pinned_foot.map_or(bounds.origin.y - RING_REACH, |foot| bounds.origin.y + foot);
-        // A screen reader reads the elements in the order they are prepainted.
+        // A screen reader reads the elements in the order they are prepainted,
+        // and a press goes to the last one prepainted under the pointer.
         let mut built: Vec<_> = (0..)
             .zip(drawn.elements)
             .map(|(reading, placed)| {
