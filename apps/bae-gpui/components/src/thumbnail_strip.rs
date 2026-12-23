@@ -28,6 +28,8 @@ mod element;
 
 /// Each thumbnail's height; its width follows its picture's shape.
 const THUMBNAIL: Pixels = px(56.);
+/// The side of a failed thumbnail's retry control.
+const RETRY: Pixels = px(32.);
 const GLIDE: Duration = Duration::from_millis(200);
 
 type Select<Id> = Rc<dyn Fn(Id, &mut Window, &mut App)>;
@@ -105,11 +107,19 @@ struct Thumbnail<Id, H> {
     key: usize,
     load: PictureLoad<H>,
     focus: FocusHandle,
+    /// The focus of the control that asks for a failed picture again.
+    retry_focus: FocusHandle,
 }
 
 impl<Id, H: ImageCore> Thumbnail<Id, H> {
-    fn new(id: Id, key: usize, load: PictureLoad<H>, focus: FocusHandle) -> Self {
-        Self { id, key, load, focus }
+    fn new(
+        id: Id,
+        key: usize,
+        load: PictureLoad<H>,
+        focus: FocusHandle,
+        retry_focus: FocusHandle,
+    ) -> Self {
+        Self { id, key, load, focus, retry_focus }
     }
 
     /// The thumbnail asking for its failed picture again.
@@ -118,8 +128,8 @@ impl<Id, H: ImageCore> Thumbnail<Id, H> {
         cx: &Context<T>,
         receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
     ) -> Self {
-        let Self { id, key, load, focus } = self;
-        Self { id, key, load: load.retried(cx, receive), focus }
+        let Self { load, .. } = self;
+        Self { load: load.retried(cx, receive), ..self }
     }
 
     /// The thumbnail's width, which follows its picture's shape once the picture is here.
@@ -244,11 +254,11 @@ where
                     thumbnail
                 }
                 kept => {
-                    let (key, focus) = match kept {
-                        Some(thumbnail) => (thumbnail.key, thumbnail.focus),
+                    let (key, focus, retry_focus) = match kept {
+                        Some(thumbnail) => (thumbnail.key, thumbnail.focus, thumbnail.retry_focus),
                         None => {
                             self.next_key += 1;
-                            (self.next_key, cx.focus_handle())
+                            (self.next_key, cx.focus_handle(), cx.focus_handle())
                         }
                     };
                     let id = item.id().clone();
@@ -261,7 +271,7 @@ where
                         cx,
                         move |leaf: &mut Self, answer, cx| leaf.answered(key, answer, cx),
                     );
-                    Thumbnail::new(id, key, load, focus)
+                    Thumbnail::new(id, key, load, focus, retry_focus)
                 }
             };
             self.thumbnails.push(thumbnail);
@@ -301,9 +311,13 @@ where
         cx.notify();
     }
 
-    fn retry(&mut self, key: usize, cx: &mut Context<Self>) {
+    fn retry(&mut self, key: usize, window: &mut Window, cx: &mut Context<Self>) {
         let index = self.index_of_key(key);
         if self.thumbnails[index].load.failed() {
+            // The retry control leaves with the failure, so its focus goes to the thumbnail.
+            if self.thumbnails[index].retry_focus.is_focused(window) {
+                self.thumbnails[index].focus.focus(window, cx);
+            }
             let thumbnail = self.thumbnails.remove(index);
             let thumbnail = thumbnail
                 .retried(cx, move |leaf: &mut Self, answer, cx| leaf.answered(key, answer, cx));
@@ -447,41 +461,51 @@ where
             pulses_while_loading: true,
             ..Artwork::square(THUMBNAIL, theme)
         };
-        let tile = if thumbnail.load.failed() {
-            let control =
-                Control::new(("thumbnail-retry", key), bound.words.retry.clone(), &thumbnail.focus);
-            let leaf = cx.weak_entity();
-            style.retry_tile(control, bound.words.retry_help.clone(), cx, move |_, cx| {
-                cx.stop_propagation();
-                drop(leaf.update(cx, |leaf, cx| leaf.retry(key, cx)));
-            })
-        } else {
-            let face = match thumbnail.load.image() {
-                Some(image) => img(image.clone())
-                    .size_full()
-                    .rounded(radius)
-                    .object_fit(ObjectFit::Contain)
-                    .into_any_element(),
-                // The button is named for its picture, and the grey tile adds no name.
-                None if thumbnail.load.loading() => style.loading(None, cx),
-                None => style.face(None, None, cx),
-            };
-            let label = SharedString::from(item.label().to_owned());
-            let control = Control::new(("thumbnail", key), label, &thumbnail.focus);
-            let button = control
-                .element(div().size_full().child(face), Role::Button, theme)
+        let face = match thumbnail.load.image() {
+            Some(image) => img(image.clone())
+                .size_full()
                 .rounded(radius)
-                .aria_selected(selected);
-            let (on_select, id) = (bound.strip.on_select.clone(), item.id().clone());
-            let button = control.action(button, false, move |window, cx| {
-                cx.stop_propagation();
-                on_select(id.clone(), window, cx);
-            });
-            let mut semantics = Semantics::new(ShotRole::Button, "Button");
-            semantics.label = Some(control.label.to_string());
-            semantics.selected = Some(selected);
-            shot_button(button, semantics, &control.focus, cx).into_any_element()
+                .object_fit(ObjectFit::Contain)
+                .into_any_element(),
+            // The button is named for its picture, and the grey tile adds no name.
+            None if thumbnail.load.loading() => style.loading(None, cx),
+            None => style.face(None, None, cx),
         };
+        let label = SharedString::from(item.label().to_owned());
+        let control = Control::new(("thumbnail", key), label, &thumbnail.focus);
+        let button = control
+            .element(div().size_full().child(face), Role::Button, theme)
+            .rounded(radius)
+            .aria_selected(selected);
+        let (on_select, id) = (bound.strip.on_select.clone(), item.id().clone());
+        let button = control.action(button, false, move |window, cx| {
+            cx.stop_propagation();
+            on_select(id.clone(), window, cx);
+        });
+        let mut semantics = Semantics::new(ShotRole::Button, "Button");
+        semantics.label = Some(control.label.to_string());
+        semantics.selected = Some(selected);
+        let button = shot_button(button, semantics, &control.focus, cx).into_any_element();
+        // A failed picture's retry control is smaller than the thumbnail, so that the rest of
+        // the thumbnail still picks it.
+        let retry = thumbnail.load.failed().then(|| {
+            let control = Control::new(
+                ("thumbnail-retry", key),
+                bound.words.retry.clone(),
+                &thumbnail.retry_focus,
+            );
+            let leaf = cx.weak_entity();
+            let tile = Artwork { side: RETRY, ..style }.retry_tile(
+                control,
+                bound.words.retry_help.clone(),
+                cx,
+                move |window, cx| {
+                    cx.stop_propagation();
+                    drop(leaf.update(cx, |leaf, cx| leaf.retry(key, window, cx)));
+                },
+            );
+            div().absolute().inset_0().flex().items_center().justify_center().child(tile)
+        });
         // The ring is beside the button, so that the button's box is the thumbnail's own.
         let ring = if selected { px(4.) } else { px(1.) };
         div()
@@ -489,7 +513,7 @@ where
             .flex_none()
             .w(thumbnail.width())
             .h(THUMBNAIL)
-            .child(tile)
+            .child(button)
             .child(div().absolute().inset(-ring).rounded(radius + ring).map(|view| {
                 if selected {
                     view.border_2().border_color(theme.accent())
@@ -497,6 +521,7 @@ where
                     view.border_1().border_color(theme.color(GpuiThemeColor::ON_FILL_SECONDARY))
                 }
             }))
+            .children(retry)
             .into_any_element()
     }
 }
