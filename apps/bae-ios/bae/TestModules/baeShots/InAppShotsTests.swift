@@ -48,7 +48,7 @@ final class InAppShotsTests: XCTestCase {
         let ids = listed.split(separator: "\n").map(String.init)
         note("listed \(ids.count) scenes after \(clock.now - started)")
         ShotRunner.next()
-        var failures: [String] = []
+        var failures = SceneFailures()
         for id in ids {
             let began = clock.now
             do {
@@ -57,7 +57,7 @@ final class InAppShotsTests: XCTestCase {
                 note("\(id): \(milliseconds(clock.now - began)) ms, \(captures) display captures")
             }
             catch {
-                failures.append("\(id): \(error)")
+                failures.add("\(error)", of: id, as: "ios", in: out)
                 note("\(id): FAILED after \(milliseconds(clock.now - began)) ms: \(error)")
             }
             ShotRunner.next()
@@ -66,7 +66,7 @@ final class InAppShotsTests: XCTestCase {
         try Data(report.joined(separator: "\n").utf8)
             .write(to: out.appendingPathComponent("report.txt"))
         try FileManager.default.removeItem(at: progress)
-        guard failures.isEmpty else { throw ShotRunner.Failed(failures: failures) }
+        try failures.check()
     }
 
     private func milliseconds(_ duration: Duration) -> Int {
