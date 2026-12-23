@@ -92,6 +92,9 @@ pub use bae_bridge_shared::{
     BridgeStandingState,
 };
 pub use bae_bridge_shared::{
+    bridge_media_terms, bridge_pressing_details, BridgeDiscogsDetail, BridgeRegion,
+};
+pub use bae_bridge_shared::{
     BridgeCastTranscodeFormat, BridgeCoverImageSource, BridgeError, BridgeErrorCategory,
     BridgeFileVersion, BridgeGallerySource, BridgeImageRef, BridgeImportDestination,
     BridgeLibraryImageType, BridgeLookupCatalog, BridgeMemberRef, BridgeMessage, BridgeOpenError,
@@ -113,6 +116,11 @@ pub use bae_bridge_albums::{BridgePictureName, BridgeReleasePicture};
 pub use bae_bridge_editing::{
     BridgeEditing, BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseEditSaved,
     BridgeReleaseImage,
+};
+pub use bae_bridge_import::{
+    BridgeAgreements, BridgeAlbumHeading, BridgeCoverChoice, BridgeIdentifierKind,
+    BridgeLookupFailure, BridgeMetadataResult, BridgePressing, BridgePressingSection,
+    BridgeReleaseGroup, BridgeReleaseGroupSource, BridgeRemoteCover, BridgeStatedLabelLine,
 };
 pub use bae_bridge_import::{
     BridgeCandidateAction, BridgeCandidateDraftSummary, BridgeCandidateImages,

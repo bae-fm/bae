@@ -68,6 +68,9 @@ mod wrapped_text;
 mod buttons_choices;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod catalog;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod pictures_marks;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

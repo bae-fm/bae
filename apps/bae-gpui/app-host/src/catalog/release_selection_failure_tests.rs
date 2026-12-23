@@ -1,0 +1,123 @@
+use bae_gpui_bae_kit::{
+    bridge_words::{DisplayError, LookupFailureWords},
+    BridgeErrorCategory, BridgeLookupFailure, BridgeSideHeading,
+};
+use gpui::TestAppContext;
+
+use super::*;
+
+const FIRST_DETAILS: &str = "pressing:MusicBrainz:hr-1042-mb-failure-details";
+const SECOND_RETRY: &str = "pressing:MusicBrainz:hr-1043-mb-retry-button";
+
+impl Stage {
+    /// Press the first row, whose read core fails with `error`.
+    fn fail_first(&mut self, error: BridgeError) {
+        self.importer.outcomes.lock().unwrap().push_back(Err(error));
+        self.press_and_answer("Press a row whose read fails", FIRST);
+    }
+
+    /// The failure the folder's pick keeps.
+    fn failure(&mut self) -> DisplayError {
+        let window = self.window.window;
+        self.window.app.cx.update(|cx| {
+            let pane = window.read(cx).unwrap();
+            pane.picks.read(cx).failure(KEY).expect("the pick failed").error.clone()
+        })
+    }
+
+    fn has(&mut self, id: &'static str) -> bool {
+        self.window.input.visual.debug_bounds(id).is_some()
+    }
+
+    /// Open the first row's Details and copy its causes.
+    fn copy_details(&mut self) -> String {
+        self.window.input("Open a failure's details", |input| input.click(FIRST_DETAILS));
+        self.window.input("Copy the details", |input| input.click("alert-copy"));
+        let copied = self.window.app.cx.update(|cx| cx.read_from_clipboard());
+        copied.and_then(|item| item.text()).expect("the details were copied")
+    }
+}
+
+/// An error core gave the class `category`, with `detail` as its untranslated text.
+fn diagnostic(category: BridgeErrorCategory, detail: &str) -> BridgeError {
+    BridgeError::Diagnostic { category, detail: detail.into() }
+}
+
+#[gpui::test]
+async fn row_owns_failure_and_retry(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(two_pressings()).await;
+
+    stage.fail_first(diagnostic(BridgeErrorCategory::Import, "Provider returned 500"));
+
+    let line = stage.failure().line;
+    assert_eq!(stage.times_painted(&line), 1);
+    assert!(!stage.has(SECOND_RETRY));
+    stage.press_and_answer("Press Retry", FIRST_RETRY);
+    let picks = stage.picks();
+    assert_eq!(picks.len(), 2);
+    assert_eq!(picks[1], picks[0]);
+    stage.window.finish();
+}
+
+/// Copy details copies the error's whole detail.
+async fn unexpected_details_copy_whole(diagnostic_text: &str) {
+    let mut stage = Stage::open(two_pressings()).await;
+
+    stage.fail_first(diagnostic(BridgeErrorCategory::Internal, diagnostic_text));
+
+    let failure = stage.failure();
+    assert_eq!(failure.detail.as_deref(), Some(diagnostic_text));
+    assert!(failure
+        .detail_summary()
+        .is_some_and(|line| line.contains("Unsupported artwork input")));
+    assert!(!failure.line.is_empty());
+    assert_eq!(stage.copy_details(), diagnostic_text);
+    stage.window.finish();
+}
+
+#[gpui::test]
+async fn unexpected_details_can_be_copied(_cx: &mut TestAppContext) {
+    unexpected_details_copy_whole("Unsupported artwork input").await;
+}
+
+#[gpui::test]
+async fn long_unexpected_details_can_be_copied(_cx: &mut TestAppContext) {
+    let context = "Decoder context and image information. ".repeat(30);
+    let long = format!("Unsupported artwork input\n{context}Terminal cause");
+    unexpected_details_copy_whole(&long).await;
+}
+
+/// A failure whose detail core says repeats its line has no detail to show, so its row draws
+/// no Details.
+#[gpui::test]
+async fn failure_line_saying_it_all_has_no_copy_control(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(two_pressings()).await;
+    let detail =
+        "the release's [Disc { disc: 1 }, Disc { disc: 3 }] fit the folder's audio equally";
+    let sides = vec![BridgeSideHeading::Disc { disc: 1 }, BridgeSideHeading::Disc { disc: 3 }];
+
+    stage.fail_first(diagnostic(BridgeErrorCategory::TiedMediums { sides }, detail));
+
+    let failure = stage.failure();
+    assert_eq!(failure.detail, None);
+    assert!(!failure.line.contains(detail));
+    assert_eq!(stage.times_painted(&failure.line), 1);
+    assert!(!stage.has(FIRST_DETAILS));
+    stage.window.finish();
+}
+
+/// A row whose document identification could not read says so, and its Retry identifies again.
+#[gpui::test]
+async fn unread_row_says_so_and_retries_the_run(_cx: &mut TestAppContext) {
+    let mut row = pressings::pressing(pressings::cd());
+    row.document_failure = Some(BridgeLookupFailure::Timeout);
+    let mut stage = Stage::open(vec![row]).await;
+    let line = BridgeLookupFailure::Timeout.unread_document_line(&english());
+    assert_eq!(stage.times_painted(&line), 1);
+
+    stage.window.input("Press Retry", |input| input.click(FIRST_RETRY));
+
+    assert_eq!(stage.retried_unread(), 1);
+    assert!(stage.picks().is_empty());
+    stage.window.finish();
+}

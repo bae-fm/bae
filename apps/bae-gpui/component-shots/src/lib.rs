@@ -81,6 +81,8 @@ mod gpui_modal_header;
 #[cfg(target_os = "linux")]
 mod gpui_more_menu;
 #[cfg(target_os = "linux")]
+mod gpui_narrowed_out;
+#[cfg(target_os = "linux")]
 mod gpui_note;
 #[cfg(target_os = "linux")]
 mod gpui_notice;
@@ -102,6 +104,12 @@ mod gpui_placeholder_line;
 #[cfg(target_os = "linux")]
 mod gpui_playlist_picture;
 #[cfg(target_os = "linux")]
+mod gpui_pressing_note;
+#[cfg(target_os = "linux")]
+mod gpui_pressing_row;
+#[cfg(target_os = "linux")]
+mod gpui_pressing_table;
+#[cfg(target_os = "linux")]
 mod gpui_progress;
 #[cfg(target_os = "linux")]
 mod gpui_progress_line;
@@ -113,6 +121,10 @@ mod gpui_queue_insert_line;
 mod gpui_radio;
 #[cfg(target_os = "linux")]
 mod gpui_record_links;
+#[cfg(target_os = "linux")]
+mod gpui_release_card;
+#[cfg(target_os = "linux")]
+mod gpui_release_group;
 #[cfg(target_os = "linux")]
 mod gpui_restore_code;
 #[cfg(target_os = "linux")]
@@ -145,6 +157,8 @@ mod gpui_site_mark;
 mod gpui_sort_criteria;
 #[cfg(target_os = "linux")]
 mod gpui_sort_pill;
+#[cfg(target_os = "linux")]
+mod gpui_sourced_value;
 #[cfg(target_os = "linux")]
 mod gpui_spinner;
 #[cfg(target_os = "linux")]
@@ -318,6 +332,13 @@ mod scenes {
             &super::gpui_track_row::SCENES,
             &super::gpui_lightbox::SCENES,
             &super::gpui_lightbox_caption::SCENES,
+            &super::gpui_narrowed_out::SCENES,
+            &super::gpui_pressing_note::SCENES,
+            &super::gpui_pressing_row::SCENES,
+            &super::gpui_pressing_table::SCENES,
+            &super::gpui_release_card::SCENES,
+            &super::gpui_release_group::SCENES,
+            &super::gpui_sourced_value::SCENES,
         ];
         COMPONENTS.iter().copied().flatten().copied()
     }

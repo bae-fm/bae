@@ -1985,6 +1985,7 @@ dependencies = [
  "bae-gpui-services",
  "futures-util",
  "gpui",
+ "url",
 ]
 
 [[package]]

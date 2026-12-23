@@ -7,6 +7,8 @@ mod real_library;
 pub use real_library::RealLibraryFixture;
 
 #[cfg(all(debug_assertions, target_os = "linux"))]
+pub mod pressings;
+#[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod settings;
 #[cfg(all(debug_assertions, target_os = "linux"))]
 pub mod welcome_opening;

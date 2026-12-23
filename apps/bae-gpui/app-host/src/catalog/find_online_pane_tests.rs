@@ -1,0 +1,190 @@
+use bae_gpui_bae_kit::{
+    BridgeCatalog, BridgeCatalogApplyStep, BridgeErrorCategory, BridgeIdentifierKind,
+    BridgeLookupCatalog, BridgeLookupRef, BridgeYearStatement,
+};
+use bae_gpui_work_budgets::pressing_answer;
+use gpui::{px, Bounds, Pixels, TestAppContext};
+
+use super::*;
+
+/// What core was asked to pick for a row.
+fn asked(link: &BridgePressingLink) -> String {
+    format!("{:?}, {link:?}", KEY.to_vec())
+}
+
+fn bounds(stage: &mut Stage, id: &'static str) -> Bounds<Pixels> {
+    let bounds = stage.window.input.visual.debug_bounds(id);
+    bounds.unwrap_or_else(|| panic!("The window has no {id}"))
+}
+
+/// The words the row `id` paints, with where each starts across the row and how wide it is.
+fn row_words(stage: &mut Stage, id: &'static str) -> Vec<(String, Pixels, Pixels)> {
+    let row = bounds(stage, id);
+    let painted = stage.window.input.painted_texts().into_iter();
+    painted
+        .filter(|(_, words)| row.contains(&words.center()))
+        .map(|(text, words)| (text, words.origin.x, words.size.width))
+        .collect()
+}
+
+#[gpui::test]
+async fn the_row_being_read_cannot_be_picked_again(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(two_pressings()).await;
+    stage.window.app.host.line.hold(SELECT);
+    stage.window.input("Press a row", |input| input.click(FIRST));
+    assert_eq!(stage.picks().len(), 1);
+
+    stage.window.input("Press the row being read", |input| input.click(FIRST));
+
+    assert_eq!(stage.picks().len(), 1);
+    stage.window.app.host.line.release(SELECT);
+    stage.window.app.settle().unwrap();
+    stage.window.finish();
+}
+
+#[gpui::test]
+async fn a_row_sends_the_core_pick(_cx: &mut TestAppContext) {
+    let mut row = pressings::pressing(pressings::cd());
+    row.pick.partners.push(BridgeLookupRef {
+        catalog: BridgeLookupCatalog::Discogs,
+        key: row.releases[1].release_id.clone(),
+    });
+    let mut stage = Stage::open(vec![row.clone()]).await;
+
+    stage.press_and_answer("Press a row", FIRST);
+
+    let picks = stage.picks();
+    assert_eq!(picks.len(), 1);
+    assert_eq!(picks[0].arguments, asked(&row.pick));
+    stage.window.finish();
+}
+
+#[gpui::test]
+async fn an_unpaired_row_carries_no_partner(_cx: &mut TestAppContext) {
+    let mut row = pressings::pressing(pressings::cd());
+    row.releases.truncate(1);
+    let mut stage = Stage::open(vec![row.clone()]).await;
+
+    stage.press_and_answer("Press a row", FIRST);
+
+    assert!(row.pick.partners.is_empty());
+    assert_eq!(stage.picks()[0].arguments, asked(&row.pick));
+    stage.window.finish();
+}
+
+/// A pressing whose records state its year differently takes a wide year column, and its
+/// columns are wider together than the pane. The table still takes the pane's width.
+#[gpui::test]
+async fn a_wide_table_takes_the_panes_width(_cx: &mut TestAppContext) {
+    let mut row = pressings::pressing(pressings::cd());
+    row.years = vec![
+        BridgeYearStatement { year: 1992, catalogs: vec![BridgeLookupCatalog::MusicBrainz] },
+        BridgeYearStatement { year: 1993, catalogs: vec![BridgeLookupCatalog::Discogs] },
+    ];
+    let kinds = vec![
+        BridgeIdentifierKind::DiscId,
+        BridgeIdentifierKind::Barcode,
+        BridgeIdentifierKind::Catalog,
+    ];
+
+    let mut stage = Stage::sized(vec![row], kinds, px(480.)).await;
+
+    assert_eq!(bounds(&mut stage, "pressing-table").size.width, px(480.));
+    stage.window.finish();
+}
+
+#[gpui::test]
+async fn a_failed_pressing_retries_and_is_accepted(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(two_pressings()).await;
+    let error = BridgeError::Diagnostic {
+        category: BridgeErrorCategory::Import,
+        detail: "Provider returned 500".into(),
+    };
+    stage.importer.outcomes.lock().unwrap().push_back(Err(error));
+
+    stage.press_and_answer("Press a row whose read fails", FIRST);
+
+    assert_eq!(stage.picks().len(), 1);
+    let retry = bounds(&mut stage, FIRST_RETRY);
+    assert!(retry.origin.y < bounds(&mut stage, SECOND).origin.y, "the failure is the first's");
+    assert_eq!(stage.times_painted("Retry"), 1);
+
+    stage.press_and_answer("Press Retry", FIRST_RETRY);
+
+    let picks = stage.picks();
+    assert_eq!(picks.len(), 2);
+    assert_eq!(picks[0], picks[1]);
+    assert_eq!(stage.times_painted("Retry"), 0);
+    stage.window.finish();
+}
+
+#[gpui::test]
+async fn a_step_arriving_changes_its_rows_cells_alone(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(two_pressings()).await;
+    stage.window.app.host.line.hold(SELECT);
+    stage.window.input("Press a row", |input| input.click(FIRST));
+    let first = row_words(&mut stage, FIRST);
+    let second = row_words(&mut stage, SECOND);
+    let below = bounds(&mut stage, SECOND).origin.y;
+    let step = BridgeCatalogApplyStep::ReadingRelease { catalog: BridgeCatalog::Discogs };
+
+    let importer = stage.importer.clone();
+    stage
+        .window
+        .app
+        .counted(pressing_answer("A step of the read arrives"), |_| importer.owe_step(Some(step)));
+
+    let line = "Reading the release from Discogs…";
+    assert_eq!(stage.times_painted(line), 1);
+    let lowered = bounds(&mut stage, SECOND).origin.y;
+    assert!(lowered > below, "the step is under the first row");
+    assert_eq!(row_words(&mut stage, FIRST), first);
+    assert_eq!(row_words(&mut stage, SECOND), second);
+    stage.window.app.host.line.release(SELECT);
+    stage.window.app.settle().unwrap();
+    stage.window.finish();
+}
+
+/// Move the focus one tab stop on, press it with Space and hand on the answer of its read.
+fn tab_and_press(stage: &mut Stage) {
+    stage.window.input("Tab to the next row", |input| input.shortcut("tab"));
+    let line = stage.window.app.host.line.clone();
+    line.hold(SELECT);
+    stage.window.input("Press the row with Space", |input| input.press_space());
+    stage.window.app.counted(pressing_answer("The read ends"), |_| line.release(SELECT));
+}
+
+/// The keyboard reaches the rows in the order they show and picks the one that has it, and a
+/// screen reader hears each row as a button named by what its cells show.
+#[gpui::test]
+async fn rows_are_read_and_picked_in_order(_cx: &mut TestAppContext) {
+    let mut rows = two_pressings();
+    rows[1].agreements = Some(pressings::agreements());
+    rows[1].in_library = true;
+    let picked = [asked(&rows[0].pick), asked(&rows[1].pick)];
+    let kinds = vec![BridgeIdentifierKind::DiscId, BridgeIdentifierKind::Barcode];
+    let mut stage = Stage::sized(rows, kinds, px(760.)).await;
+
+    tab_and_press(&mut stage);
+    tab_and_press(&mut stage);
+
+    let asked_for: Vec<String> = stage.picks().into_iter().map(|call| call.arguments).collect();
+    assert_eq!(asked_for, picked);
+    stage.window.input.activate_accessibility();
+    stage.window.app.cx.run_until_parked();
+    let read = stage.window.input.read_in_order();
+    let buttons: Vec<&str> = read
+        .iter()
+        .map(|node| &node["aria"])
+        .filter(|node| node["role"] == "Button")
+        .map(|node| node["label"].as_str().expect("a row is named"))
+        .collect();
+    assert_eq!(
+        buttons,
+        [
+            "1992, Harbor Records, HR-1042, US, CD",
+            "1992, Harbor Records, HR-1043, US, CD, Disc ID, Barcode, In library",
+        ]
+    );
+    stage.window.finish();
+}

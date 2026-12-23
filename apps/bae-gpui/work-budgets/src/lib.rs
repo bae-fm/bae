@@ -136,3 +136,9 @@ pub fn picture_action(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)
         .allow_draws(3, "GPUI draws the press, the release and the answer")
 }
+
+/// What one read of a pressing hands to its row: a step, or how the read ended.
+#[cfg(debug_assertions)]
+pub fn pressing_answer(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the one answer")
+}

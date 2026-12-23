@@ -3180,9 +3180,17 @@ catalog's own words and casing, such as `Club edition` or `LP`, as separate
 words 8pt apart, with no separator between one detail and the next. On the
 Mac, VoiceOver reads each cell of a pressing's row as its text, and a dot by
 its identifier kind's name, and pressing any of them picks the row. VoiceOver
-skips an empty cell. When a row's lead record names a pressing the library already
+skips an empty cell. The Windows and Linux app lists the pressings in the same
+table. There a screen reader hears each row as one button named by what its
+cells show, a dot by its identifier kind's name, and pressing anywhere on the
+cells picks the row. When a row's lead record names a pressing the library already
 holds, every list that shows that row says *In library*. The label follows
 the library as it gains and loses the release.
+
+When a pick fails, its row says why, with *Retry*, and with *Details* where the
+failure has causes its line doesn't state, which open with *Copy details*. The
+other rows stay pickable. A row whose record a run couldn't read says so, and its
+*Retry* identifies the folder again.
 
 When the run doesn't pick, the pane says why: nothing found, several
 pressings, a record that couldn't be read, or a tracklist that couldn't be

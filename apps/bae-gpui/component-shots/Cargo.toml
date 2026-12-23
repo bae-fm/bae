@@ -59,7 +59,6 @@ ignored = [
     "bae-gpui-bae-kit-services",
     "bae-gpui-bae-kit-store",
     "bae-gpui-bae-kit-views",
-    "bae-gpui-fixtures",
     "bae-gpui-import-confirmation",
     "bae-gpui-import-window",
     "bae-gpui-library-kit",
