@@ -52,9 +52,9 @@ pub(super) struct PartSetup {
     /// The strings of a part that follows the window's language.
     pub(super) live_strings: Entity<Strings>,
     pub(super) credits: AlbumCredits,
-    line: OwedAnswers,
+    pub(super) line: OwedAnswers,
     images: ImageStore<FakeImages>,
-    unanswered: UnansweredCount,
+    pub(super) unanswered: UnansweredCount,
 }
 
 /// The change that the album's people pickers send, which the form takes.

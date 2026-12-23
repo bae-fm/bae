@@ -129,7 +129,6 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         cx: &mut Context<Self>,
     ) -> Self {
         let pictures = &services.pictures;
-        let theme = pictures.theme().read(cx).theme();
         let strings = pictures.strings().read(cx);
         let placeholder =
             text!(strings, Localizable, "Find a person, or type a new name").into_owned();
@@ -139,7 +138,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             placeholder.into(),
             label.into(),
             move |window, cx| Self::add_typed(&picker, window, cx),
-            theme,
+            pictures.theme().clone(),
             window,
             cx,
         );

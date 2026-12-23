@@ -231,3 +231,11 @@ pub fn credits_edit(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction)
         .allow_draws(3, "GPUI draws the press, the release and the form's answer")
 }
+
+/// A press that picks the release's album, whose menu or search closes and whose change the form
+/// answers once.
+#[cfg(debug_assertions)]
+pub fn album_pick(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(4, "GPUI draws the press, the release, the closing menu and the form's answer")
+}

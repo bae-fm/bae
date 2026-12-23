@@ -3901,7 +3901,7 @@ includes any artist credit. Its items are
 that album first, then *New album* while that album is one the library holds
 (a new album even where the records name one the library holds), the release's
 own album again after a pick, and last *Choose another album…*, which searches
-the library's albums. Until the person picks one, the album is the one a
+the library's albums 200 ms after the last key. Until the person picks one, the album is the one a
 library release is in while the person applied nothing to it, else the
 library album the release's records name (§3.7, step 6), else a new album. A pick holds over
 a catalog applied after it. A library album the person picked stops being the

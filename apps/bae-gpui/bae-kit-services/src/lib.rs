@@ -2,6 +2,7 @@
 
 mod album_details_reads;
 mod album_page_reader;
+mod album_search;
 mod app_service;
 mod async_subscription_reader;
 mod bootstrap_code_form;
@@ -72,6 +73,7 @@ mod work_page_reader;
 
 pub use album_details_reads::AlbumDetailsReads;
 pub use album_page_reader::{AlbumPageReader, AlbumPageReads};
+pub use album_search::{album_search_rows, AlbumSearchOpener};
 pub use app_service::AppService;
 pub use async_subscription_reader::AsyncSubscriptionReader;
 pub use bootstrap_code_form::{

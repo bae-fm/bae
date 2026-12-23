@@ -1,6 +1,6 @@
-use std::{future::Future, sync::Arc};
+use std::{future::Future, rc::Rc, sync::Arc};
 
-use bae_bridge::{BridgeList, BridgeTrackChoice};
+use bae_bridge::{BridgeList, BridgePagedList, BridgeTrackChoice};
 use bae_bridge_albums::{
     BridgeAlbumPlace, BridgeAlbumSelectionSnapshot, BridgeAlbumsList, BridgeArtistSortCriterion,
     BridgeComposerSortCriterion, BridgeLibraryBrowseSection, BridgeReleaseGallery,
@@ -11,7 +11,7 @@ use bae_bridge_shared::{
     BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary, BridgeSortCriterion,
 };
 use bae_gpui_bae_kit::{AppHandle, BridgeAlbumHeadDetail, BridgeError, BugReporter};
-use bae_gpui_bae_kit_store::{await_answer, PulledValues};
+use bae_gpui_bae_kit_store::{await_answer, pulled, PulledValues};
 
 use crate::{
     bridge_list_queries::values, list_answers, BridgeListQueries, HistoryQueries,
@@ -516,6 +516,17 @@ impl Library<AppHandle> {
         &self,
     ) -> Arc<impl crate::MembershipReads<InviteHold = crate::InviteScreenSync>> {
         self.handle.settings()
+    }
+
+    /// The albums that library search lists for a text, read again after each write that
+    /// changes them, as many as core's result limit allows.
+    pub fn album_search(&self) -> crate::AlbumSearchOpener {
+        let (handle, reporter) = (self.handle.clone(), self.reporter.clone());
+        Rc::new(move |query| {
+            let list = BridgePagedList::SearchAlbums { query };
+            let page = pulled!(handle.subscribe_list_page(list, 0, u64::MAX));
+            crate::album_search_rows(page, reporter.clone())
+        })
     }
 
     /// The library release editor's commands and live reads.

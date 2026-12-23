@@ -11,7 +11,9 @@ use bae_bridge_shared::{BridgeAlbumAppearance, BridgeArtistSummary, BridgeCompos
 use bae_bridge_transfers::{
     BridgeStorageRow, BridgeTransfersList, BridgeTransfersListCountExtra, BridgeTransfersListRows,
 };
-use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError, BugReporter};
+use bae_gpui_bae_kit::{
+    diagnostics::report_bug, BridgeAlbumSearchResult, BridgeError, BugReporter,
+};
 
 use crate::AlbumGridFacts;
 
@@ -69,6 +71,13 @@ pub(crate) fn history(rows: BridgeListRows) -> Option<Vec<BridgeHistoryPlay>> {
     match rows {
         BridgeListRows::History { rows } => Some(rows),
         BridgeListRows::SearchAlbums { .. } => None,
+    }
+}
+
+pub(crate) fn search_albums(rows: BridgeListRows) -> Option<Vec<BridgeAlbumSearchResult>> {
+    match rows {
+        BridgeListRows::SearchAlbums { rows } => Some(rows),
+        BridgeListRows::History { .. } => None,
     }
 }
 

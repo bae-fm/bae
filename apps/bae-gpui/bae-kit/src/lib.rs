@@ -124,6 +124,7 @@ pub use bae_bridge_shared::{
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use bae_bridge::{core_work_count, init_app_on_fixture, undelivered_live_query_changes};
 
+pub use bae_bridge::BridgeListRows;
 pub use bae_bridge_albums::{BridgePictureName, BridgeReleasePicture};
 pub use bae_bridge_editing::{
     BridgeEditing, BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseEditSaved,
@@ -166,6 +167,7 @@ pub use bae_bridge_import::{
     BridgeShownIdentifyState, BridgeSignals, BridgeSourceSearch, BridgeSourceSearchEntry,
     BridgeTermsStatement, BridgeTextSignal, BridgeTextStatement, BridgeYearStatement,
 };
+pub use bae_bridge_search::BridgeAlbumSearchResult;
 pub use bae_bridge_shared::{bridge_credit_line, BridgeTrackArtistDisplay};
 pub use bae_bridge_shared::{
     BridgeAlbumLine, BridgeSourceAudioDescriptor, BridgeSourceAudioDifference,
