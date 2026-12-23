@@ -5,8 +5,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{StatusTone, StatusWords, SyncWords},
     strings::Strings,
     text,
-    text_direction::TextDirection,
-    theme::{GpuiWindowTheme, ThemeSpace},
+    theme::GpuiWindowTheme,
     BridgeNotRunningTone, BridgeSubsonicStatus,
 };
 use bae_gpui_bae_kit_services::{AppService, LibrarySessionHandle, SyncStatusStore};
@@ -17,8 +16,7 @@ use bae_gpui_services::{
     subsonic_store::SubsonicStore,
 };
 use gpui::{
-    div, px, App, Context, Entity, IntoElement, ParentElement, Pixels, Render, Styled,
-    Subscription, Window,
+    div, App, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window,
 };
 
 use crate::{paused_transfers::PausedTransfers, GpuiSettingsSidebar, PaneStatus};
@@ -35,11 +33,6 @@ pub(crate) struct SettingsSidebarView {
 }
 
 impl SettingsSidebarView {
-    /// The width the list takes beside the pane.
-    pub(crate) fn width() -> Pixels {
-        GpuiSettingsSidebar::width() + ThemeSpace::RELATED
-    }
-
     pub(crate) fn new<H: LibrarySessionHandle>(
         stores: &AppService<H>,
         strings: Entity<Strings>,
@@ -129,10 +122,7 @@ impl Render for SettingsSidebarView {
             theme: self.theme.read(cx).theme(),
         }
         .element(&self.strings, window, cx);
-        TextDirection::translated(self.strings.read(cx)).pad(
-            div().size_full().flex().py(ThemeSpace::RELATED).child(sidebar),
-            ThemeSpace::RELATED,
-            px(0.),
-        )
+        // The list's panel stretches to the view's height.
+        div().size_full().flex().child(sidebar)
     }
 }

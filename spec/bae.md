@@ -8641,6 +8641,10 @@ last panes. The sidebar shows a *Paused* chip on Transfers while this device's
 uploads or downloads are paused, with ↑, ↓ or ⇅ for which, and screen readers
 read *Uploads paused*, *Downloads paused* or *Uploads and downloads paused*.
 
+A pane follows what it shows while it is open. Leaving the pane ends those
+reads. A change that the person made in the pane still saves after they leave,
+and bae still shows its failure.
+
 On Windows and Linux, the Settings window is 690 × 600 logical points and
 shows its own caption buttons above the sidebar and the pane. The pane list is
 one stop in the keyboard order, the first. A pane longer than the window

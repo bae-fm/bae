@@ -1,16 +1,11 @@
-//! Libraries whose Settings window shots and tests draw.
+//! Libraries whose Settings window shots and tests draw, with one file for what
+//! each pane adds.
 
-use bae_gpui_bae_kit::{BridgeSyncStatusWord, BridgeSyncTone};
-use bae_gpui_fake_core::{sync_shown, FakeBridgeHost, FakeLibrary};
+pub mod appearance;
+
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 
 /// A device with a library open, which has no storage set up.
 pub fn library() -> FakeBridgeHost {
     FakeBridgeHost::with_library(FakeLibrary::new("library-1"))
-}
-
-/// A library whose sync is in `status`, drawn in `tone`.
-pub fn sync_state(status: BridgeSyncStatusWord, tone: BridgeSyncTone) -> FakeBridgeHost {
-    let mut library = FakeLibrary::new("library-1");
-    library.sync_shown = sync_shown(status, tone);
-    FakeBridgeHost::with_library(library)
 }

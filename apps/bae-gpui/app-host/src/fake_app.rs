@@ -44,6 +44,11 @@ pub struct FakeApp {
 
 impl FakeApp {
     pub async fn open(host: FakeBridgeHost) -> Self {
+        Self::open_in(host, "en-US").await
+    }
+
+    /// [`Self::open`] on a computer whose language is `language`.
+    pub async fn open_in(host: FakeBridgeHost, language: &'static str) -> Self {
         let fonts = Arc::new(CosmicTextSystem::new_without_system_fonts(TEXT_FAMILY));
         load_bundled_fonts(fonts.as_ref()).expect("the test uses the shipped fonts");
         let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, fonts);
@@ -62,7 +67,9 @@ impl FakeApp {
             let opening = open_window_with_host(
                 cx,
                 theme,
-                || Ok(LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }),
+                move || {
+                    Ok(LocalePreferences { languages: vec![language.into()], ..Default::default() })
+                },
                 MessageBugs::new(|detail| panic!("{detail}")),
                 host.clone(),
                 sorts,

@@ -5,7 +5,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text_direction::TextDirection,
-    theme::{GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeError,
 };
 use bae_gpui_bae_kit_services::{AppService, Library, LibraryCalls, LibrarySessionHandle};
@@ -24,18 +24,75 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use gpui::{
-    div, px, size, AnyView, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Render, Size, StyleRefinement, Styled, Subscription,
-    Window,
+    div, px, size, AnyElement, AnyView, App, AppContext, Context, Div, Entity, FocusHandle,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, Size, StyleRefinement, Styled,
+    Subscription, Window,
 };
 
 use crate::{
-    settings_appearance::GpuiSettingsAppearance, settings_sidebar::page_title,
-    settings_sidebar_view::SettingsSidebarView, GpuiPageHeading,
+    settings_appearance::GpuiSettingsAppearance, settings_pane_parts::SettingsPaneParts,
+    settings_sidebar::page_title, settings_sidebar_view::SettingsSidebarView, GpuiPageHeading,
+    GpuiSettingsSidebar,
 };
 
 /// Logs a failed call and shows it in the window's alert.
 pub type ReportFailure = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>;
+
+/// Makes the view of a page's pane.
+type MakePane = Box<dyn Fn(SettingsPage, &mut App) -> Option<AnyView>>;
+
+/// Makes each pane with the stores it reads. A page whose pane is not built
+/// shows its heading alone.
+fn pane_maker<H: LibrarySessionHandle + LibraryCalls>(
+    parts: SettingsPaneParts,
+    library: Rc<Library<H>>,
+) -> MakePane {
+    Box::new(move |page, cx| match page {
+        SettingsPage::Appearance => {
+            let pane = cx.new(|cx| GpuiSettingsAppearance::new(parts.clone(), library.clone(), cx));
+            Some(pane.into())
+        }
+        SettingsPage::Library
+        | SettingsPage::Playback
+        | SettingsPage::Transfers
+        | SettingsPage::Storage
+        | SettingsPage::Import
+        | SettingsPage::SaveAs
+        | SettingsPage::Subsonic
+        | SettingsPage::Automation
+        | SettingsPage::About => None,
+    })
+}
+
+/// What the Settings window shows under its caption buttons: the pane list
+/// beside the chosen pane, which is under its heading.
+pub struct GpuiSettingsLayout {
+    /// The [`GpuiSettingsSidebar`], or a view of it.
+    pub sidebar: AnyElement,
+    pub heading: GpuiPageHeading,
+    pub pane: Option<AnyElement>,
+}
+
+impl GpuiSettingsLayout {
+    pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Div {
+        let direction = TextDirection::translated(strings);
+        let main = div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .px(ThemeSpace::EDGE + ThemeSpace::INLINE)
+            .py(ThemeSpace::EDGE + ThemeSpace::LINE)
+            .child(self.heading.element(theme, strings, cx))
+            .children(self.pane);
+        let sidebar = direction.pad(
+            div().flex_none().h_full().flex().py(ThemeSpace::RELATED).child(self.sidebar),
+            ThemeSpace::RELATED,
+            px(0.),
+        );
+        direction.row(div()).flex_1().min_h_0().child(sidebar).child(main)
+    }
+}
 
 pub struct GpuiSettingsWindow {
     focus: FocusHandle,
@@ -45,7 +102,12 @@ pub struct GpuiSettingsWindow {
     presentations: Entity<Presentations>,
     navigation: Entity<SettingsNavigation>,
     sidebar: Entity<SettingsSidebarView>,
-    appearance: AnyView,
+    make_pane: MakePane,
+    /// The page whose pane the window shows.
+    page: SettingsPage,
+    /// The view of `page`'s pane, made as the page is selected and dropped as
+    /// another one is.
+    pane: Option<AnyView>,
     _error_alert: Entity<ErrorAlert>,
     _subscriptions: [Subscription; 3],
 }
@@ -98,23 +160,22 @@ impl GpuiSettingsWindow {
                 cx,
             )
         });
-        let appearance = cx.new(|cx| {
-            GpuiSettingsAppearance::new(
-                strings.clone(),
-                theme.clone(),
-                presentations.clone(),
-                stores.config_store().config().clone(),
-                library,
-                unanswered,
-                ui,
-                report,
-                cx,
-            )
-        });
+        let parts = SettingsPaneParts {
+            strings: strings.clone(),
+            theme: theme.clone(),
+            presentations: presentations.clone(),
+            config: stores.config_store().config().clone(),
+            unanswered,
+            ui,
+            report,
+        };
+        let make_pane = pane_maker(parts, library);
+        let page = navigation.read(cx).selected_page();
+        let pane = make_pane(page, cx);
         let subscriptions = [
             cx.observe(&strings, |_, _, cx| cx.notify()),
             cx.observe(&theme, |_, _, cx| cx.notify()),
-            cx.observe(&navigation, |_, _, cx| cx.notify()),
+            cx.observe(&navigation, |window, _, cx| window.show_selected_page(cx)),
         ];
         window.focus(&focus, cx);
         Self {
@@ -125,10 +186,23 @@ impl GpuiSettingsWindow {
             presentations,
             navigation,
             sidebar,
-            appearance: appearance.into(),
+            make_pane,
+            page,
+            pane,
             _error_alert: error_alert,
             _subscriptions: subscriptions,
         }
+    }
+
+    /// Makes the pane of a newly selected page and drops the one before it,
+    /// which ends its reads.
+    fn show_selected_page(&mut self, cx: &mut Context<Self>) {
+        let page = self.navigation.read(cx).selected_page();
+        if page != self.page {
+            self.page = page;
+            self.pane = (self.make_pane)(page, cx);
+        }
+        cx.notify();
     }
 }
 
@@ -136,40 +210,15 @@ impl Render for GpuiSettingsWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
-        let page = self.navigation.read(cx).selected_page();
-        let pane = match page {
-            SettingsPage::Appearance => Some(
-                self.appearance
-                    .clone()
-                    .cached(StyleRefinement::default().w_full().flex_1().min_h_0()),
-            ),
-            SettingsPage::Library
-            | SettingsPage::Playback
-            | SettingsPage::Transfers
-            | SettingsPage::Storage
-            | SettingsPage::Import
-            | SettingsPage::SaveAs
-            | SettingsPage::Subsonic
-            | SettingsPage::Automation
-            | SettingsPage::About => None,
-        };
         let strings = self.strings.read(cx);
-        let direction = TextDirection::translated(strings);
-        let heading = GpuiPageHeading { title: page_title(page, strings), back: None }
-            .element(theme, strings, cx);
-        let main = div()
-            .flex_1()
-            .min_w_0()
-            .flex()
-            .flex_col()
-            .px(ThemeSpace::EDGE + ThemeSpace::INLINE)
-            .py(ThemeSpace::EDGE + ThemeSpace::LINE)
-            .child(heading)
-            .children(pane);
-        let sidebar = AnyView::from(self.sidebar.clone()).cached(
-            StyleRefinement::default().flex_none().w(SettingsSidebarView::width()).h_full(),
-        );
-        let body = direction.row(div()).flex_1().min_h_0().child(sidebar).child(main);
+        let heading = GpuiPageHeading { title: page_title(self.page, strings), back: None };
+        let pane = self.pane.clone().map(|pane| {
+            pane.cached(StyleRefinement::default().w_full().flex_1().min_h_0()).into_any_element()
+        });
+        let sidebar = AnyView::from(self.sidebar.clone())
+            .cached(StyleRefinement::default().flex_none().w(GpuiSettingsSidebar::width()).h_full())
+            .into_any_element();
+        let body = GpuiSettingsLayout { sidebar, heading, pane }.element(theme, strings, cx);
         let frame =
             self.frame.frame(WindowFrame::for_window(window), body, None, theme, strings, cx);
         // Drawn last, so that a menu or an alert covers the window.

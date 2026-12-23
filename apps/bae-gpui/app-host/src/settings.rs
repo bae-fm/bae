@@ -3,6 +3,7 @@
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
+use gpui::{px, size, TestAppContext};
 
 use crate::FakeApp;
 
@@ -15,12 +16,16 @@ struct Settings {
 }
 
 impl Settings {
+    async fn open(library: FakeLibrary) -> Self {
+        Self::open_in(library, "en-US").await
+    }
+
     #[expect(
         clippy::disallowed_methods,
         reason = "the test supplies its own temporary device preferences"
     )]
-    async fn open(library: FakeLibrary) -> Self {
-        let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
+    async fn open_in(library: FakeLibrary, language: &'static str) -> Self {
+        let mut app = FakeApp::open_in(FakeBridgeHost::with_library(library), language).await;
         app.settle().expect("the library opens");
         let preferences = tempfile::tempdir().expect("make the preferences folder");
         let window = app.open_settings(preferences.path()).await;
@@ -75,6 +80,28 @@ impl Settings {
     }
 }
 
+/// The caption buttons stay inside a narrow window, in a language with long
+/// words, and close it.
+#[gpui::test]
+async fn caption_controls_reachable(_cx: &mut TestAppContext) {
+    let mut settings = Settings::open_in(FakeLibrary::new("library-1"), "de-DE").await;
+    settings.interaction(WorkBudget::discrete("Narrow the Settings window"), |window| {
+        window.resize(size(px(300.), px(600.)));
+    });
+    let inside = ["window-minimize", "window-zoom", "window-close"].map(|id| {
+        let button = settings.window.visual.debug_bounds(id).expect("the window draws the button");
+        button.left() >= px(0.) && button.right() <= px(300.) && button.top() >= px(0.)
+    });
+    assert_eq!(inside, [true; 3]);
+
+    let windows = settings.app.cx.windows().len();
+    settings.interaction(WorkBudget::discrete("Close the Settings window"), |window| {
+        window.click("window-close");
+    });
+    assert_eq!(settings.app.cx.windows().len(), windows - 1);
+    settings.finish();
+}
+
 mod album_detail_write_tests;
 
 mod appearance_settings_tab_tests;
@@ -84,5 +111,7 @@ mod appearance_settings_tab_tests_order;
 mod screen_reader_tests;
 
 mod settings_pane_selection_tests;
+
+mod settings_sidebar_tests;
 
 mod settings_window_error_tests;

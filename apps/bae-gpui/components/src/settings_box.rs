@@ -1,5 +1,6 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
+    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiDivider, GpuiRow, ROW_HEIGHT};
@@ -7,6 +8,8 @@ use gpui::{
     div, px, AnyElement, App, Corners, Div, IntoElement, ParentElement, SharedString, Styled,
     Window,
 };
+
+use crate::GpuiNested;
 
 /// Rows share a surface. An empty message, when supplied, takes its own space.
 pub struct GpuiBox {
@@ -21,6 +24,8 @@ pub enum BoxRow {
     /// A setting's row, which the box draws, so the row's fill follows the
     /// box's corners. A nested row has no separator above it.
     Row(Box<GpuiRow>),
+    /// What belongs to the row above it, with no separator between them.
+    Nested(GpuiNested),
     Notice(AnyElement),
 }
 
@@ -40,7 +45,11 @@ impl GpuiBox {
 
         let last = self.rows.len() - 1;
         surface(theme).children(self.rows.into_iter().enumerate().flat_map(|(index, row)| {
-            let nested = matches!(&row, BoxRow::Row(row) if row.nested);
+            let nested = match &row {
+                BoxRow::Row(row) => row.nested,
+                BoxRow::Nested(_) => true,
+                BoxRow::Content(_) | BoxRow::Control(_) | BoxRow::Notice(_) => false,
+            };
             let separator = (index > 0 && !nested)
                 .then(|| row_separator(theme, window).px(ThemeSpace::GROUP).into_any_element());
             let row = match row {
@@ -49,6 +58,9 @@ impl GpuiBox {
                 BoxRow::Row(mut row) => {
                     row.corners = surface_corners(index == 0, index == last);
                     row.element(theme, strings, cx)
+                }
+                BoxRow::Nested(nested) => {
+                    nested.element(TextDirection::translated(strings), theme, cx).into_any_element()
                 }
                 BoxRow::Notice(notice) => div()
                     .px(ThemeSpace::GROUP)

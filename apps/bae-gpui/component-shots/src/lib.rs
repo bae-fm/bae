@@ -51,6 +51,8 @@ mod gpui_eyebrow;
 #[cfg(target_os = "linux")]
 mod gpui_facts_grid;
 #[cfg(target_os = "linux")]
+mod gpui_field_row;
+#[cfg(target_os = "linux")]
 mod gpui_heart;
 #[cfg(target_os = "linux")]
 mod gpui_help_tag;
@@ -84,6 +86,8 @@ mod gpui_modal_header;
 mod gpui_more_menu;
 #[cfg(target_os = "linux")]
 mod gpui_narrowed_out;
+#[cfg(target_os = "linux")]
+mod gpui_nested;
 #[cfg(target_os = "linux")]
 mod gpui_note;
 #[cfg(target_os = "linux")]
@@ -147,6 +151,8 @@ mod gpui_section;
 mod gpui_segmented_control;
 #[cfg(target_os = "linux")]
 mod gpui_settings_sidebar;
+#[cfg(target_os = "linux")]
+mod gpui_settings_window;
 #[cfg(target_os = "linux")]
 mod gpui_sheet;
 #[cfg(target_os = "linux")]
@@ -276,6 +282,9 @@ mod scenes {
             &super::gpui_box::SCENES,
             &super::gpui_page_heading::SCENES,
             &super::gpui_settings_sidebar::SCENES,
+            &super::gpui_settings_window::SCENES,
+            &super::gpui_field_row::SCENES,
+            &super::gpui_nested::SCENES,
             &super::gpui_close_button::SCENES,
             &super::gpui_copy_text::SCENES,
             &super::gpui_disclosure::SCENES,

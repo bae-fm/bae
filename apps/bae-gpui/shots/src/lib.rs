@@ -53,7 +53,7 @@ pub fn take() -> gpui::Result<()> {
         .chain(
             welcome_opening::SCENES
                 .into_iter()
-                .chain(settings::SCENES)
+                .chain(settings::SCENES.iter().copied().flatten().copied())
                 .map(|scene| Scene { name: scene.name, draw: SceneDraw::Screen(scene.draw) }),
         )
         .collect();

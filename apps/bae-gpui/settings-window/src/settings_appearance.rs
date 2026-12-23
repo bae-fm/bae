@@ -10,38 +10,28 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiWindowTheme, SurfaceTone},
-    BridgeAlbumHeadDetail, BridgeConfig, HeldWhileWriting,
+    theme::SurfaceTone,
+    BridgeAlbumHeadDetail, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle};
-use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
     control::Control,
-    pop_up_entries,
     view_work_counter::ViewWorkCounter,
-    GpuiAccentPicker, GpuiPopUpButton, GpuiRow, PopUpChoose, PopUpEntry, PopUpOption,
-    Presentations,
+    GpuiAccentPicker, GpuiRow, GpuiSection, PopUpChoose,
 };
 use bae_gpui_components::{AlbumSketchLevel, BoxRow, GpuiAlbumSketch, GpuiBox, GpuiPictureChoice};
-use bae_gpui_services::ui_store::UiStore;
 use gpui::{
-    div, AnyElement, BorrowAppContext, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled,
-    Subscription, Window,
+    BorrowAppContext, Context, FocusHandle, IntoElement, Render, SharedString, Subscription, Window,
 };
 
-use crate::ReportFailure;
+use crate::{
+    pane_column::pane_column, row_pop_up::row_pop_up, settings_pane_parts::SettingsPaneParts,
+};
 
 pub(crate) struct GpuiSettingsAppearance<H: LibrarySessionHandle> {
-    strings: Entity<Strings>,
-    theme: Entity<GpuiWindowTheme>,
-    presentations: Entity<Presentations>,
-    config: Entity<BridgeConfig>,
+    parts: SettingsPaneParts,
     library: Rc<Library<H>>,
-    unanswered: UnansweredCount,
-    ui: Entity<UiStore>,
-    report: ReportFailure,
     theme_focus: FocusHandle,
     tone_focus: FocusHandle,
     /// The latest Detail choice, while any Detail write has not returned.
@@ -50,35 +40,20 @@ pub(crate) struct GpuiSettingsAppearance<H: LibrarySessionHandle> {
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsAppearance<H> {
-    /// The pane of one Settings window, which opens its menus over
-    /// `presentations`.
-    #[expect(clippy::too_many_arguments, reason = "each is one dependency of the pane")]
     pub(crate) fn new(
-        strings: Entity<Strings>,
-        theme: Entity<GpuiWindowTheme>,
-        presentations: Entity<Presentations>,
-        config: Entity<BridgeConfig>,
+        parts: SettingsPaneParts,
         library: Rc<Library<H>>,
-        unanswered: UnansweredCount,
-        ui: Entity<UiStore>,
-        report: ReportFailure,
         cx: &mut Context<Self>,
     ) -> Self {
         let subscriptions = [
-            cx.observe(&strings, |_, _, cx| cx.notify()),
-            cx.observe(&theme, |_, _, cx| cx.notify()),
-            cx.observe(&config, |_, _, cx| cx.notify()),
+            cx.observe(&parts.strings, |_, _, cx| cx.notify()),
+            cx.observe(&parts.theme, |_, _, cx| cx.notify()),
+            cx.observe(&parts.config, |_, _, cx| cx.notify()),
             cx.observe_global::<GpuiAppearancePreferences>(|_, cx| cx.notify()),
         ];
         Self {
-            strings,
-            theme,
-            presentations,
-            config,
+            parts,
             library,
-            unanswered,
-            ui,
-            report,
             theme_focus: cx.focus_handle(),
             tone_focus: cx.focus_handle(),
             chosen_detail: None,
@@ -98,14 +73,14 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsAppearance<H> {
         });
         let Err((path, error)) = saved else { return };
         error_preference_save(&path, &error);
-        let strings = self.strings.read(cx);
+        let strings = self.parts.strings.read(cx);
         let line = text!(strings, Core, "ui.gpui.settings.appearance_not_saved");
         let error = DisplayError {
             detail: Some(error.to_string()),
             ..DisplayError::new(line.into_owned())
         };
         let window = window.window_handle().window_id();
-        self.ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
+        self.parts.ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
     }
 
     /// Writes how much the open album's head shows. A write that a later choice
@@ -114,8 +89,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsAppearance<H> {
     fn choose_detail(&mut self, detail: BridgeAlbumHeadDetail, cx: &mut Context<Self>) {
         HeldWhileWriting::start(&mut self.chosen_detail, detail);
         let write = self.library.set_album_head_detail(detail);
-        let mut sent = self.unanswered.command();
-        let report = self.report.clone();
+        let mut sent = self.parts.unanswered.command();
+        let report = self.parts.report.clone();
         cx.spawn(async move |pane, cx| {
             if let Err(error) = sent.run(write).await {
                 cx.update(|cx| report("Save the Detail choice", &error, cx));
@@ -125,7 +100,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsAppearance<H> {
                 let chosen = pane.chosen_detail.as_ref().map(|held| *held.value());
                 // The picture already shows a choice that the read has answered.
                 if HeldWhileWriting::end(&mut pane.chosen_detail)
-                    && chosen != Some(pane.config.read(cx).album_head_detail)
+                    && chosen != Some(pane.parts.config.read(cx).album_head_detail)
                 {
                     cx.notify();
                 }
@@ -146,58 +121,33 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsAppearance<H> {
         choices: Vec<(V, SharedString)>,
         selected: V,
         set: fn(&mut GpuiAppearance, V),
-        theme: GpuiTheme,
         cx: &Context<Self>,
-    ) -> AnyElement {
-        let value = choices
-            .iter()
-            .find(|(choice, _)| *choice == selected)
-            .map(|(_, title)| title.clone())
-            .expect("the pop-up lists the selected choice");
-        let pane = cx.weak_entity();
-        let choose: PopUpChoose<V> = Rc::new(move |value, window, cx| {
-            let value = *value;
-            // The pane that opened the menu closed with its window.
-            drop(pane.update(cx, |pane, cx| {
-                pane.change_appearance(|appearance| set(appearance, value), window, cx)
-            }));
-        });
-        GpuiPopUpButton {
-            control: Control::new(id, label, focus),
-            value,
-            entries: Rc::new(move |_| {
-                let entries = choices
-                    .iter()
-                    .map(|(value, title)| {
-                        PopUpEntry::Option(PopUpOption {
-                            title: title.clone(),
-                            value: *value,
-                            detail: None,
-                        })
-                    })
-                    .collect();
-                pop_up_entries(entries, &selected, choose.clone())
-            }),
-            native: false,
-            width: None,
-            stack: self.presentations.clone(),
-            theme,
-        }
-        .into_any_element()
+    ) -> gpui::AnyElement {
+        let choose: PopUpChoose<V> = Rc::new(cx.listener(move |pane, &value, window, cx| {
+            pane.change_appearance(|appearance| set(appearance, value), window, cx)
+        }));
+        row_pop_up(
+            Control::new(id, label, focus),
+            choices,
+            selected,
+            choose,
+            self.parts.presentations.clone(),
+            self.parts.theme.read(cx).theme(),
+        )
     }
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let theme = self.theme.read(cx).theme();
+        let theme = self.parts.theme.read(cx).theme();
         let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
         let detail = self
             .chosen_detail
             .as_ref()
-            .map_or_else(|| self.config.read(cx).album_head_detail, |held| *held.value());
+            .map_or_else(|| self.parts.config.read(cx).album_head_detail, |held| *held.value());
 
-        let strings = self.strings.read(cx);
+        let strings = self.parts.strings.read(cx);
         let direction = TextDirection::translated(strings);
         let theme_label: SharedString = text!(strings, Appearance, "Theme").into_owned().into();
         let tone_label: SharedString = text!(strings, Appearance, "Tone").into_owned().into();
@@ -227,7 +177,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H
             modes,
             appearance.mode,
             |appearance, mode| appearance.mode = mode,
-            theme,
             cx,
         );
         let tone = self.pop_up(
@@ -237,7 +186,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H
             tones,
             appearance.tone,
             |appearance, tone| appearance.tone = tone,
-            theme,
             cx,
         );
         let pane = cx.weak_entity();
@@ -245,7 +193,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H
             "settings-accent",
             appearance.accent,
             theme,
-            &self.strings,
+            &self.parts.strings,
             move |accent, window, cx| {
                 // The pane of a picked swatch is open.
                 drop(pane.update(cx, |pane, cx| {
@@ -291,10 +239,15 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H
             row.controls.push(control);
             BoxRow::Row(Box::new(row))
         });
-        let strings = self.strings.read(cx);
+        let strings = self.parts.strings.read(cx);
         let rows = GpuiBox { rows: rows.into(), empty: None }.element(theme, strings, window, cx);
-        // Each pane scrolls by itself, from its own top.
-        div().id("settings-pane-appearance").size_full().overflow_y_scroll().child(rows)
+        let section = GpuiSection {
+            eyebrow: None,
+            title: None,
+            content: rows.into_any_element(),
+            footer: None,
+        };
+        pane_column("settings-pane-appearance", vec![section], theme, cx)
     }
 }
 
