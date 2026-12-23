@@ -57,12 +57,6 @@ impl<Anchor: AsRef<str> + Clone + 'static> RangeSelection<Anchor> {
         }
     }
 
-    /// Pick the entry when it isn't picked, or unpick it.
-    pub fn toggle(&mut self, card: Anchor, cx: &mut Context<Self>) {
-        let selected = !self.ids.contains(card.as_ref());
-        self.set(card, selected, cx);
-    }
-
     pub fn extend<F: Future<Output = Result<Vec<String>, BridgeError>> + 'static>(
         &mut self,
         target: Anchor,

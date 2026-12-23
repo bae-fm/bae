@@ -124,13 +124,14 @@ type RangeRead =
 /// A drag of the scroll bar's thumb.
 struct ThumbDrag;
 
-/// Where a drawn card stands: its list position, the top of its row and the
-/// order it was drawn in.
+/// How a card was drawn: its list position, the top of its row, the order it
+/// was drawn in and whether it showed as picked.
 #[derive(Clone)]
 struct DrawnAt {
     position: usize,
     row_top: f64,
     order: AlbumOrder,
+    picked: bool,
 }
 
 /// Show a failure of the grid's reads in its window.
@@ -291,7 +292,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         cx: &mut Context<Self>,
     ) {
         if modifiers.control {
-            self.stores.selection.update(cx, |selection, cx| selection.toggle(card, cx));
+            let picked = !drawn.picked;
+            self.stores.selection.update(cx, |selection, cx| selection.set(card, picked, cx));
         } else if modifiers.shift {
             let order = drawn.order;
             let range = self.range.clone();

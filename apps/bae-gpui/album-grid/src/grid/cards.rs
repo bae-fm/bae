@@ -605,7 +605,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
         semantics.label = Some(control.label.to_string());
-        let drawn = DrawnAt { position, row_top, order };
+        let drawn = DrawnAt { position, row_top, order, picked: selected };
         let element = control
             .action(view, false, move |window, cx| {
                 let modifiers = window.modifiers();
