@@ -4640,11 +4640,12 @@ not load, with Retry when core says trying again can help, which loads the
 picture and its tiles again; a picture with no bytes shows the same failure
 with Retry, and a picture file the device cannot decode shows it with no Retry; a bug in the viewer shows it with no Retry too,
 and goes to the bug report.
-A double-tap (a double-click on the Mac) zooms the picture to 100%, one
+A double-tap (a double-click on a computer) zooms the picture to 100%, one
 picture pixel for each screen pixel, about the point tapped; when 100% is less
 than twice the fitted size, it zooms to twice the fitted size. A double-tap
 while zoomed returns the picture to the fitted size. Pinching zooms in and out,
-and the picture stays zoomed until the person zooms out or moves to another
+and on Windows and Linux so does turning the wheel with Ctrl held, about the
+pointer. The picture stays zoomed until the person zooms out or moves to another
 picture: it never snaps back. While it is zoomed, the person drags or scrolls
 across it. On the Mac, Live Text reads what is on screen at the
 current zoom, and the person selects the text it finds by dragging across it;

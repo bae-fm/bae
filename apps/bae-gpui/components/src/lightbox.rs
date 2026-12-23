@@ -18,6 +18,7 @@ use gpui::{
 use crate::{GpuiLightboxCaption, GpuiThumbnailStrip};
 
 mod stage;
+mod zoom;
 
 const CLOSE: Pixels = px(36.);
 const ARROW: Pixels = px(48.);

@@ -62,6 +62,11 @@ impl<H: ImageCore> PictureTileSource<H> {
         self.failure.as_ref()
     }
 
+    /// The picture's levels, once core answered with them.
+    pub fn levels(&self) -> Option<&BridgePictureTiles> {
+        self.levels.as_ref()
+    }
+
     /// Visible tiles from coarsest to finest. The caller draws the fit copy first.
     pub fn tiles(&self) -> impl Iterator<Item = (Bounds<Pixels>, &Arc<RenderImage>)> {
         self.grid().into_iter().flat_map(|grid| {
@@ -121,6 +126,8 @@ impl<H: ImageCore> PictureTileSource<H> {
                     Ok(levels) => {
                         source.levels = Some(levels);
                         source.update_reads(cx);
+                        // A zoom that reaches for the picture's own pixels now knows them.
+                        cx.notify();
                     }
                     Err(error) => source.fail(error.into(), cx),
                 }

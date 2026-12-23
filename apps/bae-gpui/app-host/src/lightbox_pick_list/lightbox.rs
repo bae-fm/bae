@@ -2,8 +2,11 @@
 
 use std::{collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
-use bae_gpui_bae_kit::{strings::Strings, theme::AccentChoice, BridgeError, BridgeErrorCategory};
-use bae_gpui_bae_kit_services::ImageStore;
+use bae_gpui_bae_kit::{
+    strings::Strings, theme::AccentChoice, BridgeError, BridgeErrorCategory, BridgePictureTiles,
+    BridgeTileLevel,
+};
+use bae_gpui_bae_kit_services::{ImageContent, ImageStore, PictureTileKey};
 use bae_gpui_bae_kit_views::{
     focus,
     view_work_counter::{ViewWorkCounter, WindowWork},
@@ -15,8 +18,9 @@ use bae_gpui_services::lightbox_place::{LightboxItem, LightboxNeighbors, Lightbo
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement, Pixels,
-    Point, Render, Styled, TestAppContext, Window, WindowId,
+    div, point, px, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers, MouseButton,
+    MouseDownEvent, MouseUpEvent, ParentElement, Pixels, Point, Render, ScrollDelta, ScrollEvent,
+    Styled, TestAppContext, Window, WindowId,
 };
 
 use crate::{
@@ -488,6 +492,161 @@ async fn retry_loads_the_picture_again(_cx: &mut TestAppContext) {
     assert_eq!(stage.told().1, 0, "Retry is not a click beside the picture");
     stage.input("Press Escape", 2, "the lightbox leaving", |window| window.shortcut("escape"));
     assert_eq!(stage.told().1, 1, "the lightbox takes its keys back after Retry");
+    stage.finish();
+}
+
+/// One tile holds each level of a picture 3,000 pixels square.
+fn levels() -> BridgePictureTiles {
+    let level = |side| BridgeTileLevel { width: side, height: side, columns: 1, rows: 1 };
+    BridgePictureTiles { tile_edge: 4096, levels: [3000, 1500, 750, 375].map(level).to_vec() }
+}
+
+impl Stage {
+    /// Answer the front picture's levels, and its one tile at each level with `tile`.
+    fn answer_tiles(&self, tile: impl Fn() -> Result<Vec<u8>, BridgeError>) {
+        let ImageContent::Picture(front) = cover("front", "1") else { panic!("a cover") };
+        self.fake.answer_levels(&front, Ok(levels()));
+        for level in 0..4 {
+            self.fake.answer_tile(&front, PictureTileKey { level, x: 0, y: 0 }, tile());
+        }
+    }
+
+    fn bounds(&mut self, id: &'static str) -> Bounds<Pixels> {
+        let bounds = self.layer.component.input.visual.debug_bounds(id);
+        bounds.unwrap_or_else(|| panic!("The window has no {id}"))
+    }
+
+    fn double_click(&mut self, at: Point<Pixels>) {
+        let why = "two presses, two releases, the levels and the tile";
+        self.input("Double-click the picture", 6, why, |window| {
+            for click_count in [1, 2] {
+                window.visual.simulate_event(MouseDownEvent {
+                    position: at,
+                    button: MouseButton::Left,
+                    modifiers: Modifiers::none(),
+                    click_count,
+                    first_mouse: false,
+                });
+                window.visual.simulate_event(MouseUpEvent {
+                    position: at,
+                    button: MouseButton::Left,
+                    modifiers: Modifiers::none(),
+                    click_count,
+                });
+            }
+        });
+    }
+
+    fn drag(&mut self, from: Point<Pixels>, to: Point<Pixels>) {
+        self.input("Drag the picture", 3, "the press, the pan and the release", |window| {
+            window.visual.simulate_mouse_down(from, MouseButton::Left, Modifiers::none());
+            window.visual.simulate_mouse_move(to, MouseButton::Left, Modifiers::none());
+            window.visual.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
+        });
+    }
+
+    /// Turn the wheel, which draws once, and once more for each of the levels and the tile the
+    /// first zoom reads.
+    fn scroll(&mut self, at: Point<Pixels>, by: Point<Pixels>, modifiers: Modifiers, draws: usize) {
+        self.input("Turn the wheel", draws, "the zoom or the pan and its reads", |window| {
+            window.visual.simulate_event(ScrollEvent {
+                position: at,
+                delta: ScrollDelta::Pixels(by),
+                modifiers,
+                ..Default::default()
+            });
+        });
+    }
+}
+
+/// How far apart two places are, at most, along either axis.
+fn apart(a: Point<Pixels>, b: Point<Pixels>) -> f32 {
+    f32::from((a.x - b.x).abs()).max(f32::from((a.y - b.y).abs()))
+}
+
+#[gpui::test]
+async fn a_double_click_zooms_to_the_pictures_own_pixels_and_back(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    stage.answer_tiles(|| Ok(picture(64, 64)));
+    let fitted = stage.bounds("lightbox-picture");
+    assert_eq!(stage.bounds("lightbox-drawn"), fitted);
+
+    stage.double_click(fitted.center());
+    let zoomed = stage.bounds("lightbox-drawn");
+    assert_eq!(zoomed.size.width, px(3000.), "a picture pixel for each of the screen's");
+    assert!(apart(zoomed.center(), fitted.center()) < 1., "about the pointer: {zoomed:?}");
+
+    stage.double_click(fitted.center());
+    assert_eq!(stage.bounds("lightbox-drawn"), fitted);
+    assert_eq!(stage.told().1, 0, "no press on the picture is a click beside it");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_zoomed_picture_pans_by_a_drag_and_a_wheel(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    stage.answer_tiles(|| Ok(picture(64, 64)));
+    let middle = stage.bounds("lightbox-picture").center();
+    stage.double_click(middle);
+    let zoomed = stage.bounds("lightbox-drawn");
+
+    stage.drag(middle, middle + point(px(30.), px(20.)));
+    let dragged = stage.bounds("lightbox-drawn");
+    assert!(apart(dragged.origin, zoomed.origin + point(px(30.), px(20.))) < 1., "{dragged:?}");
+
+    stage.scroll(middle, point(px(-30.), px(-20.)), Modifiers::none(), 1);
+    let scrolled = stage.bounds("lightbox-drawn");
+    assert!(apart(scrolled.origin, zoomed.origin) < 1., "{scrolled:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_ctrl_wheel_zooms_about_the_pointer(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    stage.answer_tiles(|| Ok(picture(64, 64)));
+    let fitted = stage.bounds("lightbox-picture");
+    let pointer = fitted.center();
+    let control = Modifiers { control: true, ..Modifiers::none() };
+
+    // 200 points of Ctrl-wheel zoom by a factor of e.
+    stage.scroll(pointer, point(px(0.), px(200.)), control, 3);
+    let zoomed = stage.bounds("lightbox-drawn");
+    let times = zoomed.size.width / fitted.size.width;
+    assert!((times - std::f32::consts::E).abs() < 0.01, "{times}");
+    assert!(apart(zoomed.center(), pointer) < 1., "about the pointer: {zoomed:?}");
+
+    stage.scroll(pointer, point(px(0.), px(-400.)), control, 1);
+    assert_eq!(stage.bounds("lightbox-drawn"), fitted);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn another_picture_is_fitted(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front", "back"]).await;
+    stage.answer_tiles(|| Ok(picture(64, 64)));
+    let fitted = stage.bounds("lightbox-picture");
+    stage.double_click(fitted.center());
+
+    stage.input("Press Right", 3, "the new name, its picture and the strip", |window| {
+        window.shortcut("right");
+    });
+    assert_eq!(stage.bounds("lightbox-drawn"), stage.bounds("lightbox-picture"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failed_tile_shows_why_and_retry_fits_the_picture(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    stage.answer_tiles(|| Err(busy()));
+    let fitted = stage.bounds("lightbox-picture");
+    stage.double_click(fitted.center());
+    assert!(stage.has("lightbox-retry"));
+    assert!(!stage.has("lightbox-picture"));
+
+    stage.input("Press Retry", 3, "the spinner and then the picture", |window| {
+        window.click("lightbox-retry");
+    });
+    assert_eq!(stage.bounds("lightbox-drawn"), fitted);
     stage.finish();
 }
 
