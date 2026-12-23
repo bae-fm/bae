@@ -22,13 +22,13 @@ public class DownloadStore {
     public nonisolated let moveToThisDeviceTransfers:
         LatestStream<BridgeMoveToThisDeviceProgress>
     /// Whether the person paused the download queue, as the retained
-    /// subscription last said.
-    public private(set) var downloadsPaused: Bool
+    /// subscription last said; nil before its first answer.
+    public private(set) var downloadsPaused: Bool?
 
     /// A store whose streams the subscriptions fill, or, for a shot,
     /// streams holding fixed values.
     public init(
-        downloadsPaused: Bool = false,
+        downloadsPaused: Bool? = nil,
         fileShares: LatestStream<Double> = .fileShares(),
         moveFileShares: LatestStream<Double> = .fileShares(),
         releaseProgress: LatestStream<BridgeDownloadTransferProgress> =

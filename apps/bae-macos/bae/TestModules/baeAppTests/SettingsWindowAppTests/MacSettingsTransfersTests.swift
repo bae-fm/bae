@@ -11,9 +11,47 @@ import Testing
 @MainActor
 @Suite("The transfer settings")
 struct MacSettingsTransfersTests {
+    /// The counts of a download queue that holds nothing, held back by `wait`.
+    private static func emptyQueue(
+        wait: BridgeQueueWait? = nil
+    ) -> BridgeDownloadCounts {
+        BridgeDownloadCounts(
+            total: BridgeDownloadProgress(queued: 0, active: 0, failed: 0),
+            hasEntries: false,
+            hasFailures: false,
+            wait: wait
+        )
+    }
+
+    /// Core's first answer to the read of the download counts: the queue runs.
+    private static func downloadsRun(_ app: FakeApp) {
+        app.handle.fakeTransfers.oweDownloadCounts(emptyQueue())
+    }
+
+    @Test("Pause downloads has no switch before core says whether they are")
+    func downloadPauseShowsOnlyOnceRead() async throws {
+        try await SettingsInteractionWindow.open(.transfers) { settings in
+            #expect(
+                try !settings.nodes()
+                    .contains {
+                        $0.controlName == "Pause downloads"
+                    }
+            )
+            settings.app.handle.fakeTransfers.oweDownloadCounts(
+                Self.emptyQueue(wait: .paused)
+            )
+            try await settings.settled()
+            try settings.expectSwitch("Pause downloads", on: true)
+            try settings.expectLabel(containing: "Downloads paused")
+        }
+    }
+
     @Test("Pausing uploads marks uploads as paused in the sidebar")
     func pausingUploadsShowsTheUploadsBadge() async throws {
-        try await SettingsInteractionWindow.open(.transfers) { settings in
+        try await SettingsInteractionWindow.open(
+            .transfers,
+            prepare: Self.downloadsRun
+        ) { settings in
             try await settings.changeSwitch(
                 "Pause uploads",
                 to: true,
@@ -28,7 +66,10 @@ struct MacSettingsTransfersTests {
 
     @Test("Pausing downloads marks downloads as paused in the sidebar")
     func pausingDownloadsShowsTheDownloadsBadge() async throws {
-        try await SettingsInteractionWindow.open(.transfers) { settings in
+        try await SettingsInteractionWindow.open(
+            .transfers,
+            prepare: Self.downloadsRun
+        ) { settings in
             let toggle = try settings.expectSwitch("Pause downloads", on: false)
             try await settings.interact(
                 .toggleSettingsDownloads,
@@ -37,16 +78,7 @@ struct MacSettingsTransfersTests {
                 try settings.click(toggle)
                 try await settings.settled()
                 settings.app.handle.fakeTransfers.oweDownloadCounts(
-                    BridgeDownloadCounts(
-                        total: BridgeDownloadProgress(
-                            queued: 0,
-                            active: 0,
-                            failed: 0
-                        ),
-                        hasEntries: false,
-                        hasFailures: false,
-                        wait: .paused
-                    )
+                    Self.emptyQueue(wait: .paused)
                 )
             } check: {
                 try settings.expectSwitch("Pause downloads", on: true)

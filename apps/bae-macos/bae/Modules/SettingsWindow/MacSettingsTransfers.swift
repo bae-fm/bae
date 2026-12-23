@@ -12,13 +12,14 @@ private let logger = Logger.bae("TransfersSettings")
 enum PausedTransfers {
     case uploads, downloads, both
 
-    /// What is paused, or nil when nothing is.
-    init?(uploads: Bool, downloads: Bool) {
+    /// What is paused, or nil when nothing is known to be: `downloads` is nil
+    /// before core says whether they are.
+    init?(uploads: Bool, downloads: Bool?) {
         switch (uploads, downloads) {
-        case (true, true): self = .both
-        case (true, false): self = .uploads
-        case (false, true): self = .downloads
-        case (false, false): return nil
+        case (true, true?): self = .both
+        case (true, false?), (true, nil): self = .uploads
+        case (false, true?): self = .downloads
+        case (false, false?), (false, nil): return nil
         }
     }
 
@@ -68,7 +69,7 @@ struct MacSettingsTransfers: View {
                         PauseSwitch(
                             "Pause uploads",
                             store: outboxStore,
-                            isPaused: \.uploadsPaused,
+                            isPaused: \.uploadsPaused.read,
                             set: { paused in
                                 setPaused(
                                     paused,
@@ -152,8 +153,15 @@ struct MacSettingsTransfers: View {
     }
 }
 
+extension Bool {
+    /// A flag a store holds from the start, as `PauseSwitch` takes it: a key
+    /// path to a `Bool` doesn't convert to one to a `Bool?`.
+    fileprivate var read: Bool? { self }
+}
+
 /// A pause switch that reads its own flag, so a change of the pause runs this
-/// view and not the pane around it.
+/// view and not the pane around it. It shows no switch while the flag is nil,
+/// before core says whether the transfers are paused.
 private struct PauseSwitch<Store: AnyObject>: View {
     @CountsBody(PauseSwitch.self)
     private var countsBody
@@ -163,13 +171,13 @@ private struct PauseSwitch<Store: AnyObject>: View {
 
     private let title: LocalizedStringKey
     private let store: Store
-    private let isPaused: KeyPath<Store, Bool>
+    private let isPaused: KeyPath<Store, Bool?>
     private let set: @MainActor (Bool) -> Void
 
     init(
         _ title: LocalizedStringKey,
         store: Store,
-        isPaused: KeyPath<Store, Bool>,
+        isPaused: KeyPath<Store, Bool?>,
         set: @escaping @MainActor (Bool) -> Void
     ) {
         self.title = title
@@ -181,11 +189,8 @@ private struct PauseSwitch<Store: AnyObject>: View {
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        MacSwitch(
-            title,
-            isOn: store[keyPath: isPaused],
-            action: action,
-            set: set
-        )
+        if let isOn = store[keyPath: isPaused] {
+            MacSwitch(title, isOn: isOn, action: action, set: set)
+        }
     }
 }
