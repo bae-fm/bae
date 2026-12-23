@@ -73,8 +73,8 @@ pub enum LibraryBackStep {
 
 /// Logs a failure of the named operation and shows it to the person.
 type Report = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>;
-/// Logs a failure to cancel a read of the named kind.
-type CancelFailed = Rc<dyn Fn(&'static str, &BridgeError)>;
+/// Logs a failure of the named operation.
+type Log = Rc<dyn Fn(&'static str, &BridgeError)>;
 
 /// The browser's three lists, each with the slot that keeps its sort. The app builds them for
 /// each library it opens and gives them to the session.
@@ -145,7 +145,7 @@ pub struct LibraryBrowseSession {
     open_selection: Box<dyn Fn() -> KeyedDetailQuery<Vec<String>, Vec<String>>>,
     /// The picked albums that the library no longer has, read live while any album is picked.
     selection_read: KeyedDetailReader<Vec<String>, Vec<String>>,
-    /// The album list's failure that the person was last shown.
+    /// The album list's last failure that the session logged or showed.
     album_list_failure: Option<BridgeError>,
     artists_scroll: Rc<RefCell<KeptScroll<String>>>,
     composers_scroll: Rc<RefCell<KeptScroll<String>>>,
@@ -154,7 +154,7 @@ pub struct LibraryBrowseSession {
     see_all: Option<PersonSeeAll>,
     unanswered: UnansweredCount,
     report: Report,
-    cancel_failed: CancelFailed,
+    log: Log,
 }
 
 impl LibraryBrowseSession {
@@ -164,7 +164,7 @@ impl LibraryBrowseSession {
         ui: Entity<UiStore>,
         unanswered: UnansweredCount,
         report: impl Fn(&'static str, &BridgeError, &mut App) + 'static,
-        cancel_failed: impl Fn(&'static str, &BridgeError) + 'static,
+        log: impl Fn(&'static str, &BridgeError) + 'static,
         cx: &mut App,
     ) -> Entity<Self> {
         cx.new(|cx| {
@@ -185,7 +185,7 @@ impl LibraryBrowseSession {
                 see_all: None,
                 unanswered,
                 report: Rc::new(report),
-                cancel_failed: Rc::new(cancel_failed),
+                log: Rc::new(log),
             }
         })
     }
@@ -352,11 +352,17 @@ impl LibraryBrowseSession {
     }
 
     fn album_list_changed(&mut self, list: Entity<AlbumGridList>, cx: &mut Context<Self>) {
-        // A failed first read is the grid's to show in its place, not the window's alert.
-        let failure = list.read(cx).read_error().cloned();
+        let list = list.read(cx);
+        // A failed first read leaves the list no rows, and the list keeps the error for the view
+        // that shows it in their place, so the session only logs it. A later failure also shows
+        // in the window's alert.
+        let first = list.initial_error().is_some();
+        let failure = list.initial_error().or(list.read_error()).cloned();
         if failure != self.album_list_failure {
-            if let Some(error) = &failure {
-                (self.report)("Read the album list", error, cx);
+            match &failure {
+                Some(error) if first => (self.log)("Read the album list", error),
+                Some(error) => (self.report)("Read the album list", error, cx),
+                None => {}
             }
             self.album_list_failure = failure;
         }
@@ -369,14 +375,14 @@ impl LibraryBrowseSession {
             return;
         }
         let open = &self.open_selection;
-        let cancel_failed = self.cancel_failed.clone();
+        let log = self.log.clone();
         let shown = self.selection_read.show_with_context(
             ids,
             |ids| open().start_at(ids.clone()),
             &self.unanswered,
             cx,
             Self::selection_answered,
-            move |error| cancel_failed("Cancel the selected albums read", &error),
+            move |error| log("Cancel the selected albums read", &error),
         );
         if let Err(error) = shown {
             (self.report)("Read the selected albums", &error, cx);

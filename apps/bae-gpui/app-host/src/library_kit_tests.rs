@@ -64,6 +64,8 @@ struct Browse {
     count: UnansweredCount,
     /// The operations whose failures the session showed and no test has taken.
     reports: Rc<RefCell<Vec<&'static str>>>,
+    /// The operations whose failures the session only logged and no test has taken.
+    logged: Rc<RefCell<Vec<&'static str>>>,
     _settings: tempfile::TempDir,
 }
 
@@ -92,6 +94,8 @@ impl Browse {
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let reports = Rc::new(RefCell::new(Vec::new()));
         let shown = reports.clone();
+        let logged = Rc::new(RefCell::new(Vec::new()));
+        let written = logged.clone();
         let read = library.clone();
         let (ui, session) = cx.update(|cx| {
             let alert = cx.new(AppErrorAlert::new);
@@ -99,6 +103,10 @@ impl Browse {
             let report =
                 move |operation, _: &BridgeError, _: &mut App| shown.borrow_mut().push(operation);
             let cancel_failed = |operation, error: &BridgeError| panic!("{operation}: {error}");
+            let log = move |operation: &'static str, error: &BridgeError| {
+                assert!(!operation.starts_with("Cancel"), "{operation}: {error}");
+                written.borrow_mut().push(operation)
+            };
             let lists = BrowseLists::new(
                 read.clone(),
                 BrowseSortPreferences::new(settings.path()),
@@ -107,15 +115,8 @@ impl Browse {
                 cancel_failed,
                 cx,
             );
-            let session = LibraryBrowseSession::new(
-                read,
-                lists,
-                ui.clone(),
-                count.clone(),
-                report,
-                cancel_failed,
-                cx,
-            );
+            let session =
+                LibraryBrowseSession::new(read, lists, ui.clone(), count.clone(), report, log, cx);
             (ui, session)
         });
         let session = Some(session);
@@ -129,6 +130,7 @@ impl Browse {
             settling,
             count,
             reports,
+            logged,
             _settings: settings,
         }
     }
