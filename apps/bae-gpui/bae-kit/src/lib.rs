@@ -92,6 +92,11 @@ pub use bae_bridge_shared::{
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 pub use bae_bridge::{core_work_count, init_app_on_fixture, undelivered_live_query_changes};
 
+pub use bae_bridge_albums::{BridgePictureName, BridgeReleasePicture};
+pub use bae_bridge_editing::{
+    BridgeEditing, BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseEditSaved,
+    BridgeReleaseImage,
+};
 pub use bae_bridge_import::{
     BridgeCandidateAction, BridgeCandidateDraftSummary, BridgeCandidateImages,
     BridgeCandidateLiveState, BridgeCandidatePanePlacement, BridgeCandidateStage,
@@ -108,6 +113,23 @@ pub use bae_bridge_import::{
     BridgeSelectionOffer, BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageTab,
     BridgeTriageTabCounts, BridgeUnwatchedCause, BridgeUnwatchedReason, BridgeWatchedFolder,
     BridgeWatchedFolderScanStatus, ImportFastValueStream, ImportList,
+};
+pub use bae_bridge_import::{
+    BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCoverFetch, BridgeCoverGallery,
+    BridgeCoverGalleryRequest, BridgeCoverGallerySnapshot, BridgeCoverItemLabel, BridgeFolderCheck,
+    BridgeFolderImageFocus, BridgeFolderImageNeighbors, BridgeFolderImages,
+    BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeGalleryCover, BridgeIdentifyRun,
+    BridgeIdentifyState, BridgeLookupChoiceEdit, BridgePaneOutcome, BridgeSearchCards,
+    BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources, BridgeTermsStatement,
+    BridgeTextStatement, BridgeYearStatement,
+};
+pub use bae_bridge_shared::{
+    BridgeAlbumPick, BridgeCandidateEditField, BridgeCatalogApply, BridgeCoverImageType,
+    BridgeCoverKey, BridgeCoverSelection, BridgeCredited, BridgeGalleryGroupKind,
+    BridgeGalleryNeighbours, BridgeLookupRef, BridgeMappingFileRow, BridgeMappingImage,
+    BridgePressingFactEdit, BridgePressingLink, BridgePressingOffers, BridgeRawLabelEdit,
+    BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeSheetPlace, BridgeTrackPersonAssignments,
+    BridgeTrackTableSide, BridgeValidationReason,
 };
 pub use bae_bridge_shared::{BridgeArtistField, BridgeDraftAlbum};
 

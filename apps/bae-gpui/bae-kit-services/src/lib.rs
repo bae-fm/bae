@@ -19,6 +19,7 @@ mod host_wiring;
 mod image_content;
 mod image_core;
 mod image_store;
+mod import_candidate_handle;
 mod import_folders_handle;
 mod import_list_handle;
 mod import_reads;
@@ -40,6 +41,7 @@ mod picture_tile_grid;
 mod picture_tile_source;
 mod playback_session;
 mod playback_values;
+mod release_editing;
 mod selection;
 mod source_menu_model;
 mod storage_folder_browser;
@@ -75,12 +77,18 @@ pub use host_wiring::{BaeHost, HostStartError, HostWiring, LibraryDiscovery};
 pub use image_content::ImageContent;
 pub use image_core::ImageCore;
 pub use image_store::{ImageFailure, ImageRequest, ImageResult, ImageStore};
+pub use import_candidate_handle::{
+    CandidateEdit, CatalogApply, ImportCandidateHandle, PaneCommand, ReleaseIdentification,
+};
 pub use import_folders_handle::{ImportFolderScansQuery, ImportFoldersHandle};
 pub use import_list_handle::{
     ImportAnswer, ImportErrorReporter, ImportKeys, ImportListHandle, ImportListQueries,
     ImportSelectionQuery,
 };
-pub use import_reads::{ImportCandidateReads, InvalidCandidateReads};
+pub use import_reads::{
+    CandidateIdentifyReads, FolderImagesQuery, ImportCandidateReads, ImportPictureReads,
+    InvalidCandidateReads,
+};
 pub use keyed_read::{KeyedRead, Shown};
 pub use library::TrackListReads;
 pub use library::{
@@ -106,6 +114,9 @@ pub use picture_tile_source::PictureTileSource;
 pub use playback_session::{PlaybackMirrors, PlaybackSources};
 pub use playback_values::{
     CurrentTrack, NowPlaying, PlayPause, PlaybackSettings, PlaybackValueHandler,
+};
+pub use release_editing::{
+    ReleaseEditForm, ReleaseEditRead, ReleaseEditing, ReleaseFormChange, SavedReleaseEdit,
 };
 pub use selection::{AlbumCard, AlbumGridSelection, HeaderCollapse, KeptScroll, PickedTracks};
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};
@@ -230,6 +241,18 @@ pub trait LibrarySettings: Send + std::marker::Sync + 'static {
     fn subscribe_saving(&self) -> Arc<PulledValues<BridgeSaving>>;
     fn subscribe_recorded_storage(&self) -> Arc<PulledValues<BridgeRecordedStorage>>;
     fn subscribe_subsonic(&self) -> Arc<PulledValues<bae_gpui_bae_kit::BridgeSubsonicView>>;
+    fn get_discogs_token(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<Option<String>, BridgeError>> + Send;
+    /// Ask Discogs about `token` before storing it, and say how that went.
+    fn save_discogs_token(
+        self: Arc<Self>,
+        token: String,
+    ) -> impl Future<Output = Result<bae_gpui_bae_kit::BridgeDiscogsSaveOutcome, BridgeError>> + Send;
+    /// Ask Discogs again about a token saved while it could not be reached.
+    fn revalidate_discogs_token(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send;
     fn edit_config(
         self: Arc<Self>,
         edit: ConfigEdit,
@@ -432,6 +455,26 @@ impl LibrarySettings for BridgeSettings {
         let cancel = read.clone();
         PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
     }
+    fn get_discogs_token(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<Option<String>, BridgeError>> + Send {
+        BridgeSettings::get_discogs_token(self)
+    }
+
+    fn save_discogs_token(
+        self: Arc<Self>,
+        token: String,
+    ) -> impl Future<Output = Result<bae_gpui_bae_kit::BridgeDiscogsSaveOutcome, BridgeError>> + Send
+    {
+        BridgeSettings::save_discogs_token(self, token)
+    }
+
+    fn revalidate_discogs_token(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<(), BridgeError>> + Send {
+        BridgeSettings::revalidate_discogs_token(self)
+    }
+
     async fn edit_config(self: Arc<Self>, edit: ConfigEdit) -> Result<(), BridgeError> {
         match edit {
             ConfigEdit::AlbumHeadDetail(detail) => self.set_album_head_detail(detail).await,

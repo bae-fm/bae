@@ -130,6 +130,26 @@ impl<H: LibrarySessionHandle> Library<H> {
         self.settings.clone().edit_config(edit)
     }
 
+    pub fn discogs_token(
+        &self,
+    ) -> impl Future<Output = Result<Option<String>, BridgeError>> + use<H> {
+        self.settings.clone().get_discogs_token()
+    }
+
+    pub fn save_discogs_token(
+        &self,
+        token: String,
+    ) -> impl Future<Output = Result<bae_gpui_bae_kit::BridgeDiscogsSaveOutcome, BridgeError>> + use<H>
+    {
+        self.settings.clone().save_discogs_token(token)
+    }
+
+    pub fn revalidate_discogs_token(
+        &self,
+    ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
+        self.settings.clone().revalidate_discogs_token()
+    }
+
     pub fn start_config(
         &self,
         unanswered: &UnansweredCount,
@@ -355,10 +375,27 @@ impl Library<AppHandle> {
         self.handle.import().feed_import_percents()
     }
 
+    /// The reads of the candidates the import pane shows.
     pub fn import_candidate_reads(
         &self,
-    ) -> Arc<impl crate::ImportCandidateReads + crate::InvalidCandidateReads> {
+    ) -> Arc<
+        impl crate::ImportCandidateReads
+            + crate::InvalidCandidateReads
+            + crate::CandidateIdentifyReads
+            + crate::ImportPictureReads,
+    > {
         self.handle.import()
+    }
+
+    pub fn import_candidates(&self) -> crate::ImportCandidateHandle {
+        crate::ImportCandidateHandle::bridge(self.handle.import())
+    }
+
+    /// The library release editor's commands and live reads.
+    pub fn release_editing(
+        &self,
+    ) -> impl crate::ReleaseEditing<Form = Arc<bae_gpui_bae_kit::BridgeReleaseEditForm>> {
+        self.handle.editing()
     }
 
     pub fn storage_manager_reads(&self) -> crate::StorageManagerReads {

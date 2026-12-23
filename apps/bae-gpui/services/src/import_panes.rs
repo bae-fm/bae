@@ -7,9 +7,13 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImportCandidateReads, InvalidCandidateReads, KeyedDetailReader};
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
-use gpui::{App, AppContext, Context, Entity, Subscription};
+use gpui::{App, AppContext, Context, Entity, EventEmitter, Subscription};
 
-use crate::import_selection::ImportSelection;
+use crate::{
+    candidate_pane_state::{CandidatePaneState, PaneMove},
+    candidate_picks::{CandidatePicks, PickApplied},
+    import_selection::ImportSelection,
+};
 
 type ReportError = dyn Fn(BridgeError, &mut App);
 
@@ -34,9 +38,43 @@ pub fn follow_selected_row(
     })
 }
 
+/// The head of the selected candidate's folder, as its read just answered; no audio when the
+/// key names no scanned folder any more.
+pub struct CandidateHeadArrived {
+    pub key: Vec<u8>,
+    pub audio: Option<String>,
+}
+
+impl EventEmitter<CandidateHeadArrived> for ImportCandidatePane {}
+
+/// End the picks the candidate pane's reads say are over, and move the pane back to the draft
+/// when the pick of the candidate it shows lands.
+pub fn follow_picks(
+    picks: &Entity<CandidatePicks>,
+    pane: &Entity<ImportCandidatePane>,
+    cx: &mut App,
+) -> [Subscription; 2] {
+    let heard = picks.clone();
+    let heads = cx.subscribe(pane, move |_, head: &CandidateHeadArrived, cx| {
+        heard.update(cx, |picks, cx| match &head.audio {
+            Some(audio) => picks.check_audio(&head.key, audio, cx),
+            None => picks.cancel(&head.key, cx),
+        });
+    });
+    let pane = pane.downgrade();
+    let applied = cx.subscribe(picks, move |_, PickApplied(key), cx| {
+        match pane.upgrade().and_then(|pane| pane.read(cx).state_of(key)) {
+            Some(state) => state.update(cx, |state, cx| state.move_pane(PaneMove::Draft, cx)),
+            None => tracing::debug!("A pick landed for a candidate the pane no longer shows"),
+        }
+    });
+    [heads, applied]
+}
+
 macro_rules! candidate_pane {
     (
         $pane:ident, $candidate:ident, $first:ident, $reads:ident;
+        keeps { $($kept:ident: $kept_type:ty),* };
         head: $head_read:ident => $head_value:ty;
         $($part:ident: $read:ident => $value:ty),+ $(,)?
     ) => {
@@ -56,6 +94,7 @@ macro_rules! candidate_pane {
             selected: Option<Vec<u8>>,
             first: Option<$first>,
             shown: Option<$candidate>,
+            $($kept: $kept_type,)*
             count: UnansweredCount,
             report: Rc<ReportError>,
             on_cancel_error: Rc<dyn Fn(BridgeError)>,
@@ -73,6 +112,7 @@ macro_rules! candidate_pane {
                     selected: None,
                     first: None,
                     shown: None,
+                    $($kept: Default::default(),)*
                     count,
                     report: Rc::new(report),
                     on_cancel_error: Rc::new(on_cancel_error),
@@ -101,6 +141,7 @@ macro_rules! candidate_pane {
                     self.stop_reads();
                     self.first = None;
                     self.shown = None;
+                    self.cleared();
                     cx.notify();
                 }
             }
@@ -133,6 +174,7 @@ macro_rules! candidate_pane {
                     head: cx.new(|_| first.head.flatten()),
                     $($part: cx.new(|_| first.$part.flatten()),)+
                 });
+                self.published(cx);
                 Delivery::Changed
             }
         }
@@ -146,6 +188,7 @@ macro_rules! candidate_pane {
             $cx,
             |pane, key, answer, cx| match answer {
                 Ok(value) => {
+                    candidate_pane!(@heard $part, pane, key, value, cx);
                     if let Some(first) = pane.first.as_mut() {
                         first.$part = Some(value);
                         pane.publish_first(key, cx)
@@ -170,6 +213,10 @@ macro_rules! candidate_pane {
             ($self.report)(error, $cx);
         }
     };
+    (@heard head, $pane:ident, $key:ident, $value:ident, $cx:ident) => {
+        $pane.head_arrived(&$key, $value.as_ref(), $cx)
+    };
+    (@heard $part:ident, $pane:ident, $key:ident, $value:ident, $cx:ident) => {};
     (@visibility head, $shown:ident, $value:ident, $cx:ident) => {
         if $shown.head.read($cx).is_some() == $value.is_some() {
             Delivery::Unchanged
@@ -184,6 +231,7 @@ macro_rules! candidate_pane {
 
 candidate_pane! {
     ImportCandidatePane, Candidate, FirstCandidate, ImportCandidateReads;
+    keeps { state: Option<(Vec<u8>, Entity<CandidatePaneState>)> };
     head: subscribe_import_candidate_head => BridgeImportCandidateHead;
     summary: subscribe_import_candidate_summary => BridgeCandidateDraftSummary,
     album_artists: subscribe_import_candidate_album_artists => BridgeArtistField,
@@ -196,7 +244,57 @@ candidate_pane! {
 
 candidate_pane! {
     InvalidCandidatePane, InvalidCandidate, FirstInvalidCandidate, InvalidCandidateReads;
+    keeps {};
     head: subscribe_invalid_candidate_head => BridgeInvalidCandidate;
     files: subscribe_invalid_candidate_files => BridgeInvalidCandidateFiles,
     images: subscribe_invalid_candidate_images => BridgeCandidateImages,
+}
+
+impl ImportCandidatePane {
+    /// What the pane holds of the candidate it shows: where the person moved it and what they
+    /// typed. None while it shows none.
+    pub fn state(&self) -> Option<&Entity<CandidatePaneState>> {
+        self.state.as_ref().map(|(_, state)| state)
+    }
+
+    fn state_of(&self, key: &[u8]) -> Option<Entity<CandidatePaneState>> {
+        self.state.as_ref().filter(|(shown, _)| shown == key).map(|(_, state)| state.clone())
+    }
+
+    fn head_arrived(
+        &mut self,
+        key: &[u8],
+        head: Option<&BridgeImportCandidateHead>,
+        cx: &mut Context<Self>,
+    ) {
+        let audio = head.map(|head| head.candidate.file_metadata_identity.clone());
+        cx.emit(CandidateHeadArrived { key: key.to_vec(), audio });
+    }
+
+    /// Keep the pane's own state for a candidate the selection left and came back to before
+    /// another returned; another candidate starts with none.
+    fn published(&mut self, cx: &mut Context<Self>) {
+        let Some(shown) = &self.shown else { return };
+        if self.state_of(&shown.key).is_none() {
+            self.state = Some((shown.key.clone(), cx.new(|_| CandidatePaneState::default())));
+        }
+    }
+
+    fn cleared(&mut self) {
+        self.state = None;
+    }
+}
+
+impl InvalidCandidatePane {
+    fn head_arrived(
+        &mut self,
+        _key: &[u8],
+        _head: Option<&BridgeInvalidCandidate>,
+        _cx: &mut Context<Self>,
+    ) {
+    }
+
+    fn published(&mut self, _cx: &mut Context<Self>) {}
+
+    fn cleared(&mut self) {}
 }

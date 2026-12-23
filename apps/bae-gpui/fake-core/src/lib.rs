@@ -23,6 +23,8 @@ mod images;
 #[cfg(any(test, feature = "test-utils"))]
 mod import_candidates;
 #[cfg(any(test, feature = "test-utils"))]
+mod import_commands;
+#[cfg(any(test, feature = "test-utils"))]
 mod import_folders;
 #[cfg(any(test, feature = "test-utils"))]
 mod import_list;
@@ -34,6 +36,8 @@ mod owed_answers;
 mod people;
 #[cfg(any(test, feature = "test-utils"))]
 mod pull_queue;
+#[cfg(any(test, feature = "test-utils"))]
+mod release_editing;
 #[cfg(any(test, feature = "test-utils"))]
 mod search;
 #[cfg(any(test, feature = "test-utils"))]
@@ -57,13 +61,20 @@ pub use {
     fixtures::*,
     host::*,
     images::FakeImages,
-    import_candidates::{FakeCandidateReads, FakeInvalidCandidateReads},
+    import_candidates::{
+        FakeCandidateReads, FakeCandidateSearch, FakeImportPictures, FakeInvalidCandidateReads,
+    },
+    import_commands::FakeImportCommands,
     import_folders::FakeImportFolders,
     import_list::{FakeImportList, FakeImportListFixtures, FakeImportListPage},
     membership::{FakeInviteScreenSync, FakeMemberReads, FakeMemberReplies, FakeMemberSettings},
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
     people::{FakeAnswers, FakePeople, FakePeopleFixtures, FakePersonEditor},
     pull_queue::PullQueue,
+    release_editing::{
+        FakeReleaseEdit, FakeReleaseEditForm, FakeReleaseEditSnapshot, FakeReleaseEditing,
+        ReleaseEditPart,
+    },
     search::FakeSearch,
     storage::{FakeDeviceStorage, FakeStorage, FakeStorageSetupRun},
     track_lists::FakeTrackLists,

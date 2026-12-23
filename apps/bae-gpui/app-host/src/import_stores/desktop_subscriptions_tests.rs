@@ -8,11 +8,12 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
-    FakeCandidateReads, FakeImportList, FakeImportListFixtures, FakeInvalidCandidateReads,
-    OwedAnswers,
+    FakeCandidateReads, FakeImportCommands, FakeImportList, FakeImportListFixtures,
+    FakeInvalidCandidateReads, OwedAnswers,
 };
 use bae_gpui_services::{
-    import_panes::{follow_selected_row, ImportCandidatePane, InvalidCandidatePane},
+    candidate_picks::CandidatePicks,
+    import_panes::{follow_picks, follow_selected_row, ImportCandidatePane, InvalidCandidatePane},
     import_selection::ImportSelection,
 };
 use bae_gpui_test_support::Settling;
@@ -261,4 +262,37 @@ fn the_same_selection_again_keeps_the_pane(cx: &mut TestAppContext) {
     test.assert_shown(Some(key), cx);
     test.assert_requests(&[key]);
     check_work(&test.work);
+}
+
+#[gpui::test]
+fn a_gone_folder_cancels_the_pick(cx: &mut TestAppContext) {
+    let test = Test::new(cx);
+    let key = b"candidate";
+    let commands = FakeImportCommands::new(test.line.clone());
+    let handle = Rc::new(commands.candidates());
+    let picks = cx.new(|cx| {
+        CandidatePicks::new(
+            handle,
+            cx.new(|_| super::english()),
+            test.count.clone(),
+            Rc::new(|error, _| panic!("{error}")),
+            |error| panic!("{error}"),
+        )
+    });
+    let _following = cx.update(|cx| follow_picks(&picks, &test.pane, cx));
+    test.line.hold("select_candidate_release");
+    test.select(Some(key), cx);
+    test.answer_before_left_out(key);
+    test.reads.left_out.answer(key.to_vec(), None);
+    test.settle(cx);
+    picks.update(cx, |picks, cx| {
+        picks.pick(key.to_vec(), "audio".into(), super::pressing_link(), cx);
+    });
+    test.settle(cx);
+    assert!(picks.read_with(cx, |picks, _| picks.is_applying(key)));
+
+    test.reads.head.answer(key.to_vec(), None);
+    test.settle(cx);
+
+    assert!(!picks.read_with(cx, |picks, _| picks.is_applying(key)));
 }

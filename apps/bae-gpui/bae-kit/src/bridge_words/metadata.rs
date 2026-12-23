@@ -54,6 +54,12 @@ impl PressingText {
         FactList::texts(terms, strings)
     }
 
+    /// The values one fact has, each as stated, joined by the catalog's separator for
+    /// alternatives: an album's titles, "Low Tide Hours / Low Tide Hours (Remastered)".
+    pub fn alternatives(values: &[String], strings: &Strings) -> String {
+        values.join(&text!(strings, Core, "core.pressing.alternatives_separator"))
+    }
+
     pub fn copy_line(
         media: &[BridgeFactTerm],
         details: &[BridgeFactTerm],

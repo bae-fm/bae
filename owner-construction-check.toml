@@ -917,6 +917,13 @@ task_types = [
     "bae_gpui_services::import_panes::InvalidCandidatePane",
     "bae_gpui_services::import_selection::ImportSelection",
     "bae_gpui_services::import_list_slot::ImportListSlot",
+    # One candidate's metadata pick, until its command ends or its folder goes.
+    "bae_gpui_services::candidate_picks::Pick",
+    "bae_gpui_services::candidate_picks::PickState",
+    # A cover picker and a folder's lightbox keep their reads while they show.
+    "bae_gpui_services::cover_gallery_state::CoverGalleryState",
+    "bae_gpui_services::cover_gallery_state::Reading",
+    "bae_gpui_services::folder_images_lightbox::FolderImagesLightbox",
     # The Settings Storage pane, Storage Manager and cloud home screens keep
     # these reads and commands while those screens show.
     "bae_gpui_bae_kit_services::device_storage::DeviceStorageStore",
@@ -1507,6 +1514,8 @@ task_types = [
 "apps/bae-gpui/services/src/ui_store.rs" = ["UiStore::new"]
 # The open library's watched-folder scans and import counts.
 "apps/bae-gpui/services/src/import_store.rs" = ["ImportStore::new"]
+# The open library's metadata picks, which outlive the pane's selection.
+"apps/bae-gpui/services/src/candidate_picks.rs" = ["CandidatePicks::new"]
 # The window root creates the artwork reader and shares it with library sessions.
 "apps/bae-gpui/services/src/artwork.rs" = ["GpuiArtworkAnalyzer::new"]
 "apps/bae-gpui/src/lib.rs" = [

@@ -464,6 +464,18 @@ impl LibrarySettings for FakeSettings {
     fn subscribe_subsonic(&self) -> Arc<PulledValues<BridgeSubsonicView>> {
         self.config.subscribe_subsonic()
     }
+    async fn get_discogs_token(self: Arc<Self>) -> Result<Option<String>, BridgeError> {
+        self.config.get_discogs_token().await
+    }
+    async fn save_discogs_token(
+        self: Arc<Self>,
+        token: String,
+    ) -> Result<BridgeDiscogsSaveOutcome, BridgeError> {
+        self.config.save_discogs_token(token).await
+    }
+    async fn revalidate_discogs_token(self: Arc<Self>) -> Result<(), BridgeError> {
+        self.config.revalidate_discogs_token().await
+    }
     async fn edit_config(
         self: Arc<Self>,
         edit: bae_gpui_bae_kit_services::ConfigEdit,

@@ -1,15 +1,22 @@
 //! Navigation, screen stores, actions and values for the lightbox and sort pills.
 
 pub mod artwork;
+pub mod candidate_pane_state;
+pub mod candidate_picks;
+pub mod cover_gallery_state;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod desktop_motion;
 pub mod drag_payload;
 pub mod file_panels;
+pub mod folder_images_lightbox;
+pub mod gallery_content;
 pub mod held_requests;
+pub mod identify_state;
 pub mod import_folder_entry;
 pub mod import_list_selection_request;
 pub mod import_list_slot;
 pub mod import_panes;
 pub mod import_selection;
 pub mod import_store;
+pub mod lightbox_place;
 pub mod ui_store;

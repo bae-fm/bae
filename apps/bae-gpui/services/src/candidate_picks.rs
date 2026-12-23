@@ -1,0 +1,259 @@
+use std::{collections::HashMap, rc::Rc};
+
+use bae_gpui_bae_kit::{
+    bridge_words::{DisplayError, LocalizedFailure},
+    strings::Strings,
+    BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory, BridgeLookupRef, BridgePaneOutcome,
+    BridgePressingLink,
+};
+use bae_gpui_bae_kit_services::{
+    ImportAnswer, ImportCandidateHandle, ImportErrorReporter, PaneCommand,
+};
+use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
+use gpui::{Context, Entity, EventEmitter, Task};
+
+/// Why the pressing the person picked could not be applied, which its row shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReleaseSelectionFailure {
+    /// The release the picked row shows first, which names that row.
+    pub release: BridgeLookupRef,
+    pub error: DisplayError,
+}
+
+/// The pick a row waits on: the release the row shows first, and the step core's read of it
+/// is at.
+#[derive(Debug, PartialEq, Eq)]
+pub struct LoadingPick<'a> {
+    pub release: &'a BridgeLookupRef,
+    pub step: Option<&'a BridgeCatalogApplyStep>,
+}
+
+/// A candidate's pick wrote the draft it read.
+pub struct PickApplied(pub Vec<u8>);
+
+enum PickState {
+    Applying {
+        /// The picked row's release; none for a read of the files' own tags.
+        release: Option<BridgeLookupRef>,
+        step: Option<BridgeCatalogApplyStep>,
+        /// Dropping the command cancels the read it has in flight.
+        _command: Task<()>,
+        _steps: ScreenSubscription,
+    },
+    Failed(ReleaseSelectionFailure),
+}
+
+struct Pick {
+    /// The identity of the audio the folder held when the person picked.
+    audio: String,
+    state: PickState,
+}
+
+/// What each candidate's metadata pick is doing, under the candidate's key. A pick is a choice
+/// about one folder, so looking at another candidate neither cancels its read nor loses its
+/// failure. It ends when its command does, and is cancelled when the folder is gone or holds
+/// other audio.
+pub struct CandidatePicks {
+    handle: Rc<ImportCandidateHandle>,
+    strings: Entity<Strings>,
+    unanswered: UnansweredCount,
+    report: ImportErrorReporter,
+    on_cancel_error: Rc<dyn Fn(BridgeError)>,
+    picks: HashMap<Vec<u8>, Pick>,
+}
+
+impl EventEmitter<PickApplied> for CandidatePicks {}
+
+impl CandidatePicks {
+    pub fn new(
+        handle: Rc<ImportCandidateHandle>,
+        strings: Entity<Strings>,
+        unanswered: UnansweredCount,
+        report: ImportErrorReporter,
+        on_cancel_error: impl Fn(BridgeError) + 'static,
+    ) -> Self {
+        Self {
+            handle,
+            strings,
+            unanswered,
+            report,
+            on_cancel_error: Rc::new(on_cancel_error),
+            picks: HashMap::new(),
+        }
+    }
+
+    /// Link the candidate at `key` to the release `link` names and read its draft from it.
+    /// A newer pick replaces an older one and cancels its read.
+    pub fn pick(
+        &mut self,
+        key: Vec<u8>,
+        audio: String,
+        link: BridgePressingLink,
+        cx: &mut Context<Self>,
+    ) {
+        let apply = (self.handle.catalog_apply)();
+        let release = link.record.clone();
+        let command = (self.handle.select_release)(key.clone(), link, apply.apply);
+        let mut steps = ScreenSubscription::default();
+        let on_cancel_error = self.on_cancel_error.clone();
+        let step_key = key.clone();
+        steps.start_with_context(
+            apply.steps,
+            &self.unanswered,
+            cx,
+            move |picks: &mut Self, answer, cx| picks.receive_step(&step_key, answer, cx),
+            |_| {},
+            move |error| on_cancel_error(error),
+        );
+        self.apply(key, audio, Some(release), steps, command, cx);
+    }
+
+    /// Read the candidate's files' own tags into its draft.
+    pub fn read_file_tags(&mut self, key: Vec<u8>, audio: String, cx: &mut Context<Self>) {
+        let command = (self.handle.run)(key.clone(), PaneCommand::ReadFileTags);
+        self.apply(key, audio, None, ScreenSubscription::default(), command, cx);
+    }
+
+    /// Whether a metadata source is being read into the candidate's draft.
+    pub fn is_applying(&self, key: &[u8]) -> bool {
+        matches!(self.picks.get(key), Some(Pick { state: PickState::Applying { .. }, .. }))
+    }
+
+    pub fn loading_pick(&self, key: &[u8]) -> Option<LoadingPick<'_>> {
+        match &self.picks.get(key)?.state {
+            PickState::Applying { release: Some(release), step, .. } => {
+                Some(LoadingPick { release, step: step.as_ref() })
+            }
+            PickState::Applying { release: None, .. } | PickState::Failed(_) => None,
+        }
+    }
+
+    pub fn failure(&self, key: &[u8]) -> Option<&ReleaseSelectionFailure> {
+        match &self.picks.get(key)?.state {
+            PickState::Failed(failure) => Some(failure),
+            PickState::Applying { .. } => None,
+        }
+    }
+
+    /// Cancel the candidate's pick when its folder now holds other audio than the person
+    /// picked for.
+    pub(crate) fn check_audio(&mut self, key: &[u8], audio: &str, cx: &mut Context<Self>) {
+        if self.picks.get(key).is_some_and(|pick| pick.audio != audio) {
+            self.cancel(key, cx);
+        }
+    }
+
+    /// Drop the candidate's pick, cancelling the read it has in flight.
+    pub(crate) fn cancel(&mut self, key: &[u8], cx: &mut Context<Self>) {
+        if self.picks.remove(key).is_some() {
+            cx.notify();
+        }
+    }
+
+    /// Keep the pick of `command` under `key` until the command ends. Replacing or removing the
+    /// pick drops its command and its step read, so neither answers for a pick that is gone.
+    fn apply(
+        &mut self,
+        key: Vec<u8>,
+        audio: String,
+        release: Option<BridgeLookupRef>,
+        steps: ScreenSubscription,
+        command: ImportAnswer<BridgePaneOutcome>,
+        cx: &mut Context<Self>,
+    ) {
+        let settled = key.clone();
+        let command = cx.spawn(async move |picks, cx| {
+            let answer = command.await;
+            let settle = picks.update(cx, |picks, cx| picks.settle(&settled, answer, cx));
+            if settle.is_err() {
+                tracing::debug!("The library closed before a metadata pick ended");
+            }
+        });
+        let state = PickState::Applying { release, step: None, _command: command, _steps: steps };
+        self.picks.insert(key, Pick { audio, state });
+        cx.notify();
+    }
+
+    fn receive_step(
+        &mut self,
+        key: &[u8],
+        answer: Result<Option<BridgeCatalogApplyStep>, BridgeError>,
+        cx: &mut Context<Self>,
+    ) -> Delivery {
+        let Some(Pick { state: PickState::Applying { step, .. }, .. }) = self.picks.get_mut(key)
+        else {
+            unreachable!("a step read ends with its pick")
+        };
+        match answer {
+            Ok(answer) if *step != answer => {
+                *step = answer;
+                Delivery::Changed
+            }
+            Ok(_) => Delivery::Unchanged,
+            Err(error) => {
+                if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
+                    (self.report)(error, cx);
+                }
+                Delivery::Unchanged
+            }
+        }
+    }
+
+    /// End the pick as its command came out. A pane command's failure is stated on the pane
+    /// from what core stored; a catalog release that failed to load, or that core refused for
+    /// its track count, says so on its own row; any other failure is told to the person.
+    fn settle(
+        &mut self,
+        key: &[u8],
+        answer: Result<BridgePaneOutcome, BridgeError>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(pick) = self.picks.get_mut(key) else {
+            unreachable!("a pick's command ends with its pick")
+        };
+        let PickState::Applying { release, .. } = &pick.state else {
+            unreachable!("only a command that runs can end")
+        };
+        let release = release.clone();
+        match answer {
+            Ok(BridgePaneOutcome::Done) => {
+                self.picks.remove(key);
+                cx.emit(PickApplied(key.to_vec()));
+            }
+            Ok(BridgePaneOutcome::Failed)
+            | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
+                self.picks.remove(key);
+            }
+            Err(error) => match release {
+                Some(release) => match row_error(&error, self.strings.read(cx)) {
+                    Some(error) => {
+                        pick.state = PickState::Failed(ReleaseSelectionFailure { release, error });
+                    }
+                    None => {
+                        self.picks.remove(key);
+                    }
+                },
+                None => {
+                    self.picks.remove(key);
+                    (self.report)(error, cx);
+                }
+            },
+        }
+        cx.notify();
+    }
+}
+
+/// A failed pick as its row says it. The detail under the line is the one core says to show.
+fn row_error(error: &BridgeError, strings: &Strings) -> Option<DisplayError> {
+    let displayed = error.display_error(strings)?;
+    if matches!(
+        error,
+        BridgeError::Diagnostic { category: BridgeErrorCategory::MetadataTrackCount { .. }, .. }
+    ) {
+        return Some(displayed);
+    }
+    Some(displayed.rewording(|line| {
+        bae_gpui_bae_kit::text!(strings, Localizable, "Failed to load release details: %@", line)
+            .into_owned()
+    }))
+}
