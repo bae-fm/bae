@@ -7,10 +7,13 @@ app-folders mac apps/bae-macos apps/BaeKit
 app-folders ios apps/bae-ios apps/BaeKit
 app-folders android apps/bae-android
 app-folders gpui apps/bae-gpui
-# The rules of the optimized apps and the flag that optimizes a build: builds
-# refuses an agent's build, test or run that names one (`builds help`, BAZEL).
-release-rules release_app local_release_app
-release-settings compilation_mode=opt
+# The rules of the optimized apps, then the flag that optimizes a build and the
+# settings that select a release: its kind, and the bridge that an optimized app
+# has on each platform. builds refuses an agent's build, test or run that names
+# one (`builds help`, BAZEL).
+release-rules release_app local_release_app ios_release_app release_apk gpui_release
+release-settings compilation_mode=opt //bazel:kind=release
+release-settings //bazel/config:bridge=macos_opt //bazel/config:bridge=macos_release //bazel/config:bridge=macos_baeium_release //bazel/config:bridge=ios_opt //bazel/config:bridge=android_opt //bazel/config:bridge=android_baeium_opt //bazel/config:bridge=windows //bazel/config:bridge=windows_baeium //bazel/config:bridge=gpui_linux_release //bazel/config:bridge=gpui_linux_baeium_release
 # The files that configure only an app's compiles. Swift builds only in the Mac and iPhone apps.
 # The macros of the Mac and Android test targets declare only that app's tests.
 app-plumbing mac bazel/swift.bazelrc bazel/test_host.bzl bazel/swift.MODULE.bazel bazel/macos/tests.bzl bazel/macos/BUILD.bazel bazel/macos/native_libraries.bzl bazel/macos/native_libraries.py
