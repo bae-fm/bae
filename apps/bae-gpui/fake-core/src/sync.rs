@@ -411,9 +411,7 @@ impl FakeSync {
         key: &K,
         replies: impl FnOnce(&FakeSyncReplies) -> &FakeAnswers<K, T>,
     ) -> Result<T, BridgeError> {
-        replies(&self.replies.lock().unwrap()).get(name, key)?.into_iter().next().ok_or_else(
-            || BridgeError::internal(format!("The test supplied no answer for {name}")),
-        )?
+        crate::import_list::first(replies(&self.replies.lock().unwrap()), name, key)
     }
 }
 

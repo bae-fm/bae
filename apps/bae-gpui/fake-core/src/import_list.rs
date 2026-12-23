@@ -244,7 +244,7 @@ impl FakeImportList {
     }
 }
 
-fn first<K: PartialEq + std::fmt::Debug, V: Clone>(
+pub(super) fn first<K: PartialEq + std::fmt::Debug, V: Clone>(
     answers: &FakeAnswers<K, V>,
     name: &str,
     key: &K,
