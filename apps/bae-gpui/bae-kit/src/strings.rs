@@ -258,6 +258,11 @@ impl Strings {
         self.ungrouped.format(&Decimal::from(value)).to_string()
     }
 
+    /// The items as one list in the reader's language, joined with "and".
+    pub fn and_list<'a>(&self, items: impl Iterator<Item = &'a str> + Clone) -> String {
+        self.list.format_to_string(items)
+    }
+
     pub fn zero_digit(&self) -> String {
         self.ungrouped_integer(0)
     }

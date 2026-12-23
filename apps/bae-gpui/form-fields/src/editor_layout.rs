@@ -102,8 +102,11 @@ impl EditorLayout {
         let placeholder = source.is_empty();
         let height = editor.style.line_height.unwrap_or(px(20.));
         let text_system = window.text_system();
-        let color =
-            theme.color(if placeholder { GpuiThemeColor::TEXT_TERTIARY } else { editor.color });
+        let color = if placeholder {
+            theme.color(GpuiThemeColor::TEXT_TERTIARY)
+        } else {
+            editor.ink(theme)
+        };
         let multiline = matches!(editor.kind(), InputKind::Multiline | InputKind::GroupedCode);
         let mut start = 0;
         let mut rows = Vec::new();
@@ -276,7 +279,7 @@ impl EditorLayout {
         let focused = editor.is_focused(window);
         let selection = editor.selection().range();
         let theme = editor.theme(cx);
-        let text_color = theme.color(editor.color);
+        let text_color = editor.ink(theme);
         let accent = theme.accent();
         window.with_content_mask(Some(ContentMask { bounds: self.viewport }), |window| {
             if focused && !selection.is_empty() {

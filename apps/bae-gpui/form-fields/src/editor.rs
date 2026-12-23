@@ -111,6 +111,14 @@ pub struct EditorOptions {
     pub input: InputKind,
 }
 
+/// The colours of the words that a parent gives its field: while the field takes typing and
+/// while it is off.
+#[derive(Clone, Copy)]
+struct ParentInks {
+    on: gpui::Rgba,
+    off: gpui::Rgba,
+}
+
 pub struct TextEditor {
     options: EditorOptions,
     buffer: TextBuffer,
@@ -129,6 +137,8 @@ pub struct TextEditor {
     empty_mark: bool,
     fits_value: Option<Pixels>,
     pub(super) color: AppearanceColor,
+    /// Set by a parent that colours the words itself.
+    parent_inks: Option<ParentInks>,
     font: Option<Font>,
     _focus: Subscription,
     theme: Entity<GpuiWindowTheme>,
@@ -170,6 +180,7 @@ impl TextEditor {
             empty_mark: false,
             fits_value: None,
             color: GpuiThemeColor::TEXT_PRIMARY,
+            parent_inks: None,
             font: None,
             _focus: on_focus,
             layout: None,
@@ -261,6 +272,23 @@ impl TextEditor {
     pub fn set_search(&mut self, color: AppearanceColor) {
         self.search = true;
         self.color = color;
+    }
+
+    /// Take the name and colours of a field whose look follows what its
+    /// parent shows. The parent calls this while it draws, before the field
+    /// draws. Off, such a field shows `off` and does not dim.
+    pub fn follow_look(&mut self, label: SharedString, on: gpui::Rgba, off: gpui::Rgba) {
+        self.options.label = label;
+        self.parent_inks = Some(ParentInks { on, off });
+    }
+
+    /// The colour of the field's words.
+    pub(super) fn ink(&self, theme: GpuiTheme) -> gpui::Rgba {
+        match self.parent_inks {
+            Some(inks) if self.enabled => inks.on,
+            Some(inks) => inks.off,
+            None => theme.color(self.color),
+        }
     }
 
     pub fn set_empty_mark(&mut self) {
@@ -689,7 +717,7 @@ impl Render for TextEditor {
             font_family: self.style.family.into(),
             font_size: self.style.size.into(),
             font_weight: self.style.weight,
-            color: theme.color(self.color).into(),
+            color: self.ink(theme).into(),
             ..Default::default()
         });
         if self.kind() != InputKind::Secret && !self.selection().range().is_empty() {
@@ -723,7 +751,9 @@ impl Render for TextEditor {
                 .role(role)
                 .aria_label(self.options.label.clone())
                 .aria_value(value)
-                .when(!self.enabled, |view| view.opacity(ThemeOpacity::OFF))
+                .when(!self.enabled && self.parent_inks.is_none(), |view| {
+                    view.opacity(ThemeOpacity::OFF)
+                })
                 .child(content)
                 .when(self.enabled, |view| {
                     view.track_focus(&self.focus)

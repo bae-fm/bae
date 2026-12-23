@@ -3145,13 +3145,17 @@ it out of the run, or asks about it again once left out. Each catalog number
 in the run is a button that leaves it out of the run, which turns it into an
 off chip, or puts it back.
 On the Mac, VoiceOver reads each of these buttons by its parts: the identifier's
-name and its value.
+name and its value. On Windows and Linux, a screen reader reads each of these
+buttons as one name: the identifier's name, its value and, while a lookup is out,
+*Searching…*, with commas between them.
 The pane shows the title search only for a run that searches by title, or that
 waits on its identifiers to decide; it shows none for a run whose identifiers
 answered or whose draft has no title.
 The title search is one chip that reads Artist, the artist's field, Title
 and the title's field, each field holding the words the run searches by.
-Leaving a changed field searches again by the new words.
+Leaving a changed field searches again by the new words. The fields take no typing
+while the run has not reached the search, or while the pane is off, and then show
+their words in the secondary text colour.
 
 A pressing's row lists every record's value where its records state a fact
 differently: the year, a catalog number, the country, the format.

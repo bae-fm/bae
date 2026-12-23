@@ -1,18 +1,23 @@
-//! The pressings a catalog found, as the pane that shows them draws and picks them.
+//! The identification search's components: a folder's identifiers, and the pressings a
+//! catalog found, as the pane that shows them draws and picks them.
 
 mod autocomplete_prefix_match_tests;
 mod autocomplete_text_field_tests;
 mod candidate_identify_follower_tests;
 mod find_online_pane_tests;
+mod gpui_identifier_chip_values_tests;
 mod gpui_import_identify_tests;
+mod identifier_band_tests;
 mod import_search_form_view_tests;
 mod release_selection_failure_tests;
+mod title_search_chip_off_tests;
 
 use std::{cell::Cell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    strings::Strings, BridgeError, BridgeIdentifierKind, BridgePressing, BridgePressingLink,
-    BridgeReleaseGroup,
+    strings::Strings, BridgeBarcodeStep, BridgeCatalogStep, BridgeDiscIdStep, BridgeError,
+    BridgeIdentifierKind, BridgeIdentifyRun, BridgeIsrcStep, BridgePressing, BridgePressingLink,
+    BridgeReleaseGroup, BridgeSearchStep,
 };
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImporter, RecordedCall};
@@ -28,6 +33,20 @@ use gpui::{
 };
 
 use crate::{component_window::ComponentWindow, stage::theme, test_strings::english, FakeApp};
+
+/// A run of a folder that states no identifier.
+fn bare_run() -> BridgeIdentifyRun {
+    BridgeIdentifyRun {
+        providers: Vec::new(),
+        disc_id: BridgeDiscIdStep::Absent,
+        barcode: BridgeBarcodeStep::Absent,
+        catalog: BridgeCatalogStep::NoneFound,
+        isrc: BridgeIsrcStep::Absent,
+        search: BridgeSearchStep::NotNeeded,
+        found_kinds: Vec::new(),
+        reading_artwork: false,
+    }
+}
 
 const KEY: &[u8] = b"candidate";
 const AUDIO: &str = "scanned-audio-a";

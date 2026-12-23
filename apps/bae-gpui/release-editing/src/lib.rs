@@ -9,6 +9,8 @@ mod find_online_section_header;
 mod form_heading;
 mod gpui_answer_action;
 mod gpui_search_source_line;
+mod identifier_band;
+mod identifier_chip;
 mod identifier_column;
 mod import_destination;
 mod import_search_form_view;
@@ -25,6 +27,7 @@ mod release_card;
 mod release_group;
 mod search_manually_button;
 mod sourced_value;
+mod title_search_chip;
 
 pub use candidate_identify_follower::{CandidateIdentifyRead, CandidateSearchRead, ShownCandidate};
 pub use candidate_runtime_reader::{
@@ -37,6 +40,13 @@ pub use find_online_section_header::{FindOnlineSectionGlyph, FindOnlineSectionHe
 pub use form_heading::GpuiFormHeading;
 pub use gpui_answer_action::GpuiAnswerAction;
 pub use gpui_search_source_line::{GpuiSearchSourceLine, SearchSourceStatus};
+pub use identifier_band::{
+    CatalogCandidateFold, GpuiIdentifierBand, IdentifierBandActions, IdentifierBandWindow,
+};
+pub use identifier_chip::{
+    ChipContent, ChipTrailing, ChipWait, GpuiIdentifierChip, GpuiIdentifierValuesPopover,
+    IdentifierChipStyle, IdentifierChipValues, IDENTIFIER_VALUES_WIDTH,
+};
 pub use identifier_column::IdentifierColumn;
 pub use import_destination::GpuiImportDestination;
 pub use import_search_form_view::ImportSearchFormView;
@@ -52,3 +62,4 @@ pub use release_card::GpuiReleaseCard;
 pub use release_group::GpuiReleaseGroup;
 pub use search_manually_button::SearchManuallyButton;
 pub use sourced_value::GpuiSourcedValue;
+pub use title_search_chip::{CommitTitleSearch, TitleSearch, TitleSearchChip};

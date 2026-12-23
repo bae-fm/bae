@@ -130,6 +130,12 @@ pub fn picture_main(interaction: &'static str) -> WorkBudget {
         .allow_draws(4, "GPUI draws the press, the release, the pictures and the picked picture")
 }
 
+/// A run that arrives in the view that draws it, with no input.
+#[cfg(debug_assertions)]
+pub fn run_answer(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the answer")
+}
+
 /// A press on a button of the pictures sheet, whose write or dialog answers once.
 #[cfg(debug_assertions)]
 pub fn picture_action(interaction: &'static str) -> WorkBudget {

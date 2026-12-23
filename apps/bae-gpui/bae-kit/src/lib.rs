@@ -124,9 +124,12 @@ pub use bae_bridge_editing::{
     BridgeReleaseImage,
 };
 pub use bae_bridge_import::{
-    BridgeAgreements, BridgeAlbumHeading, BridgeCoverChoice, BridgeIdentifierKind,
-    BridgeLookupFailure, BridgeMetadataResult, BridgePressing, BridgePressingSection,
-    BridgeReleaseGroup, BridgeReleaseGroupSource, BridgeRemoteCover, BridgeStatedLabelLine,
+    BridgeAgreements, BridgeAlbumHeading, BridgeBarcodeStep, BridgeCatalogCandidate,
+    BridgeCatalogStep, BridgeChipLook, BridgeChipState, BridgeChipTrailing, BridgeCoverChoice,
+    BridgeDiscIdRow, BridgeDiscIdStep, BridgeIdentifierKind, BridgeIsrcStep, BridgeLookupFailure,
+    BridgeLookupState, BridgeMetadataResult, BridgeNotAskedReason, BridgePressing,
+    BridgePressingSection, BridgeReleaseGroup, BridgeReleaseGroupSource, BridgeRemoteCover,
+    BridgeSearchStep, BridgeSignalValueRow, BridgeStatedLabelLine,
 };
 pub use bae_bridge_import::{
     BridgeCandidateAction, BridgeCandidateDraftSummary, BridgeCandidateImages,
