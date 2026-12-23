@@ -1,15 +1,13 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeReleaseUploadTransfer, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadTransfer,
+    BridgeError, BridgeReleaseUploadTransfer, BridgeTransfersFastValueChange, BridgeUploadTransfer,
 };
-use gpui::{App, Context};
+use gpui::Context;
 
-use crate::transfer_stream::{file_share, follow_transfer};
 use crate::{
-    Delivery, FastStream, LatestFeed, LatestStream, PulledValues, ScreenSubscription,
-    UnansweredCount, ValueFollowing,
+    Delivery, FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, ScreenSubscription,
+    UnansweredCount,
 };
 
 pub struct OutboxFeeds<S> {
@@ -19,9 +17,9 @@ pub struct OutboxFeeds<S> {
 }
 
 pub struct OutboxStore {
-    releases: LatestStream<BridgeReleaseUploadTransfer>,
-    files: LatestStream<f64>,
-    total: LatestStream<BridgeUploadTransfer>,
+    release_progress: LatestStream<BridgeReleaseUploadTransfer>,
+    file_shares: LatestStream<f64>,
+    files_being_sent: LatestStream<BridgeUploadTransfer>,
     uploads_paused: bool,
     _pause_read: ScreenSubscription,
     _releases: LatestFeed<BridgeReleaseUploadTransfer>,
@@ -42,26 +40,12 @@ impl OutboxStore {
         let release_error = errors.clone();
         let total_error = errors.clone();
         let file_error = errors.clone();
-        let (releases, release_feed) = follow_transfer(
-            feeds.releases,
-            |value| match value {
-                BridgeTransfersFastValue::ReleaseUpload { transfer } => transfer,
-                other => panic!("A release upload feed delivered {other:?}"),
-            },
-            move |error| release_error(error),
-            cx,
-        );
-        let (total, total_feed) = follow_transfer(
-            feeds.total,
-            |value| match value {
-                BridgeTransfersFastValue::UploadTotal { transfer } => transfer,
-                other => panic!("An upload total feed delivered {other:?}"),
-            },
-            move |error| total_error(error),
-            cx,
-        );
-        let (files, file_feed) =
-            follow_transfer(feeds.files, file_share, move |error| file_error(error), cx);
+        let (release_progress, release_feed) =
+            LatestStream::release_uploads(feeds.releases, move |error, _| release_error(error), cx);
+        let (files_being_sent, total_feed) =
+            LatestStream::upload_total(feeds.total, move |error, _| total_error(error), cx);
+        let (file_shares, file_feed) =
+            LatestStream::file_shares(feeds.files, move |error, _| file_error(error), cx);
 
         let mut read = ScreenSubscription::default();
         let on_cancel = errors.clone();
@@ -84,9 +68,9 @@ impl OutboxStore {
         );
 
         Self {
-            releases,
-            total,
-            files,
+            release_progress,
+            files_being_sent,
+            file_shares,
             uploads_paused: initial_uploads_paused,
             _pause_read: read,
             _releases: release_feed,
@@ -99,26 +83,18 @@ impl OutboxStore {
         self.uploads_paused
     }
 
-    pub fn follow_release(
-        &self,
-        id: &str,
-        receive: impl Fn(Option<&BridgeReleaseUploadTransfer>, &mut App) + 'static,
-    ) -> (Option<BridgeReleaseUploadTransfer>, ValueFollowing<BridgeReleaseUploadTransfer>) {
-        self.releases.follow(id.as_bytes().to_vec(), receive)
+    /// The transfer of a release with files being sent.
+    pub fn upload_progress(&self, release: &str) -> LatestSource<BridgeReleaseUploadTransfer> {
+        self.release_progress.source(release)
     }
 
-    pub fn follow_file(
-        &self,
-        id: &str,
-        receive: impl Fn(Option<&f64>, &mut App) + 'static,
-    ) -> (Option<f64>, ValueFollowing<f64>) {
-        self.files.follow(id.as_bytes().to_vec(), receive)
+    /// The share a file being sent has moved.
+    pub fn file_share(&self, file: &str) -> LatestSource<f64> {
+        self.file_shares.source(file)
     }
 
-    pub fn follow_total(
-        &self,
-        receive: impl Fn(Option<&BridgeUploadTransfer>, &mut App) + 'static,
-    ) -> (Option<BridgeUploadTransfer>, ValueFollowing<BridgeUploadTransfer>) {
-        self.total.follow(Vec::new(), receive)
+    /// The files being sent together, while any is.
+    pub fn total_progress(&self) -> LatestSource<BridgeUploadTransfer> {
+        self.files_being_sent.only()
     }
 }

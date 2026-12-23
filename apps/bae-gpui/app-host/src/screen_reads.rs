@@ -10,6 +10,7 @@ mod unanswered_count_tests;
 use std::{cell::RefCell, ops::Range, rc::Rc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, FastValueGlide, GlideFrames, VisiblePositions,
 };
@@ -38,7 +39,9 @@ impl Progress {
     }
 
     pub(super) fn present(&mut self, fraction: Option<f32>, cx: &mut Context<Self>) {
-        self.model.set(fraction, cx.reduce_motion(), cx.background_executor().now());
+        let arrival =
+            if cx.reduce_motion() { FastValueArrival::Current } else { FastValueArrival::Pushed };
+        self.model.set(fraction, arrival, cx.background_executor().now());
         cx.notify();
     }
 

@@ -25,7 +25,7 @@ impl FileSlot {
     fn show(&mut self, key: &str, store: &Entity<OutboxStore>, cx: &mut Context<Self>) {
         self.following = None;
         let leaf = self.leaf.downgrade();
-        let (shown, following) = store.read(cx).follow_file(key, move |value, cx| {
+        let (shown, following) = store.read(cx).file_share(key).follow(move |value, cx| {
             drop(leaf.update(cx, |leaf, cx| leaf.present(value.map(|value| *value as f32), cx)));
         });
         self.leaf.update(cx, |leaf, cx| {

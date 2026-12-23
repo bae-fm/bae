@@ -75,10 +75,10 @@ fn release_view_is_shown_its_transfer(cx: &mut TestAppContext) {
     });
     test.deliver_pause(false, cx);
     test.store.read_with(cx, |store, _| {
-        let (shown, following) = store.follow_release("release-a", |_, _| {});
+        let (shown, following) = store.upload_progress("release-a").follow(|_, _| {});
         assert_eq!(shown, Some(transfer));
         drop(following);
-        let (shown, _following) = store.follow_release("release-b", |_, _| {});
+        let (shown, _following) = store.upload_progress("release-b").follow(|_, _| {});
         assert_eq!(shown, None);
     });
     test.check("Read a release's upload progress");
@@ -97,8 +97,8 @@ fn file_and_total_views_read_their_streams(cx: &mut TestAppContext) {
     });
     test.deliver_pause(false, cx);
     test.store.read_with(cx, |store, _| {
-        let (share, _file) = store.follow_file("file-a", |_, _| {});
-        let (sent, _total) = store.follow_total(|_, _| {});
+        let (share, _file) = store.file_share("file-a").follow(|_, _| {});
+        let (sent, _total) = store.total_progress().follow(|_, _| {});
         assert_eq!(share, Some(0.25));
         assert_eq!(sent, Some(total));
     });

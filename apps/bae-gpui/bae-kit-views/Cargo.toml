@@ -23,6 +23,5 @@ workspace = true
 ignored = [
     "bae-gpui-bae-kit",
     "bae-gpui-bae-kit-services",
-    "bae-gpui-bae-kit-store",
     "gpui",
 ]

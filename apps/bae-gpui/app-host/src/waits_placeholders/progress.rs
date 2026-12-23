@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiWindowTheme},
     BridgeClosingProgress, BridgeClosingStep,
 };
-use bae_gpui_bae_kit_store::{LatestFeed, LatestStream};
+use bae_gpui_bae_kit_store::{FastValueArrival, LatestFeed, LatestStream};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, MotionSettings};
 use bae_gpui_components::{
     GpuiProgressContainer, GpuiProgressTrack, ProgressFill, ProgressLook, ProgressStep,
@@ -84,7 +84,7 @@ async fn step_fixture(
                 cx,
             )
         });
-        GpuiProgressContainer::follow(&view, &stream, Vec::new(), ProgressStep::closing, cx);
+        GpuiProgressContainer::follow(&view, &stream.only(), ProgressStep::closing, cx);
         cx.new(|_| StepFixture { view, stream, _feed: feed })
     })
     .await;
@@ -220,7 +220,12 @@ async fn track_fixture(
         cx.set_global(scope);
         let track = cx.new(|cx| GpuiProgressTrack::new("transfer-track", theme(), cx));
         track.update(cx, |track, cx| {
-            track.show("Copying files".into(), ProgressFill::Indeterminate, true, cx)
+            track.show(
+                "Copying files".into(),
+                ProgressFill::Indeterminate,
+                FastValueArrival::Current,
+                cx,
+            )
         });
         (track, ViewWorkCounter::install(cx))
     });
@@ -239,9 +244,14 @@ fn frame(app: &FakeApp, input: &mut HarnessWindow, elapsed: Duration) {
     app.cx.run_until_parked();
 }
 
-fn set(track: &Entity<GpuiProgressTrack>, app: &FakeApp, fill: ProgressFill, snap: bool) {
+fn set(
+    track: &Entity<GpuiProgressTrack>,
+    app: &FakeApp,
+    fill: ProgressFill,
+    arrival: FastValueArrival,
+) {
     app.cx.update(|cx| {
-        track.update(cx, |track, cx| track.show("Copying files".into(), fill, snap, cx))
+        track.update(cx, |track, cx| track.show("Copying files".into(), fill, arrival, cx))
     });
     app.cx.run_until_parked();
 }
@@ -265,7 +275,7 @@ async fn marches_from_creation(_cx: &mut TestAppContext) {
 async fn marches_without_a_fraction(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let (track, mut input, counter) = track_fixture(&app, false).await;
-    set(&track, &app, ProgressFill::Counted(0.4), true);
+    set(&track, &app, ProgressFill::Counted(0.4), FastValueArrival::Current);
     let counted = accent_bounds(&mut input).unwrap();
     assert_eq!(counted.size.width.as_f32(), 80.);
     counter.take();
@@ -273,10 +283,10 @@ async fn marches_without_a_fraction(_cx: &mut TestAppContext) {
     assert_eq!(accent_bounds(&mut input), Some(counted));
     assert!(counter.take().is_empty());
 
-    set(&track, &app, ProgressFill::Indeterminate, false);
+    set(&track, &app, ProgressFill::Indeterminate, FastValueArrival::Pushed);
     frame(&app, &mut input, Duration::from_millis(700));
     assert_ne!(accent_bounds(&mut input), Some(counted));
-    set(&track, &app, ProgressFill::Empty, false);
+    set(&track, &app, ProgressFill::Empty, FastValueArrival::Pushed);
     counter.take();
     frame(&app, &mut input, Duration::from_millis(350));
     assert!(accent_bounds(&mut input).is_none());
@@ -305,14 +315,14 @@ async fn fixed_clock_holds_the_pill(_cx: &mut TestAppContext) {
 async fn retargets_from_the_visible_edge(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let (track, mut input, counter) = track_fixture(&app, false).await;
-    set(&track, &app, ProgressFill::Counted(0.25), true);
-    set(&track, &app, ProgressFill::Counted(0.75), false);
+    set(&track, &app, ProgressFill::Counted(0.25), FastValueArrival::Current);
+    set(&track, &app, ProgressFill::Counted(0.75), FastValueArrival::Pushed);
     frame(&app, &mut input, Duration::from_millis(125));
     let halfway = accent_bounds(&mut input).unwrap();
     assert_eq!(halfway.size.width.as_f32(), 100.);
     counter.take();
 
-    set(&track, &app, ProgressFill::Counted(0.4), false);
+    set(&track, &app, ProgressFill::Counted(0.4), FastValueArrival::Pushed);
     assert!(counter.take().is_empty());
     assert_eq!(accent_bounds(&mut input), Some(halfway));
     frame(&app, &mut input, Duration::from_millis(125));
@@ -336,7 +346,7 @@ async fn changing_the_step_key_ignores_a_late_value(_cx: &mut TestAppContext) {
     app.cx.update(|cx| {
         let (view, stream) =
             handle.read(cx).map(|root| (root.view.clone(), root.stream.clone())).unwrap();
-        GpuiProgressContainer::follow(&view, &stream, b"next".to_vec(), ProgressStep::closing, cx);
+        GpuiProgressContainer::follow(&view, &stream.source(b"next"), ProgressStep::closing, cx);
     });
     app.settle().unwrap();
     let before = track_bounds(&mut input).unwrap();
@@ -362,9 +372,9 @@ async fn check_motion_budget(refresh: Duration, pill_limit: usize, glide_limit: 
         .check(&counter.take())
         .unwrap();
 
-    set(&track, &app, ProgressFill::Counted(0.2), true);
+    set(&track, &app, ProgressFill::Counted(0.2), FastValueArrival::Current);
     counter.take();
-    set(&track, &app, ProgressFill::Counted(0.8), false);
+    set(&track, &app, ProgressFill::Counted(0.8), FastValueArrival::Pushed);
     for _ in 0..glide_limit {
         frame(&app, &mut input, refresh);
     }

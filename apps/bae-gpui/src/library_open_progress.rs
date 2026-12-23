@@ -51,8 +51,7 @@ impl LibraryOpenProgress {
         });
         GpuiProgressContainer::follow(
             &view,
-            progress.steps(),
-            Vec::new(),
+            &progress.steps().only(),
             |step| ProgressStep {
                 message: BridgeMessage { key: step.key.clone(), args: Vec::new() },
                 fill: step.fraction.map_or(ProgressFill::Indeterminate, |fraction| {

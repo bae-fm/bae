@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgeCatalogApplyStep, BridgeClosingProgress, BridgeMessage,
 };
-use bae_gpui_bae_kit_store::LatestStream;
+use bae_gpui_bae_kit_store::{FastValueArrival, LatestSource};
 use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Entity, IntoElement,
@@ -70,7 +70,9 @@ impl GpuiProgressContainer {
         cx.observe(&strings, |view, _, cx| {
             if let Some(step) = &view.step {
                 let label = view.label(step, cx);
-                view.track.update(cx, |track, cx| track.show(label, step.fill, false, cx));
+                view.track.update(cx, |track, cx| {
+                    track.show(label, step.fill, FastValueArrival::Pushed, cx)
+                });
             }
             cx.notify();
         })
@@ -80,27 +82,33 @@ impl GpuiProgressContainer {
         Self { step: None, strings, theme, look, track, idle: Box::new(idle), following: None }
     }
 
-    /// Read the key's current step before layout and subscribe to its changes.
+    /// Read the source's current step before layout and subscribe to its changes.
     pub fn follow<V: Clone + PartialEq + 'static>(
         view: &Entity<Self>,
-        steps: &LatestStream<V>,
-        key: Vec<u8>,
+        steps: &LatestSource<V>,
         step: impl Fn(&V) -> ProgressStep + Copy + 'static,
         cx: &mut App,
     ) {
         let weak = view.downgrade();
-        let (current, following) = steps.follow(key, move |value, cx| {
+        let (current, following) = steps.follow(move |value, cx| {
             if let Some(view) = weak.upgrade() {
-                view.update(cx, |view, cx| view.show(value.map(step), false, cx));
+                view.update(cx, |view, cx| {
+                    view.show(value.map(step), FastValueArrival::Pushed, cx)
+                });
             }
         });
         view.update(cx, |view, cx| {
             view.following = Some(Box::new(following));
-            view.show(current.as_ref().map(step), true, cx);
+            view.show(current.as_ref().map(step), FastValueArrival::Current, cx);
         });
     }
 
-    pub fn show(&mut self, step: Option<ProgressStep>, snap: bool, cx: &mut Context<Self>) {
+    pub fn show(
+        &mut self,
+        step: Option<ProgressStep>,
+        arrival: FastValueArrival,
+        cx: &mut Context<Self>,
+    ) {
         let words_changed =
             self.step.as_ref().map(|step| &step.message) != step.as_ref().map(|step| &step.message);
         if self.look != ProgressLook::Note {
@@ -108,7 +116,8 @@ impl GpuiProgressContainer {
                 Some(step) => (self.label(step, cx), step.fill),
                 None => ("".into(), ProgressFill::Empty),
             };
-            self.track.update(cx, |track, cx| track.show(label, fill, snap || words_changed, cx));
+            let arrival = if words_changed { FastValueArrival::Current } else { arrival };
+            self.track.update(cx, |track, cx| track.show(label, fill, arrival, cx));
         }
         self.step = step;
         if words_changed {

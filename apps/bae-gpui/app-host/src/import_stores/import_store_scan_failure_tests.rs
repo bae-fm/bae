@@ -134,7 +134,10 @@ fn the_counts_and_percents_follow_core(cx: &mut TestAppContext) {
     let shown = Rc::new(RefCell::new(Vec::new()));
     let (current, _following) = test.store.read_with(cx, |store, _| {
         let shown = shown.clone();
-        store.follow_percent(b"folder", move |percent, _| shown.borrow_mut().push(percent.copied()))
+        store
+            .import_percents()
+            .source(b"folder")
+            .follow(move |percent, _| shown.borrow_mut().push(percent.copied()))
     });
     assert_eq!(current, None);
     let counts = BridgeImportCounts { identified: 1, admitted: 3, imports_in_flight: 2 };

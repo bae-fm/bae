@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionSummary,
     ImportList,
 };
-use bae_gpui_bae_kit_store::{follow_selection_action, LatestFeed, LatestStream, PulledValues};
+use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, PulledValues};
 use gpui::App;
 
 use crate::BridgeListQueries;
@@ -104,7 +104,7 @@ impl ImportListHandle {
             combine_selection: command!(list, combine_selection(request, keys)),
             separate_selection: command!(list, separate_selection(request, keys)),
             selection_action_progress: Box::new(move |report, cx| {
-                follow_selection_action(
+                LatestStream::bulk_action_progress(
                     progress.selection_action_progress(),
                     move |error, cx| report(error, cx),
                     cx,

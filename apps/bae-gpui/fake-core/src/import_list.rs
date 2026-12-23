@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_services::{
     ImportAnswer, ImportKeys, ImportListHandle, ImportListQueries, ImportSelectionQuery,
     LibraryListCount, ListViewDelivery, ListViewQuery,
 };
-use bae_gpui_bae_kit_store::{follow_selection_action, PulledValues};
+use bae_gpui_bae_kit_store::{LatestStream, PulledValues};
 
 use crate::{FakeAnswers, FakeStream, OwedAnswers, PullQueue, RecordedCall};
 
@@ -115,7 +115,7 @@ impl FakeImportList {
             selection_action_progress: Box::new(move |report, cx| {
                 let source = FakeStream::new(&progress.line, "selection_action_progress");
                 progress.progress.replace(Arc::downgrade(&source));
-                follow_selection_action(source, move |error, cx| report(error, cx), cx)
+                LatestStream::bulk_action_progress(source, move |error, cx| report(error, cx), cx)
             }),
             run_selection_action: command!(
                 self,

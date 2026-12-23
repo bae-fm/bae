@@ -2,25 +2,21 @@
 
 mod album_detail;
 mod download_store;
-mod import_progress;
 mod latest_values;
 mod library_progress;
 mod outbox_store;
 mod recorded;
 mod screen_subscription;
-mod track_buffered;
-mod transfer_stream;
 
 pub use album_detail::{AlbumDetail, ReleaseDetail, ReleaseSummary, Track, TrackGroup};
 pub use download_store::{DownloadFeeds, DownloadStore};
-pub use import_progress::{follow_import_progress, follow_selection_action};
-pub use latest_values::{LatestFeed, LatestStream, ValueFollowing};
+pub use latest_values::{
+    FastStream, FastValueArrival, LatestFeed, LatestSource, LatestStream, ValueFollowing,
+};
 pub use library_progress::{LibraryProgress, ProgressStep};
 pub use outbox_store::{OutboxFeeds, OutboxStore};
 pub use recorded::{PendingAnswer, Recorded, UnansweredCount};
 pub use screen_subscription::{Delivery, ScreenSubscription, SubscriptionEnd};
-pub use track_buffered::follow_track_buffered;
-pub use transfer_stream::follow_transfer;
 
 pub use bae_gpui_bae_kit::BridgePlaybackContext as QueuePlaybackContext;
 
@@ -34,10 +30,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{
-    BridgeError, BridgeFastValueChange, BridgeMembersView, BridgeStorageSetupChange,
-    BridgeStorageSetupStream, FastValueStream, MembersViewSubscription,
-};
+use bae_gpui_bae_kit::{BridgeError, BridgeMembersView, MembersViewSubscription};
 
 pub trait PulledSubscription: Send + Sync + 'static {
     type Value: 'static;
@@ -108,40 +101,5 @@ impl<T: 'static> PulledSubscription for PulledValues<T> {
 
     async fn cancel(self: Arc<Self>) -> Result<(), BridgeError> {
         (self.cancel)().await
-    }
-}
-
-/// A component's fast stream returns batches of its own typed changes.
-pub trait FastStream: Send + Sync + 'static {
-    type Change: 'static;
-
-    fn next(self: Arc<Self>)
-        -> impl Future<Output = Result<Vec<Self::Change>, BridgeError>> + Send;
-    fn cancel(&self);
-}
-
-impl FastStream for FastValueStream {
-    type Change = BridgeFastValueChange;
-
-    fn next(
-        self: Arc<Self>,
-    ) -> impl Future<Output = Result<Vec<Self::Change>, BridgeError>> + Send {
-        FastValueStream::next(self)
-    }
-
-    fn cancel(&self) {
-        FastValueStream::cancel(self);
-    }
-}
-
-impl FastStream for BridgeStorageSetupStream {
-    type Change = BridgeStorageSetupChange;
-
-    async fn next(self: Arc<Self>) -> Result<Vec<Self::Change>, BridgeError> {
-        BridgeStorageSetupStream::next(self).await
-    }
-
-    fn cancel(&self) {
-        BridgeStorageSetupStream::cancel(self);
     }
 }

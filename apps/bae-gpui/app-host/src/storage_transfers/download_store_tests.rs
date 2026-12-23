@@ -46,10 +46,10 @@ fn release_view_is_shown_its_progress(cx: &mut TestAppContext) {
         cx.new(|cx| DownloadStore::new(fake.feeds, counts, &count, |error| panic!("{error}"), cx));
     settling.wait(cx, |_| count.value()).unwrap();
     store.read_with(cx, |store, _| {
-        let (shown, following) = store.follow_release("release-a", |_, _| {});
+        let (shown, following) = store.download_progress("release-a").follow(|_, _| {});
         assert_eq!(shown, Some(progress(10)));
         drop(following);
-        let (shown, _following) = store.follow_release("release-c", |_, _| {});
+        let (shown, _following) = store.download_progress("release-c").follow(|_, _| {});
         assert_eq!(shown, None);
     });
     WorkBudget::discrete("Read a release's download progress")

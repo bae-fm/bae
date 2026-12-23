@@ -2,14 +2,13 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeDownloadCounts, BridgeDownloadTransferProgress, BridgeError,
-    BridgeMoveToThisDeviceProgress, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeMoveToThisDeviceProgress, BridgeTransfersFastValueChange,
 };
-use gpui::{App, Context};
+use gpui::Context;
 
-use crate::transfer_stream::{file_share, follow_transfer};
 use crate::{
-    Delivery, FastStream, LatestFeed, LatestStream, PulledValues, ScreenSubscription,
-    UnansweredCount, ValueFollowing,
+    Delivery, FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, ScreenSubscription,
+    UnansweredCount,
 };
 
 pub struct DownloadFeeds<S> {
@@ -20,10 +19,10 @@ pub struct DownloadFeeds<S> {
 }
 
 pub struct DownloadStore {
-    releases: LatestStream<BridgeDownloadTransferProgress>,
-    files: LatestStream<f64>,
-    move_releases: LatestStream<BridgeMoveToThisDeviceProgress>,
-    move_files: LatestStream<f64>,
+    release_progress: LatestStream<BridgeDownloadTransferProgress>,
+    file_shares: LatestStream<f64>,
+    move_to_this_device_transfers: LatestStream<BridgeMoveToThisDeviceProgress>,
+    move_file_shares: LatestStream<f64>,
     counts: Option<BridgeDownloadCounts>,
     _counts_read: ScreenSubscription,
     _releases: LatestFeed<BridgeDownloadTransferProgress>,
@@ -45,28 +44,17 @@ impl DownloadStore {
         let file_error = errors.clone();
         let move_error = errors.clone();
         let move_file_error = errors.clone();
-        let (releases, release_feed) = follow_transfer(
-            feeds.releases,
-            |value| match value {
-                BridgeTransfersFastValue::Download { progress } => progress,
-                other => panic!("A download feed delivered {other:?}"),
-            },
-            move |error| pin_error(error),
-            cx,
-        );
-        let (files, file_feed) =
-            follow_transfer(feeds.files, file_share, move |error| file_error(error), cx);
-        let (move_releases, move_feed) = follow_transfer(
+        let (release_progress, release_feed) =
+            LatestStream::downloads(feeds.releases, move |error, _| pin_error(error), cx);
+        let (file_shares, file_feed) =
+            LatestStream::file_shares(feeds.files, move |error, _| file_error(error), cx);
+        let (move_to_this_device_transfers, move_feed) = LatestStream::moves_to_this_device(
             feeds.move_releases,
-            |value| match value {
-                BridgeTransfersFastValue::MoveToThisDevice { progress } => progress,
-                other => panic!("A move feed delivered {other:?}"),
-            },
-            move |error| move_error(error),
+            move |error, _| move_error(error),
             cx,
         );
-        let (move_files, move_file_feed) =
-            follow_transfer(feeds.move_files, file_share, move |error| move_file_error(error), cx);
+        let (move_file_shares, move_file_feed) =
+            LatestStream::file_shares(feeds.move_files, move |error, _| move_file_error(error), cx);
 
         let mut read = ScreenSubscription::default();
         let on_cancel = errors.clone();
@@ -89,10 +77,10 @@ impl DownloadStore {
         );
 
         Self {
-            releases,
-            files,
-            move_releases,
-            move_files,
+            release_progress,
+            file_shares,
+            move_to_this_device_transfers,
+            move_file_shares,
             counts: None,
             _counts_read: read,
             _releases: release_feed,
@@ -102,38 +90,27 @@ impl DownloadStore {
         }
     }
 
-    pub fn follow_release(
-        &self,
-        id: &str,
-        receive: impl Fn(Option<&BridgeDownloadTransferProgress>, &mut App) + 'static,
-    ) -> (Option<BridgeDownloadTransferProgress>, ValueFollowing<BridgeDownloadTransferProgress>)
-    {
-        self.releases.follow(id.as_bytes().to_vec(), receive)
+    /// The progress of a downloading release.
+    pub fn download_progress(&self, release: &str) -> LatestSource<BridgeDownloadTransferProgress> {
+        self.release_progress.source(release)
     }
 
-    pub fn follow_file(
+    /// The progress of a release moving to this device.
+    pub fn move_to_this_device_progress(
         &self,
-        id: &str,
-        receive: impl Fn(Option<&f64>, &mut App) + 'static,
-    ) -> (Option<f64>, ValueFollowing<f64>) {
-        self.files.follow(id.as_bytes().to_vec(), receive)
+        release: &str,
+    ) -> LatestSource<BridgeMoveToThisDeviceProgress> {
+        self.move_to_this_device_transfers.source(release)
     }
 
-    pub fn follow_move_release(
-        &self,
-        id: &str,
-        receive: impl Fn(Option<&BridgeMoveToThisDeviceProgress>, &mut App) + 'static,
-    ) -> (Option<BridgeMoveToThisDeviceProgress>, ValueFollowing<BridgeMoveToThisDeviceProgress>)
-    {
-        self.move_releases.follow(id.as_bytes().to_vec(), receive)
+    /// The share a file being downloaded to keep whole has moved.
+    pub fn file_share(&self, file: &str) -> LatestSource<f64> {
+        self.file_shares.source(file)
     }
 
-    pub fn follow_move_file(
-        &self,
-        id: &str,
-        receive: impl Fn(Option<&f64>, &mut App) + 'static,
-    ) -> (Option<f64>, ValueFollowing<f64>) {
-        self.move_files.follow(id.as_bytes().to_vec(), receive)
+    /// The share of each file of the releases moving to this device, by file id.
+    pub fn move_file_shares(&self) -> &LatestStream<f64> {
+        &self.move_file_shares
     }
 
     pub fn counts(&self) -> Option<&BridgeDownloadCounts> {

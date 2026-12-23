@@ -5,6 +5,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::{FastValueGlide, MotionSettings};
 use gpui::{
     AnyWindowHandle, App, Context, ElementId, IntoElement, Pixels, Render, SharedString,
@@ -55,21 +56,24 @@ impl GpuiProgressTrack {
         &mut self,
         label: SharedString,
         fill: ProgressFill,
-        snap: bool,
+        arrival: FastValueArrival,
         cx: &mut Context<Self>,
     ) {
         let now = cx.background_executor().now();
         let fixed = self.paint.get().is_some_and(|paint| paint.fixed);
-        if fill == ProgressFill::Indeterminate && (self.fill != fill || snap) {
+        let current = arrival == FastValueArrival::Current;
+        if fill == ProgressFill::Indeterminate && (self.fill != fill || current) {
             self.began = now;
         }
-        self.motion.set(fill.fraction(), snap || fixed || cx.reduce_motion(), now);
+        let shown_as =
+            if fixed || cx.reduce_motion() { FastValueArrival::Current } else { arrival };
+        self.motion.set(fill.fraction(), shown_as, now);
         let changed_kind = std::mem::discriminant(&self.fill) != std::mem::discriminant(&fill);
         let completed = self.fill != fill && fill == ProgressFill::Counted(1.);
         let words_changed = self.label != label;
         self.fill = fill;
         self.label = label;
-        if changed_kind || words_changed || snap || completed {
+        if changed_kind || words_changed || current || completed {
             cx.notify();
         } else if let Some(paint) = self.paint.get() {
             let (value, moving) = self.sample(now, paint.fixed, cx.reduce_motion());

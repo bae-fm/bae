@@ -39,7 +39,7 @@ fn uploading_line_and_bar_deliver_independently(cx: &mut TestAppContext) {
         cx.observe(activity.moving(), move |_, _| moving.borrow_mut().push("moving")).detach();
         let bar = bar_value.clone();
         let (initial, following) =
-            activity.follow_bar(BridgeActivityLine::Uploads, move |value, _| {
+            activity.bar(BridgeActivityLine::Uploads).follow(move |value, _| {
                 bar.set(value.copied());
             });
         assert!(initial.is_none());
@@ -136,7 +136,8 @@ async fn check_activity_glide(
     let upload = root.read_with(cx, |root, _| root.bars[0].clone());
     let follow = cx.update(|_| {
         activity
-            .follow_bar(BridgeActivityLine::Uploads, move |value, cx| {
+            .bar(BridgeActivityLine::Uploads)
+            .follow(move |value, cx| {
                 upload.update(cx, |leaf, cx| leaf.present(value.map(|value| *value as f32), cx));
             })
             .1

@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
     BridgeStorageSetupProgress, BridgeStorageSetupRun, BridgeStorageSetupStream,
 };
 use bae_gpui_bae_kit_store::{
-    Delivery, FastStream, LatestFeed, LatestStream, PulledValues, ScreenSubscription,
-    UnansweredCount, ValueFollowing,
+    Delivery, FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, ScreenSubscription,
+    UnansweredCount,
 };
 use gpui::{App, AppContext, Context, Entity, Subscription, Task};
 
@@ -47,9 +47,8 @@ impl StorageSetupFollowing {
     ) -> Self {
         let on_error = Rc::new(on_error);
         let steps_error = on_error.clone();
-        let (steps, feed) = LatestStream::feed(
+        let (steps, feed) = LatestStream::storage_setup_progress(
             run.feed_steps(),
-            |change| (change.key, change.value),
             move |error, _| steps_error(error),
             cx,
         );
@@ -75,11 +74,9 @@ impl StorageSetupFollowing {
         Self { steps, finishing: false, _steps_feed: feed, _finishing_read: finishing_read }
     }
 
-    pub fn follow_steps(
-        &self,
-        receive: impl Fn(Option<&BridgeStorageSetupProgress>, &mut App) + 'static,
-    ) -> (Option<BridgeStorageSetupProgress>, ValueFollowing<BridgeStorageSetupProgress>) {
-        self.steps.follow(Vec::new(), receive)
+    /// The step the setup runs, while it runs one.
+    pub fn steps(&self) -> LatestSource<BridgeStorageSetupProgress> {
+        self.steps.only()
     }
 
     pub fn finishing(&self) -> bool {
@@ -109,13 +106,9 @@ impl StorageReconnection {
         self.reconnecting.as_ref().is_some_and(|running| running.following.read(cx).finishing())
     }
 
-    pub fn follow_steps(
-        &self,
-        receive: impl Fn(Option<&BridgeStorageSetupProgress>, &mut App) + 'static,
-        cx: &App,
-    ) -> Option<(Option<BridgeStorageSetupProgress>, ValueFollowing<BridgeStorageSetupProgress>)>
-    {
-        Some(self.reconnecting.as_ref()?.following.read(cx).follow_steps(receive))
+    /// The step of the reconnect that runs.
+    pub fn steps(&self, cx: &App) -> Option<LatestSource<BridgeStorageSetupProgress>> {
+        Some(self.reconnecting.as_ref()?.following.read(cx).steps())
     }
 
     pub fn error(&self) -> Option<&BridgeError> {

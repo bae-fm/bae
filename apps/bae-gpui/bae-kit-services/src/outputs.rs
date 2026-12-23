@@ -4,12 +4,9 @@ use bae_bridge_transfers::BridgeTransfers;
 use bae_gpui_bae_kit::{
     path_bytes, strings::Strings, BridgeError, BridgeHost, BridgeSaveChoiceRow,
     BridgeSaveFilenamePiece, BridgeSaveFolderPiece, BridgeSaveFormat, BridgeSavePreset,
-    BridgeSavePresetWrite, BridgeSettings, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange,
+    BridgeSavePresetWrite, BridgeSettings, BridgeTransfersFastValueChange,
 };
-use bae_gpui_bae_kit_store::{
-    follow_transfer, FastStream, LatestFeed, LatestStream, PulledValues, ValueFollowing,
-};
+use bae_gpui_bae_kit_store::{FastStream, LatestFeed, LatestSource, LatestStream, PulledValues};
 use gpui::{App, Context, EventEmitter, Task};
 
 pub struct OutputStore {
@@ -23,24 +20,14 @@ impl OutputStore {
         on_error: impl Fn(BridgeError) + 'static,
         cx: &App,
     ) -> Self {
-        let (percents, feed) = follow_transfer(
-            source,
-            |value| match value {
-                BridgeTransfersFastValue::ExportPercent { percent } => percent,
-                other => panic!("An export percent feed delivered {other:?}"),
-            },
-            on_error,
-            cx,
-        );
+        let (percents, feed) =
+            LatestStream::export_percents(source, move |error, _| on_error(error), cx);
         Self { percents, _feed: feed }
     }
 
-    pub fn follow_release(
-        &self,
-        release: &str,
-        receive: impl Fn(Option<&u8>, &mut App) + 'static,
-    ) -> (Option<u8>, ValueFollowing<u8>) {
-        self.percents.follow(release.as_bytes().to_vec(), receive)
+    /// The percent of an exporting release.
+    pub fn export_progress(&self, release: &str) -> LatestSource<u8> {
+        self.percents.source(release)
     }
 }
 

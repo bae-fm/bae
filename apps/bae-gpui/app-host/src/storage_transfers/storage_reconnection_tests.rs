@@ -99,14 +99,9 @@ fn steps_while_running(cx: &mut TestAppContext) {
     let steps = received.clone();
     let following = test.model.read_with(cx, |model, cx| {
         assert!(model.is_running());
-        let (step, following) = model
-            .follow_steps(
-                move |step, _| {
-                    *steps.borrow_mut() = step.cloned();
-                },
-                cx,
-            )
-            .unwrap();
+        let (step, following) = model.steps(cx).unwrap().follow(move |step, _| {
+            *steps.borrow_mut() = step.cloned();
+        });
         assert_eq!(step, Some(connecting()));
         following
     });

@@ -8,8 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImportErrorReporter, ImportFoldersHandle};
 use bae_gpui_bae_kit_store::{
-    follow_import_progress, Delivery, FastStream, LatestFeed, LatestStream, ScreenSubscription,
-    UnansweredCount, ValueFollowing,
+    Delivery, FastStream, LatestFeed, LatestStream, ScreenSubscription, UnansweredCount,
 };
 use gpui::{App, Context, Entity};
 
@@ -49,7 +48,7 @@ impl ImportStore {
     ) -> Self {
         let report_feed = report.clone();
         let (percents, percent_feed) =
-            follow_import_progress(percents, move |error, cx| report_feed(error, cx), cx);
+            LatestStream::import_percents(percents, move |error, cx| report_feed(error, cx), cx);
         let scans = (handle.folder_scans)();
         let on_cancel_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_cancel_error);
         let mut scans_read = ScreenSubscription::default();
@@ -127,13 +126,9 @@ impl ImportStore {
         self.counts.as_ref()
     }
 
-    /// Follow how far the running import of the candidate at `key` has got.
-    pub fn follow_percent(
-        &self,
-        key: &[u8],
-        receive: impl Fn(Option<&u32>, &mut App) + 'static,
-    ) -> (Option<u32>, ValueFollowing<u32>) {
-        self.percents.follow(key.to_vec(), receive)
+    /// How far through its step each running import is, by candidate key.
+    pub fn import_percents(&self) -> &LatestStream<u32> {
+        &self.percents
     }
 
     /// Raise each alert the scans list, then tell the read every alert raised, so it stops

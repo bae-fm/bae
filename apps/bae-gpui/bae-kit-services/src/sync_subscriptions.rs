@@ -1,13 +1,13 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    AppHandle, BridgeActivityLine, BridgeDownloadQueueActivity, BridgeError, BridgeFastValue,
-    BridgeFastValueChange, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing,
-    BridgeUploadQueueActivity, FastValueStream,
+    AppHandle, BridgeActivityLine, BridgeDownloadQueueActivity, BridgeError, BridgeFastValueChange,
+    BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing, BridgeUploadQueueActivity,
+    FastValueStream,
 };
 use bae_gpui_bae_kit_store::{
-    FastStream, LatestFeed, LatestStream, PulledValues, SubscriptionEnd, UnansweredCount,
-    ValueFollowing,
+    FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, SubscriptionEnd,
+    UnansweredCount,
 };
 use gpui::{App, Entity};
 
@@ -88,12 +88,9 @@ impl SyncActivityStore {
         self.moving.value()
     }
 
-    pub fn follow_bar(
-        &self,
-        line: BridgeActivityLine,
-        receive: impl Fn(Option<&f64>, &mut App) + 'static,
-    ) -> (Option<f64>, ValueFollowing<f64>) {
-        self.bars.follow((line as u8).to_string().into_bytes(), receive)
+    /// The share of a transfer line's batch bytes done.
+    pub fn bar(&self, line: BridgeActivityLine) -> LatestSource<f64> {
+        self.bars.source((line as u8).to_string())
     }
 
     pub fn stop(mut self) -> [SubscriptionEnd; 5] {
@@ -122,23 +119,9 @@ impl<F: FastStream<Change = BridgeFastValueChange>> SyncSubscriptions<F> {
             on_error.clone(),
             cx,
         ));
-        let (bars, feed) = LatestStream::feed(
-            self.bars,
-            |change| {
-                (
-                    change.key,
-                    change.value.map(|value| match value {
-                        BridgeFastValue::BatchShare { fraction } => fraction,
-                        other => panic!("The Activity bar feed delivered {other:?}"),
-                    }),
-                )
-            },
-            {
-                let on_error = on_error.clone();
-                move |error, _| on_error(error)
-            },
-            cx,
-        );
+        let bars_error = on_error.clone();
+        let (bars, feed) =
+            LatestStream::activity_bars(self.bars, move |error, _| bars_error(error), cx);
         let activity = SyncActivityStore {
             indicator: FollowedSettings::start(
                 None,

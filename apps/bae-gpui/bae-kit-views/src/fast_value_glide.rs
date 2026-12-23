@@ -1,5 +1,7 @@
 use std::time::{Duration, Instant};
 
+use bae_gpui_bae_kit_store::FastValueArrival;
+
 const GLIDE: Duration = Duration::from_millis(250);
 
 /// Keep the presentation of one normalized progress value.
@@ -16,13 +18,16 @@ struct Motion {
 }
 
 impl FastValueGlide {
-    pub fn set(&mut self, to: Option<f32>, snap: bool, now: Instant) {
+    /// Take a new value: a pushed one glides there from what shows now when both ends are a
+    /// part of the whole, and any other shows at once.
+    pub fn set(&mut self, to: Option<f32>, arrival: FastValueArrival, now: Instant) {
         let from = self.sample(now, false);
-        if self.target == to && !snap {
+        let pushed = arrival == FastValueArrival::Pushed;
+        if self.target == to && pushed {
             return;
         }
         self.motion = match (from, to) {
-            (Some(from), Some(to)) if !snap && from > 0. && to > 0. && to < 1. && from != to => {
+            (Some(from), Some(to)) if pushed && from > 0. && to > 0. && to < 1. && from != to => {
                 Some(Motion { start: now, from })
             }
             _ => None,

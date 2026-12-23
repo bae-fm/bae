@@ -207,7 +207,7 @@ fn progress_follows_core(cx: &mut TestAppContext) {
     let shown = Rc::new(RefCell::new(Vec::new()));
     let (current, _following) = cx.update(|_| {
         let shown = shown.clone();
-        progress.follow(Vec::new(), move |value, _| shown.borrow_mut().push(value.copied()))
+        progress.only().follow(move |value, _| shown.borrow_mut().push(value.copied()))
     });
     assert!(current.is_none());
     test.fake.progress().unwrap().owe(Ok(vec![progress_change()]));

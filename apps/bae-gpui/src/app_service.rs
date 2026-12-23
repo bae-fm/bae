@@ -12,9 +12,7 @@ use bae_gpui_bae_kit_services::{
     LibrarySessionHandle, MembershipStore, PlaybackMirrors, SettingsRead, SubsonicStore,
     SyncActivityStore, SyncStatusStore,
 };
-use bae_gpui_bae_kit_store::{
-    follow_track_buffered, LatestFeed, LatestStream, ScreenSubscription, UnansweredCount,
-};
+use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, ScreenSubscription, UnansweredCount};
 use bae_gpui_services::{
     drag_payload::DragSession,
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
@@ -66,7 +64,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
         if let Some(error) = library.take_playback_zone_error() {
             super::diagnostics::log_failure("Read the playback time zone", &error);
         }
-        let (track_buffered, buffered_read) = follow_track_buffered(
+        let (track_buffered, buffered_read) = LatestStream::track_buffered(
             library.feed_track_buffered(),
             |error, _| super::diagnostics::log_failure("Read buffered playback ranges", &error),
             cx,
