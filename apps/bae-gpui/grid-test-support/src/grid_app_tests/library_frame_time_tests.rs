@@ -298,16 +298,8 @@ mod rapid_sequence {
                 fixture.resize_to_first_draw(TALL.0 + CROSSING);
                 fixture.answer_before_any_frame();
             },
-            &|fixture| {
-                fixture.set_side_pane_open(true);
-                fixture.resize_to_first_draw(TALL.0);
-                fixture.answer_before_any_frame();
-            },
-            &|fixture| {
-                fixture.set_side_pane_open(false);
-                fixture.resize_to_first_draw(TALL.0 + CROSSING);
-                fixture.answer_before_any_frame();
-            },
+            &|fixture| move_side_pane(fixture, true, TALL.0),
+            &|fixture| move_side_pane(fixture, false, TALL.0 + CROSSING),
         ];
         fixture.work();
         let mut asked = Vec::new();
