@@ -6,7 +6,6 @@ use std::{
 use bae_gpui_bae_kit::{
     BridgeBootstrapState, BridgeError, BridgeFastValue, BridgeLibraryRemoval,
     BridgeLibraryStanding, BridgeSetupProgress, BridgeSetupStep, BridgeStandingState,
-    BridgeSyncShown, BridgeSyncStatusWord, BridgeSyncTone,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapFollowing, LibraryRemovalHost, LibrarySetup, LibrarySetupObject,
@@ -19,19 +18,8 @@ use crate::{
 };
 
 pub(super) fn local_standing() -> BridgeLibraryStanding {
-    let status = BridgeSyncStatusWord::NotSynced;
     BridgeLibraryStanding {
-        state: BridgeStandingState::Sync {
-            shown: BridgeSyncShown {
-                status,
-                status_key: status.key().into(),
-                short_status_key: status.short_key().into(),
-                tone: BridgeSyncTone::Neutral,
-                cause: None,
-                fix: None,
-                last_synced: None,
-            },
-        },
+        state: BridgeStandingState::Sync { shown: crate::sync::not_synced() },
         last_synced: None,
     }
 }

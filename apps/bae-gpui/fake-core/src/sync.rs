@@ -11,17 +11,22 @@ use bae_gpui_services::cloud_sync_setup::CloudSyncSetup;
 
 use crate::{FakeSettings, FakeStream, OwedAnswers, PullQueue};
 
-/// The status of a library with no storage set up.
-pub(crate) fn not_synced() -> BridgeSyncShown {
+/// A sync state in `status`, drawn in `tone`, with no cause, fix or last sync.
+pub fn sync_shown(status: BridgeSyncStatusWord, tone: BridgeSyncTone) -> BridgeSyncShown {
     BridgeSyncShown {
-        status: BridgeSyncStatusWord::NotSynced,
-        status_key: BridgeSyncStatusWord::NotSynced.key().into(),
-        short_status_key: BridgeSyncStatusWord::NotSynced.short_key().into(),
-        tone: BridgeSyncTone::Neutral,
+        status,
+        status_key: status.key().into(),
+        short_status_key: status.short_key().into(),
+        tone,
         cause: None,
         fix: None,
         last_synced: None,
     }
+}
+
+/// The status of a library with no storage set up.
+pub(crate) fn not_synced() -> BridgeSyncShown {
+    sync_shown(BridgeSyncStatusWord::NotSynced, BridgeSyncTone::Neutral)
 }
 
 pub struct FakeSync {
