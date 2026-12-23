@@ -147,12 +147,20 @@ impl State {
         self.reads.values().any(Read::in_flight) || self.calls.values().any(|c| c.waiting.is_none())
     }
 
-    /// Offer its answer to the owed read that opened first among those `of`
-    /// picks, unless an answer is in flight.
-    fn take_read(&mut self, of: impl Fn(&Read) -> bool) -> Option<Waker> {
+    /// Offer the answer `take` picks, unless an answer is in flight.
+    fn take_unless_in_flight(
+        &mut self,
+        take: impl FnOnce(&mut Self) -> Option<Waker>,
+    ) -> Option<Waker> {
         if self.answer_in_flight() {
             return None;
         }
+        take(self)
+    }
+
+    /// Offer its answer to the owed read that opened first among those `of`
+    /// picks.
+    fn take_read(&mut self, of: impl Fn(&Read) -> bool) -> Option<Waker> {
         let read = self.reads.values_mut().find(|read| read.owed() && of(read))?;
         let Pull::Waiting(waker) = std::mem::replace(&mut read.pull, Pull::Offered) else {
             unreachable!()
@@ -160,11 +168,8 @@ impl State {
         Some(waker)
     }
 
-    /// The next owed answer to a call, unless an answer is in flight.
+    /// The next owed answer to a call.
     fn take_call(&mut self) -> Option<Waker> {
-        if self.answer_in_flight() {
-            return None;
-        }
         // BTreeMap visits equal requests in arrival order.
         let (&id, _) = self
             .calls
@@ -175,7 +180,7 @@ impl State {
     }
 
     fn take_next(&mut self) -> Option<Waker> {
-        self.take_read(|_| true).or_else(|| self.take_call())
+        self.take_unless_in_flight(|state| state.take_read(|_| true).or_else(|| state.take_call()))
     }
 }
 
@@ -227,7 +232,9 @@ impl OwedAnswers {
     /// Hand on an answer that a read of `operation` owes, ahead of the reads
     /// that opened before it.
     pub fn hand_on(&self, operation: &str) -> bool {
-        let next = self.state.lock().unwrap().take_read(|read| read.subscription.name == operation);
+        let next = self.state.lock().unwrap().take_unless_in_flight(|state| {
+            state.take_read(|read| read.subscription.name == operation)
+        });
         wake(next)
     }
 
