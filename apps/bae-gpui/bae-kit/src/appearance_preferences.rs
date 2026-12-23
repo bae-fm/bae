@@ -7,7 +7,7 @@ use gpui::{Global, WindowAppearance};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    device_preferences::write_preferences,
+    device_preferences::replace_json_file,
     theme::{AccentChoice, SurfaceTone},
 };
 
@@ -110,9 +110,17 @@ impl GpuiAppearancePreferences {
         self.edition_config.join(FILE)
     }
 
+    /// Keeps the choices as `change` leaves them. A failed write keeps them as
+    /// they were.
+    pub fn change(&mut self, change: impl FnOnce(&mut GpuiAppearance)) -> io::Result<()> {
+        let mut appearance = self.appearance;
+        change(&mut appearance);
+        self.save(appearance)
+    }
+
     /// Keeps `appearance`. A failed write keeps the choices as they were.
-    pub fn save(&mut self, appearance: GpuiAppearance) -> io::Result<()> {
-        write_preferences(
+    fn save(&mut self, appearance: GpuiAppearance) -> io::Result<()> {
+        replace_json_file(
             &self.path(),
             &StoredAppearance {
                 mode: appearance.mode,

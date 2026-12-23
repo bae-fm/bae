@@ -10786,8 +10786,8 @@ startup, the app reads the edition's device preferences. The app uses the
 default choices when the file is missing and uses Pink when the file omits
 the accent. If the app cannot read the file or it contains an invalid
 choice, the app reports the error and exits. When the app cannot save a choice
-of theme, tone or accent, it says *Could not save that change:* with the cause
-and keeps the choice it had. Native panels use the
+of theme, tone or accent, it says *Could not save that change.* with the cause
+behind *Details*, and keeps the choice it had. Native panels use the
 desktop's appearance. Before opening the player window, the Windows app
 reads the system's client-area animation setting and the Linux app reads
 the desktop portal's reduced-motion preference. On Linux, the app uses the

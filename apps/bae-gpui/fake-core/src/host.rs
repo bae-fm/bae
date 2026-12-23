@@ -191,6 +191,8 @@ impl PreparedLibrary for FakePreparedLibrary {
 pub struct FakeLibrary {
     pub library: BridgeLibrary,
     pub standing: Result<BridgeLibraryStanding, BridgeError>,
+    /// What the sync status read answers first.
+    pub sync_shown: BridgeSyncShown,
     pub config: Result<BridgeConfig, BridgeError>,
     pub config_edit: Result<(), BridgeError>,
     pub seed: Result<LibrarySessionSeed, BridgeError>,
@@ -228,6 +230,7 @@ impl FakeLibrary {
         Self {
             library: fake_library(id),
             standing: Ok(crate::library_setup::local_standing()),
+            sync_shown: crate::sync::not_synced(),
             config: Ok(fake_config(id)),
             config_edit: Ok(()),
             seed: Ok(fake_seed()),
@@ -718,6 +721,7 @@ impl FakeSettings {
                     &self.line,
                     self.recorded_storage.clone(),
                     self.seed().map(|seed| seed.uploads_paused),
+                    self.library.sync_shown.clone(),
                 ))
             })
             .clone()

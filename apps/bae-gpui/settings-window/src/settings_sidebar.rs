@@ -11,7 +11,8 @@ use bae_gpui_bae_kit_views::{control::Control, shot_elements, StatusChip};
 use bae_gpui_services::settings_navigation::{SettingsNavigation, SettingsPage};
 use gpui::{
     div, point, prelude::FluentBuilder, px, AnyElement, App, BoxShadow, Entity, InteractiveElement,
-    IntoElement, ParentElement, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    IntoElement, ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
+    Window,
 };
 
 const WIDTH: f32 = 190.;
@@ -54,6 +55,11 @@ pub(crate) fn page_title(page: SettingsPage, strings: &Strings) -> SharedString 
 }
 
 impl GpuiSettingsSidebar {
+    /// The width of the list's card.
+    pub(crate) fn width() -> Pixels {
+        px(WIDTH)
+    }
+
     pub fn element(
         self,
         strings: &Entity<Strings>,
@@ -77,7 +83,10 @@ impl GpuiSettingsSidebar {
                 let status = statuses.iter().find(|status| status.page == page);
                 let title = page_title(page, strings);
                 let name: SharedString = match status {
-                    Some(status) => format!("{title}, {}", status.spoken).into(),
+                    Some(status) => {
+                        let spoken = status.spoken.as_ref();
+                        text!(strings, Person, "%@, %@", title.as_ref(), spoken).into_owned().into()
+                    }
                     None => title.clone(),
                 };
                 let control =

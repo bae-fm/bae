@@ -84,18 +84,26 @@ impl HarnessWindow {
     }
 
     pub fn click_accessible(&mut self, role: &str, label: &str, id: &'static str) {
+        let node = self.accessible_node(role, label);
+        let element = node["element_id"].as_str().expect("The control has a stable ID");
+        assert_eq!(element, format!("{:?}", gpui::ElementId::from(id)));
+        self.click(id);
+    }
+
+    /// The accessibility node of the one control with `role` and `label`, in the
+    /// tree as it is now.
+    pub fn accessible_node(&mut self, role: &str, label: &str) -> serde_json::Value {
         let tree = self.tree();
         let mut matching = tree["nodes"]
             .as_object()
             .expect("GPUI reports nodes")
             .values()
             .filter(|node| node["aria"]["role"] == role && node["aria"]["label"] == label);
-        let node =
-            matching.next().unwrap_or_else(|| panic!("The window has no {role} named {label}"));
-        assert!(matching.next().is_none(), "The window has multiple {role} controls named {label}");
-        let element = node["element_id"].as_str().expect("The control has a stable ID");
-        assert_eq!(element, format!("{:?}", gpui::ElementId::from(id)));
-        self.click(id);
+        let node = matching
+            .next()
+            .unwrap_or_else(|| panic!("The window has no {role} named {label}: {tree}"));
+        assert!(matching.next().is_none(), "More than one {role} is named {label}: {tree}");
+        node.clone()
     }
 
     /// Each text the window paints and where it paints it, in paint order, as a

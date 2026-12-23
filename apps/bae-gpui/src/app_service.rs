@@ -334,18 +334,17 @@ fn scan_alert(ui: &Entity<UiStore>, window: WindowId) -> impl Fn(DisplayError, &
 }
 
 impl<H: DesktopServices + LibraryCalls> AppService<H> {
-    /// The content of this library's Settings window in `window`. `theme` is
-    /// the main window's.
+    /// The content of this library's Settings window in `window`, whose theme
+    /// `theme` is.
     pub(super) fn settings_window(
         &self,
         strings: Entity<Strings>,
-        theme: &Entity<GpuiWindowTheme>,
+        theme: Entity<GpuiWindowTheme>,
         alert: Entity<AppErrorAlert>,
         bundled_fonts: bool,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<GpuiSettingsWindow> {
-        let theme = GpuiWindowTheme::for_window(theme, window, cx);
         let report = failure_report(&self.ui_store, &strings, window.window_handle().window_id());
         let subsonic = self.desktop_subscriptions.read(cx).subsonic_store().clone();
         cx.new(|cx| {

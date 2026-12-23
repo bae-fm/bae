@@ -11,6 +11,19 @@ use bae_gpui_services::cloud_sync_setup::CloudSyncSetup;
 
 use crate::{FakeSettings, FakeStream, OwedAnswers, PullQueue};
 
+/// The status of a library with no storage set up.
+pub(crate) fn not_synced() -> BridgeSyncShown {
+    BridgeSyncShown {
+        status: BridgeSyncStatusWord::NotSynced,
+        status_key: BridgeSyncStatusWord::NotSynced.key().into(),
+        short_status_key: BridgeSyncStatusWord::NotSynced.short_key().into(),
+        tone: BridgeSyncTone::Neutral,
+        cause: None,
+        fix: None,
+        last_synced: None,
+    }
+}
+
 pub struct FakeSync {
     line: OwedAnswers,
     recorded: Arc<Mutex<SessionRead<BridgeRecordedStorage>>>,
@@ -33,6 +46,7 @@ impl FakeSync {
             line,
             Arc::new(Mutex::new(SessionRead::new(Ok(crate::fake_seed().recorded_storage)))),
             Ok(false),
+            not_synced(),
         )
     }
 
@@ -40,18 +54,11 @@ impl FakeSync {
         line: &OwedAnswers,
         recorded: Arc<Mutex<SessionRead<BridgeRecordedStorage>>>,
         uploads_paused: Result<bool, BridgeError>,
+        shown: BridgeSyncShown,
     ) -> Self {
         let status = PullQueue::new(line, "subscribe_sync_status");
         let current_status = BridgeSyncStatusSnapshot {
-            shown: BridgeSyncShown {
-                status: BridgeSyncStatusWord::NotSynced,
-                status_key: BridgeSyncStatusWord::NotSynced.key().into(),
-                short_status_key: BridgeSyncStatusWord::NotSynced.short_key().into(),
-                tone: BridgeSyncTone::Neutral,
-                cause: None,
-                fix: None,
-                last_synced: None,
-            },
+            shown,
             setup_running: false,
             has_cloud_home: recorded
                 .lock()

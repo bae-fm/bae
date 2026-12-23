@@ -1,10 +1,10 @@
 //! The services and stores of one open library, which the app's own `AppService` contains.
 
-use std::{future::Future, pin::Pin, rc::Rc, sync::Arc};
+use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     strings::{MessageBugs, Strings},
-    BridgeAlbumHeadDetail, BridgeError, BugReporter,
+    BridgeError, BugReporter,
 };
 use bae_gpui_bae_kit_store::{
     DownloadStore, LatestStream, OutboxStore, SubscriptionEnd, UnansweredCount,
@@ -15,7 +15,7 @@ use crate::{
     close_library,
     media_session::{MediaError, MediaEvent, MediaOccurrences, MediaPublication, MediaSession},
     read_device_zone, CastStart, CastStore, CommonSources, CommonSubscriptions, ConfigStore,
-    DeviceTimeZone, ImageCore, ImageStore, Library, LibraryCalls, LibraryProjectionStore, LibrarySession,
+    DeviceTimeZone, ImageCore, ImageStore, Library, LibraryProjectionStore, LibrarySession,
     LibrarySessionHandle, MembershipStore, PlaybackStore, SyncActivityStore, SyncStatusStore,
 };
 
@@ -44,10 +44,6 @@ pub struct AppService<H: LibrarySessionHandle> {
     media_control_service: Option<Entity<MediaSession>>,
     log: Rc<Log>,
 }
-
-/// [`AppService::album_head_detail_writer`].
-pub type AlbumHeadDetailWriter =
-    Rc<dyn Fn(BridgeAlbumHeadDetail) -> Pin<Box<dyn Future<Output = Result<(), BridgeError>>>>>;
 
 impl<H: LibrarySessionHandle> AppService<H> {
     /// Make the services and stores of the opened library over its `library`, tell core the
@@ -182,20 +178,9 @@ impl<H: LibrarySessionHandle> AppService<H> {
         &self.config_store.config().read(cx).library_id
     }
 
-    /// The library's operations, through which a test changes the open library.
-    #[cfg(feature = "test-utils")]
-    pub fn library(&self) -> &Library<H> {
+    /// The open library's reads and writes.
+    pub fn library(&self) -> &Rc<Library<H>> {
         &self.library
-    }
-
-    /// Writes how much the open album's head shows, for a view that writes
-    /// it later. The writes run in the order asked.
-    pub fn album_head_detail_writer(&self) -> AlbumHeadDetailWriter
-    where
-        H: LibraryCalls,
-    {
-        let library = self.library.clone();
-        Rc::new(move |detail| Box::pin(library.set_album_head_detail(detail)))
     }
 
     pub fn config_store(&self) -> &ConfigStore {

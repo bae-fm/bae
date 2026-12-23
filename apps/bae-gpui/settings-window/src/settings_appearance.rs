@@ -11,9 +11,9 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiWindowTheme, SurfaceTone},
-    BridgeAlbumHeadDetail, BridgeConfig,
+    BridgeAlbumHeadDetail, BridgeConfig, HeldWhileWriting,
 };
-use bae_gpui_bae_kit_services::AlbumHeadDetailWriter;
+use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
@@ -26,32 +26,30 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{AlbumSketchLevel, BoxRow, GpuiAlbumSketch, GpuiBox, GpuiPictureChoice};
 use bae_gpui_services::ui_store::UiStore;
 use gpui::{
-    AnyElement, BorrowAppContext, Context, Entity, FocusHandle, IntoElement, Render, SharedString,
+    div, AnyElement, BorrowAppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Render, SharedString, StatefulInteractiveElement, Styled,
     Subscription, Window,
 };
 
 use crate::ReportFailure;
 
-pub(crate) struct GpuiSettingsAppearance {
+pub(crate) struct GpuiSettingsAppearance<H: LibrarySessionHandle> {
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     presentations: Entity<Presentations>,
     config: Entity<BridgeConfig>,
-    write_album_head_detail: AlbumHeadDetailWriter,
+    library: Rc<Library<H>>,
     unanswered: UnansweredCount,
     ui: Entity<UiStore>,
     report: ReportFailure,
     theme_focus: FocusHandle,
     tone_focus: FocusHandle,
-    /// The Detail choice whose write has not returned.
-    chosen_detail: Option<BridgeAlbumHeadDetail>,
-    /// How many Detail choices the person has made, which says whether a
-    /// returning write is the latest choice's.
-    detail_choices: u64,
+    /// The latest Detail choice, while any Detail write has not returned.
+    chosen_detail: Option<HeldWhileWriting<BridgeAlbumHeadDetail>>,
     _subscriptions: [Subscription; 4],
 }
 
-impl GpuiSettingsAppearance {
+impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsAppearance<H> {
     /// The pane of one Settings window, which opens its menus over
     /// `presentations`.
     #[expect(clippy::too_many_arguments, reason = "each is one dependency of the pane")]
@@ -60,7 +58,7 @@ impl GpuiSettingsAppearance {
         theme: Entity<GpuiWindowTheme>,
         presentations: Entity<Presentations>,
         config: Entity<BridgeConfig>,
-        write_album_head_detail: AlbumHeadDetailWriter,
+        library: Rc<Library<H>>,
         unanswered: UnansweredCount,
         ui: Entity<UiStore>,
         report: ReportFailure,
@@ -77,14 +75,13 @@ impl GpuiSettingsAppearance {
             theme,
             presentations,
             config,
-            write_album_head_detail,
+            library,
             unanswered,
             ui,
             report,
             theme_focus: cx.focus_handle(),
             tone_focus: cx.focus_handle(),
             chosen_detail: None,
-            detail_choices: 0,
             _subscriptions: subscriptions,
         }
     }
@@ -96,17 +93,17 @@ impl GpuiSettingsAppearance {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
-        let mut appearance = cx.global::<GpuiAppearancePreferences>().appearance();
-        change(&mut appearance);
         let saved = cx.update_global::<GpuiAppearancePreferences, _>(|preferences, _| {
-            preferences.save(appearance).map_err(|error| (preferences.path(), error))
+            preferences.change(change).map_err(|error| (preferences.path(), error))
         });
         let Err((path, error)) = saved else { return };
         error_preference_save(&path, &error);
         let strings = self.strings.read(cx);
-        let cause = error.to_string();
-        let line = text!(strings, Localizable, "Could not save that change: %@", cause.as_str());
-        let error = DisplayError::new(line.into_owned());
+        let line = text!(strings, Core, "ui.gpui.settings.appearance_not_saved");
+        let error = DisplayError {
+            detail: Some(error.to_string()),
+            ..DisplayError::new(line.into_owned())
+        };
         let window = window.window_handle().window_id();
         self.ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
     }
@@ -115,10 +112,8 @@ impl GpuiSettingsAppearance {
     /// replaced still runs, and still reports its failure, also after the pane
     /// has closed.
     fn choose_detail(&mut self, detail: BridgeAlbumHeadDetail, cx: &mut Context<Self>) {
-        self.detail_choices += 1;
-        let choice = self.detail_choices;
-        self.chosen_detail = Some(detail);
-        let write = (self.write_album_head_detail)(detail);
+        HeldWhileWriting::start(&mut self.chosen_detail, detail);
+        let write = self.library.set_album_head_detail(detail);
         let mut sent = self.unanswered.command();
         let report = self.report.clone();
         cx.spawn(async move |pane, cx| {
@@ -127,12 +122,12 @@ impl GpuiSettingsAppearance {
             }
             // A closed pane has no choice left to release.
             drop(pane.update(cx, |pane, cx| {
-                if pane.detail_choices == choice {
-                    // The picture already shows a choice that the read has answered.
-                    let chosen = pane.chosen_detail.take();
-                    if chosen.as_ref() != Some(&pane.config.read(cx).album_head_detail) {
-                        cx.notify();
-                    }
+                let chosen = pane.chosen_detail.as_ref().map(|held| *held.value());
+                // The picture already shows a choice that the read has answered.
+                if HeldWhileWriting::end(&mut pane.chosen_detail)
+                    && chosen != Some(pane.config.read(cx).album_head_detail)
+                {
+                    cx.notify();
                 }
             }));
             drop(sent);
@@ -192,12 +187,15 @@ impl GpuiSettingsAppearance {
     }
 }
 
-impl Render for GpuiSettingsAppearance {
+impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsAppearance<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let appearance = cx.global::<GpuiAppearancePreferences>().appearance();
-        let detail = self.chosen_detail.unwrap_or_else(|| self.config.read(cx).album_head_detail);
+        let detail = self
+            .chosen_detail
+            .as_ref()
+            .map_or_else(|| self.config.read(cx).album_head_detail, |held| *held.value());
 
         let strings = self.strings.read(cx);
         let direction = TextDirection::translated(strings);
@@ -271,11 +269,10 @@ impl Render for GpuiSettingsAppearance {
         }
         .element(
             move |key, _, cx| {
-                let detail = if key.as_ref() == detail_key(&BridgeAlbumHeadDetail::More) {
-                    BridgeAlbumHeadDetail::More
-                } else {
-                    BridgeAlbumHeadDetail::Less
-                };
+                let detail = [BridgeAlbumHeadDetail::Less, BridgeAlbumHeadDetail::More]
+                    .into_iter()
+                    .find(|detail| key.as_ref() == detail_key(detail))
+                    .expect("the pictures name their choices");
                 // The pane of a picked picture is open.
                 drop(pane.update(cx, |pane, cx| pane.choose_detail(detail, cx)));
             },
@@ -295,7 +292,9 @@ impl Render for GpuiSettingsAppearance {
             BoxRow::Row(Box::new(row))
         });
         let strings = self.strings.read(cx);
-        GpuiBox { rows: rows.into(), empty: None }.element(theme, strings, window, cx)
+        let rows = GpuiBox { rows: rows.into(), empty: None }.element(theme, strings, window, cx);
+        // Each pane scrolls by itself, from its own top.
+        div().id("settings-pane-appearance").size_full().overflow_y_scroll().child(rows)
     }
 }
 

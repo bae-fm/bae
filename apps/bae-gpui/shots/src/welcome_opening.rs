@@ -11,7 +11,7 @@ use bae_gpui_fixtures::welcome_opening as fixture;
 use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer};
 use bae_gpui_test_support::Settling;
 
-pub(super) type Draw = fn(&ShotRenderer, &str, BoardSize) -> gpui::Result<CapturedShot>;
+use super::{shot, Draw};
 
 pub(super) const SCENES: [Scene<Draw>; 14] = [
     shot("gpui.welcome.opening.finding-libraries", finding),
@@ -29,10 +29,6 @@ pub(super) const SCENES: [Scene<Draw>; 14] = [
     shot("gpui.welcome.opening.update-failed", update_failed),
     shot("gpui.welcome.opening.update-failed-details", update_failed_details),
 ];
-
-const fn shot(name: &'static str, draw: Draw) -> Scene<Draw> {
-    Scene { name, draw }
-}
 
 fn player(
     renderer: &ShotRenderer,

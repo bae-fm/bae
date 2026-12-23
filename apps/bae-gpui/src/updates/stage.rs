@@ -2,14 +2,15 @@ use std::{
     ffi::OsString,
     fs::{self, File},
     io::{self, Read, Write},
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::atomic::AtomicBool,
 };
 
+use bae_gpui_bae_kit::device_preferences::replace_json_file;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use tempfile::{NamedTempFile, TempDir};
+use tempfile::TempDir;
 use velopack::{bundle, sources::FileSource, UpdateCheck, UpdateManager, UpdateOptions};
 
 use super::{
@@ -56,7 +57,7 @@ impl FailedAttempt {
                 signature: self.record.signature.clone(),
                 dismissed: true,
             };
-            write_attempt(&self.path, &dismissed)?;
+            replace_json_file(&self.path, &dismissed)?;
             std::mem::swap(&mut self.record, &mut dismissed);
         }
         Ok(())
@@ -284,21 +285,11 @@ impl StagedUpdate {
             dismissed: false,
         };
         let path = installation.storage.join(ATTEMPT);
-        write_attempt(&path, &record)?;
+        replace_json_file(&path, &record)?;
         spawn(&verified.asset)?;
         drop(self.packages.keep());
         Ok(())
     }
-}
-
-#[expect(clippy::disallowed_methods, reason = "update attempts are outside the music library")]
-fn write_attempt(path: &Path, record: &Attempt) -> Result<(), UpdateError> {
-    let dir = path.parent().expect("the attempt lives in an installation's directory");
-    let mut temp = NamedTempFile::new_in(dir)?;
-    serde_json::to_writer(&mut temp, record).map_err(UpdateError::Feed)?;
-    temp.as_file().sync_all()?;
-    temp.persist(path).map_err(|error| error.error)?;
-    Ok(())
 }
 
 pub(super) fn verify_bytes(

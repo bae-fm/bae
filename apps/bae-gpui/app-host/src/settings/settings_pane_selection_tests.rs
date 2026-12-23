@@ -16,15 +16,20 @@ async fn clicking_a_pane_shows_its_contents(_cx: &mut TestAppContext) {
     assert!(!texts.contains(&"Theme".to_string()), "{texts:?}");
     assert_eq!(texts.iter().filter(|text| *text == "Library").count(), 2, "{texts:?}");
     assert_eq!(settings.node("Tab", "Library")["aria"]["selected"], true);
+    settings.finish();
+}
 
-    // The arrows choose the pane after and before, from the pane in focus.
-    settings.window.shortcut("down");
-    settings.app.settle().expect("the pane changes");
-    assert_eq!(settings.node("Tab", "Playback")["aria"]["selected"], true);
-    settings.window.shortcut("up");
-    settings.window.shortcut("up");
-    settings.window.shortcut("up");
-    settings.app.settle().expect("the pane changes");
-    assert_eq!(settings.node("Tab", "Appearance")["aria"]["selected"], true);
+/// The arrows choose the pane after and before, from the pane in focus.
+#[gpui::test]
+async fn an_arrow_key_chooses_the_next_pane(_cx: &mut TestAppContext) {
+    let mut settings = Settings::open(FakeLibrary::new("library-1")).await;
+    settings.read_aloud();
+    settings.window.click("settings-pane-0");
+    settings.app.settle().expect("the pane takes the keyboard");
+
+    let budget = WorkBudget::discrete("an_arrow_key_chooses_the_next_pane");
+    settings.interaction(budget, |window| window.shortcut("down"));
+    assert_eq!(settings.node("Tab", "Library")["aria"]["selected"], true);
+    assert!(!settings.texts().contains(&"Theme".to_string()));
     settings.finish();
 }

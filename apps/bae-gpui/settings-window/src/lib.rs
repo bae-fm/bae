@@ -7,6 +7,7 @@ mod page_heading;
 mod paused_transfers;
 mod settings_appearance;
 mod settings_sidebar;
+mod settings_sidebar_view;
 mod settings_window;
 
 pub use cloud_home::{CloudHomeKey, GpuiCloudHome, OpenCauses, OpenPage};

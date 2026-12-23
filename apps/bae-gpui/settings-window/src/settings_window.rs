@@ -3,15 +3,13 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{StatusTone, StatusWords, SyncWords},
     strings::Strings,
-    text,
     text_direction::TextDirection,
     theme::{GpuiWindowTheme, ThemeSpace},
-    BridgeError, BridgeNotRunningTone, BridgeSubsonicStatus,
+    BridgeError,
 };
-use bae_gpui_bae_kit_services::{AppService, LibraryCalls, LibrarySessionHandle, SyncStatusStore};
-use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
+use bae_gpui_bae_kit_services::{AppService, LibraryCalls, LibrarySessionHandle};
+use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
     shot_elements,
@@ -26,13 +24,14 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use gpui::{
-    div, px, size, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Render, Size, StatefulInteractiveElement, Styled, Subscription, Window,
+    div, px, size, AnyView, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Render, Size, StyleRefinement, Styled, Subscription,
+    Window,
 };
 
 use crate::{
-    paused_transfers::PausedTransfers, settings_appearance::GpuiSettingsAppearance,
-    settings_sidebar::page_title, GpuiPageHeading, GpuiSettingsSidebar, PaneStatus,
+    settings_appearance::GpuiSettingsAppearance, settings_sidebar::page_title,
+    settings_sidebar_view::SettingsSidebarView, GpuiPageHeading,
 };
 
 /// Logs a failed call and shows it in the window's alert.
@@ -45,13 +44,10 @@ pub struct GpuiSettingsWindow {
     theme: Entity<GpuiWindowTheme>,
     presentations: Entity<Presentations>,
     navigation: Entity<SettingsNavigation>,
-    sync_status: SyncStatusStore,
-    outbox: Entity<OutboxStore>,
-    downloads: Entity<DownloadStore>,
-    subsonic: Entity<SubsonicStore>,
-    appearance: Entity<GpuiSettingsAppearance>,
+    sidebar: Entity<SettingsSidebarView>,
+    appearance: AnyView,
     _error_alert: Entity<ErrorAlert>,
-    _subscriptions: [Subscription; 7],
+    _subscriptions: [Subscription; 3],
 }
 
 impl GpuiSettingsWindow {
@@ -91,16 +87,23 @@ impl GpuiSettingsWindow {
         });
         let error_alert =
             cx.new(|cx| ErrorAlert::new(alert, presentations.clone(), strings.clone(), window, cx));
-        let sync_status = stores.sync_status_store().clone();
-        let outbox = stores.outbox_store().clone();
-        let downloads = stores.download_store().clone();
+        let sidebar = cx.new(|cx| {
+            SettingsSidebarView::new(
+                stores,
+                strings.clone(),
+                theme.clone(),
+                navigation.clone(),
+                subsonic,
+                cx,
+            )
+        });
         let appearance = cx.new(|cx| {
             GpuiSettingsAppearance::new(
                 strings.clone(),
                 theme.clone(),
                 presentations.clone(),
                 stores.config_store().config().clone(),
-                stores.album_head_detail_writer(),
+                stores.library().clone(),
                 unanswered,
                 ui,
                 report,
@@ -111,10 +114,6 @@ impl GpuiSettingsWindow {
             cx.observe(&strings, |_, _, cx| cx.notify()),
             cx.observe(&theme, |_, _, cx| cx.notify()),
             cx.observe(&navigation, |_, _, cx| cx.notify()),
-            cx.observe(sync_status.snapshot(), |_, _, cx| cx.notify()),
-            cx.observe(&outbox, |_, _, cx| cx.notify()),
-            cx.observe(&downloads, |_, _, cx| cx.notify()),
-            cx.observe(&subsonic, |_, _, cx| cx.notify()),
         ];
         window.focus(&focus, cx);
         Self {
@@ -124,61 +123,11 @@ impl GpuiSettingsWindow {
             theme,
             presentations,
             navigation,
-            sync_status,
-            outbox,
-            downloads,
-            subsonic,
-            appearance,
+            sidebar,
+            appearance: appearance.into(),
             _error_alert: error_alert,
             _subscriptions: subscriptions,
         }
-    }
-
-    /// The chips the sidebar shows: a sync state that needs the person, paused
-    /// transfers, and a Subsonic server that is on and not running.
-    fn statuses(&self, cx: &App) -> Vec<PaneStatus> {
-        let strings = self.strings.read(cx);
-        let sync = self.sync_status.shown(cx).and_then(|shown| {
-            let tone = shown.status_tone();
-            matches!(tone, StatusTone::Warning | StatusTone::Danger).then(|| {
-                let words = shown.short_status_line(strings).into_owned();
-                PaneStatus {
-                    page: SettingsPage::Library,
-                    label: words.clone().into(),
-                    spoken: words.into(),
-                    tone,
-                }
-            })
-        });
-        let paused = PausedTransfers::new(
-            self.outbox.read(cx).uploads_paused(),
-            self.downloads.read(cx).downloads_paused(),
-        )
-        .map(|paused| {
-            let word = text!(strings, Localizable, "Paused");
-            PaneStatus {
-                page: SettingsPage::Transfers,
-                label: format!("{} {word}", paused.arrow()).into(),
-                spoken: paused.spoken(strings),
-                tone: StatusTone::Warning,
-            }
-        });
-        let offline = match &self.subsonic.read(cx).view().status {
-            BridgeSubsonicStatus::NotRunning { tone, .. } => {
-                let words = text!(strings, Localizable, "Offline").into_owned();
-                Some(PaneStatus {
-                    page: SettingsPage::Subsonic,
-                    label: words.clone().into(),
-                    spoken: words.into(),
-                    tone: match tone {
-                        BridgeNotRunningTone::Warning => StatusTone::Warning,
-                        BridgeNotRunningTone::Danger => StatusTone::Danger,
-                    },
-                })
-            }
-            BridgeSubsonicStatus::Off | BridgeSubsonicStatus::Running { .. } => None,
-        };
-        [sync, paused, offline].into_iter().flatten().collect()
     }
 }
 
@@ -187,14 +136,12 @@ impl Render for GpuiSettingsWindow {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let page = self.navigation.read(cx).selected_page();
-        let sidebar = GpuiSettingsSidebar {
-            navigation: self.navigation.clone(),
-            statuses: self.statuses(cx),
-            theme,
-        }
-        .element(&self.strings, window, cx);
         let pane = match page {
-            SettingsPage::Appearance => Some(self.appearance.clone()),
+            SettingsPage::Appearance => Some(
+                self.appearance
+                    .clone()
+                    .cached(StyleRefinement::default().w_full().flex_1().min_h_0()),
+            ),
             SettingsPage::Library
             | SettingsPage::Playback
             | SettingsPage::Transfers
@@ -217,19 +164,9 @@ impl Render for GpuiSettingsWindow {
             .px(ThemeSpace::EDGE + ThemeSpace::INLINE)
             .py(ThemeSpace::EDGE + ThemeSpace::LINE)
             .child(heading)
-            .child(
-                // Each pane scrolls by itself, from its own top.
-                div()
-                    .id(("settings-pane", page as usize))
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .children(pane),
-            );
-        let sidebar = direction.pad(
-            div().flex_none().flex().py(ThemeSpace::RELATED).child(sidebar),
-            ThemeSpace::RELATED,
-            px(0.),
+            .children(pane);
+        let sidebar = AnyView::from(self.sidebar.clone()).cached(
+            StyleRefinement::default().flex_none().w(SettingsSidebarView::width()).h_full(),
         );
         let body = direction.row(div()).flex_1().min_h_0().child(sidebar).child(main);
         let frame =

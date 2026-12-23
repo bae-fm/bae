@@ -7,8 +7,10 @@ use std::{
 
 use bae_gpui_bae_kit::{
     bridge_words::{LibraryStateWords, LocalizedFailure},
-    text, BridgeError, BridgeErrorCategory, BridgeLibraryListing, BridgeLibraryState,
-    BridgeOpenError, BridgeUnfinishedRemoval, BugReporter, CauseChain,
+    text,
+    theme::GpuiWindowTheme,
+    BridgeError, BridgeErrorCategory, BridgeLibraryListing, BridgeLibraryState, BridgeOpenError,
+    BridgeUnfinishedRemoval, BugReporter, CauseChain,
 };
 use bae_gpui_bae_kit_services::{
     close_library, HostStartError, HostWiring, LaunchProblems, LibraryCalls,
@@ -323,9 +325,10 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
     }
 
     /// The content of the open library's Settings window, for `window`, which
-    /// shows it. `None` while no library is open.
+    /// shows it with its `theme`. `None` while no library is open.
     pub fn settings_window(
         &self,
+        theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
         cx: &mut App,
     ) -> Option<Entity<GpuiSettingsWindow>>
@@ -335,7 +338,7 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
         let service = self.lifecycle.service.as_ref()?;
         Some(service.settings_window(
             self.strings.clone(),
-            &self.theme,
+            theme,
             self.alert.clone(),
             self.bundled_fonts,
             window,

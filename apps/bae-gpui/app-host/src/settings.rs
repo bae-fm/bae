@@ -49,15 +49,7 @@ impl Settings {
     /// while the fake core owes an answer, after [`Self::read_aloud`].
     fn node_now(&mut self, role: &str, label: &str) -> serde_json::Value {
         self.app.cx.run_until_parked();
-        let tree = self.window.tree();
-        let mut found = tree["nodes"]
-            .as_object()
-            .expect("GPUI reports nodes")
-            .values()
-            .filter(|node| node["aria"]["role"] == role && node["aria"]["label"] == label);
-        let node = found.next().unwrap_or_else(|| panic!("No {role} named {label}: {tree}"));
-        assert!(found.next().is_none(), "More than one {role} is named {label}: {tree}");
-        node.clone()
+        self.window.accessible_node(role, label)
     }
 
     /// The names of the writes the fake core has taken, in order.

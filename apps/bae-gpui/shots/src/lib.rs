@@ -1,7 +1,22 @@
 //! The runner that writes GPUI shots for the selected shard.
 
 #[cfg(all(debug_assertions, target_os = "linux"))]
+mod settings;
+#[cfg(all(debug_assertions, target_os = "linux"))]
 mod welcome_opening;
+
+#[cfg(all(debug_assertions, target_os = "linux"))]
+type Draw = fn(
+    &bae_gpui_shots_harness::ShotRenderer,
+    &str,
+    bae_gpui_shots_harness::BoardSize,
+) -> gpui::Result<bae_gpui_shots_harness::CapturedShot>;
+
+/// One screen's scene.
+#[cfg(all(debug_assertions, target_os = "linux"))]
+const fn shot(name: &'static str, draw: Draw) -> bae_gpui_shots_harness::Scene<Draw> {
+    bae_gpui_shots_harness::Scene { name, draw }
+}
 
 #[cfg(all(debug_assertions, target_os = "linux"))]
 pub fn take() -> gpui::Result<()> {
@@ -28,16 +43,18 @@ pub fn take() -> gpui::Result<()> {
         .ok_or_else(|| io::Error::other("Bazel did not give the shot test an output directory"))?;
 
     #[derive(Clone, Copy)]
-    enum Draw {
+    enum SceneDraw {
         Component(ComponentDraw),
-        Screen(welcome_opening::Draw),
+        Screen(Draw),
     }
 
     let scenes: Vec<_> = registry()
-        .map(|scene| Scene { name: scene.name, draw: Draw::Component(scene.draw) })
+        .map(|scene| Scene { name: scene.name, draw: SceneDraw::Component(scene.draw) })
         .chain(
             welcome_opening::SCENES
-                .map(|scene| Scene { name: scene.name, draw: Draw::Screen(scene.draw) }),
+                .into_iter()
+                .chain(settings::SCENES)
+                .map(|scene| Scene { name: scene.name, draw: SceneDraw::Screen(scene.draw) }),
         )
         .collect();
     let plan = CapturePlan::new(&scenes, &selection, &sizes, shard)?;
@@ -46,9 +63,9 @@ pub fn take() -> gpui::Result<()> {
     }
     let renderer = ShotRenderer::new()?;
     plan.take_shots(&output, |scene, size| match scene.draw {
-        Draw::Component(draw) => {
+        SceneDraw::Component(draw) => {
             capture_component(&renderer, Scene { name: scene.name, draw }, size)
         }
-        Draw::Screen(draw) => draw(&renderer, scene.name, size),
+        SceneDraw::Screen(draw) => draw(&renderer, scene.name, size),
     })
 }

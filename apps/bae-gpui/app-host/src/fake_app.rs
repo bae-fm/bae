@@ -5,13 +5,11 @@ use bae_gpui::{
     open_window_with_host, player_root_with_host, RootView,
 };
 use bae_gpui_app_test_support::HarnessWindow;
-#[cfg(test)]
-use bae_gpui_bae_kit::appearance_preferences::GpuiAppearancePreferences;
 use bae_gpui_bae_kit::{
-    appearance_preferences::GpuiAppearance,
+    appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
     fonts::{load_bundled_fonts, TEXT_FAMILY},
     strings::{LocalePreferences, LocaleReadError, MessageBugs},
-    theme::GpuiTheme,
+    theme::{GpuiTheme, GpuiWindowTheme},
 };
 use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
 use bae_gpui_fake_core::FakeBridgeHost;
@@ -137,6 +135,61 @@ impl FakeApp {
         result
     }
 
+    /// Draws the Settings window of `fixture`'s open library on the pane it opens
+    /// on, with the appearance `preferences` chosen on this computer.
+    pub fn capture_settings(
+        renderer: &ShotRenderer,
+        name: &str,
+        board: BoardSize,
+        fixture: FakeBridgeHost,
+        preferences: GpuiAppearance,
+    ) -> gpui::Result<CapturedShot> {
+        let mut cx = renderer.context();
+        let line = fixture.line.clone();
+        let settling = cx.update(|cx| Settling::install(cx, line.clone()));
+        let look = BaeShotLook::SCREEN;
+        let settings = crate::settings_directory();
+        let sorts = BrowseSortPreferences::new(settings.path());
+        let mut chosen = GpuiAppearancePreferences::open(settings.path())?;
+        chosen.change(|appearance| *appearance = preferences)?;
+        let root = cx.update(|cx| {
+            cx.set_global(chosen);
+            player_root_with_host(
+                cx,
+                look.theme(),
+                move || Ok(look.locale()),
+                MessageBugs::new(|detail| panic!("{detail}")),
+                Arc::new(fixture),
+                sorts,
+            )
+        });
+        let main = cx.open_window(board.viewport(), root)?;
+        let unanswered = |cx: &gpui::App| main.read(cx).map_or(0, RootView::unanswered_reads);
+        settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
+        let app = cx.update(|cx| main.update(cx, |_, _, cx| cx.entity()))?;
+        let theme = cx.update(|cx| GpuiWindowTheme::fixed(look.theme(), cx));
+        let window = cx.open_window(board.viewport(), |window, cx| {
+            app.update(cx, |app, cx| app.settings_window(theme, window, cx))
+                .expect("a library is open")
+        })?;
+        cx.simulate_window_decorations_change(
+            window.into(),
+            Decorations::Client { tiling: Tiling::default() },
+        );
+        cx.simulate_window_scale_factor_change(window.into(), look.scale);
+        let result = settling
+            .wait_for_shot(&mut cx, None, unanswered)
+            .map_err(|error| std::io::Error::other(error).into())
+            .and_then(|()| {
+                ShotRenderer::capture_settled(&mut cx, window.into(), name, board, look)
+            });
+        cx.update(|cx| window.update(cx, |_, window, _| window.remove_window()))?;
+        cx.update(|cx| main.update(cx, |_, window, _| window.remove_window()))?;
+        settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
+        line.close();
+        result
+    }
+
     /// Opens the open library's Settings window over this computer's appearance
     /// preferences, kept in `edition_config`.
     #[cfg(test)]
@@ -147,7 +200,8 @@ impl FakeApp {
         let app = self.root.entity(&self.cx).expect("the test window is open");
         let opening = self.cx.update(|cx| {
             cx.open_window(Default::default(), move |window, cx| {
-                app.update(cx, |app, cx| app.settings_window(window, cx))
+                let theme = GpuiWindowTheme::observe(window, cx);
+                app.update(cx, |app, cx| app.settings_window(theme, window, cx))
                     .expect("a library is open")
             })
         });

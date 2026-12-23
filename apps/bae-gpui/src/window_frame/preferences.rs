@@ -3,7 +3,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use bae_gpui_bae_kit::device_preferences::write_preferences;
+use bae_gpui_bae_kit::device_preferences::replace_json_file;
 
 use super::{placement::SavedFrame, CompanionWindow, WindowPlacementError};
 
@@ -58,7 +58,7 @@ impl FramePreferences {
         if self.saved.as_ref() == Some(&frame) {
             return Ok(false);
         }
-        write_preferences(&self.path, &frame)
+        replace_json_file(&self.path, &frame)
             .map_err(|error| WindowPlacementError::Write { path: self.path.clone(), error })?;
         self.saved = Some(frame);
         Ok(true)
