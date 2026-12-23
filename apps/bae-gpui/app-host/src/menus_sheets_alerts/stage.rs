@@ -3,20 +3,19 @@
 use std::rc::Rc;
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
+use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{
     control::Control, focus, view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction,
     ContextMenu, GpuiButton, GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
     PresentationId, Presentations,
 };
-use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement, Modifiers,
+    div, px, Context, Entity, FocusHandle, InteractiveElement, IntoElement, Modifiers,
     ParentElement, Pixels, Point, Render, Styled, Window,
 };
 
-use crate::{test_strings::strings_in, FakeApp};
+use crate::{layer_window::LayerWindow, FakeApp};
 
 pub(super) type Answers = Rc<std::cell::RefCell<Vec<String>>>;
 
@@ -105,49 +104,25 @@ impl Fixture {
 
     /// A window whose layers read in `language`.
     pub(super) async fn open_in(language: &'static str) -> Self {
-        let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let answers = Answers::default();
         let seen = answers.clone();
-        let (counter, opening) = app.cx.update(|cx| {
-            focus::bind_keys(cx);
-            let counter = ViewWorkCounter::install(cx);
-            let opening = cx.open_window(Default::default(), move |window, cx| {
-                cx.new(|cx| {
-                    let theme = GpuiTheme::resolve(Default::default(), window.appearance());
-                    let theme = GpuiWindowTheme::fixed(theme, cx);
-                    let strings = cx.new(|_| strings_in(language));
-                    let root = cx.focus_handle();
-                    let stack = cx.new(|cx| {
-                        Presentations::new(root.clone(), theme, strings, true, window, cx)
-                    });
-                    let opener = cx.focus_handle();
-                    window.focus(&opener, cx);
-                    Stage {
-                        root,
-                        stack,
-                        opener,
-                        next: cx.focus_handle(),
-                        row: cx.focus_handle(),
-                        row_anchor: AnchorBounds::default(),
-                        has_row: true,
-                        has_opener: true,
-                        answers: seen,
-                    }
-                })
-            });
-            (counter, opening)
-        });
-        app.cx.run_until_parked();
-        let handle = opening.await.unwrap();
-        let stage = app
-            .cx
-            .update(|cx| handle.update(cx, |_, _, cx| cx.entity()))
-            .expect("the window is open");
-        let mut window = HarnessWindow::new(handle.into(), &app.cx);
-        window.set_viewport();
-        window.visual.update(|window, _| window.activate_window());
-        app.settle().unwrap();
-        counter.take();
+        let opened = LayerWindow::open(language, move |parts, window, cx| {
+            let opener = cx.focus_handle();
+            window.focus(&opener, cx);
+            Stage {
+                root: parts.root,
+                stack: parts.stack,
+                opener,
+                next: cx.focus_handle(),
+                row: cx.focus_handle(),
+                row_anchor: AnchorBounds::default(),
+                has_row: true,
+                has_opener: true,
+                answers: seen,
+            }
+        })
+        .await;
+        let LayerWindow { view: stage, window, counter, app } = opened;
         Self { stage, window, counter, answers, app }
     }
 

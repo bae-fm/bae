@@ -2,21 +2,18 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    strings::Strings,
-    theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeCastReceiver, BridgeListedCastReceiver, BridgeRendererKind,
+    strings::Strings, theme::GpuiWindowTheme, BridgeCastReceiver, BridgeListedCastReceiver,
+    BridgeRendererKind,
 };
 use bae_gpui_bae_kit_services::cast_start::Connecting;
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
-use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_now_playing::{CastRowPlace, GpuiCastRows};
-use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement,
-    Render, Styled, TestAppContext, Window,
+    div, px, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers,
+    ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
-use crate::{test_strings::strings_in, FakeApp};
+use crate::layer_window::LayerWindow;
 
 type Calls = Rc<RefCell<Vec<String>>>;
 
@@ -71,87 +68,43 @@ impl Render for Rows {
 }
 
 struct Stage {
-    view: Entity<Rows>,
-    window: HarnessWindow,
-    counter: ViewWorkCounter,
+    layers: LayerWindow<Rows>,
     calls: Calls,
-    app: FakeApp,
 }
 
 impl Stage {
     async fn open(place: Place, receivers: Vec<BridgeListedCastReceiver>) -> Self {
-        let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let calls = Calls::default();
         let seen = calls.clone();
-        let (counter, opening) = app.cx.update(|cx| {
-            focus::bind_keys(cx);
-            let counter = ViewWorkCounter::install(cx);
-            let opening = cx.open_window(Default::default(), move |window, cx| {
-                cx.new(|cx| {
-                    let theme = GpuiTheme::resolve(Default::default(), window.appearance());
-                    let theme = GpuiWindowTheme::fixed(theme, cx);
-                    let strings = cx.new(|_| strings_in("en-US"));
-                    let root = cx.focus_handle();
-                    window.focus(&root, cx);
-                    let stack = cx.new(|cx| {
-                        Presentations::new(
-                            root.clone(),
-                            theme.clone(),
-                            strings.clone(),
-                            true,
-                            window,
-                            cx,
-                        )
-                    });
-                    Rows {
-                        root,
-                        stack,
-                        theme,
-                        strings,
-                        place,
-                        receivers,
-                        connecting: None,
-                        calls: seen,
-                    }
-                })
-            });
-            (counter, opening)
-        });
-        app.cx.run_until_parked();
-        let handle = opening.await.unwrap();
-        let view = app
-            .cx
-            .update(|cx| handle.update(cx, |_, _, cx| cx.entity()))
-            .expect("the window is open");
-        let mut window = HarnessWindow::new(handle.into(), &app.cx);
-        window.set_viewport();
-        window.visual.update(|window, _| window.activate_window());
-        app.settle().unwrap();
-        counter.take();
-        Self { view, window, counter, calls, app }
+        let layers = LayerWindow::open("en-US", move |parts, _, cx| Rows {
+            root: parts.root,
+            stack: parts.stack,
+            theme: parts.theme,
+            strings: parts.strings,
+            place,
+            receivers,
+            connecting: None,
+            calls: seen,
+        })
+        .await;
+        Self { layers, calls }
     }
 
     /// Run `input`, which takes at most `draws` draws.
     fn input(&mut self, name: &'static str, draws: usize, input: impl FnOnce(&mut HarnessWindow)) {
-        self.app.settle().unwrap();
-        self.counter.take();
-        input(&mut self.window);
-        self.app.settle().unwrap();
-        WorkBudget::discrete(name)
-            .allow_draws(draws, "the press, the release, and a menu or popover that opens")
-            .check(&self.counter.take())
-            .unwrap();
+        let why = "the press, the release, and a menu or popover that opens";
+        self.layers.input(name, draws, why, input);
     }
 
     fn connect(&mut self, connecting: Option<Connecting>) {
-        let view = self.view.clone();
-        self.window.visual.update(|_, cx| {
+        let view = self.layers.view.clone();
+        self.layers.window.visual.update(|_, cx| {
             view.update(cx, |view, cx| {
                 view.connecting = connecting;
                 cx.notify();
             })
         });
-        self.app.settle().unwrap();
+        self.layers.app.settle().unwrap();
     }
 
     fn calls(&self) -> Vec<String> {
@@ -159,25 +112,42 @@ impl Stage {
     }
 
     fn words(&mut self) -> Vec<String> {
-        self.window.painted_texts().into_iter().map(|(words, _)| words).collect()
+        self.layers.window.painted_texts().into_iter().map(|(words, _)| words).collect()
     }
 
-    /// Click where the window paints `words`, which it paints once.
-    fn click_words(&mut self, name: &'static str, draws: usize, words: &str) {
-        let painted = self.window.painted_texts();
+    /// The words the open details paint, from their title on.
+    fn details(&mut self) -> Vec<String> {
+        let words = self.words();
+        let labels = words.iter().position(|words| words == "Type").expect("the details are open");
+        words[labels - 1..].to_vec()
+    }
+
+    /// Where the window paints `words`, which it paints once.
+    fn painted(&mut self, words: &str) -> Bounds<Pixels> {
+        let painted = self.layers.window.painted_texts();
         let mut shown = painted.into_iter().filter(|(shown, _)| shown == words);
         let (_, bounds) = shown.next().unwrap_or_else(|| panic!("the window paints {words}"));
         assert!(shown.next().is_none(), "the window paints {words} twice");
-        self.input(name, draws, |window| {
-            window.visual.simulate_click(bounds.center(), Modifiers::none())
-        });
+        bounds
+    }
+
+    /// Click where the window paints `words`.
+    fn click_words(&mut self, name: &'static str, draws: usize, words: &str) {
+        let at = self.painted(words).center();
+        self.input(name, draws, |window| window.visual.simulate_click(at, Modifiers::none()));
+    }
+
+    /// Open the details of the row `id` from its menu.
+    fn open_details(&mut self, more: &'static str) {
+        self.input("Open a row's menu", 3, |window| window.click(more));
+        self.click_words("Choose Details", 3, "Details…");
     }
 
     /// The names of the window's buttons, sorted.
     fn button_names(&mut self) -> Vec<String> {
-        self.window.activate_accessibility();
-        self.app.settle().unwrap();
-        let tree = self.window.tree();
+        self.layers.window.activate_accessibility();
+        self.layers.app.settle().unwrap();
+        let tree = self.layers.window.tree();
         let mut names: Vec<_> = tree["nodes"]
             .as_object()
             .expect("GPUI reports nodes")
@@ -189,9 +159,8 @@ impl Stage {
         names
     }
 
-    fn close(mut self) {
-        self.window.visual.update(|window, _| window.remove_window());
-        self.app.finish();
+    fn close(self) {
+        self.layers.close();
     }
 }
 
@@ -227,25 +196,31 @@ fn kitchen() -> BridgeListedCastReceiver {
     }
 }
 
+/// Press the found row of *Den receiver* with the pointer and each key, one cast each.
+fn press_the_den(stage: &mut Stage) {
+    stage.input("Press a found row", 2, |window| window.click("cast-den"));
+    assert_eq!(stage.calls(), ["cast den"]);
+    stage.input("Press Enter on a found row", 2, |window| window.shortcut("enter"));
+    assert_eq!(stage.calls(), ["cast den"]);
+    stage.input("Press Space on a found row", 2, |window| window.press_space());
+    assert_eq!(stage.calls(), ["cast den"]);
+}
+
 #[gpui::test]
-async fn a_press_on_a_found_row_casts_to_it_once(_cx: &mut TestAppContext) {
-    for place in [Place::Picker, Place::Page] {
-        let mut stage = Stage::open(place, vec![living(), den()]).await;
+async fn a_press_on_a_found_row_of_the_picker_casts_to_it_once(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(Place::Picker, vec![living(), den()]).await;
+    press_the_den(&mut stage);
+    stage.close();
+}
 
-        stage.input("Press a found row", 2, |window| window.click("cast-den"));
-        assert_eq!(stage.calls(), ["cast den"]);
-        stage.input("Press Enter on a found row", 2, |window| window.shortcut("enter"));
-        assert_eq!(stage.calls(), ["cast den"]);
-        stage.input("Press Space on a found row", 2, |window| window.press_space());
-        assert_eq!(stage.calls(), ["cast den"]);
-
-        if let Place::Page = place {
-            stage.input("Open a found row's menu", 3, |window| window.click("more-den"));
-            assert!(stage.words().contains(&"Details…".to_owned()));
-            assert!(stage.calls().is_empty());
-        }
-        stage.close();
-    }
+#[gpui::test]
+async fn a_press_on_a_found_row_of_the_page_casts_to_it_once(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(Place::Page, vec![living(), den()]).await;
+    press_the_den(&mut stage);
+    stage.input("Open a found row's menu", 3, |window| window.click("more-den"));
+    assert!(stage.words().contains(&"Details…".to_owned()));
+    assert!(stage.calls().is_empty());
+    stage.close();
 }
 
 #[gpui::test]
@@ -279,28 +254,35 @@ async fn the_wait_shows_on_the_row_of_its_receiver(_cx: &mut TestAppContext) {
     stage.connect(Some(Connecting { receiver: kitchen().receiver, owner_deciding: false }));
     assert_eq!(stage.words(), ["Den receiver", "UPnP", "Kitchen", "Connecting…"]);
 
-    assert!(stage.window.visual.debug_bounds("spinner-den").is_none());
-    let spinner =
-        stage.window.visual.debug_bounds("spinner-kitchen").expect("the row shows a spinner");
-    let row = stage.window.visual.debug_bounds("cast-kitchen").expect("the row is a button");
+    assert!(stage.layers.window.visual.debug_bounds("spinner-den").is_none());
+    let spinner = stage
+        .layers
+        .window
+        .visual
+        .debug_bounds("spinner-kitchen")
+        .expect("the row shows a spinner");
+    let row = stage.layers.window.visual.debug_bounds("cast-kitchen").expect("the row is a button");
     assert!(row.contains(&spinner.center()), "{spinner:?} in {row:?}");
 
     // The button's name says the wait, so a screen reader reads no spinner beside it.
-    stage.window.activate_accessibility();
-    stage.app.settle().unwrap();
-    let tree = stage.window.tree();
+    stage.layers.window.activate_accessibility();
+    stage.layers.app.settle().unwrap();
+    let tree = stage.layers.window.tree();
     let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
     assert!(nodes.values().all(|node| node["aria"]["role"] != "ProgressIndicator"), "{tree}");
     stage.close();
 }
 
 #[gpui::test]
-async fn disconnect_runs_its_action_once(_cx: &mut TestAppContext) {
+async fn the_pickers_disconnect_runs_its_action_once(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(Place::Picker, vec![living(), den()]).await;
     stage.input("Press Disconnect", 2, |window| window.click("disconnect-living"));
     assert_eq!(stage.calls(), ["disconnect"]);
     stage.close();
+}
 
+#[gpui::test]
+async fn the_menus_disconnect_runs_its_action_once(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(Place::Page, vec![living(), den()]).await;
     stage.input("Open the casting row's menu", 3, |window| window.click("more-living"));
     stage.click_words("Choose Disconnect", 3, "Disconnect");
@@ -308,32 +290,37 @@ async fn disconnect_runs_its_action_once(_cx: &mut TestAppContext) {
     stage.close();
 }
 
+/// *Kitchen*, which states its model.
+fn kitchen_with_model() -> BridgeListedCastReceiver {
+    let mut kitchen = kitchen();
+    kitchen.receiver.model = Some("Speaker 2".into());
+    kitchen.receiver.address = "192.0.2.3".into();
+    kitchen
+}
+
 #[gpui::test]
 async fn details_shows_the_receiver(_cx: &mut TestAppContext) {
-    let mut with_model = kitchen();
-    with_model.receiver.model = Some("Speaker 2".into());
-    with_model.receiver.address = "192.0.2.3".into();
-    let mut stage = Stage::open(Place::Page, vec![with_model, den()]).await;
+    let mut stage = Stage::open(Place::Page, vec![kitchen_with_model(), den()]).await;
 
-    stage.input("Open a row's menu", 3, |window| window.click("more-kitchen"));
-    stage.click_words("Choose Details", 3, "Details…");
-    let words = stage.words();
-    let details = words.iter().position(|words| words == "Type").expect("the details show a type");
-    assert_eq!(words[details - 1], "Kitchen");
-    assert_eq!(words[details..], ["Type", "AirPlay", "Model", "Speaker 2", "Address", "192.0.2.3"]);
+    stage.open_details("more-kitchen");
+    assert_eq!(
+        stage.details(),
+        ["Kitchen", "Type", "AirPlay", "Model", "Speaker 2", "Address", "192.0.2.3"]
+    );
 
     stage.input("Close the details with Escape", 2, |window| window.shortcut("escape"));
     assert!(!stage.words().contains(&"Type".to_owned()));
     // Focus is back on the ⋯ button, which Space presses.
     stage.input("Press Space on the ⋯ button", 3, |window| window.press_space());
     assert!(stage.words().contains(&"Details…".to_owned()));
-    stage.input("Close the menu with Escape", 2, |window| window.shortcut("escape"));
-
-    stage.input("Open the other row's menu", 3, |window| window.click("more-den"));
-    stage.click_words("Choose Details", 3, "Details…");
-    let words = stage.words();
-    let details = words.iter().position(|words| words == "Type").expect("the details show a type");
-    assert_eq!(words[details..], ["Type", "UPnP", "Address", "192.0.2.1"]);
     assert!(stage.calls().is_empty());
+    stage.close();
+}
+
+#[gpui::test]
+async fn details_leave_out_a_model_the_receiver_does_not_state(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(Place::Page, vec![den()]).await;
+    stage.open_details("more-den");
+    assert_eq!(stage.details(), ["Den receiver", "Type", "UPnP", "Address", "192.0.2.1"]);
     stage.close();
 }

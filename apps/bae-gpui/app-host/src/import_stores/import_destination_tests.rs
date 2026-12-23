@@ -1,22 +1,16 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{
-    strings::Strings,
-    theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeImportDestination,
-};
+use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeImportDestination};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
-use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_release_editing::GpuiImportDestination;
-use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement, Render,
-    Styled, TestAppContext, Window,
+    div, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement, Render, Styled,
+    TestAppContext, Window,
 };
 use serde_json::Value;
 
-use crate::{test_strings::strings_in, FakeApp};
+use crate::layer_window::LayerWindow;
 
 type Calls = Rc<RefCell<Vec<BridgeImportDestination>>>;
 
@@ -58,77 +52,39 @@ impl Render for Settings {
 }
 
 struct Stage {
-    window: HarnessWindow,
-    counter: ViewWorkCounter,
+    layers: LayerWindow<Settings>,
     calls: Calls,
-    app: FakeApp,
 }
 
 impl Stage {
     async fn open(enabled: bool) -> Self {
-        let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let calls = Calls::default();
         let seen = calls.clone();
-        let (counter, opening) = app.cx.update(|cx| {
-            focus::bind_keys(cx);
-            let counter = ViewWorkCounter::install(cx);
-            let opening = cx.open_window(Default::default(), move |window, cx| {
-                cx.new(|cx| {
-                    let theme = GpuiTheme::resolve(Default::default(), window.appearance());
-                    let theme = GpuiWindowTheme::fixed(theme, cx);
-                    let strings = cx.new(|_| strings_in("en-US"));
-                    let root = cx.focus_handle();
-                    window.focus(&root, cx);
-                    let stack = cx.new(|cx| {
-                        Presentations::new(
-                            root.clone(),
-                            theme.clone(),
-                            strings.clone(),
-                            true,
-                            window,
-                            cx,
-                        )
-                    });
-                    let focus = cx.focus_handle();
-                    Settings { root, stack, theme, strings, focus, enabled, calls: seen }
-                })
-            });
-            (counter, opening)
-        });
-        app.cx.run_until_parked();
-        let handle = opening.await.unwrap();
-        let mut window = HarnessWindow::new(handle.into(), &app.cx);
-        window.set_viewport();
-        window.visual.update(|window, _| window.activate_window());
-        app.settle().unwrap();
-        counter.take();
-        Self { window, counter, calls, app }
+        let layers = LayerWindow::open("en-US", move |parts, _, cx| Settings {
+            root: parts.root,
+            stack: parts.stack,
+            theme: parts.theme,
+            strings: parts.strings,
+            focus: cx.focus_handle(),
+            enabled,
+            calls: seen,
+        })
+        .await;
+        Self { layers, calls }
     }
 
     /// Run `input`, which takes at most `draws` draws.
     fn input(&mut self, name: &'static str, draws: usize, input: impl FnOnce(&mut HarnessWindow)) {
-        self.app.settle().unwrap();
-        self.counter.take();
-        input(&mut self.window);
-        self.app.settle().unwrap();
-        WorkBudget::discrete(name)
-            .allow_draws(draws, "the press, the release, and a menu that opens")
-            .check(&self.counter.take())
-            .unwrap();
+        self.layers.input(name, draws, "the press, the release, and a menu that opens", input);
     }
 
     /// The accessibility nodes of `role`, in no order.
     fn nodes(&mut self, role: &str) -> Vec<Value> {
-        self.window.activate_accessibility();
-        self.app.settle().unwrap();
-        let tree = self.window.tree();
+        self.layers.window.activate_accessibility();
+        self.layers.app.settle().unwrap();
+        let tree = self.layers.window.tree();
         let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
         nodes.values().filter(|node| node["aria"]["role"] == role).cloned().collect()
-    }
-
-    fn close(mut self) {
-        self.window.visual.update(|window, _| window.remove_window());
-        self.app.finish();
     }
 }
 
@@ -154,14 +110,14 @@ async fn choosing_a_destination_sends_it_once(_cx: &mut TestAppContext) {
             ("\"This computer\"".to_owned(), "\"True\"".to_owned()),
         ]
     );
-    let painted = stage.window.painted_texts();
+    let painted = stage.layers.window.painted_texts();
     let words: Vec<_> = painted.iter().map(|(words, _)| words.as_str()).collect();
     assert_eq!(words, ["This computer", "This computer", "Cloud"]);
     let cloud = painted[2].1.center();
 
     stage.input("Choose Cloud", 3, |window| window.visual.simulate_click(cloud, Modifiers::none()));
     assert_eq!(stage.calls.take(), [BridgeImportDestination::Cloud]);
-    stage.close();
+    stage.layers.close();
 }
 
 #[gpui::test]
@@ -170,5 +126,5 @@ async fn a_disabled_destination_opens_no_menu(_cx: &mut TestAppContext) {
     stage.input("Press a disabled destination", 2, |window| window.click("import-to"));
     assert!(stage.nodes("MenuItemRadio").is_empty());
     assert!(stage.calls.take().is_empty());
-    stage.close();
+    stage.layers.close();
 }
