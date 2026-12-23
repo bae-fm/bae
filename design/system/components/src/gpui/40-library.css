@@ -29,3 +29,5 @@
 /* A seek bar's clocks are as wide as the widest each can read in Inter: `-999:59:59` before the line and `999:59:59` after it. */
 .bae-g.bae-m-seek .bae-seek-time:first-child { width: 58px; }
 .bae-g.bae-m-seek .bae-seek-time:last-child { width: 51px; }
+/* Nor does the album's title have any. */
+.bae-g .bae-m-albumpanel-title { letter-spacing: normal; }

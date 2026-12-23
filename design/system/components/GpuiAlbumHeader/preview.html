@@ -13,7 +13,8 @@
     W('Resting', h(B.GpuiAlbumHeader, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' })),
     W('Two releases', h(B.GpuiAlbumHeader, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { releases: 'CD, LP', release: 'CD' }))),
     W('Unplayable', h(B.GpuiAlbumHeader, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { unplayable: 'On Ana’s Mac' }))),
-    W('Unplayable, hovered', h('div', { style: { paddingBottom: 28 } }, h(B.GpuiAlbumHeader, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { unplayable: 'On Ana’s Mac', unplayableHover: true })))),
+    // GPUI draws a help tag over the page, so this one comes after the header and is read after it.
+    W('Unplayable, hovered', h('div', { style: { position: 'relative', paddingBottom: 28 } }, h(B.GpuiAlbumHeader, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { unplayable: 'On Ana’s Mac' })), h('div', { style: { position: 'absolute', left: 0, top: 94, display: 'flex' } }, h(B.GpuiHelpTag, { text: 'On Ana’s Mac' }, h('span', { style: { width: 200 } }))))),
     W('Rated', h(B.GpuiAlbumHeader, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { rating: 4 }))),
     W('Heart system', h(B.GpuiAlbumHeader, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { rating: 4, ratingSystem: 'heart' }))),
     W('None system', h(B.GpuiAlbumHeader, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { rating: 4, ratingSystem: 'none' }))),
