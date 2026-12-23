@@ -188,7 +188,10 @@ pub(crate) fn assert_arrivals_move_up(
     after: &GridMotionFrame,
 ) {
     for (id, end) in after.cards.iter().filter(|(id, _)| !before.cards.contains_key(*id)) {
-        let Some(start) = frames.iter().find_map(|frame| frame.cards.get(id)) else { continue };
+        let start = frames
+            .iter()
+            .find_map(|frame| frame.cards.get(id))
+            .expect("`after`, the last of `frames`, draws the card");
         for frame in frames.iter().filter(|frame| frame.in_view(id)) {
             assert_eq!(frame.opacities[id], after.opacities[id], "{id} arrives faded");
         }
@@ -232,6 +235,8 @@ impl GridFixture {
         let card_over_detail = [detail, closing].into_iter().flatten().any(|panel| {
             let panel = panel.scale(1.);
             let Some(at) = painted.iter().position(|(quad, _)| *quad == panel) else {
+                // A detail of no height paints nothing that a card could cover.
+                assert!(panel.size.height.0 == 0., "the detail at {panel:?} paints no panel");
                 return false;
             };
             painted[at + 1..].iter().any(|(quad, _)| {

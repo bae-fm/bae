@@ -78,7 +78,7 @@ fn assert_slides_between(
         let slack = px(2.) + distance(*start, *end) * 0.02;
         let both = start.union(end).dilate(slack);
         for (index, frame) in frames.iter().enumerate() {
-            let Some(card) = frame.cards.get(id) else { continue };
+            let card = frame.cards.get(id).unwrap_or_else(|| panic!("frame {index} draws no {id}"));
             assert!(
                 both.contains(&card.origin) && both.contains(&card.bottom_right()),
                 "frame {index}: {id} at {card:?}, outside {start:?} to {end:?}"
