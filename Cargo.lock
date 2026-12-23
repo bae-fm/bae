@@ -1542,6 +1542,7 @@ dependencies = [
  "bae-gpui-library-kit",
  "bae-gpui-now-playing",
  "bae-gpui-playback-panes",
+ "bae-gpui-release-editing",
  "bae-gpui-services",
  "bae-gpui-settings-window",
  "bae-gpui-shots-harness",

@@ -2,6 +2,7 @@ mod cover_gallery_tests;
 mod desktop_subscriptions_tests;
 mod find_online_source_switch_tests;
 mod folder_images_lightbox_tests;
+mod import_destination_tests;
 mod import_folder_entry_tests;
 mod import_list_selection_request_tests;
 mod import_list_slot_tests;

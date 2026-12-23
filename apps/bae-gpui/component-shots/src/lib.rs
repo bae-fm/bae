@@ -53,6 +53,8 @@ mod gpui_help_tag;
 #[cfg(target_os = "linux")]
 mod gpui_icon_button;
 #[cfg(target_os = "linux")]
+mod gpui_import_destination;
+#[cfg(target_os = "linux")]
 mod gpui_item;
 #[cfg(target_os = "linux")]
 mod gpui_library_heading;
@@ -207,6 +209,7 @@ mod scenes {
             &super::gpui_disclosure::SCENES,
             &super::gpui_icon_button::SCENES,
             &super::gpui_item::SCENES,
+            &super::gpui_import_destination::SCENES,
             &super::gpui_note::SCENES,
             &super::gpui_picture_choice::SCENES,
             &super::gpui_progress_line::SCENES,

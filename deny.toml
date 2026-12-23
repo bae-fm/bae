@@ -428,6 +428,7 @@ deny = [
         "bae-gpui-settings-window",
         "bae-gpui",
         "bae-gpui-fixtures",
+        "bae-gpui-app-host",
         "bae-gpui-shot-staging",
         "bae-gpui-component-shots",
         "bae-gpui-shots",
