@@ -748,13 +748,15 @@ as open, the card of the entry that the grid keeps the album's detail with
 hasn't read shows a still square where the cover goes. A card's right-click menu
 and the ⋯ button over its cover offer *Play*, *Add to queue* and *Add next* on
 the picked albums when the card is one of them and on its album otherwise, and
-*Delete album…* when they act on one album. While the pointer isn't over a card,
-the ⋯ button has no keyboard focus and its menu is closed, the button draws
-nothing and keeps its corner, so a press on the rest of the cover opens the
-album. A drag of a card starts once the pointer has moved 2 points with the
-button down. Tab reaches each card in view, and Space presses it as a click
-does. A screen reader reads the pinned strip before the cards, and each card's
-title, artist line and year in that order.
+*Delete album…* when they act on one album. Acting on more than one album, the
+first three read *Play N albums*, *Add N albums to queue* and *Add N albums
+next*, with N the number of albums. While the pointer isn't over a card, the ⋯
+button has no keyboard focus and its menu is closed, the button draws nothing
+and keeps its corner, so a press on the rest of the cover opens the album. A
+drag of a card starts once the pointer has moved 2 points with the button down.
+Tab reaches each card in view, and Space presses it as a click does. A screen
+reader reads the pinned strip before the cards, and each card's title, artist
+line and year in that order.
 
 **How the album grid moves.** On macOS the album grid's rows change when a
 detail opens, grows, closes or switches, when the list regroups or resorts, when
