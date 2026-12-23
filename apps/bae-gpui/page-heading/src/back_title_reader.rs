@@ -62,7 +62,7 @@ impl<V: 'static> HeadRead<V> {
 
 /// The live read of the title of the place the Library's Back goes to: the person's name, the
 /// work's title or the album's title, which follows the database while Back shows it. A target
-/// that is a view's name or a person's whole list has its title already and reads nothing.
+/// that is a view's name has its title already and reads nothing.
 pub(crate) struct BackTitleReader {
     target: Option<LibraryBackTarget>,
     title: Option<String>,
@@ -125,7 +125,7 @@ impl BackTitleReader {
                 work.close();
                 album.show(id, |head| head.album.title, unanswered, report, cancel_failed, cx);
             }
-            Some(LibraryBackTarget::SeeAll { .. } | LibraryBackTarget::View(_)) | None => {
+            Some(LibraryBackTarget::View(_)) | None => {
                 person.close();
                 work.close();
                 album.close();

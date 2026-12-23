@@ -28,11 +28,7 @@ fn select_artist(browse: &Browse, person_id: &str, cx: &mut TestAppContext) {
 }
 
 fn open_see_all(browse: &Browse, section: BridgePersonSectionKind, cx: &mut TestAppContext) {
-    let see_all = PersonSeeAll {
-        person_id: "artist-1".into(),
-        person_name: "Name of artist-1".into(),
-        section,
-    };
+    let see_all = PersonSeeAll { person_id: "artist-1".into(), section };
     browse.session().update(cx, |session, cx| session.open_see_all(see_all, cx));
 }
 
@@ -61,7 +57,7 @@ fn person(id: &str) -> LibraryPage {
 }
 
 fn see_all_target() -> Option<LibraryBackTarget> {
-    Some(LibraryBackTarget::SeeAll { person_name: "Name of artist-1".into() })
+    Some(LibraryBackTarget::Page(person("artist-1")))
 }
 
 #[gpui::test]

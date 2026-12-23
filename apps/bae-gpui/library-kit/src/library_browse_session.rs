@@ -38,18 +38,12 @@ pub type ComposerListSlot = BrowseListSlot<
 #[derive(Clone)]
 pub struct PersonSeeAll {
     pub person_id: String,
-    /// The words the Back button of the whole list uses.
-    pub person_name: String,
     pub section: BridgePersonSectionKind,
 }
 
 /// What the Library's Back goes back to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LibraryBackTarget {
-    /// A section of a person's page shown as its whole list, which goes back to the page.
-    SeeAll {
-        person_name: String,
-    },
     Album(String),
     /// A person's or a work's page.
     Page(LibraryPage),
@@ -297,7 +291,8 @@ impl LibraryBrowseSession {
     /// picked from.
     pub fn back_target(&self, mode: LibraryBrowserMode, cx: &App) -> Option<LibraryBackTarget> {
         if let Some(see_all) = self.shown_see_all(mode, cx) {
-            return Some(LibraryBackTarget::SeeAll { person_name: see_all.person_name.clone() });
+            let person = LibraryPage::Person(see_all.person_id.clone());
+            return Some(LibraryBackTarget::Page(person));
         }
         let ui = self.ui.read(cx);
         let picked = self.picked_person_id(mode);

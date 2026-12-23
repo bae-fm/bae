@@ -78,7 +78,6 @@ impl Render for GpuiLibraryBack {
         };
         let strings = self.strings.read(cx);
         let name = match &target {
-            LibraryBackTarget::SeeAll { person_name } => Some(Cow::from(person_name.as_str())),
             LibraryBackTarget::View(mode) => Some(mode.display_name(strings)),
             LibraryBackTarget::Album(_) | LibraryBackTarget::Page(_) => {
                 self.titles.read(cx).title().map(Cow::from)

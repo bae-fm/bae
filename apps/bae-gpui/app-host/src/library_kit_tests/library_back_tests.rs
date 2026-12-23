@@ -138,20 +138,18 @@ fn back_beside_a_list_names_the_view_and_reads_nothing(cx: &mut TestAppContext) 
 }
 
 #[gpui::test]
-fn back_to_a_persons_page_from_a_section_reads_nothing(cx: &mut TestAppContext) {
-    let browse = Browse::new(&[], cx);
+fn back_to_a_persons_page_from_a_section_reads_the_persons_name(cx: &mut TestAppContext) {
+    let browse = Browse::configured(&[], named_people, cx);
     open_person(&browse, "artist-1", cx);
     browse.session().update(cx, |session, cx| {
-        let see_all = PersonSeeAll {
-            person_id: "artist-1".into(),
-            person_name: "Name of artist-1".into(),
-            section: BridgePersonSectionKind::Albums,
-        };
+        let see_all =
+            PersonSeeAll { person_id: "artist-1".into(), section: BridgePersonSectionKind::Albums };
         session.open_see_all(see_all, cx);
     });
     let mut shown = Shown::open(browse, cx);
+    shown.settle(cx);
     assert_eq!(shown.name().as_deref(), Some("Back to Name of artist-1"));
-    assert_eq!(shown.browse.calls(PERSON_READ), Vec::<String>::new());
+    assert_eq!(shown.browse.calls(PERSON_READ), ["\"artist-1\""]);
     shown.close();
 }
 
