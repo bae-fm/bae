@@ -12,4 +12,4 @@ pub use cast_button::{CastControls, GpuiCastButton, GpuiCastPopover};
 pub use cast_row::{CastReceiverAction, CastRowPlace, GpuiCastRows};
 pub use play_pause::GpuiPlayPause;
 pub use playback_cast_pin::{CastPinParts, GpuiPlaybackCastPin};
-pub use transport::{GpuiTransport, SetRepeatMode, SetShuffle};
+pub use transport::{GpuiTransport, SetPlaying, SetRepeatMode, SetShuffle};

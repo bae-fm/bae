@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeIcon},
 };
-use bae_gpui_bae_kit_views::{PlayPauseControl, PlayPauseLook};
+use bae_gpui_bae_kit_views::PlayPauseControl;
 use gpui::{
     div, prelude::FluentBuilder, px, App, FocusHandle, IntoElement, ParentElement, Pixels, Styled,
     Window,
@@ -26,10 +26,11 @@ pub struct GpuiPlayPause<'a> {
 }
 
 impl GpuiPlayPause<'_> {
+    /// `set` takes whether a press asks to play or to pause.
     pub fn element(
         self,
         strings: &Strings,
-        toggle: impl Fn(&mut Window, &mut App) + 'static,
+        set: impl Fn(bool, &mut Window, &mut App) + 'static,
         cx: &App,
     ) -> impl IntoElement {
         let Self { focus, is_playing, waits_on_storage, theme } = self;
@@ -37,10 +38,10 @@ impl GpuiPlayPause<'_> {
             focus,
             is_playing,
             icon_size: GpuiThemeIcon::LARGE,
-            look: PlayPauseLook::Bare { side: SIDE },
+            side: SIDE,
             theme,
         }
-        .element(strings, toggle, cx);
+        .element(strings, set, cx);
         div()
             .relative()
             .flex_none()

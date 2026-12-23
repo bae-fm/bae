@@ -28,7 +28,7 @@ fn play_pause(
     preview(
         GpuiPlayPause { focus: &focus, is_playing, waits_on_storage, theme: look.theme() }.element(
             &look.strings(),
-            |_, _| {},
+            |_, _, _| {},
             cx,
         ),
     )

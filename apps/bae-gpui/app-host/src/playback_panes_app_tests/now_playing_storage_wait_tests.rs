@@ -1,11 +1,15 @@
 use bae_gpui_bae_kit::{BridgePlaybackValueState, BridgeRepeatMode};
+use bae_gpui_bae_kit_services::{fixed_value, PlaybackSources};
 use bae_gpui_bae_kit_views::MotionSettings;
 use bae_gpui_fake_core::OwedAnswers;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, TestAppContext};
 
-use super::{nodes, open, paused, waiting, Transport};
-use crate::painted_scene::{Painted, Painter};
+use super::{nodes, open, paused, status, values, waiting, Transport};
+use crate::{
+    followed_stores::stopped_sources,
+    painted_scene::{Painted, Painter},
+};
 
 /// What the transport paints in `state`, under a fixed clock when `fixed`.
 fn painted(state: BridgePlaybackValueState, fixed: bool) -> Painted {
@@ -16,10 +20,15 @@ fn painted(state: BridgePlaybackValueState, fixed: bool) -> Painted {
         motion.set_fixed(fixed, cx);
         cx.set_global(motion);
     });
+    let sources = PlaybackSources {
+        values: fixed_value(values(state)),
+        queue_status: fixed_value(status(BridgeRepeatMode::Off)),
+        ..stopped_sources()
+    };
     painter.paint(|window, cx| {
         cx.new(|cx| {
-            let line = OwedAnswers::default();
-            Transport::new(state, BridgeRepeatMode::Off, line, window, cx)
+            let reads = OwedAnswers::default();
+            Transport::new(sources, &reads, OwedAnswers::default(), window, cx)
         })
     })
 }
@@ -28,7 +37,7 @@ fn painted(state: BridgePlaybackValueState, fixed: bool) -> Painted {
 async fn wait_turns_the_arc(_cx: &mut TestAppContext) {
     assert!(painted(waiting(), false).moves());
 
-    let (mut window, _) = open(waiting(), BridgeRepeatMode::Off).await;
+    let mut window = open(waiting(), BridgeRepeatMode::Off).await.window;
     window.app.cx.update(|cx| {
         cx.set_reduce_motion(false);
         cx.refresh_windows();
@@ -45,7 +54,7 @@ async fn wait_turns_the_arc(_cx: &mut TestAppContext) {
     });
     window.finish();
 
-    let (mut window, _) = open(waiting(), BridgeRepeatMode::Off).await;
+    let mut window = open(waiting(), BridgeRepeatMode::Off).await.window;
     let arcs = nodes(&mut window, "ProgressIndicator");
     assert_eq!(arcs, [("Downloading the track…".to_owned(), None)]);
     let read = window.input.read_in_order();

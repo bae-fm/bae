@@ -49,7 +49,7 @@ fn transport(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         } else {
             BridgeRepeatMode::Off
         }),
-        on_play_pause: Rc::new(|_, _| {}),
+        on_set_playing: Rc::new(|_, _, _| {}),
         on_next: Rc::new(|_, _| {}),
         on_previous: Rc::new(|_, _| {}),
         on_set_shuffle: Rc::new(|_, _, _| {}),

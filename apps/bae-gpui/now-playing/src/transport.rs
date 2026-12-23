@@ -19,6 +19,9 @@ use gpui::{
 
 use crate::play_pause::GpuiPlayPause;
 
+/// Plays or pauses: whether the press asks to play.
+pub type SetPlaying = Rc<dyn Fn(bool, &mut Window, &mut App)>;
+
 /// Sets shuffle on or off.
 pub type SetShuffle = Rc<dyn Fn(bool, &mut Window, &mut App)>;
 
@@ -36,7 +39,7 @@ pub struct GpuiTransport {
     pub shuffled: bool,
     /// The repeat mode; `None` until core says it.
     pub repeat_mode: Option<BridgeRepeatMode>,
-    pub on_play_pause: WindowAction,
+    pub on_set_playing: SetPlaying,
     pub on_next: WindowAction,
     pub on_previous: WindowAction,
     pub on_set_shuffle: SetShuffle,
@@ -72,7 +75,7 @@ impl RenderOnce for GpuiTransport {
             }
             .element(ButtonAction::Press, move |window, cx| press(window, cx), cx)
         };
-        let (on_play_pause, on_set_shuffle) = (self.on_play_pause, self.on_set_shuffle);
+        let (on_set_playing, on_set_shuffle) = (self.on_set_playing, self.on_set_shuffle);
         div()
             .flex()
             .items_center()
@@ -104,7 +107,11 @@ impl RenderOnce for GpuiTransport {
                     waits_on_storage: self.waits_on_storage,
                     theme,
                 }
-                .element(strings, move |window, cx| on_play_pause(window, cx), cx),
+                .element(
+                    strings,
+                    move |playing, window, cx| on_set_playing(playing, window, cx),
+                    cx,
+                ),
             )
             .child(skip(
                 "next",
