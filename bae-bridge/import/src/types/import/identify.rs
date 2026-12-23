@@ -296,7 +296,7 @@ pub struct BridgeIdentifyRun {
 }
 
 /// Mirrors `bae_identify::signals::TextSignal`.
-#[derive(Debug, Clone, uniffi::Enum)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeTextSignal {
     Scanning { catalogs: Vec<String>, free_text: Vec<String> },
     Settled { catalogs: Vec<String>, free_text: Vec<String> },

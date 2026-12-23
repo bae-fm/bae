@@ -3109,7 +3109,9 @@ While the run is out, the pane names in words each thing it still waits on:
 a Disc ID or ISRC still being read from the folder, a catalog still being
 asked about a clue, the title search waiting on the clues, and the artwork
 still being read, which can add barcodes and catalog numbers. The search
-form reports that bae is still reading the artwork.
+form reports that bae is still reading the artwork. On Windows and Linux the
+search form says nothing when reading the folder's text fails: the run ends as
+bae's own error, which the automatic section states.
 
 The pane shows each identifier the folder states as a chip: its name and its
 value, with no catalog and no count. A chip has one of three looks. An off

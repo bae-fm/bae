@@ -147,8 +147,8 @@ pub use bae_bridge_import::{
     BridgeCoverGalleryRequest, BridgeCoverGallerySnapshot, BridgeCoverItemLabel, BridgeFolderCheck,
     BridgeFolderImageFocus, BridgeFolderImageNeighbors, BridgeFolderImages,
     BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeGalleryCover, BridgeIdentifyRun,
-    BridgeIdentifyState, BridgeInternalFailure, BridgeLookupChoiceEdit, BridgeLookupStep,
-    BridgePaneOutcome, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources,
+    BridgeIdentifyState, BridgeLookupChoiceEdit, BridgeLookupStep, BridgePaneOutcome,
+    BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources,
     BridgeShownIdentifyState, BridgeSignals, BridgeSourceSearch, BridgeSourceSearchEntry,
     BridgeTermsStatement, BridgeTextSignal, BridgeTextStatement, BridgeYearStatement,
 };

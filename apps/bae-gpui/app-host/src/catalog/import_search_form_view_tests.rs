@@ -2,7 +2,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeSearchQuery,
+    BridgeSearchQuery, BridgeTextSignal,
 };
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_release_editing::ImportSearchFormView;
@@ -38,7 +38,8 @@ impl Render for FormWindow {
 }
 
 fn scanned(free_text: &str) -> Signals {
-    Signals { free_text: vec![free_text.to_owned()], is_scanning: true, ..Signals::default() }
+    let free_text = vec![free_text.to_owned()];
+    Signals { text: BridgeTextSignal::Scanning { catalogs: Vec::new(), free_text } }
 }
 
 impl ComponentWindow<FormWindow> {

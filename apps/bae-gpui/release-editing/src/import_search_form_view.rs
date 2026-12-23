@@ -6,14 +6,12 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{
-        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace,
-    },
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeSearchQuery,
 };
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
-    control::{symbol, Control},
+    control::Control,
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
     ButtonAction, ButtonSize, GpuiButton,
@@ -151,7 +149,7 @@ impl ImportSearchFormView {
         }
         let (free_text, catalog_values) = signals
             .as_ref()
-            .map(|signals| (signals.free_text.clone(), signals.catalog_values.clone()))
+            .map(|signals| (signals.free_text().to_vec(), signals.catalog_values().to_vec()))
             .unwrap_or_default();
         for field in [&self.artist, &self.album] {
             field.update(cx, |field, _| field.set_suggestions(free_text.clone()));
@@ -165,7 +163,7 @@ impl ImportSearchFormView {
     /// empty, Artist starts with the folder's first free text.
     pub fn search_manually(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let form = self.form(cx);
-        let seed = self.signals.as_ref().and_then(|signals| signals.free_text.first());
+        let seed = self.signals.as_ref().and_then(|signals| signals.free_text().first());
         if let Some(seed) = seed.filter(|_| form.artist.is_empty() && form.album.is_empty()) {
             let seed = seed.clone();
             self.artist.update(cx, |field, cx| field.set_text(seed, window, cx));
@@ -328,7 +326,7 @@ impl Render for ImportSearchFormView {
         let signals = self.signals.as_ref();
         // Reading the artwork can add suggestions, which the barcode's field takes none of.
         let reading = signals
-            .filter(|signals| signals.is_scanning && self.tab != SearchTab::Barcode)
+            .filter(|signals| signals.is_scanning() && self.tab != SearchTab::Barcode)
             .map(|_| {
                 let words = text!(strings, Localizable, "Reading the artwork for suggestions…");
                 GpuiThemeTextStyle::BODY
@@ -336,19 +334,6 @@ impl Render for ImportSearchFormView {
                     .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
                     .child(shot_text(words.into_owned(), cx))
             });
-        let failure = signals.and_then(|signals| signals.failure.as_ref()).map(|failure| {
-            direction
-                .row(GpuiThemeTextStyle::BODY.styled_div(true))
-                .items_center()
-                .gap(ThemeSpace::INLINE)
-                .text_color(theme.color(GpuiThemeColor::WARNING))
-                .child(symbol(
-                    "error.svg",
-                    GpuiThemeIcon::SMALL.circle_symbol_size(),
-                    theme.color(GpuiThemeColor::WARNING),
-                ))
-                .child(div().min_w_0().child(shot_text(failure.detail.clone(), cx)))
-        });
         div()
             .flex()
             .flex_col()
@@ -359,6 +344,5 @@ impl Render for ImportSearchFormView {
             .children(fields)
             .child(direction.row(div()).child(search))
             .children(reading)
-            .children(failure)
     }
 }
