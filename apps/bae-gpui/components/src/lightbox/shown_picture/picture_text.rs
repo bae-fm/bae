@@ -124,9 +124,7 @@ impl PictureText {
     }
 
     fn rested(&mut self) {
-        if let Some(zoomed) = &mut self.zoomed {
-            zoomed.read = ScreenRead::Rested;
-        }
+        self.zoomed.as_mut().expect("leaving the zoom drops its rest").read = ScreenRead::Rested;
     }
 
     fn read_screen<H: ImageCore>(
@@ -177,19 +175,26 @@ impl PictureText {
             cx.background_spawn(async move { reader.read_picture_text(&compose(raster, &layers)) });
         cx.spawn(async move |picture, cx| {
             let lines = read.await;
-            drop(picture.update(cx, |picture, cx| match lines {
-                Ok(lines) => {
-                    let before = picture.text.lines().cloned().unwrap_or_default();
-                    keep(&mut picture.text, placed(lines, raster, of));
-                    // A reading that leaves the same lines to select changes nothing drawn.
-                    if picture.text.lines() != Some(&before) {
-                        cx.notify();
+            drop(picture.update(cx, |picture, cx| {
+                let before = picture.text.lines().cloned().unwrap_or_default();
+                match lines {
+                    Ok(lines) => keep(&mut picture.text, placed(lines, raster, of)),
+                    // What the read was of shows with no text to select, and a selection goes
+                    // with the text.
+                    Err(error) => {
+                        report_bug(&format!(
+                            "The lightbox could not read its picture's text ({error:?})"
+                        ));
+                        keep(&mut picture.text, Lines::default());
+                        if picture.text.lines().is_none_or(|lines| lines.is_empty()) {
+                            picture.text.selection = None;
+                        }
                     }
                 }
-                // The picture stays with no text to select.
-                Err(error) => report_bug(&format!(
-                    "The lightbox could not read its picture's text ({error:?})"
-                )),
+                // A reading that leaves the same lines to select changes nothing drawn.
+                if picture.text.lines().cloned().unwrap_or_default() != before {
+                    cx.notify();
+                }
             }));
         })
     }

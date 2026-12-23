@@ -156,3 +156,34 @@ async fn a_picture_whose_text_cannot_be_read_has_none_to_select(_cx: &mut TestAp
     assert!(stage.has("lightbox-picture") && !stage.has("lightbox-retry"));
     stage.finish();
 }
+
+#[gpui::test]
+async fn a_zoomed_screen_that_cannot_be_read_has_no_text_to_select(_cx: &mut TestAppContext) {
+    let mut stage = Stage::window(&["front"], None).await;
+    stage.text_reader().answer(|width, height| match (width, height) {
+        (64, 64) => Ok(two_lines(width, height)),
+        _ => {
+            Err(BridgeArtworkUnreadable::Unreadable { detail: "a test failed the read".to_owned() })
+        }
+    });
+    stage.change(Fixture::open);
+    let fitted = stage.bounds("lightbox-picture");
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
+    stage.double_click(fitted.center());
+    // Until the screen is read, the fitted copy's text stands in the zoomed picture.
+    let zoomed = stage.bounds("lightbox-drawn");
+    let (from, to) = (character(zoomed, 1, 3), character(zoomed, 1, 4));
+    assert_eq!(stage.select(from, to), "E ");
+    assert_eq!(stage.marks(), 1);
+    assert_eq!(stage.text_reader().rasters().len(), 1);
+
+    stage.pass(Duration::from_millis(300));
+    assert_eq!(stage.text_reader().rasters().len(), 2, "what is on screen is read");
+    assert_eq!(stage.bugs().len(), 1);
+    assert_eq!(stage.marks(), 0, "the selection goes with the text");
+
+    stage.drag(from, from + point(px(30.), px(20.)));
+    let dragged = stage.bounds("lightbox-drawn");
+    assert!(apart(dragged.origin, zoomed.origin + point(px(30.), px(20.))) < 1., "{dragged:?}");
+    stage.finish();
+}
