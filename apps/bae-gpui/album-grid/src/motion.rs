@@ -6,9 +6,7 @@ use std::{collections::HashMap, f32::consts::TAU, time::Instant};
 use bae_gpui_bae_kit_services::AlbumCard;
 use gpui::{SpringConfig, SpringState};
 
-use crate::{
-    layout::SIDE_INSET, AlbumGridMetrics, AlbumGridRow, AlbumGridRows, PlacedAlbumGridRow,
-};
+use crate::{AlbumGridMetrics, AlbumGridRow, AlbumGridRows, PlacedAlbumGridRow};
 
 /// The springs the grid moves on.
 #[derive(Clone, Copy, Debug)]
@@ -76,7 +74,7 @@ impl SlotPlace {
         };
         let metrics = rows.metrics();
         let card = rows.row(rows.row_for_position(position)?)?;
-        let top = card.top + card.height + SIDE_INSET - offset;
+        let top = card.detail_top() - offset;
         Some([metrics.row_left as f32, top as f32, metrics.row_width as f32, 0., 0.])
     }
 

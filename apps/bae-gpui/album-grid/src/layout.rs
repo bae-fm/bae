@@ -68,6 +68,13 @@ pub struct PlacedAlbumGridRow {
     pub height: f64,
 }
 
+impl PlacedAlbumGridRow {
+    /// Where the detail under this row of cards starts.
+    pub(crate) fn detail_top(&self) -> f64 {
+        self.top + self.height + SIDE_INSET
+    }
+}
+
 /// The destination rows of one layout. The flat grid uses arithmetic indexing.
 /// Grouped rows use section starts and the indexes of rows with artist credits.
 #[derive(Clone)]
@@ -300,8 +307,7 @@ impl AlbumGridRows {
     pub fn with_detail(&self, detail: Option<(usize, f64)>) -> Self {
         let detail = detail.and_then(|(position, height)| {
             let row = self.base.row_for_position(position)?;
-            let card = self.base.row(row);
-            let top = card.top + card.height + SIDE_INSET;
+            let top = self.base.row(row).detail_top();
             Some(DetailRow { row: row + 1, position, top, height })
         });
         Self { base: self.base.clone(), detail }
