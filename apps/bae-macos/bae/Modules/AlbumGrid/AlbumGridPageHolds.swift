@@ -20,7 +20,9 @@ final class AlbumGridPageHolds {
             hold.cancel()
             holds[position] = nil
         }
-        for position in positions where holds[position] == nil {
+        // The list reports the rows on screen as each hold starts. Started
+        // in position order, each report begins at the first of them.
+        for position in positions.sorted() where holds[position] == nil {
             holds[position] = Task { await list.holdPage(containing: position) }
         }
     }

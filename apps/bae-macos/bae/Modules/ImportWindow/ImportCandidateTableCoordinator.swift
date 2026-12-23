@@ -487,7 +487,9 @@ extension ImportCandidateTableCoordinator {
             rowHolds.removeValue(forKey: row)
         }
         let list = list
-        for row in inView where rowHolds[row] == nil {
+        // In position order, so that no report the list makes as a hold
+        // starts begins further down than the first of them.
+        for row in inView.sorted() where rowHolds[row] == nil {
             rowHolds[row] = Task { await list.holdPage(containing: row) }
         }
     }

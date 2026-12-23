@@ -7,6 +7,7 @@ bae_swift_test_library(
         "AlbumCardElementTests.swift",
         "AlbumGridCellsTests.swift",
         "AlbumGridLongListTests.swift",
+        "AlbumGridPageHoldsTests.swift",
         "AlbumGridRowsTests.swift",
         "AlbumGridViewportTests.swift",
         "AlbumPlaceReadsTests.swift",
