@@ -152,8 +152,7 @@ public struct MacSidePause: View {
         .sheetFace()
         // One modal element, named by the title, that holds the card's
         // controls.
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: prompt.title()))
+        .accessibilityPanel(Text(verbatim: prompt.title()))
         .accessibilityAddTraits(.isModal)
         .focusable()
         .focusEffectDisabled()
