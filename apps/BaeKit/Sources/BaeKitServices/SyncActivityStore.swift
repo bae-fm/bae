@@ -39,12 +39,10 @@ public final class SyncActivityStore {
         case bars
     }
 
-    private var failures: [Read: DisplayError] = [:]
+    private let failures = ReadFailures<Read>(logger: logger)
 
     /// Why a read couldn't be read, until it is read again.
-    public var error: DisplayError? {
-        Read.allCases.lazy.compactMap { self.failures[$0] }.first
-    }
+    public var error: DisplayError? { failures.first }
 
     /// `bars` holds the share of each line's batch a preview shows.
     public init(
@@ -74,40 +72,36 @@ public final class SyncActivityStore {
 
     public func apply(indicator: BridgeSyncIndicator) {
         self.indicator = indicator
-        failures[.indicator] = nil
+        failures.answered(.indicator)
     }
 
     public func apply(syncing: Bool) {
         self.syncing = syncing
-        failures[.syncing] = nil
+        failures.answered(.syncing)
     }
 
     public func apply(uploads: BridgeUploadQueueActivity?) {
         self.uploads = uploads
-        failures[.uploads] = nil
+        failures.answered(.uploads)
     }
 
     public func apply(pins: BridgeDownloadQueueActivity?) {
         self.pins = pins
-        failures[.pins] = nil
+        failures.answered(.pins)
     }
 
     public func apply(movingToThisDevice: BridgeDownloadQueueActivity?) {
         self.movingToThisDevice = movingToThisDevice
-        failures[.movingToThisDevice] = nil
+        failures.answered(.movingToThisDevice)
     }
 
     public func fail(_ error: any Error, in read: Read) {
-        logger.error(
-            "\(String(describing: read)) read failed: \(String(reflecting: error))"
-        )
-        failures[read] = DisplayError(error)
+        failures.fail(error, in: read)
     }
 
-    /// The bars' stream answered. Bars arrive several times a second, so this
-    /// writes only a failure it clears, and no view runs for the others.
+    /// The bars' stream answered.
     private func barsArrived() {
-        if failures[.bars] != nil { failures[.bars] = nil }
+        failures.answered(.bars)
     }
 }
 

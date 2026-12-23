@@ -50,7 +50,7 @@ public final class MembershipStore {
         KeyedRead<BridgeAdminChangePlace, BridgeAdminChanges>()
     /// Why a read failed, until that read answers again.
     public var error: DisplayError? {
-        Read.allCases.lazy.compactMap { self.failures[$0] }.first
+        failures.first
             ?? person.failure ?? waitingRequest.failure ?? invite.failure
             ?? libraryAdminChanges.failure ?? pageAdminChanges.failure
     }
@@ -62,7 +62,7 @@ public final class MembershipStore {
         case invites
         case addDevice
     }
-    private var failures: [Read: DisplayError] = [:]
+    private let failures = ReadFailures<Read>(logger: logger)
     /// Where the pairing `followAddDevice` follows is, nil until it reports.
     /// A view reads `addDeviceFace`, so it runs again only when what it
     /// shows changes.
@@ -211,7 +211,7 @@ public final class MembershipStore {
         inviteEntries = []
         libraryAdminChanges.hide()
         pageAdminChanges.hide()
-        answered(.invites)
+        failures.answered(.invites)
     }
 
     private func addDeviceChanged(_ status: BridgeAddDeviceStatus?) {
@@ -222,17 +222,17 @@ public final class MembershipStore {
 
     private func membersChanged(_ membership: BridgeMembership) {
         selfIsAdmin = membership.selfIsAdmin
-        answered(.members)
+        failures.answered(.members)
     }
 
     private func peopleChanged(_ people: BridgeMembersView) {
         self.people = people
-        answered(.people)
+        failures.answered(.people)
     }
 
     private func invitesChanged(_ entries: [BridgeInviteEntry]) {
         inviteEntries = entries
-        answered(.invites)
+        failures.answered(.invites)
     }
 
     /// Follow the pairing `pairing` until the calling task is cancelled, then
@@ -247,27 +247,29 @@ public final class MembershipStore {
         counting commandCount: UnansweredCount?
     ) async {
         addDeviceChanged(nil)
-        answered(.addDevice)
+        failures.answered(.addDevice)
         var stop: (@MainActor () -> Void)?
         do {
             stop = try followAddDeviceStatus(
                 pairing,
                 { [weak self] status in
                     self?.addDeviceChanged(status)
-                    self?.answered(.addDevice)
+                    self?.failures.answered(.addDevice)
                 },
-                { [weak self] error in self?.fail(error, in: .addDevice) }
+                { [weak self] error in
+                    self?.failures.fail(error, in: .addDevice)
+                }
             )
         }
         catch {
-            fail(error, in: .addDevice)
+            failures.fail(error, in: .addDevice)
         }
         let ending = await UnansweredCommand.atCancellation(
             counting: commandCount
         )
         stop?()
         // The read ended with the pairing, and so did its failure.
-        answered(.addDevice)
+        failures.answered(.addDevice)
         let bugReporter = bugReporter
         Task {
             await ending.run {
@@ -335,18 +337,6 @@ public final class MembershipStore {
 
     private func log(_ error: any Error) {
         logger.error("membership read failed: \(String(reflecting: error))")
-    }
-
-    /// `read` has no failure any more. It writes only a failure it clears:
-    /// a write that changes nothing would still run each view that reads
-    /// `error`.
-    private func answered(_ read: Read) {
-        if failures[read] != nil { failures[read] = nil }
-    }
-
-    private func fail(_ error: any Error, in read: Read) {
-        log(error)
-        failures[read] = DisplayError(error)
     }
 }
 
@@ -430,7 +420,7 @@ extension MembershipStore {
                     store?.membersChanged(membership)
                 },
                 onError: { [weak store] error in
-                    store?.fail(error, in: .members)
+                    store?.failures.fail(error, in: .members)
                 }
             ),
             ScreenSubscription(
@@ -440,7 +430,7 @@ extension MembershipStore {
                     store?.peopleChanged(people)
                 },
                 onError: { [weak store] error in
-                    store?.fail(error, in: .people)
+                    store?.failures.fail(error, in: .people)
                 }
             ),
         ]
@@ -459,7 +449,7 @@ extension MembershipStore {
                     store?.invitesChanged(entries)
                 },
                 onError: { [weak store] error in
-                    store?.fail(error, in: .invites)
+                    store?.failures.fail(error, in: .invites)
                 }
             )
         ]

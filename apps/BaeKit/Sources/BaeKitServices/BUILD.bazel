@@ -93,6 +93,7 @@ baekit_swift_library(
         "PreviewSavedRestoreCode.swift",
         "ProgressStep.swift",
         "Queue.swift",
+        "ReadFailures.swift",
         "ReleaseFilesReader.swift",
         "RemovalLoss.swift",
         "RestoreCodeReveal.swift",
