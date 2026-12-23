@@ -254,6 +254,7 @@ pkg-config = 'pkg-config'
 
 [host_machine]
 system = 'darwin'
+subsystem = 'macos'
 cpu_family = 'x86_64'
 cpu = 'x86_64'
 endian = 'little'
@@ -269,7 +270,7 @@ EOF2
         unpack "$cache/downloads/$nasm_tarball" "$work/nasm"
         (
             cd "$work/nasm/${nasm_tarball%.tar.xz}"
-            ./configure >/dev/null
+            ./configure CFLAGS=-w >/dev/null
             make -j"$(cpu_count)" nasm >/dev/null
         )
         export PATH="$work/nasm/${nasm_tarball%.tar.xz}:$PATH"

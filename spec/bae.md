@@ -10256,10 +10256,27 @@ receipt supplies delivery evidence.
 
 ### 11.10 Releases
 
-bae publishes the Mac, iPhone and Android app releases on GitHub, which
-builds them from source. The Windows and Linux app awaits a release workflow.
-bae publishes a release once the platform's tests and shots pass. A shot fails when it
-differs from its board. On Android and iPhone, the shots checker's "moved"
+GitHub builds each release of a bae app from the source that it shows. A person
+starts the release of one platform by hand and chooses whether the run
+publishes. A run that does not publish keeps the apps as its own files. A run
+that publishes makes a release on GitHub with the apps and their checksums.
+
+| App | A release has |
+|---|---|
+| Mac | a signed and notarized disk image for Apple silicon and one for Intel, for macOS 15 and later |
+| iPhone | a build in TestFlight, and the same app without a signature, which a person can sign with their own Apple ID |
+| Android | a signed APK for arm64, which phones have, and one for x86_64 |
+| Windows | a zip of the app's folder for x64 and one for ARM64, with no signature |
+| Linux | an archive of the app's folder for x86-64 and one for arm64, for systems with glibc 2.41 or later, such as Debian 13 |
+
+Each release has both editions (§1.2), except the iPhone's, which has bae
+alone. An app has the code of one CPU, so that nobody downloads another CPU's.
+Each app ships without its symbols. A run that publishes sends bae's symbols
+to the crash reporter, and baeium sends no crash reports.
+
+bae publishes a Mac, iPhone or Android release once the platform's tests and
+shots pass, and a Windows release once the Windows tests pass. A shot fails
+when it differs from its board. On Android and iPhone, the shots checker's "moved"
 warning, for an element that the app places elsewhere than the board does,
 fails the shot. Each release has its build log attached, which shows what
 GitHub built and which tests ran and passed.
@@ -10892,9 +10909,8 @@ signs, notarizes and publishes the Mac releases.
 A *dev build*, including an optimized dev build, accepts
 `--dev-reset <profile>`. Dev builds skip automatic updates and disable
 *Check for updates…* in the app menu and in About. Sync's *Update…* (§6.4)
-opens no updater in a dev build. The release workflow strips the shipped
-executables' symbol tables and uploads the full edition's dSYM to the crash
-reporter. baeium sends no crash reports.
+opens no updater in a dev build. Each edition has an update feed for Apple
+silicon and one for Intel, so an app updates to its own edition and CPU.
 
 ---
 

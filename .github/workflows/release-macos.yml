@@ -83,7 +83,7 @@ jobs:
       ref: ${{ inputs.commit || github.sha }}
 
   build:
-    name: Build macOS (${{ matrix.edition }})
+    name: Build macOS (${{ matrix.edition }}, ${{ matrix.cpu }})
     runs-on: xcode-27
     needs: [calculate-version, secrets, test]
     # The checks and the tests run for a publishing run alone.
@@ -91,7 +91,7 @@ jobs:
     permissions:
       contents: read
     env:
-      # The stamps of the app's Info.plist, which bazel/macos/workspace_status.sh
+      # The stamps of the app's Info.plist, which bazel/workspace_status.sh
       # reads from the environment.
       BAE_ENVIRONMENT: production
       BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
@@ -99,12 +99,14 @@ jobs:
       BAE_SENTRY_DSN: ${{ secrets.BAE_SENTRY_DSN }}
     strategy:
       fail-fast: false
-      # Build both editions from the one source: full (bae, OAuth + iCloud) and
-      # baeium (S3-only). Each only uploads its signed DMG + appcast as an
-      # artifact; the publish job creates the one macos-v* release from both, so
-      # they share no remote state and run in parallel.
+      # Each edition, full (bae, with OAuth and iCloud) and baeium (S3 alone),
+      # for each CPU. Xcode builds for both CPUs on the one kind of runner. A job
+      # uploads its signed DMG and its appcast as an artifact, and the publish
+      # job makes the one macos-v* release from the four, so the jobs share no
+      # remote state and run at once.
       matrix:
         edition: [full, baeium]
+        cpu: [apple-silicon, intel]
 
     steps:
     - name: Checkout code
@@ -112,35 +114,39 @@ jobs:
       with:
         ref: ${{ inputs.commit || github.sha }}
 
-    - name: Resolve edition (target, signing, feeds)
+    - name: Name the target, the signing and the feed
       run: |
-        # The full edition keeps every value it ships today; the baeium edition
-        # (baeium) gets a sibling identity (.baeium bundle id, which its target
-        # sets), the baeium entitlements (no iCloud container), and its own DMG
-        # name + Sparkle feed so the two update streams never cross.
-        if [ "${{ matrix.edition }}" = "baeium" ]; then
-          {
-            echo "TARGET=//apps/bae-macos/bae:baeium_release_prod"
-            echo "CHECKS=//apps/bae-macos/bae:baeium_release_prod_bundle_test //apps/bae-macos/bae:baeium_localizable_strings"
-            echo "PRODUCT_NAME=baeium"
-            echo "ENTITLEMENTS=apps/bae-macos/bae/bae/bae-baeium.entitlements"
-            echo "DMG_NAME=baeium-macos.dmg"
-            echo "APPCAST_FILE=appcast-baeium.xml"
-            echo "APPCAST_TITLE=baeium Updates"
-            echo "ARTIFACT_NAME=baeium-macOS-native-signed"
-          } >> "$GITHUB_ENV"
+        # Each edition has its own bundle id, which its target sets, its own
+        # entitlements (baeium's name no iCloud container) and its own feed, so
+        # that no update stream crosses into another. Intel's downloads and
+        # feeds have names of their own, for the same reason.
+        if [[ "${{ matrix.cpu }}" == intel ]]; then
+          TARGET_CPU=_intel SUFFIX=-intel
         else
-          {
-            echo "TARGET=//apps/bae-macos/bae:bae_release_prod"
-            echo "CHECKS=//apps/bae-macos/bae:bae_release_prod_bundle_test"
-            echo "PRODUCT_NAME=bae"
-            echo "ENTITLEMENTS=apps/bae-macos/bae/bae/bae.entitlements"
-            echo "DMG_NAME=bae-macos.dmg"
-            echo "APPCAST_FILE=appcast.xml"
-            echo "APPCAST_TITLE=bae Updates"
-            echo "ARTIFACT_NAME=bae-macOS-native-signed"
-          } >> "$GITHUB_ENV"
+          TARGET_CPU="" SUFFIX=""
         fi
+        if [[ "${{ matrix.edition }}" == baeium ]]; then
+          PRODUCT_NAME=baeium
+          APPCAST_FILE="appcast-baeium$SUFFIX.xml"
+          ENTITLEMENTS=apps/bae-macos/bae/bae/bae-baeium.entitlements
+          STRINGS_CHECK=//apps/bae-macos/bae:baeium_localizable_strings
+        else
+          PRODUCT_NAME=bae
+          APPCAST_FILE="appcast$SUFFIX.xml"
+          ENTITLEMENTS=apps/bae-macos/bae/bae/bae.entitlements
+          STRINGS_CHECK=""
+        fi
+        TARGET="//apps/bae-macos/bae:${PRODUCT_NAME}${TARGET_CPU}_release_prod"
+        {
+          echo "TARGET=$TARGET"
+          echo "CHECKS=${TARGET}_bundle_test $STRINGS_CHECK"
+          echo "PRODUCT_NAME=$PRODUCT_NAME"
+          echo "ENTITLEMENTS=$ENTITLEMENTS"
+          echo "DMG_NAME=$PRODUCT_NAME-macos$SUFFIX.dmg"
+          echo "DSYM_ZIP=bae$SUFFIX.dSYM.zip"
+          echo "APPCAST_FILE=$APPCAST_FILE"
+          echo "ARTIFACT_NAME=$PRODUCT_NAME-macOS$SUFFIX"
+        } >> "$GITHUB_ENV"
 
     - uses: ./.github/actions/setup-bazel
 
@@ -153,7 +159,7 @@ jobs:
           echo "BAE_COVEN_REV=$(scripts/coven-rev.sh)"
           # CFBundleShortVersionString is the user-facing 0.N; CFBundleVersion
           # is the monotonic build number Sparkle orders builds by.
-          echo "BAZEL_FLAGS=--stamp --embed_label=${VERSION}_${{ github.run_number }} --workspace_status_command=bazel/macos/workspace_status.sh"
+          echo "BAZEL_FLAGS=--stamp --embed_label=${VERSION}_${{ github.run_number }} --workspace_status_command=bazel/workspace_status.sh"
         } >> "$GITHUB_ENV"
         echo "Building version $VERSION"
 
@@ -215,7 +221,7 @@ jobs:
     - name: Package dSYM
       if: matrix.edition == 'full'
       run: |
-        ditto -c -k --sequesterRsrc --keepParent "$DSYM_PATH" target/bae.dSYM.zip
+        ditto -c -k --sequesterRsrc --keepParent "$DSYM_PATH" target/$DSYM_ZIP
         echo "BAE_DSYM_PATH=$DSYM_PATH" >> "$GITHUB_ENV"
 
     - name: Upload dSYM to Sentry
@@ -399,7 +405,7 @@ jobs:
         <?xml version="1.0" encoding="utf-8"?>
         <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
           <channel>
-            <title>${APPCAST_TITLE}</title>
+            <title>${PRODUCT_NAME} Updates</title>
             <link>https://github.com/${{ github.repository }}/releases</link>
             <description>Most recent updates to ${PRODUCT_NAME}</description>
             <language>en</language>
@@ -436,16 +442,49 @@ jobs:
       if: matrix.edition == 'full'
       uses: actions/upload-artifact@v7
       with:
-        name: bae-macOS-dSYM
-        path: target/bae.dSYM.zip
+        name: ${{ env.ARTIFACT_NAME }}-dSYM
+        path: target/${{ env.DSYM_ZIP }}
         retention-days: 30
+
+  start:
+    name: Start macOS (${{ matrix.edition }}, ${{ matrix.cpu }})
+    # The lowest macOS that bae runs on, on a Mac of each CPU.
+    runs-on: ${{ matrix.cpu == 'intel' && 'macos-15-intel' || 'macos-15' }}
+    needs: build
+    if: ${{ !cancelled() && !failure() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [bae, baeium]
+        cpu: [apple-silicon, intel]
+    env:
+      SUFFIX: ${{ matrix.cpu == 'intel' && '-intel' || '' }}
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: ${{ matrix.edition }}-macOS${{ env.SUFFIX }}
+
+    - name: Start the app
+      run: scripts/start-mac-app.sh "${{ matrix.edition }}-macos$SUFFIX.dmg" started.png
+
+    - uses: actions/upload-artifact@v7
+      if: ${{ !cancelled() }}
+      with:
+        name: ${{ matrix.edition }}-started${{ env.SUFFIX }}
+        path: started.png
+        if-no-files-found: ignore
+        retention-days: 7
 
   publish:
     name: Publish release
     # A run with publish off ends after the build jobs: it publishes no release,
     # no appcast and no website.
-    if: ${{ success() && inputs.publish }}
-    needs: [calculate-version, build]
+    if: ${{ !cancelled() && !failure() && inputs.publish }}
+    needs: [calculate-version, start]
     runs-on: ubuntu-latest
     permissions:
       # Reading the run's jobs and their logs.
@@ -458,20 +497,12 @@ jobs:
         ref: ${{ inputs.commit || github.sha }}
         fetch-depth: 0
 
-    - name: Download both editions' DMGs + appcasts
+    - name: Download the DMGs, the appcasts and the dSYMs
       uses: actions/download-artifact@v8
       with:
-        # bae-macOS-native-signed + baeium-macOS-native-signed, each carrying its
-        # DMG and appcast, merged into one dir.
-        pattern: '*-macOS-native-signed'
+        pattern: '*-macOS*'
         path: dist
         merge-multiple: true
-
-    - name: Download bae dSYM
-      uses: actions/download-artifact@v8
-      with:
-        name: bae-macOS-dSYM
-        path: dist
 
     - uses: ./.github/actions/release-log
       with:
@@ -489,15 +520,18 @@ jobs:
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
-        # One immutable macos-v* release carrying both editions' signed DMGs.
-        # Created once with both files — an immutable release rejects a later
-        # append, so the second edition can't be added after the fact.
+        # One immutable macos-v* release with the DMGs of both editions and both
+        # CPUs. GitHub refuses to add a file to an immutable release, so this
+        # step makes the release with them all.
         tag_name: macos-v${{ needs.calculate-version.outputs.version }}
         target_commitish: ${{ inputs.commit || github.sha }}
         files: |
           dist/bae-macos.dmg
+          dist/bae-macos-intel.dmg
           dist/baeium-macos.dmg
+          dist/baeium-macos-intel.dmg
           dist/bae.dSYM.zip
+          dist/bae-intel.dSYM.zip
           dist/bae-macos-build.log
           dist/SHA256SUMS
         generate_release_notes: true
@@ -508,17 +542,17 @@ jobs:
       run: |
         # The Sparkle feeds live on a dedicated orphan `appcast` branch — each
         # app's SUFeedURL is the raw URL of its file. Pushed after the release
-        # exists so each enclosure points at a live macos-v* DMG. Both editions'
-        # feeds land in one commit; a single job, so no push race.
+        # exists so each enclosure points at a live macos-v* DMG. The four feeds
+        # go in one commit of one job, so no push races another.
         VERSION="${{ needs.calculate-version.outputs.version }}"
         BUILD_NUMBER="${{ github.run_number }}"
         git config user.name "github-actions[bot]"
         git config user.email "github-actions[bot]@users.noreply.github.com"
         git fetch origin appcast
         git worktree add "$RUNNER_TEMP/appcast-wt" FETCH_HEAD
-        cp dist/appcast.xml "$RUNNER_TEMP/appcast-wt/appcast.xml"
-        cp dist/appcast-baeium.xml "$RUNNER_TEMP/appcast-wt/appcast-baeium.xml"
-        git -C "$RUNNER_TEMP/appcast-wt" add appcast.xml appcast-baeium.xml
+        FEEDS=(appcast.xml appcast-intel.xml appcast-baeium.xml appcast-baeium-intel.xml)
+        for feed in "${FEEDS[@]}"; do cp "dist/$feed" "$RUNNER_TEMP/appcast-wt/"; done
+        git -C "$RUNNER_TEMP/appcast-wt" add "${FEEDS[@]}"
         git -C "$RUNNER_TEMP/appcast-wt" commit -m "appcast: macos-v$VERSION (build $BUILD_NUMBER)"
         git -C "$RUNNER_TEMP/appcast-wt" push origin HEAD:appcast
 
@@ -527,7 +561,8 @@ jobs:
         # Each DMG (a release asset) must resolve hard; the raw feed files are the
         # source of truth once pushed — their CDN copies may lag a few minutes.
         VERSION="${{ needs.calculate-version.outputs.version }}"
-        for pair in "appcast.xml:bae-macos.dmg" "appcast-baeium.xml:baeium-macos.dmg"; do
+        for pair in appcast.xml:bae-macos.dmg appcast-intel.xml:bae-macos-intel.dmg \
+            appcast-baeium.xml:baeium-macos.dmg appcast-baeium-intel.xml:baeium-macos-intel.dmg; do
           FEED_FILE="${pair%%:*}"
           DMG_NAME="${pair##*:}"
           DMG="https://github.com/${{ github.repository }}/releases/download/macos-v${VERSION}/${DMG_NAME}"

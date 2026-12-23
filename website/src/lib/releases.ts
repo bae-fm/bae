@@ -11,14 +11,15 @@
 
 const REPO = 'bae-fm/bae';
 
-export type Platform = 'macos' | 'ios' | 'android' | 'windows';
+export type Platform = 'macos' | 'macos-intel' | 'ios' | 'android' | 'windows';
 export type Edition = 'full' | 'baeium';
-/** Windows ships one installer per CPU architecture; other platforms ship one. */
+/** Windows ships one installer per CPU architecture. */
 export type WindowsArch = 'x64' | 'arm64';
 
 /** The release asset filename per platform/edition, fixed by each build. */
 const ASSETS: Record<Exclude<Platform, 'windows'>, Record<Edition, string>> = {
   macos: { full: 'bae-macos.dmg', baeium: 'baeium-macos.dmg' },
+  'macos-intel': { full: 'bae-macos-intel.dmg', baeium: 'baeium-macos-intel.dmg' },
   ios: { full: 'bae-ios.ipa', baeium: 'baeium-ios.ipa' },
   android: { full: 'bae-android.apk', baeium: 'baeium-android.apk' },
 };
@@ -91,9 +92,9 @@ async function fetchReleases(): Promise<GhRelease[]> {
   return (await res.json()) as GhRelease[];
 }
 
-/** The newest non-draft release whose tag starts with `<platform>-v`. */
+/** The newest non-draft release of the platform. One Mac release has both CPUs' apps. */
 function latestRelease(releases: GhRelease[], platform: Platform) {
-  const prefix = `${platform}-v`;
+  const prefix = platform === 'macos-intel' ? 'macos-v' : `${platform}-v`;
   const latest = releases
     .filter((r) => !r.draft && r.tag_name.startsWith(prefix))
     .map((r) => ({ release: r, version: r.tag_name.slice(prefix.length) }))
@@ -102,7 +103,7 @@ function latestRelease(releases: GhRelease[], platform: Platform) {
     // Expected for a platform that hasn't shipped: it's simply omitted, and its
     // button renders "coming soon". Logged so the build shows which platforms
     // resolved and which didn't.
-    console.info(`releases: no published ${platform}-v* release yet; omitting from manifest`);
+    console.info(`releases: no published ${prefix}* release yet; omitting from manifest`);
   }
   return latest;
 }
