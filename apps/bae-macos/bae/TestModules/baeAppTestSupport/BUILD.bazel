@@ -29,6 +29,7 @@ bae_swift_test_library(
         "NSView+FirstDescendant.swift",
         "OpenMenu.swift",
         "PointerOutsideWindow.swift",
+        "PooledRunLoop.swift",
         "RunningApp.swift",
         "Settled.swift",
         "SnapshotTestSupport+HostedWindow.swift",

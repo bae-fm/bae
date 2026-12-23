@@ -6,10 +6,9 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// A hosted window is let go when its test ends, whoever handles the window
-/// server's notices and pointer tracking about it. One that comes while the
-/// test waits is handled by the test host's run loop, which XCTest runs from
-/// inside a pool that drains only when the whole run ends.
+/// A hosted window is let go when its test ends, whatever the run loop handled
+/// while the test waited: the window server's notices, the pointer's tracking
+/// or a block that captured another window (`PooledRunLoop`).
 @MainActor
 @Suite("Hosted window release")
 struct HostedWindowReleaseTests {
@@ -112,6 +111,58 @@ struct HostedWindowReleaseTests {
                 hosted.crossings >= crossings + 2
             }
         }
+    }
+
+    @Test(
+        "a window autoreleased as the run loop lets a block go is let go after its test"
+    )
+    func aWindowAutoreleasedAsABlockGoesIsLetGo() async throws {
+        try await SnapshotTestSupport.withHostedWindow(
+            Color.clear,
+            size: NSSize(width: 200, height: 100)
+        ) { window, host in
+            let shown = Shown()
+            shown.now = true
+            // AppKit also runs the loop, in a pool of its own, to take an
+            // event, and that run does not wait. A block added as the loop
+            // starts to wait runs outside AppKit's pool.
+            let observer = CFRunLoopObserverCreateWithHandler(
+                nil,
+                CFRunLoopActivity.beforeWaiting.rawValue,
+                false,
+                0
+            ) { [weak window] _, _ in
+                let closing = ClosingWindow(beside: window) {
+                    MainActor.assumeIsolated { shown.now = false }
+                }
+                CFRunLoopPerformBlock(
+                    CFRunLoopGetMain(),
+                    CFRunLoopMode.commonModes.rawValue
+                ) { withExtendedLifetime(closing) {} }
+                CFRunLoopWakeUp(CFRunLoopGetMain())
+            }
+            CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+            try await Wait.untilLaidOut(host) { !shown.now }
+        }
+    }
+}
+
+/// Stands in for the window of a sheet that SwiftUI closed. SwiftUI lets
+/// that window go with a run loop block that captures it. As it goes, AppKit
+/// takes it out of the app's tables of windows, and a table autoreleases each
+/// other window it reads.
+private final class ClosingWindow {
+    private weak var other: NSWindow?
+    private let gone: () -> Void
+
+    init(beside other: NSWindow?, gone: @escaping () -> Void) {
+        self.other = other
+        self.gone = gone
+    }
+
+    deinit {
+        if let other { _ = Unmanaged.passRetained(other).autorelease() }
+        gone()
     }
 }
 

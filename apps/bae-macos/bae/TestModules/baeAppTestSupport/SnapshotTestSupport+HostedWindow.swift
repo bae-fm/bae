@@ -77,7 +77,8 @@ extension SnapshotTestSupport {
         // A sheet, alert or layer on the window that becomes key outside a
         // turn fails the case that hosted it.
         try await KeyFocusCheck.reporting {
-            NoticePools.install()
+            await PooledRunLoop.begin()
+            defer { PooledRunLoop.end() }
             weak var released: NSWindow?
             var retired = false
             var closing = "never closed"
@@ -383,55 +384,6 @@ final class SnapshotTestWindow: PointerOutsideWindow {
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
-}
-
-/// Hands each notice the window server sends the app, each event of the app
-/// becoming active, and each event of the pointer's tracking, to AppKit inside
-/// an autorelease pool of its own, whoever takes it off the queue.
-///
-/// Handling one autoreleases the window it names. One that comes while a
-/// Swift Testing test waits is handled by XCTest's waiter, which runs the
-/// test host's run loop from inside a pool that drains only when the whole
-/// run ends, so the window it named would outlive its test. The pointer's
-/// tracking reaches a hosted window when the Mac's pointer rests on the leased
-/// display as the window opens or moves there. Installed once, for the rest of
-/// the run: AppKit calls the monitor from inside its handling of each event,
-/// and the monitor hands the event back to AppKit in a pool and stops AppKit's
-/// own handling. The monitor leaves clicks and keys alone: the app's own monitors
-/// watch them, and the tests send them to a window themselves.
-@MainActor
-private enum NoticePools {
-    /// The events that come as the app becomes active. AppKit's headers name
-    /// no event of their type, 21.
-    private static let activation = NSEvent.EventTypeMask(rawValue: 1 << 21)
-
-    private static var monitor: Any?
-    /// Whether the monitor is handing a notice back to AppKit, which calls
-    /// the monitor again for it.
-    private static var handing = false
-
-    static func install() {
-        guard monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(
-            matching: [
-                .appKitDefined, activation, .mouseEntered, .mouseExited,
-                .mouseMoved, .cursorUpdate,
-            ]
-        ) { notice in
-            let handed = MainActor.assumeIsolated { hand(notice) }
-            return handed ? nil : notice
-        }
-    }
-
-    /// Hand `notice` to AppKit in a pool of its own; false when the notice
-    /// is the one being handed now, which AppKit then handles as it is.
-    private static func hand(_ notice: NSEvent) -> Bool {
-        if handing { return false }
-        handing = true
-        defer { handing = false }
-        autoreleasepool { NSApp.sendEvent(notice) }
-        return true
-    }
 }
 
 /// A closed hosted window that stayed alive: the wait's own failure, and what
