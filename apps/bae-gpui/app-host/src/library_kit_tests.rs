@@ -1,7 +1,7 @@
 mod library_subscription_ownership_tests;
 mod person_page_back_tests;
 
-use std::{collections::BTreeSet, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCreditLine,
@@ -53,6 +53,8 @@ struct Browse {
     session: Option<Entity<LibraryBrowseSession>>,
     settling: Settling,
     count: UnansweredCount,
+    /// The operations whose failures the session showed and no test has taken.
+    reports: Rc<RefCell<Vec<&'static str>>>,
     _settings: tempfile::TempDir,
 }
 
@@ -69,17 +71,19 @@ impl Browse {
         let count = UnansweredCount::default();
         let settings = crate::settings_directory();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
+        let reports = Rc::new(RefCell::new(Vec::new()));
+        let shown = reports.clone();
         let (ui, session) = cx.update(|cx| {
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert, cx));
             let report =
-                |operation, error: &BridgeError, _: &mut App| panic!("{operation}: {error}");
+                move |operation, _: &BridgeError, _: &mut App| shown.borrow_mut().push(operation);
             let cancel_failed = |operation, error: &BridgeError| panic!("{operation}: {error}");
             let lists = BrowseLists::new(
                 library.clone(),
                 BrowseSortPreferences::new(settings.path()),
                 &count,
-                report,
+                report.clone(),
                 cancel_failed,
                 cx,
             );
@@ -94,7 +98,8 @@ impl Browse {
             );
             (ui, session)
         });
-        Self { line, listing, ui, session: Some(session), settling, count, _settings: settings }
+        let session = Some(session);
+        Self { line, listing, ui, session, settling, count, reports, _settings: settings }
     }
 
     fn session(&self) -> &Entity<LibraryBrowseSession> {
@@ -126,5 +131,14 @@ impl Browse {
             .filter(|call: &RecordedCall| call.name == name)
             .map(|call| call.arguments)
             .collect()
+    }
+}
+
+/// A test takes the failures it causes, so any left is one it did not expect.
+impl Drop for Browse {
+    fn drop(&mut self) {
+        if !std::thread::panicking() {
+            assert_eq!(*self.reports.borrow(), Vec::<&str>::new());
+        }
     }
 }

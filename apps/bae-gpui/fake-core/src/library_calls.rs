@@ -6,8 +6,8 @@ use bae_gpui_bae_kit::{
     BridgeReleaseGalleryRequest, BridgeSortCriterion, BridgeTrackChoice, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumCard, AlbumGridQueries, AlbumGrouping, AlbumSelectionQuery, BrowseQueries, HistoryQueries,
-    KeyedDetailQuery, LibraryCalls, LibrarySearch,
+    AlbumCard, AlbumGridQueries, AlbumGrouping, BrowseQueries, HistoryQueries, KeyedDetailQuery,
+    LibraryCalls, LibrarySearch,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -84,7 +84,7 @@ impl LibraryCalls for FakeAppHandle {
         )
     }
 
-    fn album_selection(&self) -> AlbumSelectionQuery {
+    fn album_selection(&self) -> KeyedDetailQuery<Vec<String>, Vec<String>> {
         self.browse.album_selection()
     }
 

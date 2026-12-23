@@ -13,6 +13,7 @@ use bae_gpui_bae_kit_services::{
     close_library, LibrarySessionOpener, Outcome, PreparedLibrary, Sync as _,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{TestAppContext, VisualTestContext};
 

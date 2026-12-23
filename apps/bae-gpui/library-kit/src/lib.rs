@@ -3,6 +3,6 @@
 mod library_browse_session;
 
 pub use library_browse_session::{
-    ArtistList, ArtistListSlot, BrowseLists, ComposerList, ComposerListSlot, LibraryBackStep,
-    LibraryBackTarget, LibraryBrowseSession, PersonSeeAll,
+    ArtistListSlot, BrowseLists, ComposerListSlot, LibraryBackStep, LibraryBackTarget,
+    LibraryBrowseSession, PersonSeeAll,
 };

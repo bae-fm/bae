@@ -65,11 +65,6 @@ pub struct AlbumGrouping {
 }
 
 /// One live read for the album IDs the grid has picked.
-pub struct AlbumSelectionQuery {
-    pub set_albums: Box<dyn Fn(Vec<String>) -> Result<(), BridgeError>>,
-    pub values: Arc<PulledValues<BridgeAlbumSelectionSnapshot>>,
-}
-
 /// The calls that the Mac's `Library` has as closures. The open library's handle answers them.
 pub trait LibraryCalls {
     fn album_list(
@@ -120,7 +115,8 @@ pub trait LibraryCalls {
         request: BridgeReleaseGalleryRequest,
     ) -> Result<KeyedDetailQuery<BridgeReleaseGalleryRequest, BridgeReleaseGallery>, BridgeError>;
 
-    fn album_selection(&self) -> AlbumSelectionQuery;
+    /// Keyed by the picked albums' IDs, and answering those of them the library no longer has.
+    fn album_selection(&self) -> KeyedDetailQuery<Vec<String>, Vec<String>>;
 
     fn history_list(
         self: &Arc<Self>,
@@ -261,12 +257,14 @@ impl LibraryCalls for AppHandle {
         })
     }
 
-    fn album_selection(&self) -> AlbumSelectionQuery {
+    fn album_selection(&self) -> KeyedDetailQuery<Vec<String>, Vec<String>> {
         let source = self.albums().subscribe_album_selection();
         let target = source.clone();
-        AlbumSelectionQuery {
-            set_albums: Box::new(move |ids| target.set_albums(ids)),
-            values: values!(source, std::convert::identity),
+        KeyedDetailQuery {
+            set_id: Box::new(move |ids| target.set_albums(ids)),
+            values: values!(source, |snapshot: BridgeAlbumSelectionSnapshot| {
+                KeyedDetailDelivery { id: Some(snapshot.requested), value: Some(snapshot.gone) }
+            }),
         }
     }
 
@@ -469,7 +467,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
         self.handle.release_gallery(request)
     }
 
-    pub fn album_selection(&self) -> AlbumSelectionQuery {
+    pub fn album_selection(&self) -> KeyedDetailQuery<Vec<String>, Vec<String>> {
         self.handle.album_selection()
     }
 

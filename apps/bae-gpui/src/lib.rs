@@ -50,7 +50,6 @@ use bae_gpui_components::{ErrorAlert, GpuiWindow, WindowFrame};
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, artwork::GpuiArtworkAnalyzer,
     desktop_services::DesktopServices, file_panels::FilePanels,
-    user_defaults_codable::BrowseSortPreferences,
 };
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
@@ -245,7 +244,7 @@ pub fn open_window_with_host<H: LibraryRemovalHost<Handle: DesktopServices>>(
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
     host: Arc<H>,
-    sorts: BrowseSortPreferences,
+    sorts: bae_gpui_services::user_defaults_codable::BrowseSortPreferences,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let root = player_root_with_host(cx, theme, preferences, bugs, host, sorts);
     cx.open_window(window_frame::primary_options(), root)
@@ -272,7 +271,7 @@ pub fn player_root_with_host<H: LibraryRemovalHost<Handle: DesktopServices>>(
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
     host: Arc<H>,
-    sorts: BrowseSortPreferences,
+    sorts: bae_gpui_services::user_defaults_codable::BrowseSortPreferences,
 ) -> impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> {
     let alert = cx.new(AppErrorAlert::new);
     window_root(

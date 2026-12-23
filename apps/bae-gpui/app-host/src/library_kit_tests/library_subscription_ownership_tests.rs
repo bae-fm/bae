@@ -2,7 +2,7 @@ use std::{collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeCanCreatePlaylist, BridgeSearchResults, RecordingBugReporter,
+    BridgeAlbumsListRows, BridgeCanCreatePlaylist, BridgeSearchResults, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{Library, LibraryProjectionStore, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -291,4 +291,17 @@ fn session_end_cancels_observation(cx: &mut TestAppContext) {
 
     assert!(session.upgrade().is_none());
     assert_eq!(browse.calls("subscribe_album_selection.cancel").len(), 1);
+}
+
+#[gpui::test]
+fn failed_album_list_read_is_shown(cx: &mut TestAppContext) {
+    let browse = Browse::new(&["album-a"], cx);
+    browse.session().update(cx, |session, cx| session.start(cx));
+    browse.settle(cx);
+
+    // Core answers the album list with another list's rows, which the read refuses.
+    browse.listing.change(|_| BridgeAlbumsListRows::Artists { rows: Vec::new() }, Vec::new());
+    browse.settle(cx);
+
+    assert_eq!(browse.reports.take(), ["Read the album list"]);
 }

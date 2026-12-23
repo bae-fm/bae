@@ -1559,7 +1559,7 @@ task_types = [
     "AppService::shared_mut",
 ]
 "apps/bae-gpui/services/src/ui_store.rs" = ["UiStore::new"]
-"apps/bae-gpui/library-kit/src/library_browse_session.rs" = ["BrowseLists::new", "LibraryBrowseSession::new", "LibraryBrowseSession::open_selection"]
+"apps/bae-gpui/library-kit/src/library_browse_session.rs" = ["BrowseLists::new", "LibraryBrowseSession::new"]
 # The open desktop library builds its output calls, which keep the process host that makes a new
 # save preset. The library name store controls the read of the name.
 "apps/bae-gpui/services/src/desktop_services.rs" = ["AppHandle::outputs"]

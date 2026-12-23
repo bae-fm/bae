@@ -117,8 +117,8 @@ pub use import_reads::{
 pub use keyed_read::{KeyedRead, Shown};
 pub use launch_problems::LaunchProblems;
 pub use library::{
-    AlbumCard, AlbumGridFacts, AlbumGridQueries, AlbumGrouping, AlbumSelectionQuery, AlbumWrites,
-    BrowseQueries, Library, LibraryCalls, PendingHeart, PlaylistReads, TrackListReads,
+    AlbumCard, AlbumGridFacts, AlbumGridQueries, AlbumGrouping, AlbumWrites, BrowseQueries,
+    Library, LibraryCalls, PendingHeart, PlaylistReads, TrackListReads,
 };
 pub use library_bootstrap::{BootstrapFinished, LibraryBootstrap};
 pub use library_bootstrap_host::{
@@ -194,7 +194,7 @@ use bae_gpui_bae_kit_store::{FastStream, PulledValues};
 
 /// The host makes the progress objects before the opener starts the blocking work.
 pub trait LibraryHost: Send + std::marker::Sync + 'static {
-    type Handle: LibrarySessionHandle;
+    type Handle: LibrarySessionHandle + LibraryCalls;
     type Opening: LibraryOpening;
     type Setup: LibrarySetupObject;
 

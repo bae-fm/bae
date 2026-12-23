@@ -5,14 +5,13 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeAlbumPlace, BridgeAlbumSelectionSnapshot, BridgeAlbumsList,
-    BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeArtistSummary,
-    BridgeComposerSortCriterion, BridgeComposerSummary, BridgeError, BridgeLibraryBrowseSection,
-    BridgeSortCriterion,
+    BridgeAlbumAppearance, BridgeAlbumPlace, BridgeAlbumsList, BridgeAlbumsListRows,
+    BridgeArtistSortCriterion, BridgeArtistSummary, BridgeComposerSortCriterion,
+    BridgeComposerSummary, BridgeError, BridgeLibraryBrowseSection, BridgeSortCriterion,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumCard, AlbumGridFacts, AlbumGridQueries, AlbumGrouping, AlbumSelectionQuery, BrowseQueries,
-    LibraryListCount,
+    AlbumCard, AlbumGridFacts, AlbumGridQueries, AlbumGrouping, BrowseQueries, KeyedDetailDelivery,
+    KeyedDetailQuery, LibraryListCount,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -215,16 +214,16 @@ impl FakeAlbumBrowse {
         live(&self.line, &self.listing.changes, "subscribe_album_place", &arguments, answer)
     }
 
-    pub fn album_selection(&self) -> AlbumSelectionQuery {
+    pub fn album_selection(&self) -> KeyedDetailQuery<Vec<String>, Vec<String>> {
         let read = PullQueue::new(&self.line, "subscribe_album_selection");
         let changed = read.clone();
-        read.owe(Ok(BridgeAlbumSelectionSnapshot { requested: Vec::new(), gone: Vec::new() }));
+        read.owe(Ok(KeyedDetailDelivery { id: Some(Vec::new()), value: Some(Vec::new()) }));
         let line = self.line.clone();
         let selection = self.selection.clone();
         let awaiting = Arc::new(Mutex::new(None::<Vec<String>>));
         let requests = awaiting.clone();
-        AlbumSelectionQuery {
-            set_albums: Box::new(move |requested| {
+        KeyedDetailQuery {
+            set_id: Box::new(move |requested: Vec<String>| {
                 line.record(&RecordedCall::new(
                     "album_selection.set_albums",
                     &format!("{requested:?}"),
@@ -233,11 +232,11 @@ impl FakeAlbumBrowse {
                     requested.iter().filter(|id| !selection.contains(*id)).cloned().collect();
                 *requests.lock().unwrap() = Some(requested.clone());
                 changed.expect_answer();
-                changed.owe(Ok(BridgeAlbumSelectionSnapshot { requested, gone }));
+                changed.owe(Ok(KeyedDetailDelivery { id: Some(requested), value: Some(gone) }));
                 Ok(())
             }),
-            values: retargeted_values(read, awaiting, |snapshot, requested| {
-                snapshot.requested == *requested
+            values: retargeted_values(read, awaiting, |delivery, requested| {
+                delivery.id.as_ref() == Some(requested)
             }),
         }
     }

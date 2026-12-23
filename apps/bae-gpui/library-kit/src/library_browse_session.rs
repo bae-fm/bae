@@ -5,14 +5,14 @@ use std::{
 
 use bae_gpui_album_grid::{AlbumGridList, AlbumGridListSlot};
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeAlbumSelectionSnapshot, BridgeArtistSortField,
-    BridgeArtistSummary, BridgeComposerSortField, BridgeComposerSummary, BridgeError,
-    BridgeLibraryBrowseSection, BridgePersonSectionKind, BridgeSortField,
+    BridgeAlbumAppearance, BridgeArtistSortField, BridgeArtistSummary, BridgeComposerSortField,
+    BridgeComposerSummary, BridgeError, BridgeLibraryBrowseSection, BridgePersonSectionKind,
+    BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumGrouping, AlbumSelectionQuery, Library, LibraryCalls, LibrarySessionHandle, PaginatedList,
+    AlbumGrouping, KeyedDetailQuery, KeyedDetailReader, Library, LibraryCalls, LibrarySessionHandle,
 };
-use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount};
+use bae_gpui_bae_kit_store::{Delivery, SubscriptionEnd, UnansweredCount};
 use bae_gpui_services::{
     album_grid_selection::AlbumGridSelection,
     browse_list_slot::BrowseListSlot,
@@ -23,15 +23,9 @@ use bae_gpui_services::{
 };
 use gpui::{App, AppContext, Context, Entity};
 
-/// The artists browser's list.
-pub type ArtistList =
-    PaginatedList<BridgeArtistSummary, String, (), Vec<BridgeLibraryBrowseSection>>;
 /// The slot that keeps the artists list and its sort.
 pub type ArtistListSlot =
     BrowseListSlot<BridgeArtistSortField, BridgeArtistSummary, (), Vec<BridgeLibraryBrowseSection>>;
-/// The composers browser's list.
-pub type ComposerList =
-    PaginatedList<BridgeComposerSummary, String, (), Vec<BridgeLibraryBrowseSection>>;
 /// The slot that keeps the composers list and its sort.
 pub type ComposerListSlot = BrowseListSlot<
     BridgeComposerSortField,
@@ -40,12 +34,11 @@ pub type ComposerListSlot = BrowseListSlot<
     Vec<BridgeLibraryBrowseSection>,
 >;
 
-/// A section of a person's page opened to its whole list in the page's place: the person and the
-/// section, with the words its title and its Back button use.
+/// A section of a person's page opened to its whole list in the page's place. The person's head
+/// read gives the name that its title and its Back button say.
 #[derive(Clone)]
 pub struct PersonSeeAll {
     pub person_id: String,
-    pub person_name: String,
     pub section: BridgePersonSectionKind,
 }
 
@@ -54,7 +47,7 @@ pub struct PersonSeeAll {
 pub enum LibraryBackTarget {
     /// A section of a person's page shown as its whole list, which goes back to the page.
     SeeAll {
-        person_name: String,
+        person_id: String,
     },
     Album(String),
     /// A person's or a work's page.
@@ -82,22 +75,8 @@ type Report = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>;
 /// Logs a failure to cancel a read of the named kind.
 type CancelFailed = Rc<dyn Fn(&'static str, &BridgeError)>;
 
-/// The album grid's selection read through one live query, which the first selection opens. A
-/// later selection moves the same query.
-struct SelectedAlbums {
-    open: Box<dyn Fn() -> AlbumSelectionQuery>,
-    query: Option<OpenSelection>,
-}
-
-struct OpenSelection {
-    set_albums: Box<dyn Fn(Vec<String>) -> Result<(), BridgeError>>,
-    /// The IDs the query was last given.
-    requested: Vec<String>,
-    read: ScreenSubscription,
-}
-
 /// The browser's three lists, each with the slot that keeps its sort. The app builds them for
-/// each library it opens and gives them to the session, and to each view that draws one.
+/// each library it opens and gives them to the session.
 pub struct BrowseLists {
     grouped_by_artist: Rc<Cell<bool>>,
     albums: Entity<AlbumGridListSlot>,
@@ -162,7 +141,11 @@ pub struct LibraryBrowseSession {
     ui: Entity<UiStore>,
     lists: BrowseLists,
     album_selection: Entity<AlbumGridSelection>,
-    selected_albums: SelectedAlbums,
+    open_selection: Box<dyn Fn() -> KeyedDetailQuery<Vec<String>, Vec<String>>>,
+    /// The picked albums that the library no longer has, read live while any album is picked.
+    selection_read: KeyedDetailReader<Vec<String>, Vec<String>>,
+    /// The album list's failure that the person was last shown.
+    album_list_failure: Option<BridgeError>,
     artists_scroll: Rc<RefCell<KeptScroll<String>>>,
     composers_scroll: Rc<RefCell<KeptScroll<String>>>,
     selected_composer_id: Option<String>,
@@ -186,14 +169,14 @@ impl LibraryBrowseSession {
         cx.new(|cx| {
             let album_selection = cx.new(|_| AlbumGridSelection::default());
             cx.observe(&album_selection, Self::selection_changed).detach();
+            cx.observe(&lists.album_list, Self::album_list_changed).detach();
             Self {
                 ui,
                 lists,
                 album_selection,
-                selected_albums: SelectedAlbums {
-                    open: Box::new(move || library.album_selection()),
-                    query: None,
-                },
+                open_selection: Box::new(move || library.album_selection()),
+                selection_read: KeyedDetailReader::default(),
+                album_list_failure: None,
                 artists_scroll: Rc::default(),
                 composers_scroll: Rc::default(),
                 selected_composer_id: None,
@@ -206,7 +189,7 @@ impl LibraryBrowseSession {
         })
     }
 
-    /// Reads the album list, whose count the screens read even while the grid is out of view.
+    /// Starts the album list's reads, which count the library's albums with no grid in view.
     pub fn start(&self, cx: &mut Context<Self>) {
         self.lists.albums.update(cx, BrowseListSlot::show);
     }
@@ -216,7 +199,7 @@ impl LibraryBrowseSession {
         let mut ends = Vec::from(self.lists.albums.update(cx, BrowseListSlot::suspend));
         ends.extend(self.lists.composers.update(cx, BrowseListSlot::suspend));
         ends.extend(self.lists.artists.update(cx, BrowseListSlot::suspend));
-        ends.extend(self.selected_albums.query.take().map(|mut query| query.read.stop()));
+        ends.push(self.selection_read.close());
         ends
     }
 
@@ -304,7 +287,7 @@ impl LibraryBrowseSession {
     /// picked from.
     pub fn back_target(&self, mode: LibraryBrowserMode, cx: &App) -> Option<LibraryBackTarget> {
         if let Some(see_all) = self.shown_see_all(mode, cx) {
-            return Some(LibraryBackTarget::SeeAll { person_name: see_all.person_name.clone() });
+            return Some(LibraryBackTarget::SeeAll { person_id: see_all.person_id.clone() });
         }
         let ui = self.ui.read(cx);
         let picked = self.picked_person_id(mode);
@@ -358,71 +341,59 @@ impl LibraryBrowseSession {
         cx.notify();
     }
 
-    fn selection_changed(&mut self, selection: Entity<AlbumGridSelection>, cx: &mut Context<Self>) {
-        let ids: Vec<String> = selection.read(cx).ids().iter().cloned().collect();
-        if self.selected_albums.query.is_none() {
-            if ids.is_empty() {
-                return;
+    fn album_list_changed(&mut self, list: Entity<AlbumGridList>, cx: &mut Context<Self>) {
+        let list = list.read(cx);
+        let failure = list.initial_error().or(list.read_error()).cloned();
+        if failure != self.album_list_failure {
+            if let Some(error) = &failure {
+                (self.report)("Read the album list", error, cx);
             }
-            self.open_selection(cx);
-        }
-        let Some(query) = &mut self.selected_albums.query else { return };
-        if query.requested == ids {
-            return;
-        }
-        query.requested.clone_from(&ids);
-        query.read.expect_answer(&self.unanswered);
-        if let Err(error) = (query.set_albums)(ids) {
-            (self.report)("Read the selected albums", &error, cx);
+            self.album_list_failure = failure;
         }
     }
 
-    fn open_selection(&mut self, cx: &mut Context<Self>) {
-        let AlbumSelectionQuery { set_albums, values } = (self.selected_albums.open)();
+    fn selection_changed(&mut self, selection: Entity<AlbumGridSelection>, cx: &mut Context<Self>) {
+        let ids: Vec<String> = selection.read(cx).ids().iter().cloned().collect();
+        if ids.is_empty() {
+            drop(self.selection_read.close());
+            return;
+        }
+        let open = &self.open_selection;
         let cancel_failed = self.cancel_failed.clone();
-        let mut read = ScreenSubscription::default();
-        read.start_with_context(
-            values,
+        let shown = self.selection_read.show_with_context(
+            ids,
+            |ids| open().start_at(ids.clone()),
             &self.unanswered,
             cx,
             Self::selection_answered,
-            |_| {},
             move |error| cancel_failed("Cancel the selected albums read", &error),
         );
-        self.selected_albums.query =
-            Some(OpenSelection { set_albums, requested: Vec::new(), read });
+        if let Err(error) = shown {
+            (self.report)("Read the selected albums", &error, cx);
+        }
     }
 
     /// An album the read finds gone leaves the selection, wherever in the grid it is. A failed
     /// read ends the query, and the next selection opens another.
     fn selection_answered(
         &mut self,
-        answer: Result<BridgeAlbumSelectionSnapshot, BridgeError>,
+        _: Vec<String>,
+        answer: Result<Option<Vec<String>>, BridgeError>,
         cx: &mut Context<Self>,
     ) -> Delivery {
         match answer {
-            Ok(snapshot) => {
-                let current = self
-                    .selected_albums
-                    .query
-                    .as_ref()
-                    .is_some_and(|query| query.requested == snapshot.requested);
-                if !snapshot.gone.is_empty() {
+            Ok(gone) => {
+                if let Some(gone) = gone.filter(|gone| !gone.is_empty()) {
                     self.album_selection
-                        .update(cx, |selection, cx| selection.remove_missing(&snapshot.gone, cx));
-                }
-                if current {
-                    Delivery::Unchanged
-                } else {
-                    Delivery::Stale
+                        .update(cx, |selection, cx| selection.remove_missing(&gone, cx));
                 }
             }
             Err(error) => {
-                self.selected_albums.query = None;
+                drop(self.selection_read.close());
                 (self.report)("Read the selected albums", &error, cx);
-                Delivery::Unchanged
             }
         }
+        Delivery::Unchanged
     }
 }
 
