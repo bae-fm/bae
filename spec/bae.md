@@ -1301,7 +1301,7 @@ catalogs.
 Wikipedia, Wikidata, Discogs and MusicBrainz links open at once; a link to any other site first asks "Open
 link?" and says "The link goes to" the address, with **Open**, the default, and **Cancel**. On
 Android, when no app on the device opens a link, a notice under the link's row
-says so. The
+says so, and so does one on Windows or Linux that the browser does not open. The
 page's menu (⋯ on a Mac and on iOS, ⋮ on Android) offers **Edit…** and
 **Merge…**. On Android and iOS the bar shows the person's small round picture and
 name as the header scrolls under it (§2.1, *Browsing*).

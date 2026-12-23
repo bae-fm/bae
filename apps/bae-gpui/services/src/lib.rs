@@ -22,3 +22,7 @@ pub mod library_removal_confirmation;
 pub mod lightbox_place;
 pub mod load_error;
 pub mod ui_store;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub mod web_links;
+#[cfg(target_os = "windows")]
+mod window_owner;

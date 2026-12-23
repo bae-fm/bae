@@ -16,6 +16,7 @@ use bae_gpui_bae_kit_views::{
     NoticeOpening, Presentations,
 };
 use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_services::web_links::{open_website, WebLinkError};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
@@ -140,6 +141,20 @@ fn warning(id: &'static str) -> GpuiNotice {
         listed: Vec::new(),
     };
     GpuiNotice::new(id, heading, StatusTone::Warning, NoticeLook::Filled)
+}
+
+#[gpui::test]
+async fn refused_address_opens_nothing(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let mut window = stage(&app, |_, _| div().into_any_element()).await;
+    for address in ["file:///tmp/notes", "ftp://example.com/notes", "mailto:a@example.com"] {
+        let opened = window.visual.update(|window, cx| {
+            open_website(address.parse().expect("a valid address"), window, cx)
+        });
+        assert_eq!(opened.await, Err(WebLinkError::Refused), "{address}");
+    }
+    close(window);
+    app.finish();
 }
 
 #[gpui::test]
