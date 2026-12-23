@@ -24,7 +24,7 @@ shots-declared ios apps/bae-ios/bae/TestModules/baeShotsHost/ShotScenes
 shots-preview .bae-preview-row .bae-preview-name .bae-preview-cell
 shots-preview-calls N W
 shots-animated .bae-spinner
-shots-picture .bae-m-ctile-fill .bae-gs-fill .bae-m-atile>.bae-art:not(.bae-art-missing)
+shots-picture .bae-m-ctile-fill .bae-gs-fill .bae-m-atile>.bae-art:not(.bae-art-missing) .bae-i-librow>.bae-art:not(.bae-art-missing)
 shots-unshot .bae-a-keyboard .bae-i-statusbar .bae-i-home .bae-i-keyboard .bae-i-field-caret .bae-m-caret .bae-i-field-secret
 shots-slot .bae-preview-slot
 shots-glyph svg.bae-glyph
