@@ -11,7 +11,8 @@ import Testing
 /// the tests read where the layer's controls live.
 @MainActor
 enum LayerPanels {
-    /// The panel of the layer on top of `modals`, once `count` layers are showing.
+    /// The panel of the layer on top of `modals`, once `count` layers are
+    /// showing and the accessibility API lists it, so that a test can read it.
     static func top(
         _ modals: ModalWindows,
         count: Int = 1
@@ -19,7 +20,9 @@ enum LayerPanels {
         try await SnapshotTestSupport.untilWindows {
             modals.panels.count >= count
         }
-        return try #require(modals.panels.last)
+        let panel = try #require(modals.panels.last)
+        try await Wait.untilListed(panel)
+        return panel
     }
 
     /// Waits until something in `panel` has the keyboard focus, which a layer's
