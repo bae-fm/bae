@@ -1,10 +1,10 @@
 //! The lightbox over its window answers the person, and shows why a picture did not load.
 
-use std::{collections::HashMap, rc::Rc, sync::Arc, time::Duration};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::AccentChoice, BridgeError, BridgeErrorCategory, BridgePictureTiles,
-    BridgeTileLevel,
+    picture_paint::FailingPicturePaint, strings::Strings, theme::AccentChoice, BridgeError,
+    BridgeErrorCategory, BridgePictureTiles, BridgeTileLevel,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, PictureTileKey};
 use bae_gpui_bae_kit_views::{
@@ -51,6 +51,8 @@ struct Fixture {
     dismissed: usize,
     /// The titles of the failures the person asked to see the causes of.
     causes: Vec<String>,
+    /// The bugs the lightbox reported.
+    bugs: Rc<RefCell<Vec<String>>>,
 }
 
 impl Fixture {
@@ -73,6 +75,7 @@ impl Fixture {
         let current = items[at].clone();
         let place = LightboxPlace::of_images(items, current, neighbors, self.strings.read(cx));
         let (select, dismiss, causes) = (cx.weak_entity(), cx.weak_entity(), cx.weak_entity());
+        let bugs = self.bugs.clone();
         GpuiLightbox::new(
             place,
             self.images.clone().expect("the pictures open before the lightbox"),
@@ -93,7 +96,7 @@ impl Fixture {
             move |title, _, _, cx| {
                 causes.update(cx, |fixture, _| fixture.causes.push(title.to_string())).unwrap();
             },
-            |bug| panic!("{bug}"),
+            move |bug| bugs.borrow_mut().push(bug.to_owned()),
         )
     }
 
@@ -164,6 +167,7 @@ impl Stage {
             open: None,
             dismissed: 0,
             causes: Vec::new(),
+            bugs: Rc::default(),
         })
         .await;
         let line = layer.component.app.host.line.clone();
@@ -303,7 +307,13 @@ impl Stage {
         }
     }
 
+    /// The bugs reported since the last call.
+    fn bugs(&self) -> Vec<String> {
+        self.layer.component.app.cx.read(|cx| self.layer.view.read(cx).bugs.take())
+    }
+
     fn finish(self) {
+        assert_eq!(self.bugs(), Vec::<String>::new(), "bugs no test expected");
         self.layer.close();
     }
 }
@@ -500,6 +510,18 @@ async fn undecodable_bytes_offer_no_retry(_cx: &mut TestAppContext) {
     assert!(texts.contains(&"Could not load the image".to_owned()));
     assert!(!texts.contains(&"Details".to_owned()), "{texts:?}");
     assert!(!stage.has("lightbox-retry"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn other_errors_are_bugs(_cx: &mut TestAppContext) {
+    let mut stage = Stage::window(&["front"], None).await;
+    stage.layer.component.app.cx.update(|cx| cx.set_global(FailingPicturePaint));
+    stage.change(Fixture::open);
+    assert!(stage.texts().contains(&"Could not load the image".to_owned()));
+    assert!(!stage.has("lightbox-retry") && !stage.has("lightbox-picture"));
+    let bug = "The lightbox could not paint its picture (a test failed the paint)";
+    assert_eq!(stage.bugs(), [bug]);
     stage.finish();
 }
 

@@ -4,6 +4,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    picture_paint::paint_picture,
     theme::{GpuiTheme, GpuiThemeColor},
     BridgePictureTiles, ImageTurn,
 };
@@ -13,7 +14,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_views::{css_shadow, view_work_counter::ViewWorkCounter};
 use gpui::{
     canvas, div, point, px, size, AnyElement, App, AppContext, AvailableSpace, Bounds, Context,
-    Corners, DispatchPhase, Entity, EventEmitter, InteractiveElement, IntoElement, MouseButton,
+    DispatchPhase, Entity, EventEmitter, InteractiveElement, IntoElement, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, PinchEvent, Pixels, Point, Render,
     RenderImage, ScrollEvent, Styled, Window,
 };
@@ -44,11 +45,13 @@ pub(super) struct ShownPicture<H> {
     drag: Option<Point<Pixels>>,
     /// Made once the picture is first zoomed, so that opening a picture reads no tiles.
     tiles: Option<Entity<PictureTileSource<H>>>,
+    /// Whether the window failed to paint the picture, which is a bug in the viewer.
+    unpainted: bool,
 }
 
 impl<H: ImageCore> ShownPicture<H> {
     pub(super) fn new(source: ImageContent) -> Self {
-        Self { source, load: None, zoom: None, drag: None, tiles: None }
+        Self { source, load: None, zoom: None, drag: None, tiles: None, unpainted: false }
     }
 
     pub(super) fn shows(&self, source: &ImageContent) -> bool {
@@ -92,10 +95,19 @@ impl<H: ImageCore> ShownPicture<H> {
         self.load.as_ref().and_then(PictureLoad::image)
     }
 
-    /// Why the picture or its tiles could not be had.
+    /// Why the picture or its tiles could not be had, or shown.
     pub(super) fn failure(&self, cx: &App) -> Option<LightboxFailure> {
+        if self.unpainted {
+            return Some(LightboxFailure::Bug);
+        }
         let load = self.load.as_ref().and_then(PictureLoad::lightbox_failure);
         load.or_else(|| self.tiles.as_ref().and_then(|tiles| tiles.read(cx).failure().cloned()))
+    }
+
+    fn failed_to_paint(&mut self, cx: &mut Context<Self>) {
+        self.unpainted = true;
+        cx.emit(Changed);
+        cx.notify();
     }
 
     /// A press on the picture: the second of a double-click zooms it about the pointer, or fits
@@ -341,16 +353,20 @@ impl<H: ImageCore> PictureView<H> {
     ) -> impl IntoElement {
         let (dragged, released) = (self.picture.clone(), self.picture.clone());
         let (images, report_bug) = (self.images.clone(), self.report_bug.clone());
+        let unpainted = self.picture.clone();
         let pixels = canvas(
             |_, _, _| (),
-            move |whole, (), window, _| {
-                for (bounds, image) in std::iter::once((whole, copy)).chain(tiles) {
-                    let corners = Corners::default();
-                    if let Err(error) =
-                        window.paint_image(visible, bounds, corners, image, 0, false)
-                    {
-                        report_bug(&format!("The lightbox could not paint its picture ({error})"));
-                    }
+            move |whole, (), window, cx| {
+                let painted =
+                    std::iter::once((whole, copy)).chain(tiles).try_for_each(|(bounds, image)| {
+                        paint_picture(window, cx, visible, bounds, image)
+                    });
+                if let Err(error) = painted {
+                    report_bug(&format!("The lightbox could not paint its picture ({error})"));
+                    // GPUI drops a notice sent while the window draws, so the notice waits.
+                    window.defer(cx, move |_, cx| {
+                        unpainted.update(cx, ShownPicture::failed_to_paint);
+                    });
                 }
                 window.on_mouse_event(move |moved: &MouseMoveEvent, phase, _, cx| {
                     if phase == DispatchPhase::Bubble {

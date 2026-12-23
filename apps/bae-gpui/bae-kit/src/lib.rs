@@ -12,6 +12,7 @@ mod image_decode_queue;
 mod image_loader;
 mod image_turn;
 pub mod line_clock;
+pub mod picture_paint;
 pub mod playback_line;
 mod site_mark_kind;
 #[macro_use]

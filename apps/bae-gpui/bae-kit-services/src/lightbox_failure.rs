@@ -11,6 +11,8 @@ pub enum LightboxFailure {
     NoBytes,
     Read(BridgeError),
     Undecodable(String),
+    /// A bug in the viewer, which went to the bug report.
+    Bug,
 }
 
 impl LightboxFailure {
@@ -27,7 +29,7 @@ impl LightboxFailure {
     pub fn display_error(&self, strings: &Strings) -> Option<DisplayError> {
         match self {
             Self::Read(error) => error.display_error(strings),
-            Self::NoBytes | Self::Undecodable(_) => None,
+            Self::NoBytes | Self::Undecodable(_) | Self::Bug => None,
         }
     }
 
@@ -35,7 +37,7 @@ impl LightboxFailure {
         match self {
             Self::NoBytes => true,
             Self::Read(error) => error.offers_retry(),
-            Self::Undecodable(_) => false,
+            Self::Undecodable(_) | Self::Bug => false,
         }
     }
 }
