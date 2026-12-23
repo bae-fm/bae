@@ -11,7 +11,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Task, TestAppContext};
 
 use crate::{
-    notices_rows_steps::stacked,
+    stage::stacked,
     stage::{close, stage, theme},
     test_strings::english,
     FakeApp,

@@ -22,7 +22,7 @@ use gpui::{
 
 use crate::{
     component_window::{dark_theme, ComponentWindow},
-    import_stores::desktop_subscriptions_tests::Test,
+    selection_observation::Test,
     test_strings::english,
 };
 

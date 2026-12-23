@@ -1,5 +1,5 @@
 mod cover_gallery_tests;
-pub(crate) mod desktop_subscriptions_tests;
+mod desktop_subscriptions_tests;
 mod find_online_source_switch_tests;
 mod folder_images_lightbox_tests;
 mod import_destination_tests;

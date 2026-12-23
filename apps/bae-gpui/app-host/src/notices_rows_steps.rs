@@ -4,76 +4,25 @@ mod side_pause;
 
 use std::rc::Rc;
 
-use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, StatusTone},
-    theme::GpuiWindowTheme,
-};
+use bae_gpui_bae_kit::bridge_words::{DisplayError, StatusTone};
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_alert, focus, view_work_counter::ViewWorkCounter,
+    control::Control, error_details_alert, view_work_counter::ViewWorkCounter,
     GpuiErrorDetailsText, GpuiMenuItem, GpuiNotice, NoticeAction, NoticeDetails, NoticeDismiss,
-    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations,
+    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
 };
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::web_links::{open_website, WebLinkError};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, ParentElement, Render, SharedString, Styled, TestAppContext, Window,
+    div, px, App, FocusHandle, InteractiveElement, IntoElement, ParentElement, SharedString,
+    Styled, TestAppContext, Window,
 };
 
 use crate::{
-    stage::{close, stage, theme, Asked},
+    stage::{close, stacked, stage, theme, Asked},
     test_strings::english,
     FakeApp,
 };
-
-/// A window whose root draws over its content the stack that opens its menus,
-/// sheets and alerts.
-struct Stacked<F: 'static> {
-    stack: Entity<Presentations>,
-    root: FocusHandle,
-    draw: F,
-}
-
-impl<F: Fn(&Entity<Presentations>, &mut Window, &mut App) -> AnyElement + 'static> Render
-    for Stacked<F>
-{
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let drawing = (self.draw)(&self.stack, window, cx);
-        let content = div().size_full().relative().child(drawing).child(self.stack.clone());
-        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
-    }
-}
-
-pub(crate) async fn stacked(
-    app: &FakeApp,
-    draw: impl Fn(&Entity<Presentations>, &mut Window, &mut App) -> AnyElement + 'static,
-) -> (HarnessWindow, Entity<Presentations>) {
-    let opening = app.cx.update(|cx| {
-        cx.open_window(Default::default(), |window, cx| {
-            let window_theme = GpuiWindowTheme::fixed(theme(), cx);
-            let strings = cx.new(|_| english());
-            let root = cx.focus_handle();
-            let stack = cx.new(|cx| {
-                Presentations::new(root.clone(), window_theme, strings, true, window, cx)
-            });
-            cx.new(|_| Stacked { stack, root, draw })
-        })
-    });
-    app.cx.run_until_parked();
-    let handle = opening.await.unwrap();
-    let stack = app
-        .cx
-        .update(|cx| handle.update(cx, |stacked, _, _| stacked.stack.clone()))
-        .expect("the window is open");
-    let mut window = HarnessWindow::new(handle.into(), &app.cx);
-    window.set_viewport();
-    window.visual.update(|window, _| window.activate_window());
-    app.cx.run_until_parked();
-    (window, stack)
-}
 
 /// The focus of one control, kept while its window draws again.
 fn focus(key: &'static str, window: &mut Window, cx: &mut App) -> FocusHandle {
