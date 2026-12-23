@@ -1,4 +1,4 @@
-load("@rules_python//python:defs.bzl", "py_binary")
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test")
 
@@ -9,6 +9,9 @@ MAC_RUST = "@rust_macos_aarch64__aarch64-apple-darwin__stable_tools//"
 CARGO = MAC_RUST + ":cargo"
 
 RUSTC = MAC_RUST + ":rustc"
+
+# coven's check of crate locks against Cargo.lock, at the same revision.
+CRATE_LOCK_CHECK = "@coven//tools/bazel-build-gen:crate_lock.py"
 
 # coven's generator of the Rust crates' BUILD files and the crate universes, at
 # the coven revision MODULE.bazel pins, which reads bae's settings
@@ -65,6 +68,34 @@ mac_sh_test(
         "check",
         "local",
     ],
+)
+
+# The crate lock of each universe is the one that Cargo.lock gives.
+py_test(
+    name = "crate_lock",
+    srcs = [CRATE_LOCK_CHECK],
+    args = [
+        "--repin='builds bazel run //tools/bazel-gen:gen'",
+        "--repin='builds bazel build --nobuild --repo_env=CARGO_BAZEL_REPIN=true //core/bae-store:unit_tests'",
+        "--lock",
+        "$(rootpath //:Cargo.lock)",
+        "$(rootpath //bazel/dev-crates:cargo-bazel-lock.json)",
+        "--lock",
+        "$(rootpath //:Cargo.lock)",
+        "$(rootpath //bazel/bridge-crates:cargo-bazel-lock.json)",
+        "--lock",
+        "$(rootpath //:Cargo.lock)",
+        "$(rootpath //bazel/motion-crates:cargo-bazel-lock.json)",
+    ],
+    data = [
+        "//:Cargo.lock",
+        "//bazel/bridge-crates:cargo-bazel-lock.json",
+        "//bazel/dev-crates:cargo-bazel-lock.json",
+        "//bazel/motion-crates:cargo-bazel-lock.json",
+    ],
+    main = CRATE_LOCK_CHECK,
+    size = "small",
+    tags = ["check"],
 )
 
 check_srcs()
