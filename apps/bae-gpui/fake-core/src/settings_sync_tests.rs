@@ -461,7 +461,7 @@ fn rename_profile() {
     change(
         handle.answers(),
         "rename_profile",
-        settings.subscribe_members_view(),
+        settings.members.subscribe_members_view(),
         || settings.members.rename_profile("Changed profile".into()),
         |view, ()| assert_eq!(view.own.unwrap().profile.unwrap().name, "Changed profile"),
     );
@@ -475,7 +475,7 @@ fn set_avatar() {
     change(
         handle.answers(),
         "set_avatar",
-        settings.subscribe_members_view(),
+        settings.members.subscribe_members_view(),
         || settings.members.set_avatar(Some(vec![1])),
         |view, ()| assert!(view.own.unwrap().profile.unwrap().avatar_version.is_some()),
     );
@@ -489,7 +489,7 @@ fn set_history_sharing() {
     change(
         handle.answers(),
         "set_history_sharing",
-        settings.subscribe_members_view(),
+        settings.members.subscribe_members_view(),
         || settings.members.set_history_sharing(BridgeHistorySharing::Off),
         |view, ()| {
             assert_eq!(
@@ -544,7 +544,7 @@ fn set_member_role() {
     change(
         handle.answers(),
         "set_member_role",
-        settings.subscribe_members(),
+        settings.members.subscribe_members(),
         || settings.members.set_member_role("other".into(), BridgeMemberRole::Admin),
         |membership, ()| assert_eq!(membership.members[1].role, BridgeMemberRole::Admin),
     );

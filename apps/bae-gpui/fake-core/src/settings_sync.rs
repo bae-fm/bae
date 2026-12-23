@@ -33,6 +33,16 @@ impl FakeAddDevice {
 }
 
 impl FakeAddDevice {
+    pub fn follow_add_device(
+        &self,
+        id: String,
+    ) -> Result<Arc<PulledValues<BridgeAddDeviceStatus>>, BridgeError> {
+        let source = PullQueue::with_arguments(&self.line, "follow_add_device", &id);
+        source.owe(Ok(BridgeAddDeviceStatus::Waiting { request: None }));
+        *self.statuses.lock().unwrap() = Some(source.clone());
+        Ok(PulledValues::map(source, std::convert::identity))
+    }
+
     pub(super) async fn decide(&self, device_name: &str, approve: bool) -> Result<(), BridgeError> {
         let (command, status) = if approve {
             (
@@ -59,16 +69,6 @@ impl FakeAddDevice {
 impl AddDeviceCalls for FakeAddDevice {
     async fn add_device(self: Arc<Self>) -> Result<BridgeAddDevice, BridgeError> {
         self.line.call("add_device", "", || Ok(self.adding.clone())).await
-    }
-
-    fn follow_add_device(
-        &self,
-        id: String,
-    ) -> Result<Arc<PulledValues<BridgeAddDeviceStatus>>, BridgeError> {
-        let source = PullQueue::with_arguments(&self.line, "follow_add_device", &id);
-        source.owe(Ok(BridgeAddDeviceStatus::Waiting { request: None }));
-        *self.statuses.lock().unwrap() = Some(source.clone());
-        Ok(PulledValues::map(source, std::convert::identity))
     }
 
     async fn end_add_device(self: Arc<Self>, id: String) -> Result<(), BridgeError> {

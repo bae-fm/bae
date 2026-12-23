@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_services::{
     close_library, read_device_zone, CastStart, CastStore, CommonSources, CommonSubscriptions,
     ConfigStore, DeviceTimeZone, ImageStore, ImportAnswer, Library, LibraryProjectionStore,
     LibraryRemovalHost, LibrarySession, LibrarySessionHandle, LibrarySettings, MembershipStore,
-    PlaybackStore, SectionLoad, SettingsRead, SyncActivityStore, SyncStatusStore,
+    PlaybackStore, SyncActivityStore, SyncStatusStore,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, DownloadStore, LatestStream, OutboxStore, ScreenSubscription, UnansweredCount,
@@ -46,7 +46,7 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
     zone_refresh: Option<Task<()>>,
     sort_language: Rc<RefCell<Option<String>>>,
     sort_refresh: Option<Task<()>>,
-    membership: MembershipStore,
+    membership: Entity<MembershipStore<H::MembershipReads>>,
     _subsonic_store: Entity<SubsonicStore>,
     subsonic_read: ScreenSubscription,
     file_panel_session: FilePanelSession,
@@ -119,12 +119,17 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 cx,
             )
         });
-        let membership = MembershipStore::new(
-            settings.clone(),
-            &unanswered,
-            |error| super::diagnostics::log_failure("Follow library membership", &error),
-            cx,
-        );
+        let membership = cx.new(|cx| {
+            let mut store = MembershipStore::new(
+                handle.membership_reads(),
+                &unanswered,
+                Arc::new(root.reporter.clone()),
+                |error| super::diagnostics::log_failure("Follow library membership", error),
+                cx,
+            );
+            store.start(cx);
+            store
+        });
         let mut subsonic_read = ScreenSubscription::default();
         let subsonic_store = cx.new(|cx| {
             let report = report.clone();
@@ -147,11 +152,15 @@ impl<H: LibrarySessionHandle> AppService<H> {
         let profile = cx.new(|cx: &mut Context<CurrentProfile>| {
             cx.observe(&root.strings, |_, _, cx| cx.notify()).detach();
             cx.observe(&root.theme, |_, _, cx| cx.notify()).detach();
-            cx.observe(membership.people(), |_, _, cx| cx.notify()).detach();
+            let store = membership.read(cx);
+            let (people, members_error) = (store.people().clone(), store.error().clone());
+            cx.observe(&people, |_, _, cx| cx.notify()).detach();
+            cx.observe(&members_error, |_, _, cx| cx.notify()).detach();
             CurrentProfile {
                 strings: root.strings.clone(),
                 theme: root.theme.clone(),
-                members: membership.people().clone(),
+                people,
+                members_error,
             }
         });
         let images = ImageStore::new(handle.clone(), cx.background_executor().clone());
@@ -381,7 +390,11 @@ impl<H: LibrarySessionHandle> AppService<H> {
         self.casting.update(cx, CastStart::close);
         let common_ends = self.subscriptions.update(cx, |subscriptions, _| subscriptions.stop());
         let upcoming_ends = self.playback_store.update(cx, PlaybackStore::close_upcoming);
-        let settings_ends = self.membership.stop().into_iter().chain([self.subsonic_read.stop()]);
+        let settings_ends = self
+            .membership
+            .update(cx, |membership, _| membership.stop())
+            .into_iter()
+            .chain([self.subsonic_read.stop()]);
         async move {
             if let Some(media) = media {
                 media.await;
@@ -439,23 +452,27 @@ fn failure_report(
 pub(super) struct CurrentProfile {
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    members: Entity<SettingsRead<BridgeMembersView>>,
+    people: Entity<Option<BridgeMembersView>>,
+    members_error: Entity<Option<BridgeError>>,
 }
 
 impl CurrentProfile {
     pub(super) fn line(&self, cx: &App) -> String {
         let strings = self.strings.read(cx);
-        match self.members.read(cx).state() {
-            SectionLoad::Loading => {}
-            SectionLoad::Loaded(members) => {
+        match self.people.read(cx) {
+            Some(members) => {
                 if let Some(profile) =
                     members.own.as_ref().and_then(|member| member.profile.as_ref())
                 {
                     return profile.name.clone();
                 }
             }
-            SectionLoad::Failed(error) => {
-                return error.localized_line(strings).expect("a members read reports a diagnostic");
+            None => {
+                if let Some(error) = self.members_error.read(cx) {
+                    return error
+                        .localized_line(strings)
+                        .expect("a members read reports a diagnostic");
+                }
             }
         }
         text!(strings, Person, "No name").into_owned()

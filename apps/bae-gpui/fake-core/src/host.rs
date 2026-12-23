@@ -16,7 +16,7 @@ use crate::{
     fake_alone, fake_config, fake_library, fake_seed, FakeAlbumBrowse, FakeAlbumCommands,
     FakeAlbums, FakeAnswers, FakeCast, FakePeople, FakePeopleFixtures, FakePlayback,
     FakePlaylistWrites, FakePlaylists, FakePreviewAudio, FakeQueue, FakeSearch, FakeTrackLists,
-    OwedAnswers, PullQueue, RecordedCall,
+    OwedAnswers, RecordedCall,
 };
 
 use bae_gpui_bae_kit_store::PulledValues;
@@ -392,6 +392,7 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     type Settings = FakeSettings;
+    type MembershipReads = crate::FakeMemberSettings;
     type Closing = FakeClosing;
     type TrackBuffered = FakeStream<BridgeTrackBufferedChange>;
     type Playback = FakePlayback;
@@ -401,6 +402,10 @@ impl LibrarySessionHandle for FakeAppHandle {
     type Cast = FakeCast;
     type Sync = crate::FakeAppHandleSync;
     type Downloads = crate::FakeAppHandleDownloads;
+
+    fn membership_reads(&self) -> Arc<Self::MembershipReads> {
+        self.settings.members.clone()
+    }
 
     fn playback(&self) -> Arc<FakePlayback> {
         Arc::new(FakePlayback { line: self.settings.line.clone(), ..Default::default() })
@@ -626,7 +631,7 @@ pub struct FakeSettings {
     recorded_storage: Arc<Mutex<SessionRead<BridgeRecordedStorage>>>,
     pub config: crate::FakeConfigSettings,
     pub stored: crate::FakeStoredSettings,
-    pub members: crate::FakeMemberSettings,
+    pub members: Arc<crate::FakeMemberSettings>,
     pub personal: crate::FakePersonalSettings,
     sync: OnceLock<Arc<crate::FakeSync>>,
 }
@@ -637,6 +642,7 @@ impl FakeSettings {
             library.seed.as_ref().map(|seed| seed.recorded_storage.clone()).map_err(Clone::clone);
         let saving = library.seed.as_ref().map(|seed| seed.saving.clone()).map_err(Clone::clone);
         library.members.lock().unwrap().seed_membership(library.membership.clone());
+        let personal = crate::FakePersonalSettings::new(line.clone(), library.library.name.clone());
         Self {
             config: crate::FakeConfigSettings::new(
                 line.clone(),
@@ -644,12 +650,13 @@ impl FakeSettings {
                 library.config_edit.clone(),
             ),
             stored: crate::FakeStoredSettings::new(line.clone(), saving),
-            members: crate::FakeMemberSettings::for_library(
+            members: Arc::new(crate::FakeMemberSettings::for_library(
                 line.clone(),
                 crate::FakeMemberReads::default(),
+                personal.pairing.clone(),
                 library.members.clone(),
-            ),
-            personal: crate::FakePersonalSettings::new(line.clone(), library.library.name.clone()),
+            )),
+            personal,
             line,
             library,
             recorded_storage: Arc::new(Mutex::new(SessionRead::new(storage))),
@@ -677,8 +684,6 @@ impl FakeSettings {
 }
 
 impl LibrarySettings for FakeSettings {
-    type Members = PullQueue<BridgeMembersView>;
-
     async fn get_saving(self: Arc<Self>) -> Result<BridgeSaving, BridgeError> {
         self.stored.get_saving().await
     }
@@ -695,14 +700,6 @@ impl LibrarySettings for FakeSettings {
 
     async fn set_sort_language(self: Arc<Self>, tag: String) -> Result<(), BridgeError> {
         self.config.set_sort_language(tag).await
-    }
-
-    fn subscribe_members_view(&self) -> Arc<Self::Members> {
-        self.members.subscribe_members_view()
-    }
-
-    fn subscribe_members(&self) -> Arc<PulledValues<BridgeMembership>> {
-        self.members.subscribe_members()
     }
 
     fn subscribe_config(&self) -> Arc<PulledValues<BridgeConfig>> {

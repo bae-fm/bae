@@ -4,7 +4,7 @@ use bae_bridge::{
     BridgeLibrarySetup,
 };
 use bae_gpui_bae_kit::{BridgeMembersView, MembersViewSubscription};
-use bae_gpui_bae_kit_store::{ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_store::{PulledSubscription, ScreenSubscription, UnansweredCount};
 use gpui::{block_on, AppContext, TestAppContext};
 use std::future::poll_fn;
 use std::sync::Mutex;
@@ -100,7 +100,7 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
 
     let session = cx.new(|_| Session::default());
     let unanswered = UnansweredCount::default();
-    let members = LibrarySettings::subscribe_members_view(settings.as_ref());
+    let members = settings.subscribe_members_view();
     let observer = cx.clone();
     let first = session.next_notification(Duration::ZERO, &observer);
     follow_members(&session, members.clone(), &unanswered, cx);
@@ -119,11 +119,11 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
     cx.foreground_executor().block_test(end.wait());
     assert_eq!(block_on(members.next()), Err(BridgeError::Cancelled));
 
-    let pending = LibrarySettings::subscribe_members_view(settings.as_ref());
+    let pending = settings.subscribe_members_view();
     block_on(PulledSubscription::next(pending.clone())).unwrap();
     block_on(cancel_pending(pending));
 
-    let abandoned = LibrarySettings::subscribe_members_view(settings.as_ref());
+    let abandoned = settings.subscribe_members_view();
     let end = session.update(cx, |session, cx| {
         session.read.start(
             abandoned.clone(),
@@ -139,7 +139,7 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
     cx.foreground_executor().block_test(end.wait());
     assert_eq!(block_on(abandoned.next()), Err(BridgeError::Cancelled));
 
-    let active = LibrarySettings::subscribe_members_view(settings.as_ref());
+    let active = settings.subscribe_members_view();
     let first = session.next_notification(Duration::ZERO, &observer);
     follow_members(&session, active.clone(), &unanswered, cx);
     cx.foreground_executor().block_test(first);

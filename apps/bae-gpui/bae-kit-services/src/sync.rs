@@ -1,13 +1,12 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAccessKeyOutcome, BridgeAddDevice, BridgeAddDeviceRequest, BridgeAddDeviceStatus,
-    BridgeCancellation, BridgeDeviceCutOff, BridgeDeviceRemoval, BridgeError, BridgeHistorySharing,
-    BridgeInviteAccess, BridgeInviteLifetime, BridgeJoinRequest, BridgeMemberRole,
-    BridgeRestoreCodeShare, BridgeSaveSyncConfig, BridgeSettings, BridgeSetupCancellation,
-    BridgeStorageSetup, BridgeStorageSetupRun, BridgeSync, BridgeSyncRetryOutcome,
+    BridgeAccessKeyOutcome, BridgeAddDevice, BridgeAddDeviceRequest, BridgeCancellation,
+    BridgeDeviceCutOff, BridgeDeviceRemoval, BridgeError, BridgeHistorySharing, BridgeInviteAccess,
+    BridgeInviteLifetime, BridgeJoinRequest, BridgeMemberRole, BridgeRestoreCodeShare,
+    BridgeSaveSyncConfig, BridgeSettings, BridgeSetupCancellation, BridgeStorageSetup,
+    BridgeStorageSetupRun, BridgeSync, BridgeSyncRetryOutcome,
 };
-use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{AddDeviceCalls, RestoreCodeCalls, S3KeyCalls, StorageSetupRun};
 
@@ -296,15 +295,6 @@ impl SyncNudges for AppHandleSync {
 impl AddDeviceCalls for AppHandleSync {
     async fn add_device(self: Arc<Self>) -> Result<BridgeAddDevice, BridgeError> {
         self.settings.clone().add_device().await
-    }
-
-    fn follow_add_device(
-        &self,
-        id: String,
-    ) -> Result<Arc<PulledValues<BridgeAddDeviceStatus>>, BridgeError> {
-        let read = self.settings.follow_add_device(id)?;
-        let cancel = read.clone();
-        Ok(PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel()))
     }
 
     async fn end_add_device(self: Arc<Self>, id: String) -> Result<(), BridgeError> {

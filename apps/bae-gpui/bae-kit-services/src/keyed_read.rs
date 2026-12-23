@@ -1,9 +1,14 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::BridgeError;
-use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount};
-use gpui::Context;
+use bae_gpui_bae_kit_store::{
+    Delivery, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
+};
+use gpui::{App, AppContext, Context, Entity};
 
+use crate::playback_store::write;
+
+#[derive(PartialEq)]
 pub struct Shown<K, V> {
     pub key: K,
     pub value: V,
@@ -12,19 +17,18 @@ pub struct Shown<K, V> {
 /// Replacing a keyed read retains its last answer while the new source opens.
 pub struct KeyedRead<K, V> {
     key: Option<K>,
-    shown: Option<Shown<K, V>>,
+    shown: Entity<Option<Shown<K, V>>>,
     read: ScreenSubscription,
 }
 
-impl<K, V> Default for KeyedRead<K, V> {
-    fn default() -> Self {
-        Self { key: None, shown: None, read: ScreenSubscription::default() }
+impl<K: Clone + PartialEq + 'static, V: PartialEq + 'static> KeyedRead<K, V> {
+    pub fn new(cx: &mut App) -> Self {
+        Self { key: None, shown: cx.new(|_| None), read: ScreenSubscription::default() }
     }
-}
 
-impl<K: Clone + PartialEq + 'static, V: 'static> KeyedRead<K, V> {
-    pub fn shown(&self) -> Option<&Shown<K, V>> {
-        self.shown.as_ref()
+    /// The last answer with the key it was read by, notified when either changes.
+    pub fn shown(&self) -> &Entity<Option<Shown<K, V>>> {
+        &self.shown
     }
 
     pub fn show<T: 'static>(
@@ -34,7 +38,7 @@ impl<K: Clone + PartialEq + 'static, V: 'static> KeyedRead<K, V> {
         count: &UnansweredCount,
         cx: &Context<T>,
         slot: impl Fn(&mut T) -> &mut Self + 'static,
-        mut on_error: impl FnMut(&mut T, BridgeError) + 'static,
+        mut on_error: impl FnMut(&mut T, BridgeError, &mut Context<T>) + 'static,
         on_cancel_error: impl FnOnce(BridgeError) + 'static,
     ) -> Result<(), BridgeError> {
         if self.key.as_ref() == Some(&key) && self.read.is_running() {
@@ -43,14 +47,22 @@ impl<K: Clone + PartialEq + 'static, V: 'static> KeyedRead<K, V> {
         drop(self.stop());
         let source = open(&key)?;
         self.key = Some(key.clone());
-        self.read.start(
+        self.read.start_with_context(
             source,
             count,
             cx,
-            move |owner, answer| match answer {
-                Ok(value) => slot(owner).shown = Some(Shown { key: key.clone(), value }),
-                Err(error) => on_error(owner, error),
+            move |owner, answer, cx| {
+                match answer {
+                    Ok(value) => {
+                        let shown = Shown { key: key.clone(), value };
+                        write(&slot(owner).shown, Some(shown), cx);
+                    }
+                    Err(error) => on_error(owner, error, cx),
+                }
+                // The answer is an entity of its own, which tells its own observers.
+                Delivery::Unchanged
             },
+            |_| {},
             on_cancel_error,
         );
         Ok(())
@@ -61,8 +73,9 @@ impl<K: Clone + PartialEq + 'static, V: 'static> KeyedRead<K, V> {
         self.read.stop()
     }
 
-    pub fn hide(&mut self) -> SubscriptionEnd {
-        self.shown = None;
+    /// Stop the read and forget what it read.
+    pub fn hide(&mut self, cx: &mut App) -> SubscriptionEnd {
+        write(&self.shown, None, cx);
         self.stop()
     }
 }

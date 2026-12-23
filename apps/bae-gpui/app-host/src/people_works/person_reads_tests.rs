@@ -10,15 +10,18 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures, OwedAnswers};
 use bae_gpui_test_support::Settling;
-use gpui::{AppContext, Context, TestAppContext};
+use gpui::{App, AppContext, Context, TestAppContext};
 
-#[derive(Default)]
 struct PersonPage {
     sections: KeyedRead<(String, u64), BridgePersonSections>,
     text: KeyedRead<(String, String), BridgePersonShownText>,
 }
 
 impl PersonPage {
+    fn new(cx: &mut App) -> Self {
+        Self { sections: KeyedRead::new(cx), text: KeyedRead::new(cx) }
+    }
+
     fn show(
         &mut self,
         people: &FakePeople,
@@ -34,7 +37,7 @@ impl PersonPage {
                 count,
                 cx,
                 |page| &mut page.sections,
-                |_, error| panic!("{error}"),
+                |_, error, _| panic!("{error}"),
                 |error| panic!("{error}"),
             )
             .unwrap();
@@ -45,7 +48,7 @@ impl PersonPage {
                 count,
                 cx,
                 |page| &mut page.text,
-                |_, error| panic!("{error}"),
+                |_, error, _| panic!("{error}"),
                 |error| panic!("{error}"),
             )
             .unwrap();
@@ -71,7 +74,7 @@ fn language_and_width_replace_independent_reads(cx: &mut TestAppContext) {
         );
     }
     let people = FakePeople::new(line.clone(), Arc::new(fixtures));
-    let page = cx.new(|_| PersonPage::default());
+    let page = cx.new(|cx| PersonPage::new(cx));
 
     page.update(cx, |page, cx| page.show(&people, 3, "en", &count, cx));
     settling.wait(cx, |_| count.value()).unwrap();
@@ -87,9 +90,9 @@ fn language_and_width_replace_independent_reads(cx: &mut TestAppContext) {
         line.calls().iter().filter(|call| call.name == "subscribe_person_sections").count(),
         2
     );
-    page.read_with(cx, |page, _| {
-        assert_eq!(page.sections.shown().unwrap().key.1, 4);
-        assert_eq!(page.text.shown().unwrap().key.1, "sv");
+    page.read_with(cx, |page, cx| {
+        assert_eq!(page.sections.shown().read(cx).as_ref().unwrap().key.1, 4);
+        assert_eq!(page.text.shown().read(cx).as_ref().unwrap().key.1, "sv");
     });
 }
 
@@ -147,12 +150,15 @@ fn changing_source_picture_cancels_the_previous_request(cx: &mut TestAppContext)
     picture.read_with(cx, |picture, _| assert_eq!(picture.bytes.as_deref(), Some(&[2][..])));
 }
 
-#[derive(Default)]
 struct Merge {
     preview: KeyedRead<(String, String), Option<BridgeMergePreview>>,
 }
 
 impl Merge {
+    fn new(cx: &mut App) -> Self {
+        Self { preview: KeyedRead::new(cx) }
+    }
+
     fn show(
         &mut self,
         people: &FakePeople,
@@ -167,7 +173,7 @@ impl Merge {
                 count,
                 cx,
                 |merge| &mut merge.preview,
-                |_, error| panic!("{error}"),
+                |_, error, _| panic!("{error}"),
                 |error| panic!("{error}"),
             )
             .unwrap();
@@ -205,14 +211,14 @@ fn replacing_a_merge_preview_uses_the_selected_pair(cx: &mut TestAppContext) {
         );
     }
     let people = FakePeople::new(line.clone(), Arc::new(fixtures));
-    let merge = cx.new(|_| Merge::default());
+    let merge = cx.new(|cx| Merge::new(cx));
     merge.update(cx, |merge, cx| merge.show(&people, "person-2", &count, cx));
     cx.run_until_parked();
     assert_eq!(line.snapshot().owed, 1);
     merge.update(cx, |merge, cx| merge.show(&people, "person-3", &count, cx));
     settling.wait(cx, |_| count.value()).unwrap();
-    merge.read_with(cx, |merge, _| {
-        let preview = merge.preview.shown().unwrap();
+    merge.read_with(cx, |merge, cx| {
+        let preview = merge.preview.shown().read(cx).as_ref().unwrap();
         assert_eq!(preview.key.1, "person-3");
         assert_eq!(preview.value.as_ref().unwrap().second.head.person_id, "person-3");
     });

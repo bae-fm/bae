@@ -289,6 +289,7 @@ mod interrupted_open {
         }
 
         type Settings = BridgeSettings;
+        type MembershipReads = BridgeSettings;
         type Closing = BridgeLibraryClosing;
         type TrackBuffered = bae_gpui_bae_kit::TrackBufferedStream;
         type Playback = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::Playback;
@@ -298,6 +299,10 @@ mod interrupted_open {
         type Cast = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::Cast;
         type Sync = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::Sync;
         type Downloads = <bae_gpui_bae_kit::AppHandle as LibrarySessionHandle>::Downloads;
+
+        fn membership_reads(&self) -> Arc<Self::MembershipReads> {
+            panic!("a rejected session reads no members");
+        }
 
         fn playback(&self) -> Arc<Self::Playback> {
             panic!("a rejected session plays nothing");

@@ -8,7 +8,7 @@ use bae_gpui_bae_kit_services::MembershipReads;
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::session_read::SessionRead;
-use crate::{FakeAnswers, OwedAnswers, PullQueue};
+use crate::{FakeAddDevice, FakeAnswers, OwedAnswers, PullQueue};
 
 #[derive(Default)]
 pub struct FakeMemberReads {
@@ -25,6 +25,7 @@ pub struct FakeMemberSettings {
     invitations: Mutex<Invitations>,
     admin_changes: Mutex<ReadFixtures<BridgeAdminChangePlace, BridgeAdminChanges>>,
     member_details: Mutex<ReadFixtures<String, Option<BridgeLibraryMember>>>,
+    pairing: Arc<FakeAddDevice>,
     pub replies: Mutex<FakeMemberReplies>,
 }
 
@@ -182,10 +183,12 @@ impl Invitations {
 }
 
 impl FakeMemberSettings {
-    pub fn new(line: OwedAnswers, reads: FakeMemberReads) -> Self {
+    /// `pairing` answers the reads of a pairing's status.
+    pub fn new(line: OwedAnswers, reads: FakeMemberReads, pairing: Arc<FakeAddDevice>) -> Self {
         Self::for_library(
             line,
             reads,
+            pairing,
             Arc::new(Mutex::new(MemberView::new(
                 None,
                 Ok(BridgeMembership { members: Vec::new(), self_is_admin: false }),
@@ -196,10 +199,12 @@ impl FakeMemberSettings {
     pub(super) fn for_library(
         line: OwedAnswers,
         reads: FakeMemberReads,
+        pairing: Arc<FakeAddDevice>,
         people: Arc<Mutex<MemberView>>,
     ) -> Self {
         Self {
             line,
+            pairing,
             people,
             invitations: Mutex::new(Invitations {
                 initial: reads.invites,
@@ -531,6 +536,21 @@ fn member_in(people: &BridgeMembersView, id: &str) -> Option<BridgeLibraryMember
 
 impl MembershipReads for FakeMemberSettings {
     type InviteHold = FakeInviteScreenSync;
+
+    fn members(&self) -> Arc<PulledValues<BridgeMembership>> {
+        self.subscribe_members()
+    }
+
+    fn people(&self) -> Arc<PulledValues<BridgeMembersView>> {
+        PulledValues::map(self.subscribe_members_view(), std::convert::identity)
+    }
+
+    fn follow_add_device(
+        &self,
+        pairing: String,
+    ) -> Result<Arc<PulledValues<BridgeAddDeviceStatus>>, BridgeError> {
+        self.pairing.follow_add_device(pairing)
+    }
 
     fn invites(&self) -> Arc<PulledValues<Vec<BridgeInviteEntry>>> {
         let mut state = self.invitations.lock().unwrap();

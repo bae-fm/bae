@@ -1,19 +1,17 @@
-use std::{future::Future, rc::Rc, sync::Arc};
+use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus, BridgeError,
 };
-use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount};
-use gpui::{App, Context, Task};
+use bae_gpui_bae_kit_store::UnansweredCount;
+use gpui::{App, Context, Entity, Task};
+
+use crate::{MembershipReads, MembershipStore};
 
 pub trait AddDeviceCalls: Send + Sync + 'static {
     fn add_device(
         self: Arc<Self>,
     ) -> impl Future<Output = Result<BridgeAddDevice, BridgeError>> + Send;
-    fn follow_add_device(
-        &self,
-        id: String,
-    ) -> Result<Arc<PulledValues<BridgeAddDeviceStatus>>, BridgeError>;
     fn end_add_device(
         self: Arc<Self>,
         id: String,
@@ -56,34 +54,33 @@ impl From<&BridgeAddDeviceStatus> for AddDeviceFace {
     }
 }
 
-pub struct AddDevicePairing<C: AddDeviceCalls> {
+/// Adding another of the person's devices, from Add device to its close: the pairing it starts,
+/// whose status `store` follows, and the decision on a new device's request. Closing it, however it
+/// closes, ends the pairing.
+pub struct AddDevicePairing<C: AddDeviceCalls, R: MembershipReads + 'static> {
     calls: Arc<C>,
+    store: Entity<MembershipStore<R>>,
     unanswered: UnansweredCount,
-    on_end_error: Rc<dyn Fn(BridgeError)>,
     phase: AddDevicePhase,
     attempt: u64,
-    status: Option<Result<BridgeAddDeviceStatus, BridgeError>>,
-    read: ScreenSubscription,
     decision: Option<Task<()>>,
     decision_error: Option<BridgeError>,
 }
 
-impl<C: AddDeviceCalls> AddDevicePairing<C> {
+impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
     pub fn new(
         calls: Arc<C>,
+        store: Entity<MembershipStore<R>>,
         unanswered: UnansweredCount,
-        on_end_error: impl Fn(BridgeError) + 'static,
         cx: &Context<Self>,
     ) -> Self {
         cx.on_release(Self::finish).detach();
         Self {
             calls,
+            store,
             unanswered,
-            on_end_error: Rc::new(on_end_error),
             phase: AddDevicePhase::Closed,
             attempt: 0,
-            status: None,
-            read: ScreenSubscription::default(),
             decision: None,
             decision_error: None,
         }
@@ -93,11 +90,12 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
         &self.phase
     }
 
-    pub fn face(&self) -> Result<AddDeviceFace, &BridgeError> {
-        match self.status.as_ref() {
-            Some(Ok(status)) => Ok(status.into()),
-            Some(Err(error)) => Err(error),
-            None => Ok(AddDeviceFace::Code),
+    /// What Add device shows of the pairing whose status the store follows: its code until the
+    /// pairing has started and reports.
+    pub fn face<'a>(&self, cx: &'a App) -> &'a AddDeviceFace {
+        match self.phase {
+            AddDevicePhase::Started(_) => self.store.read(cx).add_device_face().read(cx),
+            _ => &AddDeviceFace::Code,
         }
     }
 
@@ -117,7 +115,7 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
         let attempt = self.attempt;
         self.phase = AddDevicePhase::Starting;
         let calls = self.calls.clone();
-        let on_end_error = self.on_end_error.clone();
+        let store = self.store.clone();
         let mut command = self.unanswered.command();
         cx.spawn(async move |owner, cx| {
             match command.run(calls.clone().add_device()).await {
@@ -134,9 +132,9 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
                     });
                     // The start may commit after the sheet closes. This task still owns that pairing.
                     if !matches!(accepted, Ok(true)) {
-                        if let Err(error) = command.run(calls.end_add_device(id)).await {
-                            on_end_error(error);
-                        }
+                        store.update(cx, |store, cx| {
+                            store.end_add_device(&id, calls.end_add_device(id.clone()), cx)
+                        });
                     }
                 }
                 Err(error) => {
@@ -162,21 +160,9 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
     }
 
     fn follow(&mut self, adding: BridgeAddDevice, cx: &mut Context<Self>) {
-        let source = self.calls.follow_add_device(adding.id.clone());
+        let id = adding.id.clone();
         self.phase = AddDevicePhase::Started(adding);
-        match source {
-            Ok(source) => {
-                let on_end_error = self.on_end_error.clone();
-                self.read.start(
-                    source,
-                    &self.unanswered,
-                    cx,
-                    |model, answer| model.status = Some(answer),
-                    move |error| on_end_error(error),
-                );
-            }
-            Err(error) => self.status = Some(Err(error)),
-        }
+        self.store.update(cx, |store, cx| store.follow_add_device(id, cx));
         cx.notify();
     }
 
@@ -184,7 +170,12 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
         if self.is_deciding() {
             return;
         }
-        let Some(Ok(BridgeAddDeviceStatus::Waiting { request: Some(request) })) = &self.status
+        // A closed pairing's store keeps what it showed last.
+        if !matches!(self.phase, AddDevicePhase::Started(_)) {
+            return;
+        }
+        let Some(BridgeAddDeviceStatus::Waiting { request: Some(request) }) =
+            self.store.read(cx).add_device_status().read(cx)
         else {
             return;
         };
@@ -214,31 +205,13 @@ impl<C: AddDeviceCalls> AddDevicePairing<C> {
     }
 
     fn finish(&mut self, cx: &mut App) {
-        let read = self.read.stop();
-        self.status = None;
         self.decision = None;
         self.decision_error = None;
         if let AddDevicePhase::Started(adding) =
             std::mem::replace(&mut self.phase, AddDevicePhase::Closed)
         {
-            self.end(adding.id, read, cx);
+            let end = self.calls.clone().end_add_device(adding.id.clone());
+            self.store.update(cx, |store, cx| store.end_add_device(&adding.id, end, cx));
         }
-    }
-
-    fn end(&self, id: String, read: SubscriptionEnd, cx: &App) {
-        let calls = self.calls.clone();
-        let on_end_error = self.on_end_error.clone();
-        let mut command = self.unanswered.command();
-        cx.foreground_executor()
-            .spawn(async move {
-                let ended = command.run(async {
-                    read.wait().await;
-                    calls.end_add_device(id).await
-                });
-                if let Err(error) = ended.await {
-                    on_end_error(error);
-                }
-            })
-            .detach();
     }
 }

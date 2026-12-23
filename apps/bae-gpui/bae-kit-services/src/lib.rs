@@ -184,11 +184,11 @@ use bae_bridge_playback::BridgePlayback;
 use bae_bridge_shared::{BridgeError, BridgeLibraryStanding, BridgeOpenError};
 use bae_gpui_bae_kit::{
     BridgeConfig, BridgeFastValueChange, BridgeImportDestination, BridgeLookupCatalog,
-    BridgeMembersView, BridgePlaylists, BridgeRecordedStorage, BridgeSaving, BridgeSettings,
-    BridgeTrackBufferedChange, BridgeTransfersFastValueChange, MembersViewSubscription,
-    TrackBufferedStream, TransfersFastValueStream,
+    BridgePlaylists, BridgeRecordedStorage, BridgeSaving, BridgeSettings,
+    BridgeTrackBufferedChange, BridgeTransfersFastValueChange, TrackBufferedStream,
+    TransfersFastValueStream,
 };
-use bae_gpui_bae_kit_store::{FastStream, PulledSubscription, PulledValues};
+use bae_gpui_bae_kit_store::{FastStream, PulledValues};
 
 /// The host makes the progress objects before the opener starts the blocking work.
 pub trait LibraryHost: Send + std::marker::Sync + 'static {
@@ -251,6 +251,7 @@ pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
     fn transfer_sources(&self) -> TransferSources<Self::Transfers>;
     type People: PersonReads + PersonEditorReads + PersonSources + PersonWrites + WorkPageReads;
     type Settings: LibrarySettings;
+    type MembershipReads: MembershipReads + 'static;
     type Closing: LibraryClosing;
     type TrackBuffered: FastStream<Change = BridgeTrackBufferedChange>;
     type Playback: Playback;
@@ -278,6 +279,7 @@ pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
     fn downloads(&self) -> Arc<Self::Downloads>;
 
     fn settings(&self) -> Arc<Self::Settings>;
+    fn membership_reads(&self) -> Arc<Self::MembershipReads>;
     fn register_artwork_analyzer(&self, analyzer: Box<dyn ArtworkAnalyzerCallback>);
     fn people(&self) -> Arc<Self::People>;
     fn playback_sources(&self) -> PlaybackSources;
@@ -297,8 +299,6 @@ pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
 }
 
 pub trait LibrarySettings: Send + std::marker::Sync + 'static {
-    type Members: PulledSubscription<Value = BridgeMembersView>;
-
     fn get_saving(
         self: Arc<Self>,
     ) -> impl Future<Output = Result<BridgeSaving, BridgeError>> + Send;
@@ -312,8 +312,6 @@ pub trait LibrarySettings: Send + std::marker::Sync + 'static {
         self: Arc<Self>,
         tag: String,
     ) -> impl Future<Output = Result<(), BridgeError>> + Send;
-    fn subscribe_members_view(&self) -> Arc<Self::Members>;
-    fn subscribe_members(&self) -> Arc<PulledValues<bae_gpui_bae_kit::BridgeMembership>>;
     fn subscribe_config(&self) -> Arc<PulledValues<BridgeConfig>>;
     fn subscribe_saving(&self) -> Arc<PulledValues<BridgeSaving>>;
     fn subscribe_recorded_storage(&self) -> Arc<PulledValues<BridgeRecordedStorage>>;
@@ -468,6 +466,7 @@ impl LibrarySessionHandle for AppHandle {
     }
 
     type Settings = BridgeSettings;
+    type MembershipReads = BridgeSettings;
     type Closing = BridgeLibraryClosing;
     type TrackBuffered = TrackBufferedStream;
     type Playback = AppHandlePlayback;
@@ -481,6 +480,10 @@ impl LibrarySessionHandle for AppHandle {
     type TrackListReads = AppHandle;
     type Sync = AppHandleSync;
     type Downloads = AppHandleDownloads;
+
+    fn membership_reads(&self) -> Arc<Self::MembershipReads> {
+        AppHandle::settings(self)
+    }
 
     fn playback(&self) -> Arc<Self::Playback> {
         Arc::new(AppHandlePlayback::new(
@@ -569,8 +572,6 @@ impl LibrarySessionHandle for AppHandle {
 }
 
 impl LibrarySettings for BridgeSettings {
-    type Members = MembersViewSubscription;
-
     fn get_saving(
         self: Arc<Self>,
     ) -> impl Future<Output = Result<BridgeSaving, BridgeError>> + Send {
@@ -596,15 +597,6 @@ impl LibrarySettings for BridgeSettings {
         BridgeSettings::set_sort_language(self, tag)
     }
 
-    fn subscribe_members_view(&self) -> Arc<Self::Members> {
-        BridgeSettings::subscribe_members_view(self)
-    }
-
-    fn subscribe_members(&self) -> Arc<PulledValues<bae_gpui_bae_kit::BridgeMembership>> {
-        let read = BridgeSettings::subscribe_members(self);
-        let cancel = read.clone();
-        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
-    }
     fn subscribe_config(&self) -> Arc<PulledValues<BridgeConfig>> {
         let read = BridgeSettings::subscribe_config(self);
         let cancel = read.clone();

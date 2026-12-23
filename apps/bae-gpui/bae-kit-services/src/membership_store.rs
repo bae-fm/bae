@@ -1,61 +1,443 @@
-use std::{rc::Rc, sync::Arc};
+use std::{collections::BTreeSet, future::Future, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{BridgeError, BridgeMembersView, BridgeMembership};
-use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues, SubscriptionEnd, UnansweredCount};
-use gpui::{App, AppContext, Entity};
+use bae_gpui_bae_kit::{
+    diagnostics::report_bug, BridgeAddDeviceStatus, BridgeAdminChangePlace, BridgeAdminChanges,
+    BridgeError, BridgeInvite, BridgeInviteEntry, BridgeLibraryMember, BridgeMembersView,
+    BridgeProfile, BugReporter,
+};
+use bae_gpui_bae_kit_store::{
+    Delivery, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
+};
+use gpui::{App, AppContext, Context, Entity};
 
-use crate::{LibrarySettings, SettingsRead};
+use crate::{playback_store::write, AddDeviceFace, KeyedRead, MembershipReads, Shown};
 
-pub struct MembershipStore {
-    members: Entity<SettingsRead<BridgeMembership>>,
-    people: Entity<SettingsRead<BridgeMembersView>>,
+type AdminChangesRead = KeyedRead<BridgeAdminChangePlace, BridgeAdminChanges>;
+
+/// The store's members joined with their profiles, the invites this device has open and the admin
+/// changes it asked for. The store reads whether this device's person is an admin, and core's
+/// joined list of the people, for as long as the library is open, from `start`. It reads the rest
+/// while a screen shows it, from `show` to `hide`: it subscribes to the requested profile and the
+/// invites. A person's page reads that person by member id, and each place that shows admin changes
+/// reads its own changes by the place.
+pub struct MembershipStore<R> {
+    reads: Arc<R>,
+    unanswered: UnansweredCount,
+    reporter: Arc<dyn BugReporter>,
+    log: Rc<dyn Fn(&BridgeError)>,
+    people: Entity<Option<BridgeMembersView>>,
+    self_is_admin: Entity<bool>,
+    person: KeyedRead<String, Option<BridgeLibraryMember>>,
+    invite_entries: Entity<Vec<BridgeInviteEntry>>,
+    waiting_request: KeyedRead<BTreeSet<String>, Option<BridgeInvite>>,
+    invite: KeyedRead<String, Option<BridgeInvite>>,
+    /// The admin changes this device asked for that show with the library's name.
+    library_admin_changes: AdminChangesRead,
+    /// The admin changes that show on the page of People and devices that is open.
+    page_admin_changes: AdminChangesRead,
+    /// The last failed read, until `retry` or `hide`.
+    error: Entity<Option<BridgeError>>,
+    add_device_status: Entity<Option<BridgeAddDeviceStatus>>,
+    add_device_face: Entity<AddDeviceFace>,
+    /// The reads of the membership and the people, from `start`.
+    members_reads: Option<[ScreenSubscription; 2]>,
+    /// The read of the invites, while a screen shows it.
+    invites_read: Option<ScreenSubscription>,
+    /// Whether a screen of People and devices is open, from `show` to `hide`, whether or not
+    /// another screen covers what reads.
+    is_shown: bool,
+    /// The pairing whose status is read, and the read.
+    following: Option<(String, ScreenSubscription)>,
 }
 
-impl MembershipStore {
+impl<R: MembershipReads + 'static> MembershipStore<R> {
+    /// `log` hears each failed read and cancellation, and `reporter` a pairing that could not be
+    /// ended.
     pub fn new(
-        settings: Arc<impl LibrarySettings>,
+        reads: Arc<R>,
         unanswered: &UnansweredCount,
-        on_error: impl Fn(BridgeError) + 'static,
-        cx: &mut App,
+        reporter: Arc<dyn BugReporter>,
+        log: impl Fn(&BridgeError) + 'static,
+        cx: &mut Context<Self>,
     ) -> Self {
-        let on_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_error);
-        let members = cx.new(|cx| {
-            let on_error = on_error.clone();
-            let mut read = SettingsRead::new(unanswered, move |error| on_error(error));
-            let settings = settings.clone();
-            read.start(move || settings.subscribe_members(), cx);
-            read
-        });
-        let people = cx.new(|cx| {
-            let mut read = SettingsRead::new(unanswered, move |error| on_error(error));
-            read.start(
-                move || {
-                    let source = settings.subscribe_members_view();
-                    let cancel = source.clone();
-                    PulledValues::new(
-                        move || source.clone().next(),
-                        move || cancel.clone().cancel(),
-                    )
-                },
-                cx,
-            );
-            read
-        });
-        Self { members, people }
+        Self {
+            reads,
+            unanswered: unanswered.clone(),
+            reporter,
+            log: Rc::new(log),
+            people: cx.new(|_| None),
+            self_is_admin: cx.new(|_| false),
+            person: KeyedRead::new(cx),
+            invite_entries: cx.new(|_| Vec::new()),
+            waiting_request: KeyedRead::new(cx),
+            invite: KeyedRead::new(cx),
+            library_admin_changes: KeyedRead::new(cx),
+            page_admin_changes: KeyedRead::new(cx),
+            error: cx.new(|_| None),
+            add_device_status: cx.new(|_| None),
+            add_device_face: cx.new(|_| AddDeviceFace::Code),
+            members_reads: None,
+            invites_read: None,
+            is_shown: false,
+            following: None,
+        }
     }
 
-    pub fn members(&self) -> &Entity<SettingsRead<BridgeMembership>> {
-        &self.members
-    }
-
-    pub fn people(&self) -> &Entity<SettingsRead<BridgeMembersView>> {
+    /// The people in the library with their profiles, or none before the first read.
+    pub fn people(&self) -> &Entity<Option<BridgeMembersView>> {
         &self.people
     }
 
-    pub fn stop(&mut self, cx: &mut App) -> [SubscriptionEnd; 2] {
-        [
-            self.members.update(cx, |read, _| read.stop()),
-            self.people.update(cx, |read, _| read.stop()),
-        ]
+    pub fn self_is_admin(&self) -> &Entity<bool> {
+        &self.self_is_admin
+    }
+
+    /// This device's person's profile, none until they have one.
+    pub fn self_profile<'a>(&self, cx: &'a App) -> Option<&'a BridgeProfile> {
+        self.people.read(cx).as_ref()?.own.as_ref()?.profile.as_ref()
+    }
+
+    /// The person whose page is open, by their member id: no person once they have left the
+    /// library.
+    pub fn person(&self) -> &Entity<Option<Shown<String, Option<BridgeLibraryMember>>>> {
+        self.person.shown()
+    }
+
+    /// The rows of People's invites in the order they were made.
+    pub fn invite_entries(&self) -> &Entity<Vec<BridgeInviteEntry>> {
+        &self.invite_entries
+    }
+
+    /// The first open invite whose join request waits for a decision, other than those of the
+    /// invites whose request the page closed.
+    pub fn waiting_request(
+        &self,
+    ) -> &Entity<Option<Shown<BTreeSet<String>, Option<BridgeInvite>>>> {
+        self.waiting_request.shown()
+    }
+
+    /// The open invite whose sheet shows: no invite once it has ended.
+    pub fn invite(&self) -> &Entity<Option<Shown<String, Option<BridgeInvite>>>> {
+        self.invite.shown()
+    }
+
+    pub fn error(&self) -> &Entity<Option<BridgeError>> {
+        &self.error
+    }
+
+    /// Where the pairing `follow_add_device` follows is, none until it reports.
+    pub fn add_device_status(&self) -> &Entity<Option<BridgeAddDeviceStatus>> {
+        &self.add_device_status
+    }
+
+    /// What Add device shows of that status: the code until it reports. It changes only when what a
+    /// view shows does.
+    pub fn add_device_face(&self) -> &Entity<AddDeviceFace> {
+        &self.add_device_face
+    }
+
+    /// Read whether this device's person is an admin, and the people, for as long as the library
+    /// is open.
+    pub fn start(&mut self, cx: &Context<Self>) {
+        self.subscribe_members(cx);
+    }
+
+    /// Read again after a read failed: each running read of the membership, the people and the
+    /// invites is replaced, and the failure is cleared until a read fails again.
+    pub fn retry(&mut self, cx: &mut Context<Self>) {
+        write(&self.error, None, cx);
+        self.subscribe_members(cx);
+        if self.invites_read.is_some() {
+            self.subscribe_invites(cx);
+        }
+    }
+
+    /// Read the invites while a screen shows them.
+    pub fn show(&mut self, cx: &Context<Self>) {
+        self.is_shown = true;
+        if self.invites_read.is_none() {
+            self.subscribe_invites(cx);
+        }
+    }
+
+    /// Stop reading the invites and the page's admin changes while another screen covers People or
+    /// a person's page. What they read stays, for the uncovered screen to show until its new reads
+    /// answer.
+    pub fn cover(&mut self) {
+        self.is_shown = true;
+        self.invites_read = None;
+        drop(self.page_admin_changes.stop());
+    }
+
+    /// End what `show` reads, once no screen shows it. What it read goes with it, so the next
+    /// screen starts from its own read.
+    pub fn hide(&mut self, cx: &mut Context<Self>) {
+        if !self.is_shown {
+            return;
+        }
+        self.is_shown = false;
+        self.hide_person(cx);
+        self.hide_waiting_request(cx);
+        self.hide_invite(cx);
+        self.invites_read = None;
+        write(&self.invite_entries, Vec::new(), cx);
+        drop(self.library_admin_changes.hide(cx));
+        drop(self.page_admin_changes.hide(cx));
+        write(&self.error, None, cx);
+    }
+
+    /// Read the person with the member id `member_id` while their page shows.
+    pub fn show_person(&mut self, member_id: String, cx: &mut Context<Self>) {
+        let reads = self.reads.clone();
+        self.show_keyed(
+            |store| &mut store.person,
+            member_id,
+            move |id| reads.member(id.clone()),
+            cx,
+        );
+    }
+
+    pub fn hide_person(&mut self, cx: &mut Context<Self>) {
+        drop(self.person.hide(cx));
+    }
+
+    /// Read the first waiting join request other than those of the invites in `closed`, replacing
+    /// the read of an earlier `closed`.
+    pub fn show_waiting_request(&mut self, closed: BTreeSet<String>, cx: &mut Context<Self>) {
+        let reads = self.reads.clone();
+        self.show_keyed(
+            |store| &mut store.waiting_request,
+            closed,
+            move |closed| reads.waiting_join_request(closed.iter().cloned().collect()),
+            cx,
+        );
+    }
+
+    pub fn hide_waiting_request(&mut self, cx: &mut Context<Self>) {
+        drop(self.waiting_request.hide(cx));
+    }
+
+    /// The admin changes that show in `place` as their read returned them; none before the read
+    /// returns.
+    pub fn admin_changes<'a>(
+        &self,
+        place: &BridgeAdminChangePlace,
+        cx: &'a App,
+    ) -> Option<&'a BridgeAdminChanges> {
+        let shown = self.admin_changes_shown(place).read(cx).as_ref()?;
+        (shown.key == *place).then_some(&shown.value)
+    }
+
+    /// What the read of the admin changes that show in `place` answered last: the library's own
+    /// read, or the read of the page of People and devices that is open.
+    pub fn admin_changes_shown(
+        &self,
+        place: &BridgeAdminChangePlace,
+    ) -> &Entity<Option<Shown<BridgeAdminChangePlace, BridgeAdminChanges>>> {
+        if matches!(place, BridgeAdminChangePlace::Library) {
+            self.library_admin_changes.shown()
+        } else {
+            self.page_admin_changes.shown()
+        }
+    }
+
+    /// Read the admin changes that show in `place` while its page shows them.
+    pub fn show_admin_changes(&mut self, place: BridgeAdminChangePlace, cx: &mut Context<Self>) {
+        let reads = self.reads.clone();
+        let slot = Self::admin_changes_slot(&place);
+        self.show_keyed(slot, place, move |place| reads.admin_changes(place.clone()), cx);
+    }
+
+    pub fn hide_admin_changes(&mut self, place: &BridgeAdminChangePlace, cx: &mut Context<Self>) {
+        drop(Self::admin_changes_slot(place)(self).hide(cx));
+    }
+
+    fn admin_changes_slot(
+        place: &BridgeAdminChangePlace,
+    ) -> fn(&mut Self) -> &mut AdminChangesRead {
+        if matches!(place, BridgeAdminChangePlace::Library) {
+            |store| &mut store.library_admin_changes
+        } else {
+            |store| &mut store.page_admin_changes
+        }
+    }
+
+    /// Read the open invite with the id `invite_id` while its sheet shows.
+    pub fn show_invite(&mut self, invite_id: String, cx: &mut Context<Self>) {
+        let reads = self.reads.clone();
+        self.show_keyed(
+            |store| &mut store.invite,
+            invite_id,
+            move |id| reads.invite(id.clone()),
+            cx,
+        );
+    }
+
+    pub fn hide_invite(&mut self, cx: &mut Context<Self>) {
+        drop(self.invite.hide(cx));
+    }
+
+    /// Have this device sync every few seconds until the hold is dropped: an invite's sheet keeps
+    /// it while it shows, so it hears of the invite's person soon after their request is sent.
+    pub fn hold_invite_screen_sync(&self) -> R::InviteHold {
+        self.reads.hold_invite_screen_sync()
+    }
+
+    /// Follow the pairing `pairing`, whose code Add Device's sheet shows, until
+    /// `end_add_device` ends it.
+    pub fn follow_add_device(&mut self, pairing: String, cx: &mut Context<Self>) {
+        self.following = None;
+        self.add_device_changed(None, cx);
+        let source = match self.reads.follow_add_device(pairing.clone()) {
+            Ok(source) => source,
+            Err(error) => return self.fail(error, cx),
+        };
+        let read = self.subscribe(
+            source,
+            |store, status, cx| store.add_device_changed(Some(status), cx),
+            cx,
+        );
+        self.following = Some((pairing, read));
+    }
+
+    /// End `pairing` with `end`, first stopping the read of its status if it is followed, so the
+    /// sheet never shows the forgotten status that coven reports after the pairing ends, and keeps
+    /// what it showed last. Ending a pairing is a write to this device's own database that needs no
+    /// storage, so a failure is a bug: the sheet has closed, and the pairing's code stays live in
+    /// coven until it expires.
+    pub fn end_add_device(
+        &mut self,
+        pairing: &str,
+        end: impl Future<Output = Result<(), BridgeError>> + 'static,
+        cx: &App,
+    ) {
+        let followed = self.following.take_if(|(followed, _)| followed == pairing);
+        let stopped = followed.map(|(_, mut read)| read.stop());
+        let mut command = self.unanswered.command();
+        let reporter = self.reporter.clone();
+        cx.foreground_executor()
+            .spawn(async move {
+                let ended = command.run(async {
+                    if let Some(stopped) = stopped {
+                        stopped.wait().await;
+                    }
+                    end.await
+                });
+                match ended.await {
+                    Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
+                    Err(error) => {
+                        let detail = format!("ending the pairing failed: {error:?}");
+                        report_bug(reporter.as_ref(), "End adding a device", &detail, &detail);
+                    }
+                }
+            })
+            .detach();
+    }
+
+    /// Stop each read, for the library's close to wait on.
+    pub fn stop(&mut self) -> Vec<SubscriptionEnd> {
+        let mut ends = Vec::new();
+        ends.extend(self.members_reads.take().into_iter().flatten().map(|mut read| read.stop()));
+        ends.extend(self.invites_read.take().map(|mut read| read.stop()));
+        ends.extend(self.following.take().map(|(_, mut read)| read.stop()));
+        ends.push(self.person.stop());
+        ends.push(self.waiting_request.stop());
+        ends.push(self.invite.stop());
+        ends.push(self.library_admin_changes.stop());
+        ends.push(self.page_admin_changes.stop());
+        ends
+    }
+
+    fn subscribe_members(&mut self, cx: &Context<Self>) {
+        self.members_reads = Some([
+            self.subscribe(
+                self.reads.members(),
+                |store, membership, cx| write(&store.self_is_admin, membership.self_is_admin, cx),
+                cx,
+            ),
+            self.subscribe(
+                self.reads.people(),
+                |store, people, cx| write(&store.people, Some(people), cx),
+                cx,
+            ),
+        ]);
+    }
+
+    fn subscribe_invites(&mut self, cx: &Context<Self>) {
+        self.invites_read = Some(self.subscribe(
+            self.reads.invites(),
+            |store, entries, cx| write(&store.invite_entries, entries, cx),
+            cx,
+        ));
+    }
+
+    /// The subscription that hands each value `source` pulls to `apply` and each failed read to
+    /// the store's error.
+    fn subscribe<V: 'static>(
+        &self,
+        source: Arc<PulledValues<V>>,
+        apply: impl Fn(&mut Self, V, &mut Context<Self>) + 'static,
+        cx: &Context<Self>,
+    ) -> ScreenSubscription {
+        let log = self.log.clone();
+        let mut read = ScreenSubscription::default();
+        read.start_with_context(
+            source,
+            &self.unanswered,
+            cx,
+            move |store, answer, cx| {
+                match answer {
+                    Ok(value) => apply(store, value, cx),
+                    Err(error) => store.fail(error, cx),
+                }
+                // Each value is an entity of its own, which tells its own observers.
+                Delivery::Unchanged
+            },
+            |_| {},
+            move |error| log(&error),
+        );
+        read
+    }
+
+    /// Start the read of `key` in `slot`, showing a read that fails or could not start as the
+    /// store's error.
+    fn show_keyed<K: Clone + PartialEq + 'static, V: PartialEq + 'static>(
+        &mut self,
+        slot: impl Fn(&mut Self) -> &mut KeyedRead<K, V> + Copy + 'static,
+        key: K,
+        open: impl FnOnce(&K) -> Result<Arc<PulledValues<V>>, BridgeError>,
+        cx: &mut Context<Self>,
+    ) {
+        let unanswered = self.unanswered.clone();
+        let log = self.log.clone();
+        let started = slot(self).show(
+            key,
+            open,
+            &unanswered,
+            cx,
+            slot,
+            |store, error, cx| store.fail(error, cx),
+            move |error| log(&error),
+        );
+        if let Err(error) = started {
+            self.fail(error, cx);
+        }
+    }
+
+    fn add_device_changed(&self, status: Option<BridgeAddDeviceStatus>, cx: &mut App) {
+        let face = status.as_ref().map_or(AddDeviceFace::Code, AddDeviceFace::from);
+        write(&self.add_device_face, face, cx);
+        self.add_device_status.update(cx, |shown, cx| {
+            *shown = status;
+            cx.notify();
+        });
+    }
+
+    fn fail(&self, error: BridgeError, cx: &mut App) {
+        (self.log)(&error);
+        // A cancelled read shows nothing.
+        if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
+            write(&self.error, Some(error), cx);
+        }
     }
 }

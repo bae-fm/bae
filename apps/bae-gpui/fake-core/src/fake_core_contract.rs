@@ -117,7 +117,7 @@ fn closing_cancels_calls_and_reports_late_work() {
     handle.close_library(None).unwrap();
     assert!(matches!(poll(&mut waiting), Poll::Ready(Err(BridgeError::Cancelled))));
     let reopened = open(&host, "library-1");
-    let source = reopened.settings().subscribe_members_view();
+    let source = reopened.settings().members.subscribe_members_view();
     let mut pull = Box::pin(source.next());
     let mut call = Box::pin(host.clone().list_libraries());
     assert!(poll(&mut pull).is_pending());
@@ -191,7 +191,7 @@ fn retarget_discards_an_old_delivery_and_a_failed_read_resumes(cx: &mut TestAppC
     let follow = |cx: &mut TestAppContext| {
         session.update(cx, |session, cx| {
             session.read.start(
-                settings.subscribe_members_view(),
+                settings.members.subscribe_members_view(),
                 &unanswered,
                 cx,
                 |session, value| session.answers.push(value),
@@ -317,7 +317,7 @@ fn discovery_progress_seed_and_pending_cancel() {
     assert_eq!(seed.recorded_storage, storage);
     assert_eq!(seed.saving, fake_seed().saving);
     assert_eq!(answer(line, settings.clone().get_config()).unwrap().library_id, "other");
-    let source = settings.subscribe_members_view();
+    let source = settings.members.subscribe_members_view();
     let mut pull = Box::pin(source.clone().next());
     assert!(poll(&mut pull).is_pending());
     assert_eq!(line.settle_step(false, 1), Ok(SettleStep::Waiting));

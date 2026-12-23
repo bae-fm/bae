@@ -1,10 +1,14 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceStatus};
-use bae_gpui_bae_kit_services::{AddDeviceFace, AddDevicePairing, AddDevicePhase};
+use bae_gpui_bae_kit::{
+    BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceStatus, RecordingBugReporter,
+};
+use bae_gpui_bae_kit_services::{AddDeviceFace, AddDevicePairing, AddDevicePhase, MembershipStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeAddDevice, OwedAnswers, RecordedCall};
+use bae_gpui_fake_core::{
+    FakeAddDevice, FakeMemberReads, FakeMemberSettings, OwedAnswers, RecordedCall,
+};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
@@ -17,7 +21,7 @@ struct PairingTest {
     work: ViewWorkCounter,
     count: UnansweredCount,
     calls: Arc<FakeAddDevice>,
-    model: Entity<AddDevicePairing<FakeAddDevice>>,
+    model: Entity<AddDevicePairing<FakeAddDevice, FakeMemberSettings>>,
 }
 
 impl PairingTest {
@@ -34,9 +38,21 @@ impl PairingTest {
                 qr_text: "PAIR-1234-5678".into(),
             },
         ));
-        let model = cx.new(|cx| {
-            AddDevicePairing::new(calls.clone(), count.clone(), |error| panic!("{error}"), cx)
+        let members = Arc::new(FakeMemberSettings::new(
+            line.clone(),
+            FakeMemberReads::default(),
+            calls.clone(),
+        ));
+        let store = cx.new(|cx| {
+            MembershipStore::new(
+                members,
+                &count,
+                Arc::new(RecordingBugReporter::default()),
+                |error| panic!("{error}"),
+                cx,
+            )
         });
+        let model = cx.new(|cx| AddDevicePairing::new(calls.clone(), store, count.clone(), cx));
         Self { line, settling, work, count, calls, model }
     }
 
@@ -67,9 +83,9 @@ fn code_once_started(cx: &mut TestAppContext) {
     test.open(cx);
     test.model.read_with(cx, |model, _| assert!(matches!(model.phase(), AddDevicePhase::Starting)));
     test.wait(cx);
-    test.model.read_with(cx, |model, _| {
+    test.model.read_with(cx, |model, cx| {
         assert!(matches!(model.phase(), AddDevicePhase::Started(adding) if adding.id == PAIRING));
-        assert_eq!(model.face(), Ok(AddDeviceFace::Code));
+        assert_eq!(model.face(cx), &AddDeviceFace::Code);
     });
     test.close(cx);
     test.wait(cx);
@@ -85,7 +101,9 @@ fn says_when_the_new_device_is_added(cx: &mut TestAppContext) {
     let added = BridgeAddDeviceEnd::Added { name: "New Phone".into() };
     test.calls.deliver(BridgeAddDeviceStatus::Ended { end: added.clone() });
     test.wait(cx);
-    test.model.read_with(cx, |model, _| assert_eq!(model.face(), Ok(AddDeviceFace::Ended(added))));
+    test.model.read_with(cx, |model, cx| {
+        assert_eq!(model.face(cx), &AddDeviceFace::Ended(added));
+    });
     test.close(cx);
     test.wait(cx);
     assert!(test.line.snapshot().open_reads.is_empty());
@@ -108,9 +126,9 @@ fn closing_delivers_no_status_after_it(cx: &mut TestAppContext) {
             RecordedCall::new("end_add_device", PAIRING),
         ],
     );
-    test.model.read_with(cx, |model, _| {
+    test.model.read_with(cx, |model, cx| {
         assert!(matches!(model.phase(), AddDevicePhase::Closed));
-        assert_eq!(model.face(), Ok(AddDeviceFace::Code));
+        assert_eq!(model.face(cx), &AddDeviceFace::Code);
     });
     test.check("Stop following a pairing before ending it");
 }

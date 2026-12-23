@@ -1,16 +1,22 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAdminChangePlace, BridgeAdminChanges, BridgeCloudProvider, BridgeError,
-    BridgeErrorCategory, BridgeInvite, BridgeInviteAccess, BridgeInviteEntry,
-    BridgeInviteScreenHold, BridgeLibraryMember, BridgeSettings, BridgeStorageFailure,
-    BridgeStorageLocation,
+    BridgeAddDeviceStatus, BridgeAdminChangePlace, BridgeAdminChanges, BridgeCloudProvider,
+    BridgeError, BridgeErrorCategory, BridgeInvite, BridgeInviteAccess, BridgeInviteEntry,
+    BridgeInviteScreenHold, BridgeLibraryMember, BridgeMembersView, BridgeMembership,
+    BridgeSettings, BridgeStorageFailure, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
 pub trait MembershipReads {
     type InviteHold;
 
+    fn members(&self) -> Arc<PulledValues<BridgeMembership>>;
+    fn people(&self) -> Arc<PulledValues<BridgeMembersView>>;
+    fn follow_add_device(
+        &self,
+        pairing: String,
+    ) -> Result<Arc<PulledValues<BridgeAddDeviceStatus>>, BridgeError>;
     fn invites(&self) -> Arc<PulledValues<Vec<BridgeInviteEntry>>>;
     fn invite(&self, id: String) -> Result<Arc<PulledValues<Option<BridgeInvite>>>, BridgeError>;
     fn waiting_join_request(
@@ -30,6 +36,25 @@ pub trait MembershipReads {
 
 impl MembershipReads for BridgeSettings {
     type InviteHold = InviteScreenSync;
+
+    fn members(&self) -> Arc<PulledValues<BridgeMembership>> {
+        let read = self.subscribe_members();
+        let cancel = read.clone();
+        PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
+    }
+
+    fn people(&self) -> Arc<PulledValues<BridgeMembersView>> {
+        PulledValues::map(self.subscribe_members_view(), std::convert::identity)
+    }
+
+    fn follow_add_device(
+        &self,
+        pairing: String,
+    ) -> Result<Arc<PulledValues<BridgeAddDeviceStatus>>, BridgeError> {
+        let read = BridgeSettings::follow_add_device(self, pairing)?;
+        let cancel = read.clone();
+        Ok(PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel()))
+    }
 
     fn invites(&self) -> Arc<PulledValues<Vec<BridgeInviteEntry>>> {
         let read = self.subscribe_invites();

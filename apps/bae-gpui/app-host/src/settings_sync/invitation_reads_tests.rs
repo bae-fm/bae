@@ -1,6 +1,11 @@
+use std::sync::Arc;
+
+use bae_gpui_bae_kit::BridgeAddDevice;
 use bae_gpui_bae_kit_services::MembershipReads;
 use bae_gpui_bae_kit_store::{ScreenSubscription, UnansweredCount};
-use bae_gpui_fake_core::{FakeMemberReads, FakeMemberSettings, OwedAnswers, RecordedCall};
+use bae_gpui_fake_core::{
+    FakeAddDevice, FakeMemberReads, FakeMemberSettings, OwedAnswers, RecordedCall,
+};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, TestAppContext};
 
@@ -16,7 +21,11 @@ fn invite_screen_releases_its_read_and_sync_hold(cx: &mut TestAppContext) {
     let settling = cx.update(|cx| Settling::install(cx, line.clone()));
     let mut reads = FakeMemberReads::default();
     reads.invite.set("invite-1".to_owned(), vec![Ok(None)]);
-    let settings = FakeMemberSettings::new(line.clone(), reads);
+    let pairing = Arc::new(FakeAddDevice::new(
+        line.clone(),
+        BridgeAddDevice { id: "1".into(), code: "CODE".into(), qr_text: "CODE".into() },
+    ));
+    let settings = FakeMemberSettings::new(line.clone(), reads, pairing);
     let count = UnansweredCount::default();
     let page = cx.new(|_| InvitePage::default());
 

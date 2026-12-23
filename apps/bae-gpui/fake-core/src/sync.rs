@@ -560,13 +560,6 @@ impl AddDeviceCalls for FakeAppHandleSync {
         self.settings.personal.pairing.clone().add_device().await
     }
 
-    fn follow_add_device(
-        &self,
-        id: String,
-    ) -> Result<Arc<PulledValues<BridgeAddDeviceStatus>>, BridgeError> {
-        self.settings.personal.pairing.follow_add_device(id)
-    }
-
     async fn end_add_device(self: Arc<Self>, id: String) -> Result<(), BridgeError> {
         self.settings.personal.pairing.clone().end_add_device(id).await
     }
