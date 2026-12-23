@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, AlertAnswer, AlertButtonRole,
     AlertRequest, ButtonAction, GpuiButton, GpuiSpinner, MotionSettings, PopoverPlacement,
-    PopoverRequest, PresentationId, SheetFace, SheetRequest, WindowAction,
+    PopoverRequest, PresentationId, Presentations, SheetFace, SheetRequest, WindowAction,
 };
 use bae_gpui_components::{GpuiSearchField, GpuiSheet, SearchFieldKind, SheetLayout};
 use bae_gpui_form_fields::{EditorOptions, InputKind};
@@ -187,6 +187,30 @@ async fn a_button_answers_the_alert(_cx: &mut TestAppContext) {
     assert!(!stage.is_open(id));
     assert!(stage.opener_is_focused());
     stage.finish();
+}
+
+/// A view that holds the window's stack, as a sheet's view does to open alerts over itself.
+struct HoldsStack {
+    _stack: Entity<Presentations>,
+}
+
+impl Render for HoldsStack {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        div()
+    }
+}
+
+#[gpui::test]
+async fn closing_the_window_releases_an_open_sheets_view(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let cx = &stage.layers.component.app.cx;
+    let stack = stage.layers.view.read_with(cx, |view, _| view.stack.clone());
+    let held = stage.layers.component.app.cx.update(|cx| cx.new(|_| HoldsStack { _stack: stack }));
+    let released = held.downgrade();
+    open_sheet(&mut stage, move |_, cx| (held.into(), cx.focus_handle()));
+    stage.finish();
+    assert!(released.upgrade().is_none(), "the sheet's view outlived its window");
 }
 
 #[gpui::test]

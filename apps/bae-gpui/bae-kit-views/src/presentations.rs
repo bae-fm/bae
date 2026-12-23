@@ -214,7 +214,7 @@ pub struct Presentations {
     next: u64,
     /// Where focus goes if the control it returned to leaves the window.
     fallback: Option<FocusHandle>,
-    _window: [Subscription; 3],
+    _window: [Subscription; 4],
 }
 
 impl Presentations {
@@ -239,6 +239,16 @@ impl Presentations {
                 stack.focus_survivor([Some(fallback)], window, cx);
             }
         });
+        // What is open ends with its window. A sheet's face holds its view, which may hold this
+        // stack to open alerts over itself, so neither would be released otherwise.
+        let id = window.window_handle().window_id();
+        let stack = cx.weak_entity();
+        let closed = cx.on_window_closed(move |cx, closed| {
+            if closed == id {
+                // A released stack holds nothing.
+                drop(stack.update(cx, |stack, _| stack.open.clear()));
+            }
+        });
         Self {
             root,
             theme,
@@ -247,7 +257,7 @@ impl Presentations {
             open: Vec::new(),
             next: 0,
             fallback: None,
-            _window: [activation, bounds, lost],
+            _window: [activation, bounds, lost, closed],
         }
     }
 
