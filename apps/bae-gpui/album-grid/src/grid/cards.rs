@@ -495,12 +495,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             if self.posed.get(&key).is_some_and(|posed| posed.at == to) {
                 continue;
             }
-            eprintln!(
-                "DBG focus {:?} contains {} slot {}",
-                window.focused(cx).is_some(),
-                detail.scope().contains_focused(window, cx),
-                self.slots.contains_key(&SlotKey::Card(detail.card().clone()))
-            );
             // The Tab key can still reach its controls.
             self.give_focus_back(&detail, window, cx);
             if in_view(at, height) {
