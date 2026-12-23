@@ -75,8 +75,8 @@ pub use import_folder_line::{GpuiImportFolderLine, ReportFileManagerError, ShowF
 pub use import_progress::{follow_import, import_progress, import_progress_line};
 pub use import_queued_line::GpuiImportQueuedLine;
 pub use import_release_summary::{
-    GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle, PressingLines,
-    SourceAudioLine,
+    DraftFacts, GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle,
+    PressingLines, SourceAudioLine,
 };
 pub use import_mapping_actions::{ImportMappingActions, OpenFile, SheetCaptionActions};
 pub use import_mapping_flow::{

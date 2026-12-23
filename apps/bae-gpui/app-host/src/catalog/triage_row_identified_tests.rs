@@ -28,5 +28,5 @@ fn a_row_read_from_a_record_summarizes_its_draft() {
     let summary = row_summary("Album Title Fifteen");
     assert_eq!(summary.title.as_deref(), Some("Album Title Fifteen"));
     assert_eq!(summary.artist.as_deref(), Some("Artist Name"));
-    assert!(summary.pressing.is_none() && summary.source_audio.is_none());
+    assert!(summary.draft.is_none());
 }

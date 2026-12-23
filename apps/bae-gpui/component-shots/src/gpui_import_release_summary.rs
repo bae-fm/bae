@@ -3,7 +3,8 @@ use bae_gpui_bae_kit::{
     BridgeSourceAudioLayout, BridgeSourceAudioSummary,
 };
 use bae_gpui_release_editing::{
-    GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle, PressingLines,
+    DraftFacts, GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle,
+    PressingLines,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, ParentElement, Styled};
@@ -100,11 +101,13 @@ fn draw(shown: Shown, cx: &mut App) -> AnyElement {
     let summary = ImportReleaseSummary {
         title: shown.title.map(Into::into),
         artist: shown.artist.map(Into::into),
-        pressing: shown.pressing.then(|| PressingLines {
-            edition: "1974 · Harbor Records HR-0412 · US".into(),
-            copy: "CD · 18 min".into(),
+        draft: Some(DraftFacts {
+            pressing: shown.pressing.then(|| PressingLines {
+                edition: "1974 · Harbor Records HR-0412 · US".into(),
+                copy: "CD · 18 min".into(),
+            }),
+            source_audio: Some(source_audio(shown.audio)),
         }),
-        source_audio: Some(source_audio(shown.audio)),
     };
     let summary = GpuiImportReleaseSummary {
         id: "summary".into(),

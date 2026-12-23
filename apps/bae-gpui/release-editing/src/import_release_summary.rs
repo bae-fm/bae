@@ -21,6 +21,12 @@ pub struct ImportReleaseSummary {
     /// None while the release has no title.
     pub title: Option<String>,
     pub artist: Option<String>,
+    /// What a draft states beside its album line. None where a list row's reading or a folder's
+    /// tags name the release.
+    pub draft: Option<DraftFacts>,
+}
+
+pub struct DraftFacts {
     /// The edition and copy lines, when the release states pressing details.
     pub pressing: Option<PressingLines>,
     pub source_audio: Option<BridgeSourceAudioSummary>,
@@ -34,17 +40,17 @@ pub struct PressingLines {
 impl ImportReleaseSummary {
     /// A candidate's draft, from its summary, with the folder's audio.
     pub fn from_summary(summary: &BridgeCandidateDraftSummary, strings: &Strings) -> Self {
+        let pressing = summary.release_lines.as_ref().map(|lines| PressingLines {
+            edition: PressingText::line(&lines.edition_terms, strings),
+            copy: PressingText::copy_line(
+                &lines.media_terms,
+                &lines.pressing_details,
+                lines.total_duration.as_ref(),
+                strings,
+            ),
+        });
         Self {
-            pressing: summary.release_lines.as_ref().map(|lines| PressingLines {
-                edition: PressingText::line(&lines.edition_terms, strings),
-                copy: PressingText::copy_line(
-                    &lines.media_terms,
-                    &lines.pressing_details,
-                    lines.total_duration.as_ref(),
-                    strings,
-                ),
-            }),
-            source_audio: summary.source_audio.clone(),
+            draft: Some(DraftFacts { pressing, source_audio: summary.source_audio.clone() }),
             ..Self::from_album(&summary.album_line, strings)
         }
     }
@@ -58,12 +64,7 @@ impl ImportReleaseSummary {
                 (Some(title), Some(artist_line))
             }
         };
-        Self {
-            title: title.cloned(),
-            artist: artist.map(|line| line.text(strings)),
-            pressing: None,
-            source_audio: None,
-        }
+        Self { title: title.cloned(), artist: artist.map(|line| line.text(strings)), draft: None }
     }
 
     /// A folder that failed validation, as its tags call the release.
@@ -71,8 +72,7 @@ impl ImportReleaseSummary {
         Self {
             title: Some(tags.album_title.clone()),
             artist: tags.artist.as_ref().map(|line| line.text(strings)),
-            pressing: None,
-            source_audio: None,
+            draft: None,
         }
     }
 }
@@ -118,7 +118,11 @@ impl GpuiImportReleaseSummary {
             one_line(GpuiThemeTextStyle::DETAIL, line, cx)
                 .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
         };
-        let (edition, copy) = match summary.pressing.filter(|_| card) {
+        let (pressing, source_audio) = summary
+            .draft
+            .filter(|_| card)
+            .map_or((None, None), |draft| (draft.pressing, draft.source_audio));
+        let (edition, copy) = match pressing {
             Some(pressing) => (
                 Some(pressing.edition).filter(|line| !line.is_empty()),
                 Some(pressing.copy).filter(|line| !line.is_empty()),
@@ -140,7 +144,7 @@ impl GpuiImportReleaseSummary {
             )
             .children(edition.map(|line| fact(line).pt(ThemeSpace::INLINE)))
             .children(copy.map(fact))
-            .children(summary.source_audio.filter(|_| card).map(|source_audio| {
+            .children(source_audio.map(|source_audio| {
                 SourceAudioLine { id, source_audio, theme }.element(strings, cx)
             }))
             .into_any_element()
