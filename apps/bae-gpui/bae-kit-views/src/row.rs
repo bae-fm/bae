@@ -181,14 +181,7 @@ impl GpuiRow {
             let color = if page { inks.secondary } else { inks.primary };
             let icon =
                 symbol(direction.forward_symbol(), GpuiThemeIcon::SMALL.symbol_size(), color);
-            div()
-                .flex_none()
-                .flex()
-                .justify_center()
-                .opacity(words_opacity)
-                // A page's chevron takes a narrower column than its glyph.
-                .when(page, |chevron| chevron.w(px(7.)))
-                .child(icon)
+            div().flex_none().opacity(words_opacity).child(icon)
         });
 
         let (words, row_press) = match self.press {
