@@ -8,7 +8,10 @@ use bae_gpui_services::{app_error_alert::AppErrorAlert, ui_store::UiStore};
 use bae_gpui_work_budgets::pressing_answer;
 use gpui::{px, Bounds, Pixels, TestAppContext};
 
-use super::{import_search_form_view_tests::FormWindow, *};
+use super::{
+    import_search_form_view_tests::{FormTests, FormWindow},
+    *,
+};
 
 /// What core was asked to pick for a row.
 fn asked(link: &BridgePressingLink) -> String {

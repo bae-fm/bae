@@ -42,9 +42,23 @@ fn scanned(free_text: &str) -> Signals {
     Signals { text: BridgeTextSignal::Scanning { catalogs: Vec::new(), free_text } }
 }
 
-impl ComponentWindow<FormWindow> {
+/// What the tests do with the search form's window.
+pub(super) trait FormTests {
     /// A form over an empty candidate, with the folder's first free text read.
-    pub(super) async fn with_form() -> Self {
+    async fn with_form() -> Self;
+    fn form(&self) -> Entity<ImportSearchFormView>;
+    fn signals(&mut self, signals: Option<Signals>);
+    fn search_manually(&mut self, label: &'static str);
+    fn blur(&mut self);
+    /// Type `text`, a key at a time, within a key's budget each.
+    fn keys(&mut self, text: &str);
+    fn kept(&self) -> CandidateSearchState;
+    fn searches(&self) -> Vec<BridgeSearchQuery>;
+    fn says_it_is_reading(&mut self) -> bool;
+}
+
+impl FormTests for ComponentWindow<FormWindow> {
+    async fn with_form() -> Self {
         let mut fixture = Self::open(|window, cx| {
             let root = cx.focus_handle();
             root.focus(window, cx);
@@ -82,26 +96,25 @@ impl ComponentWindow<FormWindow> {
         });
     }
 
-    pub(super) fn search_manually(&mut self, label: &'static str) {
+    fn search_manually(&mut self, label: &'static str) {
         let form = self.form();
         self.update(label, move |_, window, cx| {
             form.update(cx, |form, cx| form.search_manually(window, cx));
         });
     }
 
-    pub(super) fn blur(&mut self) {
+    fn blur(&mut self) {
         self.update("Leave the field", |view, window, cx| view.root.focus(window, cx));
     }
 
-    /// Type `text`, a key at a time, within a key's budget each.
-    pub(super) fn keys(&mut self, text: &str) {
+    fn keys(&mut self, text: &str) {
         for key in text.chars() {
             let key = key.to_string();
             self.input("Type into a field", move |window| window.type_text(&key));
         }
     }
 
-    pub(super) fn kept(&self) -> CandidateSearchState {
+    fn kept(&self) -> CandidateSearchState {
         self.app.cx.read(|cx| self.window.read(cx).unwrap().pane.read(cx).search().clone())
     }
 

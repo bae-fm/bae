@@ -56,7 +56,18 @@ impl Render for FieldWindow {
     }
 }
 
-impl ComponentWindow<FieldWindow> {
+/// What these tests do with the album field's window.
+trait FieldTests {
+    async fn with_field(value: &'static str, suggestions: &'static [&'static str]) -> Self;
+    fn editor(&self) -> Entity<TextEditor>;
+    /// Focus the field and give it `text` at once, as the input method commits it.
+    fn complete(&mut self, text: &str);
+    /// The field's text and its selection in UTF-16 units.
+    fn contents(&self) -> (String, std::ops::Range<usize>);
+    fn focused(&self) -> bool;
+}
+
+impl FieldTests for ComponentWindow<FieldWindow> {
     async fn with_field(value: &'static str, suggestions: &'static [&'static str]) -> Self {
         Self::open(move |window, cx| {
             let root = cx.focus_handle();
@@ -80,7 +91,6 @@ impl ComponentWindow<FieldWindow> {
         self.app.cx.read(|cx| self.window.read(cx).unwrap().field.read(cx).editor().clone())
     }
 
-    /// Focus the field and give it `text` at once, as the input method commits it.
     fn complete(&mut self, text: &str) {
         self.input("Focus the album field", |window| window.click("album"));
         let editor = self.editor();
@@ -89,7 +99,6 @@ impl ComponentWindow<FieldWindow> {
         });
     }
 
-    /// The field's text and its selection in UTF-16 units.
     fn contents(&self) -> (String, std::ops::Range<usize>) {
         let editor = self.editor();
         let window = self.window;
