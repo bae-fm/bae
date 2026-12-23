@@ -2,6 +2,7 @@
 //! only what is near the view.
 
 mod cards;
+mod detail;
 mod element;
 mod frame;
 mod menu;
@@ -28,12 +29,13 @@ use bae_gpui_services::{
     ui_store::{self, UiStore},
 };
 use gpui::{
-    div, px, App, AppContext, Context, Entity, EventEmitter, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Render, ScrollEvent, StatefulInteractiveElement, Styled, Window,
-    WindowId,
+    div, px, AnyView, App, AppContext, Context, Entity, EventEmitter, InteractiveElement,
+    IntoElement, ParentElement, Pixels, Render, ScrollEvent, StatefulInteractiveElement, Styled,
+    Window, WindowId,
 };
 
 use crate::{place_reads::AlbumPlaceAnswered, AlbumGridAnchor, AlbumOrder, AlbumPlaceReads};
+use detail::{DetailBuilder, DetailView, ShownDetail};
 use frame::Frame;
 use menu::CommandHandler;
 
@@ -76,17 +78,26 @@ impl AlbumGridStores {
 /// What the grid asks of the view that hosts it.
 pub struct AlbumGridHost {
     command: CommandHandler,
+    detail: DetailBuilder,
     on_cancel_error: Box<dyn Fn(BridgeError)>,
 }
 
 impl AlbumGridHost {
-    /// `command` runs what a person picks from a card's menu, and
-    /// `on_cancel_error` takes the failure to end a read.
+    /// `command` runs what a person picks from a card's menu, `detail` builds
+    /// the view of an album's detail and `on_cancel_error` takes the failure
+    /// to end a read. A detail view reads its album itself, takes the width it
+    /// is given and has no height until it has read what it shows. The grid
+    /// draws the panel around it.
     pub fn new(
         command: impl Fn(AlbumCardCommand, &mut Window, &mut App) + 'static,
+        detail: impl Fn(&str, &mut Window, &mut App) -> AnyView + 'static,
         on_cancel_error: impl Fn(BridgeError) + 'static,
     ) -> Self {
-        Self { command: Rc::new(command), on_cancel_error: Box::new(on_cancel_error) }
+        Self {
+            command: Rc::new(command),
+            detail: Rc::new(detail),
+            on_cancel_error: Box::new(on_cancel_error),
+        }
     }
 }
 
@@ -154,6 +165,12 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     /// card.
     opened: Option<AlbumCard>,
     album: Option<String>,
+    build_detail: DetailBuilder,
+    /// The view of the open album's detail.
+    detail: Option<DetailView>,
+    /// The detail the rows have, and the position of the card it is under: the
+    /// open album's, or while that one has nothing to show yet, the one before.
+    shown: Option<ShownDetail>,
 }
 
 impl<H: ImageCore> EventEmitter<AlbumGridScrolled> for GpuiAlbumGrid<H> {}
@@ -201,7 +218,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         .detach();
         // A place that leaves the anchor where the frame has it changes
         // nothing the grid draws.
-        cx.subscribe(&places, |grid: &mut Self, _, _: &AlbumPlaceAnswered, cx| {
+        cx.subscribe(&places, |grid: &mut Self, places, answered: &AlbumPlaceAnswered, cx| {
+            // The open album has left the list, so its detail closes.
+            let AlbumPlaceAnswered(request) = answered;
+            if grid.open_card().as_ref() == Some(&request.card)
+                && matches!(places.read(cx).answer(request), Some(Ok(None)))
+            {
+                grid.stores.ui.update(cx, |ui, cx| ui.select_album(None, cx));
+            }
             if grid.places_change_the_draw(cx) {
                 cx.notify();
             }
@@ -231,6 +255,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             command: host.command,
             opened: None,
             album,
+            build_detail: host.detail,
+            detail: None,
+            shown: None,
         }
     }
 

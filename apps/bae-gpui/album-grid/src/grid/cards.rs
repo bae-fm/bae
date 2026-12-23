@@ -209,7 +209,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         cx: &mut Context<Self>,
     ) -> Drawn {
         ViewWorkCounter::element(window, cx, "album grid", ElementWork::Layout);
-        self.lay(view, cx);
+        let mut detail = self.lay(view, window, cx);
         let mut drawn = Drawn::default();
         let Some(frame) = &self.frame else { return drawn };
         let rows = frame.rows.clone();
@@ -269,8 +269,13 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                         drawn.elements.push(placed);
                     }
                 }
-                // These rows have no detail put in them.
-                AlbumGridRow::Detail { .. } => {}
+                AlbumGridRow::Detail { .. } => {
+                    if let Some(detail) = detail.take() {
+                        let origin = point(px(metrics.row_left as f32), top);
+                        let width = px(metrics.row_width as f32);
+                        drawn.elements.extend(detail.placed(origin, width, draw.theme));
+                    }
+                }
             }
         }
         if let Some(thumb) = self.thumb(view, draw.theme, cx) {

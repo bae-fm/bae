@@ -1,6 +1,6 @@
 use bae_gpui_album_grid::{
     AlbumGridAnchor, AlbumGridCarry, AlbumGridChange, AlbumGridLoaded, AlbumGridMetrics,
-    AlbumGridPlaced, AlbumGridRow, AlbumGridRowHeights, AlbumGridRows,
+    AlbumGridPlaced, AlbumGridRow, AlbumGridRowHeights, AlbumGridRows, AlbumGridSlot,
 };
 use bae_gpui_bae_kit::{BridgeAlbumPlace, BridgeLibraryBrowseSection};
 use bae_gpui_bae_kit_services::AlbumCard;
@@ -48,7 +48,7 @@ fn grouped_before_sections() {
 
 #[test]
 fn open_row_and_detail() {
-    let rows = flat(16).with_detail(5, 500.);
+    let rows = flat(16).with_detail(Some((5, 500.)));
     let card = 218. + HEIGHTS.card_text;
     let opening_row = rows.row(1).unwrap();
     let detail = rows.row(2).unwrap();
@@ -106,7 +106,7 @@ fn visible_positions_skip_headings_detail_and_gaps() {
         HEIGHTS,
         &[section("artist-one", 0, vec![true; 2]), section("artist-two", 2, vec![true; 3])],
     )
-    .with_detail(1, 320.);
+    .with_detail(Some((1, 320.)));
     let opening_row = rows.row(1).unwrap();
     let detail = rows.row(2).unwrap();
     let second_group = rows.row(4).unwrap();
@@ -120,7 +120,7 @@ fn visible_positions_skip_headings_detail_and_gaps() {
 
 #[test]
 fn detail_after_short_last_row() {
-    let rows = flat(5).with_detail(4, 320.);
+    let rows = flat(5).with_detail(Some((4, 320.)));
     let last_card_row = rows.row(1).unwrap();
     let detail = rows.row(2).unwrap();
     assert_eq!(
@@ -192,6 +192,29 @@ fn half_scrolled_row_gives_way() {
 fn anchor_offset() {
     let rows = flat(80);
     assert_eq!(anchored(8, 0.).unwrap().offset(&rows), Some(2. * PITCH));
+}
+
+/// The rows with a detail under the row of position 8, and the detail's top.
+fn with_an_open_row() -> (AlbumGridRows, f64) {
+    let rows = flat(80).with_detail(Some((8, 900.)));
+    let top = rows.detail().expect("the rows have the detail").top;
+    (rows, top)
+}
+
+#[test]
+fn detail_anchor() {
+    let (rows, top) = with_an_open_row();
+    let anchor = AlbumGridAnchor::on_top(&rows, top + 20., &loaded_card).unwrap();
+    let slot = AlbumGridSlot::Detail { position: 8 };
+    assert_eq!(anchor, AlbumGridAnchor { slot, delta: 20. });
+    assert_eq!(anchor.offset(&rows), Some(top + 20.));
+}
+
+#[test]
+fn detail_stays_on_top() {
+    let (rows, top) = with_an_open_row();
+    let anchor = AlbumGridAnchor::on_top(&rows, top + 700., &loaded_card).unwrap();
+    assert_eq!((anchor.position(), anchor.delta), (8, 700.));
 }
 
 #[test]

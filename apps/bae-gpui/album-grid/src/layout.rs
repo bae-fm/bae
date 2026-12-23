@@ -293,14 +293,21 @@ impl AlbumGridRows {
         })
     }
 
-    /// Insert the measured panel after its card row. A departing panel has
-    /// no row in the destination; it retains its previous slot while moving.
-    pub fn with_detail(&self, position: usize, height: f64) -> Self {
-        let detail = self.base.row_for_position(position).filter(|_| height > 0.).map(|row| {
+    /// These rows with the open album's measured detail after its card row,
+    /// given as the card's position and the detail's height, or with none.
+    pub fn with_detail(&self, detail: Option<(usize, f64)>) -> Self {
+        let detail = detail.and_then(|(position, height)| {
+            let row = self.base.row_for_position(position).filter(|_| height > 0.)?;
             let card = self.base.row(row);
-            DetailRow { row: row + 1, position, top: card.top + card.height + SIDE_INSET, height }
+            let top = card.top + card.height + SIDE_INSET;
+            Some(DetailRow { row: row + 1, position, top, height })
         });
         Self { base: self.base.clone(), detail }
+    }
+
+    /// The row of the open album's detail, when these rows have one.
+    pub fn detail(&self) -> Option<PlacedAlbumGridRow> {
+        self.detail.as_ref().map(|detail| self.placed_row(detail.row))
     }
 
     pub fn metrics(&self) -> AlbumGridMetrics {

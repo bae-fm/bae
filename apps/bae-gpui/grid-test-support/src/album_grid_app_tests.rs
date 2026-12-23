@@ -1,3 +1,5 @@
 mod album_card_interaction_tests;
+mod album_detail_interaction_tests;
+mod album_leaves_the_list_tests;
 mod card_menu_queue_interaction_tests;
 mod placeholder_tests;

@@ -3,11 +3,11 @@
 
 use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
-use bae_gpui_bae_kit::{BridgeAlbumAppearance, BridgeLibraryBrowseSection};
+use bae_gpui_bae_kit::{BridgeAlbumAppearance, BridgeAlbumPlace, BridgeLibraryBrowseSection};
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
-use gpui::{px, Context, Pixels, Size};
+use gpui::{px, Context, Pixels, Size, Window};
 
-use super::{cards, AlbumGridScrolled, GpuiAlbumGrid};
+use super::{cards, detail::MeasuredDetail, AlbumGridScrolled, GpuiAlbumGrid};
 use crate::{
     layout::ROW_GAP, AlbumGridAnchor, AlbumGridCarry, AlbumGridChange, AlbumGridLoaded,
     AlbumGridMetrics, AlbumGridPlaced, AlbumGridRows, AlbumOrder, AlbumPlaceRequest,
@@ -168,23 +168,19 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         AlbumPlaceRequest { order: order.clone(), card }
     }
 
-    /// The read of which artist's group holds the open album's card in
-    /// `order`. A flat grid has one card of an album, so it asks nothing.
+    /// The read of where the open album's card is in `order`.
     fn open_request(&self, order: &AlbumOrder) -> Option<AlbumPlaceRequest> {
-        if !order.grouping.by_artist {
-            return None;
-        }
         Some(Self::place_request(order, self.open_card()?))
     }
 
-    /// The artist whose group core places the open album's card in: none
-    /// while core has not placed it, or when its read failed, which the grid
-    /// has shown.
-    fn open_section(&self, order: &AlbumOrder, cx: &gpui::App) -> Option<String> {
-        match self.places.read(cx).answer(&self.open_request(order)?)? {
-            Ok(place) => place.as_ref()?.section_id.clone(),
-            Err(_) => None,
-        }
+    /// Where core places the open album's card in `order`: none while core has
+    /// not placed it, or when its read failed, which the grid has shown.
+    pub(super) fn open_place<'a>(
+        &self,
+        order: &AlbumOrder,
+        cx: &'a gpui::App,
+    ) -> Option<&'a BridgeAlbumPlace> {
+        self.places.read(cx).answer(&self.open_request(order)?)?.as_ref().ok()?.as_ref()
     }
 
     /// Whether core has yet to place the open album's card in `order`.
@@ -199,7 +195,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return true;
         }
         let Some(frame) = &self.frame else { return false };
-        if frame.open_section != self.open_section(&frame.listed.order, cx) {
+        let place = self.open_place(&frame.listed.order, cx);
+        if frame.open_section.as_ref() != place.and_then(|place| place.section_id.as_ref())
+            || self.detail_moves(place.map(|place| place.position as usize))
+        {
             return true;
         }
         let Some(anchor) = &self.anchor else { return false };
@@ -256,7 +255,12 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// Lay the rows out in a view of `size`: draw the list's new rows once the
     /// anchor has its place in them, keep the offset on the anchor and tell
     /// the list which rows show.
-    pub(super) fn lay(&mut self, size: Size<Pixels>, cx: &mut Context<Self>) {
+    pub(super) fn lay(
+        &mut self,
+        size: Size<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<MeasuredDetail> {
         let width = f64::from(f32::from(size.width));
         let height = f64::from(f32::from(size.height));
         let metrics = AlbumGridMetrics::new(width, self.full_width);
@@ -307,11 +311,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             let card = metrics.card_width + cards::row_heights().card_text + ROW_GAP;
             let fit = metrics.columns * ((height / card).ceil() as usize + 1);
             self.report(0..fit, cx);
-            return;
+            return None;
         }
-        self.settle(metrics, height, cx);
         let order = self.frame.as_ref().expect("the grid has a frame").listed.order.clone();
-        let open_section = self.open_section(&order, cx);
+        let place = self.open_place(&order, cx);
+        let open_section = place.and_then(|place| place.section_id.clone());
+        let position = place.map(|place| place.position as usize);
+        let detail = self.lay_detail(position, metrics, window, cx);
+        self.settle(metrics, height, detail.as_ref(), cx);
         let frame = self.frame.as_mut().expect("the grid has a frame");
         frame.open_section = open_section;
         let visible =
@@ -319,15 +326,22 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if let Some(visible) = visible {
             self.report(visible, cx);
         }
+        detail
     }
 
     fn report(&mut self, positions: Range<usize>, cx: &mut Context<Self>) {
         self.stores.list.update(cx, |list, _| list.set_visible(positions, None));
     }
 
-    /// Size the frame to the view and put the anchor where it was on screen,
-    /// as far as the content allows.
-    fn settle(&mut self, metrics: AlbumGridMetrics, height: f64, cx: &mut Context<Self>) {
+    /// Size the frame to the view, put the open detail under its card and put
+    /// the anchor where it was on screen, as far as the content allows.
+    fn settle(
+        &mut self,
+        metrics: AlbumGridMetrics,
+        height: f64,
+        detail: Option<&MeasuredDetail>,
+        cx: &mut Context<Self>,
+    ) {
         let frame = self.frame.as_mut().expect("the grid has a frame");
         // Rows kept from the list before stand at the view's width too.
         if frame.rows.metrics() != metrics {
@@ -335,6 +349,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 frame.rows = rows;
             }
         }
+        frame.rows = frame.rows.with_detail(detail.map(MeasuredDetail::row));
         frame.height = height;
         let offset = self
             .anchor

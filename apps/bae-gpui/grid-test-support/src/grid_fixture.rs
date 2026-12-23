@@ -38,8 +38,9 @@ use bae_gpui_services::{
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, size, AppContext, Context, Entity, FocusHandle, IntoElement, MouseButton,
-    ParentElement, Pixels, Render, Styled, WindowAppearance,
+    div, prelude::FluentBuilder, px, size, AnyView, AppContext, Context, Entity, FocusHandle,
+    InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels, Render, Styled,
+    WindowAppearance,
 };
 use tempfile::TempDir;
 
@@ -139,6 +140,46 @@ impl Albums {
     }
 }
 
+/// The height of the test's detail of an album once it has read it.
+pub(crate) const DETAIL_HEIGHT: f32 = 200.;
+
+/// Stands in the grid for the album page's detail: nothing until it has read
+/// its album, then as tall as its height.
+struct TestDetail {
+    album: String,
+    height: Option<Pixels>,
+}
+
+impl Render for TestDetail {
+    fn render(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let _ = (window, cx);
+        let album = self.album.clone();
+        div()
+            .debug_selector(move || format!("test-detail-{album}"))
+            .w_full()
+            .when_some(self.height, |detail, height| detail.h(height))
+    }
+}
+
+/// The details the grid has asked for.
+#[derive(Clone, Default)]
+struct TestDetails {
+    built: Rc<RefCell<Vec<Entity<TestDetail>>>>,
+    /// Whether a detail built from now on still has its album to read.
+    unread: Rc<Cell<bool>>,
+}
+
+impl TestDetails {
+    fn build(&self, album: &str, cx: &mut gpui::App) -> AnyView {
+        let height = (!self.unread.get()).then_some(px(DETAIL_HEIGHT));
+        let detail = cx.new(|_| TestDetail { album: album.to_owned(), height });
+        self.built.borrow_mut().push(detail.clone());
+        detail.into()
+    }
+}
+
 /// A window with the grid and the stack that shows its menus.
 struct GridHost {
     root: FocusHandle,
@@ -168,6 +209,7 @@ pub(crate) struct GridFixture {
     slot: Entity<AlbumGridListSlot>,
     pub(crate) offsets: Rc<RefCell<Vec<Pixels>>>,
     commands: Rc<RefCell<Vec<AlbumCardCommand>>>,
+    details: TestDetails,
     counter: ViewWorkCounter,
     _preferences: TempDir,
 }
@@ -185,8 +227,8 @@ pub(crate) fn press_budget(interaction: &'static str) -> WorkBudget {
     )
 }
 
-/// The work limit of one press on a grid grouped by artist.
-pub(crate) fn grouped_press_budget(interaction: &'static str) -> WorkBudget {
+/// The work limit of a press on a card that opens an album.
+pub(crate) fn opening_budget(interaction: &'static str) -> WorkBudget {
     press_budget(interaction)
         .allow_draws(5, "a press's four draws and core's place of the open album's card")
 }
@@ -235,6 +277,7 @@ impl GridFixture {
         let grouped = Rc::new(Cell::new(false));
         let offsets = Rc::new(RefCell::new(Vec::new()));
         let commands = Rc::new(RefCell::new(Vec::new()));
+        let details = TestDetails::default();
         let (settling, ui, slot, counter, opening) = app.cx.update(|cx| {
             focus::bind_keys(cx);
             let counter = ViewWorkCounter::install(cx);
@@ -274,6 +317,7 @@ impl GridFixture {
             let unanswered = count.clone();
             let scrolled = offsets.clone();
             let picked = commands.clone();
+            let asked = details.clone();
             let opening = {
                 let library = library.clone();
                 let ui = ui.clone();
@@ -288,6 +332,7 @@ impl GridFixture {
                     let grid = cx.new(|cx| {
                         let host = AlbumGridHost::new(
                             move |command, _, _| picked.borrow_mut().push(command),
+                            move |album, _, cx| asked.build(album, cx),
                             |error| panic!("{error}"),
                         );
                         GpuiAlbumGrid::new(stores, look, library, unanswered, host, window, cx)
@@ -322,6 +367,7 @@ impl GridFixture {
             slot,
             offsets,
             commands,
+            details,
             counter,
             _preferences: preferences,
         };
@@ -346,6 +392,27 @@ impl GridFixture {
     pub(crate) fn change(&mut self, albums: Albums) {
         let (rows, sections) = albums.listed();
         self.listing.change(rows, sections);
+        self.settle();
+    }
+
+    /// Leave each detail built from now on with its album to read.
+    pub(crate) fn hold_details(&self) {
+        self.details.unread.set(true);
+    }
+
+    /// The detail of `album` reads it.
+    pub(crate) fn read_detail(&mut self, album: &str) {
+        let built = self.details.built.borrow().clone();
+        self.app.cx.update(|cx| {
+            let detail = built
+                .iter()
+                .rfind(|detail| detail.read(cx).album == album)
+                .unwrap_or_else(|| panic!("no detail of {album}"));
+            detail.update(cx, |detail, cx| {
+                detail.height = Some(px(DETAIL_HEIGHT));
+                cx.notify();
+            });
+        });
         self.settle();
     }
 

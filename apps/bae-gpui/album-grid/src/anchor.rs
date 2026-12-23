@@ -6,8 +6,8 @@ use bae_gpui_bae_kit_services::AlbumCard;
 
 use crate::{AlbumGridRow, AlbumGridRows};
 
-/// A slot the grid can keep on top: a card or the empty slot of a row that has
-/// not loaded, never a heading.
+/// A slot the grid can keep on top: a card, the empty slot of a row that has
+/// not loaded or the open album's detail, never a heading.
 #[derive(Clone, Debug, PartialEq)]
 pub enum AlbumGridSlot {
     /// An album's card at a list position, in its artist's group when the grid
@@ -16,6 +16,8 @@ pub enum AlbumGridSlot {
     Card { card: AlbumCard, position: usize },
     /// The empty slot at a list position whose row has not loaded.
     Placeholder { position: usize },
+    /// The open album's detail, under the card at a list position.
+    Detail { position: usize },
 }
 
 /// The slot kept where it is on screen, `delta` points past its row's top.
@@ -68,8 +70,9 @@ pub enum AlbumGridCarry {
 
 impl AlbumGridAnchor {
     /// The slot on top at `offset`: the first card of the top row, or of the
-    /// row below when more than half of the top row is scrolled past. `card_at`
-    /// names the album of a loaded position.
+    /// row below when more than half of the top row is scrolled past, or the
+    /// open album's detail while any of it covers the top. `card_at` names the
+    /// album of a loaded position.
     pub fn on_top(
         rows: &AlbumGridRows,
         offset: f64,
@@ -79,13 +82,20 @@ impl AlbumGridAnchor {
         let mut passed_half = false;
         loop {
             let row = rows.row(index)?;
-            if let AlbumGridRow::Cards { ref positions, .. } = row.kind {
-                let more_than_half = offset - row.top > row.height / 2.;
-                if more_than_half && !passed_half && rows.row(index + 1).is_some() {
-                    passed_half = true;
-                } else {
-                    return Some(Self::at(positions.start, offset - row.top, card_at));
+            match row.kind {
+                AlbumGridRow::Cards { ref positions, .. } => {
+                    let more_than_half = offset - row.top > row.height / 2.;
+                    if more_than_half && !passed_half && rows.row(index + 1).is_some() {
+                        passed_half = true;
+                    } else {
+                        return Some(Self::at(positions.start, offset - row.top, card_at));
+                    }
                 }
+                AlbumGridRow::Detail { position } => {
+                    let slot = AlbumGridSlot::Detail { position };
+                    return Some(Self { slot, delta: offset - row.top });
+                }
+                AlbumGridRow::Heading { .. } => {}
             }
             index += 1;
         }
@@ -108,16 +118,16 @@ impl AlbumGridAnchor {
 
     pub fn position(&self) -> usize {
         match &self.slot {
-            AlbumGridSlot::Card { position, .. } | AlbumGridSlot::Placeholder { position } => {
-                *position
-            }
+            AlbumGridSlot::Card { position, .. }
+            | AlbumGridSlot::Placeholder { position }
+            | AlbumGridSlot::Detail { position } => *position,
         }
     }
 
     pub fn card(&self) -> Option<&AlbumCard> {
         match &self.slot {
             AlbumGridSlot::Card { card, .. } => Some(card),
-            AlbumGridSlot::Placeholder { .. } => None,
+            AlbumGridSlot::Placeholder { .. } | AlbumGridSlot::Detail { .. } => None,
         }
     }
 
@@ -132,8 +142,29 @@ impl AlbumGridAnchor {
     /// The offset that puts the anchor where it was on screen, or none when
     /// the rows hold no place for its slot.
     pub fn offset(&self, rows: &AlbumGridRows) -> Option<f64> {
-        let row = rows.row(rows.row_for_position(self.position())?)?;
+        let row = match self.slot {
+            AlbumGridSlot::Card { position, .. } | AlbumGridSlot::Placeholder { position } => {
+                rows.row(rows.row_for_position(position)?)?
+            }
+            AlbumGridSlot::Detail { .. } => rows.detail()?,
+        };
         Some(row.top + self.delta)
+    }
+
+    /// Before the detail this anchor is on leaves `rows`, scrolled to
+    /// `offset`, move the anchor to the detail's card, which stays where it is
+    /// on screen.
+    pub(crate) fn leave_detail(
+        &mut self,
+        rows: &AlbumGridRows,
+        offset: f64,
+        card_at: &dyn Fn(usize) -> Option<AlbumCard>,
+    ) {
+        let AlbumGridSlot::Detail { position } = self.slot else { return };
+        let Some(row) = rows.row_for_position(position).and_then(|row| rows.row(row)) else {
+            return;
+        };
+        *self = Self::at(position, offset - row.top, card_at);
     }
 
     /// Move `anchor` to its card's position in the rows about to be drawn,

@@ -32,8 +32,8 @@ struct PlaceRead {
     answer: Option<AlbumPlaceAnswer>,
 }
 
-/// A read answered: a place, or a failure.
-pub struct AlbumPlaceAnswered;
+/// The read of a card answered: a place, or a failure.
+pub struct AlbumPlaceAnswered(pub AlbumPlaceRequest);
 
 /// One live read for each card the grid follows, however many reasons it has
 /// to follow it. It emits each failure once. It tells of an answer by an event
@@ -86,7 +86,7 @@ impl AlbumPlaceReads {
                         cx.emit(error.clone());
                     }
                     read.answer = Some(answer);
-                    cx.emit(AlbumPlaceAnswered);
+                    cx.emit(AlbumPlaceAnswered(answered.clone()));
                     Delivery::Unchanged
                 },
                 |_| {},
