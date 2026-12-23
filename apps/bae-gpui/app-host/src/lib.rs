@@ -71,3 +71,6 @@ mod menus_sheets_alerts;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod notices_rows_steps;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod lightbox_pick_list;

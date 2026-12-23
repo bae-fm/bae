@@ -87,6 +87,8 @@ mod gpui_restore_code;
 #[cfg(target_os = "linux")]
 mod gpui_row;
 #[cfg(target_os = "linux")]
+mod gpui_s3_key_fields;
+#[cfg(target_os = "linux")]
 mod gpui_save_panel_format;
 #[cfg(target_os = "linux")]
 mod gpui_scan_code;
@@ -239,6 +241,7 @@ mod scenes {
             &super::gpui_record_links::SCENES,
             &super::gpui_restore_code::SCENES,
             &super::gpui_row::SCENES,
+            &super::gpui_s3_key_fields::SCENES,
             &super::gpui_scan_code::SCENES,
             &super::gpui_search_section::SCENES,
             &super::gpui_side_pause::SCENES,

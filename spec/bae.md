@@ -6124,7 +6124,9 @@ secret never shows), with **Replace key…** (on Android and iOS, **Replace key*
 Replace key opens the S3 key sheet: *Enter a key that can use this library's S3
 storage.* and offers Access key ID and Secret access key, with **Cancel** and
 **Save**, which stays off until both fields hold text. The welcome's S3 key
-sheet draws the same two fields. **Save** calls coven's one call for a new S3
+sheet draws the same two fields. On macOS, Windows and Linux, the fields focus
+the access key ID when they show with the ID empty, and otherwise the secret, as
+after S3 storage refuses a key. **Save** calls coven's one call for a new S3
 key, which checks the key with S3 storage and replaces the one the library uses;
 while it checks, the sheet says *Checking the key…* in place of the fields, with
 only **Cancel**; on iOS the fields stay, turned off and holding the typed key,
