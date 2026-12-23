@@ -81,6 +81,16 @@ async fn interaction_harness_applies_a_failed_first_read(_cx: &mut TestAppContex
 }
 
 #[gpui::test]
+async fn interaction_harness_shows_a_failed_playback_read(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("unreadable-up-next");
+    library.up_next = Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure"));
+    let app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
+    app.settle().unwrap();
+    assert_eq!(app.shown_error_detail().as_deref(), Some("Fixture failure"));
+    app.finish();
+}
+
+#[gpui::test]
 async fn interaction_harness_delivers_parked_frames_and_finite_timers(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let ran_frame = Rc::new(Cell::new(false));

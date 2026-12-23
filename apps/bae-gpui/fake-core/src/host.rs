@@ -209,6 +209,8 @@ pub struct FakeLibrary {
     pub playlists: FakePlaylists,
     pub track_lists: FakeTrackLists,
     pub tracks_of_choices: Option<Result<Vec<String>, BridgeError>>,
+    /// What the Up Next read answers first.
+    pub up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
 }
 
 impl FakeLibrary {
@@ -251,6 +253,7 @@ impl FakeLibrary {
             },
             track_lists: FakeTrackLists { line: OwedAnswers::default(), range: None },
             tracks_of_choices: None,
+            up_next: Ok(Vec::new()),
             membership: Ok(BridgeMembership {
                 members: vec![people
                     .own
@@ -442,7 +445,10 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     fn playback_sources(&self) -> PlaybackSources {
-        crate::fake_playback::stopped_sources(&self.settings.line)
+        crate::fake_playback::stopped_sources(
+            &self.settings.line,
+            self.settings.library.up_next.clone(),
+        )
     }
 
     fn feed_track_buffered(&self) -> Arc<Self::TrackBuffered> {

@@ -9934,7 +9934,8 @@ through a weak reference, notifies observers and asks again. A recoverable
 error reaches the entity like a value. When a read fails after an answer, the
 entity keeps the last value beside the error. Cancellation and shutdown end
 the loop silently. The session counts a screen read until its first value,
-error or end.
+error or end. When one of the library's playback or casting reads fails, the
+window that opened the library also shows the error in its alert.
 
 The host reports opening and closing progress through separate streams.
 The view receives changes for its key on the UI thread without notifying

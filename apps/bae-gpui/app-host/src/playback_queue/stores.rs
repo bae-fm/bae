@@ -20,7 +20,7 @@ pub(crate) struct Followed {
 }
 
 /// Fails the test on a read that a test did not mean to fail.
-pub(crate) fn no_failure(operation: &'static str, error: &BridgeError) {
+pub(crate) fn no_failure(operation: &'static str, error: &BridgeError, _: &mut App) {
     panic!("{operation} failed ({error})");
 }
 
@@ -58,7 +58,7 @@ pub(crate) fn follow_playback(
     sources: PlaybackSources,
     line: &OwedAnswers,
     unanswered: &UnansweredCount,
-    on_error: impl Fn(&'static str, &BridgeError) + 'static,
+    on_read_error: impl Fn(&'static str, &BridgeError, &mut App) + 'static,
     cx: &mut App,
 ) -> Followed {
     let (track_buffered, buffered_feed) = LatestStream::track_buffered(
@@ -82,7 +82,8 @@ pub(crate) fn follow_playback(
             playback.clone(),
             cast.clone(),
             unanswered,
-            on_error,
+            on_read_error,
+            |operation, error| panic!("{operation} did not close ({error})"),
             cx,
         )
     });

@@ -218,6 +218,16 @@ impl<H: LibraryHost> RootView<H> {
         self.lifecycle.service.as_ref().map_or(0, |service| service.unanswered_reads().value())
     }
 
+    /// The error the open library has for `window`.
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    pub fn shown_error<'a>(
+        &self,
+        window: gpui::WindowId,
+        cx: &'a App,
+    ) -> Option<&'a bae_gpui_bae_kit::bridge_words::DisplayError> {
+        self.lifecycle.service.as_ref()?.shown_error(window, cx)
+    }
+
     /// Why the last switch from the open library failed, for Activity to show over it.
     pub fn load_error(&self) -> Option<&LoadError> {
         self.lifecycle.load_error.as_ref()

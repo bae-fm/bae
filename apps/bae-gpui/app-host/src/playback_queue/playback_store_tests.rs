@@ -577,7 +577,7 @@ fn a_failed_read_keeps_the_last_value(cx: &mut TestAppContext) {
     };
     let failures = Rc::new(RefCell::new(Vec::new()));
     let followed = cx.update(|cx| {
-        let followed = follow_playback(sources, &line, &unanswered, |_, _| {}, cx);
+        let followed = follow_playback(sources, &line, &unanswered, |_, _, _| {}, cx);
         let failure = followed.playback.read(cx).values_read_failure().clone();
         let seen = failures.clone();
         cx.observe(&failure, move |failure, cx| seen.borrow_mut().push(failure.read(cx).clone()))

@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_store::{
     Delivery, LatestFeed, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
-use gpui::{Context, Entity};
+use gpui::{App, Context, Entity};
 
 use crate::{
     bridge_list_queries::values, playback_value_handler::PlaybackValueHandler, CastStore,
@@ -46,7 +46,8 @@ impl PlaybackSources {
     }
 }
 
-type ReadError = dyn Fn(&'static str, &BridgeError);
+type ReadError = dyn Fn(&'static str, &BridgeError, &mut App);
+type CancelError = dyn Fn(&'static str, &BridgeError);
 
 /// The reads that last as long as the open library, which write into its stores.
 pub struct CommonSubscriptions {
@@ -58,20 +59,23 @@ pub struct CommonSubscriptions {
 }
 
 impl CommonSubscriptions {
-    /// Start each read. `on_error` hears each failed answer and each failed cancellation, with what
-    /// was being read.
+    /// Start each read. `on_read_error` hears each failed answer and `on_cancel_error` each failed
+    /// cancellation, both with what was being read.
     pub fn start(
         sources: PlaybackSources,
         track_buffered: LatestFeed<BridgeTrackBuffered>,
         playback_store: Entity<PlaybackStore>,
         cast_store: CastStore,
         unanswered: &UnansweredCount,
-        on_error: impl Fn(&'static str, &BridgeError) + 'static,
+        on_read_error: impl Fn(&'static str, &BridgeError, &mut App) + 'static,
+        on_cancel_error: impl Fn(&'static str, &BridgeError) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
-        let on_error: Rc<ReadError> = Rc::new(on_error);
+        let on_read_error: Rc<ReadError> = Rc::new(on_read_error);
+        let on_cancel_error: Rc<CancelError> = Rc::new(on_cancel_error);
+        let failures = (on_read_error, on_cancel_error);
         let reads = [
-            read(sources.values, unanswered, "Read playback", &on_error, cx, |this, answer, cx| {
+            read(sources.values, unanswered, "Read playback", &failures, cx, |this, answer, cx| {
                 match answer {
                     Ok(values) => this.playback_values.apply(values, cx),
                     Err(error) => this
@@ -83,7 +87,7 @@ impl CommonSubscriptions {
                 sources.timeline,
                 unanswered,
                 "Read playback timing",
-                &on_error,
+                &failures,
                 cx,
                 |this, answer, cx| {
                     if let Ok(timeline) = answer {
@@ -96,7 +100,7 @@ impl CommonSubscriptions {
                 sources.receivers,
                 unanswered,
                 "Read cast receivers",
-                &on_error,
+                &failures,
                 cx,
                 |this, answer, cx| {
                     if let Ok(receivers) = answer {
@@ -108,7 +112,7 @@ impl CommonSubscriptions {
                 sources.picker_empty,
                 unanswered,
                 "Read cast availability",
-                &on_error,
+                &failures,
                 cx,
                 |this, answer, cx| {
                     if let Ok(lists_nothing) = answer {
@@ -120,7 +124,7 @@ impl CommonSubscriptions {
                 sources.queue_status,
                 unanswered,
                 "Read queue status",
-                &on_error,
+                &failures,
                 cx,
                 |this, answer, cx| match answer {
                     Ok(status) => this.playback_values.apply_queue_status(status, cx),
@@ -133,7 +137,7 @@ impl CommonSubscriptions {
                 sources.media_control,
                 unanswered,
                 "Read media controls",
-                &on_error,
+                &failures,
                 cx,
                 |this, answer, cx| {
                     if let Ok(media) = answer {
@@ -142,7 +146,7 @@ impl CommonSubscriptions {
                     }
                 },
             ),
-            read(sources.up_next, unanswered, "Read Up Next", &on_error, cx, |this, answer, cx| {
+            read(sources.up_next, unanswered, "Read Up Next", &failures, cx, |this, answer, cx| {
                 if let Ok(entries) = answer {
                     this.playback_values.apply_up_next(entries, cx);
                 }
@@ -151,7 +155,7 @@ impl CommonSubscriptions {
                 sources.preview,
                 unanswered,
                 "Read file preview",
-                &on_error,
+                &failures,
                 cx,
                 |this, answer, cx| {
                     if let Ok(preview) = answer {
@@ -181,13 +185,13 @@ fn read<V: PartialEq + 'static>(
     source: Arc<PulledValues<V>>,
     unanswered: &UnansweredCount,
     operation: &'static str,
-    on_error: &Rc<ReadError>,
+    (on_read_error, on_cancel_error): &(Rc<ReadError>, Rc<CancelError>),
     cx: &Context<CommonSubscriptions>,
     mut apply: impl FnMut(&mut CommonSubscriptions, Result<V, BridgeError>, &mut Context<CommonSubscriptions>)
         + 'static,
 ) -> ScreenSubscription {
-    let on_answer_error = on_error.clone();
-    let on_cancel_error = on_error.clone();
+    let on_read_error = on_read_error.clone();
+    let on_cancel_error = on_cancel_error.clone();
     let mut read = ScreenSubscription::default();
     read.start_with_context(
         source,
@@ -195,7 +199,7 @@ fn read<V: PartialEq + 'static>(
         cx,
         move |subscriptions, answer, cx| {
             if let Err(error) = &answer {
-                on_answer_error(operation, error);
+                on_read_error(operation, error, cx);
             }
             apply(subscriptions, answer, cx);
             // The stores tell their observers; this entity shows nothing.

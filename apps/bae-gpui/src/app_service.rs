@@ -90,14 +90,16 @@ impl<H: LibrarySessionHandle> AppService<H> {
                 cx,
             )
         });
-        let cast_store = CastStore::new(cx);
+        let ui = cx.new(UiStore::new);
+        let report = failure_report(&ui, &root.strings, root.window.window_id());
         let subscriptions = cx.new(|cx| {
             CommonSubscriptions::start(
                 handle.playback_sources(),
                 buffered_feed,
                 playback_store.clone(),
-                cast_store,
+                CastStore::new(cx),
                 &unanswered,
+                report.clone(),
                 |operation, error| super::diagnostics::log_failure(operation, error),
                 cx,
             )
@@ -161,19 +163,11 @@ impl<H: LibrarySessionHandle> AppService<H> {
             )
         });
         let sort_language = Rc::new(RefCell::new(Some(sort_language)));
-        let ui = cx.new(UiStore::new);
-        let casting = {
-            let ui = ui.downgrade();
-            let strings = root.strings.clone();
-            let window = root.window.window_id();
-            let report = move |error: BridgeError, cx: &mut App| {
-                super::diagnostics::log_failure("Cast to a receiver", &error);
-                if let Some(error) = error.display_error(strings.read(cx)) {
-                    drop(ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx)));
-                }
-            };
-            cx.new(|_| CastStart::new(library.cast(), unanswered.clone(), report))
-        };
+        let casting = cx.new(|_| {
+            CastStart::new(library.cast(), unanswered.clone(), move |error, cx| {
+                report("Cast to a receiver", &error, cx)
+            })
+        });
         let folders = ImportFolderEntry::new(
             watched_folder_adder(handle.clone()),
             ui.clone(),
@@ -276,6 +270,15 @@ impl<H: LibrarySessionHandle> AppService<H> {
     #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
     pub(super) fn unanswered_reads(&self) -> &UnansweredCount {
         &self.unanswered
+    }
+
+    #[cfg(all(debug_assertions, any(test, feature = "test-utils")))]
+    pub(super) fn shown_error<'a>(
+        &self,
+        window: WindowId,
+        cx: &'a App,
+    ) -> Option<&'a bae_gpui_bae_kit::bridge_words::DisplayError> {
+        self.ui.read(cx).error(window).map(|shown| &shown.error)
     }
 
     pub(super) fn profile_view(&self) -> AnyElement {
@@ -420,6 +423,22 @@ impl AppService<AppHandle> {
             bae_gpui_bae_kit::core_work_count(self.handle.clone()),
             bae_gpui_bae_kit::undelivered_live_query_changes(self.handle.clone()),
         )
+    }
+}
+
+/// Logs a failure of `operation` and shows it in `window`.
+fn failure_report(
+    ui: &Entity<UiStore>,
+    strings: &Entity<Strings>,
+    window: WindowId,
+) -> impl Fn(&'static str, &BridgeError, &mut App) + Clone + 'static {
+    let ui = ui.downgrade();
+    let strings = strings.clone();
+    move |operation, error, cx| {
+        super::diagnostics::log_failure(operation, error);
+        if let Some(error) = error.display_error(strings.read(cx)) {
+            drop(ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx)));
+        }
     }
 }
 

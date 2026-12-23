@@ -2,8 +2,8 @@ use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeMediaControlPlayback, BridgePlayOutcome, BridgePlaybackTimeline,
-    BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState, BridgeQueueStatus,
-    BridgeRemotePlayback, BridgeRepeatMode,
+    BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState, BridgeQueueEntry,
+    BridgeQueueStatus, BridgeRemotePlayback, BridgeRepeatMode,
 };
 use bae_gpui_bae_kit::{BridgeLoudness, BridgeSidePauseCountdown, BridgeTrackList};
 use bae_gpui_bae_kit_services::{Playback, PlaybackSources};
@@ -11,7 +11,10 @@ use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{OwedAnswers, PullQueue};
 
-pub(super) fn stopped_sources(line: &OwedAnswers) -> PlaybackSources {
+pub(super) fn stopped_sources(
+    line: &OwedAnswers,
+    up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
+) -> PlaybackSources {
     PlaybackSources {
         values: initial_read(
             line,
@@ -37,7 +40,7 @@ pub(super) fn stopped_sources(line: &OwedAnswers) -> PlaybackSources {
                 is_empty: true,
             },
         ),
-        up_next: initial_read(line, "subscribe_up_next", Vec::new()),
+        up_next: first_answer(line, "subscribe_up_next", up_next),
         preview: initial_read(line, "subscribe_preview", BridgePreviewState::Idle),
         media_control: initial_read(
             line,
@@ -59,8 +62,16 @@ fn initial_read<V: Send + 'static>(
     name: &str,
     first: V,
 ) -> Arc<PulledValues<V>> {
+    first_answer(line, name, Ok(first))
+}
+
+fn first_answer<V: Send + 'static>(
+    line: &OwedAnswers,
+    name: &str,
+    first: Result<V, BridgeError>,
+) -> Arc<PulledValues<V>> {
     let read = PullQueue::new(line, name);
-    read.owe(Ok(first));
+    read.owe(first);
     PulledValues::map(read, std::convert::identity)
 }
 

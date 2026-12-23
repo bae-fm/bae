@@ -119,6 +119,16 @@ impl FakeApp {
             .expect("the test window is open");
     }
 
+    /// The detail of the error the open library has for the window.
+    #[cfg(test)]
+    fn shown_error_detail(&self) -> Option<String> {
+        let window = self.root.window_id();
+        self.cx.update(|cx| {
+            let root = self.root.read(cx).expect("the test window is open");
+            root.shown_error(window, cx).and_then(|error| error.detail.clone())
+        })
+    }
+
     pub fn switch_library(&mut self, id: &str) {
         self.root
             .update(&mut self.cx, |root, _, cx| root.switch_library(id.into(), cx))
