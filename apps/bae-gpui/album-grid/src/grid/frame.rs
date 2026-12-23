@@ -35,7 +35,7 @@ pub(super) struct Listed {
 
 impl Listed {
     /// Whether `other` has the same rows, at any width of the same columns.
-    fn same_rows(&self, other: &Self) -> bool {
+    pub(super) fn same_rows(&self, other: &Self) -> bool {
         self.order == other.order
             && self.count == other.count
             && self.every_card_shows_artist_line == other.every_card_shows_artist_line

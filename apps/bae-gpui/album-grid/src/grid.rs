@@ -35,7 +35,7 @@ use gpui::{
 };
 
 use crate::{
-    motion::{GridMotion, MotionKey, Posed},
+    motion::{MotionKey, Posed},
     place_reads::AlbumPlaceAnswered,
     AlbumGridAnchor, AlbumOrder, AlbumPlaceReads,
 };
@@ -160,7 +160,7 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     slots: HashMap<cards::SlotKey, cards::Slot<H>>,
     /// Where the last draw put each slot.
     posed: HashMap<MotionKey, Posed>,
-    motion: Option<GridMotion>,
+    motion: Option<cards::Moving>,
     /// Whether the side pane is open beside the grid.
     side_pane_open: bool,
     hovered: Option<AlbumCard>,

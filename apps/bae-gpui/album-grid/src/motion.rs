@@ -6,7 +6,9 @@ use std::{collections::HashMap, f32::consts::TAU, time::Instant};
 use bae_gpui_bae_kit_services::AlbumCard;
 use gpui::{SpringConfig, SpringState};
 
-use crate::{AlbumGridMetrics, AlbumGridRow, AlbumGridRows, PlacedAlbumGridRow};
+use crate::{
+    layout::SIDE_INSET, AlbumGridMetrics, AlbumGridRow, AlbumGridRows, PlacedAlbumGridRow,
+};
 
 /// The springs the grid moves on.
 #[derive(Clone, Copy, Debug)]
@@ -29,8 +31,11 @@ impl AlbumGridSpring {
     }
 }
 
-/// A slot's left, top, width and height, in the grid's view.
-pub(crate) type Axes = [f32; 4];
+/// A slot's left, top, width and height, in the grid's view, and its opacity.
+pub(crate) type Axes = [f32; 5];
+
+/// Which of the axes is the opacity.
+pub(crate) const OPACITY: usize = 4;
 
 /// A slot the grid moves.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -48,22 +53,31 @@ pub(crate) enum SlotPlace {
     Card(usize),
     /// The heading of an artist's group.
     Heading(usize),
-    Detail,
+    /// The detail of the album whose card is at a list position.
+    Detail(usize),
 }
 
 impl SlotPlace {
-    /// The row of `rows` that has the slot.
+    /// The row of `rows` that has a card or a heading. A detail has none: it
+    /// opens and closes under its card's row.
     pub(crate) fn row(self, rows: &AlbumGridRows) -> Option<PlacedAlbumGridRow> {
         match self {
             Self::Card(position) => rows.row(rows.row_for_position(position)?),
             Self::Heading(section) => rows.heading(section),
-            Self::Detail => rows.detail(),
+            Self::Detail(_) => None,
         }
     }
 
-    /// Where `rows` at the scroll `offset` put the slot.
-    fn destination(self, rows: &AlbumGridRows, offset: f64) -> Option<Axes> {
-        Some(self.in_row(&self.row(rows)?, rows.metrics(), offset))
+    /// Where `rows` at the scroll `offset` put the slot. A detail they don't
+    /// have stands closed under its card's row.
+    pub(crate) fn destination(self, rows: &AlbumGridRows, offset: f64) -> Option<Axes> {
+        let Self::Detail(position) = self else {
+            return Some(self.in_row(&self.row(rows)?, rows.metrics(), offset));
+        };
+        let metrics = rows.metrics();
+        let card = rows.row(rows.row_for_position(position)?)?;
+        let top = card.top + card.height + SIDE_INSET - offset;
+        Some([metrics.row_left as f32, top as f32, metrics.row_width as f32, 0., 0.])
     }
 
     /// Where the slot stands in `row`, the row that has it, at the scroll
@@ -80,7 +94,7 @@ impl SlotPlace {
             }
             _ => (metrics.row_left, metrics.row_width),
         };
-        [left as f32, (row.top - offset) as f32, width as f32, row.height as f32]
+        [left as f32, (row.top - offset) as f32, width as f32, row.height as f32, 1.]
     }
 }
 
@@ -92,10 +106,9 @@ pub(crate) struct Posed {
     pub velocity: Axes,
 }
 
-/// How near its destination a slot is at rest, in points, and how slow, in
-/// points each second.
-const REST_DISTANCE: f32 = 0.5;
-const REST_SPEED: f32 = 10.;
+/// How near its destination each axis of a slot is at rest, and how slow, each
+/// second: in points, and for the opacity in parts of one.
+const REST: [(f32, f32); 5] = [(0.5, 10.), (0.5, 10.), (0.5, 10.), (0.5, 10.), (0.01, 0.2)];
 
 /// One change of layout the slots are still moving through. Each slot keeps
 /// the distance it has to travel on top of its destination, which may move
@@ -111,7 +124,7 @@ pub(crate) struct GridMotion {
     /// Where the draw before the change put each slot.
     from: HashMap<MotionKey, Posed>,
     /// What each slot had to travel as the change began.
-    starts: HashMap<MotionKey, [SpringState; 4]>,
+    starts: HashMap<MotionKey, [SpringState; 5]>,
     /// The time since the springs began, at this draw.
     elapsed: f32,
     /// How far the person has scrolled since the change. The offset also
@@ -160,6 +173,17 @@ impl GridMotion {
         self.began.get_or_insert(now);
     }
 
+    /// The opacity at `now` of the slot `key`, which is on its way to opaque,
+    /// once a draw of this motion has posed it.
+    pub(crate) fn fade(&self, key: &MotionKey, now: Instant) -> Option<f32> {
+        let start = self.starts.get(key)?[OPACITY];
+        let elapsed = self.began.map_or(0., |began| (now - began).as_secs_f32());
+        let left = self.spring.step(start, 0., elapsed);
+        let (distance, speed) = REST[OPACITY];
+        let rests = left.position.abs() < distance && left.velocity.abs() < speed;
+        Some(if rests { 1. } else { 1. + left.position })
+    }
+
     pub(crate) fn is_moving(&self) -> bool {
         self.moving
     }
@@ -179,11 +203,12 @@ impl GridMotion {
                 .from
                 .get(key)
                 .map(|posed| (posed.at, posed.velocity))
-                .or_else(|| place.destination(&self.rows, self.offset).map(|at| (at, [0.; 4])));
+                .or_else(|| place.destination(&self.rows, self.offset).map(|at| (at, [0.; 5])));
             before.map_or_else(Default::default, |(at, velocity)| {
                 // Where the slot's destination stood as the change began,
                 // before any scroll since.
-                let changed = [to[0], to[1] + self.scrolled as f32, to[2], to[3]];
+                let mut changed = to;
+                changed[1] += self.scrolled as f32;
                 std::array::from_fn(|axis| SpringState {
                     position: at[axis] - changed[axis],
                     velocity: velocity[axis],
@@ -191,11 +216,11 @@ impl GridMotion {
             })
         });
         let left = start.map(|start| self.spring.step(start, 0., self.elapsed));
-        let rests = left
-            .iter()
-            .all(|left| left.position.abs() < REST_DISTANCE && left.velocity.abs() < REST_SPEED);
+        let rests = left.iter().zip(REST).all(|(left, (distance, speed))| {
+            left.position.abs() < distance && left.velocity.abs() < speed
+        });
         if rests {
-            return Posed { place, at: to, velocity: [0.; 4] };
+            return Posed { place, at: to, velocity: [0.; 5] };
         }
         self.moving = true;
         Posed {

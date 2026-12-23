@@ -1,0 +1,62 @@
+//! A detail closes on the spring however it closes, and takes no input while it
+//! does.
+
+use gpui::{px, TestAppContext};
+
+use crate::grid_fixture::{press_budget, Albums, GridFixture, DETAIL_HEIGHT};
+use bae_gpui_work_budgets::WorkBudget;
+
+fn close_budget(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(34, "the press and a draw on each frame of the spring")
+}
+
+#[gpui::test]
+async fn the_close_button_closes_on_the_spring(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(6)).await;
+    fixture.click("album-card-album-1-");
+    fixture.allow_motion();
+    fixture.within(close_budget("Press the detail's close button"), |fixture| {
+        fixture.click_to_first_draw("test-detail-close-album-1");
+        assert_eq!(fixture.open_album(), None);
+        let frames = fixture.motion_frames(&["album-detail-closing"]);
+        let shrinking = frames
+            .iter()
+            .filter(|frame| frame[0].is_some_and(|panel| panel.size.height < px(DETAIL_HEIGHT)));
+        assert!(shrinking.count() > 3, "the detail shrinks on the spring");
+        assert_eq!(frames.last(), Some(&vec![None]));
+    });
+    // The button had the focus, which went back to the card: Space opens it.
+    fixture.press_space();
+    assert_eq!(fixture.open_album(), Some("album-1".into()));
+    fixture.finish();
+}
+
+/// While a detail closes, a press on it reaches nothing and a screen reader
+/// skips it.
+#[gpui::test]
+async fn a_closing_detail_takes_no_input(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(6)).await;
+    fixture.click("album-card-album-1-");
+    assert!(!fixture.screen_reader_skips("test-detail-close"));
+    fixture.allow_motion();
+    fixture.click_to_first_draw("album-card-album-1-");
+    assert!(fixture.screen_reader_skips("test-detail-close"));
+    fixture.click_to_first_draw("test-detail-close-album-1");
+    assert_eq!(fixture.open_album(), None);
+    fixture.motion_frames(&["album-detail-closing"]);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn closing_with_reduced_motion_gives_the_focus_back_to_the_card(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(6)).await;
+    fixture.click("album-card-album-1-");
+    fixture.within(press_budget("Press the detail's close button"), |fixture| {
+        fixture.click("test-detail-close-album-1");
+    });
+    assert_eq!(fixture.bounds("album-detail-closing"), None);
+    fixture.press_space();
+    assert_eq!(fixture.open_album(), Some("album-1".into()));
+    fixture.finish();
+}

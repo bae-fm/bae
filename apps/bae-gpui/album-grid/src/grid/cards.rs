@@ -1,6 +1,6 @@
 //! The elements the grid builds for the rows near the view.
 
-use std::{collections::HashMap, mem, rc::Rc};
+use std::{collections::HashMap, mem, rc::Rc, time::Instant};
 
 use bae_gpui_bae_kit::{
     bridge_words::BridgeText,
@@ -26,11 +26,13 @@ use gpui::{
 };
 
 use super::{
-    detail::SHADOW_REACH as DETAIL_SHADOW_REACH, menu::card_menu, AlbumTargets, DrawnAt,
-    GpuiAlbumGrid, ThumbDrag,
+    detail::{measure_shown, MeasuredDetail, ShownDetail, SHADOW_REACH as DETAIL_SHADOW_REACH},
+    frame::Listed,
+    menu::card_menu,
+    AlbumTargets, DrawnAt, GpuiAlbumGrid, ThumbDrag,
 };
 use crate::{
-    motion::{Axes, GridMotion, MotionKey, Posed, SlotPlace},
+    motion::{Axes, GridMotion, MotionKey, Posed, SlotPlace, OPACITY},
     AlbumGridRow, AlbumGridRowHeights, AlbumGridRows, AlbumGridSpring, AlbumOrder, GpuiAlbumTile,
     GpuiArtistGroupHeading, TileLines,
 };
@@ -167,6 +169,39 @@ impl Placed {
     }
 }
 
+/// What the draw before this one drew, which this draw's changes move from.
+struct DrawnBefore {
+    rows: AlbumGridRows,
+    offset: f64,
+    side_pane_open: bool,
+    listed: Listed,
+    detail: Option<ShownDetail>,
+}
+
+/// A change of layout the grid is moving through.
+pub(super) struct Moving {
+    springs: GridMotion,
+    /// The details that close on it, which the rows no longer have.
+    closing: Vec<ShownDetail>,
+}
+
+impl Moving {
+    /// The person scrolls the grid `by` points.
+    pub(super) fn scroll(&mut self, by: f64) {
+        self.springs.scroll(by);
+    }
+
+    /// The opacity at `now` of the open detail of `album_id`, once a draw has
+    /// posed it. None for a detail that closes, as one that opens again does
+    /// until this draw.
+    pub(super) fn fade(&self, album_id: &str, now: Instant) -> Option<f32> {
+        if self.closing.iter().any(|closing| closing.album_id() == album_id) {
+            return None;
+        }
+        self.springs.fade(&MotionKey::Detail(album_id.to_owned()), now)
+    }
+}
+
 /// What the grid draws this time.
 #[derive(Default)]
 pub(super) struct Drawn {
@@ -225,11 +260,18 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         cx: &mut Context<Self>,
     ) -> Drawn {
         ViewWorkCounter::element(window, cx, "album grid", ElementWork::Layout);
-        let before = self
-            .frame
-            .as_ref()
-            .map(|frame| (frame.rows.clone(), self.offset, frame.side_pane_open));
+        let before = self.frame.as_ref().map(|frame| DrawnBefore {
+            rows: frame.rows.clone(),
+            offset: self.offset,
+            side_pane_open: frame.side_pane_open,
+            listed: frame.listed.clone(),
+            detail: self.shown.clone(),
+        });
         let mut detail = self.lay(view, window, cx);
+        let replaced = before
+            .as_ref()
+            .and_then(|before| before.detail.clone())
+            .filter(|was| self.shown.as_ref().map(ShownDetail::album_id) != Some(was.album_id()));
         self.follow_motion(before, cx);
         let mut drawn = Drawn::default();
         let Some(frame) = &self.frame else { return drawn };
@@ -238,8 +280,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let near = rows.visible_rows((self.offset - SHADOW_REACH).max(0.)..self.offset + height);
         let mut near: Vec<_> = near.filter_map(|index| rows.row(index)).collect();
         // A slot on its way out of view is drawn until it arrives.
-        if let Some(motion) = &self.motion {
-            for row in motion.places_before().filter_map(|place| place.row(&rows)) {
+        if let Some(moving) = &self.motion {
+            for row in moving.springs.places_before().filter_map(|place| place.row(&rows)) {
                 if !near.contains(&row) {
                     near.push(row);
                 }
@@ -308,16 +350,24 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 AlbumGridRow::Detail { .. } => {}
             }
         }
+        if let Some(replaced) = replaced {
+            self.give_focus_back(&replaced, window, cx);
+        }
+        // The closing details go under the open one.
+        self.place_closing(&rows, height, &draw, &mut drawn, window, cx);
         if let Some(row) = rows.detail() {
-            let to = SlotPlace::Detail.in_row(&row, metrics, self.offset);
-            let album = self.shown.as_ref().expect("a detail row is a shown detail's").album_id();
-            let moved = MotionKey::Detail(album.to_owned());
-            let at = self.pose(moved, SlotPlace::Detail, to, window);
-            if f64::from(at[1]) < height && f64::from(at[1] + at[3]) + DETAIL_SHADOW_REACH > 0. {
+            let shown = self.shown.as_ref().expect("a detail row is a shown detail's");
+            let place = SlotPlace::Detail(shown.position());
+            let to = place.in_row(&row, metrics, self.offset);
+            let moved = MotionKey::Detail(shown.album_id().to_owned());
+            let at = self.pose(moved, place, to, window);
+            if in_view(at, height) {
                 let detail = detail.take().expect("rows with a detail row come with its view");
                 drawn.elements.extend(detail.placed(
                     bounds_of(at),
                     px(metrics.row_width as f32),
+                    at[OPACITY],
+                    false,
                     draw.theme,
                 ));
             }
@@ -325,7 +375,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if let Some(thumb) = self.thumb(view, draw.theme, cx) {
             drawn.elements.push(thumb);
         }
-        if self.motion.as_ref().is_some_and(GridMotion::is_moving) {
+        if self.motion.as_ref().is_some_and(|moving| moving.springs.is_moving()) {
             let grid = cx.entity_id();
             on_next_frame(window, cx, "Move the album grid", move |_, cx| cx.notify(grid));
         } else {
@@ -334,49 +384,163 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         drawn
     }
 
-    /// Begin the motion that a change of layout since `before` takes, the rows
-    /// drawn then with their offset and whether the side pane was open beside
-    /// them, and take the time of this draw.
-    fn follow_motion(&mut self, before: Option<(AlbumGridRows, f64, bool)>, cx: &Context<Self>) {
+    /// Begin the motion that a change since `before` takes, and take the time
+    /// of this draw.
+    fn follow_motion(&mut self, before: Option<DrawnBefore>, cx: &Context<Self>) {
         let now = cx.background_executor().now();
-        let after = self.frame.as_ref().map(|frame| (frame.rows.metrics(), frame.side_pane_open));
-        if let (Some((rows, offset, pane_was_open)), Some((metrics, pane_open))) = (before, after) {
-            if rows.metrics() != metrics {
-                let spring = if pane_open != pane_was_open {
-                    Some(AlbumGridSpring::Pane)
-                } else {
-                    (rows.metrics().columns != metrics.columns).then_some(AlbumGridSpring::Grid)
-                };
-                if let Some(spring) = spring {
-                    let from = mem::take(&mut self.posed);
-                    self.motion =
-                        (!cx.reduce_motion()).then(|| GridMotion::new(spring, rows, offset, from));
-                }
-            }
+        if let Some(before) = before {
+            self.begin_motion(before, cx);
         }
-        if let Some(motion) = &mut self.motion {
-            motion.sample_at(now);
+        if let Some(moving) = &mut self.motion {
+            moving.springs.sample_at(now);
         }
         self.posed.clear();
+    }
+
+    /// A change of the grid's columns or of the side pane beside it moves it on
+    /// a spring, and so does a detail that opens, closes, switches or takes
+    /// another height. Any other change shows at once.
+    fn begin_motion(&mut self, before: DrawnBefore, cx: &Context<Self>) {
+        let Some(frame) = &self.frame else { return };
+        let (rows, metrics) = (&frame.rows, frame.rows.metrics());
+        let reordered = before.listed.order != frame.listed.order;
+        let same_rows = before.listed.same_rows(&frame.listed);
+        let relaid = before.rows.metrics() != metrics;
+        let columns_or_pane = if reordered || !relaid {
+            None
+        } else if frame.side_pane_open != before.side_pane_open {
+            Some(AlbumGridSpring::Pane)
+        } else {
+            (before.rows.metrics().columns != metrics.columns).then_some(AlbumGridSpring::Grid)
+        };
+        let switched = before.detail.as_ref().map(ShownDetail::album_id)
+            != self.shown.as_ref().map(ShownDetail::album_id);
+        let height = |rows: &AlbumGridRows| rows.detail().map(|row| row.height);
+        let grew = same_rows && !relaid && height(&before.rows) != height(rows);
+        let spring = columns_or_pane.or((switched || grew).then_some(AlbumGridSpring::Grid));
+        let Some(spring) = spring else {
+            if reordered {
+                self.motion = None;
+            }
+            return;
+        };
+        let mut closing = self.motion.take().map(|moving| moving.closing).unwrap_or_default();
+        let mut from = mem::take(&mut self.posed);
+        if cx.reduce_motion() {
+            return;
+        }
+        // Albums that come or go move to their places at once, so only the
+        // details move from where they stood.
+        if !same_rows && !relaid {
+            from.retain(|key, _| matches!(key, MotionKey::Detail(_)));
+        }
+        if let Some(was) = before.detail.filter(|_| switched) {
+            match &self.shown {
+                // The slot stays in its row and shows the new album.
+                Some(is)
+                    if rows.row_for_position(was.position())
+                        == rows.row_for_position(is.position()) =>
+                {
+                    if let Some(posed) = from.remove(&MotionKey::Detail(was.album_id().to_owned()))
+                    {
+                        from.insert(MotionKey::Detail(is.album_id().to_owned()), posed);
+                    }
+                }
+                _ => closing.push(was),
+            }
+        }
+        if let Some(is) = &self.shown {
+            closing.retain(|closing| closing.album_id() != is.album_id());
+        }
+        let springs = GridMotion::new(spring, before.rows, before.offset, from);
+        self.motion = Some(Moving { springs, closing });
+    }
+
+    /// A control of `detail`, which the rows no longer have, gives the focus it
+    /// has back to the album's card.
+    fn give_focus_back(&self, detail: &ShownDetail, window: &mut Window, cx: &mut Context<Self>) {
+        if !detail.scope().contains_focused(window, cx) {
+            return;
+        }
+        match self.slots.get(&SlotKey::Card(detail.card().clone())) {
+            Some(slot) => window.focus(&slot.focus, cx),
+            None => window.blur(cx),
+        }
+    }
+
+    /// Draw each closing detail where it is on its way shut, under the row that
+    /// had its card, and drop the ones that have closed.
+    fn place_closing(
+        &mut self,
+        rows: &AlbumGridRows,
+        height: f64,
+        draw: &Draw<H>,
+        drawn: &mut Drawn,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(moving) = &mut self.motion else { return };
+        let details = mem::take(&mut moving.closing);
+        let count = self.frame.as_ref().map_or(0, |frame| frame.listed.count);
+        let metrics = rows.metrics();
+        let mut closing = Vec::new();
+        for detail in details {
+            // The card of an album that has left the list is gone, and another
+            // stands at its position, or the list is shorter.
+            let position = detail.position().min(count.saturating_sub(1));
+            let place = SlotPlace::Detail(position);
+            let Some(to) = place.destination(rows, self.offset) else { continue };
+            let key = MotionKey::Detail(detail.album_id().to_owned());
+            let at = self.pose(key.clone(), place, to, window);
+            if self.posed.get(&key).is_some_and(|posed| posed.at == to) {
+                continue;
+            }
+            eprintln!(
+                "DBG focus {:?} contains {} slot {}",
+                window.focused(cx).is_some(),
+                detail.scope().contains_focused(window, cx),
+                self.slots.contains_key(&SlotKey::Card(detail.card().clone()))
+            );
+            // The Tab key can still reach its controls.
+            self.give_focus_back(&detail, window, cx);
+            if in_view(at, height) {
+                let measured: MeasuredDetail =
+                    measure_shown(&detail, metrics.row_width, at[OPACITY], true, window, cx);
+                drawn.elements.extend(measured.placed(
+                    bounds_of(at),
+                    px(metrics.row_width as f32),
+                    at[OPACITY],
+                    true,
+                    draw.theme,
+                ));
+            }
+            closing.push(detail);
+        }
+        if let Some(moving) = &mut self.motion {
+            moving.closing = closing;
+        }
     }
 
     /// The draw's views are built and placed, so a motion that waits for them
     /// begins.
     pub(super) fn built(&mut self, cx: &Context<Self>) {
-        if let Some(motion) = &mut self.motion {
-            motion.built(cx.background_executor().now());
+        if let Some(moving) = &mut self.motion {
+            moving.springs.built(cx.background_executor().now());
         }
     }
 
-    /// Where the slot `key` is drawn in this draw, on whole device pixels, when
-    /// its destination is `to`.
+    /// Where the slot `key` is drawn in this draw, its edges on whole device
+    /// pixels, when its destination is `to`.
     fn pose(&mut self, key: MotionKey, place: SlotPlace, to: Axes, window: &Window) -> Axes {
         let posed = match &mut self.motion {
-            Some(motion) => motion.pose(&key, place, to),
-            None => Posed { place, at: to, velocity: [0.; 4] },
+            Some(moving) => moving.springs.pose(&key, place, to),
+            None => Posed { place, at: to, velocity: [0.; 5] },
         };
         self.posed.insert(key, posed);
-        posed.at.map(|value| f32::from(window.pixel_snap(px(value))))
+        let [left, top, width, height, opacity] = posed.at;
+        let edge = |value| f32::from(window.pixel_snap(px(value)));
+        // The spring passes its destination a little, past nothing and whole.
+        [edge(left), edge(top), edge(width), edge(height).max(0.), opacity.clamp(0., 1.)]
     }
 
     /// Keep the list's rows at the positions of the card `rows`.
@@ -767,6 +931,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     }
 }
 
+/// Whether a view of `height` shows any of a detail at `at` or of its shadow.
+fn in_view([_, top, _, detail, _]: Axes, height: f64) -> bool {
+    f64::from(top) < height && f64::from(top + detail) + DETAIL_SHADOW_REACH > 0.
+}
+
 /// The still square that stands where the cover goes, at a list position
 /// whose row the list hasn't read.
 fn placeholder<H>(position: usize, at: Axes, draw: &Draw<H>) -> Placed {
@@ -782,7 +951,7 @@ fn placeholder<H>(position: usize, at: Axes, draw: &Draw<H>) -> Placed {
 }
 
 /// The bounds of a slot at `at`.
-fn bounds_of([left, top, width, height]: Axes) -> Bounds<Pixels> {
+fn bounds_of([left, top, width, height, _]: Axes) -> Bounds<Pixels> {
     Bounds::new(point(px(left), px(top)), size(px(width), px(height)))
 }
 

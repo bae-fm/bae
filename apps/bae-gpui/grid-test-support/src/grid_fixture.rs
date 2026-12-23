@@ -40,8 +40,8 @@ use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, prelude::FluentBuilder, px, size, AnyView, AppContext, Context, Entity, FocusHandle,
-    InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels, Render, Styled,
-    WindowAppearance,
+    InteractiveElement, IntoElement, MouseButton, ParentElement, Pixels, Render,
+    StatefulInteractiveElement, Styled, WindowAppearance,
 };
 use tempfile::TempDir;
 
@@ -150,24 +150,42 @@ impl Albums {
     }
 }
 
+/// A frame at 60 Hz.
+const FRAME: std::time::Duration = std::time::Duration::from_nanos(16_666_667);
+
 /// The height of the test's detail of an album once it has read it.
 pub(crate) const DETAIL_HEIGHT: f32 = 200.;
 
 /// Stands in the grid for the album page's detail: nothing until it has read
-/// its album, then as tall as its height.
+/// its album, then as tall as its height, with a button that closes it.
 struct TestDetail {
     album: String,
     height: Option<Pixels>,
+    close: FocusHandle,
+    ui: Entity<UiStore>,
 }
 
 impl Render for TestDetail {
     fn render(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let album = self.album.clone();
-        div()
-            .debug_selector(move || format!("test-detail-{album}"))
-            .w_full()
-            .when_some(self.height, |detail, height| detail.h(height))
+        let (album, ui) = (self.album.clone(), self.ui.clone());
+        let button = self.album.clone();
+        div().debug_selector(move || format!("test-detail-{album}")).w_full().when_some(
+            self.height,
+            |detail, height| {
+                let close = div()
+                    .id("test-detail-close")
+                    .debug_selector(move || format!("test-detail-close-{button}"))
+                    .role(gpui::Role::Button)
+                    .aria_label("Close")
+                    .track_focus(&self.close)
+                    .size(px(32.))
+                    .on_click(move |_, _, cx| {
+                        ui.update(cx, |ui, cx| ui.select_album(None, cx));
+                    });
+                detail.h(height).child(close)
+            },
+        )
     }
 }
 
@@ -180,9 +198,14 @@ struct TestDetails {
 }
 
 impl TestDetails {
-    fn build(&self, album: &str, cx: &mut gpui::App) -> AnyView {
+    fn build(&self, album: &str, ui: &Entity<UiStore>, cx: &mut gpui::App) -> AnyView {
         let height = (!self.unread.get()).then_some(px(DETAIL_HEIGHT));
-        let detail = cx.new(|_| TestDetail { album: album.to_owned(), height });
+        let detail = cx.new(|cx| TestDetail {
+            album: album.to_owned(),
+            height,
+            close: cx.focus_handle(),
+            ui: ui.clone(),
+        });
         self.built.borrow_mut().push(detail.clone());
         detail.into()
     }
@@ -338,6 +361,7 @@ impl GridFixture {
             let scrolled = offsets.clone();
             let picked = commands.clone();
             let asked = details.clone();
+            let closes = ui.clone();
             let opening = {
                 let library = library.clone();
                 let ui = ui.clone();
@@ -352,7 +376,7 @@ impl GridFixture {
                     let grid = cx.new(|cx| {
                         let host = AlbumGridHost::new(
                             move |command, _, _| picked.borrow_mut().push(command),
-                            move |album, _, cx| asked.build(album, cx),
+                            move |album, _, cx| asked.build(album, &closes, cx),
                             |error| panic!("{error}"),
                         );
                         GpuiAlbumGrid::new(stores, look, library, unanswered, host, window, cx)
@@ -417,6 +441,14 @@ impl GridFixture {
         self.settle();
     }
 
+    /// List `albums` from now on and stop at the first draw with every answer
+    /// the change asks for, before any frame of a motion.
+    pub(crate) fn change_to_first_draw(&mut self, albums: Albums) {
+        let (rows, sections) = albums.listed();
+        self.listing.change(rows, sections);
+        self.answer_before_any_frame();
+    }
+
     /// List `albums` from now on, handing the grid one read's answer at a time
     /// and running `check` on what it draws after each.
     pub(crate) fn change_by_steps(&mut self, albums: Albums, mut check: impl FnMut(&mut Self)) {
@@ -446,6 +478,12 @@ impl GridFixture {
         });
     }
 
+    /// Make the grid's view `height` high.
+    pub(crate) fn resize_height(&mut self, height: f32) {
+        self.window.resize(size(px(WIDTH), px(height)));
+        self.settle();
+    }
+
     /// Resize the grid's window to `width` and stop at its first draw, before
     /// any frame of a motion.
     pub(crate) fn resize_to_first_draw(&mut self, width: f32) {
@@ -460,6 +498,47 @@ impl GridFixture {
         while self.line.hand_on_next() {
             self.app.cx.run_until_parked();
         }
+    }
+
+    /// Show the window's next frame, a sixtieth of a second after the one
+    /// before.
+    pub(crate) fn frame(&mut self) {
+        self.app.cx.executor().advance_clock(FRAME);
+        self.window.visual.update(|window, cx| {
+            let callbacks = window.simulate_next_frame(cx);
+            ViewWorkCounter::callbacks(window, cx, callbacks);
+        });
+        self.app.cx.run_until_parked();
+    }
+
+    /// Click the control `id` and stop at the first draw with every answer the
+    /// click asks for, before any frame of a motion.
+    pub(crate) fn click_to_first_draw(&mut self, id: &'static str) {
+        let center = self.bounds(id).unwrap_or_else(|| panic!("no control {id}")).center();
+        self.window.visual.simulate_click(center, gpui::Modifiers::none());
+        self.answer_before_any_frame();
+    }
+
+    /// Show the frames of a motion, more of them than the slowest spring takes,
+    /// and take what `controls` cover in each.
+    pub(crate) fn motion_frames(
+        &mut self,
+        controls: &[&'static str],
+    ) -> Vec<Vec<Option<gpui::Bounds<Pixels>>>> {
+        (0..40)
+            .map(|_| {
+                self.frame();
+                self.covered(controls)
+            })
+            .collect()
+    }
+
+    /// What each of `controls` covers now.
+    pub(crate) fn covered(
+        &mut self,
+        controls: &[&'static str],
+    ) -> Vec<Option<gpui::Bounds<Pixels>>> {
+        controls.iter().map(|id| self.bounds(id)).collect()
     }
 
     /// Let the grid's motions run, which the fake app holds still.
@@ -589,6 +668,12 @@ impl GridFixture {
         self.click_holding(id, gpui::Modifiers::none());
     }
 
+    /// Press Space, which presses the control that has the focus.
+    pub(crate) fn press_space(&mut self) {
+        self.window.press_space();
+        self.settle();
+    }
+
     /// Right-click the control `id`.
     pub(crate) fn right_click(&mut self, id: &'static str) {
         let center = self.bounds(id).unwrap_or_else(|| panic!("no control {id}")).center();
@@ -623,6 +708,32 @@ impl GridFixture {
         let wanted: Vec<_> =
             ids.iter().map(|id| format!("{:?}", gpui::ElementId::from(*id))).collect();
         assert_eq!(open, wanted);
+    }
+
+    /// Whether a screen reader skips the control `id`, which is inside a node
+    /// it skips, as a closing detail's view is.
+    pub(crate) fn screen_reader_skips(&mut self, id: &'static str) -> bool {
+        self.window.activate_accessibility();
+        self.app.cx.run_until_parked();
+        let tree = self.window.tree();
+        let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
+        let element = format!("{:?}", gpui::ElementId::from(id));
+        let (mut node, _) = nodes
+            .iter()
+            .find(|(_, node)| node["element_id"] == element.as_str())
+            .unwrap_or_else(|| panic!("no node {id}: {tree}"));
+        while let Some((parent, above)) = nodes.iter().find(|(_, above)| {
+            above["children"]
+                .as_array()
+                .is_some_and(|children| children.iter().any(|child| child.as_str() == Some(node)))
+        }) {
+            let named = above["element_id"].as_str();
+            if named.is_some_and(|named| named.contains("album-detail-content-")) {
+                return true;
+            }
+            node = parent;
+        }
+        false
     }
 
     /// The role and name of each node a screen reader reads inside the card

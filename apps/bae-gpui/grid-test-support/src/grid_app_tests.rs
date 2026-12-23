@@ -1,0 +1,4 @@
+mod library_close_paths_tests;
+mod library_detail_motion_tests;
+mod library_detail_switch_tests;
+mod library_panel_motion_tests;
