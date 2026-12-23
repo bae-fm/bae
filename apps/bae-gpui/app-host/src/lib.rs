@@ -101,6 +101,9 @@ mod playback_queue;
 mod playback_panes_app_tests;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod panes;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod media_session;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

@@ -121,13 +121,13 @@ impl GpuiTrackRow {
     /// The least width of the album page's lead: the play button and the playing
     /// glyph that take the number's place.
     const LEADING_SLOT_MIN_WIDTH: Pixels = px(22.);
-    const COVER_SIZE: Pixels = px(40.);
+    pub const COVER_SIZE: Pixels = px(40.);
     /// A row with a cover is as tall as the album page's two-line row.
-    const LISTED_HEIGHT: Pixels = px(52.);
+    pub const LISTED_HEIGHT: Pixels = px(52.);
     /// The space between a row's columns.
-    const GAP: Pixels = ThemeSpace::GROUP;
+    pub const GAP: Pixels = ThemeSpace::GROUP;
     /// A row's inset from its fill's edges.
-    const INSET: Pixels = ThemeSpace::RELATED;
+    pub const INSET: Pixels = ThemeSpace::RELATED;
     const DURATION_WIDTH: Pixels = px(32.);
     const RATING_SIZE: Pixels = px(10.);
 

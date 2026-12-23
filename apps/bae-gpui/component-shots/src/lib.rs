@@ -144,6 +144,10 @@ mod gpui_qr_scanner;
 #[cfg(target_os = "linux")]
 mod gpui_queue_insert_line;
 #[cfg(target_os = "linux")]
+mod gpui_queue_placeholder_row;
+#[cfg(target_os = "linux")]
+mod gpui_queue_section;
+#[cfg(target_os = "linux")]
 mod gpui_radio;
 #[cfg(target_os = "linux")]
 mod gpui_record_links;
@@ -385,6 +389,8 @@ mod scenes {
             &super::gpui_person_tag::SCENES,
             &super::gpui_pick_list::SCENES,
             &super::gpui_queue_insert_line::SCENES,
+            &super::gpui_queue_placeholder_row::SCENES,
+            &super::gpui_queue_section::SCENES,
             &super::gpui_record_links::SCENES,
             &super::gpui_restore_code::SCENES,
             &super::gpui_row::SCENES,

@@ -68,7 +68,6 @@ ignored = [
     "bae-gpui-fake-core",
     "bae-gpui-library-kit",
     "bae-gpui-now-playing",
-    "bae-gpui-playback-panes",
     "bae-gpui-services",
     "bae-gpui-shots-harness",
     "bae-gpui-storage-manager",

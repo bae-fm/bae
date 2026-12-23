@@ -119,7 +119,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 18] = [
 ];
 
 /// A listed row's place with no person, drag, bleed or remove button.
-fn at_rest() -> TrackRowListed {
+pub(super) fn at_rest() -> TrackRowListed {
     TrackRowListed { who: None, lift: TrackRowLift::Resting, bleed: false, remove: None }
 }
 
@@ -162,10 +162,23 @@ fn listed(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
+    let row = listed_row(TITLE, DURATION_MS, place, change, window, cx);
+    preview(div().w_full().flex().flex_col().pl(margin).child(row))
+}
+
+/// A listed row of the boards' artist and album.
+pub(super) fn listed_row(
+    title: &str,
+    duration_ms: u64,
+    place: TrackRowListed,
+    change: impl FnOnce(&mut GpuiTrackRow),
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
     let track = BridgeListedTrack {
         track_id: "track".into(),
         display: BridgeTrackDisplay {
-            title: TITLE.into(),
+            title: title.into(),
             artist_line: BridgeCreditLine {
                 names: vec![BridgeCreditedName { name: ARTIST.into(), join: None, link: None }],
             },
@@ -178,15 +191,14 @@ fn listed(
                 image_type: BridgeLibraryImageType::Cover,
             }),
         },
-        duration_clock: BridgeDurationClock::of_length(DURATION_MS),
-        duration_ms: DURATION_MS,
+        duration_clock: BridgeDurationClock::of_length(duration_ms),
+        duration_ms,
         rating: stars(None),
     };
     let strings = BaeShotLook::COMPONENT.strings();
     let mut row = GpuiTrackRow::listed("row", &track, None, place, &strings);
     change(&mut row);
-    let row = drawn(row, window, cx);
-    preview(div().w_full().flex().flex_col().pl(margin).child(row))
+    drawn(row, window, cx)
 }
 
 /// The row with the boards' cover and person.
