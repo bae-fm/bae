@@ -46,6 +46,11 @@ _EDITION_OPTIONS = {
 
 _COMPILATION_MODE = "//command_line_option:compilation_mode"
 
+# Where crates compile. The checks' lints ask for a Rust toolchain on each target,
+# and on a Mac that compiles the crates itself no toolchain builds for Linux.
+_RUST_EXEC = "//bazel/rust:rust_exec"
+_MAC_COMPILES = {"//command_line_option:platforms": ["@apple_support//platforms:macos_arm64"]}
+
 def _platform_independent_impl(settings, attr):
     by_edition = getattr(attr, "by_edition", False)
     edition = settings if by_edition else _EDITION_OPTIONS
@@ -54,7 +59,8 @@ def _platform_independent_impl(settings, attr):
     # from the library it ships, so that it compiles no other platform's. bazel-rs
     # gives the compilation mode as a value that equals no string.
     ships = by_edition and settings["//bazel:kind"] == "release" and str(settings[_COMPILATION_MODE]) == "opt"
-    platform = settings if ships else PLATFORM_OPTIONS
+    compiles = _MAC_COMPILES if settings[_RUST_EXEC] == "macos" else {}
+    platform = settings if ships else PLATFORM_OPTIONS | compiles
     return (
         {option: platform[option] for option in PLATFORM_OPTIONS} |
         _RUST_OPTIONS |
@@ -63,6 +69,6 @@ def _platform_independent_impl(settings, attr):
 
 platform_independent = transition(
     implementation = _platform_independent_impl,
-    inputs = PLATFORM_OPTIONS.keys() + _EDITION_OPTIONS.keys() + [_COMPILATION_MODE],
+    inputs = PLATFORM_OPTIONS.keys() + _EDITION_OPTIONS.keys() + [_COMPILATION_MODE, _RUST_EXEC],
     outputs = PLATFORM_OPTIONS.keys() + _RUST_OPTIONS.keys() + _EDITION_OPTIONS.keys(),
 )
