@@ -4,22 +4,21 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_release_editing::GpuiSourcedValue;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{AnyElement, App, Div, ParentElement, Styled};
+use gpui::{AnyElement, App, ParentElement, Styled};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
-    component("gpui.component.sourced-value.one-record", |_, cx| {
-        draw(&[("1992", "")], GpuiThemeTextStyle::BODY.styled_div(true), cx)
-    }),
+    component("gpui.component.sourced-value.one-record", |_, cx| draw(&[("1992", "")], cx)),
     component("gpui.component.sourced-value.records-differ", |_, cx| {
-        let strong = GpuiThemeTextStyle::STRONG;
-        let year = strong.styled_div(true).font(strong.tabular_font());
-        draw(&[("1992", "MusicBrainz"), ("1993", "Discogs")], year, cx)
+        draw(&[("1992", "MusicBrainz"), ("1993", "Discogs")], cx)
     }),
 ];
 
-fn draw(values: &[(&str, &str)], line: Div, cx: &App) -> AnyElement {
+/// The value in the type of a pressing row's year.
+fn draw(values: &[(&str, &str)], cx: &App) -> AnyElement {
+    let strong = GpuiThemeTextStyle::STRONG;
+    let line = strong.styled_div(true).font(strong.tabular_font());
     let look = BaeShotLook::COMPONENT;
     let values: Vec<StatedValue> = values
         .iter()

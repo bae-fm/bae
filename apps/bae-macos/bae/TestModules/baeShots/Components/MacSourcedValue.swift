@@ -17,29 +17,23 @@ extension ShotScene {
             [
                 StatedValue(value: "1992", catalogs: [.musicBrainz]),
                 StatedValue(value: "1993", catalogs: [.discogs]),
-            ],
-            strong: true
+            ]
         ),
     ]
 
+    /// The value in the type of a pressing row's year.
     private static func sourcedValueScene(
         _ id: String,
-        _ values: [StatedValue],
-        strong: Bool = false
+        _ values: [StatedValue]
     ) -> ShotScene {
         component(
             id,
             width: 284,
             height: 40
         ) {
-            if strong {
-                MacSourcedValue(values)
-                    .themeText(.strong)
-                    .monospacedDigit()
-            }
-            else {
-                MacSourcedValue(values)
-            }
+            MacSourcedValue(values)
+                .themeText(.strong)
+                .monospacedDigit()
         }
     }
 }

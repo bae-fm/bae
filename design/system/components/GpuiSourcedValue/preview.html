@@ -9,7 +9,7 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
 
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    N('One record', h(B.GpuiSourcedValue, { value: '1992' })),
+    N('One record', h('span', { className: 'bae-strong bae-num' }, h(B.GpuiSourcedValue, { value: '1992' }))),
     N('Records differ', h('span', { className: 'bae-strong bae-num' }, h(B.GpuiSourcedValue, { value: '1992:MusicBrainz|1993:Discogs' })))));
 </script>
 </body>
