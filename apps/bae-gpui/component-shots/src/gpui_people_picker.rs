@@ -26,7 +26,10 @@ use gpui::{
 };
 use image::{DynamicImage, ImageFormat, RgbaImage};
 
-use crate::scenes::{board_picture_bytes, component, preview, ComponentDraw};
+use crate::{
+    gpui_presentations::stack,
+    scenes::{board_picture_bytes, component, preview, ComponentDraw},
+};
 
 /// What the catalogs answer for the typed name.
 #[derive(Clone, Copy)]
@@ -246,10 +249,7 @@ fn answers(fixtures: &mut FakePeopleFixtures, catalogs: Catalogs) {
         },
         Catalogs::OutOfReach => BridgeCatalogPeopleState::Answered {
             people: Vec::new(),
-            unreachable: Some(vec![
-                BridgeLookupCatalog::MusicBrainz,
-                BridgeLookupCatalog::Discogs,
-            ]),
+            unreachable: Some(vec![BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs]),
         },
     };
     fixtures.editor.catalog_people.set(TYPED.into(), vec![Ok(state)]);
@@ -300,6 +300,7 @@ pub(super) fn services(
 
 fn draw(sample: Sample, window: &mut Window, cx: &mut App) -> AnyElement {
     let theme = BaeShotLook::COMPONENT.theme();
+    let stack = stack(window, cx);
     let picker = window.use_keyed_state("people-picker", cx, |window, cx| {
         let suggestions = sample.suggested.then(|| {
             vec![
@@ -324,6 +325,7 @@ fn draw(sample: Sample, window: &mut Window, cx: &mut App) -> AnyElement {
             GpuiPeoplePicker::new(
                 Some(field(credits)),
                 services,
+                stack,
                 Rc::new(|_, _, _| ()),
                 Rc::new(|_, _| ()),
                 window,

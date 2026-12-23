@@ -158,8 +158,10 @@ impl<S: PersonSources, H: ImageCore> GpuiAlbumArtistField<S, H> {
             let id = closes.get().expect("an open dropdown has its entry");
             stack.update(cx, |stack, cx| stack.withdraw(id, window, cx));
         });
-        let picker =
-            cx.new(|cx| GpuiPeoplePicker::new(field, services, on_edit, on_close, window, cx));
+        let alerts = self.stack.clone();
+        let picker = cx.new(|cx| {
+            GpuiPeoplePicker::new(field, services, alerts, on_edit, on_close, window, cx)
+        });
         let request = PopoverRequest {
             anchor: self.anchor.get(),
             placement: PopoverPlacement::Centred,

@@ -3,7 +3,7 @@
 use std::{rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, DisplayError, FactList, StatusTone},
+    bridge_words::{BridgeText, FactList},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
@@ -15,8 +15,8 @@ use bae_gpui_bae_kit_views::{
     control::Control,
     shot_elements::{self, shot_button, shot_text, Semantics},
     view_work_counter::ViewWorkCounter,
-    AnchorBounds, GpuiMenuItem, GpuiNotice, GpuiPopUpButton, MenuEntry, NoticeHeading, NoticeLook,
-    NoticeRow, PopoverPlacement, PopoverRequest, PresentationId, Presentations,
+    AnchorBounds, GpuiMenuItem, GpuiPopUpButton, MenuEntry, PopoverPlacement, PopoverRequest,
+    PresentationId, Presentations,
 };
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use gpui::{
@@ -24,6 +24,8 @@ use gpui::{
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role, SharedString,
     StatefulInteractiveElement, Styled, Subscription, Task, Window,
 };
+
+use crate::search_failure::search_failure;
 
 /// How long typing pauses before the albums are read.
 const SEARCH_PAUSE: Duration = Duration::from_millis(200);
@@ -125,7 +127,8 @@ impl GpuiAlbumPicker {
             let id = closes.get().expect("an open search has its entry");
             stack.update(cx, |stack, cx| stack.withdraw(id, window, cx));
         });
-        let search = cx.new(|cx| GpuiAlbumSearch::new(services, on_choose, window, cx));
+        let alerts = self.stack.clone();
+        let search = cx.new(|cx| GpuiAlbumSearch::new(services, alerts, on_choose, window, cx));
         let request = PopoverRequest {
             anchor: self.anchor.get(),
             placement: PopoverPlacement::Centred,
@@ -244,11 +247,12 @@ type ChooseAlbum = Rc<dyn Fn(String, &mut Window, &mut App)>;
 /// The search of the library's albums, which its popover keeps while it is open.
 struct GpuiAlbumSearch {
     services: AlbumSearchServices,
+    /// Where a failed read's Details opens.
+    stack: Entity<Presentations>,
     query: Entity<TextEditor>,
     /// The text the read last followed, trimmed.
     followed: String,
     results: AsyncSubscriptionReader<Vec<BridgeAlbumSearchResult>>,
-    failure: Option<BridgeError>,
     pause: Task<()>,
     on_choose: ChooseAlbum,
     _observe: [Subscription; 3],
@@ -257,6 +261,7 @@ struct GpuiAlbumSearch {
 impl GpuiAlbumSearch {
     fn new(
         services: AlbumSearchServices,
+        stack: Entity<Presentations>,
         on_choose: ChooseAlbum,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -276,10 +281,10 @@ impl GpuiAlbumSearch {
         ];
         Self {
             services,
+            stack,
             query,
             followed: String::new(),
             results: AsyncSubscriptionReader::default(),
-            failure: None,
             pause: Task::ready(()),
             on_choose,
             _observe: observe,
@@ -294,7 +299,6 @@ impl GpuiAlbumSearch {
             return;
         }
         self.followed.clone_from(&text);
-        self.failure = None;
         if text.is_empty() {
             drop(self.results.close());
             self.pause = Task::ready(());
@@ -318,10 +322,8 @@ impl GpuiAlbumSearch {
             &self.services.unanswered,
             cx,
             |search| &mut search.results,
-            |search, error, cx| {
-                search.failure = Some(error);
-                cx.notify();
-            },
+            // The search draws the failure that the reader keeps.
+            |_, _, _| {},
             move |error| cancel_failed(error),
         );
     }
@@ -369,23 +371,21 @@ impl Render for GpuiAlbumSearch {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.services.theme.read(cx).theme();
-        let strings = self.services.strings.read(cx);
-        let failure = self.failure.as_ref().and_then(|error| {
-            let error = DisplayError::from_error(error, strings)?;
-            let notice = GpuiNotice::new(
-                "album-search-failure",
-                NoticeHeading::Line(error.line.into()),
-                StatusTone::Danger,
-                NoticeLook::Quiet(NoticeRow::default()),
-            );
-            Some(notice.element(theme, strings, cx))
-        });
         // A failed read shows its failure in place of the rows.
-        let rows: Vec<AnyElement> = match (&self.failure, self.results.value()) {
-            (None, Some(results)) => {
-                results.iter().map(|result| self.result_row(result, theme, window, cx)).collect()
+        let (failure, rows) = match self.results.answer() {
+            Some(Err(error)) => {
+                let (stack, strings) = (&self.stack, &self.services.strings);
+                let id = "album-search-failure";
+                (search_failure(id, error, stack, strings, theme, window, cx), Vec::new())
             }
-            _ => Vec::new(),
+            Some(Ok(results)) => {
+                let rows: Vec<AnyElement> = results
+                    .iter()
+                    .map(|result| self.result_row(result, theme, window, cx))
+                    .collect();
+                (None, rows)
+            }
+            None => (None, Vec::new()),
         };
         div()
             .flex()

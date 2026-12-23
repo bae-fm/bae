@@ -8,7 +8,7 @@ use gpui::Context;
 
 use crate::SectionLoad;
 
-/// What a settings read has answered: the last value that core confirmed, and why the read failed,
+/// What a live read has answered: the last value that core confirmed, and why the read failed,
 /// if it has failed since.
 pub struct SettingsAnswer<V> {
     value: Option<V>,
@@ -23,6 +23,11 @@ impl<V> Default for SettingsAnswer<V> {
 }
 
 impl<V> SettingsAnswer<V> {
+    /// Forget the failure of a read that has stopped.
+    pub(crate) fn clear_failure(&mut self) {
+        self.error = None;
+    }
+
     /// The failure, or else the value, or none before the first answer.
     pub fn answer(&self) -> Option<Result<&V, &BridgeError>> {
         match &self.error {

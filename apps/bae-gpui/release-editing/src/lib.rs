@@ -50,6 +50,7 @@ mod release_file_row;
 mod release_files;
 mod release_group;
 mod remove_entry_button;
+mod search_failure;
 mod search_manually_button;
 mod source_audition_button;
 mod sourced_value;

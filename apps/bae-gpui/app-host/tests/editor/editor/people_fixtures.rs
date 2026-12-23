@@ -113,6 +113,16 @@ pub(super) fn catalogs_find(
     names: &[&str],
     unreachable: Option<Vec<BridgeLookupCatalog>>,
 ) {
+    let answered = catalogs_answer(names, unreachable);
+    fixtures.editor.catalog_people.set(name.into(), vec![Ok(answered)]);
+}
+
+/// The catalogs' answer of MusicBrainz's people named `names`, and the catalogs bae could not
+/// reach.
+pub(super) fn catalogs_answer(
+    names: &[&str],
+    unreachable: Option<Vec<BridgeLookupCatalog>>,
+) -> BridgeCatalogPeopleState {
     let people = names
         .iter()
         .map(|name| BridgeCatalogPerson {
@@ -130,6 +140,5 @@ pub(super) fn catalogs_find(
             credit: credit_of(name),
         })
         .collect();
-    let answered = BridgeCatalogPeopleState::Answered { people, unreachable };
-    fixtures.editor.catalog_people.set(name.into(), vec![Ok(answered)]);
+    BridgeCatalogPeopleState::Answered { people, unreachable }
 }

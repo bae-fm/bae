@@ -2,28 +2,44 @@ use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_store::{
-    Delivery, PendingAnswer, PulledSubscription, PulledValues, ScreenSubscription, SubscriptionEnd,
+    PendingAnswer, PulledSubscription, PulledValues, ScreenSubscription, SubscriptionEnd,
     UnansweredCount,
 };
 use gpui::Context;
 
+use crate::SettingsAnswer;
+
+/// One live read whose source opens asynchronously. It keeps the last value and why the read
+/// failed, if it has failed since. The next value replaces a failure.
 pub struct AsyncSubscriptionReader<V> {
-    value: Option<V>,
+    answer: SettingsAnswer<V>,
     opening: Option<(Rc<()>, PendingAnswer)>,
     read: ScreenSubscription,
 }
 
 impl<V> Default for AsyncSubscriptionReader<V> {
     fn default() -> Self {
-        Self { value: None, opening: None, read: ScreenSubscription::default() }
+        Self {
+            answer: SettingsAnswer::default(),
+            opening: None,
+            read: ScreenSubscription::default(),
+        }
     }
 }
 
 impl<V: PartialEq + 'static> AsyncSubscriptionReader<V> {
+    /// The last value read, which a failure leaves for a view that shows it beside the failure.
     pub fn value(&self) -> Option<&V> {
-        self.value.as_ref()
+        self.answer.value()
     }
 
+    /// The failure, or else the value, or none before the first answer.
+    pub fn answer(&self) -> Option<Result<&V, &BridgeError>> {
+        self.answer.answer()
+    }
+
+    /// Open the read `open` starts in place of the one before it. `on_error` hears each failure
+    /// that differs from the one before it.
     pub fn open<T: 'static>(
         &mut self,
         open: impl Future<Output = Result<Arc<PulledValues<V>>, BridgeError>> + 'static,
@@ -52,24 +68,22 @@ impl<V: PartialEq + 'static> AsyncSubscriptionReader<V> {
                             values,
                             &count,
                             cx,
-                            move |owner, answer, cx| match answer {
-                                Ok(next) if slot(owner).value.as_ref() == Some(&next) => {
-                                    Delivery::Unchanged
-                                }
-                                Ok(next) => {
-                                    slot(owner).value = Some(next);
-                                    Delivery::Changed
-                                }
-                                Err(error) => {
+                            move |owner, answer, cx| {
+                                let mut failure = None;
+                                let delivery = slot(owner)
+                                    .answer
+                                    .receive(answer, |error| failure = Some(error.clone()));
+                                if let Some(error) = failure {
                                     on_error(owner, error, cx);
-                                    Delivery::Changed
                                 }
+                                delivery
                             },
                             |_| {},
                             move |error| on_cancel_error(error),
                         ),
                         Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
                         Err(error) => {
+                            slot(owner).answer.receive(Err(error.clone()), |_| {});
                             on_error(owner, error, cx);
                             cx.notify();
                         }
@@ -89,13 +103,15 @@ impl<V: PartialEq + 'static> AsyncSubscriptionReader<V> {
         .detach();
     }
 
+    /// Stop the read, which keeps its last value. The stopped read's failure goes with it.
     pub fn suspend(&mut self) -> SubscriptionEnd {
+        self.answer.clear_failure();
         self.opening.take();
         self.read.stop()
     }
 
     pub fn close(&mut self) -> SubscriptionEnd {
-        self.value = None;
+        self.answer = SettingsAnswer::default();
         self.suspend()
     }
 }

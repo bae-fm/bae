@@ -1323,7 +1323,9 @@ says nothing in words. The library people show at once; until the catalogs
 answer, a loading row stands where their people will be. A catalog bae cannot
 reach, because the device is offline or the catalog fails, is named in one
 line in their place ("bae cannot reach MusicBrainz or Discogs."), and the rest
-of the dropdown works as before. A found, suggested or catalog person ends in
+of the dropdown works as before. When a read of the library's people or of the
+catalogs' answer fails, a line in their place says why, with *Details* for the
+cause, until the read answers again. A found, suggested or catalog person ends in
 ›, and a click anywhere on the row picks the person, prints their own name and
 closes the dropdown. Picking a catalog's person credits a new person by the
 catalog's name for them and their record, shown with *New*; the save creates
@@ -3903,7 +3905,9 @@ artist credit. Its items are
 that album first, then *New album* while that album is one the library holds
 (a new album even where the records name one the library holds), the release's
 own album again after a pick, and last *Choose another album…*, which searches
-the library's albums 200 ms after the last key. Until the person picks one, the album is the one a
+the library's albums 200 ms after the last key. When that read fails, a line in
+place of the albums says why, with *Details* for the cause, until the read
+answers again. Until the person picks one, the album is the one a
 library release is in while the person applied nothing to it, else the
 library album the release's records name (§3.7, step 6), else a new album. A pick holds over
 a catalog applied after it. A library album the person picked stops being the

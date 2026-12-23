@@ -1,6 +1,6 @@
 //! An album picker over a fake form, with an album search whose answers a test gives.
 
-use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
     BridgeAlbumLine, BridgeAlbumPick, BridgeAlbumSearchResult, BridgeCreditLine,
@@ -26,7 +26,7 @@ fn artist_line(name: &str) -> BridgeCreditLine {
 }
 
 /// The library album the search finds.
-fn found() -> BridgeAlbumSearchResult {
+pub(super) fn found() -> BridgeAlbumSearchResult {
     BridgeAlbumSearchResult {
         id: "album-1".into(),
         title: FOUND_TITLE.into(),
@@ -67,6 +67,23 @@ pub(super) struct AlbumFixture {
     pub(super) window: ComponentWindow<EditorHost<GpuiAlbumPicker>>,
     /// Each text the picker read the albums of.
     pub(super) searched: Rc<RefCell<Vec<String>>>,
+    /// The live read of each of those texts, which a test can answer again.
+    pub(super) reads: Rc<RefCell<Vec<Arc<PullQueue<BridgeListRows>>>>>,
+}
+
+impl AlbumFixture {
+    /// Press *Choose another album…*, type `text` and let the search read its albums.
+    pub(super) fn search(&mut self, text: &str) {
+        self.window.input.click("album-picker");
+        self.window.app.settle().unwrap();
+        self.window.input.click("menu-line-2");
+        self.window.app.settle().unwrap();
+        for character in text.chars() {
+            self.window.input.type_text(&character.to_string());
+        }
+        self.window.app.cx.executor().advance_clock(Duration::from_millis(200));
+        self.window.app.settle().unwrap();
+    }
 }
 
 /// The picker of a release filed under `album`, whose library finds [`FOUND_TITLE`] under that
@@ -76,6 +93,8 @@ pub(super) async fn open(album: BridgeDraftAlbum) -> AlbumFixture {
     form.filed_album = Some(album.clone());
     let searched: Rc<RefCell<Vec<String>>> = Rc::default();
     let asked = searched.clone();
+    let reads: Rc<RefCell<Vec<Arc<PullQueue<BridgeListRows>>>>> = Rc::default();
+    let opened = reads.clone();
     let window = EditorHost::open(
         form,
         change,
@@ -87,6 +106,7 @@ pub(super) async fn open(album: BridgeDraftAlbum) -> AlbumFixture {
                 let rows = answers.get(&text).expect("the test answers the text").clone();
                 pages.owe(Ok(BridgeListRows::SearchAlbums { rows }));
                 asked.borrow_mut().push(text);
+                opened.borrow_mut().push(pages.clone());
                 let pages = PulledValues::map(pages, std::convert::identity);
                 album_search_rows(pages, Arc::new(RecordingBugReporter::default()))
             });
@@ -109,5 +129,5 @@ pub(super) async fn open(album: BridgeDraftAlbum) -> AlbumFixture {
         },
     )
     .await;
-    AlbumFixture { window, searched }
+    AlbumFixture { window, searched, reads }
 }

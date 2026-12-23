@@ -1,17 +1,20 @@
 use std::{cell::Cell, rc::Rc, time::Duration};
 
-use bae_gpui_bae_kit::{BridgeCredited, BridgeLookupCatalog};
+use bae_gpui_bae_kit::{
+    bridge_words::DisplayError, BridgeCatalogPeopleState, BridgeCredited, BridgeError,
+    BridgeErrorCategory, BridgeLookupCatalog,
+};
 use bae_gpui_bae_kit_services::ReleaseEditForm;
 use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_release_editing::GpuiPeoplePicker;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{Focusable, TestAppContext};
+use gpui::{AppContext, Focusable, TestAppContext};
 
 use super::{
     host::{change_album_people, opening, EditorHost},
-    people_fixtures::{catalogs_find, field_of, library_finds, picked},
+    people_fixtures::{catalogs_answer, catalogs_find, field_of, library_finds, picked},
 };
-use crate::component_window::ComponentWindow;
+use crate::{component_window::ComponentWindow, test_strings::strings_in};
 
 type Picker = GpuiPeoplePicker<FakePeople, FakeImages>;
 
@@ -37,7 +40,9 @@ async fn open(credits: Vec<BridgeCredited>, fixtures: FakePeopleFixtures) -> Fix
             let on_close = Rc::new(move |_: &mut gpui::Window, _: &mut gpui::App| {
                 closed.set(closed.get() + 1)
             });
-            let picker = GpuiPeoplePicker::new(field, services, on_edit, on_close, window, cx);
+            let stack = setup.stack.clone();
+            let picker =
+                GpuiPeoplePicker::new(field, services, stack, on_edit, on_close, window, cx);
             picker.search_field().update(cx, |editor, _| editor.freeze_caret());
             picker.search_field().focus_handle(cx).focus(window, cx);
             picker
@@ -155,6 +160,47 @@ async fn a_catalog_out_of_reach_keeps_the_librarys_rows(_cx: &mut TestAppContext
     assert!(picker.shows("Mara Quill"));
     assert!(picker.shows("bae cannot reach MusicBrainz or Discogs."));
     assert!(picker.shows("Add “Mara” as a new person"));
+    picker.finish();
+}
+
+/// The picker on "Mara", once the catalogs' read has given each of `answers` in turn, and the
+/// line that says a read failed.
+async fn after_catalog_answers(
+    answers: [Option<BridgeCatalogPeopleState>; 2],
+    cx: &mut TestAppContext,
+) -> (Fixture, String) {
+    let detail = "The catalogs stopped answering";
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Internal, detail);
+    let strings = cx.new(|_| strings_in("en-US"));
+    let line = cx.read(|cx| DisplayError::from_error(&error, strings.read(cx)));
+    let mut fixtures = FakePeopleFixtures::default();
+    library_finds(&mut fixtures, "Mara", &[]);
+    let answers = answers.map(|answer| answer.ok_or_else(|| error.clone()));
+    fixtures.editor.catalog_people.set("Mara".into(), answers.into());
+    let mut picker = open(Vec::new(), fixtures).await;
+    picker.type_text("Mara");
+    picker.pause(500);
+    (picker, line.expect("a failure to show").line)
+}
+
+#[gpui::test]
+async fn a_catalog_failure_after_an_answer_says_so_once(cx: &mut TestAppContext) {
+    let answered = catalogs_answer(&["Mara Quell", "Mara Quinn"], None);
+    let (mut picker, line) = after_catalog_answers([Some(answered), None], cx).await;
+
+    let painted = picker.window.input.painted_words();
+    assert_eq!(painted.iter().filter(|painted| **painted == line).count(), 1, "{painted:?}");
+    assert!(!picker.shows("Mara Quell"));
+    picker.finish();
+}
+
+#[gpui::test]
+async fn a_catalog_answer_replaces_the_failure_before_it(cx: &mut TestAppContext) {
+    let answered = catalogs_answer(&["Mara Quell"], None);
+    let (mut picker, line) = after_catalog_answers([None, Some(answered)], cx).await;
+
+    assert!(picker.shows("Mara Quell"));
+    assert!(!picker.shows(&line));
     picker.finish();
 }
 

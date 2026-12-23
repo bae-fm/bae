@@ -1,8 +1,6 @@
 //! What a person does in the release editor's album picker, shown alone over the fake form, and in
 //! a field of the release's facts, which sends what they typed when they press Return.
 
-use std::time::Duration;
-
 use bae_gpui_bae_kit::{BridgeAlbumPick, BridgeDraftAlbum};
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_work_budgets::album_pick;
@@ -27,16 +25,7 @@ fn assert_picked(fixture: &mut AlbumFixture, pick: BridgeAlbumPick, shown: &str)
 #[gpui::test]
 async fn picks_existing_album(_cx: &mut TestAppContext) {
     let mut fixture = open(BridgeDraftAlbum::New).await;
-    // Choose another album…, then the text of its title.
-    fixture.window.input.click("album-picker");
-    fixture.window.app.settle().unwrap();
-    fixture.window.input.click("menu-line-2");
-    fixture.window.app.settle().unwrap();
-    for character in FOUND_TITLE.chars() {
-        fixture.window.input.type_text(&character.to_string());
-    }
-    fixture.window.app.cx.executor().advance_clock(Duration::from_millis(200));
-    fixture.window.app.settle().unwrap();
+    fixture.search(FOUND_TITLE);
     assert_eq!(*fixture.searched.borrow(), [FOUND_TITLE]);
 
     fixture.window.counted(album_pick("Pick an existing album"), |window| {

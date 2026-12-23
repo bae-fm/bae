@@ -4,7 +4,7 @@ use std::{rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::{
     bridge_credit_line,
-    bridge_words::{BridgeText, CatalogSaysLine, DisplayError, SourceNames, StatusTone},
+    bridge_words::{BridgeText, CatalogSaysLine, SourceNames},
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSize},
@@ -17,10 +17,7 @@ use bae_gpui_bae_kit_services::{
     PersonSources,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::{
-    view_work_counter::ViewWorkCounter, GpuiNotice, NoticeHeading, NoticeLook, NoticeRow,
-    WindowAction,
-};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations, WindowAction};
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiPickList, GpuiSearchSection, PickListContent};
 use bae_gpui_form_fields::TextEditor;
 use bae_gpui_library_kit::{
@@ -33,7 +30,7 @@ use gpui::{
     SharedString, Subscription, Task, WeakEntity, Window,
 };
 
-use crate::CreditsEdit;
+use crate::{search_failure::search_failure, CreditsEdit};
 
 /// How long typing pauses before the catalogs are asked: each ask is a request to a service that
 /// limits how often bae may ask.
@@ -94,14 +91,14 @@ impl<S, H> Clone for PeoplePickerServices<S, H> {
 /// A person found, a suggested one or the typed name is credited, and the dropdown closes.
 pub struct GpuiPeoplePicker<S, H> {
     services: PeoplePickerServices<S, H>,
+    /// Where a failed search's Details opens.
+    stack: Entity<Presentations>,
     list: GpuiPickList,
     field: Option<BridgeArtistField>,
     search: Entity<ArtistSearchResults>,
     /// The text the searches last followed.
     followed: String,
     catalogs: AsyncSubscriptionReader<BridgeCatalogPeopleState>,
-    /// Why the catalogs' read of the followed name failed.
-    catalog_failure: Option<BridgeError>,
     catalog_pause: Task<()>,
     /// The found rows that `list.found` has: the library's part, then the catalogs'.
     library_rows: FoundPart,
@@ -119,11 +116,12 @@ struct FoundPart {
 }
 
 impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
-    /// The dropdown open on `field`. `on_edit` changes the field's credits and `on_close` closes
-    /// the dropdown.
+    /// The dropdown open on `field`. `on_edit` changes the field's credits, `on_close` closes
+    /// the dropdown, and `stack` holds the window's alerts.
     pub fn new(
         field: Option<BridgeArtistField>,
         services: PeoplePickerServices<S, H>,
+        stack: Entity<Presentations>,
         on_edit: CreditsEditAction,
         on_close: WindowAction,
         window: &mut Window,
@@ -162,12 +160,12 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         ];
         Self {
             services,
+            stack,
             list,
             field,
             search,
             followed: String::new(),
             catalogs: AsyncSubscriptionReader::default(),
-            catalog_failure: None,
             catalog_pause: Task::ready(()),
             library_rows: FoundPart::default(),
             catalog_rows: FoundPart::default(),
@@ -206,7 +204,6 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         self.list.found.reset(self.library_rows.rows + self.catalog_rows.rows);
         if new_name {
             drop(self.catalogs.close());
-            self.catalog_failure = None;
             self.catalog_pause = if name.is_empty() {
                 Task::ready(())
             } else {
@@ -229,10 +226,8 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             &self.services.unanswered,
             cx,
             |picker| &mut picker.catalogs,
-            |picker, error, cx| {
-                picker.catalog_failure = Some(error);
-                cx.notify();
-            },
+            // The found rows draw the failure that the reader keeps.
+            |_, _, _| {},
             pictures.cancel_failed(),
         );
     }
@@ -398,13 +393,15 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             self.list.found.splice(0..self.library_rows.rows, library.rows);
             self.library_rows = library;
         }
-        let failed = self.catalog_failure.is_some();
-        let rows = if self.followed.trim().is_empty() {
-            0
+        let (rows, failed) = if self.followed.trim().is_empty() {
+            (0, false)
         } else {
-            match self.catalogs.value() {
-                Some(BridgeCatalogPeopleState::Answered { people, .. }) => people.len(),
-                Some(BridgeCatalogPeopleState::Searching) | None => 1,
+            match self.catalogs.answer() {
+                Some(Err(_)) => (1, true),
+                Some(Ok(BridgeCatalogPeopleState::Answered { people, .. })) => {
+                    (people.len(), false)
+                }
+                Some(Ok(BridgeCatalogPeopleState::Searching)) | None => (1, false),
             }
         };
         let catalog = FoundPart { rows, failed };
@@ -421,38 +418,35 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             if library.failed && index == 0 {
                 let error = self.search.read(cx).error(cx).cloned();
                 let error = error.expect("the failure row stands while the search has a failure");
-                return self.failure(&error, cx);
+                return self.failure("people-library-failure", &error, window, cx);
             }
             let position = index - usize::from(library.failed);
             let person = self.search.read(cx).row(position, cx).cloned();
             return self.library_person(position, person, window, cx);
         }
-        if let Some(error) = &self.catalog_failure {
-            return self.failure(error, cx);
-        }
-        match self.catalogs.value() {
-            Some(BridgeCatalogPeopleState::Answered { people, .. }) => {
+        match self.catalogs.answer() {
+            Some(Err(error)) => self.failure("people-catalogs-failure", error, window, cx),
+            Some(Ok(BridgeCatalogPeopleState::Answered { people, .. })) => {
                 let person = people[index - library.rows].clone();
                 self.catalog_person(person, window, cx)
             }
-            Some(BridgeCatalogPeopleState::Searching) | None => {
+            Some(Ok(BridgeCatalogPeopleState::Searching)) | None => {
                 self.row("people-catalogs-loading".into(), LibraryRowFace::Loading, window, cx)
             }
         }
     }
 
-    fn failure(&self, error: &BridgeError, cx: &App) -> AnyElement {
-        let strings = self.strings(cx);
-        let Some(error) = DisplayError::from_error(error, strings) else {
-            return gpui::Empty.into_any_element();
-        };
-        GpuiNotice::new(
-            "people-failure",
-            NoticeHeading::Line(error.line.into()),
-            StatusTone::Danger,
-            NoticeLook::Quiet(NoticeRow::default()),
-        )
-        .element(self.theme(cx), strings, cx)
+    fn failure(
+        &self,
+        id: &'static str,
+        error: &BridgeError,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let theme = self.theme(cx);
+        let strings = self.services.pictures.strings();
+        search_failure(id, error, &self.stack, strings, theme, window, cx)
+            .unwrap_or_else(|| gpui::Empty.into_any_element())
     }
 
     /// A library person's row, or the loading row before its page arrives.
@@ -533,8 +527,8 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
 
     /// The line naming the catalogs bae could not reach.
     fn unreachable_line(&self, cx: &App) -> Option<SharedString> {
-        let Some(BridgeCatalogPeopleState::Answered { unreachable: Some(unreachable), .. }) =
-            self.catalogs.value()
+        let Some(Ok(BridgeCatalogPeopleState::Answered { unreachable: Some(unreachable), .. })) =
+            self.catalogs.answer()
         else {
             return None;
         };
