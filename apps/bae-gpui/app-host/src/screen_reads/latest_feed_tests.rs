@@ -2,10 +2,10 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeImportFastValue, BridgeImportFastValueChange,
-    BridgeSelectionActionProgress,
+    BridgeSelectionActionProgress, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_store::{FastStream, LatestStream};
-use bae_gpui_fake_core::{FakeBugReporter, FakeStream, OwedAnswers};
+use bae_gpui_fake_core::{FakeStream, OwedAnswers};
 use gpui::TestAppContext;
 
 type Change = (Vec<u8>, Option<u32>);
@@ -116,7 +116,7 @@ fn the_only_source_hears_the_one_value(cx: &mut TestAppContext) {
 fn a_value_of_another_kind_is_reported_once_and_holds_nothing(cx: &mut TestAppContext) {
     let line = OwedAnswers::default();
     let source = FakeStream::new(&line, "feed_import_percents");
-    let reporter = Arc::new(FakeBugReporter::default());
+    let reporter = Arc::new(RecordingBugReporter::default());
     let failures = Rc::new(RefCell::new(Vec::new()));
     let recorded = failures.clone();
     let (stream, _feed) = cx.update(|cx| {

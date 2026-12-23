@@ -14,11 +14,12 @@ bae-gpui-bae-kit-store = { workspace = true }
 gpui = { workspace = true }
 
 [dev-dependencies]
+bae-gpui-bae-kit = { workspace = true, features = ["test-utils"] }
 gpui = { workspace = true, features = ["test-support"] }
 
 [features]
 # The GPUI test and screenshot crates use these fixtures in development builds.
-test-utils = []
+test-utils = ["bae-gpui-bae-kit/test-utils"]
 
 [lints]
 workspace = true

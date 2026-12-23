@@ -2,11 +2,11 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeReleaseUploadTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadBar, BridgeUploadTransfer,
+    BridgeUploadBar, BridgeUploadTransfer, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_store::{OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeBugReporter, FakeOutbox, OwedAnswers, PullQueue};
+use bae_gpui_fake_core::{FakeOutbox, OwedAnswers, PullQueue};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
@@ -34,7 +34,7 @@ impl TestOutbox {
                 fake.feeds,
                 paused,
                 &count,
-                Arc::new(FakeBugReporter::default()),
+                Arc::new(RecordingBugReporter::default()),
                 |error| panic!("{error}"),
                 cx,
             )

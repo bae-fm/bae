@@ -1,9 +1,11 @@
 use std::{any::type_name, sync::Arc, time::Duration};
 
-use bae_gpui_bae_kit::{BridgeTransfersFastValue, BridgeTransfersFastValueChange};
+use bae_gpui_bae_kit::{
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, RecordingBugReporter,
+};
 use bae_gpui_bae_kit_store::{OutboxStore, UnansweredCount, ValueFollowing};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeBugReporter, FakeOutbox, OwedAnswers};
+use bae_gpui_fake_core::{FakeOutbox, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::{
     WorkBudget, REUSED_FILE_SLOT_GLIDE_AT_120_HZ_DRAWS, REUSED_FILE_SLOT_GLIDE_AT_60_HZ_DRAWS,
@@ -85,7 +87,7 @@ async fn check_reused_slot(frame: Duration, draw_limit: usize, cx: &mut TestAppC
             fake.feeds,
             paused,
             &count,
-            Arc::new(FakeBugReporter::default()),
+            Arc::new(RecordingBugReporter::default()),
             |error| panic!("{error}"),
             cx,
         )

@@ -1,5 +1,8 @@
 use std::{sync::Arc, time::Duration};
 
+/// The reporter an app's tests read bugs back from.
+#[cfg(feature = "recording-bug-reporter")]
+pub use bae_diagnostics::RecordingBugReporter;
 pub use bae_diagnostics::{format_report_stack, BugReporter, PanicDetails};
 use bae_diagnostics::{
     AppDiagnosticMetadata, DatadogDiagnosticsConfig, Diagnostics, DiagnosticsConfig, PanicReports,

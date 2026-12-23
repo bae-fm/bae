@@ -6,12 +6,12 @@ use std::{
 
 use bae_gpui_bae_kit::{
     BridgeActivityLine, BridgeFastValue, BridgeFastValueChange, BridgeSyncIndicator,
-    BridgeTransferBatch, BridgeUploadQueueActivity,
+    BridgeTransferBatch, BridgeUploadQueueActivity, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{SyncActivityStore, SyncStatusStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeBugReporter, FakeSync, OwedAnswers};
+use bae_gpui_fake_core::{FakeSync, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
@@ -36,7 +36,7 @@ impl ActivityTest {
             let work = ViewWorkCounter::install(cx);
             let (status, activity) = fake.subscriptions().start(
                 &count,
-                Arc::new(FakeBugReporter::default()),
+                Arc::new(RecordingBugReporter::default()),
                 |error| panic!("{error}"),
                 cx,
             );

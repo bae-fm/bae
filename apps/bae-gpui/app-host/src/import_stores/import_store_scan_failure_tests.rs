@@ -5,10 +5,10 @@ use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     BridgeFolderScanAlert, BridgeFolderScanProblem, BridgeFolderScans, BridgeImportCounts,
     BridgeImportFastValue, BridgeImportFastValueChange, BridgeUnwatchedCause,
-    BridgeUnwatchedReason, BridgeWatchedFolder,
+    BridgeUnwatchedReason, BridgeWatchedFolder, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeBugReporter, FakeImportFolders, FakeStream, OwedAnswers};
+use bae_gpui_fake_core::{FakeImportFolders, FakeStream, OwedAnswers};
 use bae_gpui_services::import_store::ImportStore;
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
@@ -48,7 +48,7 @@ impl Test {
                 strings,
                 &count,
                 Rc::new(|error, _| panic!("{error}")),
-                Arc::new(FakeBugReporter::default()),
+                Arc::new(RecordingBugReporter::default()),
                 move |error, _| raised.borrow_mut().push(error),
                 |error| panic!("{error}"),
                 cx,

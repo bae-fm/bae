@@ -7,7 +7,11 @@ license = "LicenseRef-UNLICENSED"
 publish = false
 
 [features]
-test-utils = ["bae-bridge/test-hooks", "bae-bridge/test-keyring"]
+test-utils = [
+    "bae-bridge/recording-bug-reporter",
+    "bae-bridge/test-hooks",
+    "bae-bridge/test-keyring",
+]
 
 [dependencies]
 bae-bridge = { workspace = true }

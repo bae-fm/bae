@@ -196,18 +196,23 @@ rust_test(
     }),
     deps = select({
         "//bazel/config:dev": [
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:dev_baeium": [
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:dev_linux": [
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:dev_windows": [
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "@crates//:gpui-0.3.0",
         ],
         "//bazel/config:dev_windows_baeium": [
+            "//apps/bae-gpui/bae-kit:bae-gpui-bae-kit",
             "@crates//:gpui-0.3.0",
         ],
         "//conditions:default": [],

@@ -2,14 +2,14 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     BridgeMergePerson, BridgeMergePreview, BridgeMergedPage, BridgePersonHead,
-    BridgePersonSections, BridgePersonShownText,
+    BridgePersonSections, BridgePersonShownText, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     answer_command, CancellableTaskSlot, CommandAnswer, KeyedRead, PersonEditorReads, PersonReads,
     PersonSources,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeBugReporter, FakePeople, FakePeopleFixtures, OwedAnswers};
+use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Context, TestAppContext};
 
@@ -294,7 +294,7 @@ fn artist_search_rejects_unrelated_rows(cx: &mut TestAppContext) {
         })],
     );
     let people = Arc::new(FakePeople::new(line, Arc::new(fixtures)));
-    let reporter = Arc::new(FakeBugReporter::default());
+    let reporter = Arc::new(RecordingBugReporter::default());
     let query = people.artist_search(text, reporter.clone());
     let window = (query.view)(0, 4).unwrap();
     let count = UnansweredCount::default();

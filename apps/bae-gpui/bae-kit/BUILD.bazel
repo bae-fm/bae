@@ -52,8 +52,12 @@ cargo_build_script(
         ],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
+        "//bazel/config:gpui_motion_linux": [
+            "test-utils",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "test-utils",
+        ],
         "//bazel/config:app_lint": [
             "test-utils",
         ],
@@ -338,8 +342,12 @@ rust_library(
         ],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
+        "//bazel/config:gpui_motion_linux": [
+            "test-utils",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "test-utils",
+        ],
         "//bazel/config:app_lint": [
             "test-utils",
         ],

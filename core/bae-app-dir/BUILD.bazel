@@ -101,9 +101,11 @@ rust_library(
         ],
         "//bazel/config:gpui_motion_linux": [
             "default",
+            "test-utils",
         ],
         "//bazel/config:gpui_motion_windows": [
             "default",
+            "test-utils",
         ],
         "//bazel/config:macos": [
             "default",
@@ -235,6 +237,7 @@ rust_library(
             "@crates_motion//:coven-0.1.0",
             "@crates_motion//:tempfile-3.27.0",
             "@crates_motion//:thiserror-2.0.21",
+            "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:tracing-0.1.44",
             "@crates_motion//:uuid-1.28.0",
         ],
@@ -244,6 +247,7 @@ rust_library(
             "@crates_motion//:coven-0.1.0",
             "@crates_motion//:tempfile-3.27.0",
             "@crates_motion//:thiserror-2.0.21",
+            "@crates_motion//:tokio-1.53.3",
             "@crates_motion//:tracing-0.1.44",
             "@crates_motion//:uuid-1.28.0",
         ],

@@ -3,7 +3,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeFolderLabel,
     BridgeRecordedStorage, BridgeStorageLocation, BridgeSyncShown, BridgeSyncStatusSnapshot,
-    BridgeSyncStatusWord, BridgeSyncTone,
+    BridgeSyncStatusWord, BridgeSyncTone, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, LibrarySessionHandle, LibrarySettings, PreparedLibrary, SyncActivityStore,
@@ -12,8 +12,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
-    fake_seed, FakeAppHandle, FakeBridgeHost, FakeBugReporter, FakeStorageSetupRun, FakeSync,
-    OwedAnswers,
+    fake_seed, FakeAppHandle, FakeBridgeHost, FakeStorageSetupRun, FakeSync, OwedAnswers,
 };
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
@@ -48,7 +47,7 @@ impl StoreTest {
             let work = ViewWorkCounter::install(cx);
             let (status, activity) = sync.subscriptions().start(
                 &count,
-                Arc::new(FakeBugReporter::default()),
+                Arc::new(RecordingBugReporter::default()),
                 move |error| failed.borrow_mut().push(error),
                 cx,
             );

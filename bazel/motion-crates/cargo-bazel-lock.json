@@ -1,5 +1,5 @@
 {
-  "checksum": "c72877a063b9f2387238894118ce9fd08b2e9702f52f9cbafbb26bb2e671fef4",
+  "checksum": "4766cbc7470ca993256833460af496e558bca6782f9fb51b00b21a75c30b0bc8",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -8299,6 +8299,9 @@
     },
     "coven 0.1.0": {
       "common_attrs": {
+        "crate_features": [
+          "in-memory-keychain"
+        ],
         "deps": [
           {
             "id": "coven-base 0.1.0",
@@ -8378,6 +8381,9 @@
     },
     "coven-base 0.1.0": {
       "common_attrs": {
+        "crate_features": [
+          "in-memory-keychain"
+        ],
         "deps": [
           {
             "id": "coven-crypto 0.1.0",
@@ -8449,6 +8455,9 @@
     },
     "coven-builder 0.1.0": {
       "common_attrs": {
+        "crate_features": [
+          "in-memory-keychain"
+        ],
         "deps": [
           {
             "id": "coven-base 0.1.0",
@@ -8528,6 +8537,9 @@
     },
     "coven-crypto 0.1.0": {
       "common_attrs": {
+        "crate_features": [
+          "in-memory-keychain"
+        ],
         "deps": {
           "common": [
             {
@@ -9121,6 +9133,9 @@
     },
     "coven-foundation 0.1.0": {
       "common_attrs": {
+        "crate_features": [
+          "in-memory-keychain"
+        ],
         "deps": {
           "common": [
             {
@@ -9254,6 +9269,9 @@
     },
     "coven-handle 0.1.0": {
       "common_attrs": {
+        "crate_features": [
+          "in-memory-keychain"
+        ],
         "deps": [
           {
             "id": "coven-base 0.1.0",

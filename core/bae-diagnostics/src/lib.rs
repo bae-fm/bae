@@ -703,13 +703,13 @@ fn validate_datadog_site(site: &str) -> Result<(), DiagnosticsError> {
 
 /// A bug reporter that keeps every report, for a test asserting that a broken
 /// guarantee reached the crash reporter.
-#[cfg(any(test, feature = "test-utils"))]
+#[cfg(any(test, feature = "recording-bug-reporter"))]
 #[derive(Default)]
 pub struct RecordingBugReporter {
     reports: std::sync::Mutex<Vec<(String, String)>>,
 }
 
-#[cfg(any(test, feature = "test-utils"))]
+#[cfg(any(test, feature = "recording-bug-reporter"))]
 impl RecordingBugReporter {
     /// Every `(operation, detail)` reported so far, in order.
     pub fn reports(&self) -> Vec<(String, String)> {
@@ -717,7 +717,7 @@ impl RecordingBugReporter {
     }
 }
 
-#[cfg(any(test, feature = "test-utils"))]
+#[cfg(any(test, feature = "recording-bug-reporter"))]
 impl BugReporter for RecordingBugReporter {
     fn report(&self, operation: &str, detail: &str) {
         self.reports

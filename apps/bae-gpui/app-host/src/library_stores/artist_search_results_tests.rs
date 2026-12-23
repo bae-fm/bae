@@ -2,12 +2,12 @@ use std::{sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
     BridgeArtistSearchResult, BridgeError, BridgeExistingPerson, BridgePeopleList,
-    BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
+    BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ArtistSearchResults, PersonReads};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeBugReporter, FakePeople, FakePeopleFixtures, OwedAnswers};
+use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
@@ -54,7 +54,7 @@ impl Search {
         let reader = cx.new(|_| {
             ArtistSearchResults::new(
                 move |text| {
-                    people.clone().artist_search(text, Arc::new(FakeBugReporter::default()))
+                    people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
                 },
                 |row| row.artist.person_id.clone(),
                 count.clone(),

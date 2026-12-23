@@ -4,6 +4,7 @@ use bae_gpui_bae_kit::{
     BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeHistorySharing,
     BridgeInviteAccess, BridgeInviteLifetime, BridgeMemberRole, BridgeSaveSyncConfig,
     BridgeStorageFolder, BridgeStorageLocation, BridgeSubsonicStatus, BridgeSubsonicView,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     Automation, CloudSyncSetup, Downloads, Library, LibraryNameStore, LibrarySessionHandle,
@@ -12,8 +13,8 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_store::PulledSubscription;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
-    fake_with_other_person, FakeAppHandle, FakeAppHandleSync, FakeBridgeHost, FakeBugReporter,
-    FakeLibrary, FakeStorageSetupRun, OwedAnswers, RecordedCall,
+    fake_with_other_person, FakeAppHandle, FakeAppHandleSync, FakeBridgeHost, FakeLibrary,
+    FakeStorageSetupRun, OwedAnswers, RecordedCall,
 };
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
@@ -192,7 +193,7 @@ fn storage_setup_saves_and_lists_folders(cx: &mut TestAppContext) {
     let listing = test.answered((operations.top)(), cx).unwrap();
     assert_eq!(listing.folders.len(), 1);
     assert_eq!(listing.folders[0].location, folder.location);
-    let library = Library::new(test.handle.clone(), Arc::new(FakeBugReporter::default()));
+    let library = Library::new(test.handle.clone(), Arc::new(RecordingBugReporter::default()));
     let run = library.sync().follow_storage_setup();
     let location = folder.location.clone();
     let connected = test

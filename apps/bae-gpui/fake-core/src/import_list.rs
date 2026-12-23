@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeCandidateAction, BridgeError, BridgeImportFastValueChange, BridgeImportListCount,
     BridgeImportListItem, BridgeImportListOrder, BridgeImportListRequest, BridgeImportListReveal,
     BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilterEntry,
-    BridgeSelectionActionFailure, BridgeSelectionSummary,
+    BridgeSelectionActionFailure, BridgeSelectionSummary, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     ImportAnswer, ImportKeys, ImportListHandle, ImportListQueries, ImportSelectionQuery,
@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::{LatestStream, PulledValues};
 
-use crate::{FakeAnswers, FakeBugReporter, FakeStream, OwedAnswers, PullQueue, RecordedCall};
+use crate::{FakeAnswers, FakeStream, OwedAnswers, PullQueue, RecordedCall};
 
 #[derive(Clone)]
 pub struct FakeImportListPage {
@@ -117,7 +117,7 @@ impl FakeImportList {
                 progress.progress.replace(Arc::downgrade(&source));
                 LatestStream::bulk_action_progress(
                     source,
-                    Arc::new(FakeBugReporter::default()),
+                    Arc::new(RecordingBugReporter::default()),
                     move |error, cx| report(error, cx),
                     cx,
                 )

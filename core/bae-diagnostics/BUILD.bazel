@@ -69,14 +69,17 @@ rust_library(
     crate_features = select({
         "//bazel/config:dev": [
             "default",
+            "recording-bug-reporter",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
             "default",
+            "recording-bug-reporter",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
             "default",
+            "recording-bug-reporter",
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [
@@ -84,10 +87,12 @@ rust_library(
         ],
         "//bazel/config:dev_windows": [
             "default",
+            "recording-bug-reporter",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
             "default",
+            "recording-bug-reporter",
             "test-utils",
         ],
         "//bazel/config:windows": [
@@ -98,9 +103,11 @@ rust_library(
         ],
         "//bazel/config:gpui_motion_linux": [
             "default",
+            "recording-bug-reporter",
         ],
         "//bazel/config:gpui_motion_windows": [
             "default",
+            "recording-bug-reporter",
         ],
         "//bazel/config:macos": [
             "default",
@@ -140,6 +147,7 @@ rust_library(
         ],
         "//bazel/config:app_lint": [
             "default",
+            "recording-bug-reporter",
         ],
         "//conditions:default": [],
     }),
@@ -481,22 +489,27 @@ rust_test(
     crate_features = select({
         "//bazel/config:dev": [
             "default",
+            "recording-bug-reporter",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
             "default",
+            "recording-bug-reporter",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
             "default",
+            "recording-bug-reporter",
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
             "default",
+            "recording-bug-reporter",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
             "default",
+            "recording-bug-reporter",
             "test-utils",
         ],
         "//conditions:default": [],
