@@ -1,7 +1,7 @@
 //! The shown picture: what the library answered for it and how far it is zoomed, and the view
 //! that draws its pixels under the stage. A pan or a zoom draws that view and leaves the stage.
 
-use std::sync::Arc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor},
@@ -230,11 +230,17 @@ pub(super) struct PictureView<H> {
     picture: Entity<ShownPicture<H>>,
     images: ImageStore<H>,
     theme: GpuiTheme,
+    report_bug: Rc<dyn Fn(&str)>,
 }
 
 impl<H: ImageCore> Clone for PictureView<H> {
     fn clone(&self) -> Self {
-        Self { picture: self.picture.clone(), images: self.images.clone(), theme: self.theme }
+        Self {
+            picture: self.picture.clone(),
+            images: self.images.clone(),
+            theme: self.theme,
+            report_bug: self.report_bug.clone(),
+        }
     }
 }
 
@@ -243,10 +249,11 @@ impl<H: ImageCore> PictureView<H> {
         picture: Entity<ShownPicture<H>>,
         images: ImageStore<H>,
         theme: GpuiTheme,
+        report_bug: Rc<dyn Fn(&str)>,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&picture, |_, _, cx| cx.notify()).detach();
-        Self { picture, images, theme }
+        Self { picture, images, theme, report_bug }
     }
 
     /// The picture's box in the stage at `stage`, laid out, once there is a picture to draw.
@@ -338,7 +345,7 @@ impl<H: ImageCore> PictureView<H> {
         tiles: Vec<Placed>,
     ) -> impl IntoElement {
         let (dragged, released) = (self.picture.clone(), self.picture.clone());
-        let images = self.images.clone();
+        let (images, report_bug) = (self.images.clone(), self.report_bug.clone());
         let pixels = canvas(
             |_, _, _| (),
             move |whole, (), window, _| {
@@ -347,7 +354,7 @@ impl<H: ImageCore> PictureView<H> {
                     if let Err(error) =
                         window.paint_image(visible, bounds, corners, image, 0, false)
                     {
-                        tracing::error!(%error, "Could not paint the lightbox's picture");
+                        report_bug(&format!("The lightbox could not paint its picture ({error})"));
                     }
                 }
                 window.on_mouse_event(move |moved: &MouseMoveEvent, phase, _, cx| {

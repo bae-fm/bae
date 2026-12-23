@@ -93,6 +93,7 @@ impl Fixture {
             move |title, _, _, cx| {
                 causes.update(cx, |fixture, _| fixture.causes.push(title.to_string())).unwrap();
             },
+            |bug| panic!("{bug}"),
         )
     }
 

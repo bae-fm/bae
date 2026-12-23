@@ -207,6 +207,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         |_, _, _| (),
         |_, _| (),
         |_, _, _, _| (),
+        |bug| panic!("{bug}"),
     )
     .element("lightbox", window, cx);
     preview(div().relative().flex_none().w(WIDTH).h(HEIGHT).child(lightbox).into_any_element())

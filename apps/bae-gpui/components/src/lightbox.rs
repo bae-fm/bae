@@ -27,6 +27,7 @@ const ARROW: Pixels = px(48.);
 type Select<Id> = Rc<dyn Fn(Id, &mut Window, &mut App)>;
 type Dismiss = Rc<dyn Fn(&mut Window, &mut App)>;
 type OpenCauses = Rc<dyn Fn(SharedString, &DisplayError, &mut Window, &mut App)>;
+type ReportBug = Rc<dyn Fn(&str)>;
 
 /// One picture of a place as large as the window holds on the dark backdrop, with Close and the
 /// arrows, over the picture's name and the strip of the place's pictures.
@@ -39,6 +40,7 @@ pub struct GpuiLightbox<Item: LightboxImage, H> {
     on_select: Select<Item::Id>,
     on_dismiss: Dismiss,
     open_causes: OpenCauses,
+    report_bug: ReportBug,
 }
 
 impl<Item: LightboxImage + 'static, H: ImageCore> GpuiLightbox<Item, H>
@@ -48,6 +50,7 @@ where
     /// `focus` takes the lightbox's keys, and the caller focuses it as it opens the lightbox.
     /// `on_select` answers an arrow or a thumbnail, `on_dismiss` Close, Escape and a click
     /// beside what the lightbox shows, and `open_causes` the failed picture's Details.
+    /// `report_bug` takes a failure to draw the picture.
     #[expect(
         clippy::too_many_arguments,
         reason = "what the lightbox shows with, and what it asks of its caller"
@@ -61,6 +64,7 @@ where
         on_select: impl Fn(Item::Id, &mut Window, &mut App) + 'static,
         on_dismiss: impl Fn(&mut Window, &mut App) + 'static,
         open_causes: impl Fn(SharedString, &DisplayError, &mut Window, &mut App) + 'static,
+        report_bug: impl Fn(&str) + 'static,
     ) -> Self {
         Self {
             place,
@@ -71,6 +75,7 @@ where
             on_select: Rc::new(on_select),
             on_dismiss: Rc::new(on_dismiss),
             open_causes: Rc::new(open_causes),
+            report_bug: Rc::new(report_bug),
         }
     }
 
@@ -139,8 +144,11 @@ where
             Some((pixels, stage)) if stage.read(cx).draws(&lightbox, &picture) => (pixels, stage),
             _ => {
                 let (images, theme) = (lightbox.images.clone(), lightbox.theme);
-                let pixels = cx
-                    .new(|cx| shown_picture::PictureView::new(picture.clone(), images, theme, cx));
+                let report_bug = lightbox.report_bug.clone();
+                let pixels = cx.new(|cx| {
+                    let picture = picture.clone();
+                    shown_picture::PictureView::new(picture, images, theme, report_bug, cx)
+                });
                 let (picture, controls) = (picture.clone(), self.controls.clone());
                 let owner = cx.weak_entity();
                 let stage = cx.new(|cx| stage::Stage::new(&lightbox, picture, controls, owner, cx));
