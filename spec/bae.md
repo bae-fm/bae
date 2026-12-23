@@ -10512,6 +10512,17 @@ warning, for an element that the app places elsewhere than the board does,
 fails the shot. Each release has its build log attached, which shows what
 GitHub built and which tests ran and passed.
 
+### 11.11 GitHub's check of main
+
+GitHub builds and tests bae's `main` after a push, and the README shows whether
+the newest check passed. One check runs at a time. A push that lands during a
+check waits for its end, and a later push takes the waiting one's place.
+
+The check builds the Rust crates and the Mac, iPhone, Android, Linux and Windows
+apps, and runs their lints and tests. It also draws each scene of the Mac,
+iPhone, Android and Linux apps with the scene's board, and fails when the two
+differ.
+
 ---
 ## Appendix A. Schema
 

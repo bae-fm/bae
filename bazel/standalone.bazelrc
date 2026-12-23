@@ -18,13 +18,20 @@ build --//bazel/android:debug_keystore=@rules_android//tools/android:debug_keyst
 common --http_connector_attempts=12
 
 # build:linux applies on a Linux machine only: the Rust and Android compilers
-# that run on x86-64 Linux, which the defaults take from a Mac.
+# that run on x86-64 Linux, which the defaults take from a Mac, and the crates
+# as cargo resolves them for Linux.
 common --enable_platform_specific_config
-# On Windows the two rustc actions share a directory and the first
-# leaves a read-only .rmeta that the second cannot overwrite.
-build:macos --config=pipelining
-build:linux --config=pipelining
+# Each crate compiles once here, with no --config=pipelining: GitHub's cache may
+# keep one of the two outputs that pipelining makes of a crate, and the other,
+# made again, can have a different hash. Windows cannot pipeline: its two rustc
+# actions share a folder, and the first leaves a read-only .rmeta there that the
+# second cannot overwrite.
+#
+# A program on Linux holds no debugging information, which would come from C code
+# and Rust's own library: GitHub's cache keeps the programs.
+build:linux --@rules_rust//rust/settings:extra_rustc_flag=-Cstrip=debuginfo
 build:linux --//bazel/rust:rust_exec=linux
+build:linux --//bazel/config:bridge=dev_linux
 build:linux --//bazel/android:android_exec=linux
 
 # The Windows jobs set the host and target to the same MSVC platform.

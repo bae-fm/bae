@@ -1,0 +1,59 @@
+name: GPUI tests
+
+# The GPUI app on Linux: its checks, its crates' tests, the tests that open the
+# app on an X11 and on a Wayland display, the compile of its Windows code, and
+# its shots. test-macos.yml builds the program that opens the app on a Mac.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Git ref to checkout'
+        type: string
+        default: ''
+
+env:
+  TARGETS: |
+    //apps/bae-gpui/...
+    -//apps/bae-gpui/mac/...
+    -//apps/bae-gpui:run
+    //apps/bae-gpui/windows:compile_test
+    //bazel/deps:gpui_display_test_wayland
+    //bazel/deps:gpui_display_test_x11
+
+jobs:
+  app:
+    name: GPUI app
+    # The pinned linker loads libxml2.so.2, which Ubuntu 26.04 does not have.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: ./.github/actions/setup-bazel
+        with:
+          cache: gpui
+
+      - name: Run the tests
+        run: |
+          bae-bazel test --keep_going --test_summary=detailed --test_tag_filters=-check \
+            -- $TARGETS
+
+      - name: Run the checks
+        if: ${{ !cancelled() }}
+        run: bae-bazel build --config=check --keep_going -- $TARGETS
+
+      - name: Take the shots
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/take-shots
+        with:
+          app: gpui
+          target: //apps/bae-gpui/shots-test:capture
+
+      - name: Save Bazel's outputs
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        uses: ./.github/actions/save-bazel-cache
+        with:
+          cache: gpui
+          budget: 2400

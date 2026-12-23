@@ -2,8 +2,7 @@
 # Points this checkout's bae-libvips at the folder of this machine's libvips
 # store that holds the release scripts/bae-libvips-release pins, and builds
 # this machine's dist there when it is missing, as scripts/prepare-ffmpeg.sh
-# does for FFmpeg. A Mac and a Linux machine build their desktop dist here; CI
-# builds the Windows and Linux dists through .github/actions/setup-libvips. The
+# does for FFmpeg. A Mac and a Linux machine build their desktop dist here. The
 # Android dists come from scripts/build-libvips-android.sh into the same
 # folder, which calls this with --folder-only to get the folder and build no
 # desktop dist.

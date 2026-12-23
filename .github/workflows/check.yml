@@ -1,0 +1,48 @@
+name: Check
+
+# Builds and tests main on GitHub's own runners, one job or more for each
+# platform, so that a visitor sees whether it passes. A push that lands while a
+# check runs waits for it, and a later one takes the waiting one's place.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: false
+
+# A job that saves its outputs deletes its older caches.
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  rust:
+    name: Rust
+    uses: ./.github/workflows/test-rust.yml
+
+  gpui:
+    name: Linux
+    uses: ./.github/workflows/test-gpui.yml
+
+  android:
+    name: Android
+    uses: ./.github/workflows/test-android.yml
+
+  macos:
+    name: Mac
+    uses: ./.github/workflows/test-macos.yml
+    with:
+      crates: false
+
+  ios:
+    name: iPhone
+    uses: ./.github/workflows/test-ios.yml
+
+  windows:
+    name: Windows
+    uses: ./.github/workflows/test-windows.yml
+    with:
+      ref: ${{ github.sha }}

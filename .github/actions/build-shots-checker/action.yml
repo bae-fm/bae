@@ -1,0 +1,16 @@
+name: Build shots-checker
+description: Build the program that draws bae's boards and compares shots with them, and put it on PATH
+
+runs:
+  using: composite
+  steps:
+    # It compiles optimized, since it compares pictures.
+    - name: Build shots-checker
+      shell: bash
+      run: |
+        bae-bazel build --compilation_mode=opt @shots//shots:shots-checker
+        checker="$(bae-bazel cquery --compilation_mode=opt --output=files @shots//shots:shots-checker)"
+        cp "$(bae-bazel info execution_root)/$checker" "$RUNNER_TEMP/bae-bazel/bin/shots-checker"
+        # It keeps the Chrome that draws the boards in this folder.
+        mkdir -p "$RUNNER_TEMP/shots-volume"
+        echo "SHOTS_VOLUME=$RUNNER_TEMP/shots-volume" >> "$GITHUB_ENV"

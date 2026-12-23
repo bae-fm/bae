@@ -1,0 +1,72 @@
+name: Take an app's shots
+description: Draw every scene of an app, compare each with its board, and fail on a finding
+
+inputs:
+  app:
+    description: The app's platform word, which is mac, ios, android or gpui
+    required: true
+  target:
+    description: The app's shots test
+    required: true
+  flags:
+    description: Bazel flags of the shots test
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/build-shots-checker
+
+    # The boards of the Android and GPUI apps draw on Linux, and those of the
+    # Mac and iPhone apps on a Mac, in the fonts that macOS has.
+    - name: Take the shots and compare them with their boards
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        TARGET: ${{ inputs.target }}
+      run: python3 "$GITHUB_ACTION_PATH/linux.py" "$APP" "$TARGET"
+
+    - name: Take the shots
+      if: runner.os == 'macOS'
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        TARGET: ${{ inputs.target }}
+      run: |
+        windows=()
+        if [ "$APP" = mac ]; then windows=(--windows); fi
+        platform="$(tr '[:lower:]' '[:upper:]' <<< "$APP")"
+        export "BUILDS_SHOTS_BOARD_SIZES_$platform=$(shots-checker board-sizes --app "$APP" ${windows[@]+"${windows[@]}"})"
+        # The Mac's test also takes the scenes whose windows need the keyboard
+        # focus.
+        export BUILDS_SHOTS_WINDOWS_MAC=1
+        status=0
+        # shellcheck disable=SC2086 # The flags are words.
+        bae-bazel test ${{ inputs.flags }} --nozip_undeclared_test_outputs --test_output=errors \
+          --test_summary=detailed "$TARGET" || status=$?
+        # Each shard writes a folder of its own.
+        logs="$(bae-bazel info bazel-testlogs)/$(sed 's|^//||; s|:|/|' <<< "$TARGET")"
+        mkdir -p "$RUNNER_TEMP/shots-taken"
+        find "$logs" -path '*/test.outputs/*' -type f -exec cp {} "$RUNNER_TEMP/shots-taken" \;
+        ls "$RUNNER_TEMP/shots-taken"
+        exit "$status"
+
+    - name: Compare the shots with their boards
+      if: ${{ !cancelled() && runner.os == 'macOS' }}
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+      run: |
+        windows=()
+        if [ "$APP" = mac ]; then windows=(--windows); fi
+        shots-checker run --app "$APP" ${windows[@]+"${windows[@]}"} --taken "$RUNNER_TEMP/shots-taken"
+
+    - name: Keep the shots report
+      if: ${{ failure() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: shots-${{ inputs.app }}
+        path: shots/
+        if-no-files-found: ignore
+        retention-days: 7

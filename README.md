@@ -1,5 +1,7 @@
 # bae
 
+[![Check](https://github.com/bae-fm/bae/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/bae-fm/bae/actions/workflows/check.yml?query=branch%3Amain)
+
 bae is a music library and player for a household. It plays the music you
 already have, as files on your own disks, and keeps one library on every
 device in the household.

@@ -1,0 +1,43 @@
+name: Save Bazel's outputs
+description: Save what a run of main's check built for the next run of the same job
+
+inputs:
+  cache:
+    description: The name that the job gave setup-bazel
+    required: true
+  budget:
+    description: The most megabytes of outputs to keep, before compression
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # GitHub keeps 10 GB of caches for the repository, which the jobs share.
+    - name: Trim Bazel's outputs
+      shell: bash
+      run: |
+        df -h /
+        python3 "$GITHUB_ACTION_PATH/trim.py" "$RUNNER_TEMP/bazel-disk" \
+          "$RUNNER_TEMP/bae-bazel/started" "${{ inputs.budget }}"
+
+    - name: Save Bazel's outputs
+      uses: actions/cache/save@v5
+      with:
+        path: ${{ runner.temp }}/bazel-disk
+        key: bazel-${{ inputs.cache }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    # The next run restores the newest cache alone.
+    - name: Delete the job's older caches
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        KEY: bazel-${{ inputs.cache }}-
+        NEWEST: bazel-${{ inputs.cache }}-${{ github.run_id }}-${{ github.run_attempt }}
+      run: |
+        gh cache list --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key "$KEY" --limit 100 \
+          --json id,key,sizeInBytes > "$RUNNER_TEMP/caches.json"
+        cat "$RUNNER_TEMP/caches.json"
+        if jq -e 'any(.[]; .key == env.NEWEST)' "$RUNNER_TEMP/caches.json" > /dev/null; then
+          jq -r '.[] | select(.key != env.NEWEST) | .id' "$RUNNER_TEMP/caches.json" |
+            while read -r id; do gh cache delete --repo "$GITHUB_REPOSITORY" "$id"; done
+        fi

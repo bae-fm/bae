@@ -43,6 +43,10 @@ HOLD_LIMIT = 90.0
 # (`apple_test_runner.bzl`).
 OWN_LIMIT_VARIABLE = "BAE_OWN_TIME_LIMIT_SECONDS"
 
+# The variable that multiplies both limits on a Mac slower than those they were
+# set on, such as GitHub's (.github/workflows/test-macos.yml).
+LIMIT_SCALE_VARIABLE = "BAE_TIME_LIMIT_SCALE"
+
 
 def lock(file):
     fcntl.flock(file, fcntl.LOCK_EX)
@@ -551,6 +555,7 @@ if __name__ == "__main__":
         signal.signal(signal.SIGTERM, terminate)
     # TEST_TMPDIR and TMPDIR belong to one Bazel action.
     user_temp = subprocess.check_output(["/usr/bin/getconf", "DARWIN_USER_TEMP_DIR"], text=True).strip()
+    scale = float(os.environ.get(LIMIT_SCALE_VARIABLE, "1"))
     own_limit = os.environ.get(OWN_LIMIT_VARIABLE)
     target = os.environ.get("TEST_TARGET") or f"a run in {os.getcwd()}"
     # A Mac test's host placement names the file (apple_test_host.py).
@@ -562,7 +567,8 @@ if __name__ == "__main__":
                 sys.argv[1],
                 sys.argv[2:],
                 target,
-                float(own_limit) if own_limit else None,
+                float(own_limit) * scale if own_limit else None,
+                HOLD_LIMIT * scale,
                 launched=Path(launched) if launched else None,
             )
         )

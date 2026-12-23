@@ -20,7 +20,7 @@ runs:
       shell: bash
       run: |
         # The runner image's apt sources for software this job never installs
-        # fail the index refresh when their mirrors do; see setup-linux.
+        # fail the index refresh when their mirrors do.
         sudo rm -f \
           /etc/apt/sources.list.d/azure-cli.* \
           /etc/apt/sources.list.d/microsoft-prod.* \

@@ -1,24 +1,46 @@
 name: 'Setup Bazel'
 description: 'Put bae-bazel on PATH to build locally on the GitHub runner'
 
+inputs:
+  cache:
+    description: 'The name of the job whose saved outputs to restore. Without it, the job builds with no cache.'
+    default: ''
+
 runs:
   using: 'composite'
   steps:
     # The Xcode that bae's own builds use (.bazelrc, xcode_build), which the
     # xcode-27 image installs. Bazel's Xcode detection and the tools of the
-    # release steps both read it.
+    # release steps read the selected one, and MODULE.bazel's paths name the one
+    # at the default location, which is a link on the image.
     - name: Select Xcode 27.3
       if: runner.os == 'macOS'
       shell: bash
       run: |
-        sudo xcode-select -s /Applications/Xcode_27.3.app
-        echo "DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer" >> "$GITHUB_ENV"
+        sudo ln -sfn /Applications/Xcode_27.3.app /Applications/Xcode.app
+        sudo xcode-select -s /Applications/Xcode.app
+        echo "DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer" >> "$GITHUB_ENV"
+        xcodebuild -version
 
-    # Bazel downloads the Android SDK and the compilers that it builds with, so
-    # the image's copies make room for the build.
     - name: Free disk space
       if: runner.os == 'Linux'
       uses: ./.github/actions/free-ubuntu-runner-disk
+
+    # The GPUI app's launch tests start their displays in user namespaces of
+    # their own (bazel/deps/gpui_display.sh), which Ubuntu lets no program make
+    # by default. Bazel's sandbox uses them too.
+    - name: Install what the Linux tests run
+      if: runner.os == 'Linux'
+      shell: bash
+      # Bazel downloads the Android SDK that it builds with, so the image's copy
+      # makes room for it.
+      run: |
+        sudo rm -rf "${ANDROID_HOME:?}"
+        echo "ANDROID_HOME=" >> "$GITHUB_ENV"
+        sudo rm -f /etc/apt/sources.list.d/{azure-cli,microsoft-prod,packages-microsoft-prod,google-chrome}.*
+        sudo apt-get update
+        sudo apt-get install --yes --no-install-recommends bubblewrap libasound2t64
+        sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
 
     - name: Install Bazelisk
       if: runner.os != 'Windows'
@@ -43,14 +65,32 @@ runs:
     - name: Put bae-bazel on PATH
       if: runner.os != 'Windows'
       shell: bash
+      env:
+        CACHE: ${{ inputs.cache }}
       run: |
+        folder="$RUNNER_TEMP/bae-bazel"
+        touch "$folder/started"
+        {
+          echo "common --color=yes --curses=no --show_progress_rate_limit=60"
+          if [ -n "$CACHE" ]; then echo "common --disk_cache=$RUNNER_TEMP/bazel-disk"; fi
+        } > "$folder/ci.bazelrc"
         {
           echo '#!/bin/sh'
-          printf 'exec %q --noworkspace_rc --bazelrc=%q/bazel/standalone.bazelrc "$@"\n' \
-            "$RUNNER_TEMP/bae-bazel/bin/bazelisk" "$GITHUB_WORKSPACE"
-        } > "$RUNNER_TEMP/bae-bazel/bin/bae-bazel"
-        chmod +x "$RUNNER_TEMP/bae-bazel/bin/bae-bazel"
-        echo "$RUNNER_TEMP/bae-bazel/bin" >> "$GITHUB_PATH"
+          printf 'exec %q --noworkspace_rc --bazelrc=%q --bazelrc=%q "$@"\n' \
+            "$folder/bin/bazelisk" "$GITHUB_WORKSPACE/bazel/standalone.bazelrc" "$folder/ci.bazelrc"
+        } > "$folder/bin/bae-bazel"
+        chmod +x "$folder/bin/bae-bazel"
+        echo "$folder/bin" >> "$GITHUB_PATH"
+
+    # save-bazel-cache writes these. A run whose commit changed little finds
+    # most of its outputs in the newest one.
+    - name: Restore Bazel's outputs
+      if: inputs.cache != '' && runner.os != 'Windows'
+      uses: actions/cache/restore@v5
+      with:
+        path: ${{ runner.temp }}/bazel-disk
+        key: bazel-${{ inputs.cache }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: bazel-${{ inputs.cache }}-
 
     - name: Install Bazelisk and bae-bazel for Windows
       if: runner.os == 'Windows'

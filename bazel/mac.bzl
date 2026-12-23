@@ -23,8 +23,10 @@ _mac_sh_test, _mac_sh_test_internal = with_cfg(sh_test).set(
 # its other steps run.
 _ON_A_MAC = {"test": [Label("@platforms//os:macos")]}
 
-def mac_sh_test(name, **kwargs):
-    _mac_sh_test(name = name, exec_group_compatible_with = _ON_A_MAC, **kwargs)
+def mac_sh_test(name, tags = [], **kwargs):
+    """A shell test that a Mac runs, tagged `mac`: a build on a Linux machine
+    leaves it out by the tag, since no machine there can run it."""
+    _mac_sh_test(name = name, exec_group_compatible_with = _ON_A_MAC, tags = tags + ["mac"], **kwargs)
 
 def _mac_test_tool_impl(ctx):
     return [DefaultInfo(

@@ -1,13 +1,16 @@
 name: macOS tests
 
-# The macOS release's gate, which release-macos.yml calls: every test of the Mac
-# app, the shots among them, and the checks of its build. The release builds
-# nothing unless every job here passes.
+# The Mac app's checks, its tests and its shots, for main's check (check.yml) and
+# for the macOS release (release-macos.yml), which builds nothing unless every
+# job here passes. The release also lints and tests the Rust crates on the Mac,
+# with the features of both editions; main's check runs them on Linux
+# (test-rust.yml).
 #
 # Every job builds from source through Bazel on this runner (`bae-bazel`, from
 # .github/actions/setup-bazel): no remote cache, no remote executor and no
-# connection to our machines. The jobs run at the same time, since each one's
-# Bazel folders are its own.
+# connection to our machines. GitHub gives this account about three Macs at once
+# and cancels a job that has waited about 20 minutes for one, so the tests start
+# after the checks end. The other jobs run at the same time as them.
 
 on:
   workflow_call:
@@ -17,70 +20,40 @@ on:
         required: false
         type: string
         default: ''
+      crates:
+        description: 'Whether to lint and test the Rust crates on the Mac too'
+        required: false
+        type: boolean
+        default: true
 
 env:
-  CARGO_TERM_COLOR: always
-  RUST_BACKTRACE: 1
-  # The targets that build for the Mac, as Bazel patterns, one to a line: every
-  # package but the iPhone's, Android's and Windows's, the bridge libraries that
-  # build for them and what only they build, and the release apps' own tests,
-  # which each build job runs before it signs. release_gate holds the whole
-  # suites that only a release runs (baeTests and baeUITests).
-  MAC_TARGETS: |
-    //...
-    //apps/bae-macos/bae:release_gate
-    -//apps/bae-android/...
-    -//apps/bae-ios/...
-    -//bazel/android/...
-    -//bazel/ios/...
-    -//bazel/bridge:android_arm64_shared
-    -//bazel/bridge:android_x86_64_shared
-    -//bazel/bridge:ios_bindings_library
-    -//bazel/bridge:ios_generator_config
-    -//bazel/bridge:ios_screen_fields
-    -//bazel/bridge:ios_library
-    -//bazel/bridge:ios_sim_library
-    -//bazel/bridge:ios_swift_bindings
-    -//bazel/bridge:kotlin_bindings
-    -//bazel/bridge:kotlin_generator_config
-    -//bazel/bridge:kotlin_screen_fields
-    -//bazel/bridge:phone_host_kotlin_bindings
-    -//bazel/bridge:phone_host_shared
-    -//bazel/bridge:phone_host_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_albums_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_editing_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_import_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_people_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_playback_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_playlists_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_search_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_settings_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_shared_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_sync_exports_test
-    -//bazel/bridge:phone_host_bae_bridge_transfers_exports_test
-    -//bazel/deps:ffmpeg_android_aarch64
-    -//bazel/deps:ffmpeg_android_build
-    -//bazel/deps:ffmpeg_android_x86_64
-    -//bazel/deps:libvips_android_aarch64
-    -//bazel/deps:libvips_android_aarch64_build
-    -//bazel/deps:libvips_android_x86_64
-    -//bazel/deps:libvips_android_x86_64_build
-    -//apps/bae-macos/bae:baeium_localizable_strings
-  # The packages whose Rust tests the baeium features change.
+  APP_TARGETS: |
+    //apps/bae-macos/...
+    //apps/BaeKit/...
+    //bazel/macos/...
   CRATE_TARGETS: |
     //core/...
     //bae-bridge/...
-    //tools/...
-  # What every Bazel test run here prints: each test target and its result,
+    //tools/bae-fragments-build/...
+    //tools/bae-gen/...
+    //tools/bae-loc/...
+    //tools/bae-schema-manifest/...
+    //tools/bae-theme/...
+  # What each Bazel test run here prints: each test target and its result,
   # which the release's log keeps, and the output of each failed test.
   TEST_FLAGS: --keep_going --test_summary=detailed --test_output=errors
+  COPIED_FILES: --run_under=${{ github.workspace }}/.github/actions/setup-bazel/with-copied-files.sh
+  # The tests that open windows share one display, so they run one at a time.
+  # GitHub's Mac has three cores and takes several times as long as the Macs
+  # that the tests' limits were set on.
+  WINDOW_TEST_FLAGS: >-
+    --local_test_jobs=1 --test_env=BUILDS_DISPLAY --test_env=BUILDS_TEST_HOSTS
+    --test_env=BAE_TIME_LIMIT_SCALE=6 --test_timeout=360,1800,3600,7200
 
 jobs:
   checks:
-    # Clippy with coven's typed lints and rustfmt over every target that builds
-    # for the Mac, and the tests tagged `check`: the checker tests, the Swift
-    # lints, the checks of the app's build and the release's.
+    # The lints of the apps' Swift and Kotlin, the checks of the Mac app's
+    # build, and the other checks whose tool is a Mac program.
     name: macOS checks
     runs-on: xcode-27
     steps:
@@ -92,35 +65,51 @@ jobs:
         fetch-depth: 0
 
     - uses: ./.github/actions/setup-bazel
+      with:
+        cache: mac-checks
 
-    - name: Setup Rust environment
-      uses: ./.github/actions/setup-rust
+    - uses: ./.github/actions/build-shots-checker
 
-    - uses: ./.github/actions/install-shots
+    - name: Check the app
+      run: bae-bazel test --config=check $COPIED_FILES $TEST_FLAGS -- $APP_TARGETS //tools/lint/...
 
-    # Two checks run on the machine that runs them, since they read what Bazel
-    # cannot hash: the generated Bazel files' check reads the crates' sources
-    # from cargo's registry, which cargo fetches here, and the shots-without-
-    # boards check runs the installed shots-checker, where its script looks for it.
-    - name: Give the local checks what they read
-      run: |
-        cargo fetch --locked
-        mkdir -p "$HOME/.local/bin"
-        ln -sf "$RUNNER_TEMP/shots-programs/bin/shots-checker" "$HOME/.local/bin/shots-checker"
-
-    - name: Lint every Rust target
-      # Only the lints' outputs: the Swift and the app's builds belong to the
-      # other jobs, and building them here too took hours.
-      run: bae-bazel build --config=check --output_groups=clippy_checks,rustfmt_checks --keep_going -- $MAC_TARGETS
-
-    - name: Run the checks
+    - name: Run the checks whose tool is a Mac program
       if: ${{ !cancelled() }}
-      run: bae-bazel test --config=check $TEST_FLAGS --test_env=SHOTS_VOLUME -- $MAC_TARGETS
+      run: |
+        bae-bazel test --build_tests_only --test_tag_filters=mac,-local $COPIED_FILES $TEST_FLAGS \
+          -- //scripts/... //tools/bazel-gen/...
+
+    # These two checks read what Bazel cannot hash, from the checkout that their
+    # files link to. The check of the generated Bazel files reads the crates'
+    # sources from cargo's registry, which cargo fetches here. The shots-without-
+    # boards check runs the installed shots-checker, where its script looks for
+    # it.
+    - name: Run the checks that read this machine
+      if: ${{ !cancelled() }}
+      run: |
+        RUSTC_WRAPPER="" cargo fetch --locked
+        mkdir -p "$HOME/.local/bin"
+        ln -sf "$RUNNER_TEMP/bae-bazel/bin/shots-checker" "$HOME/.local/bin/shots-checker"
+        bae-bazel test --test_env=SHOTS_VOLUME $TEST_FLAGS \
+          -- //scripts:shots_without_boards //tools/bazel-gen:bazel_files
+
+    - name: Build the other programs that run on a Mac
+      if: ${{ !cancelled() }}
+      run: bae-bazel build --config=check --keep_going //:format //apps/bae-gpui/mac/...
+
+    - name: Save Bazel's outputs
+      if: ${{ !cancelled() && github.event_name == 'push' }}
+      uses: ./.github/actions/save-bazel-cache
+      with:
+        cache: mac-checks
+        budget: 2400
 
   tests:
-    # Every test that opens no window: each crate's with the full edition's
-    # bridge features and baeTests, then each crate's with baeium's.
+    # The app's tests, the tests that open its windows among them, and its UI
+    # tests.
     name: macOS tests
+    needs: checks
+    if: ${{ !cancelled() }}
     runs-on: xcode-27
     steps:
     - name: Checkout code
@@ -129,28 +118,10 @@ jobs:
         ref: ${{ inputs.ref || github.sha }}
 
     - uses: ./.github/actions/setup-bazel
-
-    - name: Run the tests (full edition)
-      run: bae-bazel test --build_tests_only --test_tag_filters=-display,-check $TEST_FLAGS -- $MAC_TARGETS
-
-    - name: Run the crates' tests (baeium)
-      if: ${{ !cancelled() }}
-      run: |
-        bae-bazel test --build_tests_only --//bazel/config:bridge=dev_baeium \
-          --test_tag_filters=-display,-check $TEST_FLAGS -- $CRATE_TARGETS
-
-  window-tests:
-    # The tests that open windows, one at a time: they share one screen and
-    # the library the bundles write to /tmp/bae-app-tests.
-    name: macOS window tests
-    runs-on: xcode-27
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v6
       with:
-        ref: ${{ inputs.ref || github.sha }}
+        cache: mac-tests
 
-    - uses: ./.github/actions/setup-bazel
+    - uses: ./.github/actions/prepare-mac-display
 
     - name: Setup virtual audio device
       run: |
@@ -158,15 +129,17 @@ jobs:
         SwitchAudioSource -a
         SwitchAudioSource -s "Null Audio Device"
 
-    - name: Run the window tests
-      # GitHub's macOS images turn on Reduce Motion and Reduce Transparency.
-      # These tests watch the app move and read its pictures, so they run as
-      # on a Mac with both off.
+    - name: Run the tests
       run: |
-        defaults write com.apple.universalaccess reduceMotion -bool false
-        defaults write com.apple.universalaccess reduceTransparency -bool false
-        bae-bazel test --build_tests_only --test_tag_filters=display --local_test_jobs=1 \
-          $TEST_FLAGS -- $MAC_TARGETS
+        bae-bazel test --test_tag_filters=-check $WINDOW_TEST_FLAGS $TEST_FLAGS \
+          -- $APP_TARGETS //apps/bae-macos/bae:release_gate
+
+    - name: Save Bazel's outputs
+      if: ${{ !cancelled() && github.event_name == 'push' }}
+      uses: ./.github/actions/save-bazel-cache
+      with:
+        cache: mac-tests
+        budget: 2400
 
   shots:
     # The shots harness draws every scene in the app, and `shots-checker run`
@@ -180,32 +153,47 @@ jobs:
         ref: ${{ inputs.ref || github.sha }}
 
     - uses: ./.github/actions/setup-bazel
-
-    - name: Setup Rust environment
-      uses: ./.github/actions/setup-rust
-
-    - uses: ./.github/actions/install-shots
-
-    - name: Take the shots
-      # The test host receives only the variables that `--test_env` names with
-      # a value.
-      run: |
-        sizes="$(shots-checker board-sizes --app mac --windows)"
-        bae-bazel test //apps/bae-macos/bae:baeShots --nozip_undeclared_test_outputs \
-          --test_summary=detailed --test_output=errors \
-          "--test_env=BUILDS_SHOTS_BOARD_SIZES_MAC=$sizes" --test_env=BUILDS_SHOTS_WINDOWS_MAC=1
-        taken="$(bae-bazel info bazel-testlogs)/apps/bae-macos/bae/baeShots/test.outputs"
-        ls "$taken"
-        echo "SHOTS_TAKEN=$taken" >> "$GITHUB_ENV"
-
-    - name: Compare the shots with their boards
-      run: shots-checker run --app mac --windows --taken "$SHOTS_TAKEN"
-
-    - name: Keep the shots report
-      if: ${{ failure() }}
-      uses: actions/upload-artifact@v7
       with:
-        name: shots-macos
-        path: shots/
-        if-no-files-found: ignore
-        retention-days: 7
+        cache: mac-shots
+
+    - uses: ./.github/actions/prepare-mac-display
+
+    - uses: ./.github/actions/take-shots
+      with:
+        app: mac
+        target: //apps/bae-macos/bae:baeShots
+        flags: ${{ env.WINDOW_TEST_FLAGS }}
+
+    - name: Save Bazel's outputs
+      if: ${{ !cancelled() && github.event_name == 'push' }}
+      uses: ./.github/actions/save-bazel-cache
+      with:
+        cache: mac-shots
+        budget: 2400
+
+  crates:
+    name: Rust crates on macOS
+    if: ${{ inputs.crates }}
+    runs-on: xcode-27
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.ref || github.sha }}
+
+    - uses: ./.github/actions/setup-bazel
+
+    - name: Run the tests (full edition)
+      run: bae-bazel test --test_tag_filters=-check $TEST_FLAGS -- $CRATE_TARGETS
+
+    - name: Lint the crates
+      if: ${{ !cancelled() }}
+      run: |
+        bae-bazel build --config=check --output_groups=clippy_checks,rustfmt_checks --keep_going \
+          -- $CRATE_TARGETS
+
+    - name: Run the tests (baeium)
+      if: ${{ !cancelled() }}
+      run: |
+        bae-bazel test --build_tests_only --//bazel/config:bridge=dev_baeium \
+          --test_tag_filters=-check $TEST_FLAGS -- $CRATE_TARGETS

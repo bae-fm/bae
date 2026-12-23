@@ -1,131 +1,90 @@
 name: iOS tests
 
-# The iOS release's gate, which release-ios.yml calls: every test of the iPhone
-# app in both editions, and the shots. The hosted tests run in the simulator,
-# since a GitHub Mac is on no development profile and the run needs no signing.
-# The release builds nothing unless every job here passes. The Rust tests run on
-# the Mac, since cargo runs no test on a device.
+# The iPhone app's checks, its tests and its shots, in a simulator, for main's
+# check (check.yml) and for the iOS release (release-ios.yml), which builds
+# nothing unless the job here passes. builds' own CI runs the hosted tests in
+# the signed iPhone app on a Mac. A GitHub Mac has no signing identity and is on
+# no development profile, so the same tests run here in the simulator's app.
 
 on:
   workflow_call:
     inputs:
       ref:
         description: 'Git ref to checkout'
-        required: true
         type: string
+        default: ''
 
 env:
-  CARGO_TERM_COLOR: always
-  RUST_BACKTRACE: 1
+  # bae_on_mac is the signed app.
+  APP_TARGETS: |
+    //apps/bae-ios/...
+    //bazel/ios/...
+    //apps/bae-ios/bae:baeAppSmokeTestsInSimulator
+    //apps/bae-ios/bae:baeAppTestsInSimulator
+    -//apps/bae-ios/bae:bae_on_mac
+  # The tests share one simulator, so they run one at a time. GitHub's Mac has
+  # three cores and takes several times as long as the Macs that the tests'
+  # limits were set on.
+  SIMULATOR_FLAGS: >-
+    --local_test_jobs=1 --test_env=BUILDS_SIMULATOR --test_timeout=360,1800,3600,7200
 
 jobs:
-  rust:
-    name: Rust
-    uses: ./.github/workflows/test-rust.yml
-    with:
-      ref: ${{ inputs.ref }}
-      runner: macos-26
-      full: bae-bridge/oauth-providers,bae-bridge/cloudkit,bae-bridge/cast
-      baeium: bae-bridge/cast
-
   app:
-    name: iOS app (${{ matrix.edition }})
-    # The Xcode and iOS simulator that bae's own iOS builds use, so the UI
-    # tests run on the same iOS. On the iOS 26.5 simulator of the macos-26
-    # image, a drag the UI tests send lifts a list's row and never drops it.
+    name: iPhone app
     runs-on: xcode-27
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-    strategy:
-      fail-fast: false
-      matrix:
-        edition: [full, baeium]
-
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v6
-      with:
-        ref: ${{ inputs.ref }}
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.sha }}
 
-    - name: Setup macOS environment
-      uses: ./.github/actions/setup-macos
+      - uses: ./.github/actions/setup-bazel
+        with:
+          cache: ios
 
-    - name: Setup Rust environment
-      uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/prepare-simulator
 
-    # test.sh writes the shots harness, which the test bundles compile.
-    - uses: ./.github/actions/install-shots
+      - name: Run the tests
+        run: |
+          started="$(date '+%Y-%m-%d %H:%M:%S')"
+          status=0
+          bae-bazel test --test_tag_filters=-check $SIMULATOR_FLAGS --keep_going \
+            --test_summary=detailed --test_output=errors -- $APP_TARGETS || status=$?
+          # The app logs its own side of a failed step. The simulator's log also
+          # has what the system did, such as a drag session's start and end.
+          if [ "$status" -ne 0 ]; then
+            xcrun simctl spawn "$BUILDS_SIMULATOR" log show --info --debug \
+              --start "$started" > "$RUNNER_TEMP/simulator.log" \
+              || echo "The simulator's log could not be read."
+          fi
+          exit "$status"
 
-    - name: Resolve edition (cargo feature set)
-      # build-ios.sh reads BAE_BRIDGE_FEATURES. Casting ships in every edition,
-      # so `cast` is in both.
-      run: |
-        if [ "${{ matrix.edition }}" = "baeium" ]; then
-          echo "BAE_BRIDGE_FEATURES=cast" >> "$GITHUB_ENV"
-        else
-          echo "BAE_BRIDGE_FEATURES=oauth-providers,cloudkit,cast" >> "$GITHUB_ENV"
-        fi
+      - name: Run the checks
+        if: ${{ !cancelled() }}
+        run: |
+          bae-bazel build --config=check --keep_going -- $APP_TARGETS
 
-    - uses: ./.github/actions/setup-ios-ffmpeg
+      - name: Take the shots
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/take-shots
+        with:
+          app: ios
+          target: //apps/bae-ios/bae:baeShots
+          flags: ${{ env.SIMULATOR_FLAGS }}
 
-    - name: Build the app and its tests
-      run: |
-        brew install xcodegen
-        ./apps/bae-ios/test.sh --hosted-in-simulator --build-only
+      - name: Keep the simulator's logs of a failed run
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-simulator-log
+          path: |
+            ${{ runner.temp }}/simulator.log
+            ${{ runner.temp }}/simulator-host.log
+          if-no-files-found: ignore
+          retention-days: 7
 
-    - uses: ./.github/actions/prepare-simulator
-
-    - name: Run the tests
-      run: |
-        TESTS_START="$(date '+%Y-%m-%d %H:%M:%S')"
-        status=0
-        ./apps/bae-ios/test.sh --hosted-in-simulator --run-only || status=$?
-        # The app logs only its own side of a failed step; the simulator's
-        # log also holds what the system did, such as a drag session's
-        # start and end. A later step keeps it.
-        if [ "$status" -ne 0 ]; then
-          xcrun simctl spawn "$BUILDS_SIMULATOR" log show --info --debug \
-            --start "$TESTS_START" > "$RUNNER_TEMP/simulator.log" \
-            || echo "The simulator's log could not be read."
-        fi
-        # A test removes its app log as it ends, so a log left on the device
-        # is the log of a test that ran out of time, whose end printed none.
-        find "$HOME/Library/Developer/CoreSimulator/Devices/$BUILDS_SIMULATOR/data" \
-          -name app.log -exec sh -c 'echo "---- app log left at $1 ----"; cat "$1"' sh {} \;
-        exit "$status"
-
-    # The boards draw the full edition's app.
-    - name: Take the shots
-      if: ${{ !cancelled() && matrix.edition == 'full' }}
-      run: |
-        ./apps/bae-ios/test.sh --build-only --bundle baeShots
-        export TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR="$RUNNER_TEMP/shots-taken"
-        mkdir -p "$TEST_RUNNER_TEST_UNDECLARED_OUTPUTS_DIR"
-        TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES_IOS="$(shots-checker board-sizes --app ios)"
-        export TEST_RUNNER_BUILDS_SHOTS_BOARD_SIZES_IOS
-        ./apps/bae-ios/test.sh --run-only --bundle baeShots
-        ls "$RUNNER_TEMP/shots-taken"
-
-    - name: Compare the shots with their boards
-      if: ${{ !cancelled() && matrix.edition == 'full' }}
-      run: shots-checker run --app ios --taken "$RUNNER_TEMP/shots-taken"
-
-    - name: Keep the shots report
-      if: ${{ failure() && matrix.edition == 'full' }}
-      uses: actions/upload-artifact@v7
-      with:
-        name: shots-ios
-        path: shots/
-        if-no-files-found: ignore
-        retention-days: 7
-
-    - name: Keep the simulator's logs of a failed run
-      if: ${{ failure() }}
-      uses: actions/upload-artifact@v7
-      with:
-        name: ios-simulator-log-${{ matrix.edition }}
-        path: |
-          ${{ runner.temp }}/simulator.log
-          ${{ runner.temp }}/simulator-host.log
-        if-no-files-found: ignore
-        retention-days: 7
+      - name: Save Bazel's outputs
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        uses: ./.github/actions/save-bazel-cache
+        with:
+          cache: ios
+          budget: 2400

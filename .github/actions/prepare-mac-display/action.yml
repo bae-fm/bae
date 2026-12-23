@@ -1,0 +1,37 @@
+name: Prepare a Mac's display
+description: Give the Mac's window tests a display of their own and the settings that they expect
+
+runs:
+  using: composite
+  steps:
+    # The tests find the display in BUILDS_DISPLAY and launch the app from a
+    # folder in BUILDS_TEST_HOSTS, which builds names on a development Mac. The
+    # display lasts until the job ends the program.
+    - name: Make the display
+      shell: bash
+      run: |
+        folder="$RUNNER_TEMP/mac-display"
+        mkdir -p "$folder" "$RUNNER_TEMP/test-hosts"
+        xcrun clang -Wall -fobjc-arc -framework AppKit "$GITHUB_ACTION_PATH/display.m" -o "$folder/display"
+        mkfifo "$folder/number"
+        nohup "$folder/display" > "$folder/number" 2> "$folder/log" &
+        read -r number < "$folder/number" || { cat "$folder/log"; exit 1; }
+        echo "BUILDS_DISPLAY=$number" >> "$GITHUB_ENV"
+        echo "BUILDS_TEST_HOSTS=$RUNNER_TEMP/test-hosts" >> "$GITHUB_ENV"
+        system_profiler SPDisplaysDataType
+
+    # GitHub's macOS images turn on Reduce Motion and Reduce Transparency. The
+    # tests watch the app move and read its pictures, so they run as on a Mac
+    # with both off.
+    - name: Turn off Reduce Motion and Reduce Transparency
+      shell: bash
+      run: |
+        defaults write com.apple.universalaccess reduceMotion -bool false
+        defaults write com.apple.universalaccess reduceTransparency -bool false
+
+    # A Mac with no trackpad shows scroll bars at all times, and they take
+    # width from each page that scrolls. The boards show pages on a Mac that
+    # shows them while a page scrolls.
+    - name: Show scroll bars when scrolling
+      shell: bash
+      run: defaults write -g AppleShowScrollBars -string WhenScrolling

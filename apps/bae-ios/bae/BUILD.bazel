@@ -350,11 +350,12 @@ ios_unit_test(
 )
 
 # The smoke tests run in their own launch with their fixture.
+SMOKE_TEST_ENV = {"BAE_UI_TESTING_CREATE_LIBRARY": "1"}
+
 ios_unit_test(
     name = "baeAppSmokeTests",
     args = SERIAL_HOSTED_TEST_ARGS,
-    env = HOSTED_TEST_ENV | foreground_limit("moderate") | {
-        "BAE_UI_TESTING_CREATE_LIBRARY": "1",
+    env = HOSTED_TEST_ENV | foreground_limit("moderate") | SMOKE_TEST_ENV | {
         "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppSmokeTests.xctest/Library/library.json",
     },
     bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
@@ -381,6 +382,68 @@ ios_unit_test(
         "//apps/bae-ios/bae/TestModules/baeAppSmokeTests",
     ],
 )
+
+# The same two bundles hosted in the app on a simulator, for a Mac with no
+# signing identity and no provisioning profile, such as GitHub's
+# (.github/workflows/test-ios.yml). They run only when a run names them. A
+# simulator loads a test bundle from beside the app, so this app carries the
+# smoke tests' fixture itself.
+ios_application(
+    name = "bae_in_simulator",
+    testonly = True,
+    bundle_id = "fm.bae.bae",
+    bundle_name = "bae",
+    families = ["iphone"],
+    features = TEST_BUNDLE_FEATURES,
+    infoplists = [":info_plist"],
+    linkopts = TEST_HOST_LINKOPTS,
+    minimum_os_version = MINIMUM_OS,
+    resources = [
+        ":app_resources",
+        ":hosted_tests_resources",
+    ],
+    deps = ["//apps/bae-ios/bae/Modules/bae"],
+)
+
+SIMULATOR_HOSTED_TEST_ENV = HOSTED_TEST_ENV | SIMULATOR_ENV | {"BAE_SIMULATOR_ACCESSIBILITY": "1"}
+
+[
+    ios_unit_test(
+        name = name + "InSimulator",
+        args = SERIAL_HOSTED_TEST_ARGS,
+        env = SIMULATOR_HOSTED_TEST_ENV | env,
+        exec_properties = SIMULATOR,
+        features = TEST_BUNDLE_FEATURES,
+        infoplists = [":app_tests_info_plist"],
+        minimum_os_version = MINIMUM_OS,
+        runner = SIMULATOR_RUNNER,
+        tags = [
+            "manual",
+            "simulator",
+            kind_tag(kind),
+        ],
+        target_compatible_with = ON_SIMULATOR,
+        test_host = ":bae_in_simulator",
+        timeout = "long",
+        deps = deps,
+    )
+    for name, kind, env, deps in [
+        (
+            "baeAppTests",
+            "interaction",
+            {"BAE_HOSTED_FAKE_INTERACTIONS": "1"},
+            ["//apps/bae-ios/bae/TestModules/baeAppTests"],
+        ),
+        (
+            "baeAppSmokeTests",
+            "smoke",
+            SMOKE_TEST_ENV | {
+                "BAE_UI_TESTING_LIBRARY_FIXTURE": "Library/library.json",
+            },
+            ["//apps/bae-ios/bae/TestModules/baeAppSmokeTests"],
+        ),
+    ]
+]
 
 # The shots host app, which shows one scene each launch: the scenes and bae's
 # look in baeShots, and the host half of the shots harness, over the app's
