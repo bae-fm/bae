@@ -321,16 +321,16 @@ impl LibraryRowShown {
             .when_some(fill, |row, fill| row.bg(fill))
             .child(div().flex_none().child(picture))
             .child(words)
-            .when(dropping, |row| {
-                row.child(
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .rounded(ThemeRadius::CONTROL)
-                        .border_2()
-                        .border_color(theme.accent()),
-                )
-            });
+            // The accent around a drop's target, hidden until tracks are over the row.
+            .child(
+                div()
+                    .absolute()
+                    .inset_0()
+                    .rounded(ThemeRadius::CONTROL)
+                    .border_2()
+                    .border_color(theme.accent())
+                    .when(!dropping, |accent| accent.invisible()),
+            );
 
         let (press, picks) = match action {
             LibraryRowAction::Opens(press) => (press, false),
