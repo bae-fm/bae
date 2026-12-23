@@ -73,10 +73,12 @@ public final class KeyedRead<Key: Equatable & Sendable, Value> {
         key = nil
     }
 
-    /// End the read and forget what it returned, once no screen shows it.
+    /// End the read and forget what it returned, once no screen shows it. It
+    /// writes only what it clears: a write that changes nothing would still
+    /// run each view that reads `shown` or `failure`.
     func hide() {
         stop()
-        shown = nil
-        failed = nil
+        if shown != nil { shown = nil }
+        if failed != nil { failed = nil }
     }
 }

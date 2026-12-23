@@ -33,6 +33,7 @@ bae_swift_test_library(
         "HistoryStoreTests.swift",
         "ImageStorePendingTests.swift",
         "ImageStoreTests.swift",
+        "KeyedReadTests.swift",
         "LatestFeedTests.swift",
         "LibrarySessionOpenerTests.swift",
         "LibraryValueTests.swift",
