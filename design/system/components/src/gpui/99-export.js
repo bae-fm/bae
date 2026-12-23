@@ -4,7 +4,8 @@
   Object.assign(GPUI, {
     revealFolder: 'Show in file manager',
     deviceName: 'this computer',
-    cameraDenied: 'Camera access is off. Paste the code below instead.',
+    cameraDenied: 'Camera access is off. Give your user account access to the camera.',
+    cameraUnavailable: 'No camera available.',
     cameraStartingSpinner: true,
     selectedPaneChip: 'solid',
     syncSetupNotices: {

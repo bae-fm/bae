@@ -5,6 +5,7 @@
   Object.assign(MAC, {
     deviceName: 'this Mac',
     cameraDenied: 'Camera access is off. Enable it in System Settings, or paste the code below.',
+    cameraUnavailable: 'No camera available. Paste the code below instead.',
     selectedPaneChip: 'on-accent'
   });
   // <el> with the face class on each host element at its root, or at a fragment's: a component's own root, so the face reaches its parts and never a component that another passes in.
@@ -402,7 +403,7 @@
     // The camera's picture in the Scan a code sheet, 300pt tall with a card's corners. `state`: `starting` (the default) while the camera opens, `denied` when camera access is off, `unavailable` with no camera, `camera` once its picture shows. Until the picture shows, the area says why in secondary text on the well.
     function QRScanner(props) {
       var state = props.state || 'starting';
-      var words = { starting: 'Starting camera…', denied: P.cameraDenied, unavailable: 'No camera available. Paste the code below instead.' }[state];
+      var words = { starting: 'Starting camera…', denied: P.cameraDenied, unavailable: P.cameraUnavailable }[state];
       return h('div', { className: cx('bae-m-qrscan', state === 'camera' && 'bae-m-qrscan-camera'), role: state === 'camera' ? 'img' : null, 'aria-label': state === 'camera' ? 'Camera' : null },
         state === 'starting' && P.cameraStartingSpinner ? h(P.Spinner, { label: words }) : words ? h('span', null, words) : null);
     }
