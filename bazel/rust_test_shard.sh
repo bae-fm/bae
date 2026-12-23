@@ -34,6 +34,20 @@ for argument in "$@"; do
     esac
 done
 
+# Each test opens its own copy of a library in a temporary folder. On a disk,
+# SQLite syncs each commit and reads the copy's pages back. No test cuts the
+# power, so on Linux the folders are in memory, where neither waits for a disk.
+# The memory outlasts the run, so the script removes the folders when the run
+# ends or is stopped.
+if [ "$(uname)" = Linux ]; then
+    TMPDIR=$(mktemp -d /dev/shm/rust-test.XXXXXX)
+    export TMPDIR
+    trap 'rm -rf "$TMPDIR"' EXIT
+fi
+
 # A test's name has no space, so each word of the list is one name.
 # shellcheck disable=SC2086
-exec "$binary" --exact "$@" $tests
+"$binary" --exact "$@" $tests &
+run=$!
+trap 'kill "$run"; wait "$run"' TERM
+wait "$run"
