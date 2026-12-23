@@ -99,7 +99,7 @@ impl LibraryRowPlace {
 
 impl GpuiLibraryRow {
     /// The height of a row: its picture and the padding above and below it.
-    fn height() -> gpui::Pixels {
+    pub fn height() -> gpui::Pixels {
         ThemeSize::ROW_ARTWORK + ThemeSpace::RELATED * 2.
     }
 

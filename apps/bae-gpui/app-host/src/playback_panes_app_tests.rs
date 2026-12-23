@@ -1,5 +1,6 @@
 //! The now-playing bar's controls over a fake playback.
 
+mod list_resize_tests;
 mod mac_playback_cast_pin_tests;
 mod now_playing_output_tests;
 mod now_playing_settings_tests;

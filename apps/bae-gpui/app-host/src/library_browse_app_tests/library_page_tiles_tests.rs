@@ -187,7 +187,11 @@ impl TilesTest {
     }
 }
 
-fn album(number: usize, artist: Option<&str>, year: Option<i32>) -> BridgeAlbumAppearance {
+pub(super) fn album(
+    number: usize,
+    artist: Option<&str>,
+    year: Option<i32>,
+) -> BridgeAlbumAppearance {
     let line = artist.map(|artist| BridgeCreditLine {
         names: vec![BridgeCreditedName { name: artist.into(), join: None, link: None }],
     });

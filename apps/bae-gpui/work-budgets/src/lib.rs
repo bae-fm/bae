@@ -131,6 +131,34 @@ pub fn release_field_change(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the form's answer")
 }
 
+/// A click on a row of the artists or composers list, which picks the person and shows their
+/// page beside the list.
+#[cfg(debug_assertions)]
+pub fn pick_person_in_list(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+}
+
+/// A click on Back over a picked person's page, which clears the pick.
+#[cfg(debug_assertions)]
+pub fn clear_person_pick(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+}
+
+/// A turn of the wheel over the artists or composers list.
+#[cfg(debug_assertions)]
+pub fn scroll_person_list() -> WorkBudget {
+    WorkBudget::discrete("scroll_person_list")
+        .allow_draws(2, "GPUI draws the scrolled rows and then the rows the list reads")
+}
+
+/// A drag that makes the window shorter under the artists or composers list, `draws` of them in
+/// all.
+#[cfg(debug_assertions)]
+pub fn resize_person_list(draws: usize) -> WorkBudget {
+    WorkBudget::discrete("resize_person_list")
+        .allow_draws(draws, "GPUI draws each size and each change of the rows in view")
+}
+
 /// A press on a tile of the pictures sheet: the viewer's picture and flag arrive in one answer,
 /// and a source's picture in one more.
 #[cfg(debug_assertions)]

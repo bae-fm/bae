@@ -32,8 +32,5 @@ ignored = [
     "bae-gpui-album-grid",
     "bae-gpui-bae-kit-store",
     "bae-gpui-form-fields",
-    "bae-gpui-library-kit",
-    "bae-gpui-page-heading",
     "bae-gpui-picture-gallery",
-    "bae-gpui-services",
 ]

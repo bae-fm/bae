@@ -609,7 +609,7 @@ other credits, those besides that artist, when there are any. The artist
 list shows each person an album's credits show who has albums of their own,
 sorted by name or album count, ties going by name and then id. A producer, a
 mixer or another credited person with no album of their own is not on the list,
-and their page opens only from their name in the release's details. On a Mac, a list row, a
+and their page opens only from their name in the release's details. On macOS, Windows and Linux, a list row, a
 search result and a page header show no count: each section heading of a person's
 page carries its count (§2.3). On Android and iOS, an artist's row in the artist list and in
 search results shows how many albums credit the artist (*24 albums*). When
@@ -664,10 +664,15 @@ Subsonic) sees the one order.
 composers. The view's name identifies its page, and its menu switches views.
 On macOS the Library keeps one stack of pages and Import keeps none: switching
 between Library and Import is no step in the stack and leaves it as it was. On
-macOS the artists and composers views show their lists while the person picked
-in the list is open. On Android and iOS they list one row for each person: the person's picture (round on iOS), their name, and under it how many albums credit an artist or how many works a composer is credited on (*3 albums*, *1 work*). A row opens the person's page, and an empty list reads *No artists* or *No composers*. On macOS the picked person's page is a card with the panel radius on
-the window's background, inset from the window's edges, with no rule beside
-the list. The list shows beside a page only while the person browses the
+macOS, Windows and Linux the artists and composers views show their lists while
+the person picked in the list is open. On Android and iOS they list one row for each person: the person's picture (round on iOS), their name, and under it how many albums credit an artist or how many works a composer is credited on (*3 albums*, *1 work*). A row opens the person's page, and an empty list reads *No artists* or *No composers*. On macOS, Windows and Linux the picked person's page is a
+card with the panel radius on the window's background, inset from the window's
+edges, with no rule beside the list. The list is 320 points wide, and the list
+and the card stand in one column, 1240 points wide at most unless the library is
+in full-width mode. A row shows the person's picture and name, and the row of
+the picked person is selected. Picking a row shows that person's page in the
+card in place of the view's name, and closes a section of a page that was open
+to its whole list. The list shows beside a page only while the person browses the
 artists or composers list. A person's or a work's page opened from anywhere
 else (an album's Details, the album page, search or another page) opens in the
 Library in place of what it showed, at full width, as the same card with no
@@ -8500,6 +8505,9 @@ jump requests the target's
 page and keeps that request while the target is still in range and its row
 has yet to arrive. The list keeps the top row's identity and offset when rows
 shift above it. If the row disappears, the list uses the current position.
+Before the artists or composers list has counted its rows, it asks for the rows
+that cover its view at the scroll it keeps, and one more. It builds only the
+rows in view, and laying a row out to measure the rows asks for no picture.
 
 The artist picker's search puts the artists whose id or name the text matches
 exactly first, then those whose name starts with it, then the rest, by name
@@ -9126,7 +9134,7 @@ composition root work.
 | bae-gpui-release-editing | app | The release editor, identification search and track mapping. |
 | bae-gpui-storage-manager | app | The Storage Manager. |
 | bae-gpui-import-window | app | Import candidates and the panes that show their details. |
-| bae-gpui-library-browse | app | The artist, composer, person and work pages. |
+| bae-gpui-library-browse | app | The artists and composers lists, and the person and work pages. |
 | bae-gpui-playlists | app | Playlist views in the side pane. |
 | bae-gpui-album-page | app | The album page. |
 | bae-gpui-playback-panes | app | The side pane’s play queue and history. |
@@ -9560,6 +9568,15 @@ that the app reads the artist and composer lists when each first opens, keeps
 open subscriptions on return, and restores the list's scroll position and
 heading. They count the view work of switches to loaded lists, empty lists
 and lists that fail to read.
+
+The GPUI artists and composers list tests mount the view over the fake core,
+under Back and the heading's scroll list. They pick a person, go back, scroll,
+switch between the two lists, reverse the sort while the new rows are still to
+come, fail a first read and retry it, and drag the window shorter. A click that
+picks a person or goes back takes two draws. A turn of the wheel takes two,
+one for the scrolled rows and one for the rows the list then reads. A drag that
+makes the window shorter takes a draw for each size and one for each change of
+the rows in view.
 
 The Mac library search tests open a window over the fake core. They count
 work as typing shows results or *No matches* and as choosing a result shows
@@ -10281,9 +10298,12 @@ the loop silently. The session counts a screen read until its first value,
 error or end. When a read of the library's playback, casting, configuration,
 saving settings, recorded storage, uploads, downloads, watched folders, imports,
 exports or Subsonic server status fails, the window that opened the library also
-shows the error in its alert. The window does the same when the album list fails
-to read after its first answer. The album grid shows a failed first read in its
-own place, with no alert. On macOS, Windows and Linux the window also shows in
+shows the error in its alert. The window does the same when the album list, the
+artists list or the composers list fails to read after its first answer. The
+album grid and those two lists show a failed first read in their own place, with
+no alert. The artists and composers lists show *Could not read your library*
+there, with *Details* for the causes and *Retry* when the same read can get past
+the failure. On macOS, Windows and Linux the window also shows in
 its alert a failed read of the name Back shows. Back keeps the name it has, and
 says only *Back* when the read failed before its first answer.
 

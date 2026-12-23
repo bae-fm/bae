@@ -1,0 +1,204 @@
+//! A list keeps its scroll while it is out of view, and reports the rows it has in view.
+
+use bae_gpui_bae_kit::{
+    theme::ThemeSpace, BridgeArtistSortField, BridgeArtistSummary, BridgeComposerSummary,
+    BridgeError, BridgeErrorCategory, BridgeSortDirection,
+};
+use bae_gpui_services::sort_criterion_representable::SortCriteria;
+use bae_gpui_work_budgets::scroll_person_list;
+use gpui::{px, Pixels, TestAppContext};
+
+use super::people_window::{artists, composers, picture, Listed, PeopleWindow, HEIGHT};
+
+const PICTURE: &str = "fetch_library_image_bytes";
+
+fn listed() -> Listed {
+    Listed { artists: artists(200), composers: composers(200), ..Default::default() }
+}
+
+fn artists_offset(window: &PeopleWindow) -> Pixels {
+    window.read(|cx| window.session.read(cx).artists_scroll().borrow().offset)
+}
+
+fn composers_offset(window: &PeopleWindow) -> Pixels {
+    window.read(|cx| window.session.read(cx).composers_scroll().borrow().offset)
+}
+
+fn collapse(window: &PeopleWindow) -> f32 {
+    window.collapse.borrow().progress()
+}
+
+#[gpui::test]
+async fn returns_at_the_kept_offset(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    window.counter.take();
+    window.wheel(-30.);
+    scroll_person_list().check(&window.counter.take()).unwrap_or_else(|error| panic!("{error}"));
+    let kept = artists_offset(&window);
+    assert!(kept > px(400.), "the list scrolled to {kept:?}");
+    assert_eq!(collapse(&window), 1.);
+    let shown = window.painted("Artist ");
+
+    // The page the list left has no scroll of its own.
+    window.hide();
+    assert_eq!(collapse(&window), 0.);
+    let reports = window.reports();
+
+    window.show::<BridgeArtistSummary>();
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), kept);
+    assert_eq!(collapse(&window), 1.);
+    // The rows in view are the ones it left, which it already asked for.
+    assert_eq!(window.reports(), reports);
+}
+
+#[gpui::test]
+async fn first_list_starts_at_the_top(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    window.wheel(-30.);
+    assert_eq!(collapse(&window), 1.);
+
+    window.show::<BridgeComposerSummary>();
+    assert_eq!(window.painted("Composer ")[0], "Composer 000");
+    assert_eq!(composers_offset(&window), px(0.));
+    assert_eq!(collapse(&window), 0.);
+}
+
+#[gpui::test]
+async fn each_mode_keeps_its_own_offset(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    window.wheel(-30.);
+    let artists = artists_offset(&window);
+    let shown = window.painted("Artist ");
+
+    window.show::<BridgeComposerSummary>();
+    window.wheel(-10.);
+    let composers = composers_offset(&window);
+    assert!(px(0.) < composers && composers < artists);
+
+    window.show::<BridgeArtistSummary>();
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), artists);
+    assert_eq!(composers_offset(&window), composers);
+}
+
+#[gpui::test]
+async fn the_report_covers_a_clipped_last_row(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    // The column ends the card's inset above the window's bottom.
+    let bottom = HEIGHT - 40. - f32::from(ThemeSpace::SECTION);
+    let (first, last) = *window.reports().last().expect("the list reported its rows");
+    let top_of_last = f32::from(ThemeSpace::INLINE) + last as f32 * PeopleWindow::row_height();
+
+    assert_eq!(first, 0);
+    assert!(top_of_last < bottom, "the last reported row starts in view");
+    assert!(top_of_last + PeopleWindow::row_height() > bottom, "and is cut off");
+    assert_eq!(window.painted("Artist ").last(), Some(&format!("Artist {last:03}")));
+}
+
+#[gpui::test]
+async fn before_the_answer_the_list_reports_the_rows_that_cover_it(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.line.hold("subscribe_list_count");
+    window.line.hold("subscribe_list_view");
+    window.mount::<BridgeArtistSummary>();
+    window.wait_for_read();
+
+    let height = HEIGHT - 40. - f32::from(ThemeSpace::SECTION);
+    let rows = (height / PeopleWindow::row_height()).ceil() as usize;
+    assert_eq!(window.reports(), [(0, rows)]);
+    assert!(window.painted("Artist ").is_empty());
+
+    window.line.release("subscribe_list_count");
+    window.line.release("subscribe_list_view");
+    window.settle();
+    assert_eq!(window.painted("Artist ")[0], "Artist 000");
+}
+
+#[gpui::test]
+async fn a_reversed_sort_keeps_the_rows_until_the_new_ones_arrive(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    window.wheel(-30.);
+    let kept = artists_offset(&window);
+    let shown = window.painted("Artist ");
+
+    window.line.hold("subscribe_list_view");
+    let mut sort = SortCriteria::<BridgeArtistSortField>::default();
+    sort.set_direction(BridgeArtistSortField::Name, BridgeSortDirection::Descending)
+        .expect("the default sort is by name");
+    let session = window.session.clone();
+    window.begin(|cx| {
+        let slot = session.read(cx).artists().0.clone();
+        slot.update(cx, |slot, cx| slot.set_sort(sort, |error, _| panic!("{error}"), cx));
+    });
+    assert_eq!(window.painted("Artist "), shown, "the old rows stay while the new ones are read");
+
+    window.line.release("subscribe_list_view");
+    window.settle();
+    let reversed = window.painted("Artist ");
+    assert_eq!(artists_offset(&window), kept);
+    assert_eq!(reversed.len(), shown.len());
+    assert!(reversed[0] > reversed[1], "the rows are reversed: {reversed:?}");
+}
+
+#[gpui::test]
+async fn measuring_a_row_reads_no_picture(cx: &mut TestAppContext) {
+    let mut people = artists(200);
+    for person in &mut people {
+        person.image = Some(picture(&person.person_id));
+    }
+    let listed = Listed { artists: people.clone(), ..Default::default() };
+    let mut window = PeopleWindow::open(listed, cx).await;
+    window.answer_pictures(&people);
+    // The list opens far from its first row, which it lays out to measure the rows.
+    let session = window.session.clone();
+    window.update(move |cx| {
+        session.read(cx).artists_scroll().borrow_mut().offset = px(2000.);
+    });
+    window.show::<BridgeArtistSummary>();
+
+    let (first, last) = *window.reports().last().expect("the list reported its rows");
+    let pictures = window.calls(PICTURE);
+    assert!(first > 0);
+    assert_eq!(pictures.len(), last - first + 1, "one picture for each row in view");
+    assert!(
+        pictures.iter().all(|call| !call.contains("\"artist-0\"")),
+        "the measured row asked for its picture: {pictures:?}"
+    );
+}
+
+#[gpui::test]
+async fn a_list_with_no_credits_says_so(cx: &mut TestAppContext) {
+    let album = super::library_page_tiles_tests::album(1, None, None);
+    let listed = Listed { albums: vec![album], ..Default::default() };
+    let mut window = PeopleWindow::open(listed, cx).await;
+    let session = window.session.clone();
+    window.update(move |cx| session.update(cx, |session, cx| session.start(cx)));
+
+    window.show::<BridgeArtistSummary>();
+    assert_eq!(window.painted("No "), ["No artist credits in your library"]);
+
+    window.show::<BridgeComposerSummary>();
+    assert_eq!(window.painted("No "), ["No composer credits in your library"]);
+}
+
+#[gpui::test]
+async fn a_failed_first_read_is_retried_in_its_place(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    let busy = BridgeError::diagnostic(BridgeErrorCategory::DatabaseBusy, "busy");
+    window.listing.fail_lists(Some(busy));
+    window.show::<BridgeArtistSummary>();
+    assert_eq!(window.painted("Could not read"), ["Could not read your library"]);
+    assert!(window.painted("Artist ").is_empty());
+
+    window.listing.fail_lists(None);
+    let retry = window.middle("Retry");
+    window.click(retry);
+    assert!(window.painted("Could not read").is_empty());
+    assert_eq!(window.painted("Artist ")[0], "Artist 000");
+}

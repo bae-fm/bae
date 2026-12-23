@@ -24,8 +24,9 @@ pub struct GpuiLibraryPage {
     pub direction: TextDirection,
 }
 
-/// The widest a card opened in place grows, with its two outer gaps.
-const WIDEST_COLUMN: Pixels = px(1240.);
+/// The widest the Library's column grows. A card opened in place grows to it with its two
+/// outer gaps.
+pub(crate) const WIDEST_COLUMN: Pixels = px(1240.);
 
 impl GpuiLibraryPage {
     /// The padding a page gives its scrolled content, so that rows scroll to

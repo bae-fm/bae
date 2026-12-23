@@ -1002,6 +1002,13 @@ task_types = [
     # it builds runs them while the list keeps it.
     "bae_gpui_album_page::track_columns_container::GpuiTrackColumnsContainer",
     "bae_gpui_album_page::track_row_view::TrackRowView",
+    # The artists and composers views are built over the open library's stores for as long as the
+    # Library shows them, each with its list, and the list's one decoration is built for each draw.
+    "bae_gpui_library_browse::library_people::LibraryPeopleStores",
+    "bae_gpui_library_browse::library_people::LibraryPeopleLook",
+    "bae_gpui_library_browse::library_people::GpuiLibraryPeople",
+    "bae_gpui_library_browse::browse_list::BrowseList",
+    "bae_gpui_library_browse::browse_list::LaidOut",
     # The Library's Back button reads the title of the place it goes back to while it shows.
     "bae_gpui_page_heading::library_back::GpuiLibraryBack",
     "bae_gpui_page_heading::back_title_reader::BackTitleReader",
@@ -1685,7 +1692,14 @@ task_types = [
     "AppService::shared_mut",
 ]
 "apps/bae-gpui/services/src/ui_store.rs" = ["UiStore::new"]
-"apps/bae-gpui/library-kit/src/library_browse_session.rs" = ["BrowseLists::new", "LibraryBrowseSession::new"]
+# The open library's browse session, which builds the artists and composers lists and gives each,
+# with the slot that keeps its sort, to the view that shows it.
+"apps/bae-gpui/library-kit/src/library_browse_session.rs" = [
+    "BrowseLists::new",
+    "LibraryBrowseSession::new",
+    "LibraryBrowseSession::artists",
+    "LibraryBrowseSession::composers",
+]
 # A Credits popover's open read closes with the popover.
 "apps/bae-gpui/album-tracks/src/track_credits.rs" = ["GpuiTrackCredits::open"]
 # A window's track lists share its track actions, and its queue button and album grid its queue

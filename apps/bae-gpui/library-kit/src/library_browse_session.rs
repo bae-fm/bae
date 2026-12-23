@@ -10,7 +10,8 @@ use bae_gpui_bae_kit::{
     BridgeSortField,
 };
 use bae_gpui_bae_kit_services::{
-    AlbumGrouping, KeyedDetailQuery, KeyedDetailReader, Library, LibraryCalls, LibrarySessionHandle,
+    AlbumCard, AlbumGrouping, KeyedDetailQuery, KeyedDetailReader, Library, LibraryCalls,
+    LibrarySessionHandle, PaginatedList,
 };
 use bae_gpui_bae_kit_store::{Delivery, SubscriptionEnd, UnansweredCount};
 use bae_gpui_services::{
@@ -33,6 +34,10 @@ pub type ComposerListSlot = BrowseListSlot<
     (),
     Vec<BridgeLibraryBrowseSection>,
 >;
+
+/// The artists or composers list: one row for each person.
+pub type PersonList<Row> =
+    PaginatedList<Row, String, (), Vec<BridgeLibraryBrowseSection>, AlbumCard>;
 
 /// A section of a person's page opened to its whole list in the page's place.
 #[derive(Clone)]
@@ -77,7 +82,9 @@ pub struct BrowseLists {
     albums: Entity<AlbumGridListSlot>,
     album_list: Entity<AlbumGridList>,
     composers: Entity<ComposerListSlot>,
+    composer_list: Entity<PersonList<BridgeComposerSummary>>,
     artists: Entity<ArtistListSlot>,
+    artist_list: Entity<PersonList<BridgeArtistSummary>>,
 }
 
 impl BrowseLists {
@@ -103,7 +110,7 @@ impl BrowseLists {
             log_cancel(&cancel_failed, "Cancel an album list read"),
             cx,
         );
-        let (composers, _) = BrowseListSlot::new(
+        let (composers, composer_list) = BrowseListSlot::new(
             preferences.clone(),
             saved_sort::<BridgeComposerSortField>(&preferences, &report, cx),
             {
@@ -115,7 +122,7 @@ impl BrowseLists {
             log_cancel(&cancel_failed, "Cancel a composer list read"),
             cx,
         );
-        let (artists, _) = BrowseListSlot::new(
+        let (artists, artist_list) = BrowseListSlot::new(
             preferences.clone(),
             saved_sort::<BridgeArtistSortField>(&preferences, &report, cx),
             move |sort| library.artist_list(sort),
@@ -124,7 +131,15 @@ impl BrowseLists {
             log_cancel(&cancel_failed, "Cancel an artist list read"),
             cx,
         );
-        Self { grouped_by_artist, albums, album_list, composers, artists }
+        Self {
+            grouped_by_artist,
+            albums,
+            album_list,
+            composers,
+            composer_list,
+            artists,
+            artist_list,
+        }
     }
 }
 
@@ -139,8 +154,6 @@ pub struct LibraryBrowseSession {
     open_selection: Box<dyn Fn() -> KeyedDetailQuery<Vec<String>, Vec<String>>>,
     /// The picked albums that the library no longer has, read live while any album is picked.
     selection_read: KeyedDetailReader<Vec<String>, Vec<String>>,
-    /// The album list's last failure that the session logged or showed.
-    album_list_failure: Option<BridgeError>,
     artists_scroll: Rc<RefCell<KeptScroll<String>>>,
     composers_scroll: Rc<RefCell<KeptScroll<String>>>,
     selected_composer_id: Option<String>,
@@ -164,14 +177,15 @@ impl LibraryBrowseSession {
         cx.new(|cx| {
             let album_selection = cx.new(|_| AlbumGridSelection::default());
             cx.observe(&album_selection, Self::selection_changed).detach();
-            cx.observe(&lists.album_list, Self::album_list_changed).detach();
+            Self::follow_failures(&lists.album_list, "Read the album list", cx);
+            Self::follow_failures(&lists.composer_list, "Read the composer list", cx);
+            Self::follow_failures(&lists.artist_list, "Read the artist list", cx);
             Self {
                 ui,
                 lists,
                 album_selection,
                 open_selection: Box::new(move || library.album_selection()),
                 selection_read: KeyedDetailReader::default(),
-                album_list_failure: None,
                 artists_scroll: Rc::default(),
                 composers_scroll: Rc::default(),
                 selected_composer_id: None,
@@ -201,6 +215,18 @@ impl LibraryBrowseSession {
     /// The album grid's multi-selection.
     pub fn album_selection(&self) -> &Entity<AlbumGridSelection> {
         &self.album_selection
+    }
+
+    /// The artists list, and the slot that keeps its sort.
+    pub fn artists(&self) -> (&Entity<ArtistListSlot>, &Entity<PersonList<BridgeArtistSummary>>) {
+        (&self.lists.artists, &self.lists.artist_list)
+    }
+
+    /// The composers list, and the slot that keeps its sort.
+    pub fn composers(
+        &self,
+    ) -> (&Entity<ComposerListSlot>, &Entity<PersonList<BridgeComposerSummary>>) {
+        (&self.lists.composers, &self.lists.composer_list)
     }
 
     pub fn artists_scroll(&self) -> &Rc<RefCell<KeptScroll<String>>> {
@@ -346,21 +372,30 @@ impl LibraryBrowseSession {
         cx.notify();
     }
 
-    fn album_list_changed(&mut self, list: Entity<AlbumGridList>, cx: &mut Context<Self>) {
-        let list = list.read(cx);
-        // A failed first read leaves the list no rows, and the list keeps the error for the view
-        // that shows it in their place, so the session only logs it. A later failure also shows
-        // in the window's alert.
-        let first = list.initial_error().is_some();
-        let failure = list.initial_error().or(list.read_error()).cloned();
-        if failure != self.album_list_failure {
-            match &failure {
-                Some(error) if first => (self.log)("Read the album list", error),
-                Some(error) => (self.report)("Read the album list", error, cx),
-                None => {}
+    /// Logs or shows each new failure of `list`'s reads.
+    fn follow_failures<Row: 'static, Extra: 'static, Sections: 'static>(
+        list: &Entity<PaginatedList<Row, String, Extra, Sections, AlbumCard>>,
+        operation: &'static str,
+        cx: &mut Context<Self>,
+    ) {
+        let mut shown = None;
+        cx.observe(list, move |session, list, cx| {
+            let list = list.read(cx);
+            // A failed first read leaves the list no rows, and the list keeps the error for the
+            // view that shows it in their place, so the session only logs it. A later failure
+            // also shows in the window's alert.
+            let first = list.initial_error().is_some();
+            let failure = list.initial_error().or(list.read_error()).cloned();
+            if failure != shown {
+                match &failure {
+                    Some(error) if first => (session.log)(operation, error),
+                    Some(error) => (session.report)(operation, error, cx),
+                    None => {}
+                }
+                shown = failure;
             }
-            self.album_list_failure = failure;
-        }
+        })
+        .detach();
     }
 
     fn selection_changed(&mut self, selection: Entity<AlbumGridSelection>, cx: &mut Context<Self>) {

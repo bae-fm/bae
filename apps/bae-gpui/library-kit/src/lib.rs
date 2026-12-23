@@ -11,7 +11,7 @@ mod queue_actions;
 pub use delete_confirmations::{delete_album_confirmation, delete_release_confirmation};
 pub use library_browse_session::{
     ArtistListSlot, BrowseLists, ComposerListSlot, LibraryBackStep, LibraryBackTarget,
-    LibraryBrowseSession, PersonSeeAll,
+    LibraryBrowseSession, PersonList, PersonSeeAll,
 };
 pub use library_empty_state::LibraryEmptyState;
 pub use library_row::{
