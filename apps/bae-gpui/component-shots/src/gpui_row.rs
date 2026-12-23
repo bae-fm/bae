@@ -37,7 +37,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 17] = [
         draw_pressed(RowPressKind::Removes, w, cx)
     }),
     component("gpui.component.row.selected", |w, cx| draw(|row| row.selected = true, w, cx)),
-    component("gpui.component.row.button", |w, cx| draw_pressed(RowPressKind::Label, w, cx)),
+    component("gpui.component.row.button", |w, cx| {
+        draw_pressed(RowPressKind::Label { shows_chevron: false }, w, cx)
+    }),
     component("gpui.component.row.note-tone-danger", |w, cx| {
         draw(
             |row| {

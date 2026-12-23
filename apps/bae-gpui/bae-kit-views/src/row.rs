@@ -31,8 +31,9 @@ pub enum RowPressKind {
     OpensPage,
     /// The row opens a folder, and a chevron ends it.
     OpensFolder,
-    /// The label is a button, with the row's controls beside it.
-    Label,
+    /// The label is a button, with the row's controls beside it. A chevron ends a row
+    /// whose button opens a page.
+    Label { shows_chevron: bool },
     /// The row is itself an action that removes something.
     Removes,
 }
@@ -142,18 +143,20 @@ impl GpuiRow {
         let removes = self.press.as_ref().is_some_and(|press| press.kind == RowPressKind::Removes);
         // A row that opens or removes is one button, so it dims as a whole.
         // Any other row dims its words, and its controls show their own state.
-        let dims_whole = self.press.as_ref().is_some_and(|press| press.kind != RowPressKind::Label);
-        let dims_words = !self.enabled && !dims_whole && !self.nested;
-        let words_opacity = if dims_words { ThemeOpacity::OFF } else { 1. };
-        let whole_button = self
+        let dims_whole = self
             .press
             .as_ref()
-            .is_some_and(|press| press.kind != RowPressKind::Label || self.controls.is_empty());
+            .is_some_and(|press| !matches!(press.kind, RowPressKind::Label { .. }));
+        let dims_words = !self.enabled && !dims_whole && !self.nested;
+        let words_opacity = if dims_words { ThemeOpacity::OFF } else { 1. };
+        let whole_button = self.press.as_ref().is_some_and(|press| {
+            !matches!(press.kind, RowPressKind::Label { .. }) || self.controls.is_empty()
+        });
         let spoken = self.spoken_name(whole_button, strings);
         let chevron = self.press.as_ref().and_then(|press| match press.kind {
-            RowPressKind::OpensPage => Some(true),
+            RowPressKind::OpensPage | RowPressKind::Label { shows_chevron: true } => Some(true),
             RowPressKind::OpensFolder => Some(false),
-            RowPressKind::Label | RowPressKind::Removes => None,
+            RowPressKind::Label { shows_chevron: false } | RowPressKind::Removes => None,
         });
 
         let name_color = if removes { theme.color(GpuiThemeColor::DANGER) } else { inks.primary };

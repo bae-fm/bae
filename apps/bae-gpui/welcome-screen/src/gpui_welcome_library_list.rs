@@ -128,7 +128,7 @@ impl GpuiWelcomeLibraryList {
             let focus = kept_focus(id.clone(), window, cx);
             let (choose, library_id) = (self.choose.clone(), library.id.clone());
             RowPress {
-                kind: RowPressKind::Label,
+                kind: RowPressKind::Label { shows_chevron: false },
                 id,
                 focus,
                 perform: Rc::new(move |window, cx| {
