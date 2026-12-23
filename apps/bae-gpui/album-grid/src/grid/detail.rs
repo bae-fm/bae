@@ -13,7 +13,7 @@ use gpui::{
 };
 
 use super::{cards::Placed, GpuiAlbumGrid};
-use crate::{AlbumGridChange, AlbumGridDetailPlace, AlbumGridRows, AlbumOrder};
+use crate::{AlbumGridDetailPlace, AlbumGridRows, AlbumOrder};
 
 /// How far below the panel its shadow starts, and how far it blurs.
 const SHADOW_OFFSET: f64 = 18.;
@@ -241,11 +241,13 @@ fn measure_row(
 
 impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// Render the detail that `rows`, in `order`, are to have, at their width.
-    /// None when they are to have none.
+    /// `details` says where newly drawn rows have the detail cards. None when
+    /// the rows are to have no detail.
     pub(super) fn lay_detail(
         &mut self,
         order: &AlbumOrder,
         rows: &AlbumGridRows,
+        details: &[(AlbumCard, AlbumGridDetailPlace)],
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<MeasuredDetail> {
@@ -262,7 +264,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             (detail, measured)
         });
         let open_shows = open.as_ref().is_some_and(|(_, measured)| measured.is_some());
-        let shown = self.choose_detail(order, rows, open_shows, cx);
+        let shown = self.choose_detail(order, details, open_shows, cx);
         self.shown = None;
         let shown = shown?;
         let (content, height) = match open {
@@ -282,7 +284,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     fn choose_detail(
         &mut self,
         order: &AlbumOrder,
-        rows: &AlbumGridRows,
+        details: &[(AlbumCard, AlbumGridDetailPlace)],
         open_shows: bool,
         cx: &Context<Self>,
     ) -> Option<ShownDetail> {
@@ -293,15 +295,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return None;
         }
         // Where the rows about to be drawn have a card.
-        let position_of = |card: &AlbumCard| match self.detail_place(
-            order,
-            rows,
-            AlbumGridChange::Same,
-            card,
-            cx,
-        ) {
-            AlbumGridDetailPlace::At(position) => Some(position),
-            AlbumGridDetailPlace::Wait | AlbumGridDetailPlace::Unplaced => None,
+        let position_of = |card: &AlbumCard| {
+            details.iter().find_map(|(detail_card, place)| match place {
+                AlbumGridDetailPlace::At(position) if detail_card == card => Some(*position),
+                _ => None,
+            })
         };
         if !self.waiting && open_shows {
             if let Some(position) = position_of(&card) {

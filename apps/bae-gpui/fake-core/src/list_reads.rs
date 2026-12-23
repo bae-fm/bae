@@ -1,4 +1,7 @@
-use std::sync::{Arc, Mutex};
+use std::{
+    ops::Range,
+    sync::{Arc, Mutex},
+};
 
 use bae_gpui_bae_kit::BridgeError;
 use bae_gpui_bae_kit_services::{
@@ -10,8 +13,7 @@ use crate::{OwedAnswers, PullQueue};
 
 type OpenSections<V> = Box<dyn Fn() -> Result<Arc<PulledValues<V>>, BridgeError>>;
 
-/// The rows a window says for the marks its view was given, from the window's
-/// start and rows.
+/// Which row of a window has each of the marks its view was given.
 type Marked<Mark> = Vec<(Mark, Option<usize>)>;
 
 /// Owes one open read its answer.
@@ -67,7 +69,7 @@ where
 
 /// The reads of [`list_reads`], whose open window and count answer from `rows` and `count` again
 /// each time `changes` changes. The window's answer says what `marked` says of
-/// its marks.
+/// its marks, from the list's rows and the positions the window has.
 #[expect(clippy::too_many_arguments, reason = "the parts of one list's reads")]
 pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
     line: &OwedAnswers,
@@ -75,7 +77,7 @@ pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
     list_view: &'static str,
     key: String,
     rows: impl Fn() -> Result<Arc<[Row]>, BridgeError> + Send + Sync + 'static,
-    marked: impl Fn(usize, &[Row], &[Mark]) -> Marked<Mark> + Send + Sync + 'static,
+    marked: impl Fn(&[Row], Range<usize>, &[Mark]) -> Marked<Mark> + Send + Sync + 'static,
     count: impl Fn() -> Result<LibraryListCount<Extra>, BridgeError> + Send + Sync + 'static,
     sections: Option<OpenSections<Sections>>,
 ) -> BridgeListQueries<Row, Extra, Sections, Mark>
@@ -110,9 +112,8 @@ where
                 window.owe(rows().map(|rows| {
                     let start = (first as usize).min(rows.len());
                     let end = (last as usize).saturating_add(1).min(rows.len());
-                    let rows = rows[start..end].to_vec();
-                    let marked = marked(start, &rows, &asked.lock().unwrap());
-                    ListViewDelivery { start, rows, marked }
+                    let marked = marked(&rows, start..end, &asked.lock().unwrap());
+                    ListViewDelivery { start, rows: rows[start..end].to_vec(), marked }
                 }));
             });
             let changed = deliver.clone();

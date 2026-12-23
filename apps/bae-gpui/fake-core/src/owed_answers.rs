@@ -148,8 +148,11 @@ impl State {
     }
 
     /// Offer its answer to the owed read that opened first among those `of`
-    /// picks.
-    fn offer_read(&mut self, of: impl Fn(&Read) -> bool) -> Option<Waker> {
+    /// picks, unless an answer is in flight.
+    fn take_read(&mut self, of: impl Fn(&Read) -> bool) -> Option<Waker> {
+        if self.answer_in_flight() {
+            return None;
+        }
         let read = self.reads.values_mut().find(|read| read.owed() && of(read))?;
         let Pull::Waiting(waker) = std::mem::replace(&mut read.pull, Pull::Offered) else {
             unreachable!()
@@ -157,12 +160,10 @@ impl State {
         Some(waker)
     }
 
-    fn take_next(&mut self) -> Option<Waker> {
+    /// The next owed answer to a call, unless an answer is in flight.
+    fn take_call(&mut self) -> Option<Waker> {
         if self.answer_in_flight() {
             return None;
-        }
-        if let Some(waker) = self.offer_read(|_| true) {
-            return Some(waker);
         }
         // BTreeMap visits equal requests in arrival order.
         let (&id, _) = self
@@ -172,6 +173,15 @@ impl State {
             .min_by_key(|(_, call)| &call.request)?;
         self.calls.get_mut(&id)?.waiting.take()
     }
+
+    fn take_next(&mut self) -> Option<Waker> {
+        self.take_read(|_| true).or_else(|| self.take_call())
+    }
+}
+
+/// Wake the reader of an offered answer, and say whether there was one.
+fn wake(offered: Option<Waker>) -> bool {
+    offered.map(Waker::wake).is_some()
 }
 
 /// The host and its sessions share one queue and one call log.
@@ -211,31 +221,14 @@ impl OwedAnswers {
 
     pub fn hand_on_next(&self) -> bool {
         let next = self.state.lock().unwrap().take_next();
-        if let Some(waker) = next {
-            waker.wake();
-            true
-        } else {
-            false
-        }
+        wake(next)
     }
 
     /// Hand on an answer that a read of `operation` owes, ahead of the reads
     /// that opened before it.
     pub fn hand_on(&self, operation: &str) -> bool {
-        let next = {
-            let mut state = self.state.lock().unwrap();
-            if state.answer_in_flight() {
-                None
-            } else {
-                state.offer_read(|read| read.subscription.name == operation)
-            }
-        };
-        if let Some(waker) = next {
-            waker.wake();
-            true
-        } else {
-            false
-        }
+        let next = self.state.lock().unwrap().take_read(|read| read.subscription.name == operation);
+        wake(next)
     }
 
     /// After draining the window, release one turn when the app's first reads

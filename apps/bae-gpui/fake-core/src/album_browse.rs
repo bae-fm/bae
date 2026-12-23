@@ -1,6 +1,7 @@
 use std::{
     collections::BTreeSet,
     future::Future,
+    ops::Range,
     sync::{Arc, Mutex},
 };
 
@@ -119,7 +120,7 @@ impl FakeAlbumBrowse {
         &self,
         list: BridgeAlbumsList,
         listed: impl Fn() -> Result<Listed<Row, Extra>, BridgeError> + Send + Sync + 'static,
-        marked: impl Fn(usize, &[Row], &[AlbumCard]) -> Vec<(AlbumCard, Option<usize>)>
+        marked: impl Fn(&[Row], Range<usize>, &[AlbumCard]) -> Vec<(AlbumCard, Option<usize>)>
             + Send
             + Sync
             + 'static,
@@ -172,18 +173,15 @@ impl FakeAlbumBrowse {
             Ok(Listed { rows, items, extra })
         };
         let listing = self.listing.clone();
-        let marked = move |start, rows: &[BridgeAlbumAppearance], cards: &[AlbumCard]| {
-            let sections = listing.sections();
-            let shown: Vec<_> = (start..)
-                .zip(rows)
-                .map(|(position, row)| AlbumCard {
-                    album_id: row.album.id.clone(),
-                    section_id: section_at(&sections, grouping, position as u64),
-                })
-                .collect();
-            let row_of = |card: &AlbumCard| shown.iter().position(|shown| shown == card);
-            cards.iter().map(|card| (card.clone(), row_of(card))).collect()
-        };
+        let marked =
+            move |rows: &[BridgeAlbumAppearance], window: Range<usize>, cards: &[AlbumCard]| {
+                let sections = listing.sections();
+                let row_of = |card: &AlbumCard| {
+                    let position = place(rows, &sections, grouping, card)?.position as usize;
+                    window.contains(&position).then(|| position - window.start)
+                };
+                cards.iter().map(|card| (card.clone(), row_of(card))).collect()
+            };
         self.grid_reads(list, listed, marked, grouping.by_artist)
     }
 
@@ -305,34 +303,28 @@ fn place(
     grouping: AlbumGrouping,
     card: &AlbumCard,
 ) -> Option<BridgeAlbumPlace> {
+    let section_at = |position: u64| {
+        grouping
+            .by_artist
+            .then(|| {
+                sections.iter().find(|section| {
+                    (section.first_position..section.first_position + section.album_count)
+                        .contains(&position)
+                })
+            })
+            .flatten()
+            .map(|section| section.id.clone())
+    };
     let matches: Vec<_> = rows
         .iter()
         .zip(0..)
         .filter(|(row, _)| row.album.id == card.album_id)
-        .map(|(_, position)| BridgeAlbumPlace {
-            position,
-            section_id: section_at(sections, grouping, position),
-        })
+        .map(|(_, position)| BridgeAlbumPlace { position, section_id: section_at(position) })
         .collect();
     let in_section = |place: &&BridgeAlbumPlace| {
         card.section_id.is_some() && place.section_id == card.section_id
     };
     matches.iter().find(in_section).or(matches.first()).cloned()
-}
-
-/// The artist whose group has `position`, when the grid groups by artist.
-fn section_at(
-    sections: &[BridgeLibraryBrowseSection],
-    grouping: AlbumGrouping,
-    position: u64,
-) -> Option<String> {
-    if !grouping.by_artist {
-        return None;
-    }
-    let section = sections.iter().find(|section| {
-        (section.first_position..section.first_position + section.album_count).contains(&position)
-    });
-    section.map(|section| section.id.clone())
 }
 
 fn albums(rows: BridgeAlbumsListRows) -> Result<Vec<BridgeAlbumAppearance>, BridgeError> {

@@ -30,12 +30,12 @@ fn resort_budget() -> WorkBudget {
 }
 
 /// The work limit of turning grouping on or off with a card down the list on
-/// top, which takes `draws`.
-fn regrouping_down_the_list(draws: usize) -> WorkBudget {
+/// top.
+fn regrouping_down_the_list() -> WorkBudget {
     grouping_budget().allow_draws(
-        draws,
+        7,
         "a regroup's six draws, then core's place of the first card of the row that the card on \
-         top lands in, which the grid follows next, and the open detail's row at its new place",
+         top lands in, which the grid follows next",
     )
 }
 
@@ -67,11 +67,11 @@ async fn grouping_at_the_top(_cx: &mut TestAppContext) {
 async fn grouping_in_the_middle(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(six_artists()).await;
     fixture.scroll(700.);
-    let budget = regrouping_down_the_list(7);
+    let budget = regrouping_down_the_list();
     regroup(&mut fixture, true, TOP, "album-card-album-7-artist-2", budget);
     // Grouped, album 7's row starts with album 6, which the grid then keeps.
     let (grouped, flat) = ("album-card-album-6-artist-2", "album-card-album-6-");
-    regroup(&mut fixture, false, grouped, flat, regrouping_down_the_list(7));
+    regroup(&mut fixture, false, grouped, flat, regrouping_down_the_list());
     fixture.finish();
 }
 
@@ -83,11 +83,10 @@ async fn grouping_in_the_middle_with_a_detail_open(_cx: &mut TestAppContext) {
     let under = fixture.top_of("test-detail-album-7") - fixture.top_of(TOP);
     let grouped = "album-card-album-7-artist-2";
     let budget = grouping_budget().allow_draws(
-        10,
+        9,
         "a regroup's six draws, then core's place of the first card of the row that the card on \
          top lands in, which the grid follows next, the open detail's row at its new place, and \
-         the list's rows twice for the open album's card: as sent when the new view opens, and \
-         with the artist core places it under",
+         the list's rows for the open album's card",
     );
     regroup(&mut fixture, true, TOP, grouped, budget);
     assert_eq!(fixture.top_of("test-detail-album-7") - fixture.top_of(grouped), under);

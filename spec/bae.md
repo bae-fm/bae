@@ -749,14 +749,16 @@ the detail under that row. While the rows, their count and core's place for the
 card come from different states of the library and can't yet place the card,
 the grid keeps drawing the old rows, so that the detail moves together with its
 rows. An album that the person opens in that time shows its detail with the new
-rows. When a read of the list has failed, the grid doesn't wait, and shows no
-detail until the reads agree. When core's read of a place fails, the grid shows
-the failure, keeps its place in the list when the place is that album's, and
-shows no detail for an open album whose card it couldn't place. Grouped by
-artist, one card of the open album shows as open, the card of the entry that
-the grid keeps the album's detail with (below), and a press of that card closes
-the album. A place whose
-album the grid hasn't read shows a still square where the cover goes. A card's
+rows. When a read of the list has failed, the grid doesn't wait for the reads to
+agree on the open album's card, and shows no detail until they do. It still
+waits for the rows at the new place of the slot on top, so with the detail on
+top it keeps the old rows until the list's read has those rows. When core's
+read of a place fails, the grid shows the failure, keeps its place in the list
+when the place is that album's, and shows no detail for an open album whose
+card it couldn't place. Grouped by artist, one card of the open album shows as
+open, the card of the entry that the grid keeps the album's detail with
+(below), and a press of that card closes the album. A place whose album the
+grid hasn't read shows a still square where the cover goes. A card's
 right-click menu and the ⋯ button over its cover offer *Play*, *Add to queue*
 and *Add next* on
 the picked albums when the card is one of them and on its album otherwise, and

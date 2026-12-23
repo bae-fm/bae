@@ -208,33 +208,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         open.into_iter().chain(drawn).collect()
     }
 
-    /// The card the list's window is to mark for the detail of `card` in
-    /// `order`. A card of the flat grid has no section. Grouped by artist, the
-    /// section is the one of core's place of the card, or before core answers,
-    /// the card's own, and there is no card to mark while neither says.
-    fn marked_card(
-        &self,
-        order: &AlbumOrder,
-        card: &AlbumCard,
-        cx: &gpui::App,
-    ) -> Option<AlbumCard> {
-        let section_id = if order.grouping.by_artist {
-            let of_place = match placed(self.places.read(cx), order, card) {
-                AlbumGridPlaced::At(place) => place.section_id,
-                AlbumGridPlaced::Unanswered | AlbumGridPlaced::Unread | AlbumGridPlaced::Gone => {
-                    None
-                }
-            };
-            Some(of_place.or_else(|| card.section_id.clone())?)
-        } else {
-            None
-        };
-        Some(AlbumCard { album_id: card.album_id.clone(), section_id })
-    }
-
     /// Where `rows`, in `order`, which differ from the drawn ones by `change`,
     /// are to have the detail of `card`.
-    pub(super) fn detail_place(
+    fn detail_place(
         &self,
         order: &AlbumOrder,
         rows: &AlbumGridRows,
@@ -245,7 +221,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let list = self.stores.list.read(cx);
         let known = AlbumGridDetailCard {
             place: placed(self.places.read(cx), order, card),
-            window: self.marked_card(order, card, cx).and_then(|marked| list.window_mark(&marked)),
+            window: list.window_mark(card),
             has_drawn_detail: self.shown.as_ref().is_some_and(|shown| shown.card() == card),
         };
         AlbumGridDetailPlace::of(known, change, rows, list.read_error().is_some())
@@ -288,8 +264,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
 
     /// Follow core's places in the order about to be drawn, of the card on top,
     /// of the open album's card and of the card under the drawn detail, and in
-    /// the order drawn now of the open album's card, and mark the detail cards
-    /// in the list's window.
+    /// the order drawn now of the open album's card, and have the list's window
+    /// mark the detail cards' rows.
     fn follow_places(&mut self, order: &AlbumOrder, cx: &mut Context<Self>) {
         let anchored = self
             .anchor
@@ -307,26 +283,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         .flatten()
         .collect();
         self.places.update(cx, |places, cx| places.follow(&wanted, cx));
-        self.mark_detail_cards(order, cx);
-    }
-
-    /// Have the list's window say which of its rows are the detail cards'.
-    /// Grouped by artist, a card with no section of its own is marked once
-    /// core has placed it, and until then the window keeps the cards it has, so
-    /// that it reads again once.
-    fn mark_detail_cards(&mut self, order: &AlbumOrder, cx: &mut Context<Self>) {
         let cards = self.detail_cards();
-        let places = self.places.read(cx);
-        let awaits_section = |card: &AlbumCard| {
-            order.grouping.by_artist
-                && card.section_id.is_none()
-                && places.answer(&Self::place_request(order, card.clone())).is_none()
-        };
-        if cards.iter().any(awaits_section) {
-            return;
-        }
-        let marks = cards.iter().filter_map(|card| self.marked_card(order, card, cx)).collect();
-        self.stores.list.update(cx, |list, _| list.set_marks(marks));
+        self.stores.list.update(cx, |list, _| list.set_marks(cards));
     }
 
     /// Carry the anchor into the rows of `listed`, which have the detail cards
@@ -392,13 +350,16 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         self.waiting = next.is_none();
         let mut wanted_rows = None;
+        // Where the rows about to be drawn have the detail cards.
+        let mut details = Vec::new();
+        let mut awaits_detail = false;
         if let Some((listed, rows)) = next {
             let change = listed.change_from(self.frame.as_ref());
             // The rows are drawn once the open album's card and the drawn
             // detail's have their places in them, so that no frame lacks
             // either or has a detail under another album. The anchor stays in
             // the drawn rows' positions until then.
-            let details: Vec<_> = self
+            details = self
                 .detail_cards()
                 .into_iter()
                 .map(|card| {
@@ -406,7 +367,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                     (card, place)
                 })
                 .collect();
-            let carried = if details.iter().any(|(_, place)| *place == AlbumGridDetailPlace::Wait) {
+            awaits_detail = details.iter().any(|(_, place)| *place == AlbumGridDetailPlace::Wait);
+            let carried = if awaits_detail {
                 AlbumGridCarry::Wait { position: None }
             } else {
                 self.carry_anchor(&listed, &rows, change, &details, cx)
@@ -447,7 +409,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         let (order, rows) = (frame.listed.order.clone(), frame.rows.clone());
         let open_section = self.open_place(&order, cx).and_then(|place| place.section_id.clone());
-        let detail = self.lay_detail(&order, &rows, window, cx);
+        let detail = self.lay_detail(&order, &rows, &details, window, cx);
         self.settle(height, detail.as_ref(), cx);
         let frame = self.frame.as_mut().expect("the grid has a frame");
         frame.open_section = open_section;
@@ -463,7 +425,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 None => visible,
             }
         });
-        if let Some(visible) = visible {
+        // While a detail waits for its place, the list keeps the rows it reads.
+        // No answer the wait is for depends on them, and asking for the drawn
+        // rows' positions would take the list off the rows the anchor asked
+        // for, which the next draw asks for again.
+        if let Some(visible) = visible.filter(|_| !awaits_detail) {
             self.report(visible, cx);
         }
         detail
