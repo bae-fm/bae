@@ -11,11 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::S3KeyLine;
-use bae_gpui_bae_kit_views::{
-    shot_elements::{Paint, Role, ShotPaint},
-    view_work_counter::ViewWorkCounter,
-    GpuiRow, RowText,
-};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiRow, RowText};
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::web_links::WebLinkError;
@@ -73,15 +69,12 @@ fn opener(opened: &Opened, refuses: &Rc<Cell<bool>>) -> OpenPage {
     })
 }
 
-/// Makes the line a caller has, afresh for each draw.
-type Line = fn() -> S3KeyLine;
-
 /// What a caller passes to its cloud home, and what the section asked of it.
 #[derive(Clone)]
 struct Caller {
     location: BridgeStorageLocation,
     /// The line after the last key call, until the person dismisses it.
-    line: Rc<Cell<Option<Line>>>,
+    line: Rc<RefCell<Option<S3KeyLine>>>,
     asked: Asked,
     /// The title and line of the failure whose causes the person opened.
     causes: Rc<RefCell<Vec<(String, String)>>>,
@@ -109,13 +102,14 @@ impl Caller {
             let key = matches!(caller.location, BridgeStorageLocation::S3 { .. }).then(|| {
                 let (line, causes) = (caller.line.clone(), caller.causes.clone());
                 let dismiss = caller.asked.press("dismiss");
+                let after_call = line.borrow().clone();
                 CloudHomeKey {
                     id: "AKIA4EXAMPLEOLD".into(),
-                    line: line.get().map(|line| line()),
+                    line: after_call,
                     replace: Rc::new(caller.asked.press("replace")),
                     dismiss_line: Rc::new(move |window, cx| {
                         dismiss(window, cx);
-                        line.set(None);
+                        line.take();
                         window.refresh();
                     }),
                     open_causes: Rc::new(move |title, error, _, _| {
@@ -141,22 +135,7 @@ impl Caller {
 
 /// The words the window paints, in the order it paints them.
 fn words(window: &mut HarnessWindow) -> Vec<String> {
-    let painted = Rc::new(RefCell::new(Vec::new()));
-    let found = painted.clone();
-    window.visual.update(|window, cx| {
-        cx.set_global(ShotPaint::new(move |paint| {
-            if let Paint::Element(element) = paint {
-                if element.semantics.role == Role::Text {
-                    found.borrow_mut().extend(element.semantics.label);
-                }
-            }
-            None
-        }));
-        window.refresh();
-        window.draw(cx).clear(cx);
-        cx.remove_global::<ShotPaint>();
-    });
-    painted.take()
+    window.painted_texts().into_iter().map(|(text, _)| text).collect()
 }
 
 #[gpui::test]
@@ -220,40 +199,77 @@ async fn a_press_during_an_open_starts_no_second_one(_cx: &mut TestAppContext) {
     app.finish();
 }
 
-#[gpui::test]
-async fn each_provider_shows_its_rows(_cx: &mut TestAppContext) {
+/// Show the location's cloud home and read its rows under the provider's.
+async fn check_rows(location: BridgeStorageLocation, provider: &str, rows: &[&str]) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let key = ["Access key ID", "AKIA4EXAMPLEOLD", "Replace key…"];
-    let in_bucket = ["Region", "us-east-1", "Bucket", "my-bucket"];
-    let endpoint = ["Endpoint", "https://s3.home.lan"];
-    let account = ["Account", ACCOUNT];
-    let in_folder = ["Folder", "Music", "Open in browser"];
-    let one_drive = BridgeStorageLocation::OneDrive {
+    let mut window = Caller::new(location).show(&app).await;
+    let wanted = [&["Cloud home", "Provider", provider][..], rows].concat();
+    assert_eq!(words(&mut window), wanted);
+    close(window);
+    app.finish();
+}
+
+#[gpui::test]
+async fn s3_with_an_endpoint_shows_its_rows(_cx: &mut TestAppContext) {
+    let rows = [
+        "Endpoint",
+        "https://s3.home.lan",
+        "Region",
+        "us-east-1",
+        "Bucket",
+        "my-bucket",
+        "Access key ID",
+        "AKIA4EXAMPLEOLD",
+        "Replace key…",
+    ];
+    check_rows(s3(Some("https://s3.home.lan")), "S3-compatible", &rows).await;
+}
+
+#[gpui::test]
+async fn s3_without_an_endpoint_shows_its_rows(_cx: &mut TestAppContext) {
+    let rows = [
+        "Region",
+        "us-east-1",
+        "Bucket",
+        "my-bucket",
+        "Access key ID",
+        "AKIA4EXAMPLEOLD",
+        "Replace key…",
+    ];
+    check_rows(s3(None), "S3-compatible", &rows).await;
+}
+
+#[gpui::test]
+async fn a_dropbox_folder_shows_its_rows(_cx: &mut TestAppContext) {
+    let rows = ["Account", ACCOUNT, "Folder", "Music", "Open in browser"];
+    check_rows(dropbox(folder(FOLDER_PAGE)), "Dropbox", &rows).await;
+}
+
+#[gpui::test]
+async fn dropbox_with_no_known_folder_shows_its_account(_cx: &mut TestAppContext) {
+    check_rows(dropbox(None), "Dropbox", &["Account", ACCOUNT]).await;
+}
+
+#[gpui::test]
+async fn a_onedrive_folder_shows_its_rows(_cx: &mut TestAppContext) {
+    let location = BridgeStorageLocation::OneDrive {
         drive_id: "fixture-drive".into(),
         folder_id: "fixture-folder".into(),
         account_label: Some(ACCOUNT.into()),
         folder_label: folder("https://onedrive.live.com/Music"),
     };
-    let icloud = BridgeStorageLocation::CloudKit {
+    let rows = ["Account", ACCOUNT, "Folder", "Music", "Open in browser"];
+    check_rows(location, "OneDrive", &rows).await;
+}
+
+#[gpui::test]
+async fn icloud_shows_its_provider_alone(_cx: &mut TestAppContext) {
+    let location = BridgeStorageLocation::CloudKit {
         container: "fixture-container".into(),
         owner: "fixture-owner".into(),
         zone: "fixture-zone".into(),
     };
-    let cases: [(BridgeStorageLocation, &str, Vec<&str>); 6] = [
-        (s3(Some(endpoint[1])), "S3-compatible", [&endpoint[..], &in_bucket, &key].concat()),
-        (s3(None), "S3-compatible", [&in_bucket[..], &key].concat()),
-        (dropbox(folder(FOLDER_PAGE)), "Dropbox", [&account[..], &in_folder].concat()),
-        (dropbox(None), "Dropbox", account.to_vec()),
-        (one_drive, "OneDrive", [&account[..], &in_folder].concat()),
-        (icloud, "iCloud", Vec::new()),
-    ];
-    for (location, provider, rows) in cases {
-        let mut window = Caller::new(location).show(&app).await;
-        let wanted = [&["Cloud home", "Provider", provider][..], &rows].concat();
-        assert_eq!(words(&mut window), wanted);
-        close(window);
-    }
-    app.finish();
+    check_rows(location, "iCloud", &[]).await;
 }
 
 #[gpui::test]
@@ -272,46 +288,49 @@ async fn replace_key_runs_its_action_once(_cx: &mut TestAppContext) {
     app.finish();
 }
 
-#[gpui::test]
-async fn a_saved_key_names_the_old_key_until_dismissed(_cx: &mut TestAppContext) {
+const SAVED: &str = "Saved the new S3 key.";
+
+/// Show the line of a saved key, read the notice it draws, and dismiss it.
+async fn check_saved_key(old_key: Option<&str>, notice: &[&str]) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let counter = app.cx.update(ViewWorkCounter::install);
-    let title = "Saved the new S3 key.";
-    let advice = "Delete the old key, AKIA4EXAMPLEOLD, in your S3 provider’s console.";
-    let lines: [(Line, &[&str]); 2] = [
-        (|| S3KeyLine::Saved { old_key: Some("AKIA4EXAMPLEOLD".into()) }, &[title, advice]),
-        (|| S3KeyLine::Saved { old_key: None }, &[title]),
-    ];
-    for (line, notice) in lines {
-        let caller = Caller::new(s3(None));
-        caller.line.set(Some(line));
-        let mut window = caller.show(&app).await;
-        let shown = words(&mut window);
-        let replace = shown.iter().position(|word| word == "Replace key…").unwrap();
-        assert_eq!(shown[replace + 1..], *notice);
+    let caller = Caller::new(s3(None));
+    caller.line.replace(Some(S3KeyLine::Saved { old_key: old_key.map(str::to_owned) }));
+    let mut window = caller.show(&app).await;
+    let shown = words(&mut window);
+    let replace = shown.iter().position(|word| word == "Replace key…").unwrap();
+    assert_eq!(shown[replace + 1..], *notice);
 
-        counter.take();
-        window.click("cloud-home-line-dismiss");
-        app.cx.run_until_parked();
-        WorkBudget::discrete("Dismiss the key's line").check(&counter.take()).unwrap();
-        assert_eq!(caller.asked.take(), ["dismiss"]);
-        assert_eq!(words(&mut window).last().unwrap(), "Replace key…");
-        close(window);
-    }
+    counter.take();
+    window.click("cloud-home-line-dismiss");
+    app.cx.run_until_parked();
+    WorkBudget::discrete("Dismiss the key's line").check(&counter.take()).unwrap();
+    assert_eq!(caller.asked.take(), ["dismiss"]);
+    assert_eq!(words(&mut window).last().unwrap(), "Replace key…");
+    close(window);
     app.finish();
 }
 
 #[gpui::test]
+async fn a_saved_key_names_the_old_key_until_dismissed(_cx: &mut TestAppContext) {
+    let advice = "Delete the old key, AKIA4EXAMPLEOLD, in your S3 provider’s console.";
+    check_saved_key(Some("AKIA4EXAMPLEOLD"), &[SAVED, advice]).await;
+}
+
+#[gpui::test]
+async fn a_saved_key_with_no_old_key_shows_until_dismissed(_cx: &mut TestAppContext) {
+    check_saved_key(None, &[SAVED]).await;
+}
+
+#[gpui::test]
 async fn a_refused_key_shows_its_line_and_opens_its_causes(_cx: &mut TestAppContext) {
-    fn failure() -> BridgeError {
-        BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure")
-    }
+    let failure = BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure");
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let counter = app.cx.update(ViewWorkCounter::install);
-    let line = failure().display_error(&english()).unwrap().line;
+    let line = failure.display_error(&english()).unwrap().line;
     let title = "Could not use this key";
     let caller = Caller::new(s3(None));
-    caller.line.set(Some(|| S3KeyLine::Failed(failure())));
+    caller.line.replace(Some(S3KeyLine::Failed(failure)));
     let mut window = caller.show(&app).await;
     let shown = words(&mut window);
     assert!(shown.contains(&title.to_owned()) && shown.contains(&line), "{shown:?}");
@@ -340,6 +359,27 @@ async fn an_address_that_does_not_parse_reports_a_bug(_cx: &mut TestAppContext) 
     app.cx.run_until_parked();
     WorkBudget::discrete("Open a broken address").check(&counter.take()).unwrap();
     assert!(opened.borrow().is_empty());
+    let reports = caller.bugs.reports();
+    assert_eq!(reports.len(), 1, "{reports:?}");
+    assert!(!reports[0].1.contains("mara.quill"), "{reports:?}");
+    let internal = BridgeErrorCategory::Internal.text(&english());
+    assert_eq!(words(&mut window).last(), Some(&internal));
+    close(window);
+    app.finish();
+}
+
+#[gpui::test]
+async fn an_address_that_no_browser_may_open_reports_a_bug(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
+    let mut caller = Caller::new(dropbox(folder("file:///mara.quill")));
+    caller.open_page = Rc::new(|_, _, _| Task::ready(Err(WebLinkError::Refused)));
+    let mut window = caller.show(&app).await;
+
+    counter.take();
+    window.click("cloud-home-open-browser");
+    app.cx.run_until_parked();
+    open_budget().check(&counter.take()).unwrap();
     let reports = caller.bugs.reports();
     assert_eq!(reports.len(), 1, "{reports:?}");
     assert!(!reports[0].1.contains("mara.quill"), "{reports:?}");

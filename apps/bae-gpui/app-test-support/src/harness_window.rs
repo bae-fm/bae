@@ -1,5 +1,8 @@
+use std::{cell::RefCell, rc::Rc};
+
+use bae_gpui_bae_kit_views::shot_elements::{Paint, Role, ShotPaint};
 use gpui::{
-    px, AnyWindowHandle, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, Pixels, Point,
+    px, AnyWindowHandle, Bounds, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers, Pixels, Point,
     ScrollDelta, ScrollEvent, Size, TestAppContext, VisualTestContext,
 };
 use serde_json::Value;
@@ -93,6 +96,29 @@ impl HarnessWindow {
         let element = node["element_id"].as_str().expect("The control has a stable ID");
         assert_eq!(element, format!("{:?}", gpui::ElementId::from(id)));
         self.click(id);
+    }
+
+    /// Each text the window paints and where it paints it, in paint order, as a
+    /// shot records them.
+    pub fn painted_texts(&mut self) -> Vec<(String, Bounds<Pixels>)> {
+        let painted = Rc::new(RefCell::new(Vec::new()));
+        let found = painted.clone();
+        self.visual.update(|window, cx| {
+            cx.set_global(ShotPaint::new(move |paint| {
+                if let Paint::Element(element) = paint {
+                    if element.semantics.role == Role::Text {
+                        let bounds = element.bounds;
+                        let text = element.semantics.label.map(|text| (text, bounds));
+                        found.borrow_mut().extend(text);
+                    }
+                }
+                None
+            }));
+            window.refresh();
+            window.draw(cx).clear(cx);
+            cx.remove_global::<ShotPaint>();
+        });
+        painted.take()
     }
 
     pub fn set_viewport(&mut self) {

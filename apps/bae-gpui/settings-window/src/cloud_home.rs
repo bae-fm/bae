@@ -1,6 +1,6 @@
 //! A library's cloud home, as the Sync settings show it.
 
-use std::{rc::Rc, sync::Arc};
+use std::{fmt::Display, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure, StatusTone, StorageAccountWords},
@@ -17,7 +17,7 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_services::web_links::WebLinkError;
-use gpui::{App, Div, ElementId, Entity, FocusHandle, IntoElement, SharedString, Task, Window};
+use gpui::{App, Context, Div, ElementId, FocusHandle, IntoElement, SharedString, Task, Window};
 use url::Url;
 
 /// What opens a web page: `open_website`, outside tests.
@@ -61,6 +61,61 @@ enum PageFailure {
     Browser(WebLinkError),
     /// The folder's address is not a web address.
     Address,
+}
+
+impl FolderPage {
+    /// Open the folder's page at its provider, one open at a time.
+    fn open(
+        &mut self,
+        address: &str,
+        bugs: &Arc<dyn BugReporter>,
+        open_page: &OpenPage,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.opening.is_some() {
+            return;
+        }
+        match Url::parse(address) {
+            Ok(url) => {
+                let opened = open_page(url, window, cx);
+                let (address, bugs) = (address.to_owned(), bugs.clone());
+                self.failure = None;
+                self.opening = Some(cx.spawn(async move |page, cx| {
+                    let failure = match opened.await {
+                        Ok(()) => None,
+                        Err(error @ WebLinkError::Failed) => Some(PageFailure::Browser(error)),
+                        Err(error @ WebLinkError::Refused) => {
+                            report_address(bugs.as_ref(), &address, format_args!("{error:?}"));
+                            Some(PageFailure::Address)
+                        }
+                    };
+                    drop(page.update(cx, |page, cx| {
+                        page.opening = None;
+                        page.failure = failure;
+                        cx.notify();
+                    }));
+                }));
+            }
+            Err(error) => {
+                report_address(bugs.as_ref(), address, error);
+                self.failure = Some(PageFailure::Address);
+            }
+        }
+        cx.notify();
+    }
+}
+
+/// coven records only an https address, so a folder's address that doesn't parse
+/// or that no browser may open is a bug. The address stays out of what leaves
+/// the device.
+fn report_address(bugs: &dyn BugReporter, address: &str, why: impl Display) {
+    report_bug(
+        bugs,
+        "open the folder in the browser",
+        format_args!("the folder's address isn't a web address: {address}: {why}"),
+        "the folder's address isn't a web address",
+    );
 }
 
 impl GpuiCloudHome {
@@ -171,7 +226,9 @@ impl GpuiCloudHome {
             "open-browser",
             text!(strings, Localizable, "Open in browser").into_owned(),
             theme,
-            move |window, cx| open_folder(&page, &address, &bugs, &open_page, window, cx),
+            move |window, cx| {
+                page.update(cx, |page, cx| page.open(&address, &bugs, &open_page, window, cx))
+            },
             window,
             cx,
         );
@@ -282,48 +339,4 @@ impl GpuiCloudHome {
             .read(cx)
             .clone()
     }
-}
-
-/// Open the folder's page at its provider, one open at a time. coven records
-/// only an https address, so one that does not parse is a bug.
-fn open_folder(
-    page: &Entity<FolderPage>,
-    address: &str,
-    bugs: &Arc<dyn BugReporter>,
-    open_page: &OpenPage,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    if page.read(cx).opening.is_some() {
-        return;
-    }
-    let url = match Url::parse(address) {
-        Ok(url) => url,
-        Err(error) => {
-            report_bug(
-                bugs.as_ref(),
-                "open the folder in the browser",
-                format_args!("the folder's web address isn't a URL: {address}: {error}"),
-                "the folder's web address isn't a URL",
-            );
-            page.update(cx, |page, cx| {
-                page.failure = Some(PageFailure::Address);
-                cx.notify();
-            });
-            return;
-        }
-    };
-    let opened = open_page(url, window, cx);
-    page.update(cx, |page, cx| {
-        page.failure = None;
-        page.opening = Some(cx.spawn(async move |page, cx| {
-            let failure = opened.await.err().map(PageFailure::Browser);
-            drop(page.update(cx, |page, cx| {
-                page.opening = None;
-                page.failure = failure;
-                cx.notify();
-            }));
-        }));
-        cx.notify();
-    });
 }

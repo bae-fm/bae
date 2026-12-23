@@ -1,14 +1,11 @@
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{rc::Rc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::{
-    control::Control,
-    focus, pop_up_entries,
-    shot_elements::{Paint, Role as ShotRole, ShotPaint},
-    view_work_counter::ViewWorkCounter,
-    GpuiMenuItem, GpuiPopUpButton, MenuDetail, MenuEntry, MenuKind, MenuLines, MenuPlacement,
-    MenuRequest, MenuSubmenu, PopUpChoose, PopUpEntry, PopUpOption, Presentations,
+    control::Control, focus, pop_up_entries, view_work_counter::ViewWorkCounter, GpuiMenuItem,
+    GpuiPopUpButton, MenuDetail, MenuEntry, MenuKind, MenuLines, MenuPlacement, MenuRequest,
+    MenuSubmenu, PopUpChoose, PopUpEntry, PopUpOption, Presentations,
 };
 use bae_gpui_components::GpuiInlineMenu;
 use bae_gpui_fake_core::FakeBridgeHost;
@@ -436,23 +433,8 @@ async fn a_filled_pop_ups_menu_mirrors_from_the_right(_cx: &mut TestAppContext) 
 
 /// Where the window paints `words`, as a shot records them.
 fn painted_words(window: &mut HarnessWindow, words: &'static str) -> Bounds<Pixels> {
-    let painted = Rc::new(Cell::new(None));
-    let found = painted.clone();
-    window.visual.update(|window, cx| {
-        cx.set_global(ShotPaint::new(move |paint| {
-            if let Paint::Element(element) = paint {
-                let label = element.semantics.label.as_deref();
-                if element.semantics.role == ShotRole::Text && label == Some(words) {
-                    found.set(Some(element.bounds));
-                }
-            }
-            None
-        }));
-        window.refresh();
-        window.draw(cx).clear(cx);
-        cx.remove_global::<ShotPaint>();
-    });
-    painted.get().expect("the window paints the words")
+    let painted = window.painted_texts().into_iter().rfind(|(text, _)| text == words);
+    painted.expect("the window paints the words").1
 }
 
 #[gpui::test]
