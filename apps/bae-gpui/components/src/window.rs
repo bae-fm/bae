@@ -150,6 +150,7 @@ impl GpuiWindow {
             icon: "remove.svg",
             icon_size: GpuiThemeIcon::MEDIUM,
             help: None,
+            value: None,
             look: IconButtonLook::Caption(WindowControlArea::Min),
             theme,
         }
@@ -164,6 +165,7 @@ impl GpuiWindow {
             icon,
             icon_size: GpuiThemeIcon::MEDIUM,
             help: None,
+            value: None,
             look: IconButtonLook::Caption(WindowControlArea::Max),
             theme,
         }
@@ -181,6 +183,7 @@ impl GpuiWindow {
             icon: "close.svg",
             icon_size: GpuiThemeIcon::MEDIUM,
             help: None,
+            value: None,
             look: IconButtonLook::Caption(WindowControlArea::Close),
             theme,
         }

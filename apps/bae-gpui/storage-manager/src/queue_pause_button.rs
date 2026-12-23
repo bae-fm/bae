@@ -156,6 +156,7 @@ impl Render for QueuePauseButton {
             icon: if paused { "play_arrow.svg" } else { "pause.svg" },
             icon_size,
             help: None,
+            value: None,
             look,
             theme: self.look.theme.read(cx).theme(),
         }

@@ -45,6 +45,7 @@ impl Render for BoxedButtonFixture {
             icon: "shuffle.svg",
             icon_size: GpuiThemeIcon::LARGE,
             help: None,
+            value: None,
             look: IconButtonLook::Boxed { small: false },
             theme: self.theme,
         }
@@ -104,6 +105,7 @@ impl Render for OverlayButtonFixture {
             icon: "more_horiz.svg",
             icon_size: GpuiThemeIcon::MEDIUM,
             help: None,
+            value: None,
             look: IconButtonLook::Overlay,
             theme: self.theme,
         }

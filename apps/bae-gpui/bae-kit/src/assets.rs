@@ -47,7 +47,11 @@ static SYMBOLS: &[(&str, &[u8])] = symbols!(
     "arrow_downward.svg",
     "arrow_upward.svg",
     "ios_share.svg",
-    "right_panel_open.svg"
+    "right_panel_open.svg",
+    "skip_previous.svg",
+    "skip_next.svg",
+    "repeat.svg",
+    "repeat_one.svg"
 );
 
 pub fn symbol_bytes(path: &str) -> Option<&'static [u8]> {

@@ -320,6 +320,7 @@ impl LibraryRowShown {
                     icon: "close.svg",
                     icon_size: GpuiThemeIcon::BADGE,
                     help: None,
+                    value: None,
                     look: IconButtonLook::RowRemove,
                     theme,
                 }

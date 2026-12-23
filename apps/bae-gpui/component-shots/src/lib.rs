@@ -108,6 +108,8 @@ mod gpui_picture_viewer;
 #[cfg(target_os = "linux")]
 mod gpui_placeholder_line;
 #[cfg(target_os = "linux")]
+mod gpui_play_pause;
+#[cfg(target_os = "linux")]
 mod gpui_playlist_picture;
 #[cfg(target_os = "linux")]
 mod gpui_pressing_note;
@@ -202,6 +204,8 @@ mod gpui_track_row;
 #[cfg(target_os = "linux")]
 mod gpui_transfer_queue_rate;
 #[cfg(target_os = "linux")]
+mod gpui_transport;
+#[cfg(target_os = "linux")]
 mod gpui_window;
 
 #[cfg(target_os = "linux")]
@@ -273,6 +277,8 @@ mod scenes {
             &super::gpui_button::SCENES,
             &super::gpui_checkbox::SCENES,
             &super::gpui_cast_row::SCENES,
+            &super::gpui_play_pause::SCENES,
+            &super::gpui_transport::SCENES,
             &super::gpui_switch::SCENES,
             &super::gpui_stepper::SCENES,
             &super::gpui_accent_picker::SCENES,

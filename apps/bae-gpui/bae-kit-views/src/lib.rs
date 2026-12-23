@@ -30,6 +30,7 @@ mod motion_settings;
 pub mod next_frame;
 mod notice;
 mod pasteboard;
+mod play_pause_control;
 mod pop_up_button;
 mod popover;
 mod presentations;
@@ -79,6 +80,7 @@ pub use notice::{
     NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
 };
 pub use pasteboard::Pasteboard;
+pub use play_pause_control::{PlayPauseControl, PlayPauseLook};
 pub use pop_up_button::{GpuiPopUpButton, POP_UP_HEIGHT};
 pub use popover::{GpuiPopover, PopoverArrow, PopoverPlacement};
 pub use presentations::{

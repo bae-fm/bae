@@ -142,6 +142,7 @@ fn row(
         icon,
         icon_size,
         help: None,
+        value: None,
         look,
         theme,
     }

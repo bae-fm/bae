@@ -51,7 +51,7 @@ pub use bae_bridge::{BridgeDay, BridgeHistoryPlay, BridgeHistoryShown, BridgeLis
 
 pub use bae_bridge::{picture_extensions, picture_mime_types, BridgePictureTiles, BridgeTileLevel};
 
-pub use bae_bridge_playback::{bridge_seek_bar, BridgeLocalTimeZone};
+pub use bae_bridge_playback::{bridge_next_repeat_mode, bridge_seek_bar, BridgeLocalTimeZone};
 pub use bae_bridge_playback::{
     AirPlayCodePromptCallback, BridgeAirPlayCode, BridgeAirPlayCodeAnswer, BridgeAirPlayCodeAsked,
     BridgeAirPlayCodeRequest, BridgeBrowsingFor, BridgeCastReceiver, BridgeListedCastReceiver,

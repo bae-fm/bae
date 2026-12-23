@@ -24,6 +24,7 @@ impl GpuiCloseButton {
             icon: "close.svg",
             icon_size: GpuiThemeIcon::MEDIUM,
             help: None,
+            value: None,
             look: IconButtonLook::Close,
             theme,
         }

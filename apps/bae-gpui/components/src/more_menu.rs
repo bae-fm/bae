@@ -49,6 +49,7 @@ impl RenderOnce for GpuiMoreMenu {
             icon: "more_horiz.svg",
             icon_size: GpuiThemeIcon::MEDIUM,
             help: None,
+            value: None,
             look,
             theme: self.theme,
         }

@@ -96,6 +96,7 @@ fn button(
             icon: "shuffle.svg",
             icon_size: size,
             help: None,
+            value: None,
             look,
             theme: BaeShotLook::COMPONENT.theme(),
         }

@@ -7290,7 +7290,10 @@ open.
 
 **Repeat** is off, the whole of what's playing from, or the current track. The
 button steps off, then everything, then the track. Commands set a mode; they
-never toggle, so a repeated command lands in the same place.
+never toggle, so a repeated command lands in the same place. On the desktops
+the button's tooltip names its mode, a screen reader reads the mode as the
+value of *Repeat*, and the button's place stays empty until bae has read the
+mode.
 
 **Shuffle** rearranges only what's still to come in what's playing from. The
 current track and those before it don't move. Every row of what's playing from
@@ -7547,7 +7550,8 @@ of the playing track's reads fetches from storage, an arc turns around the
 play/pause control; on iOS the mini player and the full player turn a spinner
 in the control's place instead. Reading ahead while the track plays, a preload of the
 next track, and a load this device serves from its own copy or the cache show
-no arc. VoiceOver and TalkBack read the arc as *Downloading the track…*.
+no arc. A screen reader reads the arc as *Downloading the track…*. On Windows
+and Linux the arc stands still while the system reduces motion.
 The playing track's reads, in every file it plays from (a pregap at
 the end of the file before included), go ahead of a preload's, which waits
 while one of them is fetching. The control itself shows pause while a track loads to play, and a

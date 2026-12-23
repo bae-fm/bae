@@ -30,6 +30,7 @@ impl GpuiBackButton {
             icon: TextDirection::translated(strings).back_symbol(),
             icon_size: GpuiThemeIcon::SMALL,
             help: None,
+            value: None,
             look: IconButtonLook::Back,
             theme,
         }

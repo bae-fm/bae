@@ -42,6 +42,8 @@ pub struct GpuiIconButton {
     pub icon: &'static str,
     pub icon_size: GpuiThemeIcon,
     pub help: Option<SharedString>,
+    /// What a screen reader reads after the button's name, and announces when it changes.
+    pub value: Option<SharedString>,
     pub look: IconButtonLook,
     pub theme: GpuiTheme,
 }
@@ -53,7 +55,7 @@ impl GpuiIconButton {
         action: impl Fn(&mut Window, &mut App) + 'static,
         cx: &App,
     ) -> AnyElement {
-        let Self { control, icon, icon_size, help, look, theme } = self;
+        let Self { control, icon, icon_size, help, value, look, theme } = self;
         let active = matches!(
             look,
             IconButtonLook::Hover { active: true, .. }
@@ -146,6 +148,9 @@ impl GpuiIconButton {
         if let ButtonAction::Menu { expanded } = activation {
             view = view.aria_expanded(expanded);
         }
+        if let Some(value) = &value {
+            view = view.aria_value(value.clone());
+        }
         if control.enabled {
             view = view
                 .when_some(help.as_ref().filter(|text| **text != control.label), |view, help| {
@@ -157,6 +162,7 @@ impl GpuiIconButton {
             Semantics::new(if menu { ShotRole::Popup } else { ShotRole::Button }, "Button");
         semantics.enabled = control.enabled;
         semantics.label = Some(control.label.to_string());
+        semantics.value = value.map(|value| value.to_string());
         let button = match look {
             IconButtonLook::Caption(area) if cfg!(target_os = "windows") => {
                 control.native_caption_action(view, area, action)

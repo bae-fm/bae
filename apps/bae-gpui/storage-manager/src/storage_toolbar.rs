@@ -194,6 +194,7 @@ impl GpuiStorageToolbar {
             icon: "right_panel_open.svg",
             icon_size: GpuiThemeIcon::MEDIUM,
             help: None,
+            value: None,
             look: IconButtonLook::Hover { active: inspector, faint: false },
             theme,
         }

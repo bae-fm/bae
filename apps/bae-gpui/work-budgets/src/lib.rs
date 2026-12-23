@@ -142,3 +142,10 @@ pub fn picture_action(interaction: &'static str) -> WorkBudget {
 pub fn pressing_answer(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the one answer")
 }
+
+/// A press on Repeat, whose new mode core answers once.
+#[cfg(debug_assertions)]
+pub fn repeat_step(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and core's new mode")
+}

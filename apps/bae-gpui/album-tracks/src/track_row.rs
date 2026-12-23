@@ -362,6 +362,7 @@ impl GpuiTrackRow {
                 icon: "close.svg",
                 icon_size: GpuiThemeIcon::SMALL,
                 help: None,
+                value: None,
                 look: IconButtonLook::Small,
                 theme,
             }

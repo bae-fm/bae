@@ -28,6 +28,5 @@ workspace = true
 ignored = [
     "bae-gpui-bae-kit-store",
     "bae-gpui-form-fields",
-    "bae-gpui-playback-panes",
     "bae-gpui-services",
 ]

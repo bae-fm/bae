@@ -98,6 +98,9 @@ mod window_frame;
 mod playback_queue;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod playback_panes_app_tests;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod media_session;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

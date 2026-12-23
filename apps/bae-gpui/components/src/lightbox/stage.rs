@@ -164,6 +164,7 @@ where
             icon: "close.svg",
             icon_size: GpuiThemeIcon::SMALL,
             help: None,
+            value: None,
             look: IconButtonLook::Stage(CLOSE),
             theme,
         }
@@ -196,6 +197,7 @@ where
                 icon,
                 icon_size: GpuiThemeIcon::STAGE_ARROW,
                 help: None,
+                value: None,
                 look: IconButtonLook::Stage(ARROW),
                 theme,
             }
