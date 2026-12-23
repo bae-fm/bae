@@ -116,7 +116,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 wiring.host().clone(),
                 bootstrap.clone(),
                 target,
-                context.device_name.clone(),
+                context.computer.name.clone(),
                 wiring.reporter().clone(),
                 wiring.unanswered().clone(),
                 context.feed_failed,
@@ -396,7 +396,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             }));
         });
         let scan = ScanCode {
-            camera: self.context.scanner_camera.clone(),
+            camera: self.context.computer.scanner_camera.clone(),
             accept,
             enter_code,
             dismiss,

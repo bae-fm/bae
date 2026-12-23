@@ -442,9 +442,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let context = GpuiWelcomeContext {
             listings: services.library_listing.clone(),
             launch_problems: services.launch_problems.clone(),
-            device_name: services.computer.name.clone(),
-            scanner_camera: services.computer.scanner_camera.clone(),
-            now: services.computer.now.clone(),
+            computer: services.computer.clone(),
             load_error: self.lifecycle.load_error.clone(),
             finish_restore,
             feed_failed: log_feed_failure,

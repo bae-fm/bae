@@ -72,7 +72,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
     fn create(&mut self, cx: &mut Context<Self>) {
         let wiring = &self.wiring;
         let host = wiring.host().clone();
-        let device_name = self.context.device_name.clone();
+        let device_name = self.context.computer.name.clone();
         let reporter = wiring.reporter().clone();
         let unanswered = wiring.unanswered().clone();
         let feed_failed = self.context.feed_failed;

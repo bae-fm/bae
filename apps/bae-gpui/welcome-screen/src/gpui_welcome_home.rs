@@ -4,9 +4,9 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeError, BridgeLibrary,
+    BridgeError, BridgeLibraryListing,
 };
-use bae_gpui_bae_kit_services::AppProblem;
+use bae_gpui_bae_kit_services::{AppProblem, LibraryListing};
 use bae_gpui_bae_kit_views::{
     shot_elements::shot_text, Logo, NoticeLook, NoticeRow, Presentations, WindowAction,
 };
@@ -25,17 +25,6 @@ use crate::{
 /// The width of the column the notices and libraries share.
 const COLUMN_WIDTH: Pixels = px(420.);
 
-/// The computer's libraries as the welcome screen has read them.
-pub enum HomeListing {
-    Loading,
-    Failed(BridgeError),
-    Listed {
-        libraries: Vec<BridgeLibrary>,
-        /// Whether any library is registered on this computer.
-        has_libraries: bool,
-    },
-}
-
 /// A removal that left files on this computer, and why.
 pub struct UnfinishedRemovalShown {
     pub error: BridgeError,
@@ -48,7 +37,7 @@ pub struct UnfinishedRemovalShown {
 /// The first screen: open a library on this computer, or create one.
 #[derive(IntoElement)]
 pub struct GpuiWelcomeHome {
-    pub listing: HomeListing,
+    pub listing: LibraryListing,
     /// What launch found wrong, shown above `load_error` and never replaced by it.
     pub launch_problem: Option<AppProblem>,
     /// A failed step the app ran for a library.
@@ -71,16 +60,16 @@ pub struct GpuiWelcomeHome {
 impl RenderOnce for GpuiWelcomeHome {
     fn render(mut self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let libraries = match &self.listing {
-            HomeListing::Listed { libraries, .. } => libraries.as_slice(),
-            HomeListing::Loading | HomeListing::Failed(_) => &[],
+            LibraryListing::Listed(listing) => listing.libraries.as_slice(),
+            LibraryListing::Loading | LibraryListing::Failed(_) => &[],
         };
         // The buttons stand on their own when the listing read no libraries or failed; once it
         // lists some they are the list's, and nothing shows while it loads.
         let first_run = match &self.listing {
-            HomeListing::Loading => false,
-            HomeListing::Failed(_) => true,
-            HomeListing::Listed { has_libraries, .. } => {
-                !has_libraries && self.unreadable_installation.is_none()
+            LibraryListing::Loading => false,
+            LibraryListing::Failed(_) => true,
+            LibraryListing::Listed(listing) => {
+                !listing.has_libraries && self.unreadable_installation.is_none()
             }
         };
         // A failed open shows under its library's row once the list holds that library.
@@ -93,7 +82,7 @@ impl RenderOnce for GpuiWelcomeHome {
         let stated = matches!(&self.load_error, Some(LoadError { step: LoadStep::List, .. }));
         // Only the listing says whether a failed open's library has a row, so until it answers
         // the failure shows nowhere.
-        let unplaced = matches!(&self.listing, HomeListing::Loading)
+        let unplaced = matches!(&self.listing, LibraryListing::Loading)
             && matches!(&self.load_error, Some(LoadError { step: LoadStep::Open { .. }, .. }));
         let load_error = if in_list || unplaced { None } else { self.load_error.take() };
         let tagline =
@@ -138,8 +127,8 @@ impl RenderOnce for GpuiWelcomeHome {
                 .and_then(|unfinished| self.unfinished_notice(unfinished, window, cx)),
         );
         match self.listing {
-            HomeListing::Loading => {}
-            HomeListing::Failed(error) => {
+            LibraryListing::Loading => {}
+            LibraryListing::Failed(error) => {
                 if !stated {
                     column.extend(listing_failure(
                         &error,
@@ -152,7 +141,7 @@ impl RenderOnce for GpuiWelcomeHome {
                     ));
                 }
             }
-            HomeListing::Listed { libraries, has_libraries } => {
+            LibraryListing::Listed(BridgeLibraryListing { libraries, has_libraries, .. }) => {
                 if has_libraries || self.unreadable_installation.is_some() {
                     column.push(
                         GpuiWelcomeLibraryList {

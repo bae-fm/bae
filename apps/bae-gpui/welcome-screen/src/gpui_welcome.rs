@@ -1,4 +1,4 @@
-use std::{rc::Rc, sync::Arc, time::SystemTime};
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::LibraryStateWords,
@@ -8,8 +8,8 @@ use bae_gpui_bae_kit::{
     BridgeClosingProgress, BridgeError, BridgeLibrary, BridgeLibraryState, BridgeReplacedBy,
 };
 use bae_gpui_bae_kit_services::{
-    HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryListing, LibraryRemovalProgress,
-    LibraryRemovals, WelcomeListings,
+    HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryRemovalProgress, LibraryRemovals,
+    WelcomeListings,
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
@@ -17,7 +17,7 @@ use bae_gpui_bae_kit_views::{
     WindowAction,
 };
 use bae_gpui_components::{GpuiProgressContainer, ProgressLook, ProgressStep};
-use bae_gpui_services::{load_error::LoadError, scanner_camera::ScannerCamera};
+use bae_gpui_services::{load_error::LoadError, this_computer::ThisComputer};
 use gpui::{
     div, AnyElement, App, AppContext, Context, Entity, EventEmitter, IntoElement, ParentElement,
     Render, Styled, Subscription, WeakEntity, Window,
@@ -27,7 +27,7 @@ use crate::{
     gpui_welcome_add_code::{AddCodeEvent, AddCodeStart, GpuiWelcomeAddCode},
     gpui_welcome_create::{CreateEvent, GpuiWelcomeCreate},
     gpui_welcome_library_details::GpuiWelcomeLibraryDetails,
-    library_removal_alerts, GpuiWelcomeHome, HomeListing, UnfinishedRemovalShown, WelcomeChoice,
+    library_removal_alerts, GpuiWelcomeHome, UnfinishedRemovalShown, WelcomeChoice,
 };
 
 /// What the app's running services give the welcome screen and its flows to show.
@@ -35,12 +35,7 @@ use crate::{
 pub struct GpuiWelcomeContext {
     pub listings: Entity<WelcomeListings>,
     pub launch_problems: LaunchProblems,
-    /// The name this computer goes by among the person's devices.
-    pub device_name: String,
-    /// The camera that reads codes.
-    pub scanner_camera: ScannerCamera,
-    /// The time by this computer's clock.
-    pub now: Rc<dyn Fn() -> SystemTime>,
+    pub computer: ThisComputer,
     /// A failed step the app ran for a library.
     pub load_error: Option<LoadError>,
     /// The library whose stopped restore the screen finishes over its list, which the app asks
@@ -414,7 +409,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
                     &context.stack,
                     &context.theme,
                     &context.strings,
-                    context.now.clone(),
+                    context.computer.now.clone(),
                     window,
                     cx,
                 );
@@ -453,14 +448,7 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcome<H> {
             Some((Flow::Code(_), _)) | None => {}
         }
         let context = &self.context;
-        let listing = match context.listings.read(cx).state() {
-            LibraryListing::Loading => HomeListing::Loading,
-            LibraryListing::Listed(listing) => HomeListing::Listed {
-                libraries: listing.libraries.clone(),
-                has_libraries: listing.has_libraries,
-            },
-            LibraryListing::Failed(error) => HomeListing::Failed(error.clone()),
-        };
+        let listing = context.listings.read(cx).state().clone();
         let found = self.unfinished_setup.as_ref().and_then(|(flow, _)| flow.read(cx).looking());
         let removals = self.removals.read(cx);
         let unfinished = removals.leftover().map(|removal| UnfinishedRemovalShown {

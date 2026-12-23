@@ -8,6 +8,7 @@ use gpui::{Context, Entity, Subscription, Task};
 
 use crate::{answer_command, CommandAnswer, LibraryHost, LibraryRemovalHost, LibraryRemovals};
 
+#[derive(Clone)]
 pub enum LibraryListing {
     Loading,
     Listed(BridgeLibraryListing),
