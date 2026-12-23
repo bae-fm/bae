@@ -11,7 +11,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Task, TestAppContext};
 
 use crate::{
-    notices_rows_steps::{close, stage, theme},
+    notices_rows_steps::{close, stacked, stage, theme},
     test_strings::english,
     FakeApp,
 };
@@ -62,6 +62,46 @@ async fn show_in_file_manager_selects_the_rows_folder(_cx: &mut TestAppContext) 
     app.cx.run_until_parked();
     app.counted(WorkBudget::discrete("Show the next folder"), |_| window.click("folder-line-show"));
     assert_eq!(*shown.borrow(), [b"/watch/First".to_vec(), b"/watch/Second".to_vec()]);
+
+    close(window);
+    app.finish();
+}
+
+/// A screen reader hears the tab and the folder button as buttons, and Tab reaches them in the
+/// order they read.
+#[gpui::test]
+async fn the_tab_then_the_folder_button_take_focus(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (mut window, _) = stacked(&app, |_, window, cx| {
+        GpuiImportFolderLine {
+            id: "folder-line".into(),
+            tab: Some(BridgeTriageTab::Pending),
+            folder_name: "First".into(),
+            folder_paths: vec![b"/watch/First".to_vec()],
+            navigate: Rc::new(|_, _| {}),
+            show_folder: Rc::new(|_, _, _| Task::ready(Ok(()))),
+            report: Rc::new(|_, _, _| {}),
+            theme: theme(),
+        }
+        .element(&english(), window, cx)
+    })
+    .await;
+    window.activate_accessibility();
+    app.cx.run_until_parked();
+
+    let mut order = Vec::new();
+    for step in 0..2 {
+        match step {
+            // Nothing has focus yet, so no element takes a Tab keystroke.
+            0 => window.visual.update(|window, cx| window.focus_next(cx)),
+            _ => window.shortcut("tab"),
+        }
+        app.cx.run_until_parked();
+        let tree = window.tree();
+        let focused = &tree["nodes"][tree["gpui_focus"].as_str().unwrap()]["aria"];
+        order.push(format!("{} {}", focused["role"], focused["label"]));
+    }
+    assert_eq!(order, [r#""Button" "Found""#, r#""Button" "Show in file manager""#]);
 
     close(window);
     app.finish();
