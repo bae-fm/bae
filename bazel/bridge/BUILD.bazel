@@ -4,6 +4,7 @@
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:generated_files.bzl", "generated_files")
 load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
 load(":defs.bzl", "bridge_library", "generator_config", "mac_bridge_library", "phone_host_library")
 load(":features.bzl", "MACOS_BRIDGE_CONFIGS")
@@ -141,9 +142,10 @@ py_binary(
 # config's own folder, so the config's bytes are the same in every checkout.
 CRATE_ROOTS = "up=$$(echo $(@D) | sed 's|[^/][^/]*|..|g') && printf '\\n[crate-roots]\\nbae_bridge = \"%s/bae-bridge\"\\nbae_bridge_shared = \"%s/bae-bridge/shared\"\\nbae_bridge_editing = \"%s/bae-bridge/editing\"\\nbae_bridge_import = \"%s/bae-bridge/import\"\\nbae_bridge_people = \"%s/bae-bridge/people\"\\nbae_bridge_playback = \"%s/bae-bridge/playback\"\\nbae_bridge_playlists = \"%s/bae-bridge/playlists\"\\nbae_bridge_search = \"%s/bae-bridge/search\"\\nbae_bridge_albums = \"%s/bae-bridge/albums\"\\nbae_bridge_settings = \"%s/bae-bridge/settings\"\\nbae_bridge_transfers = \"%s/bae-bridge/transfers\"\\nbae_bridge_sync = \"%s/bae-bridge/sync\"\\n' $$up $$up $$up $$up $$up $$up $$up $$up $$up $$up $$up $$up >> $@"
 
-genrule(
+generated_files(
     name = "macos_generator_config",
     outs = ["macos_generator_config.toml"],
+    by_edition = True,
     cmd = select({
         condition: generator_config(CRATE_ROOTS, "desktop", BRIDGE_FEATURES[config])
         for condition, config in MACOS_BRIDGE_CONFIGS.items()
@@ -151,7 +153,7 @@ genrule(
     tools = [":swift_cancellable"],
 )
 
-genrule(
+generated_files(
     name = "ios_generator_config",
     outs = ["ios_generator_config.toml"],
     cmd = select({
@@ -161,7 +163,7 @@ genrule(
     tools = [":swift_cancellable"],
 )
 
-genrule(
+generated_files(
     name = "kotlin_generator_config",
     outs = ["kotlin_generator_config.toml"],
     cmd = "true > $@ && " + CRATE_ROOTS,
@@ -182,7 +184,7 @@ GENERATE_TOOLS = [
 ]
 
 # The Mac app's Swift bindings (build-macos.sh).
-genrule(
+generated_files(
     name = "swift_bindings",
     srcs = [
         ":macos_library",
@@ -228,6 +230,7 @@ genrule(
         "bae_bridge_syncFFI.h",
         "bae_bridgeFFI.modulemap",
     ],
+    by_edition = True,
     cmd = GENERATE.format(
         config = ":macos_generator_config",
         language = "swift",
@@ -240,7 +243,9 @@ genrule(
 # The iOS app's Swift bindings (build-ios.sh). Both slices compile the same
 # Rust, so either library gives the same bindings. The generator reads the
 # library that the build links (//bazel/ios:BaeBridgeFFI), so a build for the
-# simulator or for a device compiles the Rust of that one platform.
+# simulator or for a device compiles the Rust of that one platform. The two
+# steps then run the same command (.once.toml), and no other platform's build
+# runs it.
 alias(
     name = "ios_bindings_library",
     actual = select({
@@ -301,12 +306,13 @@ genrule(
         library = ":ios_bindings_library",
         out = "$(RULEDIR)/ios",
     ) + MODULE_MAP.format(out = "$(RULEDIR)/ios"),
+    target_compatible_with = ["@platforms//os:ios"],
     tools = GENERATE_TOOLS,
 )
 
 # The Android app's Kotlin bindings (build-android.sh), from the arm64
 # library; every ABI exports the same.
-genrule(
+generated_files(
     name = "kotlin_bindings",
     srcs = [
         ":android_arm64_shared",
@@ -349,7 +355,7 @@ genrule(
 
 # The Kotlin bindings of the host tests' library, which must match the
 # Android library's (build-android-host.sh).
-genrule(
+generated_files(
     name = "phone_host_kotlin_bindings",
     srcs = [
         ":phone_host_shared",
@@ -409,10 +415,11 @@ test_suite(
 # The fields that screen reads answer, which scripts/check-screen-fields.sh
 # reads, from the library each platform's bindings come from.
 [
-    genrule(
+    generated_files(
         name = name,
         srcs = [library],
         outs = [out],
+        by_edition = name == "screen_fields",
         cmd = "$(execpath //tools/bae-uniffi-bindgen:screen-fields) $(execpaths %s) > $@" % library,
         tools = ["//tools/bae-uniffi-bindgen:screen-fields"],
     )

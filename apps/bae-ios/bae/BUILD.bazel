@@ -1,4 +1,5 @@
 load("//apps/BaeKit/AppleTestRunner:apple_test_runner.bzl", "FOREGROUND_TEST_TIMEOUT", "foreground_limit")
+load("//bazel:generated_files.bzl", "generated_files")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load("//bazel:test_kind.bzl", "kind_tag")
 load("//bazel:view_comparisons.bzl", "EXACT_VIEW_COMPARISONS")
@@ -92,7 +93,7 @@ INFO_PLIST = ("sed" +
               " -e 's/$$(BAE_[A-Z_]*)//'" +
               " $< > $@")
 
-genrule(
+generated_files(
     name = "info_plist",
     srcs = ["bae/Info.plist"],
     outs = ["Info.plist"],
@@ -201,7 +202,7 @@ ios_ui_test(
 
 # The fixture that the smoke bundle carries in Library/ and the
 # app opens through BAE_UI_TESTING_LIBRARY_FIXTURE.
-genrule(
+generated_files(
     name = "hosted_tests_library",
     outs = [
         "Library/library.json",
@@ -232,7 +233,7 @@ objc_library(
 # Names HostedTestRun as the bundle's principal class, which XCTest makes as
 # the bundle loads: it turns UIKit's animations off and, on a Mac, puts the
 # app's window on the test display.
-genrule(
+generated_files(
     name = "app_tests_info_plist",
     outs = ["HostedTestRun-Info.plist"],
     cmd = """cat > $@ <<'PLIST'

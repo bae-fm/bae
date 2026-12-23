@@ -1,14 +1,15 @@
 load("@rules_apple//apple:resources.bzl", "apple_resource_bundle")
 load("//apps/BaeKit:swift.bzl", "baekit_swift_library")
+load("//bazel:generated_files.bzl", "generated_files")
 
 # The core's strings in every language, from the bridge's catalog, which the
 # bridge scripts write into Resources.
-genrule(
+generated_files(
     name = "core_strings",
     srcs = ["//bae-bridge:loc/catalog.toml"],
     outs = ["Core.xcstrings"],
     cmd = "$(execpath //tools/bae-loc:loc-gen) emit --target apple --out-dir $(RULEDIR)" +
-          " --catalog $(location //bae-bridge:loc/catalog.toml)",
+          " --catalog $(execpath //bae-bridge:loc/catalog.toml)",
     tools = ["//tools/bae-loc:loc-gen"],
 )
 

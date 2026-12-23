@@ -5,6 +5,8 @@ loads ship beside it. The unstripped bridge (//bazel/bridge) names the
 functions of a native crash (ndk-stack --sym).
 """
 
+load("//bazel:platform_independent.bzl", "platform_independent")
+
 def _android_jni_libs_impl(ctx):
     strip = [f for f in ctx.files._ndk_binaries if f.path.endswith("/bin/llvm-strip")][0]
     folder = ctx.actions.declare_directory("jniLibs/" + ctx.attr.abi)
@@ -29,6 +31,7 @@ done
 
 android_jni_libs = rule(
     implementation = _android_jni_libs_impl,
+    cfg = platform_independent,
     attrs = {
         "abi": attr.string(mandatory = True),
         "bridge": attr.label(mandatory = True, allow_single_file = [".so"]),

@@ -6,6 +6,8 @@ an Android res folder as a folder that a resource step reads whole. Each
 output is also an output group, named as the output with "." as "_".
 """
 
+load("//bazel:platform_independent.bzl", "platform_independent")
+
 def _generated_outputs_impl(ctx):
     outputs = []
     groups = {}
@@ -41,6 +43,7 @@ def _generated_outputs_impl(ctx):
 
 generated_outputs = rule(
     implementation = _generated_outputs_impl,
+    cfg = platform_independent,
     attrs = {
         "tool": attr.label(mandatory = True, executable = True, cfg = "exec"),
         "arguments": attr.string_list(doc = "$(execpath) expands; {out} is the folder the tool writes into."),

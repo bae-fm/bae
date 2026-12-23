@@ -12,6 +12,7 @@ load(":ndk_variables.bzl", "ndk_variables")
 load(":robolectric.bzl", "robolectric_runtimes")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
+load("//bazel:generated_files.bzl", "generated_files")
 # The app's Maven lock, which Gazelle resolves imports against
 # (apps/bae-android/BUILD.bazel).
 exports_files(["maven_install.json"])
@@ -194,7 +195,7 @@ alias(
 # The Linux one finds the execution root from its own path. The builds of
 # FFmpeg and libvips compile the programs they run with it too
 # (bazel/deps/android_dists.bzl).
-genrule(
+generated_files(
     name = "host_cc_linux_script",
     outs = ["host_cc_linux.sh"],
     cmd = """
@@ -206,10 +207,9 @@ genrule(
     } > $@
     chmod +x $@
     """,
-    executable = True,
 )
 
-genrule(
+generated_files(
     name = "host_cc_macos_script",
     outs = ["host_cc_macos.sh"],
     cmd = """
@@ -219,7 +219,6 @@ genrule(
     } > $@
     chmod +x $@
     """,
-    executable = True,
 )
 
 alias(
@@ -323,7 +322,7 @@ android_jni_libs(
 
 # The arm64 jniLibs as an AAR of native libraries only, which the APK packages
 # as it packages the native libraries of its Maven AARs.
-genrule(
+generated_files(
     name = "jni_libs_arm64_aar",
     srcs = [":jni_libs_arm64"],
     outs = ["jni_libs_arm64.aar"],

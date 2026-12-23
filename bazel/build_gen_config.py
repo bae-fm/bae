@@ -425,7 +425,9 @@ exports_files(["uniffi.toml"])
 exports_files(["uniffi.toml"])
 """,
     "bae-gpui-bae-kit": r"""
-genrule(
+load("//bazel:generated_files.bzl", "generated_files")
+
+generated_files(
     name = "desktop_strings",
     srcs = [
         "//apps/BaeKit/Sources/BaeKit:string_catalog_sources",
@@ -433,16 +435,16 @@ genrule(
         "//bae-bridge:loc/catalog.toml",
     ],
     outs = ["strings.rs"],
-    cmd = "set --; for catalog in $(locations //apps/BaeKit/Sources/BaeKit:string_catalog_sources) " +
-          "$(locations //apps/bae-macos/bae:string_catalog_sources); do " +
+    cmd = "set --; for catalog in $(execpaths //apps/BaeKit/Sources/BaeKit:string_catalog_sources) " +
+          "$(execpaths //apps/bae-macos/bae:string_catalog_sources); do " +
           "set -- \"$$@\" --xcstrings \"$$catalog\"; done; " +
           "$(execpath //tools/bae-loc:loc-gen) emit --target rust --out-dir $(@D) " +
-          "--catalog $(location //bae-bridge:loc/catalog.toml) \"$$@\"",
+          "--catalog $(execpath //bae-bridge:loc/catalog.toml) \"$$@\"",
     tools = ["//tools/bae-loc:loc-gen"],
 )
 
 # The GPUI theme, which BaeKit compiles as its theme module.
-genrule(
+generated_files(
     name = "theme_palette",
     srcs = [
         "//:design/theme.toml",
@@ -450,7 +452,7 @@ genrule(
     ],
     outs = ["generated/theme.rs"],
     cmd = "$(execpath //tools/bae-theme:theme-gen) emit --target gpui --out-dir $(@D)" +
-          " --theme $(location //:design/theme.toml) --tokens $(location //:design/system/tokens.json)",
+          " --theme $(execpath //:design/theme.toml) --tokens $(execpath //:design/system/tokens.json)",
     tools = ["//tools/bae-theme:theme-gen"],
 )
 """,

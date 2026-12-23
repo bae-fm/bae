@@ -5,6 +5,7 @@ load("@bae_android_test_classes//:classes.bzl", "ANDROID_SHOT_CLASSES", "ANDROID
 load("@rules_android//rules:rules.bzl", "aar_import", "android_binary", "android_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:generated_files.bzl", "generated_files")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load("//bazel/android:unit_test.bzl", "android_unit_tests")
 
@@ -42,7 +43,7 @@ public final class BuildConfig {
 }
 EOF"""
 
-genrule(
+generated_files(
     name = "build_config",
     outs = ["generated/fm/bae/app/BuildConfig.java"],
     cmd = select({
@@ -55,7 +56,7 @@ genrule(
 
 # The applicationId that res/xml/shortcuts.xml targets, as a string resource,
 # since res/xml can't read the manifest's placeholder.
-genrule(
+generated_files(
     name = "shortcut_target_package",
     outs = ["generated/res/values/shortcut_target_package.xml"],
     cmd = """cat > $@ <<'EOF'
@@ -69,7 +70,7 @@ EOF""",
 # The full edition's manifest, with the OAuth redirect scheme of the
 # gitignored src/full/assets/oauth-creds.json, or an inert placeholder when
 # no credentials are configured.
-genrule(
+generated_files(
     name = "full_manifest",
     srcs = ["src/full/AndroidManifest.xml"] + glob(
         ["src/full/assets/oauth-creds.json"],
@@ -86,7 +87,7 @@ for f in $(SRCS); do
         ;;
     esac
 done
-sed "s/\\$${oauthRedirectScheme}/$$scheme/" $(location src/full/AndroidManifest.xml) > $@
+sed "s/\\$${oauthRedirectScheme}/$$scheme/" $(execpath src/full/AndroidManifest.xml) > $@
 """,
 )
 
@@ -121,7 +122,7 @@ aar_import(
 # The app's manifest with the minSdkVersion that build.gradle.kts sets.
 # Without it, rules_android links a library's resources at minSdkVersion 24,
 # and the launcher icon's adaptive-icon needs 26.
-genrule(
+generated_files(
     name = "lib_manifest",
     srcs = ["src/main/AndroidManifest.xml"],
     outs = ["generated/lib/AndroidManifest.xml"],
@@ -224,7 +225,7 @@ RUNTIME_LIBRARIES = [
 
 # The APK's own manifest, which names only the package: the manifests of
 # :res, :full_edition and the libraries merge into it.
-genrule(
+generated_files(
     name = "binary_manifest",
     outs = ["generated/binary/AndroidManifest.xml"],
     cmd = """cat > $@ <<'EOF'

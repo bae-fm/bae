@@ -1,5 +1,7 @@
 """Install the generated Swift bindings for the selected Mac bridge."""
 
+load("//bazel:platform_independent.bzl", "platform_independent")
+
 def _macos_swift_bindings_impl(ctx):
     files = []
     for source in ctx.files.srcs:
@@ -21,7 +23,9 @@ def _macos_swift_bindings_impl(ctx):
 
 macos_swift_bindings = rule(
     implementation = _macos_swift_bindings_impl,
+    cfg = platform_independent,
     attrs = {
+        "by_edition": attr.bool(default = True, doc = "Read by the transition: the bindings differ by edition."),
         "bridge_config": attr.string(mandatory = True),
         "srcs": attr.label_list(allow_files = [".swift"], mandatory = True),
         "_installer": attr.label(

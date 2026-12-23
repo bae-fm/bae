@@ -29,22 +29,26 @@ PLATFORM_OPTIONS = {
     "//command_line_option:watchos_minimum_os": None,
 }
 
-# What selects the bridge's features and the Mac app's edition, which only bae's
-# own code reads, and what the GPUI app's Windows check asks of rustc.
-_VARIANT_OPTIONS = {
+# What selects the bridge's features, which only the bridge's Rust reads, and
+# what the GPUI app's Windows check asks of rustc.
+_RUST_OPTIONS = {
     "//bazel/config:bridge": "dev_linux",
-    "//bazel/macos:edition": "bae",
-    "//bazel/macos:kind": "dev",
     "@rules_rust//rust/settings:always_enable_metadata_output_groups": False,
 }
 
-_VALUES = PLATFORM_OPTIONS | _VARIANT_OPTIONS
+# The Mac app's edition and kind. A rule whose files differ by them, such as the
+# bridge's bindings, has the attribute `by_edition`, which keeps them.
+_EDITION_OPTIONS = {
+    "//bazel/macos:edition": "bae",
+    "//bazel/macos:kind": "dev",
+}
 
-def _platform_independent_impl(_settings, _attr):
-    return _VALUES
+def _platform_independent_impl(settings, attr):
+    edition = settings if getattr(attr, "by_edition", False) else _EDITION_OPTIONS
+    return PLATFORM_OPTIONS | _RUST_OPTIONS | {option: edition[option] for option in _EDITION_OPTIONS}
 
 platform_independent = transition(
     implementation = _platform_independent_impl,
-    inputs = [],
-    outputs = _VALUES.keys(),
+    inputs = _EDITION_OPTIONS.keys(),
+    outputs = PLATFORM_OPTIONS.keys() + _RUST_OPTIONS.keys() + _EDITION_OPTIONS.keys(),
 )

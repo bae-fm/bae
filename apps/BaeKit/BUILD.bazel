@@ -1,5 +1,6 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:generated_files.bzl", "generated_files")
 load("//bazel:swift_library.bzl", "parallel_swift_library")
 load("//bazel:swift_package.bzl", "edition_independent_swift_package")
 load("//apps/BaeKit:swift.bzl", "APPLE_ONLY")
@@ -88,7 +89,7 @@ parallel_swift_library(
 # tokens, which BaeKit's root module compiles. It is built here, outside the
 # module's folder, because Gazelle reads a generated Swift file of the
 # module's own package as one of the folder's files.
-genrule(
+generated_files(
     name = "theme_palette",
     srcs = [
         "//:design/theme.toml",
@@ -96,7 +97,7 @@ genrule(
     ],
     outs = ["ThemePalette.swift"],
     cmd = "$(execpath //tools/bae-theme:theme-gen) emit --target apple --out-dir $(RULEDIR)" +
-          " --theme $(location //:design/theme.toml) --tokens $(location //:design/system/tokens.json)",
+          " --theme $(execpath //:design/theme.toml) --tokens $(execpath //:design/system/tokens.json)",
     tools = ["//tools/bae-theme:theme-gen"],
     visibility = ["//apps/BaeKit/Sources/BaeKit:__pkg__"],
 )

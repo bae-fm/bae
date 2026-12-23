@@ -238,6 +238,7 @@ native_libraries(
     name = "bridge_native_libraries",
     library = "//bazel/bridge:macos_library",
     visibility = ["//apps/bae-macos:__subpackages__"],
+    target_compatible_with = ["@platforms//os:macos"],
 )
 
 py_binary(

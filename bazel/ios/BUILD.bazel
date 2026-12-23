@@ -29,6 +29,7 @@ config_setting(
         srcs = ["//bazel/bridge:ios/%s.swift" % component],
         outs = ["%s_ios.swift" % component],
         cmd = "$(execpath //bae-bridge:install-swift-bindings.sh) ios $< $@",
+        target_compatible_with = ["@platforms//os:ios"],
         tools = ["//bae-bridge:install-swift-bindings.sh"],
     )
     for component in [
@@ -63,6 +64,7 @@ filegroup(
         ":bae_bridge_settings_bindings",
         ":bae_bridge_sync_bindings",
     ],
+    target_compatible_with = ["@platforms//os:ios"],
     visibility = ["//apps/BaeKit:__pkg__"],
 )
 
