@@ -197,9 +197,10 @@ pub struct ActivityBarChange {
 /// line's own watch tells its bar when that line's rows or progress change,
 /// and no other line's change wakes it.
 pub struct ActivityBarsWatch {
-    uploads: UploadBarWatch,
-    pins: DownloadBarWatch,
-    moves: DownloadBarWatch,
+    /// Each line's watch, until it ends.
+    uploads: Option<UploadBarWatch>,
+    pins: Option<DownloadBarWatch>,
+    moves: Option<DownloadBarWatch>,
 }
 
 impl ActivityBarsWatch {
@@ -208,18 +209,38 @@ impl ActivityBarsWatch {
         pins: DownloadBarWatch,
         moves: DownloadBarWatch,
     ) -> Self {
-        Self { uploads, pins, moves }
+        Self { uploads: Some(uploads), pins: Some(pins), moves: Some(moves) }
     }
 
     /// Waits until a line's watch tells its bar, and returns the line with
-    /// it. Returns `None` once a line's watch stops because its store closed.
-    pub async fn next_counted(&mut self) -> Option<Counted<ActivityBarChange>> {
-        let (line, bar) = tokio::select! {
-            bar = self.uploads.next_counted() => (ActivityLine::Uploads, bar?),
-            bar = self.pins.next_counted() => (ActivityLine::Pins, bar?),
-            bar = self.moves.next_counted() => (ActivityLine::MovingToThisDevice, bar?),
-        };
-        Some(Counted { value: ActivityBarChange { line, bar: bar.value }, count: bar.count })
+    /// it. A line whose watch ended tells nothing more, and the other lines
+    /// go on. Once the three have ended, the call waits until its caller
+    /// drops it.
+    pub async fn next_counted(&mut self) -> Counted<ActivityBarChange> {
+        loop {
+            // A line with no watch answers no branch.
+            let (line, bar) = tokio::select! {
+                Some(bar) = async { Some(self.uploads.as_mut()?.next_counted().await) } => {
+                    (ActivityLine::Uploads, bar)
+                }
+                Some(bar) = async { Some(self.pins.as_mut()?.next_counted().await) } => {
+                    (ActivityLine::Pins, bar)
+                }
+                Some(bar) = async { Some(self.moves.as_mut()?.next_counted().await) } => {
+                    (ActivityLine::MovingToThisDevice, bar)
+                }
+                else => std::future::pending().await,
+            };
+            let Some(bar) = bar else {
+                match line {
+                    ActivityLine::Uploads => self.uploads = None,
+                    ActivityLine::Pins => self.pins = None,
+                    ActivityLine::MovingToThisDevice => self.moves = None,
+                }
+                continue;
+            };
+            return Counted { value: ActivityBarChange { line, bar: bar.value }, count: bar.count };
+        }
     }
 }
 

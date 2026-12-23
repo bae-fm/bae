@@ -1,5 +1,6 @@
 use super::*;
-use bae_transfers::{DownloadTransferProgress, MoveToThisDeviceTransferProgress};
+use crate::test_libraries::setup_test_library;
+use bae_transfers::{DownloadTransferProgress, MoveToThisDeviceTransferProgress, ReleaseTransfers};
 use bae_views::{BatchBar, MovingShare};
 
 fn file(n: u128) -> coven::FileId {
@@ -104,4 +105,59 @@ fn the_fractions_of_one_kind_leave_out_the_other_kind() {
     assert_eq!(pins.keys().collect::<Vec<_>>(), ["first"]);
     let moves = kind_fractions(DownloadKind::MoveToThisDevice, &downloading);
     assert_eq!(moves.keys().collect::<Vec<_>>(), ["second"]);
+}
+
+/// The watch's next change: its line, and its bar unless the line's read
+/// failed.
+async fn next_change(bars: &mut ActivityBarsWatch) -> (ActivityLine, Option<f64>) {
+    let change = tokio::time::timeout(bae_util::test_channels::HANG_GUARD, bars.next_counted())
+        .await
+        .expect("a line tells its bar")
+        .value;
+    (change.line, change.bar.ok())
+}
+
+/// A line that ended leaves the other lines' bars running, and once the
+/// three have ended the watch waits.
+#[tokio::test]
+async fn a_line_that_ended_leaves_the_other_lines_running() {
+    let (library, _dir) = setup_test_library().await;
+    let store = library.store();
+    // A bug ends the uploads' query on its first run.
+    let uploads = bae_views::subscribe_upload_bar(store)
+        .process(|_| Err(DbError::bug("read the upload bar", "the test ends the query")));
+    let pins = ReleaseTransfers::new();
+    let moves = ReleaseTransfers::new();
+    let download = |kind, transfers: &ReleaseTransfers<DownloadTransfer>| {
+        let rows = store.results(bae_views::subscribe_download_bar(store, kind));
+        DownloadBarWatch::of(kind, rows, transfers.watch())
+    };
+    let mut bars = ActivityBarsWatch::of(
+        UploadBarWatch::of(store.results(uploads), store.subscribe_upload_transfers()),
+        download(DownloadKind::Pin, &pins),
+        download(DownloadKind::MoveToThisDevice, &moves),
+    );
+    let mut first = Vec::new();
+    while first.len() < 3 {
+        first.push(next_change(&mut bars).await);
+    }
+    for told in [
+        (ActivityLine::Uploads, None),
+        (ActivityLine::Pins, Some(0.0)),
+        (ActivityLine::MovingToThisDevice, Some(0.0)),
+    ] {
+        assert!(first.contains(&told), "{told:?} is not in {first:?}");
+    }
+
+    let (release, transfer) = pinning("release", 1, 2);
+    pins.set(&release, transfer);
+    assert_eq!(next_change(&mut bars).await, (ActivityLine::Pins, Some(0.0)));
+
+    drop(pins);
+    drop(moves);
+    tokio::select! {
+        biased;
+        told = bars.next_counted() => panic!("every line ended: {:?}", told.value),
+        () = std::future::ready(()) => {}
+    }
 }

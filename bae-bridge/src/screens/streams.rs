@@ -25,8 +25,8 @@ pub(crate) fn activity_bars(
     FastValueStream::over(feed(runtime, run, move |library, writer| {
         let mut bars = library.manager().watch_activity_bars();
         async move {
-            while let Some(change) = bars.next_counted().await {
-                write_activity_bar(&writer, change);
+            loop {
+                write_activity_bar(&writer, bars.next_counted().await);
             }
         }
     }))
