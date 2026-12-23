@@ -32,7 +32,7 @@ impl Render for RowWindow {
             icon: "keep.svg",
             content: vec!["Blue Room".into_any_element()],
             queued: None,
-            cancel: Some(cancel),
+            cancel,
             below: None,
         }
         .element(self.theme, TextDirection::LeftToRight, cx);

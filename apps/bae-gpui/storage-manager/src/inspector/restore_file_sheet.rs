@@ -4,25 +4,26 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor},
     BridgeError,
 };
+use bae_gpui_bae_kit_services::StorageInspector;
 use bae_gpui_bae_kit_views::{
     control::Control, ButtonAction, ButtonKind, EntitySheet, GpuiButton, GpuiNotice, NoticeHeading,
     NoticeLook, NoticeRow, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use gpui::{
-    div, px, AnyElement, App, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    SharedString, Styled, Window,
+    div, px, AnyElement, AnyWindowHandle, App, Context, Entity, FocusHandle, IntoElement,
+    ParentElement, SharedString, Styled, Window,
 };
 
 use super::StorageInspectorServices;
-use crate::failed_transfer_row::notice_details;
+use crate::failed_transfer_row::{absence, notice_details};
 
 /// A source file that moved before it uploaded: put it back, then retry. A retry goes on after
 /// the sheet closes.
 pub(super) struct RestoreFileSheet {
     services: StorageInspectorServices,
-    /// Which file is gone.
-    heading: SharedString,
+    /// The file the upload waits for, the last one while the sheet closes.
+    missing: String,
     retrying: bool,
     error: Option<DisplayError>,
     cancel: FocusHandle,
@@ -33,15 +34,24 @@ pub(super) struct RestoreFileSheet {
 
 impl RestoreFileSheet {
     pub(super) fn new(
-        heading: SharedString,
+        missing: String,
+        inspector: &Entity<StorageInspector>,
         services: StorageInspectorServices,
         cx: &mut Context<Self>,
     ) -> Self {
+        cx.observe(inspector, |sheet, inspector, cx| {
+            let Some(missing) = inspector.read(cx).waiting_file() else { return };
+            if sheet.missing != missing {
+                sheet.missing = missing.to_owned();
+                cx.notify();
+            }
+        })
+        .detach();
         cx.observe(&services.theme, |_, _, cx| cx.notify()).detach();
         cx.observe(&services.strings, |_, _, cx| cx.notify()).detach();
         Self {
             services,
-            heading,
+            missing,
             retrying: false,
             error: None,
             cancel: cx.focus_handle(),
@@ -65,7 +75,7 @@ impl RestoreFileSheet {
         self.sheet.as_ref().is_some_and(|sheet| sheet.is_open(cx))
     }
 
-    pub(super) fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn close(&mut self, window: &mut Window, cx: &mut App) {
         if let Some(sheet) = self.sheet.take() {
             sheet.withdraw(window, cx);
         }
@@ -87,46 +97,48 @@ impl RestoreFileSheet {
         cx.notify();
         let call = (self.services.commands.retry_outbox)();
         let mut command = self.services.unanswered.command();
-        // The task keeps the sheet, so the answer arrives after the sheet closed too.
+        // The task keeps the sheet, so the answer arrives after the sheet or its window closed.
         let sheet = cx.entity();
-        window
-            .spawn(cx, async move |cx| {
-                let answer = command.run(call).await;
-                let answered = cx.update(|window, cx| {
-                    sheet.update(cx, |sheet, cx| sheet.answered(answer, window, cx))
-                });
-                // A window that closed has nothing left to show.
-                drop(answered);
-                drop(command);
-            })
-            .detach();
+        let window = window.window_handle();
+        let app: &mut App = cx;
+        app.spawn(async move |cx| {
+            let answer = command.run(call).await;
+            cx.update(|cx| sheet.update(cx, |sheet, cx| sheet.answered(answer, window, cx)));
+            drop(command);
+        })
+        .detach();
     }
 
     fn answered(
         &mut self,
         answer: Result<(), BridgeError>,
-        window: &mut Window,
+        window: AnyWindowHandle,
         cx: &mut Context<Self>,
     ) {
         self.retrying = false;
         cx.notify();
+        // Closing a window takes its sheet with it.
+        let presented = self.is_presented(cx) && window.update(cx, |_, _, _| ()).is_ok();
         let Err(error) = answer else {
-            if self.is_presented(cx) {
-                self.close(window, cx);
+            if presented {
+                // The window is open, as just checked.
+                window
+                    .update(cx, |_, window, cx| self.close(window, cx))
+                    .expect("the window of an open sheet is open");
             }
             return;
         };
         diagnostics::error_upload_retry(&error);
         let strings = self.services.strings.read(cx);
         let Some(failure) = error.display_error(strings) else { return };
-        if self.is_presented(cx) {
+        if presented {
             self.error = Some(failure);
             return;
         }
         let failure = failure.rewording(|line| {
             text!(strings, Localizable, "Could not retry the upload: %@", line).into_owned()
         });
-        let window = window.window_handle().window_id();
+        let window = window.window_id();
         self.services.ui.update(cx, |ui, cx| ui.show_error(window, failure, None, cx));
     }
 
@@ -142,7 +154,7 @@ impl RestoreFileSheet {
         GpuiSheet {
             width: px(440.),
             layout: SheetLayout::Content(Some(SheetHeading {
-                title: self.heading.clone(),
+                title: absence(&self.missing, strings),
                 message: Some(
                     text!(
                         strings,

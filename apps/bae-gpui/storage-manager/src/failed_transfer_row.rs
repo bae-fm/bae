@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState,
+    BridgeDownloadKind, BridgeDownloadOp, BridgeInspectedRelease,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_alert, GpuiDivider, GpuiErrorDetailsText, GpuiNotice,
@@ -22,21 +22,15 @@ use crate::{queue_row::row_line, QueueRow};
 
 /// A transfer that stopped.
 pub enum FailedTransfer {
-    /// A pin or a move to this computer that failed.
-    Download(BridgeDownloadOp),
-    /// An upload that waits for the file `missing`, whose original is gone, with the release's
-    /// album title and its files' count and size.
-    UploadWaiting { title: String, file_count: u64, total_size: u64, missing: String },
-    /// A move to the cloud that failed because the original of the file `changed` is no longer
-    /// what was imported, with the release's album title and its files' count and size, and the
-    /// text of the error behind the failure when coven kept one.
-    MoveFailed {
-        title: String,
-        file_count: u64,
-        total_size: u64,
-        changed: String,
-        detail: Option<String>,
-    },
+    /// A pin or a move to this computer that failed with `error`, and what Retry does.
+    Download { operation: BridgeDownloadOp, error: String, retry: WindowAction },
+    /// An upload of `release` that waits for the file `missing`, whose original is gone, and
+    /// what Restore source file does.
+    UploadWaiting { release: BridgeInspectedRelease, missing: String, restore: WindowAction },
+    /// A move of `release` to the cloud that failed because the original of the file `changed`
+    /// is no longer what was imported, with the text of the error behind the failure when coven
+    /// kept one.
+    MoveFailed { release: BridgeInspectedRelease, changed: String, detail: Option<String> },
 }
 
 /// The controls of one failed row, which keep their focus from one draw to the next.
@@ -60,8 +54,6 @@ pub struct GpuiFailedTransferRow {
     pub focus: FailedTransferFocus,
     /// What the row's cancel button does, and the notice's Cancel upload.
     pub on_cancel: WindowAction,
-    /// What the notice's Retry or Restore source file does.
-    pub on_action: WindowAction,
     /// The window's stack, which Details opens its alert in.
     pub presentations: Entity<Presentations>,
 }
@@ -77,7 +69,7 @@ impl GpuiFailedTransferRow {
         let strings = entity.read(cx);
         let direction = TextDirection::translated(strings);
         let (icon, title, files, id) = match &self.transfer {
-            FailedTransfer::Download(op) => {
+            FailedTransfer::Download { operation: op, .. } => {
                 let icon = match op.kind {
                     BridgeDownloadKind::Pin => "keep.svg",
                     BridgeDownloadKind::MoveToThisDevice => "folder.svg",
@@ -85,13 +77,15 @@ impl GpuiFailedTransferRow {
                 let title = op.title_text(strings).into_owned();
                 (icon, title, op.detail_text(strings), "storage-failed-download")
             }
-            FailedTransfer::UploadWaiting { title, file_count, total_size, .. } => {
-                let files = queued_files_text(*file_count, *total_size, None, strings);
-                ("arrow_upward.svg", title.clone(), files, "storage-waiting-upload")
+            FailedTransfer::UploadWaiting { release, .. } => {
+                let files =
+                    queued_files_text(release.file_count, release.total_size, None, strings);
+                ("arrow_upward.svg", release.title.clone(), files, "storage-waiting-upload")
             }
-            FailedTransfer::MoveFailed { title, file_count, total_size, .. } => {
-                let files = queued_files_text(*file_count, *total_size, None, strings);
-                ("arrow_upward.svg", title.clone(), files, "storage-failed-move")
+            FailedTransfer::MoveFailed { release, .. } => {
+                let files =
+                    queued_files_text(release.file_count, release.total_size, None, strings);
+                ("arrow_upward.svg", release.title.clone(), files, "storage-failed-move")
             }
         };
         let heading = direction
@@ -117,10 +111,9 @@ impl GpuiFailedTransferRow {
             self.on_cancel.clone(),
             cx,
         );
-        let below = self.notice(id, theme, entity, cx);
-        let row =
-            QueueRow { icon, content: vec![heading], queued: None, cancel: Some(cancel), below }
-                .element(theme, direction, cx);
+        let below = Some(self.notice(id, theme, entity, cx));
+        let row = QueueRow { icon, content: vec![heading], queued: None, cancel, below }
+            .element(theme, direction, cx);
         div().w_full().child(row).child(GpuiDivider::horizontal().element(theme, window))
     }
 
@@ -131,7 +124,7 @@ impl GpuiFailedTransferRow {
         theme: GpuiTheme,
         entity: &Entity<Strings>,
         cx: &App,
-    ) -> Option<AnyElement> {
+    ) -> AnyElement {
         let strings = entity.read(cx);
         let button = |label: std::borrow::Cow<'static, str>, press: WindowAction| {
             let control = Control::new(
@@ -142,8 +135,7 @@ impl GpuiFailedTransferRow {
             NoticeAction::new(control, move |window, cx| press(window, cx))
         };
         let (title, advice, tone, buttons, action, error) = match &self.transfer {
-            FailedTransfer::Download(op) => {
-                let BridgeDownloadState::Failed { error } = &op.state else { return None };
+            FailedTransfer::Download { operation: op, error, retry: press } => {
                 let title = match op.kind {
                     BridgeDownloadKind::Pin => text!(strings, Localizable, "Could not pin"),
                     BridgeDownloadKind::MoveToThisDevice => StorageWords::failed(strings),
@@ -154,18 +146,18 @@ impl GpuiFailedTransferRow {
                     None,
                     StatusTone::Danger,
                     NoticeButtons::Inline,
-                    button(retry, self.on_action.clone()),
+                    button(retry, press.clone()),
                     Some(DisplayError::new(error.clone())),
                 )
             }
-            FailedTransfer::UploadWaiting { missing, .. } => {
+            FailedTransfer::UploadWaiting { missing, restore: press, .. } => {
                 let restore = text!(strings, Localizable, "Restore source file…");
                 (
                     text!(strings, Localizable, "Waiting for a file"),
                     Some(absence(missing, strings)),
                     StatusTone::Warning,
                     NoticeButtons::Below,
-                    button(restore, self.on_action.clone()),
+                    button(restore, press.clone()),
                     None,
                 )
             }
@@ -206,7 +198,7 @@ impl GpuiFailedTransferRow {
         );
         notice.action = Some(action);
         notice.details = details;
-        Some(notice.element(theme, strings, cx).into_any_element())
+        notice.element(theme, strings, cx).into_any_element()
     }
 }
 

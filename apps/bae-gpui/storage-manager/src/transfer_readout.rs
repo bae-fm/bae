@@ -9,8 +9,8 @@ use bae_gpui_bae_kit::{
     text,
     text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
-    BridgeDownloadTransferProgress, BridgeMoveToThisDeviceProgress, BridgeReleaseStorageAction,
-    BridgeReleaseUploadTransfer,
+    BridgeDownloadKind, BridgeDownloadTransferProgress, BridgeMoveToThisDeviceProgress,
+    BridgeReleaseStorageAction, BridgeReleaseUploadTransfer,
 };
 use bae_gpui_bae_kit_store::{FastValueArrival, LatestSource};
 use bae_gpui_bae_kit_views::{
@@ -32,6 +32,15 @@ pub enum StorageTransferKind {
     Pin,
     /// Files coming down into the person's folder, to make the release local.
     MoveToThisDevice,
+}
+
+impl From<BridgeDownloadKind> for StorageTransferKind {
+    fn from(kind: BridgeDownloadKind) -> Self {
+        match kind {
+            BridgeDownloadKind::Pin => Self::Pin,
+            BridgeDownloadKind::MoveToThisDevice => Self::MoveToThisDevice,
+        }
+    }
 }
 
 impl StorageTransferKind {
@@ -56,12 +65,12 @@ pub enum ReleaseTransferSource {
     MoveToThisDevice(LatestSource<BridgeMoveToThisDeviceProgress>),
 }
 
-/// What a readout shows; empty before the stream names the release.
-#[derive(Clone, Copy, Default)]
+/// What a readout shows once its stream has named the release.
+#[derive(Clone, Copy)]
 pub struct TransferReading {
-    pub bytes: Option<ShownBytesProgress>,
+    pub bytes: ShownBytesProgress,
     pub detail: Option<TransferDetail>,
-    pub fraction: Option<f64>,
+    pub fraction: f64,
 }
 
 /// What stands at the end of a readout's line.
@@ -76,9 +85,9 @@ pub enum TransferDetail {
 impl From<&BridgeReleaseUploadTransfer> for TransferReading {
     fn from(transfer: &BridgeReleaseUploadTransfer) -> Self {
         Self {
-            bytes: Some(transfer.bar.shown_bytes()),
+            bytes: transfer.bar.shown_bytes(),
             detail: Some(TransferDetail::Rate(Some(transfer.throughput_bps))),
-            fraction: Some(transfer.bar.fraction),
+            fraction: transfer.bar.fraction,
         }
     }
 }
@@ -86,9 +95,9 @@ impl From<&BridgeReleaseUploadTransfer> for TransferReading {
 impl From<&BridgeDownloadTransferProgress> for TransferReading {
     fn from(progress: &BridgeDownloadTransferProgress) -> Self {
         Self {
-            bytes: Some(progress.shown_bytes()),
+            bytes: progress.shown_bytes(),
             detail: Some(TransferDetail::Rate(progress.throughput_bps)),
-            fraction: Some(progress.fraction),
+            fraction: progress.fraction,
         }
     }
 }
@@ -96,9 +105,9 @@ impl From<&BridgeDownloadTransferProgress> for TransferReading {
 impl From<&BridgeMoveToThisDeviceProgress> for TransferReading {
     fn from(progress: &BridgeMoveToThisDeviceProgress) -> Self {
         Self {
-            bytes: Some(progress.shown_bytes()),
+            bytes: progress.shown_bytes(),
             detail: progress.shown_file_bytes().map(TransferDetail::CurrentFile),
-            fraction: Some(progress.fraction),
+            fraction: progress.fraction,
         }
     }
 }
@@ -119,7 +128,7 @@ pub struct GpuiTransferReadout {
     /// Made again with each language and theme, which change what they can show.
     labels: Labels,
     bar: Entity<GpuiProgressTrack>,
-    reading: TransferReading,
+    reading: Option<TransferReading>,
     bytes_words: SharedString,
     detail_words: SharedString,
     following: Option<Box<dyn Any>>,
@@ -150,13 +159,13 @@ impl GpuiTransferReadout {
             strings,
             labels,
             bar,
-            reading: TransferReading::default(),
+            reading: None,
             bytes_words: SharedString::default(),
             detail_words: SharedString::default(),
             following: None,
             report_bug,
         };
-        readout.show(TransferReading::default(), FastValueArrival::Current, cx);
+        readout.show(None, FastValueArrival::Current, cx);
         readout
     }
 
@@ -177,7 +186,7 @@ impl GpuiTransferReadout {
         self.following = None;
         let readout = cx.weak_entity();
         let (current, following) = source.follow(move |value, cx| {
-            let reading = value.map(TransferReading::from).unwrap_or_default();
+            let reading = value.map(TransferReading::from);
             // A released readout is no longer on screen.
             drop(
                 readout
@@ -185,22 +194,22 @@ impl GpuiTransferReadout {
             );
         });
         self.following = Some(Box::new(following));
-        let reading = current.as_ref().map(TransferReading::from).unwrap_or_default();
+        let reading = current.as_ref().map(TransferReading::from);
         self.show(reading, FastValueArrival::Current, cx);
     }
 
     /// Set the words at once and glide the bar to the reading's share.
     pub fn show(
         &mut self,
-        reading: TransferReading,
+        reading: Option<TransferReading>,
         arrival: FastValueArrival,
         cx: &mut Context<Self>,
     ) {
         self.reading = reading;
         self.word(cx);
         let name = self.kind.progress_name(self.strings.read(cx));
-        let fill = match reading.fraction {
-            Some(fraction) => ProgressFill::Counted(fraction as f32),
+        let fill = match reading {
+            Some(reading) => ProgressFill::Counted(reading.fraction as f32),
             None => ProgressFill::Empty,
         };
         self.bar.update(cx, |bar, cx| bar.show(name, fill, arrival, cx));
@@ -209,8 +218,8 @@ impl GpuiTransferReadout {
     fn word(&mut self, cx: &mut Context<Self>) {
         let strings = self.strings.read(cx);
         let bytes: SharedString =
-            self.reading.bytes.map(|bytes| bytes.text(strings)).unwrap_or_default().into();
-        let detail: SharedString = match self.reading.detail {
+            self.reading.map(|reading| reading.bytes.text(strings)).unwrap_or_default().into();
+        let detail: SharedString = match self.reading.and_then(|reading| reading.detail) {
             Some(TransferDetail::Rate(rate)) => {
                 transfer_throughput(rate, strings).unwrap_or_default()
             }
@@ -256,7 +265,7 @@ impl GpuiTransferReadout {
                 text!(strings, Localizable, "Current file: %@", widest_bytes.as_str()).into_owned()
             }
             StorageTransferKind::Upload | StorageTransferKind::Pin => {
-                transfer_throughput(Some(999_900_000), strings).unwrap_or_default()
+                transfer_throughput(Some(999_900_000), strings).expect("a nonzero rate has words")
             }
         };
         let rtl = TextDirection::translated(strings).is_rtl();

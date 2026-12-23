@@ -1,12 +1,16 @@
 use std::any::type_name;
 
 use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_bae_kit::{BridgeDownloadState, BridgeOutputState, BridgeStorageInspectorTransfer};
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
 use bae_gpui_storage_manager::{GpuiFileRow, GpuiProgressRing};
 use bae_gpui_work_budgets::{WorkBudget, GLIDE_AT_60_HZ_DRAWS};
 use gpui::TestAppContext;
 
-use super::inspector_window::{details, file, inspector, push_share, sending, InspectorTest};
+use super::inspector_window::{
+    details, export, file, inspector, move_failed, pin, push_share, sending, upload, InspectorTest,
+    RELEASE,
+};
 
 #[gpui::test]
 async fn a_late_file_answer_shows_nothing(_cx: &mut TestAppContext) {
@@ -44,14 +48,6 @@ async fn a_pushed_share_renders_that_ring_alone(_cx: &mut TestAppContext) {
     let files = vec![sending("one"), sending("two"), file("three")];
     let mut test = InspectorTest::open(inspector(Vec::new(), files)).await;
     test.view.app.cx.update(|cx| cx.set_reduce_motion(false));
-    let pane = test.view.window.update(&mut test.view.app.cx, |view, _, _| view.pane.clone());
-    let pane = pane.unwrap();
-    let (rows, rings) = pane.read_with(&test.view.app.cx, |pane, cx| {
-        let row = |file| pane.file_row(file).expect("the list shows the file").clone();
-        let rows = ["one", "two", "three"].map(|file| row(file).entity_id());
-        let ring = |file| row(file).read(cx).ring().expect("a sent file has a ring").entity_id();
-        (rows, [ring("one"), ring("two")])
-    });
     let shares = test.shares.clone();
     push_share(&shares, "one", 0.25);
     test.view.app.settle().unwrap();
@@ -61,18 +57,19 @@ async fn a_pushed_share_renders_that_ring_alone(_cx: &mut TestAppContext) {
             .allow_draws(GLIDE_AT_60_HZ_DRAWS, "A quarter-second glide includes its endpoints"),
         |_| push_share(&shares, "one", 0.75),
     );
-    let renders = |view: &str, id| {
-        counts
+    // The number of views of the type `view` that rendered, and of their renders.
+    let renders = |view: &str| {
+        let renders: Vec<_> = counts
             .values()
             .filter_map(|window| window.renders.get(view))
-            .filter_map(|views| views.get(&id))
-            .sum::<usize>()
+            .flat_map(|views| views.values().copied().filter(|&count| count > 0))
+            .collect();
+        (renders.len(), renders.iter().sum::<usize>())
     };
-    assert!(renders(type_name::<GpuiProgressRing>(), rings[0]) > 1);
-    assert_eq!(renders(type_name::<GpuiProgressRing>(), rings[1]), 0);
-    assert_eq!(renders(type_name::<GpuiFileRow>(), rows[1]), 0);
-    assert_eq!(renders(type_name::<GpuiFileRow>(), rows[2]), 0);
-    drop(pane);
+    let (rings, ring_renders) = renders(type_name::<GpuiProgressRing>());
+    assert_eq!(rings, 1, "the ring of the pushed share alone renders");
+    assert!(ring_renders > 1, "the ring glides");
+    assert_eq!(renders(type_name::<GpuiFileRow>()).0, 1, "the ring's row alone redraws it");
     test.finish();
 }
 
@@ -117,6 +114,78 @@ async fn an_arrow_selects_the_next_file(_cx: &mut TestAppContext) {
             "no row named {name} in {tree}"
         );
     }
+    drop(selected);
+    test.finish();
+}
+
+/// Press the control `id` of the inspector that shows `transfer`, which sends `command` about
+/// the release once.
+async fn press(transfer: BridgeStorageInspectorTransfer, id: &'static str, command: &str) {
+    let mut test = InspectorTest::open(inspector(vec![transfer], vec![file("track")])).await;
+    let line = test.view.app.host.line.clone();
+    test.view.input("Press a transfer's button", |window| window.click(id));
+    let calls = line.calls();
+    let sent: Vec<_> = calls.iter().filter(|call| call.name == command).collect();
+    assert_eq!(sent.len(), 1, "{calls:?}");
+    assert_eq!(sent[0].arguments, RELEASE);
+    test.finish();
+}
+
+#[gpui::test]
+async fn cancel_cancels_a_running_pin(_cx: &mut TestAppContext) {
+    let active = pin(BridgeDownloadState::Active);
+    press(active, "storage-cancel-download", "cancel_download").await;
+}
+
+#[gpui::test]
+async fn retry_retries_a_failed_pin(_cx: &mut TestAppContext) {
+    let failed = pin(BridgeDownloadState::Failed { error: "Lost".into() });
+    press(failed, "storage-failed-download-action", "retry_download").await;
+}
+
+#[gpui::test]
+async fn cancel_removes_a_failed_pin(_cx: &mut TestAppContext) {
+    let failed = pin(BridgeDownloadState::Failed { error: "Lost".into() });
+    press(failed, "storage-failed-download-cancel", "cancel_download").await;
+}
+
+#[gpui::test]
+async fn cancel_removes_a_failed_export(_cx: &mut TestAppContext) {
+    let failed = export(BridgeOutputState::Failed { error: "Disk full".into() });
+    press(failed, "storage-cancel-output", "cancel_output").await;
+}
+
+#[gpui::test]
+async fn cancel_cancels_an_upload(_cx: &mut TestAppContext) {
+    press(upload(None), "storage-cancel-upload", "cancel_release_transition").await;
+}
+
+#[gpui::test]
+async fn cancel_upload_ends_a_failed_move(_cx: &mut TestAppContext) {
+    let failed = move_failed("Track.flac");
+    press(failed, "storage-failed-move-action", "cancel_release_transition").await;
+}
+
+#[gpui::test]
+async fn arrows_at_the_ends_and_past_the_shown_rows_keep_the_keys(_cx: &mut TestAppContext) {
+    let names: Vec<_> = (0..40).map(|index| format!("f{index:02}")).collect();
+    let files = names.iter().map(|name| file(name)).collect();
+    let mut test = InspectorTest::open(inspector(Vec::new(), files)).await;
+    let selected = test.inspector.clone();
+    let shown = |test: &InspectorTest| {
+        selected.read_with(&test.view.app.cx, |inspector, _| inspector.file_id().map(str::to_owned))
+    };
+    test.view.input.click("file:f15");
+    for _ in 0..10 {
+        test.view.input.shortcut("down");
+    }
+    assert_eq!(shown(&test).as_deref(), Some("f25"), "the keys follow the list as it scrolls");
+    test.view.input.shortcut("up");
+    assert_eq!(shown(&test).as_deref(), Some("f24"));
+    for _ in 0..20 {
+        test.view.input.shortcut("down");
+    }
+    assert_eq!(shown(&test).as_deref(), Some("f39"), "the last file is the end");
     drop(selected);
     test.finish();
 }

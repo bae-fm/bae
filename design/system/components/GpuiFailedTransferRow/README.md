@@ -4,6 +4,4 @@ The inspector names the release and shows why a transfer stopped, with the actio
 
 See `MacFailedTransferRow` for the component’s props and states.
 
-## App counterpart
-
-The Windows and Linux app has none yet.
+**In the code:** Windows and Linux: `GpuiFailedTransferRow` (`apps/bae-gpui/storage-manager/src/failed_transfer_row.rs`).

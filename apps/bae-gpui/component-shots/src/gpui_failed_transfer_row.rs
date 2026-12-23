@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState,
-    BridgeQueuedRelease,
+    BridgeInspectedRelease, BridgeQueuedRelease,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -24,9 +24,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
     }),
     component("gpui.component.failed-transfer-row.move-to-the-cloud-failed", |window, cx| {
         let failed = FailedTransfer::MoveFailed {
-            title: TITLE.into(),
-            file_count: FILES,
-            total_size: SIZE,
+            release: release(),
             changed: "01 Harbor Lights.flac".into(),
             detail: Some("The file's contents differ from the imported ones.".into()),
         };
@@ -34,26 +32,37 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
     }),
     component("gpui.component.failed-transfer-row.upload-waiting", |window, cx| {
         let waiting = FailedTransfer::UploadWaiting {
-            title: TITLE.into(),
-            file_count: FILES,
-            total_size: SIZE,
+            release: release(),
             missing: "01 Harbor Lights.flac".into(),
+            restore: Rc::new(|_, _| ()),
         };
         draw(waiting, window, cx)
     }),
 ];
 
+/// The board's release.
+fn release() -> BridgeInspectedRelease {
+    BridgeInspectedRelease {
+        id: "release".into(),
+        title: TITLE.into(),
+        file_count: FILES,
+        total_size: SIZE,
+    }
+}
+
 /// The board's release, whose download of `kind` failed.
 pub(super) fn download(kind: BridgeDownloadKind) -> FailedTransfer {
-    FailedTransfer::Download(BridgeDownloadOp {
+    let error = "The connection was lost.".to_owned();
+    let operation = BridgeDownloadOp {
         release_id: "release".into(),
         kind,
         file_count: FILES,
         total_size: SIZE,
         release: Some(BridgeQueuedRelease { title: TITLE.into() }),
         created_at: 0,
-        state: BridgeDownloadState::Failed { error: "The connection was lost.".into() },
-    })
+        state: BridgeDownloadState::Failed { error: error.clone() },
+    };
+    FailedTransfer::Download { operation, error, retry: Rc::new(|_, _| ()) }
 }
 
 /// The row of `transfer`, whose buttons do nothing.
@@ -67,14 +76,12 @@ pub(super) fn row(transfer: FailedTransfer, window: &mut Window, cx: &mut App) -
         (FailedTransferFocus::new(cx), stack, strings)
     });
     let (focus, presentations, strings) = state.read(cx).clone();
-    GpuiFailedTransferRow {
-        transfer,
-        focus,
-        on_cancel: Rc::new(|_, _| ()),
-        on_action: Rc::new(|_, _| ()),
-        presentations,
-    }
-    .element(look.theme(), &strings, window, cx)
+    GpuiFailedTransferRow { transfer, focus, on_cancel: Rc::new(|_, _| ()), presentations }.element(
+        look.theme(),
+        &strings,
+        window,
+        cx,
+    )
 }
 
 fn draw(transfer: FailedTransfer, window: &mut Window, cx: &mut App) -> AnyElement {

@@ -5,10 +5,12 @@ use std::{collections::BTreeSet, rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeFile, BridgeFileKind, BridgeFileUpload, BridgeInspectedRelease, BridgeReleaseUpload,
-    BridgeStorageFilter, BridgeStorageInspector, BridgeStorageInspectorFile,
-    BridgeStorageInspectorTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadActivity, BridgeUploadFileState, BridgeUploadProgress, RecordingBugReporter,
+    BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeFile, BridgeFileKind,
+    BridgeFileUpload, BridgeInspectedRelease, BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
+    BridgeQueuedRelease, BridgeReleaseUpload, BridgeStorageFilter, BridgeStorageInspector,
+    BridgeStorageInspectorFile, BridgeStorageInspectorTransfer, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadActivity, BridgeUploadFileState,
+    BridgeUploadProgress, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     KeyedDetailDelivery, LibrarySessionHandle, PreparedLibrary, StorageInspector,
@@ -172,12 +174,15 @@ impl InspectorTest {
         test
     }
 
-    /// A newer value of the release's read.
-    pub(super) fn deliver(&mut self, value: BridgeStorageInspector) {
-        self.storage
-            .inspector_read()
-            .owe(Ok(KeyedDetailDelivery { id: Some(RELEASE.into()), value: Some(value) }));
-        self.view.app.settle().unwrap();
+    /// Hand on a newer value of the release's read, within the budget of one answer.
+    pub(super) fn counted_delivery(&mut self, label: &'static str, value: BridgeStorageInspector) {
+        let storage = self.storage.clone();
+        self.view.counted(WorkBudget::discrete(label), |input| {
+            storage
+                .inspector_read()
+                .owe(Ok(KeyedDetailDelivery { id: Some(RELEASE.into()), value: Some(value) }));
+            input.visual.run_until_parked();
+        });
     }
 
     pub(super) fn finish(self) {
@@ -208,15 +213,59 @@ pub(super) fn inspector(
     BridgeStorageInspector { transfers, has_files: true, files }
 }
 
+/// The release's pin in `state`, with its counts while it waits or runs.
+pub(super) fn pin(state: BridgeDownloadState) -> BridgeStorageInspectorTransfer {
+    let summary = (!matches!(state, BridgeDownloadState::Failed { .. })).then(Vec::new);
+    let operation = BridgeDownloadOp {
+        release_id: RELEASE.into(),
+        kind: BridgeDownloadKind::Pin,
+        file_count: 1,
+        total_size: 2,
+        release: Some(BridgeQueuedRelease { title: "Album".into() }),
+        created_at: 0,
+        state,
+    };
+    BridgeStorageInspectorTransfer::Download { operation, summary }
+}
+
+/// The release's export in `state`.
+pub(super) fn export(state: BridgeOutputState) -> BridgeStorageInspectorTransfer {
+    BridgeStorageInspectorTransfer::Output {
+        operation: BridgeOutputOp {
+            release_id: RELEASE.into(),
+            target_dir: "/exports".into(),
+            file_count: 1,
+            total_size: 2,
+            release: Some(BridgeQueuedRelease { title: "Album".into() }),
+            created_at: 0,
+            state,
+            kind: BridgeOutputKind::Export,
+        },
+    }
+}
+
+/// The release's move to the cloud, which the file `changed` failed.
+pub(super) fn move_failed(changed: &str) -> BridgeStorageInspectorTransfer {
+    BridgeStorageInspectorTransfer::MoveFailed {
+        release: release(),
+        changed: changed.into(),
+        detail: None,
+    }
+}
+
+fn release() -> BridgeInspectedRelease {
+    BridgeInspectedRelease {
+        id: RELEASE.into(),
+        title: "Album".into(),
+        file_count: 1,
+        total_size: 2,
+    }
+}
+
 /// The release's upload, which waits for the file `missing` while there is one.
 pub(super) fn upload(missing: Option<&str>) -> BridgeStorageInspectorTransfer {
     BridgeStorageInspectorTransfer::Upload {
-        release: BridgeInspectedRelease {
-            id: RELEASE.into(),
-            title: "Album".into(),
-            file_count: 1,
-            total_size: 2,
-        },
+        release: release(),
         upload: BridgeReleaseUpload {
             progress: BridgeUploadProgress {
                 queued: 1,

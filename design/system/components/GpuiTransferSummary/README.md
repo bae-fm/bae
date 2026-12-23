@@ -4,6 +4,4 @@ The inspector shows how many files have moved or are waiting, with Cancel and pr
 
 See `MacTransferSummary` for the component’s props and states.
 
-## App counterpart
-
-The Windows and Linux app has none yet.
+**In the code:** Windows and Linux: `GpuiTransferSummary` (`apps/bae-gpui/storage-manager/src/transfer_summary.rs`).

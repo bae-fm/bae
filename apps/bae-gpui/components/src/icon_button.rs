@@ -117,7 +117,13 @@ impl GpuiIconButton {
             hover
         };
         let changes_on_hover = control.enabled && !active && !targeted && !overlay && !stage;
-        let glyph = symbol(icon, icon_size.symbol_size(), color).when(changes_on_hover, |glyph| {
+        // Cancel's glyph is drawn in a circle, which fills more of its box.
+        let glyph_side = if icon == "cancel.svg" {
+            icon_size.circle_symbol_size()
+        } else {
+            icon_size.symbol_size()
+        };
+        let glyph = symbol(icon, glyph_side, color).when(changes_on_hover, |glyph| {
             glyph.group_hover("icon-button", |style| style.text_color(primary))
         });
         let view = div()

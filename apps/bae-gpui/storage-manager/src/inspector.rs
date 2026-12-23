@@ -1,4 +1,5 @@
 mod restore_file_sheet;
+mod selected_file_details;
 
 use std::{collections::HashMap, ops::Range, rc::Rc, time::SystemTime};
 
@@ -6,8 +7,9 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiWindowTheme, ThemeSpace},
-    BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeOutputState,
-    BridgeStorageInspectorTransfer,
+    BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeError, BridgeErrorCategory,
+    BridgeOutputState, BridgeStorageInspectorFile, BridgeStorageInspectorTransfer,
+    BridgeUploadActivity,
 };
 use bae_gpui_bae_kit_services::StorageInspector;
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
@@ -20,18 +22,19 @@ use bae_gpui_services::{
     ui_store::{show_error, UiStore},
 };
 use gpui::{
-    div, prelude::FluentBuilder, uniform_list, AnyElement, App, AppContext, Context, Entity,
-    FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render,
-    ScrollStrategy, StyleRefinement, Styled, UniformListScrollHandle, Window,
+    div, uniform_list, AnyElement, App, AppContext, Context, Entity, FocusHandle,
+    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render, ScrollStrategy,
+    StyleRefinement, Styled, UniformListScrollHandle, Window,
 };
 
 use restore_file_sheet::RestoreFileSheet;
+use selected_file_details::SelectedFileDetails;
 
 use crate::{
-    failed_transfer_row::absence, file_row::file_row_height, ExportPercentLabel, FailedTransfer,
-    FailedTransferFocus, FilePlace, FileShares, GpuiFailedTransferRow, GpuiFileDetails,
-    GpuiFileRow, GpuiTransferReadout, GpuiTransferSummary, OutputRow, ReleaseCommand,
-    ReleaseTransferSource, StorageInspectorCommands, StorageTransferKind,
+    file_row::file_row_height, ExportPercentLabel, FailedTransfer, FailedTransferFocus, FilePlace,
+    FileShares, GpuiFailedTransferRow, GpuiFileRow, GpuiTransferReadout, GpuiTransferSummary,
+    OutputRow, ReleaseCommand, ReleaseTransferSource, StorageInspectorCommands,
+    StorageTransferKind,
 };
 
 /// What the storage inspector reads, calls and draws with.
@@ -81,185 +84,15 @@ impl StorageInspectorServices {
             report_bug,
         }
     }
-}
 
-/// The controls of the transfer rows, which keep their focus from one draw to the next.
-struct TransferFocus {
-    download: FailedTransferFocus,
-    output: FocusHandle,
-    upload: FailedTransferFocus,
-    moved: FailedTransferFocus,
-}
-
-/// The selected release's transfers, its files and the details of the file selected among them.
-/// Its reads end when it closes.
-pub struct GpuiStorageInspector {
-    inspector: Entity<StorageInspector>,
-    services: StorageInspectorServices,
-    /// The release the rows, readouts and sheet were made for.
-    release_id: Option<String>,
-    /// The rows of the files that have come into view, by file id.
-    rows: HashMap<String, Entity<GpuiFileRow>>,
-    download_readout: Option<(StorageTransferKind, Entity<GpuiTransferReadout>)>,
-    upload_readout: Option<Entity<GpuiTransferReadout>>,
-    export_percent: Option<Entity<ExportPercentLabel>>,
-    sheet: Option<Entity<RestoreFileSheet>>,
-    scroll: UniformListScrollHandle,
-    /// The file whose row takes the keys once the list shows it.
-    focus_file: Option<String>,
-    focus: TransferFocus,
-    close_details: FocusHandle,
-}
-
-impl GpuiStorageInspector {
-    pub fn new(
-        inspector: Entity<StorageInspector>,
-        services: StorageInspectorServices,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        cx.observe_in(&inspector, window, |pane, _, window, cx| pane.show(window, cx)).detach();
-        cx.observe(&services.theme, |_, _, cx| cx.notify()).detach();
-        cx.observe(&services.strings, |_, _, cx| cx.notify()).detach();
-        let mut pane = Self {
-            inspector,
-            services,
-            release_id: None,
-            rows: HashMap::new(),
-            download_readout: None,
-            upload_readout: None,
-            export_percent: None,
-            sheet: None,
-            scroll: UniformListScrollHandle::new(),
-            focus_file: None,
-            focus: TransferFocus {
-                download: FailedTransferFocus::new(cx),
-                output: cx.focus_handle(),
-                upload: FailedTransferFocus::new(cx),
-                moved: FailedTransferFocus::new(cx),
-            },
-            close_details: cx.focus_handle(),
-        };
-        pane.show(window, cx);
-        pane
-    }
-
-    /// The row of the file `file`, once the list has shown it.
-    pub fn file_row(&self, file: &str) -> Option<&Entity<GpuiFileRow>> {
-        self.rows.get(file)
-    }
-
-    /// Bring the rows, readouts and sheet to what the inspector reads now.
-    fn show(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        cx.notify();
-        let inspector = self.inspector.read(cx);
-        let release_id = inspector.release_id().map(str::to_owned);
-        if release_id != self.release_id {
-            self.release_id = release_id;
-            self.rows.clear();
-            self.download_readout = None;
-            self.upload_readout = None;
-            self.export_percent = None;
-            self.focus_file = None;
-            self.scroll = UniformListScrollHandle::new();
-            self.close_sheet(window, cx);
-        }
-        let Some(release_id) = self.release_id.clone() else { return };
-        let inspector = self.inspector.read(cx);
-        let Some(release) = inspector.release() else { return };
-        let selected = inspector.file_id().map(str::to_owned);
-        let mut files: HashMap<_, _> = release
-            .files
-            .iter()
-            .filter(|file| self.rows.contains_key(&file.id))
-            .map(|file| (file.id.clone(), file.clone()))
-            .collect();
-        let downloading = release.transfers.iter().find_map(|transfer| match transfer {
-            BridgeStorageInspectorTransfer::Download {
-                operation: BridgeDownloadOp { kind, state: BridgeDownloadState::Active, .. },
-                summary: Some(_),
-            } => Some(match kind {
-                BridgeDownloadKind::Pin => StorageTransferKind::Pin,
-                BridgeDownloadKind::MoveToThisDevice => StorageTransferKind::MoveToThisDevice,
-            }),
-            _ => None,
-        });
-        let exporting = release.transfers.iter().any(|transfer| {
-            matches!(
-                transfer,
-                BridgeStorageInspectorTransfer::Output { operation }
-                    if operation.state == BridgeOutputState::Active
-            )
-        });
-        let upload = release.transfers.iter().find_map(|transfer| match transfer {
-            BridgeStorageInspectorTransfer::Upload { upload, .. } => Some(upload),
-            _ => None,
-        });
-        let uploading =
-            upload.is_some_and(|upload| upload.missing.is_none() && upload.progress.uploading > 0);
-        let waiting = upload.is_some_and(|upload| upload.missing.is_some());
-
-        self.rows.retain(|id, row| match files.remove(id) {
-            Some(file) => {
-                let selected = selected.as_ref() == Some(id);
-                row.update(cx, |row, cx| row.show(file, selected, cx));
-                true
-            }
-            None => false,
-        });
-        match downloading {
-            Some(kind) => {
-                if self.download_readout.as_ref().is_none_or(|(shown, _)| *shown != kind) {
-                    let downloads = self.services.downloads.read(cx);
-                    let source = match kind {
-                        StorageTransferKind::MoveToThisDevice => {
-                            ReleaseTransferSource::MoveToThisDevice(
-                                downloads.move_to_this_device_progress(&release_id),
-                            )
-                        }
-                        StorageTransferKind::Pin | StorageTransferKind::Upload => {
-                            ReleaseTransferSource::Pin(downloads.download_progress(&release_id))
-                        }
-                    };
-                    self.download_readout = Some((kind, self.readout(kind, &source, cx)));
-                }
-            }
-            None => self.download_readout = None,
-        }
-        if !uploading {
-            self.upload_readout = None;
-        } else if self.upload_readout.is_none() {
-            let source = self.services.outbox.read(cx).upload_progress(&release_id);
-            let source = ReleaseTransferSource::Upload(source);
-            self.upload_readout = Some(self.readout(StorageTransferKind::Upload, &source, cx));
-        }
-        if !exporting {
-            self.export_percent = None;
-        } else if self.export_percent.is_none() {
-            let source = self.services.outputs.read(cx).export_progress(&release_id);
-            let services = self.services.clone();
-            self.export_percent = Some(cx.new(|cx| {
-                ExportPercentLabel::new(
-                    &source,
-                    services.theme,
-                    services.strings,
-                    services.report_bug,
-                    cx,
-                )
-            }));
-        }
-        if !waiting {
-            self.close_sheet(window, cx);
-        }
-    }
-
+    /// A readout of the transfer `source` hands on.
     fn readout(
         &self,
         kind: StorageTransferKind,
         source: &ReleaseTransferSource,
-        cx: &mut Context<Self>,
+        cx: &mut App,
     ) -> Entity<GpuiTransferReadout> {
-        let services = self.services.clone();
+        let services = self.clone();
         cx.new(|cx| {
             let mut readout = GpuiTransferReadout::new(
                 kind,
@@ -272,22 +105,212 @@ impl GpuiStorageInspector {
             readout
         })
     }
+}
 
-    fn close_sheet(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(sheet) = self.sheet.take() {
-            sheet.update(cx, |sheet, cx| sheet.close(window, cx));
+/// The controls of the transfer rows, which keep their focus from one draw to the next.
+struct TransferFocus {
+    download: FailedTransferFocus,
+    output_cancel: FocusHandle,
+    output_details: FocusHandle,
+    upload: FailedTransferFocus,
+    moved: FailedTransferFocus,
+}
+
+/// What the pane keeps for the release it shows, all of which ends when it shows another.
+struct ShownRelease {
+    id: String,
+    /// The rows of the files that have come into view, by file id.
+    rows: HashMap<String, Entity<GpuiFileRow>>,
+    download_readout: Option<(StorageTransferKind, Entity<GpuiTransferReadout>)>,
+    upload_readout: Option<Entity<GpuiTransferReadout>>,
+    export_percent: Option<Entity<ExportPercentLabel>>,
+    sheet: Option<Entity<RestoreFileSheet>>,
+    scroll: UniformListScrollHandle,
+}
+
+impl ShownRelease {
+    fn new(id: &str) -> Self {
+        Self {
+            id: id.to_owned(),
+            rows: HashMap::new(),
+            download_readout: None,
+            upload_readout: None,
+            export_percent: None,
+            sheet: None,
+            scroll: UniformListScrollHandle::new(),
+        }
+    }
+}
+
+/// The selected release's transfers, its files and the details of the file selected among them.
+/// Its reads end when it closes.
+pub struct GpuiStorageInspector {
+    inspector: Entity<StorageInspector>,
+    services: StorageInspectorServices,
+    shown: Option<ShownRelease>,
+    details: Entity<SelectedFileDetails>,
+    focus: TransferFocus,
+}
+
+impl GpuiStorageInspector {
+    pub fn new(
+        inspector: Entity<StorageInspector>,
+        services: StorageInspectorServices,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        cx.observe_in(&inspector, window, |pane, _, window, cx| pane.show(window, cx)).detach();
+        cx.observe(&services.theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(&services.strings, |_, _, cx| cx.notify()).detach();
+        let details = cx.new(|cx| SelectedFileDetails::new(inspector.clone(), &services, cx));
+        let mut pane = Self {
+            inspector,
+            services,
+            shown: None,
+            details,
+            focus: TransferFocus {
+                download: FailedTransferFocus::new(cx),
+                output_cancel: cx.focus_handle(),
+                output_details: cx.focus_handle(),
+                upload: FailedTransferFocus::new(cx),
+                moved: FailedTransferFocus::new(cx),
+            },
+        };
+        pane.show(window, cx);
+        pane
+    }
+
+    /// Bring the rows, readouts and sheet to what the inspector reads now.
+    fn show(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        cx.notify();
+        let release_id = self.inspector.read(cx).release_id().map(str::to_owned);
+        if release_id.as_deref() != self.shown.as_ref().map(|shown| shown.id.as_str()) {
+            let next = release_id.as_deref().map(ShownRelease::new);
+            let old = std::mem::replace(&mut self.shown, next);
+            if let Some(sheet) = old.and_then(|old| old.sheet) {
+                sheet.update(cx, |sheet, cx| sheet.close(window, cx));
+            }
+        }
+        let services = &self.services;
+        let Some(shown) = &mut self.shown else { return };
+        let inspector = self.inspector.read(cx);
+        let Some(release) = inspector.release() else { return };
+        let selected = inspector.file_id().map(str::to_owned);
+        let waiting = inspector.waiting_file().is_some();
+        let mut files: HashMap<_, _> = release
+            .files
+            .iter()
+            .filter(|file| shown.rows.contains_key(&file.id))
+            .map(|file| (file.id.clone(), file.clone()))
+            .collect();
+        let downloading = release.transfers.iter().find_map(|transfer| match transfer {
+            BridgeStorageInspectorTransfer::Download {
+                operation: BridgeDownloadOp { kind, state: BridgeDownloadState::Active, .. },
+                summary: Some(_),
+            } => Some(StorageTransferKind::from(*kind)),
+            _ => None,
+        });
+        let uncounted = release.transfers.iter().any(|transfer| {
+            matches!(
+                transfer,
+                BridgeStorageInspectorTransfer::Download { operation, summary: None }
+                    if !matches!(operation.state, BridgeDownloadState::Failed { .. })
+            )
+        });
+        let exporting = release.transfers.iter().any(|transfer| {
+            matches!(
+                transfer,
+                BridgeStorageInspectorTransfer::Output { operation }
+                    if operation.state == BridgeOutputState::Active
+            )
+        });
+        let uploading = release.transfers.iter().any(|transfer| {
+            matches!(
+                transfer,
+                BridgeStorageInspectorTransfer::Upload { upload, .. }
+                    if upload.progress.activity == BridgeUploadActivity::Uploading
+            )
+        });
+
+        shown.rows.retain(|id, row| match files.remove(id) {
+            Some(file) => {
+                let selected = selected.as_ref() == Some(id);
+                row.update(cx, |row, cx| row.show(file, selected, cx));
+                true
+            }
+            None => false,
+        });
+        match downloading {
+            Some(kind) => {
+                if shown.download_readout.as_ref().is_none_or(|(shown, _)| *shown != kind) {
+                    let downloads = services.downloads.read(cx);
+                    let source = match kind {
+                        StorageTransferKind::MoveToThisDevice => {
+                            ReleaseTransferSource::MoveToThisDevice(
+                                downloads.move_to_this_device_progress(&shown.id),
+                            )
+                        }
+                        StorageTransferKind::Pin | StorageTransferKind::Upload => {
+                            ReleaseTransferSource::Pin(downloads.download_progress(&shown.id))
+                        }
+                    };
+                    shown.download_readout = Some((kind, services.readout(kind, &source, cx)));
+                }
+            }
+            None => shown.download_readout = None,
+        }
+        if !uploading {
+            shown.upload_readout = None;
+        } else if shown.upload_readout.is_none() {
+            let source = services.outbox.read(cx).upload_progress(&shown.id);
+            let source = ReleaseTransferSource::Upload(source);
+            shown.upload_readout = Some(services.readout(StorageTransferKind::Upload, &source, cx));
+        }
+        if !exporting {
+            shown.export_percent = None;
+        } else if shown.export_percent.is_none() {
+            let source = services.outputs.read(cx).export_progress(&shown.id);
+            let services = services.clone();
+            shown.export_percent = Some(cx.new(|cx| {
+                ExportPercentLabel::new(
+                    &source,
+                    services.theme,
+                    services.strings,
+                    services.report_bug,
+                    cx,
+                )
+            }));
+        }
+        if !waiting {
+            if let Some(sheet) = shown.sheet.take() {
+                sheet.update(cx, |sheet, cx| sheet.close(window, cx));
+            }
+        }
+        if uncounted {
+            self.report_uncounted(window, cx);
         }
     }
 
+    /// Core counts the files of every download that waits or runs, so one without counts is a
+    /// bug.
+    fn report_uncounted(&self, window: &Window, cx: &mut Context<Self>) {
+        let bug = "A download that waits or runs has no file counts";
+        (self.services.report_bug)(bug);
+        let error = BridgeError::diagnostic(BridgeErrorCategory::Internal, bug.to_owned());
+        let window = window.window_handle().window_id();
+        show_error(&self.services.ui, &self.services.strings, window, &error, None, cx);
+    }
+
     fn restore(&mut self, missing: &str, window: &mut Window, cx: &mut Context<Self>) {
-        if self.sheet.as_ref().is_some_and(|sheet| sheet.read(cx).is_presented(cx)) {
+        let Some(shown) = &mut self.shown else { return };
+        if shown.sheet.as_ref().is_some_and(|sheet| sheet.read(cx).is_presented(cx)) {
             return;
         }
-        let services = self.services.clone();
-        let heading = absence(missing, services.strings.read(cx));
-        let sheet = cx.new(|cx| RestoreFileSheet::new(heading, services, cx));
+        let (inspector, services) = (self.inspector.clone(), self.services.clone());
+        let missing = missing.to_owned();
+        let sheet = cx.new(|cx| RestoreFileSheet::new(missing, &inspector, services, cx));
         RestoreFileSheet::present(&sheet, window, cx);
-        self.sheet = Some(sheet);
+        shown.sheet = Some(sheet);
     }
 
     /// The press that sends `command` about the release `release_id`, and shows its failure in
@@ -313,48 +336,52 @@ impl GpuiStorageInspector {
 
     fn transfer(
         &self,
+        shown: &ShownRelease,
         transfer: &BridgeStorageInspectorTransfer,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = self.services.theme.read(cx).theme();
         let commands = &self.services.commands;
-        let presentations = self.services.presentations.clone();
         match transfer {
-            BridgeStorageInspectorTransfer::Download { operation, summary: Some(summary) } => {
-                GpuiTransferSummary {
-                    id: "storage-cancel-download".into(),
-                    counts: summary.clone(),
-                    readout: self
-                        .download_readout
-                        .as_ref()
-                        .map(|(_, readout)| readout.clone().into_any_element()),
-                    cancel_focus: self.focus.download.cancel.clone(),
-                    on_cancel: self.send(&commands.cancel_download, &operation.release_id),
+            BridgeStorageInspectorTransfer::Download { operation, summary } => {
+                let cancel = self.send(&commands.cancel_download, &operation.release_id);
+                match (&operation.state, summary) {
+                    (BridgeDownloadState::Failed { error }, _) => {
+                        let failed = FailedTransfer::Download {
+                            operation: operation.clone(),
+                            error: error.clone(),
+                            retry: self.send(&commands.retry_download, &operation.release_id),
+                        };
+                        self.failed(failed, &self.focus.download, cancel, window, cx)
+                    }
+                    (_, Some(summary)) => GpuiTransferSummary {
+                        id: "storage-cancel-download".into(),
+                        counts: summary.clone(),
+                        readout: shown
+                            .download_readout
+                            .as_ref()
+                            .map(|(_, readout)| readout.clone().into_any_element()),
+                        cancel_focus: self.focus.download.cancel.clone(),
+                        on_cancel: cancel,
+                    }
+                    .element(theme, self.services.strings.read(cx), window, cx)
+                    .into_any_element(),
+                    // `show` reports this.
+                    (_, None) => div().into_any_element(),
                 }
-                .element(theme, self.services.strings.read(cx), window, cx)
-                .into_any_element()
-            }
-            BridgeStorageInspectorTransfer::Download { operation, summary: None } => {
-                GpuiFailedTransferRow {
-                    transfer: FailedTransfer::Download(operation.clone()),
-                    focus: self.focus.download.clone(),
-                    on_cancel: self.send(&commands.cancel_download, &operation.release_id),
-                    on_action: self.send(&commands.retry_download, &operation.release_id),
-                    presentations,
-                }
-                .element(theme, &self.services.strings, window, cx)
-                .into_any_element()
             }
             BridgeStorageInspectorTransfer::Output { operation } => {
                 let row = OutputRow {
                     op: operation,
                     now: (self.services.clock)(),
-                    percent: self.export_percent.clone(),
-                    cancel_focus: self.focus.output.clone(),
+                    percent: shown.export_percent.clone(),
+                    cancel_focus: self.focus.output_cancel.clone(),
+                    details_focus: self.focus.output_details.clone(),
                     on_cancel: self.send(&commands.cancel_output, &operation.release_id),
+                    presentations: self.services.presentations.clone(),
                 }
-                .element(theme, self.services.strings.read(cx), cx);
+                .element(theme, &self.services.strings, cx);
                 div()
                     .w_full()
                     .child(row)
@@ -367,7 +394,7 @@ impl GpuiStorageInspector {
                     return GpuiTransferSummary {
                         id: "storage-cancel-upload".into(),
                         counts: upload.summary.clone(),
-                        readout: self.upload_readout.clone().map(IntoElement::into_any_element),
+                        readout: shown.upload_readout.clone().map(IntoElement::into_any_element),
                         cancel_focus: self.focus.upload.cancel.clone(),
                         on_cancel: cancel,
                     }
@@ -376,43 +403,43 @@ impl GpuiStorageInspector {
                 };
                 let pane = cx.weak_entity();
                 let name = missing.clone();
-                GpuiFailedTransferRow {
-                    transfer: FailedTransfer::UploadWaiting {
-                        title: release.title.clone(),
-                        file_count: release.file_count,
-                        total_size: release.total_size,
-                        missing,
-                    },
-                    focus: self.focus.upload.clone(),
-                    on_cancel: cancel,
-                    on_action: Rc::new(move |window, cx| {
-                        // A released pane is no longer on screen.
-                        drop(pane.update(cx, |pane, cx| pane.restore(&name, window, cx)));
-                    }),
-                    presentations,
-                }
-                .element(theme, &self.services.strings, window, cx)
-                .into_any_element()
+                let restore: WindowAction = Rc::new(move |window, cx| {
+                    // A released pane is no longer on screen.
+                    drop(pane.update(cx, |pane, cx| pane.restore(&name, window, cx)));
+                });
+                let waiting =
+                    FailedTransfer::UploadWaiting { release: release.clone(), missing, restore };
+                self.failed(waiting, &self.focus.upload, cancel, window, cx)
             }
             BridgeStorageInspectorTransfer::MoveFailed { release, changed, detail } => {
                 let cancel = self.send(&commands.cancel_release_transition, &release.id);
-                GpuiFailedTransferRow {
-                    transfer: FailedTransfer::MoveFailed {
-                        title: release.title.clone(),
-                        file_count: release.file_count,
-                        total_size: release.total_size,
-                        changed: changed.clone(),
-                        detail: detail.clone(),
-                    },
-                    focus: self.focus.moved.clone(),
-                    on_cancel: cancel.clone(),
-                    on_action: cancel,
-                    presentations,
-                }
-                .element(theme, &self.services.strings, window, cx)
-                .into_any_element()
+                let failed = FailedTransfer::MoveFailed {
+                    release: release.clone(),
+                    changed: changed.clone(),
+                    detail: detail.clone(),
+                };
+                self.failed(failed, &self.focus.moved, cancel, window, cx)
             }
         }
+    }
+
+    /// The row of the transfer that stopped.
+    fn failed(
+        &self,
+        transfer: FailedTransfer,
+        focus: &FailedTransferFocus,
+        on_cancel: WindowAction,
+        window: &Window,
+        cx: &App,
+    ) -> AnyElement {
+        GpuiFailedTransferRow {
+            transfer,
+            focus: focus.clone(),
+            on_cancel,
+            presentations: self.services.presentations.clone(),
+        }
+        .element(self.services.theme.read(cx).theme(), &self.services.strings, window, cx)
+        .into_any_element()
     }
 
     /// Gives a new row's ring the stream of the file it follows.
@@ -436,53 +463,51 @@ impl GpuiStorageInspector {
         })
     }
 
+    /// The row of `file`, made when the list first needs it.
+    fn row(
+        &mut self,
+        file: BridgeStorageInspectorFile,
+        selected: bool,
+        cx: &mut Context<Self>,
+    ) -> Option<Entity<GpuiFileRow>> {
+        let shares = self.shares();
+        let (theme, strings) = (self.services.theme.clone(), self.services.strings.clone());
+        let inspector = self.inspector.clone();
+        let rows = &mut self.shown.as_mut()?.rows;
+        let row = rows.entry(file.id.clone()).or_insert_with(|| {
+            let id = file.id.clone();
+            let press = move |_: &mut Window, cx: &mut App| {
+                inspector.update(cx, |inspector, cx| inspector.select_file(Some(id.clone()), cx));
+            };
+            cx.new(|cx| GpuiFileRow::new(file, selected, theme, strings, shares, press, cx))
+        });
+        Some(row.clone())
+    }
+
     fn file_rows(
         &mut self,
         range: Range<usize>,
-        window: &mut Window,
+        _: &mut Window,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let inspector = self.inspector.read(cx);
         let Some(release) = inspector.release() else { return Vec::new() };
         let selected = inspector.file_id().map(str::to_owned);
-        let new: Vec<_> = release.files[range.clone()]
-            .iter()
-            .filter(|file| !self.rows.contains_key(&file.id))
-            .cloned()
-            .collect();
-        let shown: Vec<_> = release.files[range].iter().map(|file| file.id.clone()).collect();
-        for file in new {
-            let id = file.id.clone();
-            let selected = selected.as_ref() == Some(&id);
-            let shares = self.shares();
-            let (theme, strings) = (self.services.theme.clone(), self.services.strings.clone());
-            let inspector = self.inspector.clone();
-            let pressed = id.clone();
-            let press = move |_: &mut Window, cx: &mut App| {
-                inspector
-                    .update(cx, |inspector, cx| inspector.select_file(Some(pressed.clone()), cx));
-            };
-            let row =
-                cx.new(|cx| GpuiFileRow::new(file, selected, theme, strings, shares, press, cx));
-            self.rows.insert(id, row);
-        }
-        shown
+        let files = release.files[range].to_vec();
+        files
             .into_iter()
-            .map(|id| {
-                let row = &self.rows[&id];
-                if self.focus_file.as_ref() == Some(&id) {
-                    self.focus_file = None;
-                    let focus = row.read(cx).focus().clone();
-                    window.defer(cx, move |window, cx| window.focus(&focus, cx));
-                }
+            .filter_map(|file| {
+                let selected = selected.as_ref() == Some(&file.id);
+                let row = self.row(file, selected, cx)?;
                 let style = StyleRefinement::default().w_full().h(file_row_height());
-                row.clone().cached(style).into_any_element()
+                Some(row.cached(style).into_any_element())
             })
             .collect()
     }
 
-    /// The up and down arrows select the file before or after the selected one.
-    fn step(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+    /// The up and down arrows select the file before or after the selected one, and give its row
+    /// the keys.
+    fn step(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         if event.keystroke.modifiers.modified() {
             return;
         }
@@ -491,22 +516,18 @@ impl GpuiStorageInspector {
             "up" => false,
             _ => return,
         };
-        let inspector = self.inspector.read(cx);
-        let Some(release) = inspector.release() else { return };
-        let selected =
-            inspector.file_id().and_then(|id| release.files.iter().position(|file| file.id == id));
-        let next = match selected {
-            Some(index) if down => index + 1,
-            Some(index) => index.saturating_sub(1),
-            None => 0,
-        };
-        let Some(file) = release.files.get(next.min(release.files.len().saturating_sub(1))) else {
+        let inspector = self.inspector.clone();
+        let Some(index) = inspector.update(cx, |inspector, cx| inspector.step_file(down, cx))
+        else {
             return;
         };
-        let id = file.id.clone();
-        self.scroll.scroll_to_item(next, ScrollStrategy::Nearest);
-        self.focus_file = Some(id.clone());
-        self.inspector.update(cx, |inspector, cx| inspector.select_file(Some(id), cx));
+        let Some(release) = inspector.read(cx).release() else { return };
+        let file = release.files[index].clone();
+        let Some(row) = self.row(file, true, cx) else { return };
+        let Some(shown) = &self.shown else { return };
+        shown.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+        let focus = row.read(cx).focus().clone();
+        window.focus(&focus, cx);
         cx.stop_propagation();
     }
 }
@@ -521,20 +542,18 @@ impl Render for GpuiStorageInspector {
             .size_full()
             .flex()
             .flex_col();
-        let inspector = self.inspector.read(cx);
-        if inspector.release_id().is_none() {
+        let Some(shown) = &self.shown else {
             let strings = self.services.strings.read(cx);
             let title = text!(strings, Localizable, "Select a release").into_owned().into();
             let empty = GpuiContentUnavailable { title, description: None, actions: Vec::new() };
             return pane.child(empty.element(theme, cx));
-        }
+        };
         // The release's read is local; nothing shows until it answers.
-        let Some(release) = inspector.release() else { return pane };
+        let Some(release) = self.inspector.read(cx).release() else { return pane };
         let transfers = release.transfers.clone();
         let (has_files, count) = (release.has_files, release.files.len());
-        let file = inspector.file().cloned();
         let transfers: Vec<_> =
-            transfers.iter().map(|transfer| self.transfer(transfer, window, cx)).collect();
+            transfers.iter().map(|transfer| self.transfer(shown, transfer, window, cx)).collect();
         let files = if has_files {
             div()
                 .flex_1()
@@ -543,7 +562,7 @@ impl Render for GpuiStorageInspector {
                 .on_key_down(cx.listener(Self::step))
                 .child(
                     uniform_list("storage-inspector-files", count, cx.processor(Self::file_rows))
-                        .track_scroll(&self.scroll)
+                        .track_scroll(&shown.scroll)
                         .size_full(),
                 )
                 .into_any_element()
@@ -553,19 +572,6 @@ impl Render for GpuiStorageInspector {
             let empty = GpuiContentUnavailable { title, description: None, actions: Vec::new() };
             div().flex_1().min_h_0().child(empty.element(theme, cx)).into_any_element()
         };
-        let details = file.map(|file| {
-            let inspector = self.inspector.clone();
-            GpuiFileDetails {
-                file,
-                close_focus: self.close_details.clone(),
-                on_close: Rc::new(move |_, cx| {
-                    inspector.update(cx, |inspector, cx| inspector.select_file(None, cx));
-                }),
-            }
-            .element(theme, self.services.strings.read(cx), window, cx)
-        });
-        pane.children(transfers)
-            .child(files)
-            .when_some(details, |pane, details| pane.child(details))
+        pane.children(transfers).child(files).child(self.details.clone())
     }
 }

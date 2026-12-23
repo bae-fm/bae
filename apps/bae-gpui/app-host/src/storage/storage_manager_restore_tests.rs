@@ -31,8 +31,7 @@ async fn retrying_goes_on_after_the_sheet_closes(_cx: &mut TestAppContext) {
     test.view.input("Press Escape during a retry", |window| window.shortcut("escape"));
     assert!(test.view.input.visual.debug_bounds("sheet").is_some());
 
-    test.view.counted(WorkBudget::discrete("The file no longer waits"), |_| ());
-    test.deliver(inspector(Vec::new(), vec![file("track")]));
+    test.counted_delivery("The file no longer waits", inspector(Vec::new(), vec![file("track")]));
     assert!(test.view.input.visual.debug_bounds("sheet").is_none());
 
     test.view
@@ -42,5 +41,24 @@ async fn retrying_goes_on_after_the_sheet_closes(_cx: &mut TestAppContext) {
     let expected = refusal.display_error(&english()).expect("a refusal has a line").line;
     let message = test.view.input.alert_message().expect("the failed retry shows an alert");
     assert_eq!(message, format!("Could not retry the upload: {expected}"));
+    test.finish();
+}
+
+/// The sheet names the file the upload waits for now, which changes when one file is put back
+/// while another is still gone.
+#[gpui::test]
+async fn the_sheet_names_the_file_that_waits_now(_cx: &mut TestAppContext) {
+    let waiting = inspector(vec![upload(Some("Track.flac"))], vec![file("track")]);
+    let mut test = InspectorTest::open(waiting).await;
+    test.view
+        .input("Open the restore sheet", |window| window.click("storage-waiting-upload-action"));
+    test.counted_delivery(
+        "Another file waits",
+        inspector(vec![upload(Some("Other.flac"))], vec![file("track")]),
+    );
+    test.view.input.activate_accessibility();
+    let tree = test.view.input.tree().to_string();
+    assert!(tree.contains("Other.flac is no longer where you imported it from."), "{tree}");
+    assert!(!tree.contains("Track.flac is no longer"), "{tree}");
     test.finish();
 }

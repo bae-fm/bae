@@ -24,9 +24,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 /// `done` of `total` bytes at `rate` bytes per second, the bar at `fraction`.
 pub(super) fn reading(done: u64, total: u64, rate: u64, fraction: f64) -> TransferReading {
     TransferReading {
-        bytes: Some(ShownBytesProgress::new(done, total)),
+        bytes: ShownBytesProgress::new(done, total),
         detail: Some(TransferDetail::Rate(Some(rate))),
-        fraction: Some(fraction),
+        fraction,
     }
 }
 
@@ -43,7 +43,7 @@ pub(super) fn readout(
         cx.new(|cx| {
             let report = Rc::new(|bug: &str| panic!("{bug}"));
             let mut readout = GpuiTransferReadout::new(kind, theme, strings, report, cx);
-            readout.show(reading, FastValueArrival::Current, cx);
+            readout.show(Some(reading), FastValueArrival::Current, cx);
             readout
         })
     });

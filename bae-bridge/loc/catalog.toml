@@ -56411,6 +56411,39 @@ value = "bae will remove their files from this computer now. The releases stay i
 "zh-Hans" = "bae 将立即从这台电脑上移除它们的文件。这些版本会保留在云端，联网时 bae 会从云端播放它们。"
 "zh-Hant" = "bae 將立即從這台電腦移除它們的檔案。這些發行會保留在雲端，連線時 bae 會從雲端播放它們。"
 
+[messages."ui.gpui.storage.export_retry"]
+comment = "What to do about a failed export or save in Storage Manager's inspector: cancel its queue entry with the row's cancel button, then export or save the release again."
+value = "Cancel it, then try again."
+
+[messages."ui.gpui.storage.export_retry".translations]
+"ar" = "ألغِه ثم حاول مرة أخرى."
+"bg" = "Отменете го и опитайте отново."
+"cs" = "Zrušte ho a zkuste to znovu."
+"da" = "Annuller den, og prøv igen."
+"de" = "Brich den Vorgang ab und versuche es erneut."
+"el" = "Ακυρώστε το και δοκιμάστε ξανά."
+"es" = "Cancélalo y vuelve a intentarlo."
+"fi" = "Peruuta se ja yritä uudelleen."
+"fr" = "Annulez-le, puis réessayez."
+"he" = "יש לבטל ולנסות שוב."
+"hr" = "Otkažite ga, a zatim pokušajte ponovno."
+"hu" = "Vonja vissza, majd próbálja újra."
+"it" = "Annullalo e riprova."
+"ja" = "キャンセルしてから、もう一度お試しください。"
+"ko" = "취소한 다음 다시 시도하세요."
+"nb" = "Avbryt den, og prøv igjen."
+"nl" = "Annuleer het en probeer het opnieuw."
+"pl" = "Anuluj i spróbuj ponownie."
+"pt-BR" = "Cancele e tente novamente."
+"pt-PT" = "Cancele e tente novamente."
+"ro" = "Anulează-l, apoi încearcă din nou."
+"sk" = "Zrušte ho a skúste to znova."
+"sv" = "Avbryt den och försök igen."
+"tr" = "İptal edip yeniden deneyin."
+"uk" = "Скасуйте його, а потім спробуйте ще раз."
+"zh-Hans" = "取消后再试一次。"
+"zh-Hant" = "取消後再試一次。"
+
 [messages."ui.gpui.queue.moving_to_this_device"]
 comment = "Number of files moving to a folder on this computer."
 args = { count = "Int" }

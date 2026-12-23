@@ -4,7 +4,7 @@ use bae_bridge_albums::BridgeAlbums;
 use bae_bridge_transfers::BridgeTransfers;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFile, BridgeReleaseFilesRequest, BridgeReleaseStorageBand,
-    BridgeStorageInspector,
+    BridgeStorageInspector, BridgeStorageInspectorTransfer,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use gpui::{Context, Entity, Subscription};
@@ -125,6 +125,31 @@ impl StorageInspector {
 
     pub fn file(&self) -> Option<&BridgeFile> {
         self.file.as_ref()
+    }
+
+    /// The file the release's upload waits for, whose original is gone.
+    pub fn waiting_file(&self) -> Option<&str> {
+        self.release.as_ref()?.transfers.iter().find_map(|transfer| match transfer {
+            BridgeStorageInspectorTransfer::Upload { upload, .. } => upload.missing.as_deref(),
+            _ => None,
+        })
+    }
+
+    /// Selects the file listed after the selected one, or before it, stopping at the ends of the
+    /// list, and the first with none selected. Answers the selected file's place in the list.
+    pub fn step_file(&mut self, forward: bool, cx: &mut Context<Self>) -> Option<usize> {
+        let files = &self.release.as_ref()?.files;
+        let selected =
+            self.file_id.as_ref().and_then(|id| files.iter().position(|file| &file.id == id));
+        let next = match selected {
+            Some(index) if forward => index + 1,
+            Some(index) => index.saturating_sub(1),
+            None => 0,
+        };
+        let next = next.min(files.len().checked_sub(1)?);
+        let id = files[next].id.clone();
+        self.select_file(Some(id), cx);
+        Some(next)
     }
 
     fn show_release(&mut self, release_id: Option<String>, cx: &mut Context<Self>) {

@@ -4,28 +4,31 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    bridge_words::{percent_points, queued_files_text, OutputWords, StatusTone},
+    bridge_words::{percent_points, queued_files_text, DisplayError, OutputWords, StatusTone},
     strings::Strings,
     text,
     text_direction::TextDirection,
     theme::{
-        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace,
+        GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSize,
+        ThemeSpace,
     },
     BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
 };
 use bae_gpui_bae_kit_store::{LatestSource, ValueFollowing};
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, symbol, Control},
+    control::{symbol, Control},
     shot_elements::{shot_painted_text, shot_text},
     view_work_counter::ViewWorkCounter,
-    ButtonAction, GpuiItem, StatusChip, TickingLabel, WindowAction,
+    ButtonAction, GpuiItem, GpuiNotice, NoticeButtons, NoticeHeading, NoticeLook, NoticeRow,
+    Presentations, TickingLabel, WindowAction,
 };
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, AppContext, Context, Div, ElementId, Entity,
-    FocusHandle, InteractiveElement, IntoElement, ParentElement, Render, SharedString,
-    StatefulInteractiveElement, Styled, TextAlign, Window,
+    div, AnyElement, App, AppContext, Context, Div, ElementId, Entity, FocusHandle, FontWeight,
+    IntoElement, ParentElement, Render, SharedString, Styled, TextAlign, Window,
 };
+
+use crate::failed_transfer_row::notice_details;
 
 /// The layout shared by the download, export and failed rows of the inspector: the content with
 /// its enqueue time and cancel button, then what sits under the row.
@@ -35,7 +38,7 @@ pub struct QueueRow {
     pub content: Vec<AnyElement>,
     /// When the entry was queued, in words.
     pub queued: Option<SharedString>,
-    pub cancel: Option<AnyElement>,
+    pub cancel: AnyElement,
     /// What sits under the row at its edge, such as a failure's notice.
     pub below: Option<AnyElement>,
 }
@@ -54,8 +57,9 @@ impl QueueRow {
         let button = GpuiIconButton {
             control: Control::new(id, label, focus),
             icon: "cancel.svg",
-            icon_size: GpuiThemeIcon::SMALL,
+            icon_size: GpuiThemeIcon::MEDIUM,
             help: None,
+            value: None,
             look: IconButtonLook::Small,
             theme,
         }
@@ -66,28 +70,24 @@ impl QueueRow {
     }
 
     pub fn element(self, theme: GpuiTheme, direction: TextDirection, cx: &App) -> Div {
-        let icon = symbol(
-            self.icon,
-            GpuiThemeIcon::LARGE.symbol_size(),
-            theme.color(GpuiThemeColor::TEXT_SECONDARY),
-        );
+        let lead = GpuiThemeIcon { size: ThemeSize::LEAD, weight: FontWeight::NORMAL };
+        let icon =
+            symbol(self.icon, lead.symbol_size(), theme.color(GpuiThemeColor::TEXT_SECONDARY));
         let queued = self.queued.map(|queued| {
             GpuiThemeTextStyle::FINE.styled_div(true).flex_none().child(shot_text(queued, cx))
         });
-        let trail = (queued.is_some() || self.cancel.is_some()).then(|| {
-            direction
-                .row(div())
-                .items_center()
-                .gap(ThemeSpace::RELATED)
-                .children(queued)
-                .children(self.cancel)
-                .into_any_element()
-        });
+        let trail = direction
+            .row(div())
+            .items_center()
+            .gap(ThemeSpace::RELATED)
+            .children(queued)
+            .child(self.cancel)
+            .into_any_element();
         let content =
             div().w_full().min_w_0().flex().flex_col().gap(ThemeSpace::LINE).children(self.content);
         let item = GpuiItem {
             lead: Some(icon.into_any_element()),
-            trail,
+            trail: Some(trail),
             ..GpuiItem::new(content.into_any_element())
         }
         .element(theme, direction);
@@ -115,7 +115,7 @@ pub(crate) fn row_line(words: impl Into<SharedString>, cx: &App) -> Div {
 }
 
 /// One export or save in the queue: album title, file count, size, the preset's name for a save,
-/// its state and a cancel button.
+/// its state in words and a cancel button, with a notice under a failed one.
 pub struct OutputRow<'a> {
     pub op: &'a BridgeOutputOp,
     /// The moment the row words its queued time against.
@@ -123,11 +123,16 @@ pub struct OutputRow<'a> {
     /// The label of the percent the export has reached, while it runs.
     pub percent: Option<Entity<ExportPercentLabel>>,
     pub cancel_focus: FocusHandle,
+    /// The focus of a failure's Details.
+    pub details_focus: FocusHandle,
     pub on_cancel: WindowAction,
+    /// The window's stack, which Details opens its alert in.
+    pub presentations: Entity<Presentations>,
 }
 
 impl OutputRow<'_> {
-    pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Div {
+    pub fn element(self, theme: GpuiTheme, entity: &Entity<Strings>, cx: &App) -> Div {
+        let strings = entity.read(cx);
         let op = self.op;
         let direction = TextDirection::translated(strings);
         let preset = match &op.kind {
@@ -135,88 +140,105 @@ impl OutputRow<'_> {
             BridgeOutputKind::Export => None,
         };
         let files = queued_files_text(op.file_count, op.total_size, preset, strings);
-        let content = vec![
-            row_line(op.title_text(strings).into_owned(), cx).into_any_element(),
+        let secondary = |content: AnyElement| {
             GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(row_line(files, cx))
-                .into_any_element(),
-            self.state(theme, direction, strings, cx),
+                .child(content)
+                .into_any_element()
+        };
+        let mut content = vec![
+            row_line(op.title_text(strings).into_owned(), cx).into_any_element(),
+            secondary(row_line(files, cx).into_any_element()),
         ];
-        let queued_at = SystemTime::UNIX_EPOCH
-            + Duration::from_millis(u64::try_from(op.created_at).unwrap_or_default());
+        content.extend(self.state_words(strings).map(|words| {
+            let state = direction
+                .row(div())
+                .items_center()
+                .gap(ThemeSpace::INLINE)
+                .child(shot_text(SharedString::from(words.into_owned()), cx))
+                .children(self.percent.clone());
+            secondary(state.into_any_element())
+        }));
+        let below = match &op.state {
+            BridgeOutputState::Failed { error } => Some(self.failure(error, theme, entity, cx)),
+            BridgeOutputState::Queued | BridgeOutputState::Active => None,
+        };
+        let offset = Duration::from_millis(op.created_at.unsigned_abs());
+        let queued_at = if op.created_at < 0 {
+            SystemTime::UNIX_EPOCH - offset
+        } else {
+            SystemTime::UNIX_EPOCH + offset
+        };
+        let cancel = QueueRow::cancel_button(
+            "storage-cancel-output",
+            text!(strings, Localizable, "Cancel this export").into_owned().into(),
+            &self.cancel_focus,
+            theme,
+            self.on_cancel,
+            cx,
+        );
         QueueRow {
             icon: "ios_share.svg",
             content,
             queued: Some(strings.relative_time(queued_at, self.now).into()),
-            cancel: Some(QueueRow::cancel_button(
-                "storage-cancel-output",
-                text!(strings, Localizable, "Cancel this export").into_owned().into(),
-                &self.cancel_focus,
-                theme,
-                self.on_cancel,
-                cx,
-            )),
-            below: None,
+            cancel,
+            below,
         }
         .element(theme, direction, cx)
     }
 
-    /// The chip of the entry's state, with the percent beside it while it runs.
-    fn state(
+    /// What the entry waits to do or does; a failed one says so in its notice.
+    fn state_words(&self, strings: &Strings) -> Option<std::borrow::Cow<'static, str>> {
+        let save = matches!(self.op.kind, BridgeOutputKind::Save { .. });
+        Some(match (&self.op.state, save) {
+            (BridgeOutputState::Queued, false) => text!(strings, Localizable, "Queued to export"),
+            (BridgeOutputState::Queued, true) => text!(strings, Localizable, "Queued to save"),
+            (BridgeOutputState::Active, false) => text!(strings, Localizable, "Exporting"),
+            (BridgeOutputState::Active, true) => text!(strings, Localizable, "Saving"),
+            (BridgeOutputState::Failed { .. }, _) => return None,
+        })
+    }
+
+    /// The notice of a failed entry, which stays in the queue until it is cancelled.
+    fn failure(
         &self,
+        error: &str,
         theme: GpuiTheme,
-        direction: TextDirection,
-        strings: &Strings,
+        entity: &Entity<Strings>,
         cx: &App,
     ) -> AnyElement {
-        let save = matches!(self.op.kind, BridgeOutputKind::Save { .. });
-        let (label, tone, icon) = match &self.op.state {
-            BridgeOutputState::Queued => (
-                if save {
-                    text!(strings, Localizable, "Queued to save")
-                } else {
-                    text!(strings, Localizable, "Queued to export")
-                },
-                StatusTone::Neutral,
-                "schedule.svg",
-            ),
-            BridgeOutputState::Active => {
-                if save {
-                    (text!(strings, Localizable, "Saving"), StatusTone::Accent, "download.svg")
-                } else {
-                    (text!(strings, Localizable, "Exporting"), StatusTone::Accent, "ios_share.svg")
-                }
-            }
-            BridgeOutputState::Failed { .. } => {
-                (text!(strings, Localizable, "Failed"), StatusTone::Danger, "error.svg")
-            }
-        };
-        let chip =
-            StatusChip { label: label.into_owned().into(), tone, icon: Some(icon), solid: false }
-                .element(theme, strings, cx);
-        let chip = div().flex_none().child(chip);
-        let chip = match &self.op.state {
-            BridgeOutputState::Failed { error } => chip
-                .id("storage-output-failure")
-                .tooltip(help_tip(error.clone().into(), theme))
-                .into_any_element(),
-            BridgeOutputState::Queued | BridgeOutputState::Active => chip.into_any_element(),
-        };
-        direction
-            .row(div())
-            .items_center()
-            .gap(ThemeSpace::INLINE)
-            .child(chip)
-            .when_some(self.percent.clone(), |row, percent| row.child(percent))
-            .into_any_element()
+        let strings = entity.read(cx);
+        let title: SharedString = text!(strings, Localizable, "Export failed").into_owned().into();
+        let advice: SharedString =
+            text!(strings, Core, "ui.gpui.storage.export_retry").into_owned().into();
+        let details = notice_details(
+            DisplayError::new(error.to_owned()),
+            title.clone(),
+            Some(advice.clone()),
+            &self.details_focus,
+            &self.presentations,
+            entity,
+        );
+        let mut notice = GpuiNotice::new(
+            "storage-output-notice",
+            NoticeHeading::Titled { title, advice: Some(advice), listed: Vec::new() },
+            StatusTone::Danger,
+            NoticeLook::Quiet(NoticeRow { buttons: NoticeButtons::Below, dismiss: None }),
+        );
+        notice.details = details;
+        notice.element(theme, strings, cx).into_any_element()
     }
 }
 
 /// The percent an export has reached, which its stream hands this label alone.
 pub struct ExportPercentLabel {
+    theme: Entity<GpuiWindowTheme>,
+    strings: Entity<Strings>,
+    report_bug: Rc<dyn Fn(&str)>,
+    /// Made again with each language and theme, which change what it can show.
     label: Entity<TickingLabel>,
+    percent: Option<u8>,
     words: SharedString,
     _following: ValueFollowing<u8>,
 }
@@ -229,10 +251,38 @@ impl ExportPercentLabel {
         report_bug: Rc<dyn Fn(&str)>,
         cx: &mut Context<Self>,
     ) -> Self {
+        cx.observe(&theme, |view, _, cx| view.restyle(cx)).detach();
+        cx.observe(&strings, |view, _, cx| view.restyle(cx)).detach();
+        let label = Self::label(&theme, &strings, &report_bug, cx);
+        let view = cx.weak_entity();
+        let (current, following) = source.follow(move |value, cx| {
+            // A released label is no longer on screen.
+            drop(view.update(cx, |view, cx| view.show(value.copied(), cx)));
+        });
+        let mut view = Self {
+            theme,
+            strings,
+            report_bug,
+            label,
+            percent: current,
+            words: SharedString::default(),
+            _following: following,
+        };
+        view.word(cx);
+        view
+    }
+
+    fn label(
+        theme: &Entity<GpuiWindowTheme>,
+        strings: &Entity<Strings>,
+        report_bug: &Rc<dyn Fn(&str)>,
+        cx: &mut Context<Self>,
+    ) -> Entity<TickingLabel> {
         let style = GpuiThemeTextStyle::DETAIL;
         let widest = percent_points(Some(100), strings.read(cx));
         let color = theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY);
-        let label = cx.new(|_| {
+        let report_bug = report_bug.clone();
+        cx.new(|_| {
             TickingLabel::new(
                 widest.into(),
                 style.tabular_font(),
@@ -242,27 +292,28 @@ impl ExportPercentLabel {
                 TextAlign::Left,
                 move |bug| report_bug(bug),
             )
-        });
-        let view = cx.weak_entity();
-        let words_strings = strings.clone();
-        let (current, following) = source.follow(move |value, cx| {
-            let words =
-                percent_points(value.map(|&value| u64::from(value)), words_strings.read(cx));
-            // A released label is no longer on screen.
-            drop(view.update(cx, |view, cx| view.show(words.into(), cx)));
-        });
-        let mut view = Self { label, words: SharedString::default(), _following: following };
-        let words = percent_points(current.map(u64::from), strings.read(cx));
-        view.show(words.into(), cx);
-        view
+        })
     }
 
-    fn show(&mut self, words: SharedString, cx: &mut Context<Self>) {
+    fn show(&mut self, percent: Option<u8>, cx: &mut Context<Self>) {
+        self.percent = percent;
+        self.word(cx);
+    }
+
+    fn word(&mut self, cx: &mut Context<Self>) {
+        let words: SharedString =
+            percent_points(self.percent.map(u64::from), self.strings.read(cx)).into();
         if self.words != words {
             self.words = words.clone();
             cx.notify();
         }
         self.label.update(cx, |label, cx| label.show(words, cx));
+    }
+
+    fn restyle(&mut self, cx: &mut Context<Self>) {
+        self.label = Self::label(&self.theme, &self.strings, &self.report_bug, cx);
+        self.word(cx);
+        cx.notify();
     }
 }
 

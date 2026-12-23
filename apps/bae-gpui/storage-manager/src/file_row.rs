@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::{BridgeText, DownloadKindWords, ShownFileSize, StatusTone, StorageActionWords},
+    bridge_words::{BridgeText, DownloadKindWords, ShownFileSize, StatusTone},
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -10,8 +10,7 @@ use bae_gpui_bae_kit::{
         ThemeOpacity, ThemeSize, ThemeSpace,
     },
     BridgeDownloadKind, BridgeFileDownload, BridgeFileProblem, BridgeFileUpload, BridgeMessage,
-    BridgeReleaseStorageAction, BridgeStorageInspectorFile, BridgeUploadActivity,
-    BridgeUploadFileState,
+    BridgeStorageInspectorFile, BridgeUploadActivity, BridgeUploadFileState,
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
@@ -26,7 +25,7 @@ use gpui::{
     StatefulInteractiveElement, StyleRefinement, Styled, Window,
 };
 
-use crate::{progress_ring::RING_SIDE, GpuiProgressRing};
+use crate::{progress_ring::RING_SIDE, GpuiProgressRing, StorageTransferKind};
 
 /// Gives the ring a row has just made the share of the file in `FilePlace`.
 pub type FileShares = Rc<dyn Fn(&FilePlace, &Entity<GpuiProgressRing>, &mut App)>;
@@ -80,15 +79,9 @@ impl FilePlace {
             Self::Stopped(problem) => problem_words(*problem, strings),
             Self::QueuedUpload => BridgeUploadActivity::Queued.text(strings).into(),
             Self::QueuedDownload(kind) => kind.queued_label(strings).into_owned().into(),
-            Self::Sending { .. } => text!(strings, Localizable, "Uploading").into_owned().into(),
-            Self::Downloading { kind: BridgeDownloadKind::Pin, .. } => {
-                text!(strings, Localizable, "Pinning").into_owned().into()
-            }
-            Self::Downloading { kind: BridgeDownloadKind::MoveToThisDevice, .. } => {
-                BridgeReleaseStorageAction::MoveToThisDevice
-                    .transfer_label(strings)
-                    .into_owned()
-                    .into()
+            Self::Sending { .. } => StorageTransferKind::Upload.progress_name(strings),
+            Self::Downloading { kind, .. } => {
+                StorageTransferKind::from(*kind).progress_name(strings)
             }
         })
     }
@@ -149,13 +142,8 @@ impl GpuiFileRow {
         row
     }
 
-    pub fn focus(&self) -> &FocusHandle {
+    pub(crate) fn focus(&self) -> &FocusHandle {
         &self.focus
-    }
-
-    /// The ring while the file is being sent or downloaded.
-    pub fn ring(&self) -> Option<&Entity<GpuiProgressRing>> {
-        self.ring.as_ref().map(|(_, ring)| ring)
     }
 
     pub fn show(
@@ -205,10 +193,12 @@ impl GpuiFileRow {
             FilePlace::QueuedUpload | FilePlace::QueuedDownload(_) => {
                 Some(queued_mark(theme).into_any_element())
             }
-            FilePlace::Sending { .. } | FilePlace::Downloading { .. } => self.ring().map(|ring| {
-                let size = StyleRefinement::default().size(RING_SIDE);
-                ring.clone().cached(size).into_any_element()
-            }),
+            FilePlace::Sending { .. } | FilePlace::Downloading { .. } => {
+                self.ring.as_ref().map(|(_, ring)| {
+                    let size = StyleRefinement::default().size(RING_SIDE);
+                    ring.clone().cached(size).into_any_element()
+                })
+            }
         }
     }
 }
