@@ -10,8 +10,9 @@ import BaeKitServices
 /// answers come from different states. The rule compares positions, never
 /// album ids.
 enum AlbumGridDetailPlace: Equatable {
-    /// Under the card at this list position.
-    case at(Int)
+    /// Under the card at this list position, in the artist's group
+    /// `sectionId`; nil in a flat grid.
+    case at(Int, sectionId: String?)
     /// A newer answer is on its way: the grid keeps drawing what it drew.
     case wait
     /// The grid draws no detail for the card.
@@ -37,7 +38,8 @@ extension AlbumGridDetailPlace {
     ///     about to draw.
     ///   - listFailed: whether a read of the list failed, after which the
     ///     answer the grid would wait for may not come before the next write.
-    ///   - positions: how many positions the rows about to be drawn have.
+    ///   - grouping: the groups of the rows about to be drawn.
+    ///   - totalCount: how many positions those rows have when flat.
     init(
         marked: BridgeAlbumDetailRow?,
         window: ListViewDelivery<BridgeAlbumAppearance>?,
@@ -46,25 +48,59 @@ extension AlbumGridDetailPlace {
         underDrawnDetail: Bool,
         anotherOrder: Bool,
         listFailed: Bool,
-        positions: Int
+        grouping: AlbumGridGrouping,
+        totalCount: Int
     ) {
         if placeFailed {
             self = .unplaced
             return
         }
-        var found = Self.answered(
-            marked: marked,
-            window: window,
-            place: place,
-            underDrawnDetail: underDrawnDetail,
-            anotherOrder: anotherOrder
-        )
-        // The window or the place answered before the count or the
-        // sections.
-        if case .at(let position) = found, position >= positions {
-            found = .wait
-        }
+        let found: AlbumGridDetailPlace =
+            switch Self.answered(
+                marked: marked,
+                window: window,
+                place: place,
+                underDrawnDetail: underDrawnDetail,
+                anotherOrder: anotherOrder
+            ) {
+            case .position(let position):
+                Self.inRows(
+                    position,
+                    grouping: grouping,
+                    totalCount: totalCount
+                )
+            case .wait: .wait
+            case .unplaced: .unplaced
+            }
         self = found == .wait && listFailed ? .unplaced : found
+    }
+
+    /// The card at `position` in the rows about to be drawn. A position they
+    /// lack waits: the window or the place answered before the count or the
+    /// sections.
+    private static func inRows(
+        _ position: Int,
+        grouping: AlbumGridGrouping,
+        totalCount: Int
+    ) -> AlbumGridDetailPlace {
+        switch grouping {
+        case .flat:
+            return position < totalCount
+                ? .at(position, sectionId: nil) : .wait
+        case .byArtist(let sections):
+            guard let group = sections.group(ofPosition: position) else {
+                return .wait
+            }
+            return .at(position, sectionId: sections[group].id)
+        }
+    }
+
+    /// What the window's marks and core's place say of the card, before the
+    /// rows about to be drawn are asked for the position.
+    private enum Answer {
+        case position(Int)
+        case wait
+        case unplaced
     }
 
     /// The place as the window's marks and core's place answer it.
@@ -74,9 +110,9 @@ extension AlbumGridDetailPlace {
         place: () -> BridgeAlbumPlace??,
         underDrawnDetail: Bool,
         anotherOrder: Bool
-    ) -> AlbumGridDetailPlace {
+    ) -> Answer {
         if let window, let row = marked?.row {
-            return .at(window.start + Int(row))
+            return .position(window.start + Int(row))
         }
         let answer = place()
         // A card that left the list is never waited for, whether or not the
@@ -90,6 +126,6 @@ extension AlbumGridDetailPlace {
         }
         let position = Int(found.position)
         let span = window.start..<(window.start + window.rows.count)
-        return span.contains(position) ? .wait : .at(position)
+        return span.contains(position) ? .wait : .position(position)
     }
 }

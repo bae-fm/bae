@@ -47,12 +47,11 @@ struct AlbumGridDetails {
         let drawn = held.placedDetail
         if held.readyPage != nil, let page = held.page(for: openCard.albumId) {
             switch place(of: openCard) {
-            case .at(let position):
+            case .at(let position, let sectionId):
                 // The detail that stands for this album keeps its slot's
                 // name.
                 let standing =
                     drawn?.card.albumId == openCard.albumId ? drawn : nil
-                let sectionId = sectionId(at: position)
                 shown.open = AlbumGridState.PlacedDetail(
                     card: AlbumGridOpenCard(
                         albumId: openCard.albumId,
@@ -80,7 +79,7 @@ struct AlbumGridDetails {
         }
         if let drawn, drawn.card.albumId != shown.open?.card.albumId {
             switch place(of: drawn.listing.asked) {
-            case .at(let position):
+            case .at(let position, let sectionId):
                 shown.closing = AlbumGridState.PlacedDetail(
                     card: AlbumGridOpenCard(
                         albumId: drawn.card.albumId,
@@ -94,7 +93,7 @@ struct AlbumGridDetails {
                     drawn.listing.asked,
                     drawnIn: drawn.listing.sectionId,
                     at: position,
-                    in: sectionId(at: position)
+                    in: sectionId
                 )
             case .wait:
                 shown.waits = true
@@ -113,17 +112,6 @@ struct AlbumGridDetails {
     /// order.
     private func corePlace(of asked: BridgeAlbumCard) -> BridgeAlbumPlace?? {
         held.lists.openPlaces.place(source.placeRequest(of: asked))
-    }
-
-    /// The artist's group that the rows about to be drawn put `position` in;
-    /// nil in a flat grid.
-    private func sectionId(at position: Int) -> String? {
-        guard source.groupByArtist else { return nil }
-        return BridgeLibraryBrowseSection.containing(
-            UInt64(position),
-            in: source.list.sections
-        )?
-        .id
     }
 
     /// The place at `position`, in the group `sectionId`, for an anchor on the
@@ -162,11 +150,8 @@ struct AlbumGridDetails {
             anotherOrder: drawn.map { $0.listing.epoch != list.loadEpoch }
                 ?? false,
             listFailed: list.readFailed,
-            positions: source.groupByArtist
-                ? list.sections.last.map {
-                    Int($0.firstPosition + $0.albumCount)
-                } ?? 0
-                : list.positionCount
+            grouping: source.grouping,
+            totalCount: list.positionCount
         )
     }
 }

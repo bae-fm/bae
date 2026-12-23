@@ -180,12 +180,7 @@ extension AlbumGridShape {
         case .flat:
             return (0..<totalCount).contains(position) ? 0 : nil
         case .sections(let groups):
-            let begun = groups.sections.indices.partitionPoint {
-                Int(groups.sections[$0].firstPosition) <= position
-            }
-            guard begun > 0 else { return nil }
-            let group = begun - 1
-            return positions(ofGroup: group).contains(position) ? group : nil
+            return groups.sections.group(ofPosition: position)
         }
     }
 
@@ -275,6 +270,20 @@ final class AlbumGridShapes {
         )
         last = shape
         return shape
+    }
+}
+
+extension [BridgeLibraryBrowseSection] {
+    /// The index of the section whose cards include list position `position`,
+    /// among sections in the list's order; nil when none of them does.
+    func group(ofPosition position: Int) -> Int? {
+        let begun = indices.partitionPoint {
+            Int(self[$0].firstPosition) <= position
+        }
+        guard begun > 0 else { return nil }
+        let section = self[begun - 1]
+        return position < Int(section.firstPosition + section.albumCount)
+            ? begun - 1 : nil
     }
 }
 

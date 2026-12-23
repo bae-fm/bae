@@ -497,10 +497,7 @@ extension MacAlbumGrid {
         with opens: [AlbumGridOpenCard]
     ) -> (_ columnCount: Int) -> AlbumGridLayout {
         let totalCount = list.positionCount
-        let grouping: AlbumGridGrouping =
-            groupByArtist
-            ? .byArtist(list.sections)
-            : .flat(everyCardShowsArtistLine: list.everyCardShowsArtistLine)
+        let grouping = drawn.grouping
         let shapes = held.shapes
         return { columnCount in
             AlbumGridLayout(

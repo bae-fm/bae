@@ -20,6 +20,13 @@ extension AlbumGridSource {
     /// artists' headings.
     var groupByArtist: Bool { list.readsHeadings }
 
+    /// How the grid groups the list's cards.
+    var grouping: AlbumGridGrouping {
+        groupByArtist
+            ? .byArtist(list.sections)
+            : .flat(everyCardShowsArtistLine: list.everyCardShowsArtistLine)
+    }
+
     /// What the grid asks core to place: `card`'s album under this list's
     /// order, in the card's artist's group when the list groups by artist,
     /// else the album's first card.
