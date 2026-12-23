@@ -5,7 +5,11 @@ mod gallery_pictures;
 #[cfg(target_os = "linux")]
 mod gpui_accent_picker;
 #[cfg(target_os = "linux")]
+mod gpui_album_artist_field;
+#[cfg(target_os = "linux")]
 mod gpui_album_header;
+#[cfg(target_os = "linux")]
+mod gpui_album_picker;
 #[cfg(target_os = "linux")]
 mod gpui_album_sketch;
 #[cfg(target_os = "linux")]
@@ -118,6 +122,8 @@ mod gpui_note;
 mod gpui_notice;
 #[cfg(target_os = "linux")]
 mod gpui_page_heading;
+#[cfg(target_os = "linux")]
+mod gpui_people_picker;
 #[cfg(target_os = "linux")]
 mod gpui_person_tag;
 mod gpui_pick_list;
@@ -419,6 +425,9 @@ mod scenes {
             &super::gpui_notice::SCENES,
             &super::gpui_person_tag::SCENES,
             &super::gpui_pick_list::SCENES,
+            &super::gpui_album_artist_field::SCENES,
+            &super::gpui_album_picker::SCENES,
+            &super::gpui_people_picker::SCENES,
             &super::gpui_queue_insert_line::SCENES,
             &super::gpui_queue_placeholder_row::SCENES,
             &super::gpui_queue_section::SCENES,
@@ -562,6 +571,10 @@ mod scenes {
             super::gpui_picture_sections::settle
         } else if scene.name.starts_with("gpui.component.invalid-candidate-card.") {
             super::gpui_invalid_candidate_card::settle
+        } else if scene.name.starts_with("gpui.component.people-picker.") {
+            super::gpui_people_picker::settle
+        } else if scene.name.starts_with("gpui.component.album-picker.open-") {
+            super::gpui_album_picker::settle_open
         } else {
             component_settle
         };
