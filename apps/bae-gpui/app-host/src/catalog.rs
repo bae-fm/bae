@@ -22,9 +22,7 @@ use gpui::{
     Styled, Window,
 };
 
-use crate::{
-    component_window::ComponentWindow, notices_rows_steps::theme, test_strings::english, FakeApp,
-};
+use crate::{component_window::ComponentWindow, stage::theme, test_strings::english, FakeApp};
 
 const KEY: &[u8] = b"candidate";
 const AUDIO: &str = "scanned-audio-a";
