@@ -21,7 +21,8 @@ use bae_gpui_services::{
 use bae_gpui_test_support::Settling;
 use gpui::{px, AppContext, Entity, TestAppContext};
 
-use super::{check_work, deliver, import_selection_tests::request};
+use super::{check_work, deliver};
+use crate::import_fixtures::request;
 
 pub(super) fn row(offset: usize) -> BridgeImportListItem {
     let name = format!("folder-{offset}");

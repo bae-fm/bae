@@ -5,8 +5,8 @@ use gpui::TestAppContext;
 use super::{
     check_work,
     import_list_slot_tests::{fixtures, page, Test},
-    import_selection_tests::request,
 };
+use crate::import_fixtures::request;
 
 fn assert_count(
     filters: ImportFilters,

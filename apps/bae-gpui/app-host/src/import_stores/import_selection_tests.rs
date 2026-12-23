@@ -2,9 +2,8 @@ use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
 use bae_gpui_bae_kit::{
     BridgeCandidateAction, BridgeError, BridgeImportFastValue, BridgeImportFastValueChange,
-    BridgeImportListFolds, BridgeImportListOrder, BridgeImportListRequest, BridgeImportListView,
-    BridgePendingFilter, BridgeSelectionActionFailure, BridgeSelectionActionProgress,
-    BridgeSelectionOffer, BridgeSelectionSummary, BridgeTriageTab,
+    BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionOffer,
+    BridgeSelectionSummary,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -17,23 +16,12 @@ use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, Task, TestAppContext};
 
 use super::{check_work, deliver};
+use crate::import_fixtures::request;
 
 const HIDDEN: &[u8] = b"/music/Hidden";
 const SHOWN: &[u8] = b"/music/Shown";
 const OTHER: &[u8] = b"/music/Other";
 const CLICKED: &[u8] = b"/music/Clicked";
-
-pub(crate) fn request() -> BridgeImportListRequest {
-    BridgeImportListRequest {
-        view: BridgeImportListView {
-            tab: BridgeTriageTab::Pending,
-            filter_text: String::new(),
-            pending_filter: BridgePendingFilter::All,
-            order: BridgeImportListOrder::NewestFirst,
-        },
-        folds: BridgeImportListFolds::Only { groups: Vec::new() },
-    }
-}
 
 fn keys(values: &[&[u8]]) -> BTreeSet<Vec<u8>> {
     values.iter().map(|value| value.to_vec()).collect()

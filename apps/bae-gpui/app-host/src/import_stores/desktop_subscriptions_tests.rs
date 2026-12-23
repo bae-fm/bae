@@ -29,7 +29,8 @@ use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
 use tempfile::TempDir;
 
-use super::{candidate_head, check_work, deliver};
+use super::{check_work, deliver};
+use crate::import_fixtures::candidate_head;
 
 const PARTS: [&str; 8] = [
     "subscribe_import_candidate_head",

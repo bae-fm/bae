@@ -16,8 +16,8 @@ use bae_gpui_services::{
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, Subscription, TestAppContext};
 
-use super::{candidate_head, pressing_link};
-use crate::test_strings::english;
+use super::pressing_link;
+use crate::{import_fixtures::candidate_head, test_strings::english};
 
 const KEY: &[u8] = b"candidate";
 const AUDIO: &str = "scanned-audio-a";

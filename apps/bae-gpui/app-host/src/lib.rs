@@ -19,6 +19,9 @@ pub mod component_window;
 pub mod followed_stores;
 
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
+pub mod import_fixtures;
+
+#[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]
 pub mod layer_window;
 
 #[cfg(all(debug_assertions, target_os = "linux", any(test, feature = "test-utils")))]

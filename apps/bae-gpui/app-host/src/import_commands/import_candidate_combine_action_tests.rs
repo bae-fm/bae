@@ -14,7 +14,7 @@ use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, Task, TestAppContext};
 
 use super::commands_sent;
-use crate::import_stores::import_selection_tests::request;
+use crate::import_fixtures::request;
 
 const COMBINED: &[u8] = b"grouping-new";
 

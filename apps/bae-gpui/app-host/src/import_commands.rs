@@ -16,7 +16,7 @@ use bae_gpui_services::{
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, TestAppContext};
 
-use crate::import_stores::candidate_head;
+use crate::import_fixtures::candidate_head;
 
 const KEY: &[u8] = b"candidate";
 const AUDIO: &str = "audio";
