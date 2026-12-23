@@ -102,11 +102,13 @@ impl RenderOnce for GpuiAlert {
             && fits_on_one_line(window, &self.title, &strong, self.bundled_fonts, text_width)
             && fits_on_one_line(window, &self.message, &body, self.bundled_fonts, text_width);
         let title = keep_line_endings_together(&self.title);
+        // The row makes the box of causes as wide as its words, as the board's is.
         let details = self.details.map(|details| {
             div()
+                .flex()
                 .mx(ThemeSpace::COMPACT)
                 .mt(ThemeSpace::EDGE + ThemeSpace::LINE)
-                .child(details.element(theme, self.bundled_fonts, cx))
+                .child(div().min_w_0().child(details.element(theme, self.bundled_fonts, cx)))
         });
         let suppression = self
             .suppression
