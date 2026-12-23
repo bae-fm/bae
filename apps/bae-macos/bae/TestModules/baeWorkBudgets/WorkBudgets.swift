@@ -599,6 +599,8 @@ enum Interaction: Hashable, Sendable {
     case confirmDeleteBeforeReset
     /// Retry under a failed storage measurement reads it again.
     case retryStorageRead
+    /// Retry under a failed read of the MCP server's status reads it again.
+    case retryMcpStatusRead
     case releaseEditor(ReleaseEditorInteraction)
     case syncPage(SyncPageInteraction)
     case peoplePage(PeoplePageInteraction)

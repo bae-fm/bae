@@ -307,6 +307,11 @@
                 return .running(url: "http://127.0.0.1:\(mcp.port)/mcp")
             }
 
+            /// The read of the MCP server's status fails with `error`.
+            public func failMcpStatus(_ error: any Error) {
+                mcpRead.value?.values.fail(error)
+            }
+
             /// The MCP server settles in `status`.
             public func publishMcpStatus(_ status: BridgeServerStatus) {
                 mcpStatus.change { $0 = status }

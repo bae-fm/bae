@@ -343,6 +343,7 @@ extension WorkBudgets {
         .playOnSettingsReceiver: 72,
         .refuseAlbumDetail: 84,
         .refuseSettingsMcp: 52,
+        .retryMcpStatusRead: 0,
         .rejectSettingsDiscogsKey: 44,
         .renameSettingsSaveFormat: 953,
         .refuseSettingsSaveFormatName: 1277,

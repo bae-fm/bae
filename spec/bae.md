@@ -7936,6 +7936,8 @@ On desktop, Settings' Automation page turns the server on or off and sets its po
 Its Status row shows what the server is doing now: the page reads the status
 live, so the row changes as the server starts, stops or fails, a start on a
 port that has just come free included, with nothing for the person to press.
+If bae can't read the status, the page shows why, with *Retry* when reading
+again can help.
 Its switch shows the new setting while bae saves it, and the stored setting once
 the save returns, so a save that fails puts the switch back. On the Mac, a save
 and a token rotation run to their end when the person leaves the page, turning

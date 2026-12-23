@@ -360,7 +360,10 @@ struct McpStatusNotice: View {
             )
             .settingsNoticeRow()
         case .failed(let failure):
-            MacNotice(error: failure)
+            MacNotice(
+                error: failure,
+                action: failure.retryAction(perform: read.retry)
+            )
         case .loading, .loaded:
             EmptyView()
         }

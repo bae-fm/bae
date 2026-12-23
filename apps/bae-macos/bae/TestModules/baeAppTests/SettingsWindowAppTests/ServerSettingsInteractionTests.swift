@@ -273,6 +273,28 @@ extension ServerSettingsInteractionTests {
         )
     }
 
+    @Test("Retry reads the MCP status again after a failure")
+    func retryReadsTheMcpStatusAgain() async throws {
+        try await SettingsInteractionWindow.open(.automation) { settings in
+            try settings.expectText("Disabled")
+            settings.app.handle.fakeSettings.failMcpStatus(
+                BridgeError.Diagnostic(
+                    category: .databaseBusy,
+                    detail: "The status cannot be read."
+                )
+            )
+            try await settings.settled("Retry to show") {
+                try settings.nodes().contains { $0.controlName == "Retry" }
+            }
+            let retry = try settings.control("Retry", role: kAXButtonRole)
+            try await settings.interact(.retryMcpStatusRead, calls: []) {
+                try settings.click(retry)
+            } check: {
+                try settings.expectText("Disabled")
+            }
+        }
+    }
+
     @Test("Copy beside the Subsonic address copies the address shown")
     func copyingTheAddressUsesTheVisibleUrl() async throws {
         var config = BridgeConfig.fake()
