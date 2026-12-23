@@ -37,19 +37,32 @@ _RUST_OPTIONS = {
     "@rules_rust//rust/settings:extra_rustc_flags": [],
 }
 
-# The Mac app's edition and kind. A rule whose files differ by them, such as the
+# An app's edition and kind. A rule whose files differ by them, such as the
 # bridge's bindings, has the attribute `by_edition`, which keeps them.
 _EDITION_OPTIONS = {
     "//bazel:edition": "bae",
     "//bazel:kind": "dev",
 }
 
+_COMPILATION_MODE = "//command_line_option:compilation_mode"
+
 def _platform_independent_impl(settings, attr):
-    edition = settings if getattr(attr, "by_edition", False) else _EDITION_OPTIONS
-    return PLATFORM_OPTIONS | _RUST_OPTIONS | {option: edition[option] for option in _EDITION_OPTIONS}
+    by_edition = getattr(attr, "by_edition", False)
+    edition = settings if by_edition else _EDITION_OPTIONS
+
+    # A build that the release ships is for one platform. Its bindings are read
+    # from the library it ships, so that it compiles no other platform's. bazel-rs
+    # gives the compilation mode as a value that equals no string.
+    ships = by_edition and settings["//bazel:kind"] == "release" and str(settings[_COMPILATION_MODE]) == "opt"
+    platform = settings if ships else PLATFORM_OPTIONS
+    return (
+        {option: platform[option] for option in PLATFORM_OPTIONS} |
+        _RUST_OPTIONS |
+        {option: edition[option] for option in _EDITION_OPTIONS}
+    )
 
 platform_independent = transition(
     implementation = _platform_independent_impl,
-    inputs = _EDITION_OPTIONS.keys(),
+    inputs = PLATFORM_OPTIONS.keys() + _EDITION_OPTIONS.keys() + [_COMPILATION_MODE],
     outputs = PLATFORM_OPTIONS.keys() + _RUST_OPTIONS.keys() + _EDITION_OPTIONS.keys(),
 )

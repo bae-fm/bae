@@ -36,7 +36,6 @@ done
 
 source apps/bae-android/toolchain.sh
 android_rust_env
-OBJCOPY="$ANDROID_NDK_TOOLCHAIN/bin/llvm-objcopy"
 STRIP="$ANDROID_NDK_TOOLCHAIN/bin/llvm-strip"
 if [[ ${#ABIS[@]} -eq 0 ]]; then
     IFS=, read -ra ABIS <<<"$ANDROID_ABIS"
@@ -154,35 +153,26 @@ for ABI in "${ABIS[@]}"; do
     TARGET=$(android_rust_target "$ABI")
     FA="${TARGET%%-*}"
     DEST="$INSTALL_STAGING/jniLibs/$ABI"
-    SYMDIR="$INSTALL_STAGING/debug-symbols/$ABI"
-    mkdir -p "$DEST" "$SYMDIR"
+    mkdir -p "$DEST"
     SRC="$ANDROID_TARGET_DIR/$TARGET/$CARGO_PROFILE/libbae_bridge.so"
     "$STRIP" --strip-all -o "$DEST/libbae_bridge.so" "$SRC"
-    # A release uploads its symbols to the crash reporter
-    # (.github/workflows/android-build.yml), so it keeps them in a file beside
-    # the stripped .so. A debug build writes no such file: ndk-stack --sym reads
-    # the unstripped library's folder in $ANDROID_TARGET_DIR.
-    if [[ "$CARGO_PROFILE" == release ]]; then
-        "$OBJCOPY" --only-keep-debug "$SRC" "$SYMDIR/libbae_bridge.so.debug"
-        "$OBJCOPY" --add-gnu-debuglink="$SYMDIR/libbae_bridge.so.debug" "$DEST/libbae_bridge.so"
-    fi
+    # ndk-stack --sym reads the unstripped library's folder in
+    # $ANDROID_TARGET_DIR.
+    #
     # The FFmpeg libraries libbae_bridge.so links against ship beside it.
     for so in libavcodec libavformat libavutil libswresample; do
         cp "$ANDROID_FFMPEG_DIR/$FA/lib/$so.so" "$DEST/"
     done
     # So do libvips and every library of its dist, which it loads.
     cp "$ANDROID_LIBVIPS_DIR/$FA/lib/"*.so "$DEST/"
-    for pair in "$DEST:$JNILIBS/$ABI" "$SYMDIR:apps/bae-android/debug-symbols/$ABI"; do
-        staged="${pair%%:*}"
-        installed="${pair#*:}"
-        mkdir -p "$installed"
-        while IFS= read -r -d '' file; do
-            [[ -e "$staged/${file#"$installed"/}" ]] || rm "$file"
-        done < <(find "$installed" -type f -print0)
-        while IFS= read -r -d '' file; do
-            copy_if_changed "$file" "$installed/${file#"$staged"/}"
-        done < <(find "$staged" -type f -print0)
-    done
+    installed="$JNILIBS/$ABI"
+    mkdir -p "$installed"
+    while IFS= read -r -d '' file; do
+        [[ -e "$DEST/${file#"$installed"/}" ]] || rm "$file"
+    done < <(find "$installed" -type f -print0)
+    while IFS= read -r -d '' file; do
+        copy_if_changed "$file" "$installed/${file#"$DEST"/}"
+    done < <(find "$DEST" -type f -print0)
 done
 
 echo ""
@@ -190,8 +180,5 @@ echo "Done ($CARGO_PROFILE) for: ${ABIS[*]}"
 echo "Outputs:"
 for ABI in "${ABIS[@]}"; do
     echo "  $JNILIBS/$ABI/libbae_bridge.so (stripped)"
-    if [[ "$CARGO_PROFILE" == release ]]; then
-        echo "  apps/bae-android/debug-symbols/$ABI/libbae_bridge.so.debug (symbols)"
-    fi
 done
 echo "  $BINDINGS_DIR/"

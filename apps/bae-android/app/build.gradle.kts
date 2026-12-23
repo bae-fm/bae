@@ -12,20 +12,6 @@ plugins {
 // The checkout's root, two folders above the app's.
 val repositoryRoot = rootDir.parentFile.parentFile
 
-// CI injects these for release builds; local builds get dev markers.
-val baeVersionName = System.getenv("BAE_VERSION") ?: "0.0-dev"
-val baeVersionCode = (System.getenv("BAE_VERSION_CODE") ?: "1").toInt()
-val baeGitCommit = System.getenv("BAE_GIT_COMMIT") ?: "dev"
-val baeCovenRev = System.getenv("BAE_COVEN_REV") ?: "dev"
-val baeEnvironment = System.getenv("BAE_ENVIRONMENT")
-val baeDatadogSite = System.getenv("BAE_DATADOG_SITE")
-val baeDatadogClientToken = System.getenv("BAE_DATADOG_CLIENT_TOKEN")
-val baeSentryDsn = System.getenv("BAE_SENTRY_DSN")
-val releaseKeystore = System.getenv("ANDROID_KEYSTORE_FILE")
-
-fun buildConfigString(value: String?): String =
-    value?.let { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" } ?: "null"
-
 // The toolchain versions, written once in gradle.properties.
 fun toolchain(name: String): String = providers.gradleProperty("bae.$name").get()
 val javaVersion = toolchain("javaVersion")
@@ -40,15 +26,15 @@ android {
         applicationId = "fm.bae.app"
         minSdk = toolchain("minSdk").toInt()
         targetSdk = toolchain("targetSdk").toInt()
-        versionCode = baeVersionCode
-        versionName = baeVersionName
+        versionCode = 1
+        versionName = "0.0-dev"
 
-        buildConfigField("String", "BAE_GIT_COMMIT", "\"$baeGitCommit\"")
-        buildConfigField("String", "BAE_COVEN_REV", "\"$baeCovenRev\"")
-        buildConfigField("String", "BAE_ENVIRONMENT", buildConfigString(baeEnvironment))
-        buildConfigField("String", "BAE_DATADOG_SITE", buildConfigString(baeDatadogSite))
-        buildConfigField("String", "BAE_DATADOG_CLIENT_TOKEN", buildConfigString(baeDatadogClientToken))
-        buildConfigField("String", "BAE_SENTRY_DSN", buildConfigString(baeSentryDsn))
+        // Bazel stamps a release's (bazel/android/app_identity.py).
+        buildConfigField("String", "BAE_GIT_COMMIT", "\"dev\"")
+        buildConfigField("String", "BAE_ENVIRONMENT", "null")
+        buildConfigField("String", "BAE_DATADOG_SITE", "null")
+        buildConfigField("String", "BAE_DATADOG_CLIENT_TOKEN", "null")
+        buildConfigField("String", "BAE_SENTRY_DSN", "null")
 
         // The launcher label; baeium overrides it.
         manifestPlaceholders["appLabel"] = "bae"
@@ -97,18 +83,6 @@ android {
         }
     }
 
-    signingConfigs {
-        // Signs a release only when CI supplies the keystore.
-        if (releaseKeystore != null) {
-            create("release") {
-                storeFile = file(releaseKeystore)
-                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-            }
-        }
-    }
-
     buildTypes {
         release {
             // R8 shrinks, optimizes and renames the shipped app's code, and resource
@@ -116,9 +90,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (releaseKeystore != null) {
-                signingConfig = signingConfigs.getByName("release")
-            }
         }
     }
 

@@ -22,9 +22,9 @@ kt_jvm_library(
         "WidgetContent.kt",
     ],
     deps = [
+        "//apps/bae-android/app:oauth",
         "//apps/bae-android/app:res",
         "//apps/bae-android/app:uitest",
-        "//apps/bae-android/app/src/full/java/fm/bae/app/oauth",
         "//apps/bae-android/app/src/main/java/fm/bae/app",
         "//apps/bae-android/app/src/main/java/fm/bae/app/data",
         "//apps/bae-android/app/src/main/java/fm/bae/app/playback",

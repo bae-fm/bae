@@ -6,6 +6,7 @@ load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load("@rules_android//toolchains/android:toolchain.bzl", "android_toolchain")
 load("@rules_kotlin//kotlin:core.bzl", "define_kt_toolchain", "kt_compiler_plugin")
 load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_binary")
+load("@rules_python//python:defs.bzl", "py_binary")
 load(":build_platform.bzl", "build_platform")
 load(":generated.bzl", "generated_outputs")
 load(":jni_libs.bzl", "android_jni_libs")
@@ -328,37 +329,60 @@ label_flag(
     visibility = ["//apps/bae-android:__subpackages__"],
 )
 
-# The arm64 phones' jniLibs, which the APK packages.
-android_jni_libs(
-    name = "jni_libs_arm64",
-    abi = "arm64-v8a",
-    bridge = "//bazel/bridge:android_arm64_shared",
-    libraries = [
-        "//bazel/deps:ffmpeg_android_aarch64",
-        "//bazel/deps:libvips_android_aarch64",
-    ],
+# The jniLibs of each ABI, and the same as an AAR of native libraries alone,
+# which the APK packages as it packages the native libraries of its Maven AARs.
+[
+    [
+        android_jni_libs(
+            name = "jni_libs_" + cpu,
+            abi = abi,
+            bridge = "//bazel/bridge:android_%s_shared" % cpu,
+            libraries = [
+                "//bazel/deps:ffmpeg_android_" + arch,
+                "//bazel/deps:libvips_android_" + arch,
+            ],
+        ),
+        generated_files(
+            name = "jni_libs_%s_aar" % cpu,
+            srcs = [":jni_libs_" + cpu],
+            outs = ["jni_libs_%s.aar" % cpu],
+            by_edition = True,
+            cmd = """
+set -euo pipefail
+work=$$(mktemp -d)
+printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fm.bae.jnilibs"/>\\n' > "$$work/AndroidManifest.xml"
+printf 'Manifest-Version: 1.0\\n' > "$$work/MANIFEST.MF"
+$(execpath @bazel_tools//tools/zip:zipper) c "$$work/classes.jar" "META-INF/MANIFEST.MF=$$work/MANIFEST.MF"
+entries=("AndroidManifest.xml=$$work/AndroidManifest.xml" "classes.jar=$$work/classes.jar")
+for lib in $(execpath :jni_libs_{cpu})/*.so; do
+    entries+=("jni/{abi}/$$(basename "$$lib")=$$lib")
+done
+$(execpath @bazel_tools//tools/zip:zipper) c $@ "$${entries[@]}"
+""".replace("{cpu}", cpu).replace("{abi}", abi),
+            tools = ["@bazel_tools//tools/zip:zipper"],
+        ),
+    ]
+    for cpu, abi, arch in [
+        ("arm64", "arm64-v8a", "aarch64"),
+        ("x86_64", "x86_64", "x86_64"),
+    ]
+]
+
+# The AAR of the ABI that the build is for.
+alias(
+    name = "jni_libs_aar",
+    actual = select({
+        "//bazel/platforms:is_android_x86_64": ":jni_libs_x86_64_aar",
+        "//conditions:default": ":jni_libs_arm64_aar",
+    }),
     visibility = ["//apps/bae-android:__subpackages__"],
 )
 
-# The arm64 jniLibs as an AAR of native libraries only, which the APK packages
-# as it packages the native libraries of its Maven AARs.
-generated_files(
-    name = "jni_libs_arm64_aar",
-    srcs = [":jni_libs_arm64"],
-    outs = ["jni_libs_arm64.aar"],
-    cmd = """
-set -euo pipefail
-work=$$(mktemp -d)
-printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fm.bae.jnilibs"/>\n' > "$$work/AndroidManifest.xml"
-printf 'Manifest-Version: 1.0\n' > "$$work/MANIFEST.MF"
-$(execpath @bazel_tools//tools/zip:zipper) c "$$work/classes.jar" "META-INF/MANIFEST.MF=$$work/MANIFEST.MF"
-entries=("AndroidManifest.xml=$$work/AndroidManifest.xml" "classes.jar=$$work/classes.jar")
-for lib in $(execpath :jni_libs_arm64)/*.so; do
-    entries+=("jni/arm64-v8a/$$(basename "$$lib")=$$lib")
-done
-$(execpath @bazel_tools//tools/zip:zipper) c $@ "$${entries[@]}"
-""",
-    tools = ["@bazel_tools//tools/zip:zipper"],
+# Writes the app's BuildConfig and its manifest's version (app_identity.bzl).
+py_binary(
+    name = "app_identity",
+    srcs = ["app_identity.py"],
+    main = "app_identity.py",
     visibility = ["//apps/bae-android:__subpackages__"],
 )
 

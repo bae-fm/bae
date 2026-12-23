@@ -2,6 +2,9 @@
 # Upload a release's symbols to Sentry, which names the functions of a crash
 # report with them. Reads SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT.
 # Usage: upload-symbols.sh FILE_OR_FOLDER...
+#        upload-symbols.sh --r8-mapping UUID MAPPING
+# The second gives Sentry the names that R8 changed in the Android build whose
+# manifest has that UUID.
 set -euo pipefail
 
 "$(dirname "$0")/require-secrets.sh" SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
@@ -26,4 +29,8 @@ trap 'rm -rf "$folder"' EXIT
 curl -fsSL -o "$folder/sentry-cli" "https://github.com/getsentry/sentry-cli/releases/download/$version/$program"
 echo "$sha256  $folder/sentry-cli" | shasum -a 256 -c -
 chmod +x "$folder/sentry-cli"
-"$folder/sentry-cli" debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" "$@"
+if [[ "$1" == --r8-mapping ]]; then
+    "$folder/sentry-cli" upload-proguard --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" --uuid "$2" "$3"
+else
+    "$folder/sentry-cli" debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" "$@"
+fi

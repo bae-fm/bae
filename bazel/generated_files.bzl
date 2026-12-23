@@ -45,7 +45,7 @@ generated_files = rule(
     cfg = platform_independent,
     attrs = {
         "by_edition": attr.bool(
-            doc = "Whether the files differ by the Mac app's edition and kind, as the bridge's bindings do.",
+            doc = "Whether the files differ by the app's edition and kind, as the bridge's bindings do.",
         ),
         "cmd": attr.string(mandatory = True, doc = "The command, as genrule's cmd."),
         "outs": attr.output_list(mandatory = True),

@@ -95,27 +95,28 @@ bridge_library(
     platform = "@apple_support//platforms:ios_sim_arm64",
 )
 
+ANDROID_CONFIG = select({
+    "//bazel:dev_optimized": "android_opt",
+    "//bazel:release_bae": "android_opt",
+    "//bazel:release_baeium": "android_baeium_opt",
+    "//conditions:default": "android",
+})
+
 # The Android app's libbae_bridge.so for each ABI (build-android.sh, debug, or
-# --release under `-c opt`),
+# --release under `-c opt`, or the release's own for each edition),
 # unstripped. It loads FFmpeg's and libvips' shared libraries
 # (//bazel/deps:ffmpeg_android_<arch>, //bazel/deps:libvips_android_<arch>) from
 # beside it.
 bridge_library(
     name = "android_arm64_shared",
-    config = select({
-        "//bazel:optimized": "android_opt",
-        "//conditions:default": "android",
-    }),
+    config = ANDROID_CONFIG,
     library = "//bae-bridge:bae_bridge_shared",
     platform = "//bazel/platforms:android_arm64",
 )
 
 bridge_library(
     name = "android_x86_64_shared",
-    config = select({
-        "//bazel:optimized": "android_opt",
-        "//conditions:default": "android",
-    }),
+    config = ANDROID_CONFIG,
     library = "//bae-bridge:bae_bridge_shared",
     platform = "//bazel/platforms:android_x86_64",
 )
@@ -310,12 +311,22 @@ genrule(
     tools = GENERATE_TOOLS,
 )
 
-# The Android app's Kotlin bindings (build-android.sh), from the arm64
-# library; every ABI exports the same.
+# The bridge library that the Kotlin bindings are read from. Every ABI exports
+# the same, so a development build reads the arm64 one, and a release reads the
+# one it ships and compiles no other (bazel/platform_independent.bzl).
+alias(
+    name = "android_shared",
+    actual = select({
+        "//bazel/platforms:is_android_x86_64": ":android_x86_64_shared",
+        "//conditions:default": ":android_arm64_shared",
+    }),
+)
+
+# The Android app's Kotlin bindings (build-android.sh).
 generated_files(
     name = "kotlin_bindings",
     srcs = [
-        ":android_arm64_shared",
+        ":android_shared",
         ":kotlin_generator_config",
         "//bae-bridge:uniffi.toml",
         "//bae-bridge/shared:uniffi.toml",
@@ -344,10 +355,11 @@ generated_files(
         "kotlin/uniffi/bae_bridge_settings/bae_bridge_settings.kt",
         "kotlin/uniffi/bae_bridge_sync/bae_bridge_sync.kt",
     ],
+    by_edition = True,
     cmd = GENERATE.format(
         config = ":kotlin_generator_config",
         language = "kotlin",
-        library = ":android_arm64_shared",
+        library = ":android_shared",
         out = "$(RULEDIR)/kotlin",
     ),
     tools = GENERATE_TOOLS,

@@ -16,10 +16,15 @@ aar_import(
 # The bindings come from the host tests' library, which the Android shots and
 # tests compile anyway, so that no build of them compiles bae's crates for
 # Android. The Android library exports exactly the same bindings
-# (//bazel/bridge:phone_host_exports_test).
+# (//bazel/bridge:phone_host_exports_test). A release's library lacks the tests'
+# hooks and exports its edition's calls, so a release takes the bindings of the
+# library that it ships.
 kt_android_library(
     name = "bridge",
-    srcs = ["//bazel/bridge:phone_host_kotlin_bindings"],
+    srcs = select({
+        "//bazel:release": ["//bazel/bridge:kotlin_bindings"],
+        "//conditions:default": ["//bazel/bridge:phone_host_kotlin_bindings"],
+    }),
     custom_package = "fm.bae.bridge",
     visibility = ["//apps/bae-android:__subpackages__"],
     exports = [

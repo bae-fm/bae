@@ -7,6 +7,8 @@ load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:generated_files.bzl", "generated_files")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
+load("//bazel/android:app_identity.bzl", "app_identity")
+load("//bazel/android:release.bzl", "release_apk")
 load("//bazel/android:unit_test.bzl", "android_unit_tests")
 
 # The manifest's placeholders and versions, as build.gradle.kts sets them for
@@ -25,46 +27,55 @@ MANIFEST_VALUES = {
 # APK names it.
 NETWORK_SECURITY_CONFIG = "src/main/res/xml/network_security_config.xml"
 
-# The full edition's BuildConfig, with the dev markers build.gradle.kts writes
-# when CI sets none of its variables: a release build's under `-c opt`, a debug
-# build's otherwise.
-BUILD_CONFIG = """cat > $@ <<'EOF'
-package fm.bae.app;
-
-public final class BuildConfig {
-  public static final boolean DEBUG = %s;
-  public static final String VERSION_NAME = "%s";
-  public static final String BAE_GIT_COMMIT = "dev";
-  public static final String BAE_ENVIRONMENT = null;
-  public static final String BAE_DATADOG_SITE = null;
-  public static final String BAE_DATADOG_CLIENT_TOKEN = null;
-  public static final String BAE_SENTRY_DSN = null;
-  public static final String BAE_EDITION = "bae";
-}
-EOF"""
-
-generated_files(
-    name = "build_config",
-    outs = ["generated/fm/bae/app/BuildConfig.java"],
-    cmd = select({
-        "//bazel:optimized": BUILD_CONFIG % ("false", MANIFEST_VALUES["versionName"]),
-        "//conditions:default": BUILD_CONFIG % ("true", MANIFEST_VALUES["versionName"]),
+# The app's BuildConfig, which the fm.bae.app folder's library compiles with its
+# own files, and the APK's own manifest, which names the package and the version.
+app_identity(
+    name = "identity",
+    debug = select({
+        "//bazel:optimized": False,
+        "//conditions:default": True,
     }),
-    # The fm.bae.app folder's library compiles it with its own files.
+    edition = select({
+        "//bazel:baeium": "baeium",
+        "//conditions:default": "bae",
+    }),
+    stamped = select({
+        "//bazel:release": True,
+        "//conditions:default": False,
+    }),
+)
+
+filegroup(
+    name = "build_config",
+    srcs = [":identity"],
+    output_group = "build_config",
     visibility = ["//apps/bae-android/app/src/main/java/fm/bae/app:__pkg__"],
+)
+
+# The manifests of :res, :full_edition and the libraries merge into it.
+filegroup(
+    name = "binary_manifest",
+    srcs = [":identity"],
+    output_group = "manifest",
 )
 
 # The applicationId that res/xml/shortcuts.xml targets, as a string resource,
 # since res/xml can't read the manifest's placeholder.
+SHORTCUT_TARGET_PACKAGE = """cat > $@ <<'EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_target_package" translatable="false">%s</string>
+</resources>
+EOF"""
+
 generated_files(
     name = "shortcut_target_package",
     outs = ["generated/res/values/shortcut_target_package.xml"],
-    cmd = """cat > $@ <<'EOF'
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="shortcut_target_package" translatable="false">fm.bae.app</string>
-</resources>
-EOF""",
+    by_edition = True,
+    cmd = select({
+        "//bazel:baeium": SHORTCUT_TARGET_PACKAGE % "fm.bae.app.baeium",
+        "//conditions:default": SHORTCUT_TARGET_PACKAGE % "fm.bae.app",
+    }),
 )
 
 # The full edition's manifest, with the OAuth redirect scheme of the
@@ -113,10 +124,10 @@ aar_import(
     deps = ["@maven//:org_jetbrains_kotlin_kotlin_stdlib"],
 )
 
-# The bridge and the FFmpeg and libvips libraries it loads, for arm64 phones.
+# The bridge and the FFmpeg and libvips libraries it loads, for the APK's ABI.
 aar_import(
-    name = "jni_libs_arm64",
-    aar = "//bazel/android:jni_libs_arm64_aar",
+    name = "jni_libs",
+    aar = "//bazel/android:jni_libs_aar",
 )
 
 # The app's manifest with the minSdkVersion that build.gradle.kts sets.
@@ -149,8 +160,8 @@ filegroup(
 
 # The app's resources and manifest, with the R class that the folders' Kotlin
 # libraries import as fm.bae.app.R. Gazelle writes those libraries, one for
-# each folder of src/main/java, src/debug/java, src/release/java and src/full/java
-# (apps/bae-android/BUILD.bazel).
+# each folder of src/main/java, src/debug/java, src/release/java, src/full/java
+# and src/baeium/java (apps/bae-android/BUILD.bazel).
 android_library(
     name = "res",
     custom_package = "fm.bae.app",
@@ -176,10 +187,22 @@ android_library(
 # OAuth redirect. The APK and the unit tests depend on them, and on every
 # folder they import.
 ENTRY_LIBRARIES = [
-    "//apps/bae-android/app/src/full/java/fm/bae/app/oauth",
+    ":oauth",
     "//apps/bae-android/app/src/main/java/fm/bae/app/activity",
     "//apps/bae-android/app/src/main/java/fm/bae/app/session",
 ]
+
+# The edition's sign-in, which src/full and src/baeium both declare, as
+# build.gradle.kts's flavors do. The session folder imports it by its package,
+# which Gazelle resolves to this (apps/bae-android/BUILD.bazel).
+alias(
+    name = "oauth",
+    actual = select({
+        "//bazel:baeium": "//apps/bae-android/app/src/baeium/java/fm/bae/app/oauth",
+        "//conditions:default": "//apps/bae-android/app/src/full/java/fm/bae/app/oauth",
+    }),
+    visibility = ["//apps/bae-android:__subpackages__"],
+)
 
 # The source folders that differ by build type, as build.gradle.kts's debug and
 # release source sets do, under `-c opt` the release ones: the launches of the
@@ -201,38 +224,35 @@ ENTRY_LIBRARIES = [
     ]
 ]
 
-# The libraries the APK carries that no folder imports: the bridge's JVM
-# halves and Google's Block Store, whose classes coven loads to open a library;
-# CameraX's camera implementation; Fragment at the version whose activity
-# results MainActivity's registerForActivityResult needs, over the older one
-# that Block Store names; Sentry's native crash handler; and, for a debug APK,
-# Compose's preview tooling and the manifest of its test activity
-# (build.gradle.kts's debugImplementation).
+# The libraries each edition's APK carries that no folder imports: the bridge's
+# JVM halves; CameraX's camera implementation; and Fragment at the version whose
+# activity results MainActivity's registerForActivityResult needs, over the
+# older one that Block Store names.
 RUNTIME_LIBRARIES = [
     ":coven_network",
     ":rustls_platform_verifier",
     "@maven//:androidx_camera_camera_camera2",
     "@maven//:androidx_fragment_fragment",
+]
+
+# What the full edition's APK adds: its manifest and credentials; Google's Block
+# Store, whose classes coven loads to open a library; and Sentry's native crash
+# handler. baeium's coven has no Block Store, and it reports no crash.
+FULL_LIBRARIES = [
+    ":full_edition",
     "@maven//:com_google_android_gms_play_services_auth_blockstore",
     "@maven//:io_sentry_sentry_android_ndk",
-] + select({
+]
+
+# What a debug APK adds: Compose's preview tooling and the manifest of its test
+# activity (build.gradle.kts's debugImplementation).
+DEBUG_LIBRARIES = select({
     "//bazel:optimized": [],
     "//conditions:default": [
         "@maven//:androidx_compose_ui_ui_test_manifest",
         "@maven//:androidx_compose_ui_ui_tooling",
     ],
 })
-
-# The APK's own manifest, which names only the package: the manifests of
-# :res, :full_edition and the libraries merge into it.
-generated_files(
-    name = "binary_manifest",
-    outs = ["generated/binary/AndroidManifest.xml"],
-    cmd = """cat > $@ <<'EOF'
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fm.bae.app" />
-EOF""",
-)
 
 # The full APK for arm64 phones, the debug one or under `-c opt` the release
 # one, signed with the key of //bazel/android:debug_keystore.
@@ -246,12 +266,65 @@ android_binary(
     # The class jars of its folders, which bae-android's screen fields check
     # reads.
     visibility = ["//apps/bae-android:__pkg__"],
-    deps = ENTRY_LIBRARIES + RUNTIME_LIBRARIES + [
-        ":full_edition",
-        ":jni_libs_arm64",
+    deps = ENTRY_LIBRARIES + RUNTIME_LIBRARIES + FULL_LIBRARIES + DEBUG_LIBRARIES + [
+        ":jni_libs",
         ":res",
     ],
 )
+
+# Each edition's app as the release builds it. The two install side by side, as
+# apps of their own. R8 shrinks, optimizes and renames the code, by the rules of
+# proguard-rules.pro, the libraries' own and rules_android's copy of
+# proguard-android-optimize.txt, and the resource shrinker drops what no code or
+# keep rule names (res/raw/keep.xml). The version is :binary_manifest's, which
+# the release stamps.
+[
+    android_binary(
+        name = edition + "_release",
+        custom_package = "fm.bae.app",
+        debug_key = "//bazel/android:debug_keystore",
+        manifest = ":binary_manifest",
+        manifest_values = {
+            "appLabel": edition,
+            "applicationId": application_id,
+            "minSdkVersion": MANIFEST_VALUES["minSdkVersion"],
+            "targetSdkVersion": MANIFEST_VALUES["targetSdkVersion"],
+        },
+        proguard_specs = ["proguard-rules.pro"],
+        resource_files = [NETWORK_SECURITY_CONFIG],
+        shrink_resources = 1,
+        tags = ["manual"],
+        deps = ENTRY_LIBRARIES + RUNTIME_LIBRARIES + libraries + [
+            ":jni_libs",
+            ":res",
+        ],
+    )
+    for edition, application_id, libraries in [
+        ("bae", "fm.bae.app", FULL_LIBRARIES),
+        ("baeium", "fm.bae.app.baeium", []),
+    ]
+]
+
+# The APKs that release-android.yml publishes: arm64, which phones have, and
+# x86_64, for emulators, Chromebooks and the few x86 devices.
+[
+    release_apk(
+        name = "%s_release_prod" % edition if cpu == "arm64" else "%s_%s_release_prod" % (edition, cpu),
+        app = ":%s_release" % edition,
+        bridge = "//bazel/bridge:android_%s_shared" % cpu,
+        cpu = cpu,
+        edition = edition,
+        tags = ["manual"],
+    )
+    for edition in [
+        "bae",
+        "baeium",
+    ]
+    for cpu in [
+        "arm64",
+        "x86_64",
+    ]
+]
 
 # Builds the APK and installs it on the connected phone (install.sh).
 sh_binary(

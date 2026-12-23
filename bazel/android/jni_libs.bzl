@@ -34,6 +34,7 @@ android_jni_libs = rule(
     cfg = platform_independent,
     attrs = {
         "abi": attr.string(mandatory = True),
+        "by_edition": attr.bool(default = True, doc = "The bridge differs by the app's edition (bazel/platform_independent.bzl)."),
         "bridge": attr.label(mandatory = True, allow_single_file = [".so"]),
         "libraries": attr.label_list(
             allow_files = True,

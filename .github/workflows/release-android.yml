@@ -1,24 +1,69 @@
 name: Release Android
 
-# Cuts a signed Android release: an independent 0.N version line (android-v*
-# tags) and a monotonic versionCode (the run number). The build itself is the
-# android-build reusable
-# workflow; this workflow computes the version, runs the tests and publishes the
-# result.
+# Builds the Android apps that bae distributes, with
+# //apps/bae-android/app:<edition>[_x86_64]_release_prod (bazel/release.bzl has
+# their compiler settings and why each is set). A person starts it.
+#
+# Both editions, bae and baeium (S3 alone, with an application id of its own, so
+# the two install side by side), have an APK for arm64 phones and one for
+# x86_64.
+#
+# With `publish` off, as it is unless the person sets it, a run builds the APKs,
+# signs them and keeps them as its artifacts. It sends nothing to Sentry and
+# makes no release and no tag.
+#
+# With `publish` on, a run also runs the Android tests first, sends the symbols
+# to Sentry and makes the GitHub release with the APKs and their checksums.
 
 on:
   workflow_dispatch:
     inputs:
+      commit:
+        description: 'Commit SHA to release (leave blank for HEAD)'
+        required: false
+        default: ''
       version:
         description: 'Version, e.g. 0.2 (blank = auto-increment from android-v* tags)'
         required: false
         default: ''
+      publish:
+        description: 'Publish the release (off: build and sign it, and publish nothing)'
+        required: true
+        type: boolean
+        default: false
 
 concurrency:
   group: release-android
-  cancel-in-progress: true
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
+  # A publishing run names each secret it lacks before it builds.
+  secrets:
+    name: Check the secrets
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - name: Name each missing secret
+      env:
+        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        BAE_DATADOG_CLIENT_TOKEN: ${{ secrets.BAE_DATADOG_CLIENT_TOKEN }}
+        BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
+        BAE_SENTRY_DSN: ${{ secrets.BAE_SENTRY_DSN }}
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      run: |
+        scripts/require-secrets.sh ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD \
+          ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD BAE_DATADOG_CLIENT_TOKEN \
+          BAE_DATADOG_SITE BAE_SENTRY_DSN SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
+
   calculate-version:
     name: Calculate Version
     uses: ./.github/workflows/calculate-version.yml
@@ -26,30 +71,138 @@ jobs:
       prefix: android-v
       label: Android
       version: ${{ inputs.version }}
+      ref: ${{ inputs.commit || github.sha }}
 
   test:
     name: Test
+    if: inputs.publish
+    needs: secrets
     uses: ./.github/workflows/test-android.yml
 
   build:
-    name: Build signed APK
-    needs: [calculate-version, test]
-    # Build both editions from the one source: full (bae, OAuth providers on,
-    # applicationId fm.bae.app) and baeium (S3-only, fm.bae.app.baeium).
-    # They install side by side. android-build.yml names the output per edition
-    # (bae-android.apk / baeium-android.apk) and uploads a per-edition artifact.
+    name: Build Android (${{ matrix.edition }}, ${{ matrix.cpu }})
+    runs-on: ubuntu-latest
+    needs: [calculate-version, secrets, test]
+    # The checks and the tests run for a publishing run alone.
+    if: ${{ !cancelled() && !failure() }}
     strategy:
+      fail-fast: false
       matrix:
-        edition: [full, baeium]
-    uses: ./.github/workflows/android-build.yml
-    with:
-      edition: ${{ matrix.edition }}
-      version: ${{ needs.calculate-version.outputs.version }}
-      version_code: ${{ github.run_number }}
-    secrets: inherit
+        edition: [bae, baeium]
+        cpu: [arm64, x86_64]
+    env:
+      TARGET: //apps/bae-android/app:${{ matrix.edition }}${{ matrix.cpu == 'x86_64' && '_x86_64' || '' }}_release_prod
+      PRODUCT: ${{ matrix.edition }}-android${{ matrix.cpu == 'x86_64' && '-x86_64' || '' }}
+      # The stamps of the app's BuildConfig and manifest, which
+      # bazel/workspace_status.sh reads from the environment. Android orders a
+      # person's updates by the version code.
+      BAE_VERSION: ${{ needs.calculate-version.outputs.version }}
+      BAE_VERSION_CODE: ${{ github.run_number }}
+      BAE_ENVIRONMENT: production
+      BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
+      BAE_DATADOG_CLIENT_TOKEN: ${{ secrets.BAE_DATADOG_CLIENT_TOKEN }}
+      BAE_SENTRY_DSN: ${{ secrets.BAE_SENTRY_DSN }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: ./.github/actions/setup-bazel
+
+    - name: Set the release's stamps
+      run: |
+        {
+          echo "BAE_GIT_COMMIT=$(git rev-parse --short HEAD)"
+          # Sentry finds the names that R8 changed by this id.
+          echo "BAE_R8_MAPPING_ID=$(uuidgen | tr '[:upper:]' '[:lower:]')"
+          echo "BAZEL_FLAGS=--stamp --workspace_status_command=bazel/workspace_status.sh"
+        } >> "$GITHUB_ENV"
+
+    - name: Build the APK
+      # shellcheck disable=SC2086
+      run: bae-bazel build $BAZEL_FLAGS --output_groups=+symbols "$TARGET"
+
+    - name: Align and sign the APK
+      env:
+        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: |
+        scripts/require-secrets.sh ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD \
+          ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
+        # cquery prints each output's path in Bazel's execution root.
+        EXECROOT="$(bae-bazel info execution_root)"
+        # shellcheck disable=SC2086
+        APK="$EXECROOT/$(bae-bazel cquery $BAZEL_FLAGS --output=files "$TARGET")"
+        mkdir -p dist symbols
+        KEYSTORE="$RUNNER_TEMP/bae-release.jks"
+        trap 'rm -f "$KEYSTORE"' EXIT
+        printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+        bae-bazel run @android_sdk_linux//:zipalign -- -P 16 -f 4 "$APK" "$PWD/dist/$PRODUCT.apk"
+        bae-bazel run @android_sdk_linux//:apksigner -- sign --ks "$KEYSTORE" \
+          --ks-pass env:ANDROID_KEYSTORE_PASSWORD --ks-key-alias "$ANDROID_KEY_ALIAS" \
+          --key-pass env:ANDROID_KEY_PASSWORD "$PWD/dist/$PRODUCT.apk"
+        bae-bazel run @android_sdk_linux//:apksigner -- verify --verbose "$PWD/dist/$PRODUCT.apk"
+        # shellcheck disable=SC2086
+        bae-bazel cquery $BAZEL_FLAGS --output_groups=symbols --output=files "$TARGET" |
+          while read -r file; do cp -L "$EXECROOT/$file" symbols/; done
+        (cd symbols && zip -qr "../$PRODUCT-symbols.zip" .)
+        ls -l dist ./*-symbols.zip
+
+    - name: Check the APK
+      run: |
+        python3 scripts/check-bundled-libraries.py --platform android "dist/$PRODUCT.apk"
+        case "${{ matrix.edition }}" in
+          bae) ID=fm.bae.app ;;
+          baeium) ID=fm.bae.app.baeium ;;
+        esac
+        BADGING="$(bae-bazel run @android_sdk_linux//:aapt2 -- dump badging "$PWD/dist/$PRODUCT.apk")"
+        PACKAGE="$(grep '^package:' <<< "$BADGING")"
+        CPUS="$(grep '^native-code:' <<< "$BADGING")"
+        echo "$PACKAGE"
+        echo "$CPUS"
+        if [[ "$PACKAGE" != *"name='$ID' versionCode='$BAE_VERSION_CODE' versionName='$BAE_VERSION'"* ]]; then
+          echo "the APK is not $ID $BAE_VERSION ($BAE_VERSION_CODE)" >&2
+          exit 1
+        fi
+        case "${{ matrix.cpu }}" in
+          arm64) ABI=arm64-v8a ;;
+          x86_64) ABI=x86_64 ;;
+        esac
+        if [[ "$CPUS" != "native-code: '$ABI'" ]]; then
+          echo "the APK has libraries for more than $ABI" >&2
+          exit 1
+        fi
+
+    - name: Upload the symbols to Sentry
+      # baeium reports no crash.
+      if: inputs.publish && matrix.edition == 'bae'
+      env:
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      run: |
+        scripts/upload-symbols.sh symbols/libbae_bridge.so
+        scripts/upload-symbols.sh --r8-mapping "$BAE_R8_MAPPING_ID" symbols/mapping.txt
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.PRODUCT }}
+        path: dist
+        retention-days: 30
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.PRODUCT }}-symbols
+        path: ${{ env.PRODUCT }}-symbols.zip
+        retention-days: 90
 
   publish:
     name: Publish release
+    if: ${{ !cancelled() && !failure() && inputs.publish }}
     needs: [calculate-version, build]
     runs-on: ubuntu-latest
     permissions:
@@ -57,49 +210,53 @@ jobs:
       actions: read
       contents: write
     steps:
-    # The action below, which collects the log, is the checkout's.
     - name: Checkout the built commit
       uses: actions/checkout@v6
-
-    - name: Download both editions' signed APKs
-      uses: actions/download-artifact@v8
       with:
-        # Both per-edition artifacts (bae-android-release-full / -baeium) into one
-        # dir → bae-android.apk + baeium-android.apk.
-        pattern: bae-android-release-*
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: '*-android*'
+        path: dist
         merge-multiple: true
 
     - uses: ./.github/actions/release-log
       with:
-        file: bae-android-build.log
+        file: dist/bae-android-build.log
 
-    # The tag is created by the release action via the Releases API, not `git
-    # push`: the workflow token may not push a tag whose commit touches workflow
-    # files when main's workflow files moved during the build ("refusing to
-    # allow a GitHub App to update workflow ... without `workflows`
-    # permission"), and the API path has no such restriction.
+    - name: Write the checksums
+      working-directory: dist
+      run: sha256sum ./*.apk | tee SHA256SUMS
+
+    # The Releases API creates the tag: the workflow token may not push a tag
+    # whose commit touches workflow files.
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v2
       with:
         tag_name: android-v${{ needs.calculate-version.outputs.version }}
-        target_commitish: ${{ github.sha }}
-        # Both editions on the one versioned release.
+        target_commitish: ${{ inputs.commit || github.sha }}
         files: |
-          bae-android.apk
-          baeium-android.apk
-          bae-android-build.log
+          dist/bae-android.apk
+          dist/bae-android-x86_64.apk
+          dist/baeium-android.apk
+          dist/baeium-android-x86_64.apk
+          dist/bae-android-symbols.zip
+          dist/bae-android-x86_64-symbols.zip
+          dist/bae-android-build.log
+          dist/SHA256SUMS
+        body: |
+          Phones and tablets take bae-android.apk or baeium-android.apk. The
+          x86_64 files are for devices and emulators with an Intel or AMD CPU.
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   refresh-website:
-    # Republish the website so its build-time latest.json and download buttons
-    # resolve to this new release. Replaces the old rolling `-latest` releases:
-    # immutable releases make those impossible to update — a tag, once used by an
-    # immutable release, can't be reused, and an immutable release's assets can't
-    # be replaced — so the site resolves the newest versioned release instead.
+    # The website finds the newest release when it builds.
     name: Refresh website downloads
-    needs: [publish]
+    if: ${{ !cancelled() && !failure() && inputs.publish }}
+    needs: publish
     runs-on: ubuntu-latest
     permissions:
       actions: write
