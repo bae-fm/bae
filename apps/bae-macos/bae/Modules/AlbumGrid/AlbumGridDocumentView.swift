@@ -17,10 +17,15 @@ struct AlbumGridInput {
     let layout: (_ columnCount: Int) -> AlbumGridLayout
     /// The card whose detail has its page and can open now.
     let open: OpenDetail?
+    /// Whether the grid keeps drawing what it drew, in place of this input:
+    /// the reads that place a detail answer from different states of the
+    /// library.
+    let waits: Bool
 
     struct OpenDetail {
         let card: AlbumGridOpenCard
         let reader: ObjectIdentifier
+        let listing: AlbumGridState.Listing
         let placed: (AlbumGridOpenCard) -> Void
     }
     /// Whether the columns span the grid's whole width, not the capped column.
@@ -110,6 +115,10 @@ final class AlbumGridDocumentView: NSView {
     let sidePane: SidePaneMotion?
     private let probes = AlbumGridRowProbes()
     var input: AlbumGridInput?
+    /// Whether the grid keeps `input` because a later one waits. An anchor
+    /// then takes no place from it: the place `input` reads of the kept card
+    /// is already the later one's, among rows the grid doesn't draw yet.
+    private var keepsDrawnInput = false
     var hosted: HostedEnvironment?
     /// The recorder of the window's motion, when a test made one, to which
     /// the grid reports each pass, and a sample at each display frame.
@@ -126,8 +135,14 @@ final class AlbumGridDocumentView: NSView {
     var drawnInput = -1
     /// The slots of the last input at the last column count.
     private var built: (input: Int, layout: AlbumGridLayout)?
-    private var placedDetail:
-        (card: AlbumGridOpenCard, reader: ObjectIdentifier)?
+    private var placedDetail: Placed?
+
+    /// What the detail the grid placed last was placed with.
+    private struct Placed: Equatable {
+        let card: AlbumGridOpenCard
+        let reader: ObjectIdentifier
+        let listing: AlbumGridState.Listing
+    }
     /// How many toggles of the side pane the grid has seen, nil before its
     /// first pass.
     private var seenToggles: Int?
@@ -192,6 +207,8 @@ final class AlbumGridDocumentView: NSView {
 
     /// Takes what the grid draws next; the next layout pass draws it.
     func take(_ input: AlbumGridInput, hosted: HostedEnvironment) {
+        keepsDrawnInput = input.waits && self.input != nil
+        guard !keepsDrawnInput else { return }
         self.input = input
         self.hosted = hosted
         viewport?.inputArrived()
@@ -281,7 +298,11 @@ extension AlbumGridDocumentView {
         )
         let fit = fit(input, at: metrics, in: viewport)
         let rows = AlbumGridRows(fit: fit, heights: viewport.heights)
-        viewport.lay(rows, of: fit.layout, albumPlace: input.albumPlace())
+        viewport.lay(
+            rows,
+            of: fit.layout,
+            albumPlace: keepsDrawnInput ? nil : input.albumPlace()
+        )
 
         beginPendingMotion(rows: rows, fit: fit, viewport: viewport)
         // Where the heading and the scroll view stand before a change of
@@ -415,8 +436,13 @@ extension AlbumGridDocumentView {
             view.contentWidth = width
             viewport.heights.details = [key: detail.height(at: width)]
         }
-        if previous?.card != placed || previous?.reader != open.reader {
-            placedDetail = (placed, open.reader)
+        let placing = Placed(
+            card: placed,
+            reader: open.reader,
+            listing: open.listing
+        )
+        if previous != placing {
+            placedDetail = placing
             open.placed(placed)
         }
         if layout.details.count == 1, key == slot.key { return layout }

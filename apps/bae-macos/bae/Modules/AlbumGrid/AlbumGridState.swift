@@ -38,6 +38,9 @@ public final class AlbumGridState {
     /// session keeps a placed detail open through a switch of sections.
     @ObservationIgnored
     private(set) var placedDetail: PlacedDetail?
+    /// The card `placedDetail` was opened as, which the grid follows the
+    /// place of and has the list mark for as long as it draws the detail.
+    private(set) var drawnCard: AlbumGridCard?
     /// How many times a detail has opened where none stood: each open's
     /// detail slot is a new view that measures itself and reports its height,
     /// also when a detail that is still closing is opened again.
@@ -58,6 +61,14 @@ public final class AlbumGridState {
     struct PlacedDetail {
         let card: AlbumGridOpenCard
         let page: Page
+        let listing: Listing
+    }
+
+    /// What a placed detail stands in: the card it was opened as, and the
+    /// list whose rows it is among.
+    struct Listing: Equatable {
+        let asked: AlbumGridCard
+        let epoch: LoadEpoch
     }
 
     /// Starts the detail's live reads before the grid builds its view.
@@ -119,11 +130,16 @@ public final class AlbumGridState {
     }
 
     /// Records the card and reader the grid placed in its detail row.
-    func placeDetail(_ card: AlbumGridOpenCard, page: Page) {
+    func placeDetail(
+        _ card: AlbumGridOpenCard,
+        page: Page,
+        listing: Listing
+    ) {
         if let previous = placedDetail?.page.reader, previous !== page.reader {
             previous.close()
         }
-        placedDetail = PlacedDetail(card: card, page: page)
+        placedDetail = PlacedDetail(card: card, page: page, listing: listing)
+        if drawnCard != listing.asked { drawnCard = listing.asked }
     }
 
     /// Stops opening a detail that the grid never placed.
@@ -149,6 +165,7 @@ public final class AlbumGridState {
         placedDetail?.page.reader.close()
         readyPage = nil
         placedDetail = nil
+        drawnCard = nil
         viewport.heights.details = [:]
     }
 

@@ -27,6 +27,8 @@ final class AlbumGridPlaces {
     /// end, for the next request of the same album until core answers that.
     private(set) var latest:
         (request: AlbumPlaceRequest, place: BridgeAlbumPlace?)?
+    /// The requests a follow reads whose read failed last.
+    private var failures: Set<AlbumPlaceRequest> = []
     /// How many follows read each request.
     @ObservationIgnored
     private var follows: [AlbumPlaceRequest: Int] = [:]
@@ -42,6 +44,11 @@ final class AlbumGridPlaces {
     /// nil when core places no such card.
     func answer(_ request: AlbumPlaceRequest) -> BridgeAlbumPlace?? {
         answers[request]
+    }
+
+    /// Whether core's read of `request` failed, with no answer since.
+    func failed(_ request: AlbumPlaceRequest) -> Bool {
+        failures.contains(request)
     }
 
     /// Core's answer for `request`, or until it answers, its latest answer
@@ -75,11 +82,15 @@ final class AlbumGridPlaces {
                 self?.take(place, for: request)
                 onPlace(place)
             },
-            showError: showError
+            showError: { [weak self] error in
+                self?.failures.insert(request)
+                showError(error)
+            }
         )
         follows[request] = follows[request].flatMap { $0 > 1 ? $0 - 1 : nil }
         if follows[request] == nil {
             answers[request] = nil
+            failures.remove(request)
         }
     }
 
@@ -87,14 +98,24 @@ final class AlbumGridPlaces {
     func clear() {
         answers = [:]
         latest = nil
+        failures = []
     }
 
     private func take(
         _ place: BridgeAlbumPlace?,
         for request: AlbumPlaceRequest
     ) {
-        answers[request] = .some(place)
-        latest = (request, place)
+        // A follow that starts on a read another one has takes its last
+        // answer again, which draws nothing again.
+        if answers[request] != .some(place) {
+            answers[request] = .some(place)
+        }
+        if latest?.request != request || latest?.place != place {
+            latest = (request, place)
+        }
+        if failures.contains(request) {
+            failures.remove(request)
+        }
     }
 }
 

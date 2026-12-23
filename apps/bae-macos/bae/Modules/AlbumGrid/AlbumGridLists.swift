@@ -20,6 +20,22 @@ extension AlbumGridSource {
     /// artists' headings.
     var groupByArtist: Bool { list.readsHeadings }
 
+    /// The card of the album `albumId` as the list marks it: in the group of
+    /// the artist `sectionId` when the list groups by artist.
+    func listCard(albumId: String, sectionId: String?) -> BridgeAlbumCard {
+        BridgeAlbumCard(
+            albumId: albumId,
+            sectionId: groupByArtist ? sectionId : nil
+        )
+    }
+
+    /// Whether the list can mark `card`: a grouped grid's card is in one
+    /// artist's group, which the person's choice or core's place for it
+    /// names.
+    func marks(_ card: BridgeAlbumCard) -> Bool {
+        !groupByArtist || card.sectionId != nil
+    }
+
     /// What the grid asks core to place: `card`'s album under this list's
     /// order, in the card's artist's group when the list groups by artist,
     /// else the album's first card.
@@ -55,6 +71,8 @@ struct AlbumGridOpening: Equatable {
     let position: Int
     /// The screen the next list's window is sized to.
     let screen: AlbumGridScreen
+    /// The open album's card, which the next list marks from its first rows.
+    let detailCard: BridgeAlbumCard?
 }
 
 /// The list the album grid draws, and where core places the card it keeps
@@ -137,21 +155,29 @@ final class AlbumGridLists {
             else { return nil }
             position = place?.position
         }
+        var detailCard: BridgeAlbumCard?
         if let open {
             guard let place = openPlaces.answer(incoming.placeRequest(of: open))
             else { return nil }
             position = position ?? place?.position
+            let card = incoming.listCard(
+                albumId: open.albumId,
+                sectionId: place?.sectionId
+            )
+            if incoming.marks(card) { detailCard = card }
         }
         return AlbumGridOpening(
             epoch: incoming.list.loadEpoch,
             position: position.map(Int.init) ?? change.drawn.list.topPosition,
-            screen: screen
+            screen: screen,
+            detailCard: detailCard
         )
     }
 
     /// Opens `incoming`'s list at `opening`, and returns once every read of
     /// the list has answered there.
     func open(_ incoming: AlbumGridSource, at opening: AlbumGridOpening) async {
+        incoming.list.setDetailCards(opening.detailCard.map { [$0] } ?? [])
         await incoming.list.reopen(at: opening.position)
         await incoming.list.waitForAnswers()
     }

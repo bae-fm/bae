@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "AlbumCardInteractionTests.swift",
         "AlbumCardTests.swift",
+        "AlbumDetailAfterWriteTests.swift",
         "AlbumDetailInteractionTests.swift",
         "AlbumGridCellsTests.swift",
         "AlbumGridColumnChangeTests.swift",

@@ -48,6 +48,8 @@
     /// A read of the fake core that waits in the line for its turn.
     protocol OwingRead: AnyObject {
         var number: Int { get set }
+        /// The kind of read, such as `AlbumPlaceSubscription`.
+        var name: String { get }
         /// Whether an answer is owed and its reader waits for it. Called under
         /// the line's lock.
         var isOwed: Bool { get }
@@ -497,6 +499,26 @@
         /// A reader took the answer last handed on to it.
         func answerTaken() {
             onTheirWayNow -= 1
+        }
+    }
+
+    extension OwedAnswers {
+        /// Hands on the owed answer of the first read named `name`, ahead of
+        /// the answers that come before it, and returns whether there was
+        /// one.
+        @discardableResult
+        public func handOn(read name: String) -> Bool {
+            let handed: (() -> Void)? = locking {
+                for read in reads where read.name == name {
+                    guard let resume = read.takeOwed() else { continue }
+                    onTheirWayNow += 1
+                    recount()
+                    return resume
+                }
+                return nil
+            }
+            handed?()
+            return handed != nil
         }
     }
 

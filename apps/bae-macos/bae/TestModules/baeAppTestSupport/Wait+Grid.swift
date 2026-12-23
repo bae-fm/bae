@@ -194,6 +194,30 @@ extension Wait {
         }
     }
 
+    /// Returns once the app has taken what the fake handed on and stands
+    /// still, without handing on anything else the fake owes, so that a test
+    /// reads what the app shows between two answers.
+    @MainActor
+    static func untilTaken(
+        window: NSWindow,
+        fake lineOfAnswers: OwedAnswers,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        let what = { "the app to take the answer" }
+        try await waitForSettlement(
+            what,
+            window: window,
+            before: ContinuousClock.now.advanced(by: .seconds(5)),
+            source: (file, line)
+        ) {
+            FakeSettling.pendingWork(
+                line: lineOfAnswers,
+                windowWork: Settled.windowWork(window)
+            )
+        }
+    }
+
     @MainActor
     private static func waitForSettlement(
         _ what: () -> String,

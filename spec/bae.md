@@ -936,9 +936,15 @@ The album grid keeps an open album's detail associated with the entry the person
 opened. When the grid groups by artist, the association uses that artist's
 group. The grid uses the album's first entry if there is no grouping or the
 group no longer holds the album. Each window of the grid's rows also says which
-of those rows is the card of that entry. A write that moves the entry, such as a
-new title under a title sort, keeps the detail with it. Revealing an album opens
-it and scrolls to the associated entry. A write that moves the entry while the
+of those rows is the card of that entry, and on macOS the grid draws the detail
+under that row. While the rows, their count, the artists' groups and core's
+place for the card come from different states of the library, the Mac grid keeps
+drawing the rows it has, so that the detail moves together with its rows, and an
+album that the person opens in that time shows its detail with the new rows.
+When a read of the list has failed, the grid doesn't wait, and shows no detail
+until the reads agree. A write that moves the entry, such as a new title under a
+title sort, keeps the detail with it. Revealing an album opens it and scrolls to
+the associated entry. A write that moves the entry while the
 reveal waits sends the reveal to its new place. Revealing a track from search,
 Go to album or Go to Now Playing also scrolls that track into view within the
 album and calls attention to it. The album's detail builds the track rows as

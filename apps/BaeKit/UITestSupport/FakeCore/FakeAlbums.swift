@@ -420,29 +420,17 @@
             case trackRating(BridgeTrackRating)
             case primaryRelease([FakeAlbumPage])
             case deleteRelease([FakeAlbumPage])
-            case delete(Deletion)
+            case delete(FakeAlbumListChange)
+            case list(FakeAlbumListChange)
             case refuseDelete(BridgeError)
         }
 
-        private final class Deletion: Sendable {
-            let deleted = Recorded<Set<String>>([])
-            let listReads = CallLog<
-                (list: BridgeAlbumsList, read: FakeAlbumsListView)
-            >()
-            let countReads = CallLog<
-                (list: BridgeAlbumsList, read: FakeAlbumsListCount)
-            >()
-            let placeReads = CallLog<
-                (request: PlaceRequest, read: FakeAlbumPlaceRead)
-            >()
+        var listChange: FakeAlbumListChange? {
+            switch change {
+            case .delete(let listChange), .list(let listChange): listChange
+            default: nil
+            }
         }
-
-        private var deletion: Deletion? {
-            guard case .delete(let deletion) = change else { return nil }
-            return deletion
-        }
-
-        var deletedAlbums: Set<String> { deletion?.deleted.value ?? [] }
 
         struct PlaceRequest {
             let sort: [BridgeSortCriterion]
@@ -483,7 +471,8 @@
             case .primaryRelease(let pages):
                 self.change = .primaryRelease(pages)
             case .deleteRelease(let pages): self.change = .deleteRelease(pages)
-            case .delete: self.change = .delete(Deletion())
+            case .delete: self.change = .delete(FakeAlbumListChange())
+            case .list: self.change = .list(FakeAlbumListChange())
             case .refuseDelete(let error): self.change = .refuseDelete(error)
             case .storage, nil: self.change = nil
             }
@@ -512,7 +501,11 @@
                 line: line,
                 arguments: .of("\(list)"),
                 shown: first...last,
-                pages: pagesGrid
+                pages: pagesGrid,
+                sections: { [weak self] in
+                    guard case .albumGrid(_, true) = list else { return [] }
+                    return self?.changedSections ?? self?.sections ?? []
+                }
             )
             if let failure = browseFailure?(list) {
                 read.fail(failure)
@@ -520,7 +513,7 @@
             else {
                 read.owe(Result { try rows(for: list) })
             }
-            deletion?.listReads.record((list, read))
+            listChange?.listReads.record((list, read))
             return read
         }
 
@@ -533,7 +526,7 @@
                 arguments: .of("\(list)"),
                 result: Result { try count(for: list) }
             )
-            deletion?.countReads.record((list, read))
+            listChange?.countReads.record((list, read))
             return read
         }
 
@@ -543,11 +536,13 @@
             -> AlbumSectionsSubscription
         {
             line.record("subscribeAlbumSections", "\(sortCriteria)")
-            return FakeAlbumSectionsRead(
+            let read = FakeAlbumSectionsRead(
                 line: line,
                 arguments: .of("\(sortCriteria)"),
                 result: Result { try groupedSections }
             )
+            listChange?.sectionReads.record(read)
+            return read
         }
 
         /// Where the album's card is in the list as the test changes it.
@@ -574,7 +569,7 @@
                 ),
                 result: Result { try place(for: request) }
             )
-            deletion?.placeReads.record((request, read))
+            listChange?.placeReads.record((request, read))
             return read
         }
 
@@ -694,22 +689,6 @@
             }
             refreshPage(albumId)
         }
-
-        public func removeFromList(_ albumId: String) {
-            guard let deletion else {
-                preconditionFailure("The test supplied no deletion fixture.")
-            }
-            deletion.deleted.change { $0.insert(albumId) }
-            for (list, read) in deletion.listReads.all {
-                read.owe(Result { try rows(for: list) })
-            }
-            for (list, read) in deletion.countReads.all {
-                read.owe(Result { try count(for: list) })
-            }
-            for (request, read) in deletion.placeReads.all {
-                read.changed(to: Result { try place(for: request) })
-            }
-        }
     }
 
     private final class FakeAlbumSelectionRead: AlbumSelectionSubscription,
@@ -746,109 +725,7 @@
         override func cancel() async throws { values.cancel() }
     }
 
-    final class FakeAlbumsListView: AlbumsListViewSubscription,
-        @unchecked Sendable
-    {
-        private let line: OwedAnswers
-        private let deliveries: PullQueue<BridgeAlbumsListView>
-        private let state: Recorded<WindowState>
-
-        private struct WindowState {
-            var rows: BridgeAlbumsListRows?
-            var window: FakeListWindow
-        }
-
-        init(
-            line: OwedAnswers,
-            arguments: ReadArguments,
-            shown: ClosedRange<UInt64>,
-            pages: Bool
-        ) {
-            self.line = line
-            state = Recorded(
-                WindowState(
-                    rows: nil,
-                    window: FakeListWindow(
-                        pages: pages,
-                        first: shown.lowerBound,
-                        last: shown.upperBound
-                    )
-                )
-            )
-            deliveries = PullQueue(
-                line: line,
-                name: "AlbumsListViewSubscription",
-                arguments: arguments,
-                owesFirstAnswer: true
-            )
-            super.init(noHandle: AlbumsListViewSubscription.NoHandle())
-        }
-
-        func fail(_ error: BridgeError) {
-            deliveries.owe(failure: error)
-        }
-
-        func owe(_ rows: Result<BridgeAlbumsListRows, any Error>) {
-            switch rows {
-            case .success(let rows):
-                state.change {
-                    $0.rows = rows
-                    oweWindow(of: rows, in: &$0.window)
-                }
-            case .failure(let error): deliveries.owe(.failure(error))
-            }
-        }
-
-        private func oweWindow(
-            of rows: BridgeAlbumsListRows,
-            in window: inout FakeListWindow
-        ) {
-            guard case .albums(let albums) = rows else {
-                deliveries.owe(
-                    .success(
-                        BridgeAlbumsListView(
-                            start: 0,
-                            rows: rows,
-                            detailRows: []
-                        )
-                    )
-                )
-                return
-            }
-            let delivery = window.delivery(of: albums)
-            deliveries.owe(
-                .success(
-                    BridgeAlbumsListView(
-                        start: UInt64(delivery.start),
-                        rows: .albums(rows: delivery.rows),
-                        detailRows: []
-                    )
-                )
-            )
-        }
-
-        required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:rows:)")
-        }
-
-        override func next() async throws -> BridgeAlbumsListView {
-            try await deliveries.next()
-        }
-
-        override func setVisible(first: UInt64, last: UInt64) {
-            line.record("listView.setVisible", "\(first), \(last)")
-            state.change {
-                guard $0.window.show(first: first, last: last),
-                    let rows = $0.rows
-                else { return }
-                oweWindow(of: rows, in: &$0.window)
-            }
-        }
-
-        override func cancel() async throws { deliveries.cancel() }
-    }
-
-    private final class FakeAlbumSectionsRead: AlbumSectionsSubscription,
+    final class FakeAlbumSectionsRead: AlbumSectionsSubscription,
         @unchecked Sendable
     {
         private let values: PullQueue<[BridgeLibraryBrowseSection]>
@@ -872,6 +749,10 @@
             preconditionFailure(
                 "a fake sections read is made by init(line:result:)"
             )
+        }
+
+        func owe(_ sections: [BridgeLibraryBrowseSection]) {
+            values.owe(.success(sections))
         }
 
         override func next() async throws -> [BridgeLibraryBrowseSection] {

@@ -80,7 +80,7 @@
 
         var groupedSections: [BridgeLibraryBrowseSection] {
             get throws {
-                guard let sections else {
+                guard let sections = changedSections ?? sections else {
                     throw line.fail(
                         "The test supplied no grouped album sections."
                     )
@@ -106,7 +106,10 @@
             -> [BridgeAlbumAppearance]
         {
             let fixture: [BridgeAlbumAppearance]
-            if let browseRows {
+            if let changedRows {
+                fixture = changedRows
+            }
+            else if let browseRows {
                 guard case .albums(let rows) = browseRows(list) else {
                     throw line.fail(
                         "The test supplied the wrong row type for \(list)"

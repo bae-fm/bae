@@ -29,10 +29,19 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     /// The position of the first row.
     public let start: Int
     public let rows: [Row]
+    /// Which of `rows` each card last given to the view is, in the order
+    /// given; empty for a view that was given none, and for a list that marks
+    /// no row.
+    public let detailRows: [BridgeAlbumDetailRow]
 
-    public init(start: Int, rows: [Row]) {
+    public init(
+        start: Int,
+        rows: [Row],
+        detailRows: [BridgeAlbumDetailRow] = []
+    ) {
         self.start = start
         self.rows = rows
+        self.detailRows = detailRows
     }
 
     /// The row at list position `position`, or nil if the window doesn't
@@ -47,13 +56,18 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
 /// the rows on screen, which `setVisible` reports, and moves and sizes it.
 public struct ListViewQuery<Row: Sendable>: Sendable {
     public let setVisible: @Sendable (_ first: UInt64, _ last: UInt64) -> Void
+    /// The cards whose rows the view marks in each delivery, of a list that
+    /// marks rows; nil for any other.
+    public let setDetailCards: (@Sendable (_ cards: [BridgeAlbumCard]) -> Void)?
     public let values: PulledValues<ListViewDelivery<Row>>
 
     public init(
         setVisible: @escaping @Sendable (UInt64, UInt64) -> Void,
+        setDetailCards: (@Sendable ([BridgeAlbumCard]) -> Void)? = nil,
         values: PulledValues<ListViewDelivery<Row>>
     ) {
         self.setVisible = setVisible
+        self.setDetailCards = setDetailCards
         self.values = values
     }
 }
@@ -237,12 +251,20 @@ extension BridgeListQueries {
         )
     }
 
+    /// How a view that marks rows is told the cards and says which rows
+    /// they are.
+    private struct DetailMarks<View: PulledSubscription>: Sendable {
+        let set: @Sendable (View, [BridgeAlbumCard]) -> Void
+        let rows: @Sendable (View.Value) -> [BridgeAlbumDetailRow]
+    }
+
     private init<View: PulledSubscription>(
         unanswered: UnansweredCount?,
         subscribeView: @escaping @Sendable (UInt64, UInt64) throws -> View,
         setVisible: @escaping @Sendable (View, UInt64, UInt64) -> Void,
         start: @escaping @Sendable (View.Value) -> UInt64,
         rows: @escaping @Sendable (View.Value) throws -> [Row],
+        marks: DetailMarks<View>? = nil,
         count: @escaping @Sendable () throws -> PulledValues<LibraryListCount>,
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
@@ -251,15 +273,21 @@ extension BridgeListQueries {
         self.init(
             view: { first, last in
                 let subscription = try subscribeView(first, last)
+                var setDetailCards: (@Sendable ([BridgeAlbumCard]) -> Void)?
+                if let marks {
+                    setDetailCards = { marks.set(subscription, $0) }
+                }
                 return ListViewQuery(
                     setVisible: {
                         setVisible(subscription, $0, $1)
                     },
+                    setDetailCards: setDetailCards,
                     values: PulledValues(subscription, unanswered: unanswered) {
                         value in
                         ListViewDelivery(
                             start: Int(start(value)),
-                            rows: try rows(value)
+                            rows: try rows(value),
+                            detailRows: marks?.rows(value) ?? []
                         )
                     }
                 )
@@ -383,6 +411,10 @@ extension BridgeListQueries {
                     operation: operation
                 )
             },
+            marks: DetailMarks(
+                set: { $0.setDetailCards(cards: $1) },
+                rows: { $0.detailRows }
+            ),
             count: {
                 PulledValues(
                     albums.subscribeListCount(list: list),

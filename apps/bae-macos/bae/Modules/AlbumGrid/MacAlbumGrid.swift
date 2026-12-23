@@ -115,28 +115,33 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = connectViewport()
-        let open = openDetail
-        let closing = held.placedDetail.flatMap {
-            $0.card.albumId == open?.card.albumId ? nil : $0
-        }
+        let shown = details.shown
+        let (open, closing) = (shown.open, shown.closing)
         let cards = [closing?.card, open?.card].compactMap { $0 }
+        let delivered = list.delivered
         AlbumGridView(
             viewport: viewport,
             sidePane: sidePane,
             input: AlbumGridInput(
-                layout: cells(with: cards),
+                layout: cells(of: delivered, with: cards),
                 open: open.map { detail in
                     AlbumGridInput.OpenDetail(
                         card: detail.card,
-                        reader: ObjectIdentifier(detail.page.reader)
+                        reader: ObjectIdentifier(detail.page.reader),
+                        listing: detail.listing
                     ) { card in
-                        held.placeDetail(card, page: detail.page)
+                        held.placeDetail(
+                            card,
+                            page: detail.page,
+                            listing: detail.listing
+                        )
                     }
                 },
+                waits: shown.waits,
                 fullWidth: fullWidth,
                 heading: heading,
-                albumPlace: { keptPlace },
-                card: { cell in card(cell) },
+                albumPlace: { keptPlace(among: shown.places) },
+                card: { cell in card(cell, in: delivered) },
                 slot: { cell in
                     slotContent(
                         cell,
@@ -258,25 +263,14 @@ extension MacAlbumGrid {
         }
     }
 
-    /// The open album's card at the position core places it, once core has
-    /// placed it: the detail that opens stands under it. Its slot is the
-    /// slot of the detail that stands in its row, which shows the album in
-    /// place.
-    private var openDetail:
-        (card: AlbumGridOpenCard, page: AlbumGridState.Page)?
-    {
-        guard held.readyPage != nil, let request = placeRequest,
-            let page = held.page(for: request.albumId),
-            case .some(let place?) = lists.openPlaces.place(request)
-        else { return nil }
-        // The detail that stands for this album keeps its slot's name.
-        let card = AlbumGridOpenCard(
-            albumId: request.albumId,
-            position: Int(place.position),
-            key: detailCard?.albumId == request.albumId
-                ? detailCard?.key : nil
-        )
-        return (card, page)
+    /// The details the grid draws and where.
+    private var details: AlbumGridDetails {
+        AlbumGridDetails(held: held, source: drawn, openCard: openAlbumCard)
+    }
+
+    /// What the grid asks core to place for the drawn detail's card.
+    private var drawnPlaceRequest: AlbumPlaceRequest? {
+        held.drawnCard.map(drawn.placeRequest(of:))
     }
 
     private var expandedSectionId: String? {
@@ -306,10 +300,36 @@ extension MacAlbumGrid {
                 .readTask(id: grid.placeRequest) {
                     await grid.followOpenPlace()
                 }
+                .readTask(id: grid.drawnPlaceRequest) {
+                    await grid.followDrawnPlace()
+                }
+                .onChange(of: grid.listMarks, initial: true) {
+                    grid.list.setDetailCards($1.cards)
+                }
                 .modifier(AlbumGridPageChoice(read: grid.readPage))
                 .onChange(of: grid.uiStore.selectedAlbumId, initial: true) {
                     grid.detailSelectionChanged(from: $0, to: $1)
                 }
+        }
+    }
+
+    /// The cards the drawn list marks, with the list that takes them.
+    private struct ListMarks: Equatable {
+        let epoch: LoadEpoch
+        let cards: [BridgeAlbumCard]
+    }
+
+    private var listMarks: ListMarks {
+        ListMarks(epoch: list.loadEpoch, cards: details.listCards)
+    }
+
+    /// Follows the place of the drawn detail's card, which stays drawn while
+    /// another album opens.
+    private func followDrawnPlace() async {
+        guard let request = drawnPlaceRequest else { return }
+        await lists.openPlaces.follow(request, in: library) { error in
+            // The open album's follow shows the failure of its own request.
+            if request != placeRequest { uiStore.showError(error) }
         }
     }
 
@@ -467,10 +487,10 @@ extension MacAlbumGrid {
     /// the list's view delivered last. The grid reads the list here, as it
     /// draws, so it draws its slots again when the next delivery arrives;
     /// the grid's AppKit view picks the column count.
-    private func cells(with opens: [AlbumGridOpenCard]) -> (_ columnCount: Int)
-        -> AlbumGridLayout
-    {
-        let delivered = list.delivered
+    private func cells(
+        of delivered: ListViewDelivery<BridgeAlbumAppearance>?,
+        with opens: [AlbumGridOpenCard]
+    ) -> (_ columnCount: Int) -> AlbumGridLayout {
         let totalCount = list.positionCount
         let grouping: AlbumGridGrouping =
             groupByArtist
@@ -558,15 +578,16 @@ extension MacAlbumGrid {
         }
     }
 
-    /// What the tile of an album's `cell` shows, from the row the grid's
-    /// query returned at its position, and what it does with its input;
-    /// nil for any other cell, or until that row's page lands. The grid's
-    /// document sets `hover`.
-    private func card(_ cell: AlbumGridCell)
-        -> (props: MacAlbumTile.Props, actions: MacAlbumTile.Actions)?
-    {
+    /// What the tile of an album's `cell` shows, from the row `delivered`
+    /// has at its position, and what it does with its input; nil for any
+    /// other cell, or until that row's page lands. The grid's document sets
+    /// `hover`.
+    private func card(
+        _ cell: AlbumGridCell,
+        in delivered: ListViewDelivery<BridgeAlbumAppearance>?
+    ) -> (props: MacAlbumTile.Props, actions: MacAlbumTile.Actions)? {
         guard case .album(let position, let albumId, let sectionId) = cell,
-            let appearance = list.row(at: position)
+            let appearance = delivered?.row(at: position)
         else { return nil }
         let album = appearance.album
         return (
@@ -818,11 +839,18 @@ extension MacAlbumGrid {
         viewport.onWheel = { endReveal() }
     }
 
-    /// Where core places the card the grid keeps on top, once it answers
-    /// for that card. The answer for the same album's card in another group
-    /// is not this card's place.
-    private var keptPlace: (card: AlbumGridCard, place: BridgeAlbumPlace)? {
-        guard let kept = lists.kept,
+    /// Where the card the grid keeps on top is: for a card with a detail,
+    /// the place `details` gives the detail, else where core places the card,
+    /// once it answers for that card. The answer for the same album's card in
+    /// another group is not this card's place.
+    private func keptPlace(
+        among details: [(card: AlbumGridCard, place: BridgeAlbumPlace)]
+    ) -> (card: AlbumGridCard, place: BridgeAlbumPlace)? {
+        guard let kept = lists.kept else { return nil }
+        if let detail = details.first(where: { $0.card == kept }) {
+            return detail
+        }
+        guard
             case .some(let place?) = lists.keptPlaces.answer(
                 drawn.placeRequest(of: kept)
             )

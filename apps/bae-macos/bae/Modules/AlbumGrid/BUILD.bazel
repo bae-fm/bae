@@ -10,6 +10,8 @@ bae_swift_library(
         "AlbumExpansionSlot.swift",
         "AlbumGridBuiltSlot.swift",
         "AlbumGridCells.swift",
+        "AlbumGridDetailPlace.swift",
+        "AlbumGridDetails.swift",
         "AlbumGridDocumentView.swift",
         "AlbumGridDocumentView+Cards.swift",
         "AlbumGridDocumentView+PinnedStrip.swift",

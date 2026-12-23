@@ -78,6 +78,9 @@ where Row.ID: Sendable {
         LoadEpoch(instance: ObjectIdentifier(self))
     }
 
+    /// Whether a read of the list failed since it last opened its reads.
+    public private(set) var readFailed = false
+
     /// The rows the view last delivered. Views read it while they draw, so
     /// Observation tracks it: a view that keeps the delivery as a value,
     /// such as a lazy grid's slots, draws again when the next one arrives.
@@ -87,6 +90,10 @@ where Row.ID: Sendable {
     private let queries: BridgeListQueries<Row>
     @ObservationIgnored
     private let onError: (any Error) -> Void
+    /// The cards whose rows the view marks, which each view the list opens
+    /// takes.
+    @ObservationIgnored
+    fileprivate var detailCards: [BridgeAlbumCard] = []
     /// The view the list opened last, which delivers its rows; nil once
     /// the list is cancelled.
     @ObservationIgnored
@@ -230,6 +237,7 @@ where Row.ID: Sendable {
     public func resume() {
         guard cancelled else { return }
         cancelled = false
+        if readFailed { readFailed = false }
         guard initialLoadError == nil else {
             startInitialLoad()
             return
@@ -322,15 +330,7 @@ where Row.ID: Sendable {
                 onError: { [weak self] error in self?.failed(error) }
             )
         )
-    }
-
-    private func take(_ next: ListViewDelivery<Row>) {
-        firstAnswered = true
-        if next != delivered {
-            delivered = next
-            contentRevision += 1
-        }
-        settled()
+        if !detailCards.isEmpty { query.setDetailCards?(detailCards) }
     }
 
     /// The rows on screen: the longest run of held positions, and of two
@@ -406,6 +406,22 @@ where Row.ID: Sendable {
 }
 
 extension PaginatedList {
+    // MARK: - The view's deliveries
+
+    fileprivate func take(_ next: ListViewDelivery<Row>) {
+        firstAnswered = true
+        if next != delivered {
+            // Marks alone change no row the list holds.
+            if next.start != delivered?.start || next.rows != delivered?.rows {
+                contentRevision += 1
+            }
+            delivered = next
+        }
+        settled()
+    }
+}
+
+extension PaginatedList {
     // MARK: - What the count says
 
     /// How many positions a screen lays out: the count's rows once the count
@@ -467,6 +483,7 @@ extension PaginatedList {
 
     private func openReads(at rows: ClosedRange<Int>) {
         if initialLoadError != nil { initialLoadError = nil }
+        if readFailed { readFailed = false }
         // The count read before is not this read's: the list holds none until
         // the new one answers.
         count = nil
@@ -526,6 +543,7 @@ extension PaginatedList {
     fileprivate func failed(_ error: any Error) {
         guard let failure = DisplayError(error) else { return }
         logger.error("Live list read failed: \(String(reflecting: error))")
+        if !readFailed { readFailed = true }
         if !firstReadAnswered {
             initialLoadError = failure
             rowWaiting.releaseAll()
@@ -584,6 +602,18 @@ extension PaginatedList {
             return false
         }
         return everyCard
+    }
+}
+
+extension PaginatedList where Row == BridgeAlbumAppearance {
+    /// Mark the rows of `cards` in each delivery: the cards whose details the
+    /// album grid shows. When each of them is marked already, the view is
+    /// asked nothing and keeps marking the others too, so that a detail that
+    /// closes runs no read.
+    public func setDetailCards(_ cards: [BridgeAlbumCard]) {
+        guard !cards.allSatisfy(detailCards.contains) else { return }
+        detailCards = cards
+        view?.query.setDetailCards?(cards)
     }
 }
 

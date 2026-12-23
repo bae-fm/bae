@@ -74,6 +74,17 @@ extension GridWindow {
         )
     }
 
+    /// Hands on the owed answer of the fake's first read named `name` alone,
+    /// and waits until the app has taken it and stands still.
+    func handOn(read name: String) async throws {
+        let line = try #require(fake, "the window has no fake core").line
+        try #require(
+            line.handOn(read: name),
+            "the fake owes no answer of \(name)"
+        )
+        try await Wait.untilTaken(window: window, fake: line)
+    }
+
     /// Runs `change` and waits until the grid's last pass satisfies `done`
     /// with no motion running, for a change that has no event of its own;
     /// returns what the app recorded from the start.

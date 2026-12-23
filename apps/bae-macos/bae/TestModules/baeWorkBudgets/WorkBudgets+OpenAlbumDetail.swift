@@ -14,9 +14,9 @@ extension WorkBudgets {
         of: .openAlbumDetail,
         [
             (
-                "the grid runs its body again when the album's page reaches the detail's slot",
+                "the grid runs its body again when the list's window marks the clicked card and when the album's page reaches the detail's slot",
                 [
-                    "MacAlbumGrid": [.body: 2]
+                    "MacAlbumGrid": [.body: 3]
                 ]
             )
         ]

@@ -9,6 +9,9 @@
         case deleteRelease([FakeAlbumPage])
         case storage(BridgeReleaseStorageBand)
         case delete
+        /// A write that moves, adds or removes albums of the list, as
+        /// `FakeAlbums.changeList` says.
+        case list
         case refuseDelete(BridgeError)
     }
 #endif
