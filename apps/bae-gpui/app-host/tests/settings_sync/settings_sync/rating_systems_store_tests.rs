@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeRatedItems, BridgeRatingSystem, BridgeRatingSystems};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -7,7 +7,7 @@ use bae_gpui_fake_core::{FakeRatingSystems, OwedAnswers, RecordedCall};
 use bae_gpui_services::rating_systems_store::RatingSystemsStore;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AppContext, Entity, TestAppContext};
+use gpui::{App, AppContext, Entity, TestAppContext};
 
 const SYSTEMS: BridgeRatingSystems = BridgeRatingSystems {
     albums: BridgeRatingSystem::Stars,
@@ -22,6 +22,8 @@ struct RatingTest {
     count: UnansweredCount,
     work: ViewWorkCounter,
     calls: Arc<FakeRatingSystems>,
+    /// The failed writes the store reported.
+    reported: Rc<RefCell<Vec<BridgeError>>>,
 }
 
 impl RatingTest {
@@ -29,7 +31,7 @@ impl RatingTest {
         let line = OwedAnswers::default();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
-        let calls = Arc::new(FakeRatingSystems::new(line.clone(), SYSTEMS, result));
+        let calls = Arc::new(FakeRatingSystems::new(line.clone(), Ok(SYSTEMS), result));
         Self {
             model: cx.new(|_| RatingSystemsStore::default()),
             line,
@@ -37,12 +39,15 @@ impl RatingTest {
             work,
             calls,
             count: UnansweredCount::default(),
+            reported: Rc::default(),
         }
     }
 
     fn choose(&self, items: BridgeRatedItems, system: BridgeRatingSystem, cx: &mut TestAppContext) {
+        let reported = self.reported.clone();
+        let report = move |error, _: &mut App| reported.borrow_mut().push(error);
         self.model.update(cx, |model, cx| {
-            model.choose(items, system, self.calls.clone(), &self.count, cx)
+            model.choose(items, system, self.calls.clone(), &self.count, report, cx)
         });
     }
 
@@ -65,10 +70,10 @@ fn read_while_followed(cx: &mut TestAppContext) {
     });
     test.check("Read the library's rating systems", cx);
     test.model.read_with(cx, |model, _| assert_eq!(model.systems(), Some(SYSTEMS)));
-    test.model.update(cx, |model, _| drop(model.suspend()));
+    test.model.update(cx, |model, cx| drop(model.suspend(cx)));
     test.check("Stop reading rating systems when the pane closes", cx);
     assert!(test.line.snapshot().open_reads.is_empty());
-    test.model.read_with(cx, |model, _| assert_eq!(model.systems(), Some(SYSTEMS)));
+    test.model.read_with(cx, |model, _| assert_eq!(model.systems(), None));
 }
 
 #[gpui::test]
@@ -101,6 +106,6 @@ fn refused_change_is_shown(cx: &mut TestAppContext) {
     test.check("Show a refused rating choice", cx);
     test.model.read_with(cx, |model, _| {
         assert_eq!(model.pending(BridgeRatedItems::Tracks), None);
-        assert_eq!(model.write_error(), Some(&error));
     });
+    assert_eq!(*test.reported.borrow(), [error]);
 }

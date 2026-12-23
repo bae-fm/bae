@@ -5,14 +5,21 @@ use gpui::TestAppContext;
 
 use super::Settings;
 
+/// The budget of an input that opens the Library pane, whose reads answer after it.
+fn opens_library(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(5, "the name, the rating systems and the admin changes each answer once")
+}
+
 #[gpui::test]
 async fn clicking_a_pane_shows_its_contents(_cx: &mut TestAppContext) {
-    let mut settings = Settings::open(FakeLibrary::new("library-1")).await;
+    let mut library = FakeLibrary::new("library-1");
+    library.library.name = Some("Home music".into());
+    let mut settings = Settings::open(library).await;
     assert!(settings.texts().contains(&"Theme".to_string()));
 
-    settings.interaction(WorkBudget::discrete("clicking_a_pane_shows_its_contents"), |window| {
-        window.click("settings-pane-1")
-    });
+    let budget = opens_library("clicking_a_pane_shows_its_contents");
+    settings.interaction(budget, |window| window.click("settings-pane-1"));
     let texts = settings.texts();
     assert!(!texts.contains(&"Theme".to_string()), "{texts:?}");
     assert_eq!(texts.iter().filter(|text| *text == "Library").count(), 2, "{texts:?}");
@@ -30,7 +37,7 @@ async fn an_arrow_key_chooses_the_next_pane(_cx: &mut TestAppContext) {
     settings.window.click("settings-pane-0");
     settings.app.settle().expect("the pane takes the keyboard");
 
-    let budget = WorkBudget::discrete("an_arrow_key_chooses_the_next_pane");
+    let budget = opens_library("an_arrow_key_chooses_the_next_pane");
     settings.interaction(budget, |window| window.shortcut("down"));
     assert_eq!(settings.node("Tab", "Library")["aria"]["selected"], true);
     assert!(!settings.texts().contains(&"Theme".to_string()));

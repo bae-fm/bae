@@ -880,6 +880,11 @@ non_owner_types = [
     # count of unanswered commands and the failure report. Each clone shares
     # them, and none ends one.
     "bae_gpui_settings_window::settings_pane_parts::SettingsPaneParts",
+    # What the Settings window takes for its Library pane, what that pane is
+    # started with, and what one press of Rename… opens the sheet with.
+    "bae_gpui_settings_window::settings_window::LibrarySettingsStores",
+    "bae_gpui_settings_window::settings_library::LibraryPaneStores",
+    "bae_gpui_settings_window::library_rename::LibraryRename",
 ]
 
 # Values an owner makes for its caller's one operation, view or read and
@@ -991,6 +996,9 @@ task_types = [
     # writes for as long as the window is open.
     "bae_gpui_settings_window::settings_appearance::GpuiSettingsAppearance",
     "bae_gpui_settings_window::settings_window::GpuiSettingsWindow",
+    "bae_gpui_settings_window::settings_library::GpuiSettingsLibrary",
+    "bae_gpui_settings_window::admin_changes_section::AdminChangesSection",
+    "bae_gpui_settings_window::library_rename::RenameSheet",
     # The Storage Manager's footer, its queue rows and their pause buttons are built over the
     # open library's stores and writes for as long as they show.
     "bae_gpui_storage_manager::queue_pause_button::QueuePauses",

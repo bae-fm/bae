@@ -108,6 +108,8 @@ mod appearance_settings_tab_tests;
 
 mod appearance_settings_tab_tests_order;
 
+mod library_settings_interaction_tests;
+
 mod screen_reader_tests;
 
 mod settings_pane_selection_tests;

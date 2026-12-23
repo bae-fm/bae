@@ -222,6 +222,12 @@ pub struct FakeLibrary {
     pub up_next: Result<Vec<BridgeQueueEntry>, BridgeError>,
     /// What the import list's reads and calls answer.
     pub import_list: crate::import_list::FakeImportListFixtures,
+    /// What the rating systems read answers first.
+    pub ratings: Result<BridgeRatingSystems, BridgeError>,
+    /// What each rename of the library answers.
+    pub rename: Result<(), BridgeError>,
+    /// The admin changes that show with the library's name.
+    pub admin_changes: BridgeAdminChanges,
 }
 
 impl FakeLibrary {
@@ -270,6 +276,13 @@ impl FakeLibrary {
             playlist_write: None,
             up_next: Ok(Vec::new()),
             import_list: crate::import_list::FakeImportListFixtures::empty_library(),
+            ratings: Ok(BridgeRatingSystems {
+                albums: BridgeRatingSystem::Stars,
+                tracks: BridgeRatingSystem::Stars,
+                can_change: false,
+            }),
+            rename: Ok(()),
+            admin_changes: BridgeAdminChanges { changes: Vec::new(), any: false },
             membership: Ok(BridgeMembership {
                 members: vec![people
                     .own
@@ -707,7 +720,11 @@ impl FakeSettings {
             library.seed.as_ref().map(|seed| seed.recorded_storage.clone()).map_err(Clone::clone);
         let saving = library.seed.as_ref().map(|seed| seed.saving.clone()).map_err(Clone::clone);
         library.members.lock().unwrap().seed_membership(library.membership.clone());
-        let personal = crate::FakePersonalSettings::new(line.clone(), library.library.name.clone());
+        let personal = crate::FakePersonalSettings::new(line.clone(), &library);
+        let mut member_reads = crate::FakeMemberReads::default();
+        member_reads
+            .admin_changes
+            .set(BridgeAdminChangePlace::Library, vec![Ok(library.admin_changes.clone())]);
         Self {
             config: crate::FakeConfigSettings::new(
                 line.clone(),
@@ -717,7 +734,7 @@ impl FakeSettings {
             stored: crate::FakeStoredSettings::new(line.clone(), saving),
             members: Arc::new(crate::FakeMemberSettings::for_library(
                 line.clone(),
-                crate::FakeMemberReads::default(),
+                member_reads,
                 personal.pairing.clone(),
                 library.members.clone(),
             )),

@@ -8,7 +8,7 @@ use crate::ReportFailure;
 
 /// What each Settings pane takes from its window, beside the stores it reads.
 #[derive(Clone)]
-pub(crate) struct SettingsPaneParts {
+pub struct SettingsPaneParts {
     pub(crate) strings: Entity<Strings>,
     pub(crate) theme: Entity<GpuiWindowTheme>,
     /// The window's menus, sheets and alerts.
@@ -20,7 +20,7 @@ pub(crate) struct SettingsPaneParts {
 }
 
 impl SettingsPaneParts {
-    pub(crate) fn new(
+    pub fn new(
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         presentations: Entity<Presentations>,
@@ -35,5 +35,10 @@ impl SettingsPaneParts {
     /// Counts a command that a pane sends core, until the command ends.
     pub(crate) fn command(&self) -> UnansweredCommand {
         self.unanswered.command()
+    }
+
+    /// Where the reads and commands of a pane's stores count.
+    pub(crate) fn unanswered(&self) -> &UnansweredCount {
+        &self.unanswered
     }
 }

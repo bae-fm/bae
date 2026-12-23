@@ -4,7 +4,7 @@ use bae_gpui::{
     instance::{Edition, OpenRequest},
     open_window_with_host, player_root_with_host, RootView,
 };
-use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_app_test_support::{painted_elements, HarnessWindow};
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearancePreferences},
     fonts::{load_bundled_fonts, TEXT_FAMILY},
@@ -12,7 +12,10 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeScreen,
 };
-use bae_gpui_bae_kit_views::view_work_counter::{ViewWorkCounter, WindowWork};
+use bae_gpui_bae_kit_views::{
+    shot_elements::Role,
+    view_work_counter::{ViewWorkCounter, WindowWork},
+};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeScannerCamera};
 use bae_gpui_services::user_defaults_codable::BrowseSortPreferences;
 use bae_gpui_settings_window::GpuiSettingsWindow;
@@ -20,13 +23,61 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, ShotRenderer}
 use bae_gpui_test_support::{HeldCommand, Settling};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    App, Decorations, QuitMode, TestAppContext, TestDispatcher, Tiling, VisualTestContext,
+    App, Decorations, Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent,
+    PlatformInput, QuitMode, TestAppContext, TestDispatcher, Tiling, VisualTestContext, Window,
     WindowAppearance, WindowHandle, WindowId,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
 
 /// Counts what a component that a test draws itself has not answered.
 type Awaited = Box<dyn Fn(&App) -> usize>;
+
+/// What a shot does to the Settings window before it is drawn.
+#[derive(Clone, Copy)]
+pub enum SettingsStep {
+    /// Clicks the first control whose painted label starts with this, so that a
+    /// status after a pane's name does not change the step.
+    Click(&'static str),
+    /// Presses a shortcut.
+    Key(&'static str),
+    /// Types into the field that has the keys.
+    Type(&'static str),
+}
+
+fn perform(step: SettingsStep, window: &mut Window, cx: &mut App) {
+    match step {
+        SettingsStep::Click(label) => {
+            let (_, _, bounds) = painted_elements(window, cx)
+                .into_iter()
+                .find(|(role, painted, _)| *role != Role::Text && painted.starts_with(label))
+                .unwrap_or_else(|| panic!("The window paints no control {label}"));
+            let position = bounds.center();
+            let button = MouseButton::Left;
+            let down = MouseDownEvent { position, button, click_count: 1, ..Default::default() };
+            window.dispatch_event(PlatformInput::MouseDown(down), cx);
+            let up = MouseUpEvent { position, button, click_count: 1, ..Default::default() };
+            window.dispatch_event(PlatformInput::MouseUp(up), cx);
+        }
+        SettingsStep::Key(shortcut) => {
+            let keystroke = Keystroke::parse(shortcut).expect("a step names a shortcut");
+            window.dispatch_keystroke(keystroke, cx);
+        }
+        SettingsStep::Type(text) => {
+            for character in text.chars() {
+                // What the platform sends for a key that types `character`.
+                let keystroke = Keystroke {
+                    modifiers: Modifiers { shift: character.is_uppercase(), ..Default::default() },
+                    key: match character {
+                        ' ' => "space".into(),
+                        _ => character.to_lowercase().to_string(),
+                    },
+                    key_char: Some(character.to_string()),
+                };
+                window.dispatch_keystroke(keystroke, cx);
+            }
+        }
+    }
+}
 
 pub struct FakeApp {
     pub cx: TestAppContext,
@@ -156,14 +207,16 @@ impl FakeApp {
         result
     }
 
-    /// Draws the Settings window of `fixture`'s open library on the pane it opens
-    /// on, with the appearance `preferences` chosen on this computer.
+    /// Draws the Settings window of `fixture`'s open library after `steps`, which
+    /// start on the pane the window opens on, with the appearance `preferences`
+    /// chosen on this computer.
     pub fn capture_settings(
         renderer: &ShotRenderer,
         name: &str,
         board: BoardSize,
         fixture: FakeBridgeHost,
         preferences: GpuiAppearance,
+        steps: &[SettingsStep],
     ) -> gpui::Result<CapturedShot> {
         let mut cx = renderer.context();
         let line = fixture.line.clone();
@@ -200,12 +253,14 @@ impl FakeApp {
             Decorations::Client { tiling: Tiling::default() },
         );
         cx.simulate_window_scale_factor_change(window.into(), look.scale);
-        let result = settling
-            .wait_for_shot(&mut cx, None, unanswered)
-            .map_err(|error| std::io::Error::other(error).into())
-            .and_then(|()| {
-                ShotRenderer::capture_settled(&mut cx, window.into(), name, board, look)
-            });
+        let result = (|| {
+            settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
+            for step in steps {
+                cx.update_window(window.into(), |_, window, cx| perform(*step, window, cx))?;
+                settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;
+            }
+            ShotRenderer::capture_settled(&mut cx, window.into(), name, board, look)
+        })();
         cx.update(|cx| window.update(cx, |_, window, _| window.remove_window()))?;
         cx.update(|cx| main.update(cx, |_, window, _| window.remove_window()))?;
         settling.wait_for_shot(&mut cx, None, unanswered).map_err(std::io::Error::other)?;

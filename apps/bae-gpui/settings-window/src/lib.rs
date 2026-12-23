@@ -1,25 +1,37 @@
 //! The settings window.
 
+mod admin_changes_section;
 mod cloud_home;
 mod failed_read_notice;
 mod gpui_qr_scanner;
 mod gpui_welcome_add_code_scanning;
+mod library_rename;
 mod page_heading;
 mod pane_column;
 mod paused_transfers;
+mod rating_systems_section;
 mod row_pop_up;
 mod setting_toggle_row;
 mod settings_appearance;
+mod settings_library;
 mod settings_pane_parts;
 mod settings_sidebar;
 mod settings_sidebar_view;
 mod settings_window;
 
+pub use admin_changes_section::AdminChangesSection;
 pub use cloud_home::{CloudHomeKey, GpuiCloudHome, OpenCauses, OpenPage};
 pub use failed_read_notice::FailedReadNotice;
 pub use gpui_qr_scanner::{GpuiQrScanner, QrScannerState};
 pub use gpui_welcome_add_code_scanning::{AcceptCode, GpuiWelcomeAddCodeScanning, ScanCode};
+pub use library_rename::LibraryRename;
 pub use page_heading::{GpuiPageHeading, PageBack};
 pub use setting_toggle_row::SettingToggleRow;
+pub use settings_library::{
+    GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, MakeLibraryPage, OpenFolder,
+};
+pub use settings_pane_parts::SettingsPaneParts;
 pub use settings_sidebar::{GpuiSettingsSidebar, PaneStatus};
-pub use settings_window::{GpuiSettingsLayout, GpuiSettingsWindow, ReportFailure};
+pub use settings_window::{
+    GpuiSettingsLayout, GpuiSettingsWindow, LibrarySettingsStores, ReportFailure,
+};

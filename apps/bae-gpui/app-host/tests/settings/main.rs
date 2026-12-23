@@ -2,4 +2,4 @@
 
 mod settings;
 
-use bae_gpui_app_host::FakeApp;
+use bae_gpui_app_host::{stage, test_strings, FakeApp};

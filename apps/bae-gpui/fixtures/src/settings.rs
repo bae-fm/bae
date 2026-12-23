@@ -2,6 +2,7 @@
 //! each pane adds.
 
 pub mod appearance;
+pub mod library;
 
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 

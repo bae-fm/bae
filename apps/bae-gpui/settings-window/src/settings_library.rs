@@ -1,0 +1,557 @@
+//! The Library pane: the library's name and folder, its sync and its people, and how it rates, with
+//! the pages the pane opens over itself.
+
+use std::{path::PathBuf, rc::Rc, sync::Arc};
+
+use bae_gpui_bae_kit::{
+    bridge_words::{DisplayError, FactList, LocalizedFailure, StatusTone, StatusWords},
+    diagnostics::error_failed_call,
+    strings::Strings,
+    text,
+    theme::GpuiTheme,
+    BridgeAdminChangePlace,
+};
+use bae_gpui_bae_kit_services::{
+    ConfigStore, Library, LibraryCalls, MembershipStore, SyncStatusStore,
+};
+use bae_gpui_bae_kit_views::{
+    control::Control, view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton, GpuiRow,
+    GpuiSection, RowPress, RowPressKind, RowText, RowValue, WindowAction,
+};
+use bae_gpui_components::{BoxRow, GpuiBox};
+use bae_gpui_services::{
+    desktop_services::DesktopServices,
+    file_manager::FileManagerError,
+    library_name_store::{LibraryNameFollower, LibraryNameStore},
+    rating_systems_store::RatingSystemsStore,
+};
+use gpui::{
+    div, AnyElement, AnyView, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Task, Window,
+};
+
+use crate::{
+    admin_changes_section::AdminChangesSection,
+    failed_read_notice::FailedReadNotice,
+    library_rename::LibraryRename,
+    pane_column::pane_column,
+    rating_systems_section::{follow_rating_systems, rating_systems_section},
+    settings_pane_parts::SettingsPaneParts,
+    GpuiPageHeading, PageBack,
+};
+
+/// Makes the view of a page inside the Library pane.
+pub type MakeLibraryPage = Rc<dyn Fn(&mut Window, &mut App) -> AnyView>;
+
+/// What opens a folder: `open_in_file_manager`, outside tests.
+pub type OpenFolder =
+    Rc<dyn Fn(PathBuf, &mut Window, &mut App) -> Task<Result<(), FileManagerError>>>;
+
+/// What the pane's caller does for it: the pages and the sheet its rows lead to, and the system's
+/// file manager.
+#[derive(Clone)]
+pub struct LibraryPaneCaller {
+    /// The page behind *Sync*.
+    pub sync_page: MakeLibraryPage,
+    /// Opens the sheet of *Set up a cloud home…*.
+    pub set_up_cloud_home: WindowAction,
+    /// The page behind *People and devices*.
+    pub people_page: MakeLibraryPage,
+    pub open_folder: OpenFolder,
+}
+
+/// The stores the pane reads.
+pub struct LibraryPaneStores<H: DesktopServices> {
+    name: Entity<LibraryNameStore<H::LibraryName>>,
+    ratings: Entity<RatingSystemsStore>,
+    rating_calls: Arc<H::RatingSystems>,
+    membership: Entity<MembershipStore<H::MembershipReads>>,
+    sync_status: SyncStatusStore,
+    config: ConfigStore,
+}
+
+impl<H: DesktopServices> LibraryPaneStores<H> {
+    pub fn new(
+        name: Entity<LibraryNameStore<H::LibraryName>>,
+        ratings: Entity<RatingSystemsStore>,
+        rating_calls: Arc<H::RatingSystems>,
+        membership: Entity<MembershipStore<H::MembershipReads>>,
+        sync_status: SyncStatusStore,
+        config: ConfigStore,
+    ) -> Self {
+        Self { name, ratings, rating_calls, membership, sync_status, config }
+    }
+}
+
+impl<H: DesktopServices> Clone for LibraryPaneStores<H> {
+    fn clone(&self) -> Self {
+        Self {
+            name: self.name.clone(),
+            ratings: self.ratings.clone(),
+            rating_calls: self.rating_calls.clone(),
+            membership: self.membership.clone(),
+            sync_status: self.sync_status.clone(),
+            config: self.config.clone(),
+        }
+    }
+}
+
+/// A page the pane opens over itself.
+#[derive(Clone, Copy)]
+enum LibraryPage {
+    Sync,
+    People,
+}
+
+/// The focus of each control of the pane's own rows, and of the Back button of its pages.
+struct Focuses {
+    rename: FocusHandle,
+    folder: FocusHandle,
+    sync: FocusHandle,
+    set_up: FocusHandle,
+    people: FocusHandle,
+    back: FocusHandle,
+}
+
+pub struct GpuiSettingsLibrary<H: DesktopServices> {
+    parts: SettingsPaneParts,
+    stores: LibraryPaneStores<H>,
+    library: Rc<Library<H>>,
+    caller: LibraryPaneCaller,
+    admin_changes: Entity<AdminChangesSection<H>>,
+    /// The page open over the pane, and its view.
+    open: Option<(LibraryPage, AnyView)>,
+    name_follower: Option<LibraryNameFollower>,
+    /// The name read of the last press of Rename…, until its sheet opens.
+    opening_rename: Task<()>,
+    focuses: Focuses,
+    _subscriptions: [Subscription; 12],
+}
+
+impl<H: DesktopServices + LibraryCalls> GpuiSettingsLibrary<H> {
+    /// The pane, which reads what it shows until it is dropped.
+    pub fn new(
+        parts: SettingsPaneParts,
+        stores: LibraryPaneStores<H>,
+        library: Rc<Library<H>>,
+        caller: LibraryPaneCaller,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let unanswered = parts.unanswered().clone();
+        let name_follower = stores.name.update(cx, |name, cx| {
+            name.follow(
+                &unanswered,
+                |error| error_failed_call("Stop reading the library name", &error),
+                cx,
+            )
+        });
+        follow_rating_systems(&stores.ratings, &stores.rating_calls, &parts, cx);
+        let admin_changes = cx.new(|cx| {
+            AdminChangesSection::new(
+                parts.clone(),
+                library.clone(),
+                stores.membership.clone(),
+                BridgeAdminChangePlace::Library,
+                cx,
+            )
+        });
+        let membership = stores.membership.read(cx);
+        let (people, people_error, self_is_admin) = (
+            membership.people().clone(),
+            membership.people_error().clone(),
+            membership.self_is_admin().clone(),
+        );
+        let subscriptions = [
+            cx.observe(&parts.strings, |_, _, cx| cx.notify()),
+            cx.observe(&parts.theme, |_, _, cx| cx.notify()),
+            cx.observe(&parts.config, |_, _, cx| cx.notify()),
+            cx.observe(stores.config.recorded(), |_, _, cx| cx.notify()),
+            cx.observe(&stores.name, |_, _, cx| cx.notify()),
+            cx.observe(&stores.ratings, |_, _, cx| cx.notify()),
+            cx.observe(&people, |_, _, cx| cx.notify()),
+            cx.observe(&people_error, |_, _, cx| cx.notify()),
+            cx.observe(&self_is_admin, |_, _, cx| cx.notify()),
+            cx.observe(stores.sync_status.snapshot(), |_, _, cx| cx.notify()),
+            cx.observe(stores.sync_status.read_error(), |_, _, cx| cx.notify()),
+            cx.observe(&admin_changes, |_, _, cx| cx.notify()),
+        ];
+        cx.on_release(|pane, cx| {
+            if let Some(follower) = pane.name_follower.take() {
+                pane.stores.name.update(cx, |name, cx| drop(name.suspend(follower, cx)));
+            }
+            pane.stores.ratings.update(cx, |ratings, cx| drop(ratings.suspend(cx)));
+        })
+        .detach();
+        Self {
+            parts,
+            stores,
+            library,
+            caller,
+            admin_changes,
+            open: None,
+            name_follower: Some(name_follower),
+            opening_rename: Task::ready(()),
+            focuses: Focuses {
+                rename: cx.focus_handle(),
+                folder: cx.focus_handle(),
+                sync: cx.focus_handle(),
+                set_up: cx.focus_handle(),
+                people: cx.focus_handle(),
+                back: cx.focus_handle(),
+            },
+            _subscriptions: subscriptions,
+        }
+    }
+
+    fn open_page(&mut self, page: LibraryPage, window: &mut Window, cx: &mut Context<Self>) {
+        let make = match page {
+            LibraryPage::Sync => &self.caller.sync_page,
+            LibraryPage::People => &self.caller.people_page,
+        };
+        let view = make(window, cx);
+        self.open = Some((page, view));
+        window.focus(&self.focuses.back, cx);
+        cx.notify();
+    }
+
+    /// Goes back to the pane, with the keys on the row that opened the page.
+    fn close_page(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((page, _)) = self.open.take() else { return };
+        let row = match page {
+            LibraryPage::Sync => &self.focuses.sync,
+            LibraryPage::People => &self.focuses.people,
+        };
+        window.focus(row, cx);
+        cx.notify();
+    }
+
+    fn rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let rename = LibraryRename::new(
+            self.stores.name.clone(),
+            self.library.clone(),
+            self.parts.presentations.clone(),
+            self.parts.strings.clone(),
+            self.parts.theme.clone(),
+            self.parts.ui.clone(),
+            self.parts.unanswered().clone(),
+        );
+        self.opening_rename = rename.open(window, cx);
+    }
+
+    /// Opens the library's folder, and shows in this window why it did not open.
+    fn open_folder(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let path = PathBuf::from(&self.parts.config.read(cx).library_path);
+        let opened = (self.caller.open_folder)(path, window, cx);
+        let (ui, strings) = (self.parts.ui.clone(), self.parts.strings.clone());
+        let window = window.window_handle().window_id();
+        cx.spawn(async move |_, cx| {
+            let Err(failure) = opened.await else { return };
+            cx.update(|cx| {
+                let error = DisplayError::new(failure.message(strings.read(cx)).into_owned());
+                ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));
+            });
+        })
+        .detach();
+    }
+
+    /// A button of one of the rows, which runs `press` on the pane.
+    fn button(
+        &self,
+        id: &'static str,
+        label: SharedString,
+        focus: &FocusHandle,
+        press: fn(&mut Self, &mut Window, &mut Context<Self>),
+        theme: GpuiTheme,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        GpuiButton::default().element(
+            Control::new(id, label, focus),
+            theme,
+            ButtonAction::Press,
+            self.action(press, cx),
+            cx,
+        )
+    }
+
+    /// What a press of one of the pane's controls runs.
+    fn action(
+        &self,
+        press: fn(&mut Self, &mut Window, &mut Context<Self>),
+        cx: &Context<Self>,
+    ) -> impl Fn(&mut Window, &mut App) + 'static {
+        let pane = cx.weak_entity();
+        move |window, cx| {
+            // A released pane has closed.
+            drop(pane.update(cx, |pane, cx| press(pane, window, cx)));
+        }
+    }
+
+    /// The name, with Rename… for someone who can change it, and the folder.
+    fn library_section(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
+        let theme = self.parts.theme.read(cx).theme();
+        // An admin renames a synced library. A library only on this computer is its person's.
+        let can_rename = !self.stores.config.syncs(cx)
+            || *self.stores.membership.read(cx).self_is_admin().read(cx);
+        let strings = self.parts.strings.read(cx);
+        let rename_label: SharedString = text!(strings, Localizable, "Rename…").into_owned().into();
+        let folder_label: SharedString =
+            text!(strings, Localizable, "Open folder").into_owned().into();
+        let name_row: SharedString = text!(strings, Localizable, "Name").into_owned().into();
+        let folder_row: SharedString =
+            text!(strings, Localizable, "Library folder").into_owned().into();
+        let names = self.stores.name.read(cx);
+        let value = names.name().map(|name| RowValue::from(name.to_owned()));
+        let failure = names.read_error().cloned().and_then(|error| error.display_error(strings));
+
+        let mut name = GpuiRow::new(name_row);
+        name.value = value;
+        if can_rename {
+            name.controls.push(self.button(
+                "library-rename",
+                rename_label,
+                &self.focuses.rename,
+                Self::rename,
+                theme,
+                cx,
+            ));
+        }
+        let mut folder = GpuiRow::new(folder_row);
+        folder.controls.push(self.button(
+            "library-open-folder",
+            folder_label,
+            &self.focuses.folder,
+            Self::open_folder,
+            theme,
+            cx,
+        ));
+
+        let mut rows = vec![BoxRow::Row(Box::new(name))];
+        if let Some(error) = failure {
+            let pane = cx.weak_entity();
+            rows.push(BoxRow::Notice(
+                FailedReadNotice {
+                    id: "library-name-failed",
+                    error,
+                    retry: Rc::new(move |_, cx| {
+                        // A released pane has closed.
+                        drop(pane.update(cx, |pane, cx| pane.read_name_again(cx)));
+                    }),
+                }
+                .element(
+                    &self.parts.presentations,
+                    &self.parts.strings,
+                    theme,
+                    window,
+                    cx,
+                ),
+            ));
+        }
+        rows.push(BoxRow::Row(Box::new(folder)));
+        self.section(rows, theme, window, cx)
+    }
+
+    /// Ends the name read and starts it again, after it failed.
+    fn read_name_again(&mut self, cx: &mut Context<Self>) {
+        let unanswered = self.parts.unanswered().clone();
+        let follower = self.name_follower.take();
+        self.name_follower = self.stores.name.update(cx, |name, cx| {
+            if let Some(follower) = follower {
+                drop(name.suspend(follower, cx));
+            }
+            Some(name.follow(
+                &unanswered,
+                |error| error_failed_call("Stop reading the library name", &error),
+                cx,
+            ))
+        });
+    }
+
+    /// The sync, and the people of a library that syncs.
+    fn sync_section(&self, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
+        let theme = self.parts.theme.read(cx).theme();
+        let syncs = self.stores.config.syncs(cx);
+        // A setup that bae finishes on its own, such as one it was stopped partway through.
+        let setting_up = self
+            .stores
+            .sync_status
+            .snapshot()
+            .read(cx)
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.setup_running);
+        let sync = if syncs || setting_up { self.sync_row(cx) } else { self.not_synced_row(cx) };
+        let mut rows = vec![BoxRow::Row(Box::new(sync))];
+        if syncs {
+            let membership = self.stores.membership.read(cx);
+            let people = membership.people().read(cx).as_ref();
+            let count = |count: u64| i64::try_from(count).expect("core counts fit in i64");
+            let counts = people.map(|people| (count(people.members), count(people.devices)));
+            let read_error = membership.people_error().read(cx).clone();
+            let strings = self.parts.strings.read(cx);
+            let label: SharedString =
+                text!(strings, Localizable, "People and devices").into_owned().into();
+            let failure = read_error.and_then(|error| error.display_error(strings));
+            let mut row = GpuiRow::new(label);
+            row.value = counts.map(|(members, devices)| {
+                let members = text!(strings, Localizable, "%lld people", members);
+                let devices = text!(strings, Localizable, "%lld devices", devices);
+                RowValue::from(FactList::joined([Some(members), Some(devices)], strings))
+            });
+            row.press = Some(RowPress {
+                kind: RowPressKind::OpensPage,
+                id: "library-people".into(),
+                focus: self.focuses.people.clone(),
+                perform: Rc::new(self.action(
+                    |pane, window, cx| pane.open_page(LibraryPage::People, window, cx),
+                    cx,
+                )),
+            });
+            rows.push(BoxRow::Row(Box::new(row)));
+            if let Some(error) = failure {
+                let membership = self.stores.membership.clone();
+                rows.push(BoxRow::Notice(
+                    FailedReadNotice {
+                        id: "library-people-failed",
+                        error,
+                        retry: Rc::new(move |_, cx| {
+                            membership.update(cx, |membership, cx| membership.retry(cx))
+                        }),
+                    }
+                    .element(
+                        &self.parts.presentations,
+                        &self.parts.strings,
+                        theme,
+                        window,
+                        cx,
+                    ),
+                ));
+            }
+        }
+        self.section(rows, theme, window, cx)
+    }
+
+    /// The press of the Sync row, which opens its page.
+    fn sync_press(&self, kind: RowPressKind, cx: &Context<Self>) -> RowPress {
+        RowPress {
+            kind,
+            id: "library-sync".into(),
+            focus: self.focuses.sync.clone(),
+            perform: Rc::new(
+                self.action(|pane, window, cx| pane.open_page(LibraryPage::Sync, window, cx), cx),
+            ),
+        }
+    }
+
+    /// The state of the sync, or why it could not be read.
+    fn sync_row(&self, cx: &Context<Self>) -> GpuiRow {
+        let strings = self.parts.strings.read(cx);
+        let label: SharedString = text!(strings, Localizable, "Sync").into_owned().into();
+        let status = &self.stores.sync_status;
+        let failure = status.read_error().read(cx).as_ref();
+        let value = match failure.and_then(|error| error.localized_line(strings)) {
+            Some(line) => Some(RowValue::Wrapping(RowText {
+                text: line.into(),
+                tone: Some(StatusTone::Danger),
+            })),
+            None => status.shown(cx).map(|shown| {
+                RowValue::Line(RowText {
+                    text: shown.status_line(strings).into_owned().into(),
+                    tone: Some(shown.status_tone()),
+                })
+            }),
+        };
+        let mut row = GpuiRow::new(label);
+        row.value = value;
+        row.press = Some(self.sync_press(RowPressKind::OpensPage, cx));
+        row
+    }
+
+    /// The Sync row of a library with no storage, with Set up a cloud home….
+    fn not_synced_row(&self, cx: &Context<Self>) -> GpuiRow {
+        let theme = self.parts.theme.read(cx).theme();
+        let strings = self.parts.strings.read(cx);
+        let label: SharedString = text!(strings, Localizable, "Sync").into_owned().into();
+        let value = text!(strings, Localizable, "Not synced").into_owned();
+        let note = text!(strings, Core, "ui.gpui.settings.library.stays_on_computer").into_owned();
+        let set_up = text!(strings, Localizable, "Set up a cloud home…").into_owned().into();
+        let mut row = GpuiRow::new(label);
+        row.value = Some(value.into());
+        row.note = Some(note.into());
+        row.controls.push(self.button(
+            "library-set-up-cloud-home",
+            set_up,
+            &self.focuses.set_up,
+            |pane, window, cx| (pane.caller.set_up_cloud_home)(window, cx),
+            theme,
+            cx,
+        ));
+        row.press = Some(self.sync_press(RowPressKind::Label { shows_chevron: true }, cx));
+        row
+    }
+
+    /// A section of one box of rows, with no heading.
+    fn section(
+        &self,
+        rows: Vec<BoxRow>,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> GpuiSection {
+        let strings = self.parts.strings.read(cx);
+        let content =
+            GpuiBox { rows, empty: None }.element(theme, strings, window, cx).into_any_element();
+        GpuiSection { eyebrow: None, title: None, content, footer: None }
+    }
+
+    /// The pane's heading: its own name, or the open page's name with the way back.
+    fn heading(&self, strings: &Strings, cx: &Context<Self>) -> GpuiPageHeading {
+        let library: SharedString = text!(strings, Localizable, "Library").into_owned().into();
+        let Some((page, _)) = &self.open else {
+            return GpuiPageHeading { title: library, back: None };
+        };
+        let title = match page {
+            LibraryPage::Sync => text!(strings, Localizable, "Sync"),
+            LibraryPage::People => text!(strings, Localizable, "People and devices"),
+        };
+        let back = PageBack {
+            destination: library,
+            focus: self.focuses.back.clone(),
+            back: Rc::new(self.action(Self::close_page, cx)),
+        };
+        GpuiPageHeading { title: title.into_owned().into(), back: Some(back) }
+    }
+}
+
+impl<H: DesktopServices + LibraryCalls> Render for GpuiSettingsLibrary<H> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let theme = self.parts.theme.read(cx).theme();
+        let body = match &self.open {
+            Some((_, page)) => page.clone().into_any_element(),
+            None => {
+                let library = self.library_section(window, cx);
+                let changes = AdminChangesSection::section(&self.admin_changes, theme, window, cx);
+                let sync = self.sync_section(window, cx);
+                let ratings = rating_systems_section(
+                    &self.stores.ratings,
+                    &self.stores.rating_calls,
+                    &self.parts,
+                    theme,
+                    window,
+                    cx,
+                );
+                let sections =
+                    [Some(library), changes, Some(sync), ratings].into_iter().flatten().collect();
+                pane_column("settings-pane-library", sections, theme, cx)
+            }
+        };
+        let strings = self.parts.strings.read(cx);
+        let heading = self.heading(strings, cx).element(theme, strings, cx);
+        div()
+            .id("settings-library")
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(heading)
+            .child(div().flex_1().min_h_0().child(body))
+    }
+}

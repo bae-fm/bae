@@ -147,10 +147,10 @@ pub struct FakeRatingSystems {
 impl FakeRatingSystems {
     pub fn new(
         line: OwedAnswers,
-        systems: BridgeRatingSystems,
+        systems: Result<BridgeRatingSystems, BridgeError>,
         result: Result<(), BridgeError>,
     ) -> Self {
-        Self { line, systems: Mutex::new(SessionRead::new(Ok(systems))), result }
+        Self { line, systems: Mutex::new(SessionRead::new(systems)), result }
     }
 }
 
@@ -183,14 +183,19 @@ pub struct FakePersonalSettings {
     line: OwedAnswers,
     name: Mutex<SessionRead<String>>,
     device_storage: Mutex<SessionRead<BridgeDeviceStorage>>,
+    rename: Result<(), BridgeError>,
     pub ratings: Arc<FakeRatingSystems>,
     pub pairing: Arc<FakeAddDevice>,
     pub restore: Arc<FakeRestoreCode>,
 }
 
 impl FakePersonalSettings {
-    pub fn new(line: OwedAnswers, name: Option<String>) -> Self {
-        let name = name.ok_or_else(|| BridgeError::internal("The fixture needs a library name"));
+    pub(super) fn new(line: OwedAnswers, library: &crate::FakeLibrary) -> Self {
+        let name = library
+            .library
+            .name
+            .clone()
+            .ok_or_else(|| BridgeError::internal("The fixture needs a library name"));
         Self {
             name: Mutex::new(SessionRead::new(name)),
             device_storage: Mutex::new(SessionRead::new(Err(BridgeError::internal(
@@ -198,13 +203,10 @@ impl FakePersonalSettings {
             )))),
             ratings: Arc::new(FakeRatingSystems::new(
                 line.clone(),
-                BridgeRatingSystems {
-                    albums: BridgeRatingSystem::Stars,
-                    tracks: BridgeRatingSystem::Stars,
-                    can_change: false,
-                },
+                library.ratings.clone(),
                 Ok(()),
             )),
+            rename: library.rename.clone(),
             pairing: Arc::new(FakeAddDevice::new(
                 line.clone(),
                 BridgeAddDevice {
@@ -240,6 +242,7 @@ impl FakePersonalSettings {
     pub async fn rename_library(&self, name: String) -> Result<(), BridgeError> {
         self.line
             .write("rename_library", &name, || {
+                self.rename.clone()?;
                 self.name.lock().unwrap().publish(name.clone());
                 Ok(())
             })

@@ -3,8 +3,9 @@ use std::{cell::RefCell, rc::Rc};
 use bae_gpui_bae_kit_views::shot_elements::{Paint, Role, Semantics, ShotPaint};
 use gpui::{
     accesskit::{ActionRequest, NodeId, TreeId},
-    px, AccessibleAction, AnyWindowHandle, Background, Bounds, KeyDownEvent, KeyUpEvent, Keystroke,
-    Modifiers, Pixels, Point, ScrollDelta, ScrollEvent, Size, TestAppContext, VisualTestContext,
+    px, AccessibleAction, AnyWindowHandle, App, Background, Bounds, KeyDownEvent, KeyUpEvent,
+    Keystroke, Modifiers, Pixels, Point, ScrollDelta, ScrollEvent, Size, TestAppContext,
+    VisualTestContext, Window,
 };
 use serde_json::Value;
 
@@ -144,31 +145,15 @@ impl HarnessWindow {
         texts.map(|(_, text, bounds)| (text, bounds)).collect()
     }
 
-    /// Each labelled element the window paints, with its role, label and box, as a
-    /// shot records them.
+    /// [`painted_elements`] of this window.
     pub fn painted_elements(&mut self) -> Vec<(Role, String, Bounds<Pixels>)> {
-        let labelled =
-            |(semantics, bounds): (Semantics, _)| Some((semantics.role, semantics.label?, bounds));
-        self.painted_semantics().into_iter().filter_map(labelled).collect()
+        self.visual.update(painted_elements)
     }
 
     /// What each element the window paints says of itself, and its box, in paint order, as a
     /// shot records them.
     pub fn painted_semantics(&mut self) -> Vec<(Semantics, Bounds<Pixels>)> {
-        let painted = Rc::new(RefCell::new(Vec::new()));
-        let found = painted.clone();
-        self.visual.update(|window, cx| {
-            cx.set_global(ShotPaint::new(move |paint| {
-                if let Paint::Element(element) = paint {
-                    found.borrow_mut().push((element.semantics, element.bounds));
-                }
-                None
-            }));
-            window.refresh();
-            window.draw(cx).clear(cx);
-            cx.remove_global::<ShotPaint>();
-        });
-        painted.take()
+        self.visual.update(painted_semantics)
     }
 
     /// The words the window paints, in the order it paints them.
@@ -189,4 +174,27 @@ impl HarnessWindow {
         self.resize(gpui::size(px(800.), px(600.)));
         self.scale(1.);
     }
+}
+
+/// Each labelled element `window` paints, with its role, label and box, as a
+/// shot records them.
+pub fn painted_elements(window: &mut Window, cx: &mut App) -> Vec<(Role, String, Bounds<Pixels>)> {
+    let labelled =
+        |(semantics, bounds): (Semantics, _)| Some((semantics.role, semantics.label?, bounds));
+    painted_semantics(window, cx).into_iter().filter_map(labelled).collect()
+}
+
+fn painted_semantics(window: &mut Window, cx: &mut App) -> Vec<(Semantics, Bounds<Pixels>)> {
+    let painted = Rc::new(RefCell::new(Vec::new()));
+    let found = painted.clone();
+    cx.set_global(ShotPaint::new(move |paint| {
+        if let Paint::Element(element) = paint {
+            found.borrow_mut().push((element.semantics, element.bounds));
+        }
+        None
+    }));
+    window.refresh();
+    window.draw(cx).clear(cx);
+    cx.remove_global::<ShotPaint>();
+    painted.take()
 }

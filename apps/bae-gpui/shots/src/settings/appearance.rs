@@ -15,7 +15,7 @@ pub(super) const SCENES: [Scene<Draw>; 3] = [
 ];
 
 fn appearance(renderer: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
-    window(renderer, name, board, fixture::library())
+    window(renderer, name, board, fixture::library(), &[])
 }
 
 fn library_offline(
@@ -25,7 +25,7 @@ fn library_offline(
 ) -> gpui::Result<CapturedShot> {
     let host =
         fixture::appearance::sync_state(BridgeSyncStatusWord::Offline, BridgeSyncTone::Warning);
-    window(renderer, name, board, host)
+    window(renderer, name, board, host, &[])
 }
 
 fn sync_problem(
@@ -35,5 +35,5 @@ fn sync_problem(
 ) -> gpui::Result<CapturedShot> {
     let host =
         fixture::appearance::sync_state(BridgeSyncStatusWord::StorageFull, BridgeSyncTone::Danger);
-    window(renderer, name, board, host)
+    window(renderer, name, board, host, &[])
 }

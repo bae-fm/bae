@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::{
     Delivery, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
-use gpui::Context;
+use gpui::{App, Context};
 
 pub trait RatingSystemsCalls: Send + Sync + 'static {
     fn subscribe_rating_systems(&self) -> Arc<PulledValues<BridgeRatingSystems>>;
@@ -38,7 +38,6 @@ pub struct RatingSystemsStore {
     systems: Option<BridgeRatingSystems>,
     pending: [Option<BridgeRatingSystem>; 2],
     read_error: Option<BridgeError>,
-    write_error: Option<BridgeError>,
     read: ScreenSubscription,
 }
 
@@ -49,10 +48,6 @@ impl RatingSystemsStore {
 
     pub fn read_error(&self) -> Option<&BridgeError> {
         self.read_error.as_ref()
-    }
-
-    pub fn write_error(&self) -> Option<&BridgeError> {
-        self.write_error.as_ref()
     }
 
     pub fn pending(&self, items: BridgeRatedItems) -> Option<BridgeRatingSystem> {
@@ -91,16 +86,24 @@ impl RatingSystemsStore {
         );
     }
 
-    pub fn suspend(&mut self) -> SubscriptionEnd {
+    /// Stop following the systems, which forgets what was read: the next screen starts from its
+    /// own read. A choice still being written stays.
+    pub fn suspend(&mut self, cx: &mut Context<Self>) -> SubscriptionEnd {
+        self.systems = None;
+        self.read_error = None;
+        cx.notify();
         self.read.stop()
     }
 
+    /// Show `items` with `system`. A choice for `items` waits out an earlier one for the same
+    /// items. `on_error` hears a failed write, also after the screen has stopped following.
     pub fn choose(
         &mut self,
         items: BridgeRatedItems,
         system: BridgeRatingSystem,
         calls: Arc<impl RatingSystemsCalls>,
         count: &UnansweredCount,
+        on_error: impl FnOnce(BridgeError, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) {
         let slot = slot(items);
@@ -108,16 +111,13 @@ impl RatingSystemsStore {
             return;
         }
         self.pending[slot] = Some(system);
-        self.write_error = None;
         let mut command = count.command();
         cx.spawn(async move |owner, cx| {
-            let failure = match command.run(calls.set_rating_system(items, system)).await {
-                Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
-                Err(error) => Some(error),
-            };
+            if let Err(error) = command.run(calls.set_rating_system(items, system)).await {
+                cx.update(|cx| on_error(error, cx));
+            }
             drop(owner.update(cx, |store, cx| {
                 store.pending[slot] = None;
-                store.write_error = failure;
                 cx.notify();
             }));
             drop(command);

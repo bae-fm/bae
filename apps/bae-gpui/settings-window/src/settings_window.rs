@@ -1,6 +1,6 @@
 //! The Settings window: the panes down the side, the chosen one beside them.
 
-use std::rc::Rc;
+use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     strings::Strings,
@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeError,
 };
-use bae_gpui_bae_kit_services::{AppService, Library, LibraryCalls, LibrarySessionHandle};
+use bae_gpui_bae_kit_services::{AppService, Library, LibraryCalls};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
@@ -19,41 +19,96 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{ErrorAlert, GpuiWindow, WindowFrame};
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
+    desktop_services::DesktopServices,
+    file_manager::open_in_file_manager,
+    library_name_store::LibraryNameStore,
+    rating_systems_store::RatingSystemsStore,
     settings_navigation::{SettingsNavigation, SettingsPage},
     subsonic_store::SubsonicStore,
     ui_store::UiStore,
 };
 use gpui::{
-    div, px, size, AnyElement, AnyView, App, AppContext, Context, Div, Entity, FocusHandle,
+    div, px, size, AnyElement, AnyView, App, AppContext, Context, Div, Empty, Entity, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, Size, StyleRefinement, Styled,
     Subscription, Window,
 };
 
 use crate::{
-    settings_appearance::GpuiSettingsAppearance, settings_pane_parts::SettingsPaneParts,
-    settings_sidebar::page_title, settings_sidebar_view::SettingsSidebarView, GpuiPageHeading,
-    GpuiSettingsSidebar,
+    settings_appearance::GpuiSettingsAppearance,
+    settings_library::{
+        GpuiSettingsLibrary, LibraryPaneCaller, LibraryPaneStores, MakeLibraryPage,
+    },
+    settings_pane_parts::SettingsPaneParts,
+    settings_sidebar::page_title,
+    settings_sidebar_view::SettingsSidebarView,
+    GpuiPageHeading, GpuiSettingsSidebar,
 };
 
 /// Logs a failed call and shows it in the window's alert.
 pub type ReportFailure = Rc<dyn Fn(&'static str, &BridgeError, &mut App)>;
 
+/// The stores of the open library that the desktop app adds, which the Library pane reads.
+pub struct LibrarySettingsStores<H: DesktopServices> {
+    name: Entity<LibraryNameStore<H::LibraryName>>,
+    ratings: Entity<RatingSystemsStore>,
+    rating_calls: Arc<H::RatingSystems>,
+}
+
+impl<H: DesktopServices> LibrarySettingsStores<H> {
+    pub fn new(
+        name: Entity<LibraryNameStore<H::LibraryName>>,
+        ratings: Entity<RatingSystemsStore>,
+        rating_calls: Arc<H::RatingSystems>,
+    ) -> Self {
+        Self { name, ratings, rating_calls }
+    }
+}
+
+/// The view of one page's pane.
+enum Pane {
+    /// The window draws the page's heading over it.
+    Titled(AnyView),
+    /// The pane draws its own heading, which names the page open inside it.
+    Headed(AnyView),
+}
+
 /// Makes the view of a page's pane.
-type MakePane = Box<dyn Fn(SettingsPage, &mut App) -> Option<AnyView>>;
+type MakePane = Box<dyn Fn(SettingsPage, &mut App) -> Option<Pane>>;
 
 /// Makes each pane with the stores it reads. A page whose pane is not built
 /// shows its heading alone.
-fn pane_maker<H: LibrarySessionHandle + LibraryCalls>(
+fn pane_maker<H: DesktopServices + LibraryCalls>(
     parts: SettingsPaneParts,
     library: Rc<Library<H>>,
+    library_stores: LibraryPaneStores<H>,
 ) -> MakePane {
+    // A page of the Library pane that is not built shows its heading alone.
+    let unbuilt: MakeLibraryPage = Rc::new(|_, cx| cx.new(|_| Empty).into());
+    let caller = LibraryPaneCaller {
+        sync_page: unbuilt.clone(),
+        // The cloud home's setup sheet is not built.
+        set_up_cloud_home: Rc::new(|_, _| ()),
+        people_page: unbuilt,
+        open_folder: Rc::new(open_in_file_manager),
+    };
     Box::new(move |page, cx| match page {
         SettingsPage::Appearance => {
             let pane = cx.new(|cx| GpuiSettingsAppearance::new(parts.clone(), library.clone(), cx));
-            Some(pane.into())
+            Some(Pane::Titled(pane.into()))
         }
-        SettingsPage::Library
-        | SettingsPage::Playback
+        SettingsPage::Library => {
+            let pane = cx.new(|cx| {
+                GpuiSettingsLibrary::new(
+                    parts.clone(),
+                    library_stores.clone(),
+                    library.clone(),
+                    caller.clone(),
+                    cx,
+                )
+            });
+            Some(Pane::Headed(pane.into()))
+        }
+        SettingsPage::Playback
         | SettingsPage::Transfers
         | SettingsPage::Storage
         | SettingsPage::Import
@@ -69,7 +124,8 @@ fn pane_maker<H: LibrarySessionHandle + LibraryCalls>(
 pub struct GpuiSettingsLayout {
     /// The [`GpuiSettingsSidebar`], or a view of it.
     pub sidebar: AnyElement,
-    pub heading: GpuiPageHeading,
+    /// None over a pane that draws its own.
+    pub heading: Option<GpuiPageHeading>,
     pub pane: Option<AnyElement>,
 }
 
@@ -83,7 +139,7 @@ impl GpuiSettingsLayout {
             .flex_col()
             .px(ThemeSpace::EDGE + ThemeSpace::INLINE)
             .py(ThemeSpace::EDGE + ThemeSpace::LINE)
-            .child(self.heading.element(theme, strings, cx))
+            .children(self.heading.map(|heading| heading.element(theme, strings, cx)))
             .children(self.pane);
         let sidebar = direction.pad(
             div().flex_none().h_full().flex().py(ThemeSpace::RELATED).child(self.sidebar),
@@ -107,7 +163,7 @@ pub struct GpuiSettingsWindow {
     page: SettingsPage,
     /// The view of `page`'s pane, made as the page is selected and dropped as
     /// another one is.
-    pane: Option<AnyView>,
+    pane: Option<Pane>,
     _error_alert: Entity<ErrorAlert>,
     _subscriptions: [Subscription; 3],
 }
@@ -122,8 +178,9 @@ impl GpuiSettingsWindow {
     /// desktop app adds to them. `theme` is this window's, `ui` shows its errors and
     /// `report` logs a failed call and shows it.
     #[expect(clippy::too_many_arguments, reason = "each is one dependency of the window")]
-    pub fn new<H: LibrarySessionHandle + LibraryCalls>(
+    pub fn new<H: DesktopServices + LibraryCalls>(
         stores: &AppService<H>,
+        library_stores: LibrarySettingsStores<H>,
         library: Rc<Library<H>>,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
@@ -169,7 +226,16 @@ impl GpuiSettingsWindow {
             ui,
             report,
         );
-        let make_pane = pane_maker(parts, library);
+        let LibrarySettingsStores { name, ratings, rating_calls } = library_stores;
+        let library_stores = LibraryPaneStores::new(
+            name,
+            ratings,
+            rating_calls,
+            stores.membership_store().clone(),
+            stores.sync_status_store().clone(),
+            stores.config_store().clone(),
+        );
+        let make_pane = pane_maker(parts, library, library_stores);
         let page = navigation.read(cx).selected_page();
         let pane = make_pane(page, cx);
         let subscriptions = [
@@ -211,9 +277,15 @@ impl Render for GpuiSettingsWindow {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
-        let heading = GpuiPageHeading { title: page_title(self.page, strings), back: None };
-        let pane = self.pane.clone().map(|pane| {
-            pane.cached(StyleRefinement::default().w_full().flex_1().min_h_0()).into_any_element()
+        let title = || GpuiPageHeading { title: page_title(self.page, strings), back: None };
+        let (heading, pane) = match &self.pane {
+            None => (Some(title()), None),
+            Some(Pane::Titled(pane)) => (Some(title()), Some(pane)),
+            Some(Pane::Headed(pane)) => (None, Some(pane)),
+        };
+        let pane = pane.map(|pane| {
+            let style = StyleRefinement::default().w_full().flex_1().min_h_0();
+            pane.clone().cached(style).into_any_element()
         });
         let sidebar = AnyView::from(self.sidebar.clone())
             .cached(StyleRefinement::default().flex_none().w(GpuiSettingsSidebar::width()).h_full())

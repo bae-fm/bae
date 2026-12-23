@@ -69,7 +69,8 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     };
     let pane = Some(preview_slot("Content", cx));
     let strings = look.strings();
-    let body = GpuiSettingsLayout { sidebar, heading, pane }.element(theme, &strings, cx);
+    let body =
+        GpuiSettingsLayout { sidebar, heading: Some(heading), pane }.element(theme, &strings, cx);
     let frame = GpuiWindow::after_content(cx).frame(
         WindowFrame::Client {
             maximized: false,

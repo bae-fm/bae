@@ -22,14 +22,16 @@ use bae_gpui_services::{
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
     import_folder_entry::{ImportFolderEntry, OpenTarget},
     import_store::ImportStore,
+    library_name_store::LibraryNameStore,
     output_store::OutputStore,
+    rating_systems_store::RatingSystemsStore,
     settings_navigation::SettingsNavigation,
     sort_language::SortLanguage,
     subsonic_store::SubsonicStore,
     ui_store::{self, UiStore},
     user_defaults_codable::BrowseSortPreferences,
 };
-use bae_gpui_settings_window::GpuiSettingsWindow;
+use bae_gpui_settings_window::{GpuiSettingsWindow, LibrarySettingsStores};
 use gpui::{
     div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, IntoElement,
     ParentElement, Render, Styled, Task, Window, WindowId,
@@ -46,6 +48,9 @@ pub(super) struct AppService<H: DesktopServices> {
     sort_language: SortLanguage,
     desktop_subscriptions: Entity<DesktopSubscriptions<H>>,
     settings_navigation: Entity<SettingsNavigation>,
+    library_name: Entity<LibraryNameStore<H::LibraryName>>,
+    rating_systems: Entity<RatingSystemsStore>,
+    rating_calls: Arc<H::RatingSystems>,
     unanswered: UnansweredCount,
     discogs_check: Task<()>,
     file_panel_session: FilePanelSession,
@@ -157,6 +162,10 @@ impl<H: DesktopServices> AppService<H> {
         );
         sort_language.apply(cx);
         browse.update(cx, |browse, cx| browse.start(cx));
+        let calls = shared.handle().library_name_calls();
+        let library_name = cx.new(|_| LibraryNameStore::new(calls));
+        let rating_systems = cx.new(|_| RatingSystemsStore::default());
+        let rating_calls = shared.handle().rating_systems_calls();
         Self {
             shared,
             library,
@@ -167,6 +176,9 @@ impl<H: DesktopServices> AppService<H> {
             sort_language,
             desktop_subscriptions,
             settings_navigation: cx.new(|_| SettingsNavigation::default()),
+            library_name,
+            rating_systems,
+            rating_calls,
             unanswered,
             discogs_check,
             file_panel_session: FilePanelSession::default(),
@@ -279,6 +291,8 @@ impl<H: DesktopServices> AppService<H> {
         drop(self.import_folder_entry);
         let browse_ends = self.browse.update(cx, LibraryBrowseSession::suspend);
         drop(self.browse);
+        drop(self.library_name);
+        drop(self.rating_systems);
         drop(self.library);
         let sort_write = self.sort_language.close();
         let desktop_ends = self.desktop_subscriptions.update(cx, DesktopSubscriptions::stop);
@@ -350,9 +364,15 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
     ) -> Entity<GpuiSettingsWindow> {
         let report = failure_report(&self.ui_store, &strings, window.window_handle().window_id());
         let subsonic = self.desktop_subscriptions.read(cx).subsonic_store().clone();
+        let library_stores = LibrarySettingsStores::new(
+            self.library_name.clone(),
+            self.rating_systems.clone(),
+            self.rating_calls.clone(),
+        );
         cx.new(|cx| {
             GpuiSettingsWindow::new(
                 &self.shared,
+                library_stores,
                 self.library.clone(),
                 strings,
                 theme,

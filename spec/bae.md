@@ -223,7 +223,11 @@ screens with the same layout, colours and controls, with these differences:
   on macOS.
   Settings and the welcome screen use *this computer* and *this Mac* in running text.
 - Library settings offers *Open folder* to open the library folder in the
-  file manager. Like the Mac, Windows and Linux support local libraries and
+  file manager. On Linux bae asks the file manager to show the folder. When no
+  file manager answers, bae asks the desktop portal, which opens the directory
+  that contains the library folder. A folder that the system can't open shows
+  "Could not show the folder in the file manager." in the Settings window, and a
+  folder that is no longer there shows "The folder is no longer there." Like the Mac, Windows and Linux support local libraries and
   cloud setup. On Windows and Linux, bae offers S3, Dropbox and OneDrive
   for sync (§6.2). The app cannot join or restore an iCloud library.
 - The welcome screen lets the person scan, type or paste a code (§5.6).
@@ -5736,7 +5740,10 @@ library. Rename Library starts from the name as it stands when it opens, and
 the macOS menu bar always shows Rename Library, enabled for an admin. On the
 Mac, its Cancel is off while the name saves, and a rename that fails after the
 sheet closed, as it does when the library closes, shows in an alert titled
-*Save failed*. The sheet closes as soon as its library starts to close, or
+*Save failed*. Windows and Linux keep Cancel off and show that alert too.
+There the field and *Rename* are also off while the name saves, *Rename* is
+off while the name is blank, bae trims the name, and a rename that fails while
+the sheet is open keeps the typed name and shows why in the sheet. The sheet closes as soon as its library starts to close, or
 another library opens in its place. On the Mac, the Settings and Storage Manager
 windows show that no library is open as soon as a library starts to close, so a
 change that fails during the close shows in the app's alert. On the Mac, a change
@@ -5763,7 +5770,8 @@ The same write records what the change changes in the device-local
 the role, the person, the device, or for an approval the person it lets in
 and the name the invite gave them. coven records what kind of change it is and
 how it ended, so the row holds neither. Each change shows, in a box titled
-**Changes from this Mac** on a Mac and **Changes from this device** on Android and iOS,
+**Changes from this Mac** on a Mac, **Changes from this computer** on Windows
+and Linux and **Changes from this device** on Android and iOS,
 where the change is: a rename under the library's name on the Library page, a
 role change on that person's page above their role, and removing a person or a
 device and approving a request on People and devices. Each place shows only its
@@ -8839,6 +8847,14 @@ explains that the library is only on this Mac, and offers *Set up a cloud
 home…*. VoiceOver reads the label and the explanation as one button, the
 status as text, and *Set up a cloud home…* as a separate button. The first
 screen's library list offers removal (§6.4).
+
+On Windows and Linux, Library settings shows the same rows, with *Open
+folder* beside **Library folder**. For a library with no storage, **Sync** says
+"Not synced", explains "Your library stays on this computer." and offers *Set
+up a cloud home…*. **Sync** and **People and devices** open their pages inside
+the pane. A page's heading names it and goes back to **Library**, which returns
+the keyboard to the row that opened the page. A read that fails shows why in
+its place, with *Retry* when reading again can help.
 
 On desktop, admins can change the systems in **Ratings** through **Albums**
 and **Tracks** pop-ups. Each offers *Stars*, *Heart* and *None*. The section
