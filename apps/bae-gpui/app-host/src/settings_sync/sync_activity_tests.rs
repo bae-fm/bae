@@ -5,8 +5,8 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeActivityLine, BridgeFastValue, BridgeFastValueChange, BridgeTransferBatch,
-    BridgeUploadQueueActivity,
+    BridgeActivityLine, BridgeFastValue, BridgeFastValueChange, BridgeSyncIndicator,
+    BridgeTransferBatch, BridgeUploadQueueActivity,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -73,6 +73,86 @@ fn uploading_line_and_bar_deliver_independently(cx: &mut TestAppContext) {
     drop(activity.stop());
     settling.wait(cx, |_| count.value()).unwrap();
     WorkBudget::discrete("Deliver an Activity transfer line and its keyed bar")
+        .allow_draws(0, "The model opens no window")
+        .check(&work.take())
+        .unwrap();
+}
+
+#[gpui::test]
+fn each_pulled_indicator_reaches_the_store(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let fake = FakeSync::open(&line);
+    let count = UnansweredCount::default();
+    let (mut status, activity, settling, work) = cx.update(|cx| {
+        let settling = Settling::install(cx, line);
+        let work = ViewWorkCounter::install(cx);
+        let (status, activity) = fake.subscriptions().start(
+            &count,
+            Arc::new(FakeBugReporter::default()),
+            |error| panic!("{error}"),
+            cx,
+        );
+        (status, activity, settling, work)
+    });
+    settling.wait(cx, |_| count.value()).unwrap();
+    let moving = |cx: &TestAppContext| {
+        activity.indicator().read_with(cx, |read, _| read.value().unwrap().moving)
+    };
+    let indicator = |moving| BridgeSyncIndicator { moving, held: false, failure: None };
+
+    fake.indicator.owe(Ok(indicator(true)));
+    settling.wait(cx, |_| count.value()).unwrap();
+    assert!(moving(cx));
+    fake.indicator.owe(Ok(indicator(false)));
+    settling.wait(cx, |_| count.value()).unwrap();
+    assert!(!moving(cx));
+
+    drop(status.stop());
+    drop(activity.stop());
+    settling.wait(cx, |_| count.value()).unwrap();
+    WorkBudget::discrete("Deliver the sync indicator")
+        .allow_draws(0, "The model opens no window")
+        .check(&work.take())
+        .unwrap();
+}
+
+#[gpui::test]
+fn no_uploading_line_clears_the_last_one(cx: &mut TestAppContext) {
+    let line = OwedAnswers::default();
+    let fake = FakeSync::open(&line);
+    let count = UnansweredCount::default();
+    let (mut status, activity, settling, work) = cx.update(|cx| {
+        let settling = Settling::install(cx, line);
+        let work = ViewWorkCounter::install(cx);
+        let (status, activity) = fake.subscriptions().start(
+            &count,
+            Arc::new(FakeBugReporter::default()),
+            |error| panic!("{error}"),
+            cx,
+        );
+        (status, activity, settling, work)
+    });
+    settling.wait(cx, |_| count.value()).unwrap();
+    let total = |cx: &TestAppContext| {
+        activity
+            .uploading()
+            .read_with(cx, |read, _| Some(read.value().unwrap().as_ref()?.batch.total))
+    };
+
+    fake.uploading.owe(Ok(Some(BridgeUploadQueueActivity {
+        batch: BridgeTransferBatch { done: 0, total: 2 },
+        wait: None,
+    })));
+    settling.wait(cx, |_| count.value()).unwrap();
+    assert_eq!(total(cx), Some(2));
+    fake.uploading.owe(Ok(None));
+    settling.wait(cx, |_| count.value()).unwrap();
+    assert_eq!(total(cx), None);
+
+    drop(status.stop());
+    drop(activity.stop());
+    settling.wait(cx, |_| count.value()).unwrap();
+    WorkBudget::discrete("Deliver and clear the Uploading line")
         .allow_draws(0, "The model opens no window")
         .check(&work.take())
         .unwrap();

@@ -35,6 +35,16 @@ impl ReconnectionTest {
         answer: Result<BridgeStorageSetup, BridgeError>,
         cx: &mut TestAppContext,
     ) -> Arc<FakeStorageSetupRun> {
+        self.run_cancelled_by(|| BridgeSetupCancellation::NoSetup, answer, cx)
+    }
+
+    /// Start a reconnection whose Cancel asks `cancel` and whose sign-in waits.
+    fn run_cancelled_by(
+        &self,
+        cancel: impl Fn() -> BridgeSetupCancellation + 'static,
+        answer: Result<BridgeStorageSetup, BridgeError>,
+        cx: &mut TestAppContext,
+    ) -> Arc<FakeStorageSetupRun> {
         self.line.hold("sign_in_again");
         let fake = FakeStorageSetupRun::new(&self.line);
         fake.finishing.owe(Ok(false));
@@ -45,7 +55,7 @@ impl ReconnectionTest {
             model.run(
                 || fake.clone(),
                 move |_| async move { line.call("sign_in_again", "", || answer).await },
-                || BridgeSetupCancellation::NoSetup,
+                cancel,
                 &self.count,
                 |error| panic!("{error}"),
                 cx,
@@ -151,4 +161,43 @@ fn cancel_shows_nothing(cx: &mut TestAppContext) {
         assert!(model.error().is_none());
     });
     test.check("Cancel a storage reconnection");
+}
+
+#[gpui::test]
+fn cancel_shows_under_way_until_the_call_ends(cx: &mut TestAppContext) {
+    let test = ReconnectionTest::new(cx);
+    test.run_cancelled_by(|| BridgeSetupCancellation::Undoing, Err(BridgeError::Cancelled), cx);
+    test.model.update(cx, |model, cx| model.cancel(cx));
+    test.settling.wait(cx, |_| 0).unwrap();
+    test.model.read_with(cx, |model, _| assert!(model.is_running()));
+
+    test.finish_sign_in(cx);
+    test.model.read_with(cx, |model, _| {
+        assert!(!model.is_running());
+        assert!(model.error().is_none());
+    });
+    test.check("Cancel a storage reconnection that has to undo its work");
+}
+
+#[gpui::test]
+fn finishing_is_not_cancelled(cx: &mut TestAppContext) {
+    let test = ReconnectionTest::new(cx);
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
+    let setup = test.run_cancelled_by(
+        || panic!("A reconnection past its point of no return was cancelled"),
+        Err(error.clone()),
+        cx,
+    );
+    setup.finishing.owe(Ok(true));
+    test.settling.wait(cx, |_| 0).unwrap();
+
+    test.model.update(cx, |model, cx| model.cancel(cx));
+    test.model.read_with(cx, |model, cx| {
+        assert!(model.is_running());
+        assert!(model.finishing(cx));
+    });
+
+    test.finish_sign_in(cx);
+    test.model.read_with(cx, |model, _| assert_eq!(model.error(), Some(&error)));
+    test.check("Finish a storage reconnection past its point of no return");
 }

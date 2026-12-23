@@ -360,3 +360,14 @@ fn set_history_sharing_reaches_the_library(cx: &mut TestAppContext) {
     );
     test.finish("set_history_sharing_reaches_the_library");
 }
+
+#[gpui::test]
+async fn opening_a_library_reads_no_library_name(_cx: &mut TestAppContext) {
+    let app = crate::FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().unwrap();
+    let calls = app.host.line.calls();
+    assert!(calls.iter().any(|call| call.name == "subscribe_members"));
+    assert!(calls.iter().any(|call| call.name == "subscribe_members_view"));
+    assert!(!calls.iter().any(|call| call.name == "subscribe_library_name"));
+    app.finish();
+}

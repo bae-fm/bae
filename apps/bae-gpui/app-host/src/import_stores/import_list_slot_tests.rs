@@ -294,6 +294,36 @@ fn test_a_reveal_asked_before_the_first_list_lands_once_the_list_does(cx: &mut T
 }
 
 #[gpui::test]
+fn test_a_reveal_waits_for_the_read_that_replaced_its_own(cx: &mut TestAppContext) {
+    let target = key(61);
+    let mut next = request();
+    next.view.tab = BridgeTriageTab::Done;
+    let mut fixtures = fixtures();
+    fixtures.pages.set(next.clone(), vec![Ok(page())]);
+    fixtures.identifying.set(BridgeImportListOrder::NewestFirst, vec![Ok(Some(target.clone()))]);
+    fixtures.reveal.set(
+        (request(), target.clone()),
+        vec![Ok(Some(BridgeImportListReveal { request: next.clone(), position: 61 }))],
+    );
+    fixtures.selection.set(
+        vec![target.clone()],
+        vec![Ok(BridgeSelectionSummary { count: 1, single: None, offers: Vec::new() })],
+    );
+    let test = Test::new(fixtures, cx);
+    test.show(cx);
+    cx.run_until_parked();
+    test.slot.update(cx, |slot, cx| slot.reveal_first_identifying(cx).unwrap());
+
+    test.slot.update(cx, ImportListSlot::retry);
+    test.settle(cx);
+
+    test.assert_request(&next, cx);
+    test.slot.update(cx, |slot, _| assert_eq!(slot.take_opening().unwrap().position, 61));
+    test.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&target)));
+    check_work(&test.work);
+}
+
+#[gpui::test]
 fn test_a_reveal_with_no_list_fails(cx: &mut TestAppContext) {
     let test = Test::new(fixtures(), cx);
     test.slot

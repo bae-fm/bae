@@ -399,6 +399,24 @@ fn covered_track(art: BridgeImageRef) -> BridgeMediaControlPlayback {
 }
 
 #[gpui::test]
+fn an_idle_preview_keeps_the_library_now_playing(cx: &mut TestAppContext) {
+    let fixture = LiveCase::new(cx);
+    let published = Rc::new(RefCell::new(Vec::new()));
+    let (_events, receive) = async_channel::unbounded();
+    let _session = fixture.connect(cx, published.clone(), receive);
+    fixture.settle(cx);
+
+    fixture.read.owe(Ok(track("track-1", false)));
+    fixture.timeline.owe(Ok(line("track-1", 30_000, 0, true)));
+    fixture.settle(cx);
+
+    let published = published.borrow();
+    let shown = published.last().unwrap().playback.as_ref().unwrap();
+    assert_eq!(shown.metadata.title.as_deref(), Some("Title track-1"));
+    assert_eq!(shown.position.unwrap().position_ms, 30_000);
+}
+
+#[gpui::test]
 fn artwork_comes_from_the_image_store(cx: &mut TestAppContext) {
     let fixture = LiveCase::new(cx);
     let art = BridgeImageRef {

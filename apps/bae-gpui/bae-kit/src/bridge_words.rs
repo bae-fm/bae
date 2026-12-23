@@ -72,6 +72,8 @@ mod move_to_this_mac_words_tests;
 mod pane_failure_tests;
 #[cfg(test)]
 mod play_outcome_line_tests;
+#[cfg(test)]
+mod sync_words_tests;
 
 #[cfg(test)]
 fn strings(language: &str) -> Strings {

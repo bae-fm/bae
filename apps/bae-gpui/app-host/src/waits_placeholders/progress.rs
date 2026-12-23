@@ -335,6 +335,42 @@ async fn retargets_from_the_visible_edge(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_current_value_shows_at_once_and_ends_a_glide(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (track, mut input, counter) = track_fixture(&app, false).await;
+    set(&track, &app, ProgressFill::Counted(0.25), FastValueArrival::Current);
+    set(&track, &app, ProgressFill::Counted(0.75), FastValueArrival::Pushed);
+    frame(&app, &mut input, Duration::from_millis(125));
+    assert_eq!(accent_bounds(&mut input).unwrap().size.width.as_f32(), 100.);
+    counter.take();
+
+    set(&track, &app, ProgressFill::Counted(0.35), FastValueArrival::Current);
+    assert_eq!(accent_bounds(&mut input).unwrap().size.width.as_f32(), 70.);
+    WorkBudget::discrete("Show a current value during a glide").check(&counter.take()).unwrap();
+    frame(&app, &mut input, Duration::from_millis(125));
+    assert_eq!(accent_bounds(&mut input).unwrap().size.width.as_f32(), 70.);
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+#[gpui::test]
+async fn the_first_share_and_done_show_at_once(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (track, mut input, counter) = track_fixture(&app, false).await;
+    counter.take();
+
+    set(&track, &app, ProgressFill::Counted(0.2), FastValueArrival::Pushed);
+    assert_eq!(accent_bounds(&mut input).unwrap().size.width.as_f32(), 40.);
+    WorkBudget::discrete("Show the first share").check(&counter.take()).unwrap();
+
+    set(&track, &app, ProgressFill::Counted(1.), FastValueArrival::Pushed);
+    assert_eq!(accent_bounds(&mut input).unwrap().size.width.as_f32(), 200.);
+    WorkBudget::discrete("Show a finished share").check(&counter.take()).unwrap();
+    input.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+#[gpui::test]
 async fn changing_the_step_key_ignores_a_late_value(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let (source, handle, mut input, counter) = step_fixture(&app, ProgressLook::Line, true).await;
