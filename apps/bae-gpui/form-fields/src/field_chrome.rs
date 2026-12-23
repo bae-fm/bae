@@ -9,6 +9,9 @@ pub enum FieldChrome {
     Multiline,
     Inline,
     Bare,
+    /// A field on a value's inset, boxed with the inset's padding, which its
+    /// parent colours.
+    Inset,
 }
 
 impl FieldChrome {
@@ -26,6 +29,11 @@ impl FieldChrome {
         let field = gpui::div().flex().items_center();
         match self {
             Self::Bare => field,
+            // The trailing padding gives the caret a point of its own.
+            Self::Inset => field
+                .pl(ThemeSpace::COMPACT - ThemeSpace::HAIRLINE)
+                .pr(ThemeSpace::COMPACT - ThemeSpace::HAIRLINE - px(1.))
+                .py(ThemeSpace::HAIRLINE),
             Self::Inline => {
                 let fill = theme.surfaces().field;
                 let edge = theme.color(GpuiThemeColor::FIELD_EDGE);
@@ -63,7 +71,7 @@ impl FieldChrome {
     /// show none.
     pub(super) fn ring(self, theme: GpuiTheme, focused: bool, invalid: bool) -> Option<Rgba> {
         match self {
-            Self::Bare | Self::Inline => None,
+            Self::Bare | Self::Inline | Self::Inset => None,
             Self::Boxed | Self::Multiline => ring_color(theme, focused, invalid),
         }
     }

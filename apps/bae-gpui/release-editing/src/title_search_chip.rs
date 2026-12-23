@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, view_work_counter::ViewWorkCounter};
-use bae_gpui_form_fields::{EditorEvent, EditorOptions, InputKind, TextEditor};
+use bae_gpui_form_fields::{EditorEvent, EditorOptions, FieldChrome, InputKind, TextEditor};
 use gpui::{
     div, px, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
     Pixels, Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription, Window,
@@ -70,6 +70,7 @@ impl TitleSearchChip {
             cx.new(|cx| {
                 let mut editor = TextEditor::new(options, words, theme, window, cx);
                 editor.set_text_style(GpuiThemeTextStyle::DETAIL);
+                editor.set_chrome(FieldChrome::Inset);
                 editor.set_submit_handler();
                 editor
             })
@@ -169,17 +170,18 @@ impl Render for TitleSearchChip {
         let field = |editor: &Entity<TextEditor>, overlaps_next: bool, cx: &App| {
             let words = SharedString::from(editor.read(cx).text().to_owned());
             let mut field = value_inset(theme)
+                .p_0()
                 .relative()
                 .min_w(FIELD_LEAST_WIDTH + (ThemeSpace::COMPACT - ThemeSpace::HAIRLINE) * 2.)
-                .child(div().invisible().whitespace_nowrap().pr(px(1.)).child(words))
                 .child(
                     div()
-                        .absolute()
-                        .inset_0()
+                        .invisible()
+                        .whitespace_nowrap()
                         .px(ThemeSpace::COMPACT - ThemeSpace::HAIRLINE)
                         .py(ThemeSpace::HAIRLINE)
-                        .child(editor.clone()),
-                );
+                        .child(words),
+                )
+                .child(div().absolute().inset_0().child(editor.clone()));
             if overlaps_next {
                 field = field.mr(ThemeSpace::LINE - ThemeSpace::COMPACT);
             }

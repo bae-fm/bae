@@ -424,6 +424,7 @@ impl TextEditor {
                 (self.text_height() + ThemeSpace::LINE * 2. + px(2.)).max(px(22.))
             }
             FieldChrome::Bare => self.text_height(),
+            FieldChrome::Inset => self.text_height() + ThemeSpace::HAIRLINE * 2.,
         }
     }
 

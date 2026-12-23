@@ -321,7 +321,7 @@ impl GpuiIdentifierChip {
         let retry = keyed_focus(format!("{id}-retry"), window, cx);
         let values = match &self.content {
             ChipContent::Values(values) => {
-                Some(ValuesHandles::keyed(&id, values, theme, window, cx))
+                Some(ValuesHandles::keyed(&id, values, theme, stack, window, cx))
             }
             ChipContent::Empty | ChipContent::Value(_) => None,
         };
@@ -334,7 +334,7 @@ impl GpuiIdentifierChip {
         let style = self.style;
         let help = self.help.clone();
         let Some(press) = self.press.clone() else {
-            let parts = self.parts(true, values, theme, strings, stack, cx);
+            let parts = self.parts(true, values, theme, strings, cx);
             // A dash chip is its name alone, which is the whole chip's element.
             let dash = style == IdentifierChipStyle::Dash;
             return style
@@ -352,7 +352,7 @@ impl GpuiIdentifierChip {
                 .into_any_element();
         };
         let control = Control::new(id, self.spoken(strings), &toggle).enabled(self.enabled);
-        let parts = self.parts(false, values, theme, strings, stack, cx);
+        let parts = self.parts(false, values, theme, strings, cx);
         let view = match separate {
             true => div().flex().min_w_0().items_center().gap(ThemeSpace::COMPACT),
             false => style.frame(theme),
@@ -364,9 +364,11 @@ impl GpuiIdentifierChip {
         let button = button.children(parts);
         let press = move |window: &mut Window, cx: &mut App| press(window, cx);
         match separate {
+            // The toggle beside a failure is drawn as the name and value alone, not as a
+            // button's face.
             true => style
                 .frame(theme)
-                .child(control.pressed_button(button, false, press, cx))
+                .child(control.action(button, false, press))
                 .children(trailing)
                 .into_any_element(),
             false => control.pressed_button(button.children(trailing), false, press, cx),
@@ -381,7 +383,6 @@ impl GpuiIdentifierChip {
         handles: Option<ValuesHandles>,
         theme: GpuiTheme,
         strings: &Strings,
-        stack: &Entity<Presentations>,
         cx: &App,
     ) -> Vec<AnyElement> {
         let id = &self.id;
@@ -416,7 +417,7 @@ impl GpuiIdentifierChip {
                 let shown = SharedString::from(values.shown.clone());
                 parts.push(part(value(), "value", shown));
                 if let (Some(more), Some(handles)) = (values.more_title(strings), handles) {
-                    parts.push(self.more_button(values, more, handles, theme, strings, stack, cx));
+                    parts.push(self.more_button(values, more, handles, theme, strings, cx));
                 }
             }
         }
@@ -425,7 +426,6 @@ impl GpuiIdentifierChip {
 
     /// The +N button, whose popover lists every value. The button reads every value, as the
     /// first alone would leave the rest unheard.
-    #[allow(clippy::too_many_arguments)]
     fn more_button(
         &self,
         values: &IdentifierChipValues,
@@ -433,10 +433,9 @@ impl GpuiIdentifierChip {
         handles: ValuesHandles,
         theme: GpuiTheme,
         strings: &Strings,
-        stack: &Entity<Presentations>,
         cx: &App,
     ) -> AnyElement {
-        let ValuesHandles { focus, anchor, popover } = handles;
+        let ValuesHandles { focus, anchor, popover, stack } = handles;
         let id = SharedString::from(format!("{}-more", self.id));
         let control = Control::new(id, more.clone(), &focus).enabled(self.enabled);
         let button = control
@@ -445,7 +444,6 @@ impl GpuiIdentifierChip {
             .text_color(self.style.name_color(theme))
             .child(anchor.record())
             .child(shot_text(more, cx));
-        let stack = stack.clone();
         control.pressed_button(
             button,
             false,
@@ -470,6 +468,8 @@ struct ValuesHandles {
     focus: FocusHandle,
     anchor: AnchorBounds,
     popover: Entity<GpuiIdentifierValuesPopover>,
+    /// The window's stack, which opens the popover.
+    stack: Entity<Presentations>,
 }
 
 impl ValuesHandles {
@@ -477,6 +477,7 @@ impl ValuesHandles {
         id: &SharedString,
         values: &IdentifierChipValues,
         theme: GpuiTheme,
+        stack: &Entity<Presentations>,
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
@@ -496,7 +497,7 @@ impl ValuesHandles {
             popover.lines.clone_from(&values.all);
             popover.theme = theme;
         });
-        Self { focus, anchor, popover }
+        Self { focus, anchor, popover, stack: stack.clone() }
     }
 }
 

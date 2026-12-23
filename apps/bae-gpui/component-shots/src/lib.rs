@@ -61,6 +61,10 @@ mod gpui_help_tag;
 #[cfg(target_os = "linux")]
 mod gpui_icon_button;
 #[cfg(target_os = "linux")]
+mod gpui_identifier_band;
+#[cfg(target_os = "linux")]
+mod gpui_identifier_chip;
+#[cfg(target_os = "linux")]
 mod gpui_import_destination;
 #[cfg(target_os = "linux")]
 mod gpui_inline_field;
@@ -306,6 +310,8 @@ mod scenes {
             &super::gpui_import_destination::SCENES,
             &super::gpui_inline_field::SCENES,
             &super::gpui_form_heading::SCENES,
+            &super::gpui_identifier_band::SCENES,
+            &super::gpui_identifier_chip::SCENES,
             &super::gpui_note::SCENES,
             &super::gpui_picture_choice::SCENES,
             &super::gpui_progress_line::SCENES,

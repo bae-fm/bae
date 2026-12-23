@@ -149,6 +149,12 @@ impl GpuiIdentifierBand {
         cx.notify();
     }
 
+    /// List the catalog numbers that nothing confirmed, or fold them again.
+    pub fn set_lists_catalog_candidates(&mut self, lists: bool, cx: &mut Context<Self>) {
+        self.lists_catalog_candidates = lists;
+        cx.notify();
+    }
+
     /// A press that sends `edit`.
     fn sends(&self, edit: BridgeLookupChoiceEdit) -> WindowAction {
         let send = self.actions.edit.clone();
@@ -401,10 +407,8 @@ impl GpuiIdentifierBand {
             false,
             move |_, cx| {
                 // A press can arrive as the band closes, which leaves nothing to list.
-                let _closed = band.update(cx, |band, cx| {
-                    band.lists_catalog_candidates = expands;
-                    cx.notify();
-                });
+                let _closed =
+                    band.update(cx, |band, cx| band.set_lists_catalog_candidates(expands, cx));
             },
             cx,
         )
