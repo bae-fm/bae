@@ -149,7 +149,7 @@ fn insert_above_keeps_the_rows(cx: &mut TestAppContext) {
     });
     probe.deliver(vec!["new", "first", "second", "third"], 4);
     settled.wait(cx, |_| count.value()).unwrap();
-    list.update(cx, |list, _| assert_eq!(list.take_anchor_position(), Some((2, px(-3.)))));
+    list.read_with(cx, |list, _| assert_eq!(list.anchor_position(), Some((2, px(-3.)))));
 }
 
 struct TestList {

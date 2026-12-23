@@ -5,7 +5,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::{GpuiTheme, GpuiWindowTheme, ThemeSize},
+    theme::{GpuiWindowTheme, ThemeSize},
     BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeArtistSummary,
     BridgeComposerSummary, BridgeCountLabel, BridgeError, BridgeImageRef, BridgeLibraryImageType,
     BridgeSortDirection, RecordingBugReporter,
@@ -31,8 +31,7 @@ use bae_gpui_services::{
 use bae_gpui_test_support::Settling;
 use gpui::{
     div, point, px, size, AnyView, AppContext, Context, Entity, FocusHandle, IntoElement,
-    Modifiers, ParentElement, Pixels, Point, Render, Styled, TestAppContext, Window,
-    WindowAppearance, WindowHandle,
+    Modifiers, ParentElement, Pixels, Point, Render, Styled, TestAppContext, Window, WindowHandle,
 };
 use serde_json::Value;
 
@@ -112,10 +111,6 @@ pub(crate) fn picture(person_id: &str) -> BridgeImageRef {
     }
 }
 
-fn light() -> GpuiTheme {
-    GpuiTheme::resolve(Default::default(), WindowAppearance::Light)
-}
-
 /// The page the view builds for a picked person, in place of the person page.
 struct PickedPage {
     person_id: String,
@@ -184,6 +179,7 @@ impl PeopleWindow {
         let settings = crate::settings_directory();
         let (counter, settling) = cx.update(|cx| {
             focus::bind_keys(cx);
+            cx.set_reduce_motion(true);
             (ViewWorkCounter::install(cx), Settling::install(cx, line.clone()))
         });
         let fake_images = Arc::new(FakeImages::new(line.clone()));
@@ -222,7 +218,7 @@ impl PeopleWindow {
             let (session, ui, count) = (session.clone(), ui.clone(), count.clone());
             let library = library.clone();
             cx.open_window(Default::default(), move |window, cx| {
-                let theme = GpuiWindowTheme::fixed(light(), cx);
+                let theme = GpuiWindowTheme::fixed(crate::stage::theme(), cx);
                 let strings = cx.new(|_| test_strings::english());
                 cx.new(|cx| {
                     let back = cx.new(|cx| {
@@ -295,7 +291,7 @@ impl PeopleWindow {
             .update(|cx| {
                 ui.update(cx, |ui, cx| ui.set_library_browser_mode(Row::MODE, cx));
                 window.update(cx, |host, window, cx| {
-                    let theme = GpuiWindowTheme::fixed(light(), cx);
+                    let theme = GpuiWindowTheme::fixed(crate::stage::theme(), cx);
                     let strings = cx.new(|_| test_strings::english());
                     let config = cx.new(|_| fake_config("library-1"));
                     let root = host.root.clone();

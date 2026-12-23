@@ -41,22 +41,28 @@ impl<Row: BrowseSummaryDisplay> BrowseList<Row> {
         let top = kept.borrow().offset;
         set_top(&scroll, top);
         let page = PageScroll::appeared(scrolls, top, true, cx);
-        cx.observe(&list, Self::list_changed).detach();
-        Self { list, row, kept, scroll, page }
+        cx.observe(&list, |view, _, cx| {
+            view.follow_list(cx);
+            cx.notify();
+        })
+        .detach();
+        let mut view = Self { list, row, kept, scroll, page };
+        // The list's query went on reading while the list was out of view.
+        view.follow_list(cx);
+        view
     }
 
-    fn list_changed(&mut self, list: Entity<PersonList<Row>>, cx: &mut Context<Self>) {
-        // A row that came or went above the top row moves the scroll with that row.
-        if let Some((position, offset)) = list.update(cx, |list, _| list.take_anchor_position()) {
+    /// Move the scroll with the list: with the top row when rows came or went above it, and to
+    /// the top when nobody is left.
+    fn follow_list(&mut self, cx: &mut Context<Self>) {
+        let list = self.list.read(cx);
+        if let Some((position, offset)) = list.anchor_position() {
             set_top(&self.scroll, GpuiLibraryRow::height() * position as f32 - offset);
         }
-        // A list with nobody left stands at its top.
-        let list = list.read(cx);
         if list.count().is_some() && list.position_count() == 0 {
             set_top(&self.scroll, px(0.));
             self.stand_at(px(0.), cx);
         }
-        cx.notify();
     }
 
     /// The offset the scroll stands at. A wheel turn can take the handle's offset past either

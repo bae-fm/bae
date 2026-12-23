@@ -4,8 +4,9 @@ use bae_gpui_bae_kit::{
     theme::ThemeSpace, BridgeArtistSortField, BridgeArtistSummary, BridgeComposerSummary,
     BridgeError, BridgeErrorCategory, BridgeSortDirection,
 };
+use bae_gpui_library_kit::GpuiLibraryRow;
 use bae_gpui_services::sort_criterion_representable::SortCriteria;
-use bae_gpui_work_budgets::scroll_person_list;
+use bae_gpui_work_budgets::{retry_person_list, scroll_person_list};
 use gpui::{px, Pixels, TestAppContext};
 
 use super::people_window::{artists, composers, picture, Listed, PeopleWindow, HEIGHT};
@@ -26,6 +27,18 @@ fn composers_offset(window: &PeopleWindow) -> Pixels {
 
 fn collapse(window: &PeopleWindow) -> f32 {
     window.collapse.borrow().progress()
+}
+
+/// Sort the artists by name from the last, without waiting for the rows.
+fn reverse_artists(window: &mut PeopleWindow) {
+    let mut sort = SortCriteria::<BridgeArtistSortField>::default();
+    sort.set_direction(BridgeArtistSortField::Name, BridgeSortDirection::Descending)
+        .expect("the default sort is by name");
+    let session = window.session.clone();
+    window.begin(|cx| {
+        let slot = session.read(cx).artists().0.clone();
+        slot.update(cx, |slot, cx| slot.set_sort(sort, |error, _| panic!("{error}"), cx));
+    });
 }
 
 #[gpui::test]
@@ -51,6 +64,24 @@ async fn returns_at_the_kept_offset(cx: &mut TestAppContext) {
     assert_eq!(collapse(&window), 1.);
     // The rows in view are the ones it left, which it already asked for.
     assert_eq!(window.reports(), reports);
+}
+
+#[gpui::test]
+async fn a_scroll_beside_a_page_leaves_the_page_alone(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    let row = window.middle("Artist 002");
+    window.click(row);
+    window.counter.take();
+
+    // The picked row stays in view, where it keeps the keyboard's focus.
+    window.wheel(-1.);
+
+    assert!(artists_offset(&window) > px(0.));
+    scroll_person_list()
+        .allow_renders("PickedPage", 0, "nothing the page reads changed")
+        .check(&window.counter.take())
+        .unwrap_or_else(|error| panic!("{error}"));
 }
 
 #[gpui::test]
@@ -128,14 +159,7 @@ async fn a_reversed_sort_keeps_the_rows_until_the_new_ones_arrive(cx: &mut TestA
     let shown = window.painted("Artist ");
 
     window.line.hold("subscribe_list_view");
-    let mut sort = SortCriteria::<BridgeArtistSortField>::default();
-    sort.set_direction(BridgeArtistSortField::Name, BridgeSortDirection::Descending)
-        .expect("the default sort is by name");
-    let session = window.session.clone();
-    window.begin(|cx| {
-        let slot = session.read(cx).artists().0.clone();
-        slot.update(cx, |slot, cx| slot.set_sort(sort, |error, _| panic!("{error}"), cx));
-    });
+    reverse_artists(&mut window);
     assert_eq!(window.painted("Artist "), shown, "the old rows stay while the new ones are read");
 
     window.line.release("subscribe_list_view");
@@ -144,6 +168,44 @@ async fn a_reversed_sort_keeps_the_rows_until_the_new_ones_arrive(cx: &mut TestA
     assert_eq!(artists_offset(&window), kept);
     assert_eq!(reversed.len(), shown.len());
     assert!(reversed[0] > reversed[1], "the rows are reversed: {reversed:?}");
+}
+
+#[gpui::test]
+async fn a_reversed_sort_does_not_follow_the_top_row(cx: &mut TestAppContext) {
+    // A list a little taller than the view, so that one window has every person in either
+    // order.
+    let height = HEIGHT - 40. - f32::from(ThemeSpace::SECTION) - f32::from(ThemeSpace::INLINE);
+    let count = (height / PeopleWindow::row_height()).ceil() as usize;
+    let listed = Listed { artists: artists(count), ..Default::default() };
+    let mut window = PeopleWindow::open(listed, cx).await;
+    window.show::<BridgeArtistSummary>();
+
+    reverse_artists(&mut window);
+    window.settle();
+
+    assert_eq!(artists_offset(&window), px(0.));
+    assert_eq!(window.painted("Artist ")[0], format!("Artist {:03}", count - 1));
+}
+
+#[gpui::test]
+async fn a_row_that_came_above_while_away_keeps_the_top_row(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    window.wheel(-30.);
+    let kept = artists_offset(&window);
+    let shown = window.painted("Artist ");
+    window.hide();
+
+    let mut grown = listed();
+    let mut newcomer = artists(1).remove(0);
+    (newcomer.person_id, newcomer.name) = ("newcomer".into(), "Artist new".into());
+    grown.artists.insert(0, newcomer);
+    let listing = window.listing.clone();
+    window.update(move |_| listing.change(grown.rows(), Vec::new()));
+    window.show::<BridgeArtistSummary>();
+
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), kept + GpuiLibraryRow::height());
 }
 
 #[gpui::test]
@@ -198,7 +260,14 @@ async fn a_failed_first_read_is_retried_in_its_place(cx: &mut TestAppContext) {
 
     window.listing.fail_lists(None);
     let retry = window.middle("Retry");
+    let reads = |window: &PeopleWindow| {
+        (window.calls("subscribe_list_count").len(), window.calls("subscribe_list_view").len())
+    };
+    let (counts, views) = reads(&window);
+    window.counter.take();
     window.click(retry);
+    retry_person_list().check(&window.counter.take()).unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(reads(&window), (counts + 1, views + 1));
     assert!(window.painted("Could not read").is_empty());
     assert_eq!(window.painted("Artist ")[0], "Artist 000");
 }

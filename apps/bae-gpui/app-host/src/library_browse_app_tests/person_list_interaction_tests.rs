@@ -63,7 +63,7 @@ async fn back_clears_the_pick(cx: &mut TestAppContext) {
     let row = window.middle("Artist 002");
     window.click(row);
 
-    window.click_within("Back to Artists", clear_person_pick("go_back_to_artist_list"));
+    window.click_within("Back to Artists", clear_person_pick());
 
     assert_eq!(selected_artist(&window), None);
     assert!(window.painted("Page of").is_empty());
@@ -100,8 +100,14 @@ async fn a_row_answers_the_keyboard(cx: &mut TestAppContext) {
     let row = window.middle("Artist 001");
     window.click(row);
     window.input.shortcut("tab");
+    window.settle();
+    window.counter.take();
     window.input.press_space();
     window.settle();
 
+    pick_person_in_list("pick_artist_by_keyboard")
+        .check(&window.counter.take())
+        .unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(selected_artist(&window).as_deref(), Some("artist-2"));
+    assert_eq!(window.painted("Page of"), ["Page of artist-2"]);
 }

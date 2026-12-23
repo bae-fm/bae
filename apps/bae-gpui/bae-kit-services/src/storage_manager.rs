@@ -230,8 +230,8 @@ impl StorageManagerStore {
         }
     }
 
-    pub fn take_anchor_position(&self, cx: &mut App) -> Option<(usize, Pixels)> {
-        self.list.as_ref()?.update(cx, |list, _| list.take_anchor_position())
+    pub fn anchor_position(&self, cx: &App) -> Option<(usize, Pixels)> {
+        self.list.as_ref()?.read(cx).anchor_position()
     }
 
     pub fn queues(&self) -> Option<&Entity<StorageQueues>> {

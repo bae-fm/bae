@@ -8507,7 +8507,11 @@ has yet to arrive. The list keeps the top row's identity and offset when rows
 shift above it. If the row disappears, the list uses the current position.
 Before the artists or composers list has counted its rows, it asks for the rows
 that cover its view at the scroll it keeps, and one more. It builds only the
-rows in view, and laying a row out to measure the rows asks for no picture.
+rows in view, and laying a row out to measure the rows asks for no picture. On
+Windows and Linux, an artists or composers list that comes back into view opens
+on the row it left at its top, though rows came or went above that row
+meanwhile. When the person changes the list's sort order, the list keeps its
+scroll offset and follows no row.
 
 The artist picker's search puts the artists whose id or name the text matches
 exactly first, then those whose name starts with it, then the rest, by name
@@ -9573,10 +9577,12 @@ The GPUI artists and composers list tests mount the view over the fake core,
 under Back and the heading's scroll list. They pick a person, go back, scroll,
 switch between the two lists, reverse the sort while the new rows are still to
 come, fail a first read and retry it, and drag the window shorter. A click that
-picks a person or goes back takes two draws. A turn of the wheel takes two,
-one for the scrolled rows and one for the rows the list then reads. A drag that
-makes the window shorter takes a draw for each size and one for each change of
-the rows in view.
+picks a person or goes back takes two draws, as does Space on a focused row. A
+turn of the wheel takes two, one for the scrolled rows and one for the rows the
+list then reads, and draws nothing of the picked person's page again. A click on
+*Retry* takes five: the press, the release, the count, the rows and the rows the
+list then reads. A drag that makes the window shorter takes a draw for each size
+and one for each change of the rows in view.
 
 The Mac library search tests open a window over the fake core. They count
 work as typing shows results or *No matches* and as choosing a result shows

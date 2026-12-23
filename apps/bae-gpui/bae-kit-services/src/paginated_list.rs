@@ -65,7 +65,6 @@ pub struct PaginatedList<Row, Id, Extra = (), Sections = (), Mark = ()> {
     reported: Option<Range<usize>>,
     reveal: Option<Range<usize>>,
     anchor: Option<ListAnchor<Id>>,
-    restore: Option<(usize, Pixels)>,
     waiting: Waiting<ListWait>,
     sections_answered: bool,
     sections_revision: u64,
@@ -108,7 +107,6 @@ where
             reported: None,
             reveal: None,
             anchor: None,
-            restore: None,
             waiting: Waiting::default(),
             sections_answered: false,
             sections_revision: 0,
@@ -165,7 +163,6 @@ where
         self.fresh_window = false;
         self.reported = None;
         self.reveal = None;
-        self.restore = None;
         self.waiting.release_all();
         [self.rows_read.stop(), self.count_read.stop(), self.sections_read.stop()]
     }
@@ -317,11 +314,6 @@ where
     }
 
     fn publish_rows(&mut self, next: ListViewDelivery<Row, Mark>) -> Delivery {
-        self.restore = self.anchor.as_ref().and_then(|anchor| {
-            let position = next.rows.iter().position(|row| (self.id)(row) == anchor.id)?;
-            let position = next.start.saturating_add(position);
-            (position != anchor.position).then_some((position, anchor.offset))
-        });
         self.fresh_window = true;
         self.window = Some(next);
         if let Some(count) = &self.count {
@@ -479,7 +471,11 @@ where
             return;
         }
         self.viewport = range;
-        self.anchor = anchor;
+        // The rows of a window that is being replaced can be in another order than the ones
+        // asked for, so none of them anchors those.
+        if self.replacement.is_none() {
+            self.anchor = anchor;
+        }
         if self.ready_reveal().is_some_and(|position| self.viewport.contains(&position)) {
             self.reveal = None;
         }
@@ -504,8 +500,14 @@ where
         self.settle_waits();
     }
 
-    pub fn take_anchor_position(&mut self) -> Option<(usize, Pixels)> {
-        self.restore.take()
+    /// Where the row last reported at the top stands now, and its offset from the top of the
+    /// view, when rows that came or went above it moved it.
+    pub fn anchor_position(&self) -> Option<(usize, Pixels)> {
+        let anchor = self.anchor.as_ref()?;
+        let window = self.window.as_ref()?;
+        let position = window.rows.iter().position(|row| (self.id)(row) == anchor.id)?;
+        let position = window.start.saturating_add(position);
+        (position != anchor.position).then_some((position, anchor.offset))
     }
 
     fn report(&mut self) {

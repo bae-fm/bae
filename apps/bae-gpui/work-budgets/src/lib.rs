@@ -140,8 +140,17 @@ pub fn pick_person_in_list(interaction: &'static str) -> WorkBudget {
 
 /// A click on Back over a picked person's page, which clears the pick.
 #[cfg(debug_assertions)]
-pub fn clear_person_pick(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction)
+pub fn clear_person_pick() -> WorkBudget {
+    WorkBudget::discrete("go_back_to_artist_list")
+}
+
+/// A click on Retry over an artists or composers list whose first read failed.
+#[cfg(debug_assertions)]
+pub fn retry_person_list() -> WorkBudget {
+    WorkBudget::discrete("retry_person_list").allow_draws(
+        5,
+        "GPUI draws the press, the release, the count, the rows and the rows the list then reads",
+    )
 }
 
 /// A turn of the wheel over the artists or composers list.

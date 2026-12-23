@@ -1,7 +1,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{LocalizedFailure, StatusTone},
+    bridge_words::{DisplayName, LocalizedFailure, StatusTone},
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -26,7 +26,7 @@ use bae_gpui_services::{
 };
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, ElementId, Entity, FocusHandle,
-    IntoElement, ParentElement, Render, SharedString, Styled, Window,
+    IntoElement, ParentElement, Render, SharedString, StyleRefinement, Styled, Window,
 };
 
 use crate::{
@@ -48,8 +48,6 @@ pub trait BrowseSummaryDisplay: Sized + 'static {
     fn person_id(&self) -> &str;
     fn name(&self) -> &str;
     fn image(&self) -> Option<&BridgeImageRef>;
-    /// The view's name, which its card shows until a person is picked.
-    fn view_name(strings: &Strings) -> SharedString;
     /// Start the list's reads, and return the list.
     fn open(session: &Entity<LibraryBrowseSession>, cx: &mut App) -> Entity<PersonList<Self>>;
     fn kept_scroll(session: &LibraryBrowseSession) -> &Rc<RefCell<KeptScroll<String>>>;
@@ -75,10 +73,6 @@ impl BrowseSummaryDisplay for BridgeArtistSummary {
 
     fn image(&self) -> Option<&BridgeImageRef> {
         self.image.as_ref()
-    }
-
-    fn view_name(strings: &Strings) -> SharedString {
-        text!(strings, Localizable, "Artists").into_owned().into()
     }
 
     fn open(session: &Entity<LibraryBrowseSession>, cx: &mut App) -> Entity<PersonList<Self>> {
@@ -118,10 +112,6 @@ impl BrowseSummaryDisplay for BridgeComposerSummary {
 
     fn image(&self) -> Option<&BridgeImageRef> {
         self.image.as_ref()
-    }
-
-    fn view_name(strings: &Strings) -> SharedString {
-        text!(strings, Localizable, "Composers").into_owned().into()
     }
 
     fn open(session: &Entity<LibraryBrowseSession>, cx: &mut App) -> Entity<PersonList<Self>> {
@@ -318,21 +308,20 @@ impl<Row: BrowseSummaryDisplay> GpuiLibraryPeople<Row> {
                 strings,
                 move |_, cx| list.update(cx, |list, cx| list.retry(cx)),
             );
-            if GpuiErrorDetailsText::from_failure(&shown, &title).is_some() {
+            if let Some(causes) = GpuiErrorDetailsText::from_failure(&shown, &title) {
                 let (stack, strings) = (self.stack.clone(), self.strings.clone());
                 notice.details = Some(NoticeDetails {
                     opening: NoticeOpening::Button,
                     focus: self.details_focus.clone(),
                     tab_stop: true,
                     open: Rc::new(move |window, cx| {
-                        let alert = strings.update(cx, |strings, _| {
-                            error_details_alert(&shown, title.clone(), None, strings)
-                        });
-                        if let Some(alert) = alert {
-                            stack.update(cx, |stack, cx| {
-                                stack.open_alert(alert, window, cx);
-                            });
-                        }
+                        let alert = error_details_alert(
+                            causes.clone(),
+                            title.clone(),
+                            None,
+                            strings.read(cx),
+                        );
+                        stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx));
                     }),
                 });
             }
@@ -412,10 +401,12 @@ impl<Row: BrowseSummaryDisplay> Render for GpuiLibraryPeople<Row> {
         let strings = self.strings.read(cx);
         let direction = TextDirection::translated(strings);
         let detail = match &self.detail {
-            Some((_, page)) => page.clone().into_any_element(),
+            Some((_, page)) => {
+                page.clone().cached(StyleRefinement::default().size_full()).into_any_element()
+            }
             None => {
                 let pane = GpuiContentUnavailable {
-                    title: Row::view_name(strings),
+                    title: Row::MODE.display_name(strings).into_owned().into(),
                     description: None,
                     actions: Vec::new(),
                 };
