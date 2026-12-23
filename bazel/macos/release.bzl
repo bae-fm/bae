@@ -2,74 +2,28 @@
 
 A release target is a Mac app, or a file made from one, built in the release's
 configuration: the edition (`bae` or `baeium`), the kind `release` and the
-release's compiler settings. A rule here sets them on the whole graph of its
-target with a transition, so that `bazel build //apps/bae-macos/bae:bae_release_prod`
+release's compiler settings (bazel/release.bzl). A rule here sets them on the
+whole graph of its target with a transition, so that `bazel build //apps/bae-macos/bae:bae_release_prod`
 builds what the release ships with no flag. local_release.bzl has the
 optimized dev app that a developer installs on their own Mac.
 """
 
 load("@rules_apple//apple:providers.bzl", "AppleBundleInfo")
-load(
-    ":development_flags.bzl",
-    "COPT",
-    "EXTRA_RUSTC_ENV",
-    "EXTRA_RUSTC_FLAG",
-    "SWIFT_COPT",
-    "with_native_debug_info",
-    "without_legacy_symbols",
-)
+load("//bazel:release.bzl", "RELEASE_INPUTS", "RELEASE_OUTPUTS", "release_settings")
 
-EDITION = "//bazel/macos:edition"
+EDITION = "//bazel:edition"
 KIND = "//bazel/macos:kind"
-_LTO = "@rules_rust//rust/settings:lto"
-_CODEGEN_UNITS = "@rules_rust//rust/settings:codegen_units"
-_PER_CRATE_FLAGS = "@rules_rust//rust/settings:per_crate_rustc_flag"
-
-# The per-crate flag of a development build that turns debug assertions on in
-# the third-party crates. The release has none in any crate.
-_DEBUG_ASSERTIONS = "@-Cdebug-assertions=on"
 
 def _release_transition_impl(settings, attr):
-    changed = without_legacy_symbols(settings) | with_native_debug_info(settings)
-
-    # Line tables in every crate, as Cargo's release profile has, for the dSYM.
-    # A development build has no debug info, and the later flag wins.
-    changed[EXTRA_RUSTC_FLAG] = changed[EXTRA_RUSTC_FLAG] + ["-Cdebuginfo=line-tables-only"]
-    return changed | {
-        "//command_line_option:apple_generate_dsym": True,
-        "//command_line_option:compilation_mode": "opt",
-        EDITION: attr.edition,
-        KIND: "release",
-        # Fat LTO and one codegen unit make the smallest, fastest app and the
-        # slowest compile.
-        _CODEGEN_UNITS: 1,
-        _LTO: "fat",
-        _PER_CRATE_FLAGS: [
-            flag
-            for flag in settings[_PER_CRATE_FLAGS]
-            if not flag.endswith(_DEBUG_ASSERTIONS)
-        ],
-    }
+    return release_settings(settings) | {EDITION: attr.edition, KIND: "release"}
 
 def _release_features_transition_impl(_settings, attr):
     return {EDITION: attr.edition, KIND: "release"}
 
 _release_transition = transition(
     implementation = _release_transition_impl,
-    inputs = [COPT, EXTRA_RUSTC_ENV, EXTRA_RUSTC_FLAG, SWIFT_COPT, _PER_CRATE_FLAGS],
-    outputs = [
-        "//command_line_option:apple_generate_dsym",
-        "//command_line_option:compilation_mode",
-        EDITION,
-        KIND,
-        _CODEGEN_UNITS,
-        _LTO,
-        COPT,
-        EXTRA_RUSTC_ENV,
-        EXTRA_RUSTC_FLAG,
-        SWIFT_COPT,
-        _PER_CRATE_FLAGS,
-    ],
+    inputs = RELEASE_INPUTS,
+    outputs = RELEASE_OUTPUTS + [EDITION, KIND],
 )
 
 # The edition and the kind pick the bridge's features, and so its exports. A

@@ -36,19 +36,9 @@ genrule(
 
 # --- The release's variants ---------------------------------------------------
 
-# Which app a build makes and for whom: the edition (spec §1.2), and whether it
-# is the release build or a dev build (spec Appendix C). The release targets'
-# transition sets both (release.bzl); every other build is a dev build of the
-# full edition.
-string_flag(
-    name = "edition",
-    build_setting_default = "bae",
-    values = [
-        "bae",
-        "baeium",
-    ],
-)
-
+# Whether a build is the release build or a dev build (spec Appendix C). The
+# release targets' transition sets it and the edition (release.bzl); every other
+# build is a dev build of the full edition.
 string_flag(
     name = "kind",
     build_setting_default = "dev",
@@ -66,7 +56,7 @@ config_setting(
 config_setting(
     name = "release_bae",
     flag_values = {
-        ":edition": "bae",
+        "//bazel:edition": "bae",
         ":kind": "release",
     },
 )
@@ -74,7 +64,7 @@ config_setting(
 config_setting(
     name = "release_baeium",
     flag_values = {
-        ":edition": "baeium",
+        "//bazel:edition": "baeium",
         ":kind": "release",
     },
 )

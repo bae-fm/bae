@@ -1,0 +1,78 @@
+"""The compiler settings of every app that bae releases, on each platform.
+
+`release_transition` sets them on the whole graph of a release target, so that
+a build of the target takes no flag and a development build keeps its own. The
+one difference between platforms is what each platform's packaging strips and
+how it names its symbols file, which the platform's rule does.
+
+Each setting, and why the release has it:
+
+- `--compilation_mode=opt`: rustc's opt-level 3, clang's -O2, Swift's -O with
+  whole-module optimization, R8 for the APK (bazel/android/release.bzl), and no
+  debug assertions in bae's own crates.
+- Fat LTO: rustc optimizes the whole Rust graph at once, which inlines across
+  crates and drops the code that no exported function reaches. The Rust code is
+  most of each app.
+- One codegen unit: rustc splits no crate into parts that it optimizes apart.
+- No debug assertions in the third-party crates, which development turns on.
+- Line tables, and the debug info that clang and Swift write in this mode: they
+  go to the symbols file, and the product ships stripped of them. The crash
+  reporter needs them to name a crash's functions, files and lines.
+- rustc's own symbol names: development's legacy names need an unstable flag,
+  and a release compiles with the stable compiler alone.
+
+Unwinding stays on: the bridge turns a panic into an error that the app shows,
+which `panic=abort` would turn into a crash.
+"""
+
+load(
+    "//bazel/macos:development_flags.bzl",
+    "COPT",
+    "EXTRA_RUSTC_ENV",
+    "EXTRA_RUSTC_FLAG",
+    "SWIFT_COPT",
+    "with_native_debug_info",
+    "without_legacy_symbols",
+)
+
+_LTO = "@rules_rust//rust/settings:lto"
+_CODEGEN_UNITS = "@rules_rust//rust/settings:codegen_units"
+_PER_CRATE_FLAGS = "@rules_rust//rust/settings:per_crate_rustc_flag"
+
+# The per-crate flag of a development build that turns debug assertions on in
+# the third-party crates.
+_DEBUG_ASSERTIONS = "@-Cdebug-assertions=on"
+
+RELEASE_INPUTS = [COPT, EXTRA_RUSTC_ENV, EXTRA_RUSTC_FLAG, SWIFT_COPT, _PER_CRATE_FLAGS]
+
+RELEASE_OUTPUTS = RELEASE_INPUTS + [
+    "//command_line_option:apple_generate_dsym",
+    "//command_line_option:compilation_mode",
+    _CODEGEN_UNITS,
+    _LTO,
+]
+
+def release_settings(settings):
+    """The release's compiler settings, from a development build's.
+
+    Args:
+        settings: a transition's settings, which hold RELEASE_INPUTS.
+
+    Returns:
+        A dict of RELEASE_OUTPUTS.
+    """
+    changed = without_legacy_symbols(settings) | with_native_debug_info(settings)
+
+    # A later flag wins over development's -Cdebuginfo=0.
+    changed[EXTRA_RUSTC_FLAG] = changed[EXTRA_RUSTC_FLAG] + ["-Cdebuginfo=line-tables-only"]
+    return changed | {
+        "//command_line_option:apple_generate_dsym": True,
+        "//command_line_option:compilation_mode": "opt",
+        _CODEGEN_UNITS: 1,
+        _LTO: "fat",
+        _PER_CRATE_FLAGS: [
+            flag
+            for flag in settings[_PER_CRATE_FLAGS]
+            if not flag.endswith(_DEBUG_ASSERTIONS)
+        ],
+    }

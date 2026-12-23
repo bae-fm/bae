@@ -32,7 +32,8 @@ bazel_dep(name = "rules_apple", version = "5.5.0")
 # Its test rules return no list of the cases they run, which CI's test report
 # counts (bazel/test_cases.bzl). Its macOS runner copies the test host into each
 # run's folder, and bae's runner places the host in a folder that the runs of
-# its build share (apple_test_host.py).
+# its build share (apple_test_host.py). It refuses an iPhone app for a device
+# with no provisioning profile, and the release workflow signs bae's.
 single_version_override(
     module_name = "rules_apple",
     patch_strip = 1,
@@ -48,6 +49,7 @@ single_version_override(
         "//bazel/patches:rules_apple-macos-bundle-directory.patch",
         "//bazel/patches:rules_apple-test-cases-output-group.patch",
         "//bazel/patches:rules_apple-macos-test-host-folder.patch",
+        "//bazel/patches:rules_apple-unsigned-device-app.patch",
     ],
 )
 

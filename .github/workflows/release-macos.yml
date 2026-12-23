@@ -1,5 +1,17 @@
 name: Release macOS
 
+# Builds the Mac app that bae distributes, from the commit it names, with the
+# release targets of apps/bae-macos/bae/BUILD.bazel (bazel/release.bzl has
+# their compiler settings and why each is set). A person starts it.
+#
+# With `publish` off, as it is unless the person sets it, a run builds, checks
+# and signs each app and keeps its DMG as the run's artifact. It sends nothing
+# to Apple or Sentry and makes no release and no tag.
+#
+# With `publish` on, a run also runs the Mac's tests first, sends the symbols to
+# Sentry and the DMGs to Apple's notary, makes the GitHub release with the DMGs
+# and their checksums, and moves the update feeds and the website to it.
+
 on:
   workflow_dispatch:
     inputs:
@@ -12,19 +24,47 @@ on:
         required: false
         default: ''
       publish:
-        description: 'Publish the release (off: build, test, sign and notarize it, and publish nothing)'
+        description: 'Publish the release (off: build and sign it, and publish nothing)'
         required: true
         type: boolean
-        default: true
+        default: false
 
 concurrency:
   group: release-macos
-  cancel-in-progress: true
+  cancel-in-progress: false
 
-env:
-  CARGO_TERM_COLOR: always
+permissions:
+  contents: read
 
 jobs:
+  # A publishing run names each secret it lacks before it builds.
+  secrets:
+    name: Check the secrets
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - name: Name each missing secret
+      env:
+        APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+        APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        APPLE_ID: ${{ secrets.APPLE_ID }}
+        APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        BAE_DATADOG_CLIENT_TOKEN: ${{ secrets.BAE_DATADOG_CLIENT_TOKEN }}
+        BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
+        BAE_SENTRY_DSN: ${{ secrets.BAE_SENTRY_DSN }}
+        PROVISIONING_PROFILE: ${{ secrets.PROVISIONING_PROFILE }}
+        SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+        SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+      run: |
+        scripts/require-secrets.sh APPLE_APP_PASSWORD APPLE_CERTIFICATE \
+          APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_TEAM_ID BAE_DATADOG_CLIENT_TOKEN \
+          BAE_DATADOG_SITE BAE_SENTRY_DSN PROVISIONING_PROFILE SENTRY_AUTH_TOKEN \
+          SENTRY_ORG SENTRY_PROJECT SPARKLE_PRIVATE_KEY
+
   calculate-version:
     name: Calculate Version
     uses: ./.github/workflows/calculate-version.yml
@@ -36,6 +76,8 @@ jobs:
 
   test:
     name: Test
+    if: inputs.publish
+    needs: secrets
     uses: ./.github/workflows/test-macos.yml
     with:
       ref: ${{ inputs.commit || github.sha }}
@@ -43,7 +85,9 @@ jobs:
   build:
     name: Build macOS (${{ matrix.edition }})
     runs-on: xcode-27
-    needs: [calculate-version, test]
+    needs: [calculate-version, secrets, test]
+    # The checks and the tests run for a publishing run alone.
+    if: ${{ !cancelled() && !failure() }}
     permissions:
       contents: read
     env:
@@ -54,6 +98,7 @@ jobs:
       BAE_DATADOG_CLIENT_TOKEN: ${{ secrets.BAE_DATADOG_CLIENT_TOKEN }}
       BAE_SENTRY_DSN: ${{ secrets.BAE_SENTRY_DSN }}
     strategy:
+      fail-fast: false
       # Build both editions from the one source: full (bae, OAuth + iCloud) and
       # baeium (S3-only). Each only uploads its signed DMG + appcast as an
       # artifact; the publish job creates the one macos-v* release from both, so
@@ -174,18 +219,12 @@ jobs:
         echo "BAE_DSYM_PATH=$DSYM_PATH" >> "$GITHUB_ENV"
 
     - name: Upload dSYM to Sentry
-      if: matrix.edition == 'full'
+      if: inputs.publish && matrix.edition == 'full'
       env:
         SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
         SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
-      run: |
-        if [[ -z "${SENTRY_AUTH_TOKEN:-}" || -z "${SENTRY_ORG:-}" || -z "${SENTRY_PROJECT:-}" ]]; then
-          echo "Sentry dSYM upload skipped: SENTRY_AUTH_TOKEN, SENTRY_ORG, or SENTRY_PROJECT is unset"
-          exit 0
-        fi
-        curl -sL https://sentry.io/get-cli/ | bash
-        sentry-cli debug-files upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" "$BAE_DSYM_PATH"
+      run: scripts/upload-symbols.sh "$BAE_DSYM_PATH"
 
     - name: Strip the executable's symbol table
       # The dSYM made above keeps every symbol, so crash reports still read
@@ -310,6 +349,7 @@ jobs:
         codesign --force --sign "$IDENTITY" "$DMG_PATH"
 
     - name: Notarize DMG
+      if: inputs.publish
       env:
         APPLE_ID: ${{ secrets.APPLE_ID }}
         APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
@@ -328,7 +368,8 @@ jobs:
     - name: Download Sparkle for signing
       run: |
         SPARKLE_VERSION="2.9.0"
-        curl -L -o /tmp/sparkle.tar.xz "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz"
+        curl -fsSL -o /tmp/sparkle.tar.xz "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz"
+        echo "01e0f0ebf6614061ea816d414de50f937d64ffa6822ad572243031ca3676fe19  /tmp/sparkle.tar.xz" | shasum -a 256 -c -
         mkdir -p /tmp/sparkle
         tar -xf /tmp/sparkle.tar.xz -C /tmp/sparkle
 
@@ -436,6 +477,10 @@ jobs:
       with:
         file: dist/bae-macos-build.log
 
+    - name: Write the checksums
+      working-directory: dist
+      run: sha256sum ./*.dmg | tee SHA256SUMS
+
     # The tag is created by the release action via the Releases API, not `git
     # push`: the workflow token may not push a tag whose commit touches workflow
     # files when main's workflow files moved during the build ("refusing to
@@ -448,12 +493,13 @@ jobs:
         # Created once with both files — an immutable release rejects a later
         # append, so the second edition can't be added after the fact.
         tag_name: macos-v${{ needs.calculate-version.outputs.version }}
-        target_commitish: ${{ github.sha }}
+        target_commitish: ${{ inputs.commit || github.sha }}
         files: |
           dist/bae-macos.dmg
           dist/baeium-macos.dmg
           dist/bae.dSYM.zip
           dist/bae-macos-build.log
+          dist/SHA256SUMS
         generate_release_notes: true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

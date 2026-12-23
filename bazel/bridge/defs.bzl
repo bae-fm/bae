@@ -18,7 +18,7 @@ _OPTIONS = PLATFORM_OPTIONS.keys()
 
 # The Mac app's edition and kind select the bridge configuration at the
 # library boundary. The library's dependencies use that configuration.
-_EDITION = "//bazel/macos:edition"
+_EDITION = "//bazel:edition"
 _KIND = "//bazel/macos:kind"
 
 # The Mac app's build of its bridge, as bridge_library's attributes. The phones'

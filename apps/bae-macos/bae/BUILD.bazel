@@ -51,6 +51,13 @@ edition_independent_swift_package(
     deps = "@swiftpkg_swift_collections//:OrderedCollections",
 )
 
+# The app's icon, which the iPhone app's release has too.
+filegroup(
+    name = "app_icon",
+    srcs = glob(["bae/AppIcon.icon/**"]),
+    visibility = ["//apps/bae-ios/bae:__pkg__"],
+)
+
 apple_resource_group(
     name = "app_resources",
     resources = [
@@ -76,7 +83,7 @@ apple_resource_group(
     macos_application(
         name = name,
         additional_contents = {"//bazel/macos:bridge_native_libraries": "Frameworks"},
-        app_icons = glob(["bae/AppIcon.icon/**"]),
+        app_icons = [":app_icon"],
         bundle_id = bundle_id,
         bundle_name = "bae",
         executable_name = name,
@@ -115,7 +122,7 @@ local_provisioning_profile(
 macos_application(
     name = "bae_signed",
     additional_contents = {"//bazel/macos:bridge_native_libraries": "Frameworks"},
-    app_icons = glob(["bae/AppIcon.icon/**"]),
+    app_icons = [":app_icon"],
     bundle_id = "fm.bae.desktop",
     bundle_name = "bae",
     entitlements = "bae/bae.entitlements",
@@ -168,7 +175,7 @@ apple_bundle_version(
         macos_application(
             name = name + "_app",
             additional_contents = {"//bazel/macos:bridge_native_libraries": "Frameworks"},
-            app_icons = glob(["bae/AppIcon.icon/**"]),
+            app_icons = [":app_icon"],
             bundle_id = bundle_id,
             bundle_name = product,
             infoplists = ["//bazel/macos:%s" % plist],

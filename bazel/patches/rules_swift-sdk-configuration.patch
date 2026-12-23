@@ -6,7 +6,7 @@
 
 +# An app and the Swift packages it imports share the same SDK modules.
 +_BAE_SETTINGS = {
-+    "@@//bazel/macos:edition": "bae",
++    "@@//bazel:edition": "bae",
 +    "@@//bazel/macos:kind": "dev",
 +}
 +

@@ -5,9 +5,12 @@ load("//bazel:test_kind.bzl", "kind_tag")
 load("//bazel:view_comparisons.bzl", "EXACT_VIEW_COMPARISONS")
 load("@rules_apple//apple:ios.bzl", "ios_application", "ios_ui_test", "ios_unit_test")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
+load("@rules_apple//apple:versioning.bzl", "apple_bundle_version")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel/ios:release.bzl", "ios_release_app")
 load("//bazel/ios:swift.bzl", "IOS_ONLY", "IOS_SWIFT_COPTS")
+load("//bazel/macos:release.bzl", "release_info_plist")
 load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 load("//bazel:test_host.bzl", "TEST_HOST_LINKOPTS")
@@ -123,6 +126,55 @@ ios_application(
     minimum_os_version = MINIMUM_OS,
     resources = [":app_resources"],
     deps = ["//apps/bae-ios/bae/Modules/bae"],
+)
+
+# The version of the release app, from `--embed_label=<version>_<build number>`
+# (a build with `--stamp`): CFBundleShortVersionString is the version, and
+# CFBundleVersion the build number, by which TestFlight orders the builds.
+apple_bundle_version(
+    name = "release_version",
+    build_label_pattern = "{version}_{build}",
+    build_version = "{build}",
+    capture_groups = {
+        "build": "[0-9]+",
+        "version": "[0-9]+(\\.[0-9]+)*(-[a-z]+)?",
+    },
+    fallback_build_label = "0.0-dev_1",
+    short_version_string = "{version}",
+)
+
+release_info_plist(
+    name = "release_info_plist",
+    replacements = {
+        "$(BAE_LOG_ENABLE_LEVEL)": "Info",
+        "$(BAE_LOG_PERSIST_LEVEL)": "Default",
+    },
+    template = "bae/Info.plist",
+)
+
+# The app the release ships, for a device and unsigned: the release workflow
+# signs it as it sends it to TestFlight. Its icon is the Mac app's, since App
+# Store Connect refuses an app with none.
+ios_application(
+    name = "bae_release_prod_app",
+    app_icons = ["//apps/bae-macos/bae:app_icon"],
+    bundle_id = "fm.bae.bae",
+    bundle_name = "bae",
+    families = FAMILIES,
+    # No signature, and no error for the missing provisioning profile.
+    features = ["disable_legacy_signing"],
+    infoplists = [":release_info_plist"],
+    minimum_os_version = MINIMUM_OS,
+    resources = [":app_resources"],
+    tags = ["manual"],
+    version = ":release_version",
+    deps = ["//apps/bae-ios/bae/Modules/bae"],
+)
+
+ios_release_app(
+    name = "bae_release_prod",
+    app = ":bae_release_prod_app",
+    tags = ["manual"],
 )
 
 # The app that the hosted tests run on this Mac, as apps/bae-ios/test.sh builds it

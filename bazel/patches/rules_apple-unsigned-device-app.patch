@@ -1,0 +1,14 @@
+--- a/apple/internal/ios_rules.bzl
++++ b/apple/internal/ios_rules.bzl
+@@ -473,7 +473,10 @@
+         ),
+     )
+ 
+-    if platform_prerequisites.platform.is_device:
++    # A target with disable_legacy_signing and no profile makes an unsigned app
++    # for a device, which another step signs.
++    unsigned = "disable_legacy_signing" in features and not provisioning_profile
++    if platform_prerequisites.platform.is_device and not unsigned:
+         processor_partials.append(
+             partials.provisioning_profile_partial(
+                 actions = actions,

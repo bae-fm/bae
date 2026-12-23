@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
 # What other packages read, among them the script that checks the BUILD files
@@ -16,6 +17,18 @@ exports_files([
 config_setting(
     name = "optimized",
     values = {"compilation_mode": "opt"},
+)
+
+# The edition that a build makes (spec §1.2). A release target's transition
+# sets it, and every other build is of the full edition.
+string_flag(
+    name = "edition",
+    build_setting_default = "bae",
+    values = [
+        "bae",
+        "baeium",
+    ],
+    visibility = ["//visibility:public"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

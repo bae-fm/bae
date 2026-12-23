@@ -7,12 +7,12 @@ runs:
     # The Xcode that bae's own builds use (.bazelrc, xcode_build), which the
     # xcode-27 image installs. Bazel's Xcode detection and the tools of the
     # release steps both read it.
-    - name: Select Xcode 27.2
+    - name: Select Xcode 27.3
       if: runner.os == 'macOS'
       shell: bash
       run: |
-        sudo xcode-select -s /Applications/Xcode_27.2.app
-        echo "DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer" >> "$GITHUB_ENV"
+        sudo xcode-select -s /Applications/Xcode_27.3.app
+        echo "DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer" >> "$GITHUB_ENV"
 
     - name: Install bazelisk
       if: runner.os == 'macOS'
