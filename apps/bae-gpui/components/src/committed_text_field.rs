@@ -9,6 +9,13 @@ use crate::{EditingCommitCommands, WriteQueue};
 
 type Save = dyn Fn(String, &mut Window, &mut App) -> Shared<Task<()>>;
 
+/// The latest write a field sent.
+struct SentWrite {
+    answer: Shared<Task<()>>,
+    /// Shows the stored value once the write has answered.
+    _shows_stored: Task<()>,
+}
+
 /// The editable draft and the writes that have been sent for it.
 pub struct CommittedTextField {
     editor: Entity<TextEditor>,
@@ -20,9 +27,7 @@ pub struct CommittedTextField {
     /// text, or its latest write had not answered.
     stored_unshown: bool,
     timer: Option<Task<()>>,
-    write: Option<Shared<Task<()>>>,
-    /// Shows the stored value once the latest write has answered.
-    answered: Option<Task<()>>,
+    write: Option<SentWrite>,
     save: Rc<Save>,
     _edits: Subscription,
 }
@@ -82,7 +87,6 @@ impl CommittedTextField {
             stored_unshown: false,
             timer: None,
             write: None,
-            answered: None,
             save: Rc::new(save),
             _edits: edits,
         }
@@ -123,8 +127,8 @@ impl CommittedTextField {
             self.editor.update(cx, |editor, cx| editor.cancel_preedit(window, cx));
             window.blur(cx);
         }
-        match self.write.clone() {
-            Some(write) => cx.spawn(async move |_, _| write.await),
+        match self.write.as_ref().map(|write| write.answer.clone()) {
+            Some(answer) => cx.spawn(async move |_, _| answer.await),
             None => Task::ready(()),
         }
     }
@@ -147,7 +151,7 @@ impl CommittedTextField {
         if self.stored_unshown
             && !editor.focus_handle(cx).is_focused(window)
             && editor.text() == self.sent
-            && self.write.as_ref().is_none_or(|write| write.peek().is_some())
+            && self.write.as_ref().is_none_or(|write| write.answer.peek().is_some())
         {
             self.restore_stored(window, cx);
         }
@@ -191,16 +195,17 @@ impl CommittedTextField {
         // What this write sends replaces a value stored before it.
         self.stored_unshown = false;
         let save = self.save.clone();
-        let write = save(next, window, cx);
-        self.write = Some(write.clone());
-        self.answered = Some(cx.spawn_in(window, async move |field, cx| {
-            write.await;
+        let answer = save(next, window, cx);
+        let answered = answer.clone();
+        let shows_stored = cx.spawn_in(window, async move |field, cx| {
+            answered.await;
             if let Err(error) =
                 field.update_in(cx, |field, window, cx| field.show_stored(window, cx))
             {
                 debug_answered_field_gone(&error);
             }
-        }));
+        });
+        self.write = Some(SentWrite { answer, _shows_stored: shows_stored });
     }
 }
 
