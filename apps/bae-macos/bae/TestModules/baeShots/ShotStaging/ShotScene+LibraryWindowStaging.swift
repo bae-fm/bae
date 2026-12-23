@@ -144,9 +144,7 @@ extension ShotScene {
         _ albums: [BridgeAlbumAppearance],
         sections: [BridgeLibraryBrowseSection]
     )
-        -> @Sendable ([BridgeSortCriterion], Bool) -> BridgeListQueries<
-            BridgeAlbumAppearance
-        >
+        -> @Sendable ([BridgeSortCriterion], Bool) -> AlbumListQueries
     {
         let grouped = albums.map {
             var album = $0

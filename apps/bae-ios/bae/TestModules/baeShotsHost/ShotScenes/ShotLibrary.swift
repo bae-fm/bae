@@ -119,7 +119,8 @@ final class ShotLibrary {
                 let view = try list.view(first, last)
                 return ListViewQuery(
                     setVisible: view.setVisible,
-                    values: answer.counting(view.values)
+                    values: answer.counting(view.values),
+                    opened: view.opened
                 )
             },
             count: list.count,

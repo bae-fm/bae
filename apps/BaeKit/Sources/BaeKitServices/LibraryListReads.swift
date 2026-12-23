@@ -41,14 +41,10 @@ struct LibraryListReads {
     /// The album list read through `handle`, under each sort and grouping
     /// asked for.
     func albumList()
-        -> @Sendable ([BridgeSortCriterion], Bool) -> BridgeListQueries<
-            BridgeAlbumAppearance
-        >
+        -> @Sendable ([BridgeSortCriterion], Bool) -> AlbumListQueries
     {
-        let list:
-            @Sendable ([BridgeSortCriterion], Bool) -> BridgeListQueries<
-                BridgeAlbumAppearance
-            > = {
+        let list: @Sendable ([BridgeSortCriterion], Bool) -> AlbumListQueries =
+            {
                 [handle, unanswered, bugReporter]
                 sort,
                 groupByArtist in
@@ -70,17 +66,23 @@ struct LibraryListReads {
                         )
                     }
                 }
-                return BridgeListQueries<BridgeAlbumAppearance>(
-                    albums: handle.albums(),
-                    unanswered: unanswered,
-                    bugReporter: bugReporter,
-                    list: .albumGrid(
-                        sort: sort,
-                        groupByArtist: groupByArtist
-                    ),
-                    sections: sections,
-                    rows: Self.albumRows
-                )
+                return AlbumListQueries { [sections] marks in
+                    BridgeListQueries<BridgeAlbumAppearance>(
+                        albums: handle.albums(),
+                        unanswered: unanswered,
+                        bugReporter: bugReporter,
+                        list: .albumGrid(
+                            sort: sort,
+                            groupByArtist: groupByArtist
+                        ),
+                        sections: sections,
+                        opened: { view in
+                            marks.opened { view.setDetailCards(cards: $0) }
+                        },
+                        taken: { marks.take($0.detailRows) },
+                        rows: Self.albumRows
+                    )
+                }
             }
         return list
     }

@@ -13,7 +13,7 @@ public final class Library: Sendable, Observable {
     /// a live read of its own.
     public let albumList:
         @Sendable (_ sortCriteria: [BridgeSortCriterion], _ groupByArtist: Bool)
-            -> BridgeListQueries<BridgeAlbumAppearance>
+            -> AlbumListQueries
     /// Where an album's card is in the album list under one sort and
     /// grouping, read live: its card in the group of the artist `sectionId`
     /// when that group holds one, else its first card; nil when the list
@@ -113,7 +113,7 @@ public final class Library: Sendable, Observable {
     public init(
         albumList:
             @escaping @Sendable ([BridgeSortCriterion], Bool)
-            -> BridgeListQueries<BridgeAlbumAppearance> = { _, _ in
+            -> AlbumListQueries = { _, _ in
                 fatalError("Library album list is not installed")
             },
         albumPlaceReads:

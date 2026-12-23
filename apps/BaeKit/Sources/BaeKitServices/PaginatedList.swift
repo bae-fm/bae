@@ -20,7 +20,7 @@ private let logger = Logger.bae("PaginatedList")
 /// they change.
 @MainActor
 @Observable
-public final class PaginatedList<Row: Identifiable & Sendable & Equatable>
+public class PaginatedList<Row: Identifiable & Sendable & Equatable>
 where Row.ID: Sendable {
     /// The list's count, from its last value: how many rows the list has,
     /// and what the count carries beside them, such as the album grid's album
@@ -91,9 +91,6 @@ where Row.ID: Sendable {
     private let queries: BridgeListQueries<Row>
     @ObservationIgnored
     private let onError: (any Error) -> Void
-    /// The cards whose rows the view marks, and the rows it says they are.
-    @ObservationIgnored
-    fileprivate let cardMarks = ListCardMarks()
     /// The view the list opened last, which delivers its rows; nil once
     /// the list is cancelled.
     @ObservationIgnored
@@ -251,8 +248,7 @@ where Row.ID: Sendable {
     /// it again.
     public func cancel() {
         cancelled = true
-        view?.deliveries.stop()
-        view = nil
+        dropView()
         countDeliveries?.stop()
         countDeliveries = nil
         sectionDeliveries?.stop()
@@ -267,8 +263,7 @@ where Row.ID: Sendable {
     /// another order never empties the screen while core reads the new
     /// window.
     private func openView(at rows: ClosedRange<Int>) {
-        view?.deliveries.stop()
-        view = nil
+        dropView()
         firstAnswered = false
         reported = rows
         guard
@@ -282,17 +277,23 @@ where Row.ID: Sendable {
                 }
             )
         else { return }
+        let deliveries = ScreenSubscription(
+            query.values,
+            onValue: { [weak self] answer in self?.take(answer) },
+            onError: { [weak self] error in self?.failed(.view, error) }
+        )
         view = OpenView(
             query: query,
-            deliveries: ScreenSubscription(
-                query.values,
-                onValue: { [weak self] answer in self?.take(answer) },
-                onError: { [weak self] error in self?.failed(.view, error) }
-            )
+            deliveries: deliveries,
+            dropped: query.opened()
         )
-        if !cardMarks.asked.isEmpty {
-            query.setDetailCards?(cardMarks.asked)
-        }
+    }
+
+    /// End the open view's reads.
+    private func dropView() {
+        view?.deliveries.stop()
+        view?.dropped()
+        view = nil
     }
 
     /// The rows on screen: the longest run of held positions, and of two
@@ -428,7 +429,7 @@ extension PaginatedList {
             delivered = next.window
             contentRevision += 1
         }
-        cardMarks.take(next.detailRows)
+        next.taken()
         settled()
     }
 }
@@ -630,22 +631,6 @@ extension PaginatedList {
     }
 }
 
-extension PaginatedList where Row == BridgeAlbumAppearance {
-    /// Mark the rows of `cards` in each answer of the view: the cards whose
-    /// details the album grid shows.
-    public func setDetailCards(_ cards: [BridgeAlbumCard]) {
-        guard cardMarks.ask(cards) else { return }
-        view?.query.setDetailCards?(cards)
-    }
-
-    /// Which row of `delivered` the view's last answer says `card` is, nil
-    /// when the answer doesn't name the card. Observation tracks each card's
-    /// mark apart.
-    public func detailRow(of card: BridgeAlbumCard) -> BridgeAlbumDetailRow? {
-        cardMarks.row(of: card)
-    }
-}
-
 extension PaginatedList {
     // MARK: - Test/Preview support
 
@@ -702,6 +687,8 @@ private struct OpenView<Row: Identifiable & Sendable & Equatable>
 where Row.ID: Sendable {
     let query: ListViewQuery<Row>
     let deliveries: ScreenSubscription<PulledValues<ListViewAnswer<Row>>>
+    /// What runs as the list drops the view.
+    let dropped: @MainActor @Sendable () -> Void
 }
 
 // MARK: - Row load identity

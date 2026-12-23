@@ -1,9 +1,6 @@
 import BaeBridge
 import BaeKit
 
-/// The library grid's list, including the credits to show in each artist group.
-public typealias AlbumList = PaginatedList<BridgeAlbumAppearance>
-
 public typealias ArtistList = PaginatedList<BridgeArtistSummary>
 
 public typealias ComposerList = PaginatedList<BridgeComposerSummary>

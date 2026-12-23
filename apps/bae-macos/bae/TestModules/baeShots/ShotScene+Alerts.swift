@@ -724,12 +724,14 @@ extension LibraryView {
     ) -> LibraryBacking {
         let library = Library(
             albumList: { _, _ in
-                .failing(
-                    BridgeError.Diagnostic(
-                        category: .databaseBusy,
-                        detail: LibraryView.unreadableDetail
-                    ),
-                    answers: UnansweredCount()
+                .unmarked(
+                    .failing(
+                        BridgeError.Diagnostic(
+                            category: .databaseBusy,
+                            detail: LibraryView.unreadableDetail
+                        ),
+                        answers: UnansweredCount()
+                    )
                 )
             },
             playlistReads: PlaylistReads(

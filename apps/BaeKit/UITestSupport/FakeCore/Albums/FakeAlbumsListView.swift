@@ -92,8 +92,7 @@
                         start: UInt64(delivery.start),
                         rows: .albums(rows: delivery.rows),
                         detailRows:
-                            BridgeListQueries<BridgeAlbumAppearance>
-                            .detailRows(
+                            AlbumListQueries.detailRows(
                                 for: cards,
                                 of: albums,
                                 in: delivery,

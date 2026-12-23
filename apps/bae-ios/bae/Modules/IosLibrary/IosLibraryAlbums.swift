@@ -53,7 +53,7 @@ private struct AlbumGrid: View {
     @CountsBody(AlbumGrid.self)
     private var countsBody
 
-    let list: AlbumList
+    let list: PaginatedList<BridgeAlbumAppearance>
 
     @Environment(\.openLibraryRoute)
     private var open

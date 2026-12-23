@@ -65,7 +65,7 @@ struct HostedAlbumGrid {
         _ rows: [BridgeAlbumAppearance],
         answers: UnansweredCount,
         sections: [BridgeLibraryBrowseSection]
-    ) -> BridgeListQueries<BridgeAlbumAppearance> {
+    ) -> AlbumListQueries {
         .fixed(
             rows,
             answers: answers,

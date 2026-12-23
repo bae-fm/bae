@@ -46,16 +46,16 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
 /// One value of a list's view.
 public struct ListViewAnswer<Row: Sendable>: Sendable {
     public let window: ListViewDelivery<Row>
-    /// Which of the window's rows each card last given to the view is, in the
-    /// order given; nil for a list that marks no row.
-    public let detailRows: [BridgeAlbumDetailRow]?
+    /// Runs as the list takes the window, so that what the view read beside
+    /// the rows changes in the same turn as they do.
+    public let taken: @MainActor @Sendable () -> Void
 
     public init(
         window: ListViewDelivery<Row>,
-        detailRows: [BridgeAlbumDetailRow]? = nil
+        taken: @escaping @MainActor @Sendable () -> Void = {}
     ) {
         self.window = window
-        self.detailRows = detailRows
+        self.taken = taken
     }
 }
 
@@ -63,19 +63,23 @@ public struct ListViewAnswer<Row: Sendable>: Sendable {
 /// the rows on screen, which `setVisible` reports, and moves and sizes it.
 public struct ListViewQuery<Row: Sendable>: Sendable {
     public let setVisible: @Sendable (_ first: UInt64, _ last: UInt64) -> Void
-    /// The cards whose rows the view marks in each answer, of a list that
-    /// marks rows; nil for any other.
-    public let setDetailCards: (@Sendable (_ cards: [BridgeAlbumCard]) -> Void)?
     public let values: PulledValues<ListViewAnswer<Row>>
+    /// Runs as the list opens the view, and returns what runs as the list
+    /// drops it.
+    public let opened:
+        @MainActor @Sendable () -> @MainActor @Sendable () -> Void
 
     public init(
         setVisible: @escaping @Sendable (UInt64, UInt64) -> Void,
-        setDetailCards: (@Sendable ([BridgeAlbumCard]) -> Void)? = nil,
-        values: PulledValues<ListViewAnswer<Row>>
+        values: PulledValues<ListViewAnswer<Row>>,
+        opened:
+            @escaping @MainActor @Sendable () ->
+            @MainActor @Sendable () ->
+            Void = { {} }
     ) {
         self.setVisible = setVisible
-        self.setDetailCards = setDetailCards
         self.values = values
+        self.opened = opened
     }
 }
 
@@ -258,20 +262,17 @@ extension BridgeListQueries {
         )
     }
 
-    /// How a view that marks rows is told the cards and says which rows
-    /// they are.
-    private struct DetailMarks<View: PulledSubscription>: Sendable {
-        let set: @Sendable (View, [BridgeAlbumCard]) -> Void
-        let rows: @Sendable (View.Value) -> [BridgeAlbumDetailRow]
-    }
-
     private init<View: PulledSubscription>(
         unanswered: UnansweredCount?,
         subscribeView: @escaping @Sendable (UInt64, UInt64) throws -> View,
         setVisible: @escaping @Sendable (View, UInt64, UInt64) -> Void,
         start: @escaping @Sendable (View.Value) -> UInt64,
         rows: @escaping @Sendable (View.Value) throws -> [Row],
-        marks: DetailMarks<View>? = nil,
+        opened:
+            @escaping @MainActor @Sendable (View) ->
+            @MainActor @Sendable () ->
+            Void = { _ in {} },
+        taken: @escaping @MainActor @Sendable (View.Value) -> Void = { _ in },
         count: @escaping @Sendable () throws -> PulledValues<LibraryListCount>,
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
@@ -280,15 +281,10 @@ extension BridgeListQueries {
         self.init(
             view: { first, last in
                 let subscription = try subscribeView(first, last)
-                var setDetailCards: (@Sendable ([BridgeAlbumCard]) -> Void)?
-                if let marks {
-                    setDetailCards = { marks.set(subscription, $0) }
-                }
                 return ListViewQuery(
                     setVisible: {
                         setVisible(subscription, $0, $1)
                     },
-                    setDetailCards: setDetailCards,
                     values: PulledValues(subscription, unanswered: unanswered) {
                         value in
                         ListViewAnswer(
@@ -296,9 +292,10 @@ extension BridgeListQueries {
                                 start: Int(start(value)),
                                 rows: try rows(value)
                             ),
-                            detailRows: marks?.rows(value)
+                            taken: { taken(value) }
                         )
-                    }
+                    },
+                    opened: { opened(subscription) }
                 )
             },
             count: count,
@@ -390,7 +387,9 @@ extension BridgeListQueries {
 
 extension BridgeListQueries {
     /// The window and count of an album or browse list; `rows` answers nil
-    /// for another list's.
+    /// for another list's. `opened` gets each view as the list opens it, and
+    /// returns what runs as the list drops it; `taken` gets each of a view's
+    /// values as the list takes its window.
     public init(
         albums: BridgeAlbums,
         unanswered: UnansweredCount?,
@@ -399,6 +398,13 @@ extension BridgeListQueries {
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
         )? = nil,
+        opened:
+            @escaping @MainActor @Sendable (AlbumsListViewSubscription) ->
+            @MainActor @Sendable () -> Void = { _ in {} },
+        taken:
+            @escaping @MainActor @Sendable (BridgeAlbumsListView) -> Void = {
+                _ in
+            },
         rows: @escaping @Sendable (BridgeAlbumsListRows) -> [Row]?
     ) {
         let operation =
@@ -420,10 +426,8 @@ extension BridgeListQueries {
                     operation: operation
                 )
             },
-            marks: DetailMarks(
-                set: { $0.setDetailCards(cards: $1) },
-                rows: { $0.detailRows }
-            ),
+            opened: opened,
+            taken: taken,
             count: {
                 PulledValues(
                     albums.subscribeListCount(list: list),

@@ -26,7 +26,7 @@ extension ShotScene {
                     )
                 )
             )
-            shot.library = Library(albumList: { _, _ in albums })
+            shot.library = Library(albumList: { _, _ in .unmarked(albums) })
             return searchScreen(shot, text: "")
         },
         // Typed text whose results have not arrived.

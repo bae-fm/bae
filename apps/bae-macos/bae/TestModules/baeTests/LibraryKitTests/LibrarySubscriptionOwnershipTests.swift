@@ -356,7 +356,7 @@ struct LibraryBrowseSessionAlbumProjectionTests {
         let probe = AlbumListProbe()
         let session = LibraryBrowseSession(
             library: Library(
-                albumList: { _, _ in probe.queries }
+                albumList: { _, _ in .unmarked(probe.queries) }
             ),
             uiStore: UiStore(),
             defaults: ScratchDefaults()
@@ -378,7 +378,7 @@ struct LibraryBrowseSessionAlbumProjectionTests {
         let selectionProbe = AlbumSelectionProbe()
         let session = LibraryBrowseSession(
             library: Library(
-                albumList: { _, _ in pageProbe.queries },
+                albumList: { _, _ in .unmarked(pageProbe.queries) },
                 albumSelection: { selectionProbe.query() }
             ),
             uiStore: UiStore(),

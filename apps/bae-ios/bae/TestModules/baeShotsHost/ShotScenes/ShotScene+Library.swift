@@ -29,7 +29,7 @@ extension ShotScene {
                     answers: shot.answers
                 )
             )
-            shot.library = Library(albumList: { _, _ in albums })
+            shot.library = Library(albumList: { _, _ in .unmarked(albums) })
             return albumsScreen(shot)
         },
         ShotScene(id: "ios.library.albums.no-covers") {
@@ -338,12 +338,12 @@ extension ShotScene {
             // track menu's Add to playlist….
             let canCreate = shot.awaited(PulledValues.fixed(true))
             shot.library = Library(
-                albumList: { _, _ in albums },
+                albumList: { _, _ in .unmarked(albums) },
                 playlistReads: PlaylistReads(canCreatePlaylist: { canCreate })
             )
         }
         else {
-            shot.library = Library(albumList: { _, _ in albums })
+            shot.library = Library(albumList: { _, _ in .unmarked(albums) })
         }
         if playing { shot.playing() }
         return shot

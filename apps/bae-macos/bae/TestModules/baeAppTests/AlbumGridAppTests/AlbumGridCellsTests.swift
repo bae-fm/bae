@@ -36,7 +36,8 @@ struct AlbumGridCellsTests {
             unanswered: nil,
             bugReporter: RecordingBugReporter()
         )
-        let read = try library.albumList([], true).view(0, 1).values
+        let albums = library.albumList([], true).marking(AlbumCardMarks())
+        let read = try albums.view(0, 1).values
         let pulled = Task { try await read.next() }
         try await Wait.until { handle.line.owed == 1 }
         handle.line.handOnNext()

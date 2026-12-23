@@ -206,105 +206,6 @@ import BaeKitStore
             )
         }
 
-        /// The view read of a fixed list: each report of the rows on screen
-        /// or of the detail cards counts in `answers` until the fixed list
-        /// answers it with its rows around those on screen, with the cards'
-        /// rows marked.
-        private static func fixedView(
-            of rows: [Row],
-            answers: UnansweredCount,
-            sections: [BridgeLibraryBrowseSection]
-        ) -> @Sendable (UInt64, UInt64) -> ListViewQuery<Row>
-        where Row: Identifiable {
-            { first, last in
-                let requests = FixedRequests<FixedViewRequest>(
-                    answers: answers
-                )
-                let asked = Recorded(
-                    FixedViewRequest(shown: Int(first)...Int(last))
-                )
-                requests.request(asked.value)
-                /// Changes the last request and asks for its rows.
-                @Sendable
-                func ask(
-                    _ change: (inout FixedViewRequest) -> Void
-                ) {
-                    requests.request(
-                        asked.change {
-                            change(&$0)
-                            return $0
-                        }
-                    )
-                }
-                let values = PulledValues<ListViewAnswer<Row>>(
-                    read: {
-                        let request = try await requests.take()
-                        let window = Self.fixedDelivery(
-                            first: request.shown.lowerBound,
-                            last: request.shown.upperBound,
-                            rows: rows
-                        )
-                        return ListViewAnswer(
-                            window: window,
-                            detailRows: request.cards.map {
-                                Self.detailRows(
-                                    for: $0,
-                                    of: rows,
-                                    in: window,
-                                    sections: sections
-                                )
-                            }
-                        )
-                    },
-                    cancel: { requests.close() }
-                )
-                return ListViewQuery(
-                    setVisible: { first, last in
-                        ask { $0.shown = Int(first)...Int(last) }
-                    },
-                    setDetailCards: { cards in ask { $0.cards = cards } },
-                    values: values
-                )
-            }
-        }
-
-        /// What a fixed list's view was last asked for.
-        private struct FixedViewRequest: Sendable {
-            var shown: ClosedRange<Int>
-            /// The cards to mark, nil until the view is given some.
-            var cards: [BridgeAlbumCard]?
-        }
-
-        /// Which of the rows of `window` each of `cards` is, as core's album
-        /// window marks them, over all of the list's `rows`: the album's card
-        /// in the card's section when `sections` groups the rows and that
-        /// section has the album, else the album's first card.
-        public static func detailRows(
-            for cards: [BridgeAlbumCard],
-            of rows: [Row],
-            in window: ListViewDelivery<Row>,
-            sections: [BridgeLibraryBrowseSection]
-        ) -> [BridgeAlbumDetailRow]
-        where Row: Identifiable {
-            cards.map { card in
-                let positions = rows.indices.filter {
-                    AnyHashable(rows[$0].id) == AnyHashable(card.albumId)
-                }
-                let row =
-                    BridgeLibraryBrowseSection.card(
-                        among: positions,
-                        in: card.sectionId,
-                        of: sections
-                    )
-                    .map { $0 - window.start }
-                    .flatMap { window.rows.indices.contains($0) ? $0 : nil }
-                return BridgeAlbumDetailRow(
-                    card: card,
-                    row: row.map(UInt64.init)
-                )
-            }
-        }
-
         /// A list over fixed, already-sorted rows, for shots and tests: the
         /// list's view answers the rows on screen with its rows around them.
         /// Each report of the rows on screen counts in `answers` until the
@@ -314,13 +215,31 @@ import BaeKitStore
             answers: UnansweredCount,
             sections: [BridgeLibraryBrowseSection] = [],
             extra: LibraryListCount.Extra = .library(.none)
-        ) -> BridgeListQueries<Row>
-        where Row: Identifiable {
-            let view = Self.fixedView(
-                of: rows,
-                answers: answers,
-                sections: sections
-            )
+        ) -> BridgeListQueries<Row> {
+            let view: @Sendable (UInt64, UInt64) -> ListViewQuery<Row> = {
+                first,
+                last in
+                let requests = FixedRequests<ClosedRange<Int>>(
+                    answers: answers
+                )
+                requests.request(Int(first)...Int(last))
+                return ListViewQuery(
+                    setVisible: { requests.request(Int($0)...Int($1)) },
+                    values: PulledValues<ListViewAnswer<Row>>(
+                        read: {
+                            let shown = try await requests.take()
+                            return ListViewAnswer(
+                                window: Self.fixedDelivery(
+                                    first: shown.lowerBound,
+                                    last: shown.upperBound,
+                                    rows: rows
+                                )
+                            )
+                        },
+                        cancel: { requests.close() }
+                    )
+                )
+            }
             let count: @Sendable () -> PulledValues<LibraryListCount> = {
                 let value = LibraryListCount(
                     rows: UInt64(rows.count),
@@ -352,8 +271,7 @@ import BaeKitStore
             after readable: Int,
             of rows: [Row],
             answers: UnansweredCount
-        ) -> BridgeListQueries<Row>
-        where Row: Identifiable {
+        ) -> BridgeListQueries<Row> {
             let fixed = BridgeListQueries<Row>.fixed(rows, answers: answers)
             return BridgeListQueries<Row>(
                 view: { first, last -> ListViewQuery<Row> in
@@ -393,8 +311,7 @@ import BaeKitStore
         public static func failing(
             _ error: any Error & Sendable,
             answers: UnansweredCount
-        ) -> BridgeListQueries<Row>
-        where Row: Identifiable {
+        ) -> BridgeListQueries<Row> {
             let empty = BridgeListQueries<Row>.fixed([], answers: answers)
             return BridgeListQueries<Row>(
                 view: { first, last -> ListViewQuery<Row> in
@@ -525,38 +442,6 @@ import BaeKitStore
             }
         }
     #endif
-
-    extension AlbumList {
-        /// A pre-populated list for shots and tests, seeded with
-        /// `albums` so the view renders without waiting for an async
-        /// round-trip.
-        ///
-        /// Rows render in the order given. The live grid is ordered by the database,
-        /// through the `ORDER BY` its window queries build; a shot holds a hand-written
-        /// list with no database, so it presents the order its author wrote.
-        public static func preview(albums: [BridgeAlbum]) -> AlbumList {
-            let rows = albums.map {
-                BridgeAlbumAppearance(
-                    album: $0,
-                    primaryReleaseUnplayable: false,
-                    displayArtistLine: $0.artistLine
-                )
-            }
-            let extra = LibraryListCount.Extra.albums(
-                .albumGrid(
-                    canShuffle: true,
-                    grouped: false,
-                    everyCardShowsArtistLine: true
-                )
-            )
-            let list = AlbumList(
-                queries: .fixed(rows, answers: UnansweredCount(), extra: extra),
-                onError: { _ in },
-            )
-            list.preloadRows(rows: rows, extra: extra)
-            return list
-        }
-    }
 
     extension ReleaseFilesQuery {
         /// A read over fixed files, for shots and tests: every request is

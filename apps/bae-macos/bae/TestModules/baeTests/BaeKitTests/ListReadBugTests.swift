@@ -272,7 +272,7 @@ struct ListReadBugTests {
     @Test("An albums list's rows and count are refused")
     func albums() async throws {
         try await expectBothReadsRefused(
-            of: library.albumList([], false),
+            of: library.albumList([], false).marking(AlbumCardMarks()),
             as: "Read the album grid"
         )
     }

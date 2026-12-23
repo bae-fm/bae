@@ -18,18 +18,20 @@ struct AlbumGridPageHoldsTests {
         let fixed = BridgeListQueries<BridgeAlbumAppearance>
             .fixed([], answers: UnansweredCount())
         let list = AlbumList(
-            queries: BridgeListQueries(
-                view: { first, last in
-                    let query = try fixed.view(first, last)
-                    return ListViewQuery(
-                        setVisible: { first, last in
-                            reports.change { $0.append(first...last) }
-                            query.setVisible(first, last)
-                        },
-                        values: query.values
-                    )
-                },
-                count: fixed.count
+            queries: .unmarked(
+                BridgeListQueries(
+                    view: { first, last in
+                        let query = try fixed.view(first, last)
+                        return ListViewQuery(
+                            setVisible: { first, last in
+                                reports.change { $0.append(first...last) }
+                                query.setVisible(first, last)
+                            },
+                            values: query.values
+                        )
+                    },
+                    count: fixed.count
+                )
             ),
             onError: { Issue.record("List failed: \($0)") }
         )
