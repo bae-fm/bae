@@ -21,19 +21,22 @@ SHARDS = {
 }
 
 # macOS drops DYLD_* in the test runner. Find each dist from a binary
-# beside its runfiles or from a copy inside the runfiles on a worker.
+# beside its runfiles or from a copy inside the runfiles on a worker. A shard's
+# runfiles have the name of its target, and Bazel's sandbox links the binary in
+# them to the one beside them.
 # MSVC has no rpath option.
-def _test_rpaths(binary):
+def _test_rpaths(name, binary):
     return select({
-        "@platforms//os:macos": _rpaths(binary, "@loader_path", "macos"),
-        "@platforms//os:linux": _rpaths(binary, "$$ORIGIN", "linux_x86_64"),
+        "@platforms//os:macos": _rpaths(name, binary, "@loader_path", "macos"),
+        "@platforms//os:linux": _rpaths(name, binary, "$$ORIGIN", "linux_x86_64"),
         "//conditions:default": [],
     })
 
-def _rpaths(binary, origin, platform):
+def _rpaths(name, binary, origin, platform):
+    runfiles = [target + ".runfiles" for target in ([binary] if binary == name else [binary, name])]
     return [
         "-Clink-arg=-Wl,-rpath,%s/%s/+native_dists+%s_%s/lib" % (origin, root, dist, platform)
-        for root in (binary + ".runfiles", "../..", "../../..", "../../../..")
+        for root in runfiles + ["../..", "../../..", "../../../.."]
         for dist in ("ffmpeg", "libvips")
     ]
 
@@ -85,7 +88,7 @@ def rust_test(name, windows_runtime = None, **kwargs):
         ] + ([] if windows_runtime else ["//bazel/deps:ffmpeg_dlls"]),
         "//conditions:default": [],
     })
-    kwargs["rustc_flags"] = _test_rpaths(binary) + kwargs.get("rustc_flags", [])
+    kwargs["rustc_flags"] = _test_rpaths(name, binary) + kwargs.get("rustc_flags", [])
     if not shards and not renderer:
         _rust_test(name = name, **kwargs)
         return
