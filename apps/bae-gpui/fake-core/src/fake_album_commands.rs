@@ -7,8 +7,8 @@ use crate::OwedAnswers;
 
 pub struct FakeAlbumCommands {
     pub line: OwedAnswers,
-    pub write: Result<(), BridgeError>,
-    pub name: Result<String, BridgeError>,
+    pub write: Option<Result<(), BridgeError>>,
+    pub name: Option<Result<String, BridgeError>>,
 }
 
 impl FakeAlbumCommands {
@@ -24,7 +24,7 @@ impl FakeAlbumCommands {
     ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<> {
         let line = self.line.clone();
         let result = self.write.clone();
-        async move { line.call(operation, &arguments, || result).await }
+        async move { line.answer(operation, &arguments, &result).await }
     }
 }
 
@@ -65,7 +65,7 @@ impl TrackSave for FakeAlbumCommands {
     ) -> impl Future<Output = Result<String, BridgeError>> + 'static + use<> {
         let line = self.line.clone();
         let name = self.name.clone();
-        async move { line.call("save_track_suggested_name", &track, || name).await }
+        async move { line.answer("save_track_suggested_name", &track, &name).await }
     }
 
     fn save_track(

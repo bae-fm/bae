@@ -12,7 +12,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
-use crate::{albums::keyed_detail, list_reads::list_reads, FakeAppHandle};
+use crate::{albums::keyed_detail, list_reads::list_reads, FakeAppHandle, RecordedCall};
 
 impl LibraryCalls for FakeAppHandle {
     fn album_list(
@@ -87,7 +87,9 @@ impl LibraryCalls for FakeAppHandle {
     }
 
     fn history_list(self: &Arc<Self>, member: Option<String>) -> HistoryQueries {
-        let plays = self.settings.library.history.clone();
+        let plays = self.settings.library.history.clone().unwrap_or_else(|| {
+            self.settings.line.unexpected(RecordedCall::new("history_list", &format!("{member:?}")))
+        });
         let items = plays.as_ref().map_or(0, Vec::len);
         list_reads(
             &self.settings.line,
@@ -109,9 +111,11 @@ impl LibraryCalls for FakeAppHandle {
         let line = self.settings.line.clone();
         let result = self.settings.library.tracks_of_choices.clone();
         async move {
-            line.call("track_ids_of_choices", &format!("{choices:?}, {sort:?}, {grouped}"), || {
-                result
-            })
+            line.answer(
+                "track_ids_of_choices",
+                &format!("{choices:?}, {sort:?}, {grouped}"),
+                &result,
+            )
             .await
         }
     }

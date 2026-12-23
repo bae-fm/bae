@@ -204,11 +204,11 @@ pub struct FakeLibrary {
     pub browse: FakeAlbumBrowse,
     pub albums: FakeAlbums,
     pub galleries: Arc<FakeAnswers<BridgeReleaseGalleryRequest, Option<BridgeReleaseGallery>>>,
-    pub history: Result<Vec<BridgeHistoryPlay>, BridgeError>,
+    pub history: Option<Result<Vec<BridgeHistoryPlay>, BridgeError>>,
     pub album_writes: FakeAlbumCommands,
     pub playlists: FakePlaylists,
     pub track_lists: FakeTrackLists,
-    pub tracks_of_choices: Result<Vec<String>, BridgeError>,
+    pub tracks_of_choices: Option<Result<Vec<String>, BridgeError>>,
 }
 
 impl FakeLibrary {
@@ -236,11 +236,11 @@ impl FakeLibrary {
             browse: FakeAlbumBrowse::new(OwedAnswers::default(), no_rows, Vec::new()),
             albums: FakeAlbums::default(),
             galleries: Arc::default(),
-            history: unsupplied("history"),
+            history: None,
             album_writes: FakeAlbumCommands {
                 line: OwedAnswers::default(),
-                write: unsupplied("album writes"),
-                name: unsupplied("a suggested filename"),
+                write: None,
+                name: None,
             },
             playlists: FakePlaylists {
                 line: OwedAnswers::default(),
@@ -251,10 +251,10 @@ impl FakeLibrary {
             },
             track_lists: FakeTrackLists {
                 line: OwedAnswers::default(),
-                range: unsupplied("a track range"),
-                ordered: unsupplied("the order of picked tracks"),
+                range: None,
+                ordered: None,
             },
-            tracks_of_choices: unsupplied("the tracks of an add"),
+            tracks_of_choices: None,
             membership: Ok(BridgeMembership {
                 members: vec![people
                     .own
@@ -733,8 +733,4 @@ fn no_rows(list: BridgeAlbumsList) -> BridgeAlbumsListRows {
         BridgeAlbumsList::Artists { .. } => BridgeAlbumsListRows::Artists { rows: Vec::new() },
         BridgeAlbumsList::Composers { .. } => BridgeAlbumsListRows::Composers { rows: Vec::new() },
     }
-}
-
-fn unsupplied<T>(what: &str) -> Result<T, BridgeError> {
-    Err(BridgeError::internal(format!("The test supplied no answer for {what}")))
 }

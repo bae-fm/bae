@@ -27,8 +27,8 @@ fn extends_over_the_range(cx: &mut TestAppContext) {
     let picked = cx.new(|_| PickedTracks::default());
     let reads = Arc::new(FakeTrackLists {
         line: line.clone(),
-        range: Ok(vec!["b".into(), "c".into(), "d".into()]),
-        ordered: Err(BridgeError::internal("The test did not request ordering")),
+        range: Some(Ok(vec!["b".into(), "c".into(), "d".into()])),
+        ordered: None,
     });
     picked.update(cx, |picked, cx| {
         picked.set("b".into(), true, cx);

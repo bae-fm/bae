@@ -7,8 +7,8 @@ use crate::OwedAnswers;
 
 pub struct FakeTrackLists {
     pub line: OwedAnswers,
-    pub range: Result<Vec<String>, BridgeError>,
-    pub ordered: Result<Vec<String>, BridgeError>,
+    pub range: Option<Result<Vec<String>, BridgeError>>,
+    pub ordered: Option<Result<Vec<String>, BridgeError>>,
 }
 
 impl FakeTrackLists {
@@ -28,7 +28,7 @@ impl TrackListReads for FakeTrackLists {
         let line = self.line.clone();
         let result = self.range.clone();
         async move {
-            line.call("ids_between", &format!("{list:?}, {anchor}, {target}"), || result).await
+            line.answer("ids_between", &format!("{list:?}, {anchor}, {target}"), &result).await
         }
     }
 
@@ -39,6 +39,6 @@ impl TrackListReads for FakeTrackLists {
     ) -> impl Future<Output = Result<Vec<String>, BridgeError>> + 'static + use<> {
         let line = self.line.clone();
         let result = self.ordered.clone();
-        async move { line.call("picked_in_order", &format!("{list:?}, {tracks:?}"), || result).await }
+        async move { line.answer("picked_in_order", &format!("{list:?}, {tracks:?}"), &result).await }
     }
 }

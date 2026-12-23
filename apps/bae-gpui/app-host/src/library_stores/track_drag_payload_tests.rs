@@ -37,7 +37,7 @@ fn rejects_a_payload_from_a_closed_session() {
         TrackDragPayload::new(&session, vec!["track-a".into()], BridgeTrackList::Release).unwrap();
     let host = FakeBridgeHost::empty_device();
     let mut library = FakeLibrary::new("library-1");
-    library.tracks_of_choices = Ok(vec!["track-a".into()]);
+    library.tracks_of_choices = Some(Ok(vec!["track-a".into()]));
     let library = Library::new(host.prepared(Arc::new(library)).open(false).unwrap());
     let calls = host.line.calls().len();
     let pending = payload.resolve(&session, &library);
