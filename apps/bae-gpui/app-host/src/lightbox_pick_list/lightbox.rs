@@ -385,13 +385,10 @@ async fn a_pan_draws_the_pictures_pixels_and_leaves_the_stage_and_the_strip(
     stage.double_click(middle);
 
     let pan = stage.scroll(middle, point(px(-30.), px(-20.)), Modifiers::none(), 1);
-    let rendered = |view: &str| {
-        pan.values().any(|window| window.renders.keys().any(|name| name.ends_with(view)))
-    };
-    assert!(rendered("::shown_picture::PictureView"), "the picture moves");
+    assert!(rendered(&pan, "::shown_picture::PictureView"), "the picture moves");
     let strip = ["::thumbnail_strip::Strip", "::thumbnail_strip::StripView"];
     for view in ["::stage::Stage"].into_iter().chain(strip) {
-        assert!(!rendered(view), "a pan is the picture's alone: {view}");
+        assert!(!rendered(&pan, view), "a pan is the picture's alone: {view}");
     }
     stage.finish();
 }
@@ -589,14 +586,22 @@ impl Stage {
         });
     }
 
-    /// Have the library keep its answers to the levels, send `input`, then let them go.
-    fn before_levels(&mut self, input: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow)) {
+    /// Have the library keep its answers to the levels, send the person's input as
+    /// [`Self::input`] does, then let the levels go.
+    fn before_levels(
+        &mut self,
+        name: &'static str,
+        draws: usize,
+        why: &'static str,
+        input: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow),
+    ) {
         let line = self.layer.component.app.host.line.clone();
-        line.hold("picture_tiles");
-        input(&mut self.layer.component.input);
-        self.layer.component.input.visual.run_until_parked();
-        line.release("picture_tiles");
-        self.settle();
+        self.input(name, draws, why, |window| {
+            line.hold("picture_tiles");
+            input(window);
+            window.visual.run_until_parked();
+            line.release("picture_tiles");
+        });
     }
 
     fn drag(&mut self, from: Point<Pixels>, to: Point<Pixels>) {
@@ -776,14 +781,24 @@ async fn a_drag_from_beside_the_picture_leaves_a_zoomed_picture_where_it_is(
 async fn a_pan_before_the_levels_leaves_the_double_clicks_zoom_to_grow(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front"]).await;
     stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
-    let middle = stage.bounds("lightbox-picture").center();
-    stage.before_levels(|window| {
+    let fitted = stage.bounds("lightbox-picture");
+    let middle = fitted.center();
+    let (mut zoomed, mut dragged) = (None, None);
+    let why = "the presses, the pan, the levels and the tile";
+    stage.before_levels("Double-click and drag before the levels", 9, why, |window| {
         presses(window, middle);
+        window.visual.run_until_parked();
+        zoomed = window.visual.debug_bounds("lightbox-drawn");
         let to = middle + point(px(30.), px(20.));
         window.visual.simulate_mouse_down(middle, MouseButton::Left, Modifiers::none());
         window.visual.simulate_mouse_move(to, MouseButton::Left, Modifiers::none());
         window.visual.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
+        window.visual.run_until_parked();
+        dragged = window.visual.debug_bounds("lightbox-drawn");
     });
+    let (zoomed, dragged) = (zoomed.expect("a picture"), dragged.expect("a picture"));
+    assert_eq!(zoomed.size.width, fitted.size.width * 2.);
+    assert!(apart(dragged.origin, zoomed.origin + point(px(30.), px(20.))) < 1., "{dragged:?}");
     assert_eq!(stage.bounds("lightbox-drawn").size.width, px(3000.));
     stage.finish();
 }
@@ -795,14 +810,19 @@ async fn the_levels_leave_a_zoom_past_their_limit(_cx: &mut TestAppContext) {
     stage.answer_tiles(600, || Ok(picture(64, 64)));
     let fitted = stage.bounds("lightbox-picture");
     let pointer = fitted.center();
-    stage.before_levels(|window| {
-        window.visual.simulate_event(PinchEvent {
-            position: pointer,
-            delta: 7.,
-            modifiers: Modifiers::none(),
-            phase: TouchPhase::Moved,
-        });
-    });
+    stage.before_levels(
+        "Pinch before the levels",
+        4,
+        "the zoom, the levels and the tile",
+        |window| {
+            window.visual.simulate_event(PinchEvent {
+                position: pointer,
+                delta: 7.,
+                modifiers: Modifiers::none(),
+                phase: TouchPhase::Moved,
+            });
+        },
+    );
     assert_eq!(stage.bounds("lightbox-drawn").size.width, fitted.size.width * 8.);
 
     stage.pinch(pointer, 0.5, 1);
