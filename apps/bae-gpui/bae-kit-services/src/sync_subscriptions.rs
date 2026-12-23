@@ -1,19 +1,23 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    AppHandle, BridgeActivityLine, BridgeDownloadQueueActivity, BridgeError, BridgeFastValueChange,
+    AppHandle, BridgeDownloadQueueActivity, BridgeError, BridgeFastValueChange,
     BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing, BridgeUploadQueueActivity,
-    BugReporter, FastValueStream,
+    FastValueStream,
 };
 use bae_gpui_bae_kit_store::{
-    FastStream, LatestFeed, LatestSource, LatestStream, PulledValues, SubscriptionEnd,
-    UnansweredCount,
+    FastStream, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
-use gpui::{App, Entity};
+use gpui::{App, Context};
 
-use crate::{settings_read::FollowedSettings, SettingsRead};
+use crate::{
+    bridge_list_queries::values,
+    common_subscriptions::{read, CancelError, ReadError},
+    SyncActivityRead, SyncActivityStore, SyncStatusStore,
+};
 
-pub struct SyncSubscriptions<F: FastStream<Change = BridgeFastValueChange>> {
+/// The sync reads and the transfer lines' bars that the open library's handle gives.
+pub struct SyncSources<F: FastStream<Change = BridgeFastValueChange>> {
     pub status: Arc<PulledValues<BridgeSyncStatusSnapshot>>,
     pub indicator: Arc<PulledValues<BridgeSyncIndicator>>,
     pub syncing: Arc<PulledValues<BridgeSyncing>>,
@@ -23,127 +27,121 @@ pub struct SyncSubscriptions<F: FastStream<Change = BridgeFastValueChange>> {
     pub bars: Arc<F>,
 }
 
-impl SyncSubscriptions<FastValueStream> {
-    pub(crate) fn bridge(handle: &AppHandle) -> Self {
+impl SyncSources<FastValueStream> {
+    pub(crate) fn live(handle: &AppHandle) -> Self {
         let sync = handle.sync();
-        macro_rules! pull {
-            ($subscribe:ident) => {{
-                let read = sync.$subscribe();
-                let cancel = read.clone();
-                PulledValues::new(move || read.clone().next(), move || cancel.clone().cancel())
-            }};
-        }
         Self {
-            status: pull!(subscribe_sync_status),
-            indicator: pull!(subscribe_sync_indicator),
-            syncing: pull!(subscribe_syncing),
-            uploading: pull!(subscribe_uploading_line),
-            pinning: pull!(subscribe_pinning_line),
-            moving: pull!(subscribe_moving_to_this_device_line),
+            status: values!(sync.subscribe_sync_status(), std::convert::identity),
+            indicator: values!(sync.subscribe_sync_indicator(), std::convert::identity),
+            syncing: values!(sync.subscribe_syncing(), std::convert::identity),
+            uploading: values!(sync.subscribe_uploading_line(), std::convert::identity),
+            pinning: values!(sync.subscribe_pinning_line(), std::convert::identity),
+            moving: values!(sync.subscribe_moving_to_this_device_line(), std::convert::identity),
             bars: handle.feed_activity_bars(),
         }
     }
 }
 
-pub struct SyncStatusStore(FollowedSettings<BridgeSyncStatusSnapshot>);
+/// The reads of what sync is doing and what it waits on, for the status line and the Activity
+/// panel, each a live read of its own.
+pub(crate) struct SyncSubscriptions([ScreenSubscription; 6]);
 
-impl SyncStatusStore {
-    pub fn status(&self) -> &Entity<SettingsRead<BridgeSyncStatusSnapshot>> {
-        self.0.value()
-    }
-
-    pub fn stop(&mut self) -> SubscriptionEnd {
-        self.0.stop()
-    }
-}
-
-pub struct SyncActivityStore {
-    indicator: FollowedSettings<BridgeSyncIndicator>,
-    syncing: FollowedSettings<BridgeSyncing>,
-    uploading: FollowedSettings<Option<BridgeUploadQueueActivity>>,
-    pinning: FollowedSettings<Option<BridgeDownloadQueueActivity>>,
-    moving: FollowedSettings<Option<BridgeDownloadQueueActivity>>,
-    bars: LatestStream<f64>,
-    _feed: LatestFeed<f64>,
-}
-
-impl SyncActivityStore {
-    pub fn indicator(&self) -> &Entity<SettingsRead<BridgeSyncIndicator>> {
-        self.indicator.value()
-    }
-
-    pub fn syncing(&self) -> &Entity<SettingsRead<BridgeSyncing>> {
-        self.syncing.value()
-    }
-
-    pub fn uploading(&self) -> &Entity<SettingsRead<Option<BridgeUploadQueueActivity>>> {
-        self.uploading.value()
-    }
-
-    pub fn pinning(&self) -> &Entity<SettingsRead<Option<BridgeDownloadQueueActivity>>> {
-        self.pinning.value()
-    }
-
-    pub fn moving(&self) -> &Entity<SettingsRead<Option<BridgeDownloadQueueActivity>>> {
-        self.moving.value()
-    }
-
-    /// The share of a transfer line's batch bytes done.
-    pub fn bar(&self, line: BridgeActivityLine) -> LatestSource<f64> {
-        self.bars.source((line as u8).to_string())
-    }
-
-    pub fn stop(mut self) -> [SubscriptionEnd; 5] {
-        [
-            self.indicator.stop(),
-            self.syncing.stop(),
-            self.uploading.stop(),
-            self.pinning.stop(),
-            self.moving.stop(),
-        ]
-    }
-}
-
-impl<F: FastStream<Change = BridgeFastValueChange>> SyncSubscriptions<F> {
-    pub fn start(
-        self,
+impl SyncSubscriptions {
+    /// Start each read of `sources`, whose bars the caller feeds. A failed read goes to its store,
+    /// and `log` hears it and each failed cancellation.
+    pub(crate) fn start<F: FastStream<Change = BridgeFastValueChange>, T: 'static>(
+        sources: SyncSources<F>,
+        status: SyncStatusStore,
+        activity: SyncActivityStore,
         unanswered: &UnansweredCount,
-        reporter: Arc<dyn BugReporter>,
-        on_error: impl Fn(BridgeError) + 'static,
-        cx: &mut App,
-    ) -> (SyncStatusStore, SyncActivityStore) {
-        let on_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_error);
-        let status = SyncStatusStore(FollowedSettings::start(
-            None,
-            self.status,
+        log: Rc<CancelError>,
+        cx: &Context<T>,
+    ) -> Self {
+        let heard = log.clone();
+        let failed: Rc<ReadError> = Rc::new(move |operation, error, _| heard(operation, error));
+        let failures = (failed, log);
+        let status = follow(
+            sources.status,
+            "Read sync status",
+            &status,
+            |store, status, cx| store.apply(status, cx),
+            |store, error, cx| store.fail(error, cx),
             unanswered,
-            on_error.clone(),
+            &failures,
             cx,
-        ));
-        let bars_error = on_error.clone();
-        let (bars, feed) =
-            LatestStream::activity_bars(self.bars, reporter, move |error, _| bars_error(error), cx);
-        let activity = SyncActivityStore {
-            indicator: FollowedSettings::start(
-                None,
-                self.indicator,
-                unanswered,
-                on_error.clone(),
-                cx,
-            ),
-            syncing: FollowedSettings::start(None, self.syncing, unanswered, on_error.clone(), cx),
-            uploading: FollowedSettings::start(
-                None,
-                self.uploading,
-                unanswered,
-                on_error.clone(),
-                cx,
-            ),
-            pinning: FollowedSettings::start(None, self.pinning, unanswered, on_error.clone(), cx),
-            moving: FollowedSettings::start(None, self.moving, unanswered, on_error, cx),
-            bars,
-            _feed: feed,
-        };
-        (status, activity)
+        );
+        let indicator = follow(
+            sources.indicator,
+            "Read the sync indicator",
+            &activity,
+            |store, indicator, cx| store.apply_indicator(indicator, cx),
+            |store, error, cx| store.fail(error, SyncActivityRead::Indicator, cx),
+            unanswered,
+            &failures,
+            cx,
+        );
+        let syncing = follow(
+            sources.syncing,
+            "Read whether changes are syncing",
+            &activity,
+            |store, value: BridgeSyncing, cx| store.apply_syncing(value.syncing, cx),
+            |store, error, cx| store.fail(error, SyncActivityRead::Syncing, cx),
+            unanswered,
+            &failures,
+            cx,
+        );
+        let uploading = follow(
+            sources.uploading,
+            "Read the Uploading line",
+            &activity,
+            |store, uploads, cx| store.apply_uploads(uploads, cx),
+            |store, error, cx| store.fail(error, SyncActivityRead::Uploads, cx),
+            unanswered,
+            &failures,
+            cx,
+        );
+        let pinning = follow(
+            sources.pinning,
+            "Read the Pinning line",
+            &activity,
+            |store, pins, cx| store.apply_pins(pins, cx),
+            |store, error, cx| store.fail(error, SyncActivityRead::Pins, cx),
+            unanswered,
+            &failures,
+            cx,
+        );
+        let moving = follow(
+            sources.moving,
+            "Read the Moving to this device line",
+            &activity,
+            |store, moving, cx| store.apply_moving_to_this_device(moving, cx),
+            |store, error, cx| store.fail(error, SyncActivityRead::MovingToThisDevice, cx),
+            unanswered,
+            &failures,
+            cx,
+        );
+        Self([status, indicator, syncing, uploading, pinning, moving])
     }
+
+    pub(crate) fn stop(&mut self) -> [SubscriptionEnd; 6] {
+        self.0.each_mut().map(ScreenSubscription::stop)
+    }
+}
+
+/// One read of a sync value, which goes to `store`.
+fn follow<S: Clone + 'static, V: PartialEq + 'static, T: 'static>(
+    source: Arc<PulledValues<V>>,
+    operation: &'static str,
+    store: &S,
+    apply: fn(&S, V, &mut App),
+    fail: fn(&S, BridgeError, &mut App),
+    unanswered: &UnansweredCount,
+    failures: &(Rc<ReadError>, Rc<CancelError>),
+    cx: &Context<T>,
+) -> ScreenSubscription {
+    let store = store.clone();
+    read(source, unanswered, operation, failures, cx, move |_, answer, cx| match answer {
+        Ok(value) => apply(&store, value, cx),
+        Err(error) => fail(&store, error, cx),
+    })
 }

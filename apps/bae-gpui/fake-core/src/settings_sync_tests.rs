@@ -838,7 +838,7 @@ fn dismiss_undone_storage_setup() {
     let host = host();
     let handle = open(&host, "library-1");
     let sync = handle.sync();
-    let read = sync.subscriptions().status;
+    let read = sync.sync_sources().status;
     let mut snapshot = answer(handle.answers(), read.clone().next()).unwrap();
     snapshot.undone_setup =
         Some(BridgeUndoneStorageSetup { operation: 11, error: BridgeError::Cancelled });

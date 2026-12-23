@@ -96,7 +96,7 @@ pub use bae_bridge_shared::{
     BridgeOpenProgress, BridgeOpenStep, BridgePictureTurn, BridgePictureTurnSignal,
     BridgeRemoteImageSet, BridgeSidePauseCountdown, BridgeStorageLocation,
 };
-pub use bae_bridge_shared::{BridgeCountLabel, BridgeReleaseStorageAction};
+pub use bae_bridge_shared::{BridgeCountLabel, BridgeQueueWait, BridgeReleaseStorageAction};
 pub use bae_bridge_shared::{BridgeCountdown, BridgeFolderLabel, BridgeSideHeading};
 pub use bae_bridge_shared::{
     BridgeCreditedName, BridgeDurationClock, BridgeExistingPerson, BridgeListedTrack,

@@ -82,7 +82,9 @@ pub use cast::Cast;
 pub use cast_start::CastStart;
 pub use cast_store::CastStore;
 pub use command_answer::{answer_command, CommandAnswer, SectionLoad};
-pub use common_subscriptions::{CommonSubscriptions, PlaybackSources};
+pub use common_subscriptions::{
+    CommonSources, CommonSubscriptions, PlaybackSources, TransferSources,
+};
 pub use config_store::ConfigStore;
 pub use detail_reader::{
     DetailReader, KeyedDetailDelivery, KeyedDetailQuery, KeyedDetailReader, LibraryProjectionState,
@@ -183,7 +185,8 @@ use bae_bridge_shared::{BridgeError, BridgeLibraryStanding, BridgeOpenError};
 use bae_gpui_bae_kit::{
     BridgeConfig, BridgeFastValueChange, BridgeImportDestination, BridgeLookupCatalog,
     BridgeMembersView, BridgePlaylists, BridgeRecordedStorage, BridgeSaving, BridgeSettings,
-    BridgeTrackBufferedChange, MembersViewSubscription, TrackBufferedStream,
+    BridgeTrackBufferedChange, BridgeTransfersFastValueChange, MembersViewSubscription,
+    TrackBufferedStream, TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_store::{FastStream, PulledSubscription, PulledValues};
 
@@ -242,8 +245,10 @@ pub trait PreparedLibrary: Send + std::marker::Sync + 'static {
 
 pub trait LibrarySessionHandle: Send + std::marker::Sync + 'static {
     type ActivityBars: FastStream<Change = bae_gpui_bae_kit::BridgeFastValueChange>;
+    type Transfers: FastStream<Change = BridgeTransfersFastValueChange>;
 
-    fn sync_subscriptions(&self) -> SyncSubscriptions<Self::ActivityBars>;
+    fn sync_sources(&self) -> SyncSources<Self::ActivityBars>;
+    fn transfer_sources(&self) -> TransferSources<Self::Transfers>;
     type People: PersonReads + PersonEditorReads + PersonSources + PersonWrites + WorkPageReads;
     type Settings: LibrarySettings;
     type Closing: LibraryClosing;
@@ -446,9 +451,14 @@ impl PreparedLibrary for OpenedLibrary {
 
 impl LibrarySessionHandle for AppHandle {
     type ActivityBars = bae_gpui_bae_kit::FastValueStream;
+    type Transfers = TransfersFastValueStream;
 
-    fn sync_subscriptions(&self) -> SyncSubscriptions<Self::ActivityBars> {
-        SyncSubscriptions::bridge(self)
+    fn sync_sources(&self) -> SyncSources<Self::ActivityBars> {
+        SyncSources::live(self)
+    }
+
+    fn transfer_sources(&self) -> TransferSources<Self::Transfers> {
+        TransferSources::live(self)
     }
 
     type People = bae_bridge_people::BridgePeople;
@@ -693,10 +703,14 @@ mod activity_problems;
 pub use activity_problems::{ActivityProblemId, ActivityProblems, AppProblem};
 
 mod sync;
+mod sync_activity_store;
+mod sync_status_store;
 mod sync_subscriptions;
 
 pub use sync::{AppHandleSync, Sync, SyncNudges};
-pub use sync_subscriptions::{SyncActivityStore, SyncStatusStore, SyncSubscriptions};
+pub use sync_activity_store::{SyncActivityRead, SyncActivityStore};
+pub use sync_status_store::SyncStatusStore;
+pub use sync_subscriptions::SyncSources;
 
 mod membership;
 

@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageCore, LibraryClosing, LibraryHost, LibraryOpening, LibrarySessionHandle,
     LibrarySessionSeed, LibrarySettings, PlaybackSources, PreparedLibrary, StorageReads,
+    SyncSources, TransferSources,
 };
 use bae_gpui_services::desktop_services::DesktopServices;
 
@@ -359,11 +360,29 @@ impl FakeAppHandle {
 
 impl LibrarySessionHandle for FakeAppHandle {
     type ActivityBars = FakeStream<BridgeFastValueChange>;
+    type Transfers = FakeStream<BridgeTransfersFastValueChange>;
 
-    fn sync_subscriptions(
-        &self,
-    ) -> bae_gpui_bae_kit_services::SyncSubscriptions<Self::ActivityBars> {
-        self.sync().subscriptions()
+    fn sync_sources(&self) -> SyncSources<Self::ActivityBars> {
+        self.sync().sync_sources()
+    }
+
+    fn transfer_sources(&self) -> TransferSources<Self::Transfers> {
+        let line = &self.settings.line;
+        let downloads = crate::FakeDownloads::new(line);
+        downloads.counts.owe(Ok(BridgeDownloadCounts {
+            total: BridgeDownloadProgress { queued: 0, active: 0, failed: 0 },
+            has_entries: false,
+            has_failures: false,
+            wait: None,
+        }));
+        let outbox = crate::FakeOutbox::new(line);
+        TransferSources {
+            uploads_paused: self.sync().subscribe_uploads_paused(),
+            download_counts: downloads.subscribe_counts(),
+            upload_releases: outbox.releases,
+            upload_total: outbox.total,
+            download_releases: downloads.releases,
+        }
     }
 
     type People = FakePeople;

@@ -368,16 +368,16 @@ impl LatestStream<f64> {
         )
     }
 
-    /// The share of each Activity line's batch bytes done, by the line's number as decimal text
-    /// (`BridgeActivityLine`).
-    pub fn activity_bars(
+    /// Fill with the share of each Activity line's batch bytes done, by the line's number as
+    /// decimal text (`BridgeActivityLine`).
+    pub fn feed_bars(
+        &self,
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
         reporter: Arc<dyn BugReporter>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
-    ) -> (Self, LatestFeed<f64>) {
-        let stream = Self::default();
-        let feed = stream.fill_kind(
+    ) -> LatestFeed<f64> {
+        self.fill_kind(
             source,
             |change| (change.key, change.value),
             |value| match value {
@@ -388,8 +388,7 @@ impl LatestStream<f64> {
             reporter,
             on_error,
             cx,
-        );
-        (stream, feed)
+        )
     }
 }
 

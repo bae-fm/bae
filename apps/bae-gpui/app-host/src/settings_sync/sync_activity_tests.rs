@@ -1,14 +1,13 @@
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
-    sync::Arc,
 };
 
 use bae_gpui_bae_kit::{
-    BridgeActivityLine, BridgeFastValue, BridgeFastValueChange, BridgeSyncIndicator,
-    BridgeTransferBatch, BridgeUploadQueueActivity, RecordingBugReporter,
+    BridgeActivityLine, BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange,
+    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity,
 };
-use bae_gpui_bae_kit_services::{SyncActivityStore, SyncStatusStore};
+use bae_gpui_bae_kit_services::SyncActivityStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeSync, OwedAnswers};
@@ -16,11 +15,14 @@ use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
+use crate::followed_stores::{follow_library, idle_sources, no_failure, stopped_sources, Followed};
+
 /// The status and activity stores of a fake sync, after their first reads.
 struct ActivityTest {
     fake: FakeSync,
-    status: SyncStatusStore,
+    followed: Followed,
     activity: SyncActivityStore,
+    failures: Rc<RefCell<Vec<BridgeError>>>,
     count: UnansweredCount,
     settling: Settling,
     work: ViewWorkCounter,
@@ -31,18 +33,23 @@ impl ActivityTest {
         let line = OwedAnswers::default();
         let fake = FakeSync::open(&line);
         let count = UnansweredCount::default();
-        let (status, activity, settling, work) = cx.update(|cx| {
-            let settling = Settling::install(cx, line);
+        let failures = Rc::new(RefCell::new(Vec::new()));
+        let failed = failures.clone();
+        let (followed, settling, work) = cx.update(|cx| {
+            let settling = Settling::install(cx, line.clone());
             let work = ViewWorkCounter::install(cx);
-            let (status, activity) = fake.subscriptions().start(
+            let followed = follow_library(
+                idle_sources(stopped_sources(), fake.sync_sources(), &line),
+                &line,
                 &count,
-                Arc::new(RecordingBugReporter::default()),
-                |error| panic!("{error}"),
+                no_failure,
+                move |_, error| failed.borrow_mut().push(error.clone()),
                 cx,
             );
-            (status, activity, settling, work)
+            (followed, settling, work)
         });
-        let test = Self { fake, status, activity, count, settling, work };
+        let activity = followed.stores.sync_activity.clone();
+        let test = Self { fake, followed, activity, failures, count, settling, work };
         test.settle(cx);
         test
     }
@@ -51,10 +58,10 @@ impl ActivityTest {
         self.settling.wait(cx, |_| self.count.value()).unwrap();
     }
 
-    fn stop(mut self, cx: &TestAppContext) {
-        drop(self.status.stop());
-        drop(self.activity.stop());
+    fn stop(self, cx: &TestAppContext) {
+        cx.update(|cx| drop(self.followed.stop(cx)));
         self.settling.wait(cx, |_| self.count.value()).unwrap();
+        assert_eq!(*self.failures.borrow(), []);
     }
 
     /// Stops the stores and checks that the work since it was last taken drew nothing.
@@ -76,13 +83,15 @@ fn uploading_line_and_bar_deliver_independently(cx: &mut TestAppContext) {
     let bar_value = Rc::new(Cell::new(None));
     let following = cx.update(|cx| {
         let uploading = row_updates.clone();
-        cx.observe(test.activity.uploading(), move |_, _| uploading.borrow_mut().push("uploading"))
+        cx.observe(test.activity.uploads(), move |_, _| uploading.borrow_mut().push("uploading"))
             .detach();
         let pinning = row_updates.clone();
-        cx.observe(test.activity.pinning(), move |_, _| pinning.borrow_mut().push("pinning"))
-            .detach();
+        cx.observe(test.activity.pins(), move |_, _| pinning.borrow_mut().push("pinning")).detach();
         let moving = row_updates.clone();
-        cx.observe(test.activity.moving(), move |_, _| moving.borrow_mut().push("moving")).detach();
+        cx.observe(test.activity.moving_to_this_device(), move |_, _| {
+            moving.borrow_mut().push("moving")
+        })
+        .detach();
         let bar = bar_value.clone();
         let (initial, following) =
             test.activity.bar(BridgeActivityLine::Uploads).follow(move |value, _| {
@@ -116,7 +125,7 @@ fn uploading_line_and_bar_deliver_independently(cx: &mut TestAppContext) {
 fn each_pulled_indicator_reaches_the_store(cx: &mut TestAppContext) {
     let test = ActivityTest::new(cx);
     let moving = |cx: &TestAppContext| {
-        test.activity.indicator().read_with(cx, |read, _| read.value().unwrap().moving)
+        test.activity.indicator().read_with(cx, |read, _| read.as_ref().unwrap().moving)
     };
     let indicator = |moving| BridgeSyncIndicator { moving, held: false, failure: None };
 
@@ -134,9 +143,7 @@ fn each_pulled_indicator_reaches_the_store(cx: &mut TestAppContext) {
 fn no_uploading_line_clears_the_last_one(cx: &mut TestAppContext) {
     let test = ActivityTest::new(cx);
     let total = |cx: &TestAppContext| {
-        test.activity
-            .uploading()
-            .read_with(cx, |read, _| Some(read.value().unwrap().as_ref()?.batch.total))
+        test.activity.uploads().read_with(cx, |read, _| Some(read.as_ref()?.batch.total))
     };
 
     test.fake.uploading.owe(Ok(Some(BridgeUploadQueueActivity {
@@ -150,6 +157,27 @@ fn no_uploading_line_clears_the_last_one(cx: &mut TestAppContext) {
     assert_eq!(total(cx), None);
 
     test.finish("Deliver and clear the Uploading line", cx);
+}
+
+#[gpui::test]
+fn a_failed_line_read_shows_until_that_line_is_read_again(cx: &mut TestAppContext) {
+    let test = ActivityTest::new(cx);
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
+    let shown = |cx: &TestAppContext| cx.read(|cx| test.activity.error(cx).cloned());
+
+    test.fake.uploading.owe(Err(error.clone()));
+    test.settle(cx);
+    assert_eq!(shown(cx), Some(error.clone()));
+    assert_eq!(test.failures.take(), std::slice::from_ref(&error));
+
+    test.fake.pinning.owe(Ok(None));
+    test.settle(cx);
+    assert_eq!(shown(cx), Some(error));
+    test.fake.uploading.owe(Ok(None));
+    test.settle(cx);
+    assert_eq!(shown(cx), None);
+
+    test.finish("Show a transfer line's failed read", cx);
 }
 
 struct ActivityBars {

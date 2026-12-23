@@ -27,7 +27,7 @@ use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{Entity, TestAppContext};
 
-use crate::playback_queue::{follow_playback, no_failure, stopped_sources, Followed};
+use crate::followed_stores::{follow_playback, no_failure, stopped_sources, Followed};
 
 const START: i64 = 1_000_000_000;
 
@@ -352,7 +352,7 @@ impl LiveCase {
             Arc::new(FakePreviewAudio { line: self.line.clone(), ..Default::default() });
         cx.update(|cx| {
             MediaSession::follow_with_clock(
-                &self.followed.playback,
+                &self.followed.stores.playback,
                 self.store.clone(),
                 playback,
                 preview_audio,

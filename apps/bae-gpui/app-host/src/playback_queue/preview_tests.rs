@@ -10,7 +10,7 @@ use bae_gpui_fake_core::{
 use bae_gpui_test_support::Settling;
 use gpui::TestAppContext;
 
-use super::{follow_playback, no_failure, stopped_sources};
+use crate::followed_stores::{follow_playback, no_failure, stopped_sources};
 
 #[gpui::test]
 fn pause_and_scrub_a_preview_over_the_live_queue(cx: &mut TestAppContext) {
@@ -65,7 +65,7 @@ fn pause_and_scrub_a_preview_over_the_live_queue(cx: &mut TestAppContext) {
         ],
     );
     cx.update(|cx| {
-        let store = followed.playback.read(cx);
+        let store = followed.stores.playback.read(cx);
         assert_eq!(store.now_playing().read(cx), &playback);
         assert_eq!(
             store

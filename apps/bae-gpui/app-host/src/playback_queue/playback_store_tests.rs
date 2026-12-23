@@ -23,7 +23,7 @@ use bae_gpui_fake_core::{
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, EntityId, TestAppContext};
 
-use super::{follow_playback, stopped_sources};
+use crate::followed_stores::{follow_playback, stopped_sources};
 
 fn context_status(shuffled: bool) -> BridgeQueueStatus {
     BridgeQueueStatus {
@@ -580,7 +580,7 @@ fn a_failed_read_keeps_the_last_value(cx: &mut TestAppContext) {
     let failures = Rc::new(RefCell::new(Vec::new()));
     let followed = cx.update(|cx| {
         let followed = follow_playback(sources, &line, &unanswered, |_, _, _| {}, cx);
-        let failure = followed.playback.read(cx).values_read_failure().clone();
+        let failure = followed.stores.playback.read(cx).values_read_failure().clone();
         let seen = failures.clone();
         cx.observe(&failure, move |failure, cx| seen.borrow_mut().push(failure.read(cx).clone()))
             .detach();
@@ -590,7 +590,7 @@ fn a_failed_read_keeps_the_last_value(cx: &mut TestAppContext) {
     let failed = BridgeError::config("The playback read failed");
     read.owe(Err(failed.clone()));
     settling.wait(cx, |_| unanswered.value()).unwrap();
-    followed.playback.read_with(cx, |store, cx| {
+    followed.stores.playback.read_with(cx, |store, cx| {
         assert_eq!(store.now_playing().read(cx), &playing);
         assert_eq!(store.values_read_failure().read(cx), &Some(failed.clone()));
     });

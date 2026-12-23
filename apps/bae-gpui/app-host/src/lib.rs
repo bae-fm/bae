@@ -37,6 +37,9 @@ mod sections_boxes;
 mod screen_reads;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
+mod followed_stores;
+
+#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod people_works;
 
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

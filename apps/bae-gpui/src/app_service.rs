@@ -10,12 +10,14 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeMembersView,
 };
 use bae_gpui_bae_kit_services::{
-    close_library, read_device_zone, CastStart, CastStore, CommonSubscriptions, ConfigStore,
-    DeviceTimeZone, ImageStore, ImportAnswer, Library, LibraryProjectionStore, LibraryRemovalHost,
-    LibrarySession, LibrarySessionHandle, LibrarySettings, MembershipStore, PlaybackStore,
-    SettingsRead, SyncActivityStore, SyncStatusStore,
+    close_library, read_device_zone, CastStart, CastStore, CommonSources, CommonSubscriptions,
+    ConfigStore, DeviceTimeZone, ImageStore, ImportAnswer, Library, LibraryProjectionStore,
+    LibraryRemovalHost, LibrarySession, LibrarySessionHandle, LibrarySettings, MembershipStore,
+    PlaybackStore, SettingsRead, SyncActivityStore, SyncStatusStore,
 };
-use bae_gpui_bae_kit_store::{Delivery, LatestStream, ScreenSubscription, UnansweredCount};
+use bae_gpui_bae_kit_store::{
+    Delivery, DownloadStore, LatestStream, OutboxStore, ScreenSubscription, UnansweredCount,
+};
 use bae_gpui_services::{
     drag_payload::DragSession,
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
@@ -45,11 +47,8 @@ pub(super) struct AppService<H: LibrarySessionHandle> {
     sort_language: Rc<RefCell<Option<String>>>,
     sort_refresh: Option<Task<()>>,
     membership: MembershipStore,
-    config: ConfigStore,
-    sync_status: SyncStatusStore,
     _subsonic_store: Entity<SubsonicStore>,
     subsonic_read: ScreenSubscription,
-    sync_activity: SyncActivityStore,
     file_panel_session: FilePanelSession,
     ui: Entity<UiStore>,
     folders: ImportFolderEntry,
@@ -95,37 +94,35 @@ impl<H: LibrarySessionHandle> AppService<H> {
         let alert = root.alert.clone();
         let ui = cx.new(|cx| UiStore::new(alert, cx));
         let report = failure_report(&ui, &root.strings, root.window.window_id());
+        let config_store = ConfigStore::new(config, seed.saving, seed.recorded_storage, cx);
+        let sync_status_store = SyncStatusStore::new(cx);
+        let sync_activity_store = SyncActivityStore::new(cx);
+        let outbox_store = cx.new(|_| OutboxStore::new(seed.uploads_paused));
+        let download_store = cx.new(|_| DownloadStore::new(false));
+        let cast_store = CastStore::new(cx);
+        let settings = handle.settings();
         let subscriptions = cx.new(|cx| {
             CommonSubscriptions::start(
-                handle.playback_sources(),
+                CommonSources::new(handle.as_ref(), settings.as_ref()),
                 buffered_feed,
+                config_store,
+                sync_status_store,
+                sync_activity_store,
+                outbox_store,
+                download_store,
                 playback_store.clone(),
-                CastStore::new(cx),
+                cast_store,
+                Arc::new(root.reporter.clone()),
                 &unanswered,
                 report.clone(),
                 |operation, error| super::diagnostics::log_failure(operation, error),
                 cx,
             )
         });
-        let settings = handle.settings();
         let membership = MembershipStore::new(
             settings.as_ref(),
             &unanswered,
             |error| super::diagnostics::log_failure("Follow library membership", &error),
-            cx,
-        );
-        let config = ConfigStore::new(
-            settings.as_ref(),
-            config,
-            &seed,
-            &unanswered,
-            |error| super::diagnostics::log_failure("Follow library settings", &error),
-            cx,
-        );
-        let (sync_status, sync_activity) = handle.sync_subscriptions().start(
-            &unanswered,
-            Arc::new(root.reporter.clone()),
-            |error| super::diagnostics::log_failure("Follow sync activity", &error),
             cx,
         );
         let mut subsonic_read = ScreenSubscription::default();
@@ -206,11 +203,8 @@ impl<H: LibrarySessionHandle> AppService<H> {
             sort_language,
             sort_refresh: None,
             membership,
-            config,
-            sync_status,
             _subsonic_store: subsonic_store,
             subsonic_read,
-            sync_activity,
             file_panel_session: FilePanelSession::default(),
             ui,
             folders,
@@ -385,15 +379,9 @@ impl<H: LibrarySessionHandle> AppService<H> {
         let projection_ends = self.projection.update(cx, LibraryProjectionStore::close);
         drop(self.zone_refresh);
         self.casting.update(cx, CastStart::close);
-        let playback_ends = self.subscriptions.update(cx, |subscriptions, _| subscriptions.stop());
+        let common_ends = self.subscriptions.update(cx, |subscriptions, _| subscriptions.stop());
         let upcoming_ends = self.playback_store.update(cx, PlaybackStore::close_upcoming);
-        let settings_ends = self
-            .membership
-            .stop()
-            .into_iter()
-            .chain(self.config.stop())
-            .chain([self.sync_status.stop(), self.subsonic_read.stop()])
-            .chain(self.sync_activity.stop());
+        let settings_ends = self.membership.stop().into_iter().chain([self.subsonic_read.stop()]);
         async move {
             if let Some(media) = media {
                 media.await;
@@ -404,7 +392,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
             if let Some(write) = self.sort_refresh {
                 write.await;
             }
-            for read in projection_ends.into_iter().chain(playback_ends).chain(upcoming_ends) {
+            for read in projection_ends.into_iter().chain(common_ends).chain(upcoming_ends) {
                 read.wait().await;
             }
             close_library(self.handle, &background, progress).await

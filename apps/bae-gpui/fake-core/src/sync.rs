@@ -4,7 +4,7 @@ use crate::session_read::SessionRead;
 use crate::{FakeAnswers, FakeStorageSetupRun};
 use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
-    AddDeviceCalls, RestoreCodeCalls, S3KeyCalls, Sync, SyncNudges, SyncSubscriptions,
+    AddDeviceCalls, RestoreCodeCalls, S3KeyCalls, Sync, SyncNudges, SyncSources,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_services::cloud_sync_setup::CloudSyncSetup;
@@ -89,8 +89,8 @@ impl FakeSync {
         }
     }
 
-    pub fn subscriptions(&self) -> SyncSubscriptions<FakeStream<BridgeFastValueChange>> {
-        SyncSubscriptions {
+    pub fn sync_sources(&self) -> SyncSources<FakeStream<BridgeFastValueChange>> {
+        SyncSources {
             status: PulledValues::map(self.status.clone(), std::convert::identity),
             indicator: PulledValues::map(self.indicator.clone(), std::convert::identity),
             syncing: PulledValues::map(self.syncing.clone(), std::convert::identity),

@@ -1,64 +1,97 @@
-use std::rc::Rc;
+use bae_gpui_bae_kit::{
+    BridgeConfig, BridgeMemberAccess, BridgeRecordedStorage, BridgeSaveFilenamePattern,
+    BridgeSaveFolderPattern, BridgeSavePreset, BridgeSaving, BridgeStorageLocation,
+};
+use gpui::{App, AppContext, Entity};
 
-use bae_gpui_bae_kit::{BridgeConfig, BridgeError, BridgeRecordedStorage, BridgeSaving};
-use bae_gpui_bae_kit_store::{SubscriptionEnd, UnansweredCount};
-use gpui::{App, Entity};
+use crate::playback_store::write;
 
-use crate::{settings_read::FollowedSettings, LibrarySessionSeed, LibrarySettings, SettingsRead};
-
+/// Mirrors core's live reads of preferences, saving and recorded storage. The saving read updates
+/// each value when it changes.
+#[derive(Clone)]
 pub struct ConfigStore {
-    config: FollowedSettings<BridgeConfig>,
-    saving: FollowedSettings<BridgeSaving>,
-    recorded_storage: FollowedSettings<BridgeRecordedStorage>,
+    config: Entity<BridgeConfig>,
+    save_presets: Entity<Vec<BridgeSavePreset>>,
+    can_delete_save_preset: Entity<bool>,
+    last_save_preset: Entity<BridgeSavePreset>,
+    filename_pattern: Entity<BridgeSaveFilenamePattern>,
+    folder_pattern: Entity<BridgeSaveFolderPattern>,
+    recorded: Entity<BridgeRecordedStorage>,
 }
 
 impl ConfigStore {
     pub fn new(
-        settings: &impl LibrarySettings,
         config: BridgeConfig,
-        seed: &LibrarySessionSeed,
-        unanswered: &UnansweredCount,
-        on_error: impl Fn(BridgeError) + 'static,
+        saving: BridgeSaving,
+        recorded: BridgeRecordedStorage,
         cx: &mut App,
     ) -> Self {
-        let on_error: Rc<dyn Fn(BridgeError)> = Rc::new(on_error);
-        let config = FollowedSettings::start(
-            Some(config),
-            settings.subscribe_config(),
-            unanswered,
-            on_error.clone(),
-            cx,
-        );
-        let saving = FollowedSettings::start(
-            Some(seed.saving.clone()),
-            settings.subscribe_saving(),
-            unanswered,
-            on_error.clone(),
-            cx,
-        );
-        let recorded_storage = FollowedSettings::start(
-            Some(seed.recorded_storage.clone()),
-            settings.subscribe_recorded_storage(),
-            unanswered,
-            on_error,
-            cx,
-        );
-        Self { config, saving, recorded_storage }
+        Self {
+            config: cx.new(|_| config),
+            save_presets: cx.new(|_| saving.save_presets),
+            can_delete_save_preset: cx.new(|_| saving.can_delete_save_preset),
+            last_save_preset: cx.new(|_| saving.last_save_preset),
+            filename_pattern: cx.new(|_| saving.filename_pattern),
+            folder_pattern: cx.new(|_| saving.folder_pattern),
+            recorded: cx.new(|_| recorded),
+        }
     }
 
-    pub fn config(&self) -> &Entity<SettingsRead<BridgeConfig>> {
-        self.config.value()
+    pub fn config(&self) -> &Entity<BridgeConfig> {
+        &self.config
     }
 
-    pub fn saving(&self) -> &Entity<SettingsRead<BridgeSaving>> {
-        self.saving.value()
+    pub fn save_presets(&self) -> &Entity<Vec<BridgeSavePreset>> {
+        &self.save_presets
     }
 
-    pub fn recorded_storage(&self) -> &Entity<SettingsRead<BridgeRecordedStorage>> {
-        self.recorded_storage.value()
+    pub fn can_delete_save_preset(&self) -> &Entity<bool> {
+        &self.can_delete_save_preset
     }
 
-    pub fn stop(&mut self) -> [SubscriptionEnd; 3] {
-        [self.config.stop(), self.saving.stop(), self.recorded_storage.stop()]
+    pub fn last_save_preset(&self) -> &Entity<BridgeSavePreset> {
+        &self.last_save_preset
+    }
+
+    pub fn filename_pattern(&self) -> &Entity<BridgeSaveFilenamePattern> {
+        &self.filename_pattern
+    }
+
+    pub fn folder_pattern(&self) -> &Entity<BridgeSaveFolderPattern> {
+        &self.folder_pattern
+    }
+
+    pub fn recorded(&self) -> &Entity<BridgeRecordedStorage> {
+        &self.recorded
+    }
+
+    /// Where the library is stored, as core's recorded storage says.
+    pub fn storage<'a>(&self, cx: &'a App) -> Option<&'a BridgeStorageLocation> {
+        self.recorded.read(cx).location.as_ref()
+    }
+
+    /// This person's access as the library records it.
+    pub fn storage_access(&self, cx: &App) -> Option<BridgeMemberAccess> {
+        self.recorded.read(cx).access.clone()
+    }
+
+    pub fn syncs(&self, cx: &App) -> bool {
+        self.storage(cx).is_some()
+    }
+
+    pub fn apply_config_snapshot(&self, config: BridgeConfig, cx: &mut App) {
+        write(&self.config, config, cx);
+    }
+
+    pub fn apply_saving_snapshot(&self, saving: BridgeSaving, cx: &mut App) {
+        write(&self.save_presets, saving.save_presets, cx);
+        write(&self.can_delete_save_preset, saving.can_delete_save_preset, cx);
+        write(&self.last_save_preset, saving.last_save_preset, cx);
+        write(&self.filename_pattern, saving.filename_pattern, cx);
+        write(&self.folder_pattern, saving.folder_pattern, cx);
+    }
+
+    pub fn apply_recorded_storage_snapshot(&self, recorded: BridgeRecordedStorage, cx: &mut App) {
+        write(&self.recorded, recorded, cx);
     }
 }

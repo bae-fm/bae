@@ -11,7 +11,7 @@ use bae_gpui_fake_core::{FakeCast, OwedAnswers, RecordedCall};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, TestAppContext};
 
-use super::{follow_playback, no_failure, stopped_sources, Followed};
+use crate::followed_stores::{follow_playback, no_failure, stopped_sources, Followed};
 
 fn receiver(takes_volume: bool) -> BridgeCastReceiver {
     BridgeCastReceiver {
@@ -117,25 +117,25 @@ async fn set_transcode_format_writes_the_format(cx: &mut TestAppContext) {
 fn the_device_that_plays_is_the_casting_device(cx: &mut TestAppContext) {
     let followed = follow(casting_to(receiver(true)), cx);
     cx.update(|cx| {
-        assert_eq!(followed.cast.casting_device(cx), Some(&receiver(true)));
-        assert_eq!(followed.cast.casting_device_name(cx), Some("Desk"));
-        assert_eq!(followed.cast.receiver_without_volume(cx), None);
+        assert_eq!(followed.stores.cast.casting_device(cx), Some(&receiver(true)));
+        assert_eq!(followed.stores.cast.casting_device_name(cx), Some("Desk"));
+        assert_eq!(followed.stores.cast.receiver_without_volume(cx), None);
     });
 }
 
 #[gpui::test]
 fn a_receiver_with_no_volume_is_named(cx: &mut TestAppContext) {
     let followed = follow(casting_to(receiver(false)), cx);
-    cx.update(|cx| assert_eq!(followed.cast.receiver_without_volume(cx), Some("Desk")));
+    cx.update(|cx| assert_eq!(followed.stores.cast.receiver_without_volume(cx), Some("Desk")));
 }
 
 #[gpui::test]
 fn a_list_with_no_receivers_lists_nothing(cx: &mut TestAppContext) {
     let followed = follow(stopped_sources(), cx);
     cx.update(|cx| {
-        assert!(followed.cast.receivers().read(cx).is_empty());
-        assert!(*followed.cast.lists_nothing().read(cx));
-        assert_eq!(followed.cast.casting_device(cx), None);
+        assert!(followed.stores.cast.receivers().read(cx).is_empty());
+        assert!(*followed.stores.cast.lists_nothing().read(cx));
+        assert_eq!(followed.stores.cast.casting_device(cx), None);
     });
 }
 
@@ -149,7 +149,7 @@ fn the_receivers_read_fills_the_list(cx: &mut TestAppContext) {
     };
     let followed = follow(sources, cx);
     cx.update(|cx| {
-        assert_eq!(followed.cast.receivers().read(cx), &[listed]);
-        assert!(!*followed.cast.lists_nothing().read(cx));
+        assert_eq!(followed.stores.cast.receivers().read(cx), &[listed]);
+        assert!(!*followed.stores.cast.lists_nothing().read(cx));
     });
 }
