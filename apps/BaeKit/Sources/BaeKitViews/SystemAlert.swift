@@ -35,7 +35,8 @@ import BaeKit
         public let suppression: Suppression?
         /// Whether the alert states a failure, which the person must see: when
         /// the sheet under it closes, it shows again on the window or sheet
-        /// below, where another alert answers as cancelled.
+        /// below, also when the view that raised it goes with the sheet, where
+        /// another alert answers as cancelled.
         public let statesFailure: Bool
 
         public init(
@@ -99,21 +100,21 @@ import BaeKit
             .joined(separator: "\n")
     }
 
-    /// macOS's alert, `NSAlert`, presented as a sheet on a window: the app
-    /// icon, the title, the message, the causes in its accessory view, the
-    /// suppression box and the buttons, as macOS draws them.
+    /// One alert, from when it opens until it is answered or closed: macOS's
+    /// alert, `NSAlert`, presented as a sheet on a window, with the app icon,
+    /// the title, the message, the causes in its accessory view, the
+    /// suppression box and the buttons, as macOS draws them. The modal stack
+    /// keeps the alert while it is up (`ModalWindows.alertsUp`), so an alert
+    /// lasts when the view that raised it goes away, until something closes
+    /// it.
     @MainActor
     final class SystemAlert {
         /// Where the alert is in its life.
         private enum State {
             /// Built, and not shown yet.
             case built
-            /// Up as a sheet on `parent`; `finish` runs once it is answered.
-            case showing(
-                parent: NSWindow,
-                finish: @MainActor () -> Void,
-                showAgain: (@MainActor () -> Void)?
-            )
+            /// Up as a sheet on the window `on`.
+            case showing(NSAlert, on: NSWindow)
             /// Off a sheet that is closing under it, until `end` hears that
             /// the sheet is gone.
             case leavingSheet(end: SheetEnd)
@@ -121,24 +122,81 @@ import BaeKit
             case ended
         }
 
-        private let alert: NSAlert
+        private let words: MacAlertWords
         private let buttons: [MacAlertButton]
-        /// The binding the suppression box writes when the alert is answered.
-        private let suppression: MacAlertWords.Suppression?
+        /// The causes' view, built while the view that raised the alert is
+        /// there to give it what that view hosts.
+        private let accessory: AnyView?
+        private let modals: ModalWindows
+        /// What the modal stack keeps the alert under: its replacement group,
+        /// or an id of its own.
+        private let key: UUID
+        private let finish: @MainActor () -> Void
         private var state = State.built
+        /// Whether a sheet has closed under the alert.
+        private var leftASheet = false
 
-        /// Builds the alert of `words` and `buttons`. The causes draw in
-        /// `appearance`, the tone and accent of the window the alert opens on,
-        /// and in the light or dark scheme of the alert's own window, with
-        /// what `hosting` installs from the view that presents the alert
-        /// (`HostedWork`).
+        /// The alert of `words` and `buttons`, which `finish` hears is
+        /// answered. The causes draw in `appearance`, the tone and accent of
+        /// the window the alert opens on, and in the light or dark scheme of
+        /// the alert's own window, with what `hosting` installs from the view
+        /// that presents the alert (`HostedWork`).
         init(
             _ words: MacAlertWords,
             buttons: [MacAlertButton],
             appearance: HostedAppearance,
-            hosting: @MainActor (AnyView) -> AnyView
+            hosting: @MainActor (AnyView) -> AnyView,
+            on modals: ModalWindows,
+            replacing group: UUID?,
+            then finish: @escaping @MainActor () -> Void
         ) {
             precondition(!buttons.isEmpty, "An alert needs a button")
+            self.words = words
+            self.buttons = buttons
+            accessory = words.details.map { details in
+                hosting(
+                    AnyView(
+                        HoverErrorDetails(
+                            detail: details.copyText,
+                            excerpt: details.causes
+                        )
+                        .frame(width: alertAccessoryWidth)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .hostedAppearance(appearance)
+                    )
+                )
+            }
+            self.modals = modals
+            key = group ?? UUID()
+            self.finish = finish
+        }
+
+        /// Whether the alert stays up when the view that raised it goes away.
+        /// A failure's alert over a sheet does: that view can be on the
+        /// sheet and go with it, and the person must still see the failure.
+        var outlastsItsView: Bool {
+            guard words.statesFailure else { return false }
+            if leftASheet { return true }
+            guard case .showing(_, let parent) = state else { return false }
+            return parent.sheetParent != nil
+        }
+
+        /// Presents the alert as a sheet on `window`, closing another alert
+        /// of its replacement group that is up. When the alert is answered,
+        /// the suppression box's binding takes the box's state, the button's
+        /// action runs, and then `finish`.
+        func show(over window: NSWindow) {
+            if let up = modals.alertsUp[key], up !== self { up.close() }
+            let alert = makeAlert()
+            modals.alertsUp[key] = self
+            state = .showing(alert, on: window)
+            if !modals.animates { alert.window.animationBehavior = .none }
+            alert.beginSheetModal(for: window) { [weak self] response in
+                MainActor.assumeIsolated { self?.answer(response) }
+            }
+        }
+
+        private func makeAlert() -> NSAlert {
             let alert = NSAlert()
             alert.icon = NSApp.applicationIconImage
             alert.messageText = words.title
@@ -160,105 +218,79 @@ import BaeKit
                 alert.suppressionButton?.state =
                     suppression.isOn.wrappedValue ? .on : .off
             }
-            if let details = words.details {
-                let host = NSHostingView(
-                    rootView: hosting(
-                        AnyView(
-                            HoverErrorDetails(
-                                detail: details.copyText,
-                                excerpt: details.causes
-                            )
-                            .frame(width: alertAccessoryWidth)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .hostedAppearance(appearance)
-                        )
-                    )
-                )
+            if let accessory {
+                let host = NSHostingView(rootView: accessory)
                 host.frame.size = host.fittingSize
                 alert.accessoryView = host
             }
-            self.alert = alert
-            self.buttons = buttons
-            self.suppression = words.suppression
-        }
-
-        /// Presents the alert as a sheet on `window`. When the alert is
-        /// answered, the suppression box's binding takes the box's state, the
-        /// button's action runs, and then `finish`. An alert that must be
-        /// seen gives `showAgain`: when `window` is a sheet that ends with no
-        /// button pressed, the alert is not answered, and `showAgain` runs
-        /// once the sheet is gone.
-        func show(
-            over window: NSWindow,
-            animates: Bool,
-            showAgain: (@MainActor () -> Void)?,
-            then finish: @escaping @MainActor () -> Void
-        ) {
-            state = .showing(
-                parent: window,
-                finish: finish,
-                showAgain: showAgain
-            )
-            if !animates { alert.window.animationBehavior = .none }
-            alert.beginSheetModal(for: window) { [weak self] response in
-                MainActor.assumeIsolated { self?.answer(response) }
-            }
+            return alert
         }
 
         /// Answers with the button `response` names. A sheet that ends with
         /// no button pressed, as when the window or layer it is on closes,
         /// answers as its cancel button would, or its one button, so a caller
-        /// that waits for the answer hears one; an alert that must be seen
-        /// leaves a closing sheet unanswered instead (`show`).
+        /// that waits for the answer hears one; an alert that states a
+        /// failure leaves a closing sheet unanswered instead, and shows again
+        /// below it.
         private func answer(_ response: NSApplication.ModalResponse) {
-            guard case .showing(let parent, let finish, let showAgain) = state
-            else { return }
+            guard case .showing(let alert, let parent) = state else { return }
             let first = NSApplication.ModalResponse.alertFirstButtonReturn
             let index = response.rawValue - first.rawValue
-            if !buttons.indices.contains(index), let showAgain,
+            if !buttons.indices.contains(index), words.statesFailure,
                 parent.sheetParent != nil
             {
-                leave(parent, then: showAgain)
+                leave(alert, parent)
                 return
             }
-            state = .ended
+            end()
             let pressed =
                 buttons.indices.contains(index)
                 ? index
                 : buttons.firstIndex { $0.role == .cancel }
                     ?? (buttons.count == 1 ? 0 : nil)
-            suppression?.isOn.wrappedValue =
+            words.suppression?.isOn.wrappedValue =
                 alert.suppressionButton?.state == .on
             if let pressed { buttons[pressed].action() }
             finish()
         }
 
         /// Takes the alert off the closing `sheet`, which AppKit still holds
-        /// attached, and runs `showAgain` once it is gone.
-        private func leave(
-            _ sheet: NSWindow,
-            then showAgain: @escaping @MainActor () -> Void
-        ) {
+        /// attached, and once the sheet is gone shows it again on what is then
+        /// topmost over the window the sheets hang from.
+        private func leave(_ alert: NSAlert, _ sheet: NSWindow) {
             alert.window.orderOut(nil)
+            leftASheet = true
+            var window = sheet
+            while let below = window.sheetParent { window = below }
             state = .leavingSheet(
                 end: SheetEnd(of: sheet) { [weak self] in
-                    self?.close()
-                    showAgain()
+                    self?.showAgain(over: window)
                 }
             )
         }
 
+        private func showAgain(over window: NSWindow) {
+            guard let parent = modals.alertParent(over: window) else {
+                end()
+                finish()
+                return
+            }
+            show(over: parent)
+        }
+
         /// Ends the alert with no answer, when what showed it takes it down.
         func close() {
-            switch state {
-            // A `SheetEnd` stops watching as the state lets go of it.
-            case .built, .ended, .leavingSheet:
-                state = .ended
-            case .showing(let parent, _, _):
-                state = .ended
-                parent.endSheet(alert.window, returnCode: .abort)
-                alert.window.orderOut(nil)
-            }
+            let was = state
+            end()
+            guard case .showing(let alert, let parent) = was else { return }
+            parent.endSheet(alert.window, returnCode: .abort)
+            alert.window.orderOut(nil)
+        }
+
+        /// A `SheetEnd` stops watching as the state lets go of it.
+        private func end() {
+            state = .ended
+            if modals.alertsUp[key] === self { modals.alertsUp[key] = nil }
         }
     }
 
@@ -350,7 +382,10 @@ import BaeKit
                     close()
                     if presentation != .hidden { raise() }
                 }
-                .onDisappear { close() }
+                .onDisappear {
+                    if shown?.outlastsItsView == true { return }
+                    close()
+                }
         }
 
         /// Shows the alert on the anchor's window, or when there is none yet
@@ -395,46 +430,24 @@ import BaeKit
                 finish()
                 return
             }
-            let group = presentation.replacementGroup
-            if let group { modals.alertsShown[group]?.close() }
             let alert = SystemAlert(
                 words,
                 buttons: buttons,
                 appearance: HostedAppearance(tone: tone, accent: accent),
-                hosting: hostedWork.install
+                hosting: hostedWork.install,
+                on: modals,
+                replacing: presentation.replacementGroup,
+                then: finish
             )
             shown = alert
-            if let group { modals.alertsShown[group] = alert }
-            let finish = finish
-            let again: @MainActor () -> Void = {
-                present(on: modals, from: anchor)
-            }
-            alert.show(
-                over: parent,
-                animates: modals.animates,
-                showAgain: words.statesFailure ? again : nil
-            ) {
-                if let group, modals.alertsShown[group] === alert {
-                    modals.alertsShown[group] = nil
-                }
-                finish()
-            }
+            alert.show(over: parent)
         }
 
         /// Ends the alert showing now, with no answer.
         private func close() {
             anchor.arrived = nil
-            guard let alert = shown else { return }
+            shown?.close()
             shown = nil
-            alert.close()
-            guard let modals else {
-                preconditionFailure(
-                    "An alert showed in a window whose host gave no modal stack (modalWindows(_:))"
-                )
-            }
-            for (group, grouped) in modals.alertsShown where grouped === alert {
-                modals.alertsShown[group] = nil
-            }
         }
     }
 

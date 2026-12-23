@@ -31,7 +31,7 @@ struct SystemAlertTests {
     }
 
     /// The buttons the alert window holds, by title.
-    private func buttons(in alert: NSWindow) -> [String: NSButton] {
+    func buttons(in alert: NSWindow) -> [String: NSButton] {
         var found: [String: NSButton] = [:]
         func visit(_ view: NSView) {
             if let button = view as? NSButton { found[button.title] = button }
@@ -162,6 +162,9 @@ struct SystemAlertTests {
     @Observable
     final class Sheet {
         var isPresented = true
+        /// Whether the sheet's content holds the view that raises its
+        /// failure.
+        var holdsRaiser = true
     }
 
     @Test(
@@ -195,69 +198,6 @@ struct SystemAlertTests {
                 "the alert goes with the sheet"
             )
             #expect(answers.pressed == ["Keep"])
-        }
-    }
-
-    /// A window with a sheet, whose failure alert is raised by the window's
-    /// view and not by the sheet's.
-    private struct FailedUnderASheet: View {
-        @Bindable
-        var failed: Failed
-        @Bindable
-        var sheet: Sheet
-
-        var body: some View {
-            Color.clear
-                .errorAlert("Error", error: $failed.error)
-                .sheet(isPresented: $sheet.isPresented) {
-                    Color.clear.frame(width: 300, height: 200)
-                }
-        }
-    }
-
-    @MainActor
-    @Observable
-    final class Failed {
-        var error: DisplayError?
-    }
-
-    @Test(
-        "a failure's alert shows again on the window when the sheet under it closes",
-        AppHost.foreground
-    )
-    func aFailureAlertOutlivesItsSheet() async throws {
-        let failed = Failed()
-        let sheet = Sheet()
-        try await SnapshotTestSupport.withHostedWindow(
-            FailedUnderASheet(failed: failed, sheet: sheet)
-                .modalWindows(modals),
-            size: NSSize(width: 600, height: 400)
-        ) { window, _ in
-            try await SnapshotTestSupport.untilSheet(on: window, attached: true)
-            let under = try #require(autoreleasepool { window.attachedSheet })
-            failed.error = DisplayError(line: "Could not reach the cloud.")
-            #expect(
-                await SnapshotTestSupport.windowsHold {
-                    under.attachedSheet != nil
-                },
-                "the alert is raised on the sheet"
-            )
-            sheet.isPresented = false
-            #expect(
-                await SnapshotTestSupport.windowsHold {
-                    window.attachedSheet.map { $0 !== under } == true
-                },
-                "the alert shows again on the window"
-            )
-            #expect(failed.error != nil, "the failure is not dismissed")
-            let alert = try #require(autoreleasepool { window.attachedSheet })
-            HostedInput.press(try #require(buttons(in: alert)["OK"]))
-            #expect(
-                await SnapshotTestSupport.windowsHold {
-                    window.attachedSheet == nil && failed.error == nil
-                },
-                "the answer dismisses the failure"
-            )
         }
     }
 

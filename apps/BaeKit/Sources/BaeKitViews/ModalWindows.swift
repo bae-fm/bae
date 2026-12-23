@@ -222,9 +222,10 @@ import BaeKitServices
 
         private var shown: [Shown] = []
 
-        /// The alert shown now in each replacement group, which the next
-        /// alert of the group replaces on whichever window it shows.
-        var alertsShown: [UUID: SystemAlert] = [:]
+        /// Each alert that is up, by its replacement group, which the next
+        /// alert of the group replaces on whichever window it shows, or by an
+        /// id of its own.
+        var alertsUp: [UUID: SystemAlert] = [:]
 
         /// The window a layer or alert raised now sits over: `window`, or
         /// when the view that raised it is in none yet the key or main one,
