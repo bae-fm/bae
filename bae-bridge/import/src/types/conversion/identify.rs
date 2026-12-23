@@ -261,6 +261,7 @@ mirror_struct! {
 
 impl BridgeReleaseGroup {
     pub(crate) fn from_core(g: bae_identify::release_group::ReleaseGroup) -> Self {
+        let offers_rows = g.offers_rows();
         let bae_identify::release_group::ReleaseGroup {
             id,
             titles,
@@ -274,25 +275,25 @@ impl BridgeReleaseGroup {
             year_max: _,
             sections,
         } = g;
-        let sections: Vec<_> = sections.into_iter().map(BridgePressingSection::from_core).collect();
         BridgeReleaseGroup {
             id,
             titles,
             artists,
             cover_art: cover_art.map(BridgeRemoteCover::from_core),
             sources: sources.into_iter().map(BridgeReleaseGroupSource::from_core).collect(),
-            offers_rows: sections.iter().any(|section| section.offers_rows),
-            sections,
+            offers_rows,
+            sections: sections.into_iter().map(BridgePressingSection::from_core).collect(),
         }
     }
 }
 
 impl BridgePressingSection {
     fn from_core(section: bae_identify::release_group::PressingSection) -> Self {
+        let offers_rows = section.offers_rows();
         let bae_identify::release_group::PressingSection { album, pressings, narrowed_out } =
             section;
         BridgePressingSection {
-            offers_rows: !pressings.is_empty(),
+            offers_rows,
             album: album.map(BridgeAlbumHeading::from_core),
             pressings: pressings.into_iter().map(BridgePressing::from_core).collect(),
             narrowed_out: narrowed_out.into_iter().map(BridgePressing::from_core).collect(),

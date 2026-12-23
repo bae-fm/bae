@@ -98,6 +98,12 @@ impl ReleaseGroup {
     pub fn into_pressings(self) -> impl Iterator<Item = Pressing> {
         self.sections.into_iter().flat_map(|section| section.pressings)
     }
+
+    /// Whether the card offers a row. False where a run's agreement set all of
+    /// its rows aside, so the card shows only while those do.
+    pub fn offers_rows(&self) -> bool {
+        self.sections.iter().any(PressingSection::offers_rows)
+    }
 }
 
 /// One album's rows on a card.
@@ -112,6 +118,14 @@ pub struct PressingSection {
     /// shows behind its "more" disclosure. Empty for a list that sets nothing
     /// aside — a typed search, a lookup's own answer.
     pub narrowed_out: Vec<Pressing>,
+}
+
+impl PressingSection {
+    /// Whether the album offers a row. False where all of its rows were set
+    /// aside, so its heading shows only while those do.
+    pub fn offers_rows(&self) -> bool {
+        !self.pressings.is_empty()
+    }
 }
 
 /// An album heading a card's section: its own title as its catalog states

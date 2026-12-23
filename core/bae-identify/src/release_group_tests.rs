@@ -449,6 +449,46 @@ fn rows_either_side_of_the_disclosure_are_one_card() {
     assert_eq!(ids(&groups[1].sections[0].narrowed_out), vec!["mb-2"]);
 }
 
+/// The cards of a run whose agreement set aside all rows of one album of a
+/// split card, and all rows of a second card.
+fn partly_set_aside_cards() -> Vec<ReleaseGroup> {
+    group_formed_rows(
+        unranked(vec![
+            linked(mb("mb-1", Some("group-x"), Some(1992)), "master-7"),
+            discogs("dg-1", Some("master-7"), Some(1993)),
+        ]),
+        &[0, 1],
+        unranked(vec![
+            linked(mb("mb-2", Some("group-y"), Some(1994)), "master-7"),
+            mb("mb-3", Some("group-z"), None),
+        ]),
+        &[0, 1],
+        None,
+    )
+}
+
+/// A section offers a row while one of its album's rows is not set aside.
+#[test]
+fn a_section_whose_rows_were_all_set_aside_offers_none() {
+    let groups = partly_set_aside_cards();
+    let sections: Vec<(bool, usize)> = groups[0]
+        .sections
+        .iter()
+        .map(|section| (section.offers_rows(), section.narrowed_out.len()))
+        .collect();
+    assert_eq!(sections, vec![(true, 0), (false, 1), (true, 0)]);
+}
+
+/// A card offers a row while one of its sections does.
+#[test]
+fn a_card_offers_rows_while_one_of_its_sections_does() {
+    let cards: Vec<(String, bool)> = partly_set_aside_cards()
+        .iter()
+        .map(|group| (group.id.clone(), group.offers_rows()))
+        .collect();
+    assert_eq!(cards, vec![("group-x".to_string(), true), ("group-z".to_string(), false)]);
+}
+
 /// A pair joins two groups on the same card, and a source's other group
 /// stays its own card: pairs decide the album grouping, not the shared group
 /// id.
