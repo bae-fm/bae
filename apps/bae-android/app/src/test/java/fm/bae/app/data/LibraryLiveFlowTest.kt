@@ -223,10 +223,6 @@ class LibraryLiveFlowTest {
         override suspend fun cancel() {
             values.close(BridgeException.Cancelled())
         }
-
-        override fun release() {
-            values.close(BridgeException.Cancelled())
-        }
     }
 
     private fun request(

@@ -87,7 +87,7 @@ class AlbumPageStateTest {
             read.setId(request)
             LiveQueryState.Answered(read.next().value)
         } finally {
-            read.release()
+            read.cancel()
         }
     }
 

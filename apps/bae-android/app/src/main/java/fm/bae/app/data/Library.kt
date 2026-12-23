@@ -85,20 +85,14 @@ typealias AlbumPageRead<Value> =
  */
 interface DetailRead<Id, Value> : PulledSubscription<DetailDelivery<Id, Value>> {
     fun setId(id: Id)
-
-    /** Free the read without waiting, from a scope that is already ending. */
-    fun release()
 }
 
 private class BridgeDetailRead<Id, Value>(
     private val set: (Id) -> Unit,
     pulls: PulledSubscription<DetailDelivery<Id, Value>>,
-    private val free: () -> Unit,
 ) : DetailRead<Id, Value>,
     PulledSubscription<DetailDelivery<Id, Value>> by pulls {
     override fun setId(id: Id) = set(id)
-
-    override fun release() = free()
 }
 
 /**
@@ -267,7 +261,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -276,7 +269,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -285,7 +277,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -295,7 +286,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -305,7 +295,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { requested(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -315,7 +304,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -325,7 +313,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -335,7 +322,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -345,7 +331,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -426,7 +411,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -435,7 +419,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -444,7 +427,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -453,7 +435,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -462,7 +443,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -471,7 +451,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -480,7 +459,6 @@ class Library(
             BridgeDetailRead(
                 set = read::setId,
                 pulls = pulled(read::next, read::cancel).map { DetailDelivery(it.id, it.value) },
-                free = read::close,
             )
         }
 
@@ -571,9 +549,6 @@ internal interface LibrarySearch : PulledSubscription<BridgeLibrarySearchSnapsho
      * its answers will carry.
      */
     fun setQuery(query: String?): ULong
-
-    /** Free the search without waiting, from a scope that is already ending. */
-    fun release()
 }
 
 private class BridgeLibrarySearch(
@@ -581,8 +556,6 @@ private class BridgeLibrarySearch(
 ) : LibrarySearch,
     PulledSubscription<BridgeLibrarySearchSnapshot> by pulled(subscription::next, subscription::cancel) {
     override fun setQuery(query: String?): ULong = subscription.setQuery(query)
-
-    override fun release() = subscription.close()
 }
 
 /** How many tiles fit in a row of a phone's page: its tiles are rows. */
