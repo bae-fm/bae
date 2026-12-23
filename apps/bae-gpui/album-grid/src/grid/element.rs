@@ -71,9 +71,11 @@ impl<H: ImageCore> Element for GridElement<H> {
             .elements
             .into_iter()
             .map(|placed| {
-                let mask = ContentMask {
-                    bounds: view(if placed.under_pinned { top } else { bounds.origin.y }),
-                };
+                let mut cut = view(if placed.under_pinned { top } else { bounds.origin.y });
+                if let Some(clip) = placed.clip {
+                    cut = cut.intersect(&Bounds::new(bounds.origin + clip.origin, clip.size));
+                }
+                let mask = ContentMask { bounds: cut };
                 let mut element = placed.element;
                 let available = size(
                     AvailableSpace::Definite(placed.bounds.size.width),

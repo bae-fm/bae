@@ -34,7 +34,11 @@ use gpui::{
     Window, WindowId,
 };
 
-use crate::{place_reads::AlbumPlaceAnswered, AlbumGridAnchor, AlbumOrder, AlbumPlaceReads};
+use crate::{
+    motion::{GridMotion, MotionKey, Posed},
+    place_reads::AlbumPlaceAnswered,
+    AlbumGridAnchor, AlbumOrder, AlbumPlaceReads,
+};
 use detail::{DetailBuilder, DetailView, ShownDetail};
 use frame::Frame;
 use menu::CommandHandler;
@@ -154,6 +158,11 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     /// with the anchor where it was.
     frame: Option<Frame>,
     slots: HashMap<cards::SlotKey, cards::Slot<H>>,
+    /// Where the last draw put each slot.
+    posed: HashMap<MotionKey, Posed>,
+    motion: Option<GridMotion>,
+    /// Whether the side pane is about to change the grid's width.
+    pane_moves: bool,
     hovered: Option<AlbumCard>,
     pointer_over: bool,
     /// How far below the thumb's top the pointer holds it.
@@ -248,6 +257,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             anchor: None,
             frame: None,
             slots: HashMap::new(),
+            posed: HashMap::new(),
+            motion: None,
+            pane_moves: false,
             hovered: None,
             pointer_over: false,
             thumb_grab: px(0.),
@@ -267,6 +279,13 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.full_width = full_width;
             cx.notify();
         }
+    }
+
+    /// The side pane is about to change the grid's width: the cards move to
+    /// their new places on the pane's spring.
+    pub fn move_with_pane(&mut self, cx: &mut Context<Self>) {
+        self.pane_moves = true;
+        cx.notify();
     }
 
     fn redraw_words(&mut self, cx: &mut Context<Self>) {

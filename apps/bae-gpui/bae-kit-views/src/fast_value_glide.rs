@@ -1,5 +1,6 @@
 use std::{cell::Cell, rc::Rc};
 
+use crate::next_frame::on_next_frame;
 use bae_gpui_bae_kit::playback_line::PlaybackLine;
 use bae_gpui_bae_kit_store::FastValueGlide;
 use gpui::{App, Pixels, WeakEntity, Window};
@@ -115,29 +116,6 @@ impl GlideFrames {
         };
         on_next_frame(window, cx, "Sample the progress edge", sample);
     }
-}
-
-/// Run `callback` on the window's next frame. An interaction test waits for the
-/// frame.
-#[cfg(debug_assertions)]
-fn on_next_frame(
-    window: &Window,
-    cx: &App,
-    key: &'static str,
-    callback: impl FnOnce(&mut Window, &mut App) + 'static,
-) {
-    crate::test_work::TestWork::next_frame(window, cx, key, callback);
-}
-
-/// Run `callback` on the window's next frame.
-#[cfg(not(debug_assertions))]
-fn on_next_frame(
-    window: &Window,
-    _: &App,
-    _: &'static str,
-    callback: impl FnOnce(&mut Window, &mut App) + 'static,
-) {
-    window.on_next_frame(callback);
 }
 
 fn physical_edge(fraction: Option<f32>, width: f32) -> Option<f32> {

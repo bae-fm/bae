@@ -206,6 +206,7 @@ impl Render for GridHost {
 pub(crate) struct GridFixture {
     app: FakeApp,
     pub(crate) window: HarnessWindow,
+    grid: Entity<GpuiAlbumGrid<FakeImages>>,
     pub(crate) line: OwedAnswers,
     listing: FakeAlbumListing,
     settling: Settling,
@@ -357,6 +358,7 @@ impl GridFixture {
         });
         app.cx.run_until_parked();
         let host = opening.await.unwrap();
+        let grid = app.cx.read(|cx| host.read(cx).map(|host| host.grid.clone())).unwrap();
         let mut window = HarnessWindow::new(host.into(), &app.cx);
         window.resize(size(px(WIDTH), px(HEIGHT)));
         window.scale(1.);
@@ -364,6 +366,7 @@ impl GridFixture {
         let fixture = Self {
             app,
             window,
+            grid,
             line,
             listing,
             settling,
@@ -429,6 +432,23 @@ impl GridFixture {
             fixture.window.resize(size(px(width), px(HEIGHT)));
             fixture.settle();
         });
+    }
+
+    /// Resize the grid's window to `width` and stop at its first draw, before
+    /// any frame of a motion.
+    pub(crate) fn resize_to_first_draw(&mut self, width: f32) {
+        self.window.resize(size(px(width), px(HEIGHT)));
+        self.app.cx.run_until_parked();
+    }
+
+    /// Let the grid's motions run, which the fake app holds still.
+    pub(crate) fn allow_motion(&mut self) {
+        self.app.cx.update(|cx| cx.set_reduce_motion(false));
+    }
+
+    /// Tell the grid that the side pane is about to change its width.
+    pub(crate) fn move_with_pane(&mut self) {
+        self.grid.update(&mut self.app.cx, |grid, cx| grid.move_with_pane(cx));
     }
 
     /// The album whose detail the app is to show.

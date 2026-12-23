@@ -6,6 +6,7 @@ mod anchor;
 mod artist_group_heading;
 mod grid;
 mod library_heading;
+mod motion;
 mod place_reads;
 
 pub use anchor::{
@@ -18,6 +19,7 @@ pub use grid::{
     AlbumGridScrolled, AlbumGridStores, AlbumTargets, GpuiAlbumGrid,
 };
 pub use library_heading::{GpuiLibraryHeading, GpuiLibraryViewTitle};
+pub use motion::AlbumGridSpring;
 pub use place_reads::{AlbumOrder, AlbumPlaceAnswer, AlbumPlaceReads, AlbumPlaceRequest};
 
 pub use layout::{

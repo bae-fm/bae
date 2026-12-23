@@ -12,6 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AlbumCard, ImageContent, ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
+    next_frame::on_next_frame,
     shot_elements::{Role as ShotRole, Semantics},
     view_work_counter::{ElementWork, ViewWorkCounter},
     AnchorBounds, ContextMenu, MenuLines,
@@ -29,7 +30,8 @@ use super::{
     GpuiAlbumGrid, ThumbDrag,
 };
 use crate::{
-    AlbumGridRow, AlbumGridRowHeights, AlbumGridRows, AlbumOrder, GpuiAlbumTile,
+    motion::{Axes, GridMotion, MotionKey, Posed, SlotPlace},
+    AlbumGridRow, AlbumGridRowHeights, AlbumGridRows, AlbumGridSpring, AlbumOrder, GpuiAlbumTile,
     GpuiArtistGroupHeading, TileLines,
 };
 
@@ -154,6 +156,15 @@ pub(super) struct Placed {
     pub element: AnyElement,
     /// Whether the pinned strip covers what the element draws under it.
     pub under_pinned: bool,
+    /// What the element is cut to, when it is larger than its slot.
+    pub clip: Option<Bounds<Pixels>>,
+}
+
+impl Placed {
+    /// An element that fills `bounds`.
+    fn new(bounds: Bounds<Pixels>, element: AnyElement, under_pinned: bool) -> Self {
+        Self { bounds, element, under_pinned, clip: None }
+    }
 }
 
 /// What the grid draws this time.
@@ -212,14 +223,26 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         cx: &mut Context<Self>,
     ) -> Drawn {
         ViewWorkCounter::element(window, cx, "album grid", ElementWork::Layout);
+        let before = self.frame.as_ref().map(|frame| (frame.rows.clone(), self.offset));
         let mut detail = self.lay(view, window, cx);
+        self.follow_motion(before, cx);
         let mut drawn = Drawn::default();
         let Some(frame) = &self.frame else { return drawn };
         let rows = frame.rows.clone();
         let height = frame.height;
         let near = rows.visible_rows((self.offset - SHADOW_REACH).max(0.)..self.offset + height);
+        let mut near: Vec<_> = near.filter_map(|index| rows.row(index)).collect();
+        // A slot on its way out of view is drawn until it arrives.
+        if let Some(motion) = &self.motion {
+            for row in motion.places_before().filter_map(|place| place.row(&rows)) {
+                if !near.contains(&row) {
+                    near.push(row);
+                }
+            }
+            near.sort_by(|a, b| a.top.total_cmp(&b.top));
+        }
         if !self.waiting {
-            self.load_cards(near.clone().filter_map(|index| rows.row(index)), cx);
+            self.load_cards(near.iter().cloned(), cx);
         }
         let mut draw = Draw {
             theme: self.look.theme.read(cx).theme(),
@@ -235,39 +258,54 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             drawn.elements.push(pinned);
         }
         let metrics = rows.metrics();
-        for row in near.filter_map(|index| rows.row(index)) {
-            let top = px((row.top - self.offset) as f32);
+        for row in near {
+            let top = (row.top - self.offset) as f32;
             match row.kind {
-                AlbumGridRow::Heading { section } => {
-                    if let Some(section) = self.section(section) {
+                AlbumGridRow::Heading { section: index } => {
+                    if let Some(section) = self.section(index) {
+                        let to = [
+                            metrics.row_left as f32,
+                            top,
+                            metrics.row_width as f32,
+                            row.height as f32,
+                        ];
+                        let moved = MotionKey::Heading(section.id.clone());
+                        let at = self.pose(moved, SlotPlace::Heading(index), to, draw.scale);
                         let bounds = Bounds::new(
-                            point(px(metrics.row_left as f32), top),
-                            size(px(metrics.row_width as f32), GpuiArtistGroupHeading::height()),
+                            point(px(at[0]), px(at[1])),
+                            size(px(at[2]), GpuiArtistGroupHeading::height()),
                         );
                         let key = SlotKey::Heading(section.id.clone());
                         let element = self.heading(key, &section, false, &mut draw, window, cx);
-                        drawn.elements.push(Placed { bounds, element, under_pinned: true });
+                        drawn.elements.push(Placed::new(bounds, element, true));
                     }
                 }
                 AlbumGridRow::Cards { positions, .. } => {
                     for (column, position) in positions.enumerate() {
-                        let origin = point(px(metrics.card_left(column) as f32), top);
+                        let to = [
+                            metrics.card_left(column) as f32,
+                            top,
+                            metrics.card_width as f32,
+                            row.height as f32,
+                        ];
                         let appearance = self
                             .frame
                             .as_ref()
                             .and_then(|frame| frame.cards.get(&position))
                             .cloned();
                         let placed = match appearance {
-                            Some(appearance) => self.card(
-                                position,
-                                row.top,
-                                &appearance,
-                                origin,
-                                &mut draw,
-                                window,
-                                cx,
-                            ),
-                            None => placeholder(position, origin, row.height, &draw),
+                            Some(appearance) => {
+                                self.card(position, row.top, &appearance, to, &mut draw, window, cx)
+                            }
+                            None => {
+                                let at = self.pose(
+                                    MotionKey::Placeholder(position),
+                                    SlotPlace::Card(position),
+                                    to,
+                                    draw.scale,
+                                );
+                                placeholder(position, at, &draw)
+                            }
                         };
                         drawn.elements.push(placed);
                     }
@@ -278,18 +316,70 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             }
         }
         if let Some(row) = rows.detail() {
-            let top = row.top - self.offset;
-            if top < height && top + row.height + DETAIL_SHADOW_REACH > 0. {
+            let to = [
+                metrics.row_left as f32,
+                (row.top - self.offset) as f32,
+                metrics.row_width as f32,
+                row.height as f32,
+            ];
+            let album = self.shown.as_ref().expect("a detail row is a shown detail's").album_id();
+            let moved = MotionKey::Detail(album.to_owned());
+            let at = self.pose(moved, SlotPlace::Detail, to, draw.scale);
+            if f64::from(at[1]) < height && f64::from(at[1] + at[3]) + DETAIL_SHADOW_REACH > 0. {
                 let detail = detail.take().expect("rows with a detail row come with its view");
-                let origin = point(px(metrics.row_left as f32), px(top as f32));
-                let width = px(metrics.row_width as f32);
-                drawn.elements.extend(detail.placed(origin, width, draw.theme));
+                drawn.elements.extend(detail.placed(
+                    bounds_of(at),
+                    px(metrics.row_width as f32),
+                    draw.theme,
+                ));
             }
         }
         if let Some(thumb) = self.thumb(view, draw.theme, cx) {
             drawn.elements.push(thumb);
         }
+        if self.motion.as_ref().is_some_and(GridMotion::is_moving) {
+            let grid = cx.entity_id();
+            on_next_frame(window, cx, "Move the album grid", move |_, cx| cx.notify(grid));
+        } else {
+            self.motion = None;
+        }
         drawn
+    }
+
+    /// Begin the motion that a change of layout since the rows `before`, at
+    /// their offset, takes, and take the time of this draw.
+    fn follow_motion(&mut self, before: Option<(AlbumGridRows, f64)>, cx: &Context<Self>) {
+        let now = cx.background_executor().now();
+        let after = self.frame.as_ref().map(|frame| frame.rows.metrics());
+        if let (Some((rows, offset)), Some(after)) = (before, after) {
+            if rows.metrics() != after {
+                let spring = if mem::take(&mut self.pane_moves) {
+                    Some(AlbumGridSpring::Pane)
+                } else {
+                    (rows.metrics().columns != after.columns).then_some(AlbumGridSpring::Grid)
+                };
+                if let Some(spring) = spring {
+                    let from = mem::take(&mut self.posed);
+                    self.motion = (!cx.reduce_motion())
+                        .then(|| GridMotion::new(spring, now, rows, offset, from));
+                }
+            }
+        }
+        if let Some(motion) = &mut self.motion {
+            motion.sample_at(now);
+        }
+        self.posed.clear();
+    }
+
+    /// Where the slot `key` is drawn in this draw, on whole device pixels, when
+    /// its destination is `to`.
+    fn pose(&mut self, key: MotionKey, place: SlotPlace, to: Axes, scale: f32) -> Axes {
+        let posed = match &mut self.motion {
+            Some(motion) => motion.pose(&key, place, to),
+            None => Posed { place, at: to, velocity: [0.; 4] },
+        };
+        self.posed.insert(key, posed);
+        posed.at.map(|value| (value * scale).round() / scale)
     }
 
     /// Keep the list's rows at the positions of the card `rows`.
@@ -300,13 +390,20 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     ) {
         let list = self.stores.list.read(cx);
         let Some(frame) = &mut self.frame else { return };
+        // A card on its way out of view keeps the row it last drew, once the
+        // list's window has moved off it.
+        let mut before = mem::take(&mut frame.cards);
+        let moving = self.motion.is_some();
         frame.cards = rows
             .filter_map(|row| match row.kind {
                 AlbumGridRow::Cards { positions, .. } => Some(positions),
                 AlbumGridRow::Heading { .. } | AlbumGridRow::Detail { .. } => None,
             })
             .flatten()
-            .filter_map(|position| Some((position, list.row(position)?.clone())))
+            .filter_map(|position| {
+                let kept = before.remove(&position).filter(|_| moving);
+                Some((position, list.row(position).cloned().or(kept)?))
+            })
             .collect();
         if let Some(anchor) = &mut self.anchor {
             anchor.take_loaded(&|position| frame.card_at(position));
@@ -338,14 +435,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             .min(Pixels::ZERO);
         let key = SlotKey::Pinned(section.id.clone());
         let element = self.heading(key, &section, true, draw, window, cx);
-        Some(Placed {
-            bounds: Bounds::new(
-                point(px(metrics.content_left() as f32), pushed),
-                size(px(metrics.content_width() as f32), height),
-            ),
-            element,
-            under_pinned: false,
-        })
+        let bounds = Bounds::new(
+            point(px(metrics.content_left() as f32), pushed),
+            size(px(metrics.content_width() as f32), height),
+        );
+        Some(Placed::new(bounds, element, false))
     }
 
     fn heading(
@@ -488,12 +582,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         position: usize,
         row_top: f64,
         appearance: &BridgeAlbumAppearance,
-        origin: gpui::Point<Pixels>,
+        to: Axes,
         draw: &mut Draw<H>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Placed {
-        let width = draw.card_width;
         let frame = self.frame.as_ref().expect("a card belongs to a frame");
         let card = frame.listed.card(position, appearance);
         let order = frame.listed.order.clone();
@@ -501,13 +594,18 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         // open section.
         let open =
             self.album.as_ref() == Some(&card.album_id) && card.section_id == frame.open_section;
+        let moved = MotionKey::Card(card.clone());
+        let at = self.pose(moved, SlotPlace::Card(position), to, draw.scale);
+        let (origin, width) = (point(px(at[0]), px(at[1])), px(at[2]));
         let key = SlotKey::Card(card.clone());
         let mut slot = draw.before.remove(&key).unwrap_or_else(|| Slot::new(cx));
         let (title, artist, year, lines) =
             self.words(&mut slot, appearance, width, draw, window, cx);
         let side = GpuiAlbumTile::cover_side(width);
         let cover = appearance.album.cover.as_ref();
-        slot.follow_cover(&key, &self.look.images, cover, side, draw.scale, cx);
+        // A moving card asks for the picture of the size it moves to.
+        let asked = GpuiAlbumTile::cover_side(draw.card_width);
+        slot.follow_cover(&key, &self.look.images, cover, asked, draw.scale, cx);
         let selected = self.stores.selection.read(cx).ids().contains(&card.album_id);
         let drag = self.drag(&card.album_id, draw, cx);
         let strings = self.look.strings.read(cx);
@@ -630,7 +728,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 drop(grid.update(cx, |grid, cx| grid.press(card, drawn, modifiers, cx)));
             })
             .observed(semantics, cx);
-        Placed { bounds: Bounds::new(origin, size(width, height)), element, under_pinned: true }
+        Placed::new(Bounds::new(origin, size(width, height)), element, true)
     }
 
     /// The lines of a card's menu, on the albums it stands for when it opens.
@@ -669,26 +767,18 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 cx.new(|_| gpui::Empty)
             })
             .into_any_element();
-        Some(Placed {
-            bounds: Bounds::new(
-                point(view.width - THUMB_WIDTH - ThemeSpace::LINE, px(top as f32)),
-                size(THUMB_WIDTH, px(height as f32)),
-            ),
-            element,
-            under_pinned: false,
-        })
+        let bounds = Bounds::new(
+            point(view.width - THUMB_WIDTH - ThemeSpace::LINE, px(top as f32)),
+            size(THUMB_WIDTH, px(height as f32)),
+        );
+        Some(Placed::new(bounds, element, false))
     }
 }
 
 /// The still square that stands where the cover goes, at a list position
 /// whose row the list hasn't read.
-fn placeholder<H>(
-    position: usize,
-    origin: gpui::Point<Pixels>,
-    height: f64,
-    draw: &Draw<H>,
-) -> Placed {
-    let side = GpuiAlbumTile::cover_side(draw.card_width);
+fn placeholder<H>(position: usize, at: Axes, draw: &Draw<H>) -> Placed {
+    let side = GpuiAlbumTile::cover_side(px(at[2]));
     let square = GpuiPlaceholderLine { size: size(side, side), radius: ThemeRadius::COVER };
     let element = div()
         .id(("album-card-placeholder", position))
@@ -696,11 +786,12 @@ fn placeholder<H>(
         .p(ThemeSpace::COMPACT)
         .child(square.element(draw.theme))
         .into_any_element();
-    Placed {
-        bounds: Bounds::new(origin, size(draw.card_width, px(height as f32))),
-        element,
-        under_pinned: true,
-    }
+    Placed::new(bounds_of(at), element, true)
+}
+
+/// The bounds of a slot at `at`.
+fn bounds_of([left, top, width, height]: Axes) -> Bounds<Pixels> {
+    Bounds::new(point(px(left), px(top)), size(px(width), px(height)))
 }
 
 fn cover_source(image: BridgeImageRef) -> ImageContent {

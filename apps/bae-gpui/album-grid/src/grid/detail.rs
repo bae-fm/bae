@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeRadius};
 use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
 use gpui::{
     div, point, px, size, AnyElement, AnyView, App, AvailableSpace, Bounds, BoxShadow, Context,
-    InteractiveElement, IntoElement, Pixels, Point, Styled, Window,
+    InteractiveElement, IntoElement, Pixels, Styled, Window,
 };
 
 use super::{cards::Placed, GpuiAlbumGrid};
@@ -65,15 +65,15 @@ impl MeasuredDetail {
         (self.position, self.height)
     }
 
-    /// The panel and the view in it, in a row at `origin` that is `width`
-    /// wide.
+    /// The panel at `bounds` and the view in it, which was measured at
+    /// `width` and is cut to the panel.
     pub(super) fn placed(
         self,
-        origin: Point<Pixels>,
+        bounds: Bounds<Pixels>,
         width: Pixels,
         theme: GpuiTheme,
     ) -> [Placed; 3] {
-        let bounds = Bounds::new(origin, size(width, px(self.height as f32)));
+        let full = Bounds::new(bounds.origin, size(width, px(self.height as f32)));
         let shadow = BoxShadow {
             color: theme.color(GpuiThemeColor::SHADOW).into(),
             offset: point(px(0.), px(SHADOW_OFFSET as f32)),
@@ -98,7 +98,13 @@ impl MeasuredDetail {
             .border_1()
             .border_color(theme.color(GpuiThemeColor::HAIRLINE))
             .into_any_element();
-        [back, self.content, border].map(|element| Placed { bounds, element, under_pinned: false })
+        let content =
+            Placed { bounds: full, element: self.content, under_pinned: false, clip: Some(bounds) };
+        [
+            Placed { bounds, element: back, under_pinned: false, clip: None },
+            content,
+            Placed { bounds, element: border, under_pinned: false, clip: None },
+        ]
     }
 }
 

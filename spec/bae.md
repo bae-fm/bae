@@ -800,6 +800,13 @@ frame. A card moves to another row only when the column count changes. A change
 that comes while a motion still runs starts from where the cards stand, with no
 card jumping.
 
+On Windows and Linux a change of the column count moves every card, artist
+heading and the open album's detail on screen from where it stood to where the
+new rows put it, on the same spring as on the Mac, and the side pane's toggle
+moves them on the pane's spring. A change that comes while they move starts
+from where they stand, at the speed they have. When the system reduces motion,
+the grid shows each new place at once.
+
 On a Mac, the pinned artist strip is part of the grid's layout pass: the pass places
 it from the scroll offset and the rows, in the same pass that places the cards and
 the library's heading, and a scroll that runs no pass places it in the turn that

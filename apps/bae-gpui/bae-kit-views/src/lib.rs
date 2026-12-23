@@ -27,6 +27,7 @@ mod menu_opener;
 mod menu_view;
 mod modal_overlay;
 mod motion_settings;
+pub mod next_frame;
 mod notice;
 mod pasteboard;
 mod pop_up_button;
