@@ -6407,13 +6407,15 @@ to read the sync state and any sync failure. A sync failure offers *Open sync
 settings*, which closes the panel and opens the Sync page, on iOS through
 Settings and its Library page. A failure to read the sync state stays listed
 until that read answers again. A failed read of a transfer line's bar names no
-line, so it stays listed while any of the three lines has no bar. A line whose
-read failed gets a bar again when its transfer next progresses, computed from
-the rows it read before, so the failure can leave the list before bae reads
-that line again. A file that can't move shows where the person can retry or cancel it, on
-its release in Storage Manager, and a change that can't go out shows in its
-change box, which offers *Dismiss* once the change has ended and no retry,
-never in the panel. Nothing in the panel retries. A row shows no
+line. On the Mac, iPhone, Windows and Linux apps it stays listed while any of
+the three lines has no bar; Android reports it as a bug and does not list it. A
+line whose read failed gets a bar again when its transfer next progresses,
+computed from the rows it read before, so the failure can leave the list before
+bae reads that line again. A file that can't move shows where the person can
+retry or cancel it, on its release in Storage Manager, and a change that can't
+go out shows in its change box, which offers *Dismiss* once the change has
+ended and no retry, never in the panel. Nothing in the panel retries. A row
+shows no
 error: clicking it closes the panel and opens the alert with what to do and the
 causes (§9.6); on Android a tap closes the sheet and opens a dialog with the
 same words and causes, and on iOS an alert. Each problem offers dismissal without fixing it. The
