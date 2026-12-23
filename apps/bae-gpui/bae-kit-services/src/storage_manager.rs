@@ -52,7 +52,7 @@ pub struct StorageManagerReads {
 }
 
 impl StorageManagerReads {
-    pub(crate) fn bridge(transfers: Arc<BridgeTransfers>, reporter: Arc<dyn BugReporter>) -> Self {
+    pub fn bridge(transfers: Arc<BridgeTransfers>, reporter: Arc<dyn BugReporter>) -> Self {
         let list = transfers.clone();
         let selection = transfers.clone();
         let between = transfers.clone();
@@ -191,12 +191,14 @@ impl StorageManagerStore {
         cx.notify();
     }
 
+    /// Run `changed` as the list that `manager` reads changes. None before its first request.
     pub fn observe_list<T: 'static>(
-        &self,
+        manager: &Entity<Self>,
         mut changed: impl FnMut(&mut T, &mut Context<T>) + 'static,
         cx: &mut Context<T>,
     ) -> Option<Subscription> {
-        self.list.as_ref().map(|list| cx.observe(list, move |view, _, cx| changed(view, cx)))
+        let list = manager.read(cx).list.clone()?;
+        Some(cx.observe(&list, move |view, _, cx| changed(view, cx)))
     }
 
     pub fn row<'a>(&self, position: usize, cx: &'a App) -> Option<&'a BridgeStorageRow> {
@@ -217,6 +219,13 @@ impl StorageManagerStore {
     pub fn list_error<'a>(&self, cx: &'a App) -> Option<&'a BridgeError> {
         let list = self.list.as_ref()?.read(cx);
         list.initial_error().or_else(|| list.read_error())
+    }
+
+    /// Read the list again after its first read failed.
+    pub fn retry_list(&self, cx: &mut App) {
+        if let Some(list) = &self.list {
+            list.update(cx, |list, cx| list.retry(cx));
+        }
     }
 
     pub fn set_visible(
@@ -261,6 +270,11 @@ impl StorageManagerStore {
         if let Some(request) = &self.request {
             self.select_ids((self.reads.ids)(request.filter, request.search.clone()), cx);
         }
+    }
+
+    /// Whether core has answered about the selection as it is now.
+    pub fn selection_answered(&self) -> bool {
+        self.answer.is_some()
     }
 
     pub fn held_selection(&self) -> Option<&BridgeHeldStorageSelection> {

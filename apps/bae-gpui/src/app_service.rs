@@ -1,18 +1,20 @@
-use std::{future::Future, rc::Rc, sync::Arc};
+use std::{future::Future, path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 use bae_gpui_bae_kit::AppHandle;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
-    strings::Strings,
+    strings::{DesktopTimeZone, Strings},
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeError,
 };
 use bae_gpui_bae_kit_services::{
-    Library, LibraryBootstrapHost, LibraryCalls, LibrarySession, LibrarySettings,
+    ImageCore, Library, LibraryBootstrapHost, LibraryCalls, LibrarySession, LibrarySettings,
+    StorageManagerStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
@@ -32,6 +34,7 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::{GpuiSettingsWindow, LibrarySettingsStores};
+use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
 use gpui::{
     div, AnyElement, App, AppContext, BackgroundExecutor, Context, Entity, IntoElement,
     ParentElement, Render, Styled, Task, Window, WindowId,
@@ -57,6 +60,10 @@ pub(super) struct AppService<H: DesktopServices> {
     discogs_check: Task<()>,
     file_panel_session: FilePanelSession,
     ui_store: Entity<UiStore>,
+    /// The Storage Manager's list, selection and queues.
+    storage_manager: Entity<StorageManagerStore>,
+    /// The edition's preferences folder.
+    preferences: PathBuf,
     import_folder_entry: ImportFolderEntry,
     drag_session: DragSession,
 }
@@ -106,6 +113,23 @@ impl<H: DesktopServices> AppService<H> {
             |operation, error| super::diagnostics::log_failure(operation, error),
             cx,
         );
+        let storage_manager = {
+            let reads = shared.handle().storage_manager_reads(Arc::new(root.reporter.clone()));
+            let (unanswered, report) = (unanswered.clone(), report.clone());
+            cx.new(|cx| {
+                let failed = cx.to_async();
+                StorageManagerStore::new(reads, unanswered, move |error| {
+                    let report = report.clone();
+                    // The store hands on a failure while it is being updated.
+                    failed
+                        .spawn(async move |cx| {
+                            cx.update(|cx| report("Read the storage list", &error, cx))
+                        })
+                        .detach();
+                })
+            })
+        };
+        let preferences = sorts.edition_config().to_owned();
         let handle = shared.handle();
         handle.register_artwork_analyzer(Box::new(root.artwork_analyzer.clone()));
         let settings = handle.settings();
@@ -185,6 +209,8 @@ impl<H: DesktopServices> AppService<H> {
             discogs_check,
             file_panel_session: FilePanelSession::default(),
             ui_store,
+            storage_manager,
+            preferences,
             import_folder_entry,
             drag_session: DragSession::default(),
         }
@@ -407,6 +433,52 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
                 cx,
             )
         })
+    }
+}
+
+impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
+    /// Show this library in the Storage Manager's `view`, which `window` shows. `host` makes
+    /// a new save preset, `open_settings` shows Settings and `choose_folder` a folder panel.
+    pub(super) fn open_in_storage_window(
+        &self,
+        view: &Entity<GpuiStorageWindow>,
+        host: Arc<H::Host>,
+        open_settings: WindowAction,
+        choose_folder: ChooseFolder,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let handle = self.shared.handle();
+        let config_store = self.shared.config_store();
+        let time_zone = self.shared.device_time_zone().unwrap_or_else(|| {
+            // The read that failed was logged as the library opened.
+            tracing::warn!("The Storage Manager words its dates in UTC");
+            DesktopTimeZone::UTC
+        });
+        let inspector = handle.clone();
+        let library = StorageWindowLibrary {
+            manager: self.storage_manager.clone(),
+            inspector_reads: Box::new(move || inspector.storage_reads()),
+            release_editor: handle.release_editor(),
+            sync: self.library.sync(),
+            downloads: self.library.downloads(),
+            outputs: handle.outputs(host),
+            config: config_store.config().clone(),
+            last_save_preset: config_store.last_save_preset().clone(),
+            images: self.shared.images().clone(),
+            time_zone,
+            outbox: self.shared.outbox_store().clone(),
+            download_store: self.shared.download_store().clone(),
+            output_store: self.desktop_subscriptions.read(cx).output_store().clone(),
+            ui: self.ui_store.clone(),
+            unanswered: self.unanswered.clone(),
+            settings: self.settings_navigation.clone(),
+            open_settings,
+            choose_folder,
+            preferences: self.preferences.clone(),
+            clock: Rc::new(SystemTime::now),
+        };
+        view.update(cx, |view, cx| view.open_library(library, window, cx));
     }
 }
 

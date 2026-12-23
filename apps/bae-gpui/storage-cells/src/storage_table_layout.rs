@@ -61,6 +61,32 @@ impl StorageTableLayout {
         self.0.iter().any(|place| place.column == column && place.hidden)
     }
 
+    /// The same layout with `column` in the place that `onto` has, the columns between them
+    /// moved one place toward where `column` was.
+    pub fn moving(&self, column: StorageTableColumn, onto: StorageTableColumn) -> Self {
+        let mut places = self.0.clone();
+        let at = |places: &[StorageColumnPlace], column| {
+            places
+                .iter()
+                .position(|place| place.column == column)
+                .expect("a layout has every column")
+        };
+        let target = at(&places, onto);
+        let moved = places.remove(at(&places, column));
+        places.insert(target, moved);
+        Self(places)
+    }
+
+    /// The same layout with `column` as wide as `width`, or its least width when that is more.
+    pub fn resizing(&self, column: StorageTableColumn, width: f32) -> Self {
+        let width = width.max(f32::from(column.min_width()));
+        let places = self.0.iter().map(|place| match place.column == column {
+            true => StorageColumnPlace { width, ..*place },
+            false => *place,
+        });
+        Self(places.collect())
+    }
+
     /// The same layout with `column` shown or hidden. The release column always shows.
     pub fn setting(&self, column: StorageTableColumn, hidden: bool) -> Self {
         let places = self.0.iter().map(|place| {

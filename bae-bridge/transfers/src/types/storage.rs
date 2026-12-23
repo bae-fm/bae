@@ -3,7 +3,7 @@
 use bae_bridge_shared::BridgeSortDirection;
 
 /// Column the Storage Manager can sort by.
-#[derive(Debug, Clone, Copy, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgeStorageSortField {
     AlbumTitle,
     ArtistNames,
@@ -16,7 +16,7 @@ pub enum BridgeStorageSortField {
     DateAdded,
 }
 
-#[derive(Debug, Clone, Copy, uniffi::Record)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeStorageSort {
     pub field: BridgeStorageSortField,
     pub direction: BridgeSortDirection,

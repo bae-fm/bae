@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageCore, ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries,
     LibraryClosing, LibraryHost, LibraryListCount, LibraryOpening, LibrarySessionHandle,
-    LibrarySessionSeed, LibrarySettings, PlaybackSources, PreparedLibrary, StorageReads,
-    SyncSources, TransferSources, UpcomingQueries,
+    LibrarySessionSeed, LibrarySettings, PlaybackSources, PreparedLibrary, StorageManagerReads,
+    StorageReads, SyncSources, TransferSources, UpcomingQueries,
 };
 use bae_gpui_services::{desktop_services::DesktopServices, desktop_subscriptions::DesktopSources};
 
@@ -691,6 +691,7 @@ impl DesktopServices for FakeAppHandle {
     type RatingSystems = crate::FakeRatingSystems;
     type LibraryName = FakeSettings;
     type Importer = crate::FakeImporter;
+    type ReleaseEditor = crate::FakeReleaseEditor;
     type ImportPercents = FakeStream<BridgeImportFastValueChange>;
 
     fn desktop_sources(
@@ -721,6 +722,14 @@ impl DesktopServices for FakeAppHandle {
 
     fn storage_reads(&self) -> StorageReads {
         self.storage.reads()
+    }
+
+    fn storage_manager_reads(&self, _: Arc<dyn BugReporter>) -> StorageManagerReads {
+        self.storage.manager_reads()
+    }
+
+    fn release_editor(&self) -> Arc<crate::FakeReleaseEditor> {
+        Arc::new(crate::FakeReleaseEditor::new(self.settings.line.clone()))
     }
 
     fn outputs(&self, _: Arc<FakeBridgeHost>) -> Arc<Self::Outputs> {

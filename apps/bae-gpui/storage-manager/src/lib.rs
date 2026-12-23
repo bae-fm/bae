@@ -1,4 +1,4 @@
-//! The Storage Manager: its inspector, footer and toolbar, and the actions on releases' files
+//! The Storage Manager: its window, table, inspector, footer and toolbar, and the actions on releases' files
 //! that its rows and the album page run.
 
 mod commands;
@@ -16,6 +16,8 @@ mod storage_action_targets;
 mod storage_bar_look;
 mod storage_footer;
 mod storage_toolbar;
+mod storage_window;
+mod table;
 mod transfer_queue_rate;
 mod transfer_readout;
 mod transfer_summary;
@@ -40,6 +42,8 @@ pub use storage_action_targets::StorageActionTargets;
 pub use storage_bar_look::StorageBarLook;
 pub use storage_footer::{GpuiStorageFooter, StorageSummary};
 pub use storage_toolbar::{GpuiStorageToolbar, StorageToolbarHandlers, StorageToolbarState};
+pub use storage_window::{GpuiStorageWindow, StorageWindowApp, StorageWindowLibrary};
+pub use table::{GpuiTable, RowActions, TableHandlers, TableParts};
 pub use transfer_queue_rate::{GpuiTransferQueueRate, QueueStores, TransferQueue};
 pub use transfer_readout::{
     GpuiTransferReadout, ReleaseTransferSource, StorageTransferKind, TransferDetail,

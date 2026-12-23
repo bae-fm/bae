@@ -1,0 +1,605 @@
+//! The Storage Manager's table of releases.
+
+mod row_menu;
+mod table_headings;
+
+use std::{collections::BTreeSet, ops::Range, rc::Rc};
+
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text_direction::TextDirection,
+    theme::{
+        GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity, ThemeRadius,
+        ThemeSpace,
+    },
+    BridgeError, BridgeStorageRow, BridgeStorageSort,
+};
+use bae_gpui_bae_kit_services::{ImageCore, ListAnchor, StorageManagerStore};
+use bae_gpui_bae_kit_views::{
+    view_work_counter::ViewWorkCounter, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
+    PresentationId, Presentations, WindowAction,
+};
+use bae_gpui_components::GpuiPlaceholderLine;
+use bae_gpui_storage_cells::{
+    GpuiStorageCell, StorageCellParts, StorageColumnPlace, StorageTableColumn, StorageTableLayout,
+    StorageTableLayoutFile,
+};
+use gpui::{
+    div, point, prelude::FluentBuilder, px, size, uniform_list, AnyElement, AnyView, App,
+    AppContext, Bounds, Context, Div, Empty, Entity, FocusHandle, InteractiveElement, IntoElement,
+    KeyDownEvent, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels,
+    Point, Render, Role, ScrollStrategy, StatefulInteractiveElement, StyleRefinement, Styled,
+    Subscription, UniformListDecoration, UniformListScrollHandle, Window,
+};
+
+use self::row_menu::{row_menu_lines, MenuOffer, MenuReleases};
+pub use row_menu::RowActions;
+
+use crate::StorageActionTargets;
+
+const HEADING_HEIGHT: Pixels = px(28.);
+const ROW_HEIGHT: Pixels = px(28.);
+
+/// Where the table sends what it can't settle itself. Each runs once the table's own update is
+/// over, so that it may show the table what changed.
+pub struct TableHandlers {
+    /// A press on a heading asks for this sort.
+    pub sort: Box<dyn Fn(BridgeStorageSort, &mut Window, &mut App)>,
+    /// A double-click on this release opens the inspector or closes it.
+    pub double_click: Box<dyn Fn(String, &mut Window, &mut App)>,
+    /// The menu's *Inspect* opens the inspector on this release.
+    pub inspect: Box<dyn Fn(String, &mut Window, &mut App)>,
+    /// The column layout could not be read or saved.
+    pub layout_failed: Box<dyn Fn(BridgeError, &mut Window, &mut App)>,
+}
+
+/// What the table draws with and calls.
+pub struct TableParts<H: ImageCore> {
+    pub cells: StorageCellParts<H>,
+    pub strings: Entity<Strings>,
+    pub theme: Entity<GpuiWindowTheme>,
+    /// The window's, which shows the menus.
+    pub stack: Entity<Presentations>,
+    pub actions: Rc<dyn RowActions>,
+    pub layout_file: StorageTableLayoutFile,
+}
+
+/// The rows on screen as last told to the store.
+#[derive(PartialEq)]
+struct Seen {
+    range: Range<usize>,
+    /// The release of the top row, none while it is being read.
+    top: Option<String>,
+    /// How far past the top row's top edge the view has scrolled.
+    offset: Pixels,
+}
+
+/// The cells of one release's row, by column.
+type RowCells<H> = Vec<(StorageTableColumn, Entity<GpuiStorageCell<H>>)>;
+
+/// The releases of the Storage Manager's list under their column headings. It reads the rows on
+/// screen from the store, which the window gives its list first.
+pub struct GpuiTable<H: ImageCore> {
+    manager: Entity<StorageManagerStore>,
+    cells: StorageCellParts<H>,
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+    stack: Entity<Presentations>,
+    actions: Rc<dyn RowActions>,
+    handlers: Rc<TableHandlers>,
+    layout: StorageTableLayout,
+    layout_file: StorageTableLayoutFile,
+    /// Whether the layout changed since it was saved, as it does while an edge is dragged.
+    unsaved: bool,
+    sort: BridgeStorageSort,
+    /// The rows that have come into view, by release id.
+    rows: std::collections::HashMap<String, RowCells<H>>,
+    scroll: UniformListScrollHandle,
+    seen: Option<Seen>,
+    /// The release a Shift gesture selects from.
+    anchor: Option<String>,
+    /// The position of the row last picked, which the arrow keys move from.
+    cursor: Option<usize>,
+    /// The open menu that waits for core's answer about the selection, and the release of the
+    /// row it opened on.
+    waiting_menu: Option<(PresentationId, String)>,
+    focus: FocusHandle,
+    _subscriptions: [Subscription; 3],
+    _list: Option<Subscription>,
+}
+
+impl<H: ImageCore> GpuiTable<H> {
+    pub fn new(
+        manager: Entity<StorageManagerStore>,
+        parts: TableParts<H>,
+        handlers: TableHandlers,
+        sort: BridgeStorageSort,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let TableParts { cells, strings, theme, stack, actions, layout_file } = parts;
+        let handlers = Rc::new(handlers);
+        let layout = match layout_file.read() {
+            Ok(layout) => layout,
+            Err(error) => {
+                tracing::warn!(%error, "Could not read the storage columns");
+                let failed = handlers.clone();
+                let error = BridgeError::config(error.to_string());
+                window.defer(cx, move |window, cx| (failed.layout_failed)(error, window, cx));
+                StorageTableLayout::standard()
+            }
+        };
+        let subscriptions = [
+            cx.observe_in(&manager, window, |table, _, _, cx| table.selection_changed(cx)),
+            cx.observe(&strings, |_, _, cx| cx.notify()),
+            cx.observe(&theme, |_, _, cx| cx.notify()),
+        ];
+        let list = StorageManagerStore::observe_list(&manager, Self::list_changed, cx);
+        Self {
+            manager,
+            cells,
+            strings,
+            theme,
+            stack,
+            actions,
+            handlers,
+            layout,
+            layout_file,
+            unsaved: false,
+            sort,
+            rows: Default::default(),
+            scroll: UniformListScrollHandle::new(),
+            seen: None,
+            anchor: None,
+            cursor: None,
+            waiting_menu: None,
+            focus: cx.focus_handle().tab_stop(true),
+            _subscriptions: subscriptions,
+            _list: list,
+        }
+    }
+
+    /// Mark the heading of `sort`, which the list sorts by now.
+    pub fn show_sort(&mut self, sort: BridgeStorageSort, cx: &mut Context<Self>) {
+        if self.sort != sort {
+            self.sort = sort;
+            cx.notify();
+        }
+    }
+
+    /// Keep the top row where it is, and show the new rows in the cells that stay on screen.
+    fn list_changed(&mut self, cx: &mut Context<Self>) {
+        cx.notify();
+        let restore = self.manager.read(cx).anchor_position(cx);
+        if let Some((position, offset)) = restore {
+            let base = self.scroll.0.borrow().base_handle.clone();
+            let top = ROW_HEIGHT * position as f32 + offset;
+            base.set_offset(point(base.offset().x, -top));
+        }
+        let Some(seen) = &self.seen else { return };
+        let start = restore.map_or(seen.range.start, |(position, _)| position);
+        let manager = self.manager.read(cx);
+        let shown: Vec<_> = (start..start + seen.range.len())
+            .filter_map(|position| manager.row(position, cx).cloned())
+            .collect();
+        let mut kept = std::collections::HashMap::new();
+        for row in shown {
+            if let Some(cells) = self.rows.remove(&row.release.id) {
+                for (_, cell) in &cells {
+                    cell.update(cx, |cell, cx| cell.bind(&row, cx));
+                }
+                kept.insert(row.release.id, cells);
+            }
+        }
+        // A row that left the screen gets new cells when it comes back.
+        self.rows = kept;
+    }
+
+    /// The rows on screen changed: tell the store, and end the cells of the rows that left.
+    fn report(&mut self, range: Range<usize>, scroll: Point<Pixels>, cx: &mut Context<Self>) {
+        let manager = self.manager.read(cx);
+        let id_at = |position| manager.row(position, cx).map(|row| row.release.id.clone());
+        let top = id_at(range.start);
+        // The list measures its first row whether or not that row is on screen.
+        let kept: BTreeSet<String> = range.clone().chain([0]).filter_map(id_at).collect();
+        self.rows.retain(|id, _| kept.contains(id));
+        let offset = -scroll.y - ROW_HEIGHT * range.start as f32;
+        let seen = Seen { range, top, offset };
+        if self.seen.as_ref() == Some(&seen) {
+            return;
+        }
+        let anchor = seen.top.clone().map(|id| ListAnchor {
+            id,
+            position: seen.range.start,
+            offset: seen.offset,
+        });
+        let range = seen.range.clone();
+        self.seen = Some(seen);
+        self.manager.update(cx, |manager, cx| manager.set_visible(range, anchor, cx));
+    }
+
+    /// The cells of `column` in the rows on screen.
+    fn cells_on_screen(
+        &self,
+        column: StorageTableColumn,
+        cx: &App,
+    ) -> Vec<Entity<GpuiStorageCell<H>>> {
+        let Some(seen) = &self.seen else { return Vec::new() };
+        let manager = self.manager.read(cx);
+        seen.range
+            .clone()
+            .filter_map(|position| self.rows.get(&manager.row(position, cx)?.release.id))
+            .filter_map(|cells| cells.iter().find(|(shown, _)| *shown == column))
+            .map(|(_, cell)| cell.clone())
+            .collect()
+    }
+
+    fn arrange(&mut self, layout: StorageTableLayout, cx: &mut Context<Self>) {
+        if self.layout != layout {
+            self.layout = layout;
+            self.unsaved = true;
+            cx.notify();
+        }
+    }
+
+    /// Save a changed layout. The table keeps showing it when it can't be saved.
+    fn save_layout(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !std::mem::take(&mut self.unsaved) {
+            return;
+        }
+        if let Err(error) = self.layout_file.write(&self.layout) {
+            tracing::warn!(%error, "Could not save the storage columns");
+            let handlers = self.handlers.clone();
+            let error = BridgeError::config(error.to_string());
+            window.defer(cx, move |window, cx| (handlers.layout_failed)(error, window, cx));
+        }
+    }
+
+    fn select(&mut self, selected: BTreeSet<String>, cx: &mut Context<Self>) {
+        self.manager.update(cx, |manager, cx| manager.select(selected, cx));
+    }
+
+    /// The release of the row at `position`, none while it is being read.
+    fn release_at(&self, position: usize, cx: &App) -> Option<String> {
+        Some(self.manager.read(cx).row(position, cx)?.release.id.clone())
+    }
+
+    /// Pick the row at `position` with `modifiers` held. A row still being read can't be picked.
+    fn pick(&mut self, position: usize, modifiers: Modifiers, cx: &mut Context<Self>) {
+        let Some(id) = self.release_at(position, cx) else { return };
+        self.cursor = Some(position);
+        if modifiers.shift {
+            let from = self.anchor.get_or_insert_with(|| id.clone()).clone();
+            self.manager.update(cx, |manager, cx| manager.select_between(from, id, cx));
+            return;
+        }
+        self.anchor = Some(id.clone());
+        let selected = if modifiers.secondary(cx) {
+            let mut selected = self.manager.read(cx).selected().clone();
+            if !selected.remove(&id) {
+                selected.insert(id);
+            }
+            selected
+        } else {
+            BTreeSet::from([id])
+        };
+        self.select(selected, cx);
+    }
+
+    fn press(
+        &mut self,
+        position: usize,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        window.focus(&self.focus, cx);
+        match event.click_count {
+            1 => self.pick(position, event.modifiers, cx),
+            2 => {
+                let Some(id) = self.release_at(position, cx) else { return };
+                let handlers = self.handlers.clone();
+                window.defer(cx, move |window, cx| (handlers.double_click)(id, window, cx));
+            }
+            _ => {}
+        }
+    }
+
+    fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let key = event.keystroke.key.as_str();
+        let modifiers = event.keystroke.modifiers;
+        let plain = !modifiers.control && !modifiers.alt && !modifiers.platform;
+        match key {
+            "a" if modifiers.secondary(cx) && !modifiers.shift && !modifiers.alt => {
+                self.manager.update(cx, |manager, cx| manager.select_all(cx));
+            }
+            "up" | "down" if plain => self.step(key == "down", modifiers, cx),
+            "menu" if !modifiers.modified() => self.open_menu_at_cursor(window, cx),
+            "f10" if plain && modifiers.shift => self.open_menu_at_cursor(window, cx),
+            _ => return,
+        }
+        cx.stop_propagation();
+    }
+
+    /// Move the pick one row down or up, extending the selection while Shift is held.
+    fn step(&mut self, down: bool, modifiers: Modifiers, cx: &mut Context<Self>) {
+        let manager = self.manager.read(cx);
+        let Some(last) = manager.position_count(cx).checked_sub(1) else { return };
+        let from = self.cursor.filter(|_| !manager.selected().is_empty());
+        let next = match from {
+            Some(from) if down => (from + 1).min(last),
+            Some(from) => from.saturating_sub(1),
+            None => 0,
+        };
+        self.scroll.scroll_to_item(next, ScrollStrategy::Nearest);
+        self.pick(next, modifiers, cx);
+        cx.notify();
+    }
+
+    fn open_menu_at_cursor(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(position) = self.cursor else { return };
+        let base = self.scroll.0.borrow().base_handle.clone();
+        let below = ROW_HEIGHT * (position + 1) as f32 + base.offset().y;
+        let at = base.bounds().origin + point(ThemeSpace::EDGE, below);
+        self.open_menu(position, at, true, window, cx);
+    }
+
+    /// The menu of the row at `position`: on the selection when the row is in it, else on the
+    /// row alone, which it selects.
+    fn open_menu(
+        &mut self,
+        position: usize,
+        at: Point<Pixels>,
+        keyboard: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        window.focus(&self.focus, cx);
+        let manager = self.manager.read(cx);
+        let Some(row) = manager.row(position, cx) else { return };
+        let id = row.release.id.clone();
+        let clicked = id.clone();
+        let offer = match manager.selected().contains(&id) {
+            true => self.selection_offer(cx),
+            false => {
+                let offer = MenuOffer::Releases(MenuReleases {
+                    release_ids: vec![id.clone()],
+                    actions: row.release.storage_actions.clone(),
+                    cancel_only: row.cancel_only,
+                    targets: StorageActionTargets::Release {
+                        release_id: id.clone(),
+                        title: row.album.title.clone(),
+                    },
+                });
+                self.anchor = Some(id.clone());
+                self.cursor = Some(position);
+                self.select(BTreeSet::from([id]), cx);
+                offer
+            }
+        };
+        let waits = matches!(offer, MenuOffer::Reading);
+        let entries = self.menu_lines(clicked.clone(), offer, cx);
+        // A menu opened from the keyboard starts on its first line.
+        let request = MenuRequest {
+            entries,
+            kind: MenuKind::Menu,
+            placement: MenuPlacement::At(at),
+            highlighted: keyboard.then_some(0),
+        };
+        let menu = self.stack.update(cx, |stack, cx| stack.open_menu(request, window, cx));
+        self.waiting_menu = menu.filter(|_| waits).map(|menu| (menu, clicked));
+    }
+
+    /// What the menu of a selected row offers on the selection.
+    fn selection_offer(&self, cx: &App) -> MenuOffer {
+        let manager = self.manager.read(cx);
+        if !manager.selection_answered() {
+            return MenuOffer::Reading;
+        }
+        let Some(held) = manager.held_selection() else { return MenuOffer::Nothing };
+        MenuOffer::Releases(MenuReleases {
+            release_ids: held.release_ids.clone(),
+            actions: held.actions.clone(),
+            cancel_only: held.cancel_only,
+            targets: StorageActionTargets::Selection(self.manager.clone()),
+        })
+    }
+
+    fn menu_lines(
+        &self,
+        clicked: String,
+        offer: MenuOffer,
+        cx: &mut Context<Self>,
+    ) -> Vec<MenuEntry> {
+        let handlers = self.handlers.clone();
+        let inspect: WindowAction = Rc::new(move |window, cx| {
+            let (handlers, clicked) = (handlers.clone(), clicked.clone());
+            window.defer(cx, move |window, cx| (handlers.inspect)(clicked, window, cx));
+        });
+        row_menu_lines(inspect, offer, self.actions.clone(), self.strings.read(cx))
+    }
+
+    /// Draw the selection, and give an open menu that waits for core's answer its lines.
+    fn selection_changed(&mut self, cx: &mut Context<Self>) {
+        cx.notify();
+        let Some((presented, clicked)) = self.waiting_menu.clone() else { return };
+        let Some(menu) = self.stack.read(cx).menu(presented) else {
+            self.waiting_menu = None;
+            return;
+        };
+        let offer = self.selection_offer(cx);
+        if !matches!(offer, MenuOffer::Reading) {
+            let lines = self.menu_lines(clicked, offer, cx);
+            menu.update(cx, |menu, cx| menu.show(lines, cx));
+            self.waiting_menu = None;
+        }
+    }
+
+    fn row_elements(
+        &mut self,
+        range: Range<usize>,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let theme = self.theme.read(cx).theme();
+        let direction = TextDirection::translated(self.strings.read(cx));
+        let places = self.shown_places();
+        range.map(|position| self.row_element(position, &places, direction, theme, cx)).collect()
+    }
+
+    fn row_element(
+        &mut self,
+        position: usize,
+        places: &[StorageColumnPlace],
+        direction: TextDirection,
+        theme: GpuiTheme,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let manager = self.manager.read(cx);
+        let row = manager.row(position, cx);
+        let selected = row.is_some_and(|row| manager.selected().contains(&row.release.id));
+        let line = direction
+            .row(div())
+            .id(("storage-row", position))
+            .role(Role::Row)
+            .aria_selected(selected)
+            .w_full()
+            .h(ROW_HEIGHT)
+            .rounded(ThemeRadius::CHIP)
+            .when(position % 2 == 1, |line| line.bg(theme.color(GpuiThemeColor::HOVER)))
+            .when(selected, |line| line.bg(theme.accent().opacity(ThemeOpacity::TINT)));
+        let Some(row) = row else {
+            return line
+                .children(places.iter().map(|place| {
+                    let cell = column_cell(place).h_full().px(ThemeSpace::INLINE).flex();
+                    let release = place.column == StorageTableColumn::Release;
+                    cell.items_center().when(release, |cell| {
+                        let bar = GpuiPlaceholderLine {
+                            size: size(px(180.), px(14.)),
+                            radius: ThemeRadius::BAR,
+                        };
+                        cell.child(bar.element(theme))
+                    })
+                }))
+                .into_any_element();
+        };
+        let row = row.clone();
+        let cells = self.cells_of(&row, places, cx);
+        line.on_mouse_down(
+            MouseButton::Left,
+            cx.listener(move |table, event: &MouseDownEvent, window, cx| {
+                table.press(position, event, window, cx)
+            }),
+        )
+        .on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |table, event: &MouseDownEvent, window, cx| {
+                cx.stop_propagation();
+                window.prevent_default();
+                table.open_menu(position, event.position, false, window, cx);
+            }),
+        )
+        .children(places.iter().zip(cells).map(|(place, cell)| {
+            column_cell(place)
+                .h_full()
+                .px(ThemeSpace::INLINE)
+                .overflow_hidden()
+                .child(AnyView::from(cell).cached(StyleRefinement::default().size_full()))
+        }))
+        .into_any_element()
+    }
+
+    /// The cells of `row` under `places`, made as they first show.
+    fn cells_of(
+        &mut self,
+        row: &BridgeStorageRow,
+        places: &[StorageColumnPlace],
+        cx: &mut Context<Self>,
+    ) -> Vec<Entity<GpuiStorageCell<H>>> {
+        let parts = &self.cells;
+        let cells = self.rows.entry(row.release.id.clone()).or_default();
+        places
+            .iter()
+            .map(|place| {
+                if let Some((_, cell)) = cells.iter().find(|(column, _)| *column == place.column) {
+                    return cell.clone();
+                }
+                let (column, row) = (place.column, row.clone());
+                let parts = parts.clone();
+                let cell = cx.new(|cx| GpuiStorageCell::new(column, row, parts, cx));
+                cells.push((column, cell.clone()));
+                cell
+            })
+            .collect()
+    }
+
+    fn shown_places(&self) -> Vec<StorageColumnPlace> {
+        self.layout.places().iter().filter(|place| !place.hidden).copied().collect()
+    }
+}
+
+/// The part of a row or of the headings that one column takes. The release column takes the
+/// width the others leave.
+fn column_cell(place: &StorageColumnPlace) -> Div {
+    let width = px(place.width);
+    let cell = div().min_w(width);
+    match place.column {
+        StorageTableColumn::Release => cell.flex_basis(width).flex_grow(1.).flex_shrink_0(),
+        _ => cell.w(width).flex_none(),
+    }
+}
+
+/// Tells the table which rows the list draws.
+struct SeenRows<H: ImageCore>(Entity<GpuiTable<H>>);
+
+impl<H: ImageCore> UniformListDecoration for SeenRows<H> {
+    fn compute(
+        &self,
+        visible_range: Range<usize>,
+        _: Bounds<Pixels>,
+        scroll_offset: Point<Pixels>,
+        _: Pixels,
+        _: usize,
+        _: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        self.0.update(cx, |table, cx| table.report(visible_range, scroll_offset, cx));
+        Empty.into_any_element()
+    }
+}
+
+impl<H: ImageCore> Render for GpuiTable<H> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let theme = self.theme.read(cx).theme();
+        let places = self.shown_places();
+        let width = places.iter().map(|place| px(place.width)).fold(Pixels::ZERO, |a, b| a + b);
+        let count = self.manager.read(cx).position_count(cx);
+        let headings = self.headings(&places, theme, cx);
+        let rows = uniform_list("storage-rows", count, cx.processor(Self::row_elements))
+            .track_scroll(&self.scroll)
+            .with_decoration(SeenRows(cx.entity()))
+            .flex_1()
+            .min_h_0();
+        div()
+            .id("storage-table")
+            .role(Role::Table)
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::key))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|table, _: &MouseUpEvent, window, cx| table.save_layout(window, cx)),
+            )
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|table, _: &MouseUpEvent, window, cx| table.save_layout(window, cx)),
+            )
+            .size_full()
+            .overflow_x_scroll()
+            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+            .font_weight(GpuiThemeTextStyle::BODY.weight)
+            .child(
+                div().flex().flex_col().h_full().w_full().min_w(width).child(headings).child(rows),
+            )
+    }
+}

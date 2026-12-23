@@ -2,18 +2,19 @@
 
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, PressingText, ShownFileSize},
-    strings::DesktopTimeZone,
+    strings::{DesktopTimeZone, Strings},
     text,
     text_direction::TextDirection,
-    theme::{GpuiThemeColor, GpuiThemeTextStyle},
+    theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeStorageRow,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{shot_elements::shot_text, view_work_counter::ViewWorkCounter};
+use bae_gpui_components::line_width;
 use gpui::{
-    div, AnyElement, AnyView, AppContext, Context, Entity, InteractiveElement, IntoElement,
-    ParentElement, Render, Role, SharedString, StatefulInteractiveElement, StyleRefinement, Styled,
-    Subscription, Window,
+    div, AnyElement, AnyView, App, AppContext, Context, Entity, InteractiveElement, IntoElement,
+    ParentElement, Pixels, Render, Role, SharedString, StatefulInteractiveElement, StyleRefinement,
+    Styled, Subscription, Window,
 };
 
 use crate::{
@@ -22,11 +23,18 @@ use crate::{
 
 /// What a cell draws with. Its chip follows the chip's stores, and `zone` is the device's, in
 /// which the date a release was added reads.
-#[derive(Clone)]
 pub struct StorageCellParts<H: ImageCore> {
     images: ImageStore<H>,
     chips: StorageChipParts,
     zone: DesktopTimeZone,
+}
+
+// A derived `Clone` would ask the core to be `Clone` too.
+impl<H: ImageCore> Clone for StorageCellParts<H> {
+    fn clone(&self) -> Self {
+        let (images, chips) = (self.images.clone(), self.chips.clone());
+        Self { images, chips, zone: self.zone.clone() }
+    }
 }
 
 impl<H: ImageCore> StorageCellParts<H> {
@@ -65,11 +73,11 @@ impl<H: ImageCore> GpuiStorageCell<H> {
     }
 
     /// Show `row`, another release's included.
-    pub fn bind(&mut self, row: BridgeStorageRow, cx: &mut Context<Self>) {
-        if self.row == row {
+    pub fn bind(&mut self, row: &BridgeStorageRow, cx: &mut Context<Self>) {
+        if self.row == *row {
             return;
         }
-        self.row = row;
+        self.row = row.clone();
         self.bind_chip(cx);
         cx.notify();
     }
@@ -82,6 +90,56 @@ impl<H: ImageCore> GpuiStorageCell<H> {
                 long: false,
             };
             chip.update(cx, |chip, cx| chip.bind(release, cx));
+        }
+    }
+}
+
+impl<H: ImageCore> GpuiStorageCell<H> {
+    /// How wide what the cell shows is on one line, without the table cell's side padding.
+    pub fn content_width(&self, window: &Window, cx: &App) -> Pixels {
+        if let Some(chip) = &self.chip {
+            return chip.read(cx).content_width(window, cx);
+        }
+        let strings = self.parts.chips.strings.read(cx);
+        let style = GpuiThemeTextStyle::BODY;
+        let font = style.font_for(strings.locales().translation());
+        match self.column {
+            StorageTableColumn::Release => {
+                let title = self.row.album.title.clone().into();
+                let title = line_width(title, font, style.size, window);
+                GpuiReleaseCell::COVER + ThemeSpace::RELATED + title
+            }
+            _ => {
+                let font = if self.tabular() { style.tabular_font() } else { font };
+                line_width(self.words(strings), font, style.size, window)
+            }
+        }
+    }
+
+    /// Whether the column's values are set in figures of one width.
+    fn tabular(&self) -> bool {
+        self.column.numeric() || self.column == StorageTableColumn::DateAdded
+    }
+
+    /// The text of a column that shows one line of it: every column but the release's and the
+    /// storage's.
+    fn words(&self, strings: &Strings) -> SharedString {
+        let release = &self.row.release;
+        match self.column {
+            StorageTableColumn::Artist => self.row.album.artist_line.text(strings).into(),
+            StorageTableColumn::Media if release.media.is_empty() => "\u{2014}".into(),
+            StorageTableColumn::Media => PressingText::line(&release.media_terms, strings).into(),
+            StorageTableColumn::Files => strings.integer(release.file_count.into()).into(),
+            StorageTableColumn::Size => ShownFileSize::new(release.total_size).text(strings).into(),
+            StorageTableColumn::DateAdded => {
+                match strings.calendar_date(self.row.date_added, &self.parts.zone) {
+                    Some(date) => date.into(),
+                    None => text!(strings, Core, "core.error.category.internal").into(),
+                }
+            }
+            StorageTableColumn::Release | StorageTableColumn::Storage => {
+                unreachable!("the release and storage columns are drawn apart")
+            }
         }
     }
 }
@@ -110,24 +168,8 @@ impl<H: ImageCore> Render for GpuiStorageCell<H> {
             );
         }
         let strings = self.parts.chips.strings.read(cx);
-        let words: SharedString = match self.column {
-            StorageTableColumn::Artist => self.row.album.artist_line.text(strings).into(),
-            StorageTableColumn::Media if release.media.is_empty() => "\u{2014}".into(),
-            StorageTableColumn::Media => PressingText::line(&release.media_terms, strings).into(),
-            StorageTableColumn::Files => strings.integer(release.file_count.into()).into(),
-            StorageTableColumn::Size => ShownFileSize::new(release.total_size).text(strings).into(),
-            StorageTableColumn::DateAdded => {
-                match strings.calendar_date(self.row.date_added, &self.parts.zone) {
-                    Some(date) => date.into(),
-                    None => text!(strings, Core, "core.error.category.internal").into(),
-                }
-            }
-            StorageTableColumn::Release | StorageTableColumn::Storage => {
-                unreachable!("the release and storage columns are drawn above")
-            }
-        };
+        let words = self.words(strings);
         let style = GpuiThemeTextStyle::BODY;
-        let tabular = self.column.numeric() || self.column == StorageTableColumn::DateAdded;
         let line = style
             .styled_div(true)
             .id("storage-cell")
@@ -138,7 +180,7 @@ impl<H: ImageCore> Render for GpuiStorageCell<H> {
             .overflow_hidden()
             .text_ellipsis()
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY));
-        let line = if tabular { line.font(style.tabular_font()) } else { line };
+        let line = if self.tabular() { line.font(style.tabular_font()) } else { line };
         let row = TextDirection::translated(strings).row(div()).w_full();
         let row = if self.column.numeric() { row.justify_end() } else { row };
         centered(row.child(line.child(shot_text(words, cx))).into_any_element())

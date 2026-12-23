@@ -52,6 +52,11 @@ struct StoredCriterion {
 pub struct BrowseSortPreferences(PathBuf);
 
 impl BrowseSortPreferences {
+    /// The folder the edition keeps its preferences in.
+    pub fn edition_config(&self) -> &Path {
+        &self.0
+    }
+
     pub fn new(edition_config: &Path) -> Self {
         Self(edition_config.to_owned())
     }

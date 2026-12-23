@@ -4625,7 +4625,7 @@ case), artist (§2.3), media (a release stating none last), file count, size,
 storage — a failed download first, then uploading, then pinning: files
 coming to this device, waiting or downloading in the download queue (§4.3),
 then local, pinned, and in cloud only — or when the release was added, either way, ties going by album
-title, then when the release was added, then id. On macOS the list is a table
+title, then when the release was added, then id. On desktop the list is a table
 with a column for each of these. The person can drag a column to resize or
 reorder it, double-click its separator to fit its heading and visible rows,
 and hide or show it from the header menu. The release column always shows, is at least 280 points wide and takes the
@@ -8740,20 +8740,25 @@ previous text found; when the new text's first read fails, the picker shows
 that failure instead of a list.
 
 **The Storage manager's selection.** A click or an arrow key changes the
-selection. Command-click on macOS and Ctrl-click on Windows and Linux toggle
-a release in the selection. Shift-click selects the range between two
-releases in the list's order, including both ends. Select All selects the
-full list. Both include releases beyond the visible rows. The app offers only the storage actions every selected release
-allows. A row's menu acts on the row the person clicked, or on the selection
-when that row is in it. The inspector shows, and the storage actions act on, a
-selected release only while the list holds it: a release that finishes
-uploading out of the Local list, no longer matches the filter, or is deleted
-leaves the inspector and the actions' targets as it leaves the list, including
-while an action's confirmation or folder prompt is open. On Windows and Linux,
-bae reads the list's selection again when the person accepts a prompt. A
-different list or selection ends the pending action. Otherwise bae acts on
-the confirmed releases that the list still shows, while their current
-selection permits the action.
+selection, and an arrow key with Shift extends it. Command-click on macOS and
+Ctrl-click on Windows and Linux toggle a release in the selection. Shift-click
+selects the range between two releases in the list's order, including both
+ends. Select All, Command-A on macOS and Ctrl+A on Windows and Linux, selects
+the full list. Both include releases beyond the visible rows. The app offers
+only the storage actions every selected release allows. A row's menu acts on
+the row the person clicked, or on the selection when that row is in it, and
+its *Inspect* selects the clicked release alone and opens the inspector. On
+Windows and Linux the menu of a selected row shows that it is reading until
+bae knows which actions the selection allows. A double-click on a release
+opens the inspector, and another one closes it. The inspector shows, and the
+storage actions act on, a selected release only while the list holds it: a
+release that finishes uploading out of the Local list, no longer matches the
+filter, or is deleted leaves the inspector and the actions' targets as it
+leaves the list, including while an action's confirmation or folder prompt is
+open. On Windows and Linux, bae reads the list's selection again when the
+person accepts a prompt. A different list or selection ends the pending
+action. Otherwise bae acts on the confirmed releases that the list still
+shows, while their current selection permits the action.
 
 **The Storage manager's inspector** shows the release's files and its entries
 in the download, export and upload queues as they stand together. With no

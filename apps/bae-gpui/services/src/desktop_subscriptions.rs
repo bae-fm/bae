@@ -472,6 +472,11 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
         (&self.import_list, &self.import_rows)
     }
 
+    /// The exports and saves on their way.
+    pub fn output_store(&self) -> &Entity<OutputStore> {
+        &self.output_store
+    }
+
     /// The Subsonic server's settings and status.
     pub fn subsonic_store(&self) -> &Entity<SubsonicStore> {
         &self.subsonic_store

@@ -14,8 +14,6 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
-const COVER: Pixels = px(24.);
-
 /// The release's cover beside its album's title.
 pub struct GpuiReleaseCell<'a> {
     pub title: SharedString,
@@ -23,6 +21,9 @@ pub struct GpuiReleaseCell<'a> {
 }
 
 impl GpuiReleaseCell<'_> {
+    /// The side of the cover beside the title.
+    pub(crate) const COVER: Pixels = px(24.);
+
     pub fn element<H: ImageCore>(
         self,
         images: &ImageStore<H>,
@@ -36,7 +37,7 @@ impl GpuiReleaseCell<'_> {
         });
         let art = Artwork {
             mask: ArtworkMask::Rounded(ThemeRadius::ARTWORK),
-            ..Artwork::square(COVER, theme)
+            ..Artwork::square(Self::COVER, theme)
         }
         .load("release-cover", source, ImageTurn::Visible, images, strings, window, cx);
         TextDirection::translated(strings)
@@ -45,7 +46,7 @@ impl GpuiReleaseCell<'_> {
             .min_w_0()
             .items_center()
             .gap(ThemeSpace::RELATED)
-            .child(div().flex_none().size(COVER).child(art))
+            .child(div().flex_none().size(Self::COVER).child(art))
             .child(
                 GpuiThemeTextStyle::BODY
                     .styled_div(true)

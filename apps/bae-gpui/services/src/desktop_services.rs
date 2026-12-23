@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     ImportCandidateQueries, ImportListHandle, InvalidCandidateQueries, LibraryHost,
-    LibrarySessionHandle, StorageReads, Sync,
+    LibrarySessionHandle, ReleaseEditor, StorageManagerReads, StorageReads, Sync,
 };
 use bae_gpui_bae_kit_store::{pulled, FastStream};
 
@@ -40,6 +40,7 @@ pub trait DesktopServices: LibrarySessionHandle {
     type RatingSystems: RatingSystemsCalls;
     type LibraryName: LibraryNameCalls;
     type Importer: Importer;
+    type ReleaseEditor: ReleaseEditor;
     type ImportPercents: FastStream<Change = BridgeImportFastValueChange>;
 
     /// What [`DesktopSubscriptions`](crate::desktop_subscriptions::DesktopSubscriptions) reads.
@@ -49,6 +50,11 @@ pub trait DesktopServices: LibrarySessionHandle {
     fn invalid_candidate_queries(&self) -> Arc<dyn InvalidCandidateQueries>;
     /// The Storage Manager inspector's and the Storage sheet's reads of a release's files.
     fn storage_reads(&self) -> StorageReads;
+    /// The Storage Manager's list, selection and queues. `reporter` hears a list row core
+    /// could not give.
+    fn storage_manager_reads(&self, reporter: Arc<dyn BugReporter>) -> StorageManagerReads;
+    /// The release editor's commands that move releases between this device and the cloud.
+    fn release_editor(&self) -> Arc<Self::ReleaseEditor>;
     fn outputs(&self, host: Arc<Self::Host>) -> Arc<Self::Outputs>;
     fn automation(&self) -> Arc<Self::Automation>;
     fn subsonic(&self) -> Arc<Self::SubsonicServer>;
@@ -68,6 +74,7 @@ impl DesktopServices for AppHandle {
     type CloudSyncSetup = BridgeSync;
     type RatingSystems = BridgeSettings;
     type LibraryName = BridgeSettings;
+    type ReleaseEditor = BridgeTransfers;
     type Importer = AppHandleImporter;
     type ImportPercents = ImportFastValueStream;
 
@@ -109,6 +116,14 @@ impl DesktopServices for AppHandle {
 
     fn storage_reads(&self) -> StorageReads {
         StorageReads::bridge(self.transfers(), self.albums())
+    }
+
+    fn storage_manager_reads(&self, reporter: Arc<dyn BugReporter>) -> StorageManagerReads {
+        StorageManagerReads::bridge(self.transfers(), reporter)
+    }
+
+    fn release_editor(&self) -> Arc<Self::ReleaseEditor> {
+        self.transfers()
     }
 
     fn outputs(&self, host: Arc<BridgeHost>) -> Arc<AppHandleOutputs> {

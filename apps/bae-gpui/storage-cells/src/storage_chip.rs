@@ -20,10 +20,11 @@ use bae_gpui_bae_kit_store::{
 use bae_gpui_bae_kit_views::{
     control::help_tip, shot_elements::shot_text, view_work_counter::ViewWorkCounter, GlideFrames,
 };
+use bae_gpui_components::line_width;
 use gpui::{
     canvas, div, fill, point, prelude::FluentBuilder, size, App, Bounds, ContentMask, Context, Div,
-    Empty, Entity, InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, Subscription, Window,
+    Empty, Entity, InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role,
+    SharedString, StatefulInteractiveElement, Styled, Subscription, Window,
 };
 
 /// The stores a chip follows and what it draws with.
@@ -292,6 +293,23 @@ impl Transfer {
         }
         .into_owned()
         .into()
+    }
+}
+
+impl GpuiStorageChip {
+    /// How wide the chip's word is on one line, with a filled chip's side padding.
+    pub(crate) fn content_width(&self, window: &Window, cx: &App) -> Pixels {
+        let Some(face) = &self.face else { return Pixels::ZERO };
+        let strings = self.parts.strings.read(cx);
+        let (words, style, padding) = match face {
+            Face::Word(word) => (word.text(strings), GpuiThemeTextStyle::CELL, Pixels::ZERO),
+            Face::Transfer { transfer, long, .. } => {
+                let words = transfer.label(*long, strings);
+                (words, GpuiThemeTextStyle::CHIP, ThemeSpace::COMPACT * 2.)
+            }
+        };
+        let font = style.font_for(strings.locales().translation());
+        line_width(words, font, style.size, window) + padding
     }
 }
 

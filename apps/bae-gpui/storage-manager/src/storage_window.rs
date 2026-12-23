@@ -1,0 +1,326 @@
+//! The Storage Manager window: its toolbar, the release list and its footer, and the
+//! inspector beside them while it is shown.
+
+mod library_content;
+
+use std::{path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
+
+use bae_gpui_bae_kit::{
+    strings::{DesktopTimeZone, Strings},
+    text,
+    text_direction::TextDirection,
+    theme::{GpuiThemeColor, GpuiWindowTheme},
+    BridgeConfig, BridgeError, BridgeSavePreset, BridgeStorageFilter,
+};
+use bae_gpui_bae_kit_services::{
+    Downloads, ImageCore, ImageStore, ReleaseEditor, StorageManagerStore, StorageReads, Sync,
+};
+use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
+use bae_gpui_bae_kit_views::{
+    focus::{self, CloseWindow},
+    shot_elements,
+    view_work_counter::ViewWorkCounter,
+    Presentations, WindowAction,
+};
+use bae_gpui_components::{ErrorAlert, GpuiContentUnavailable, GpuiWindow, WindowFrame};
+use bae_gpui_services::{
+    app_error_alert::AppErrorAlert, output_store::OutputStore, outputs::OutputCalls,
+    settings_navigation::SettingsNavigation, ui_store::UiStore,
+};
+use gpui::{
+    div, prelude::FluentBuilder, px, size, App, AppContext, Context, Div, Entity, FocusHandle,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, Size, Styled, Subscription,
+    Window,
+};
+
+use self::library_content::LibraryContent;
+use crate::{
+    ChooseFolder, GpuiStorageToolbar, StorageBarLook, StorageToolbarHandlers, StorageToolbarState,
+};
+
+/// What the Storage Manager window has from the app, with or without an open library.
+pub struct StorageWindowApp {
+    pub strings: Entity<Strings>,
+    /// The window's own.
+    pub theme: Entity<GpuiWindowTheme>,
+    pub bundled_fonts: bool,
+    /// The app's one alert, which this window shows errors on while it is the one used last.
+    pub alert: Entity<AppErrorAlert>,
+    pub report_bug: Rc<dyn Fn(&str)>,
+}
+
+/// What the window reads and calls of the open library.
+pub struct StorageWindowLibrary<E, S, D, C: OutputCalls, H: ImageCore> {
+    /// The window gives it the list's request, and ends its reads as it closes.
+    pub manager: Entity<StorageManagerStore>,
+    /// The reads of one showing of the inspector.
+    pub inspector_reads: Box<dyn Fn() -> StorageReads>,
+    pub release_editor: Arc<E>,
+    pub sync: Arc<S>,
+    pub downloads: Arc<D>,
+    pub outputs: Arc<C>,
+    pub config: Entity<BridgeConfig>,
+    pub last_save_preset: Entity<BridgeSavePreset>,
+    pub images: ImageStore<H>,
+    /// The device's, in which dates and times are worded.
+    pub time_zone: DesktopTimeZone,
+    pub outbox: Entity<OutboxStore>,
+    pub download_store: Entity<DownloadStore>,
+    pub output_store: Entity<OutputStore>,
+    pub ui: Entity<UiStore>,
+    pub unanswered: UnansweredCount,
+    pub settings: Entity<SettingsNavigation>,
+    /// Shows Settings.
+    pub open_settings: WindowAction,
+    pub choose_folder: ChooseFolder,
+    /// The edition's preferences folder, which keeps the output folder and the table's columns.
+    pub preferences: PathBuf,
+    /// The moment a queued entry's time is worded against.
+    pub clock: Rc<dyn Fn() -> SystemTime>,
+}
+
+pub struct GpuiStorageWindow {
+    focus: FocusHandle,
+    frame: GpuiWindow,
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+    report_bug: Rc<dyn Fn(&str)>,
+    presentations: Entity<Presentations>,
+    toolbar: Entity<GpuiStorageToolbar>,
+    /// None while no library is open.
+    library: Option<LibraryContent>,
+    _error_alert: Entity<ErrorAlert>,
+    _subscriptions: [Subscription; 3],
+}
+
+impl GpuiStorageWindow {
+    /// The size the window starts at.
+    pub fn content_size() -> Size<Pixels> {
+        size(px(1100.), px(660.))
+    }
+
+    /// The window with no library open.
+    pub fn new(app: StorageWindowApp, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let StorageWindowApp { strings, theme, bundled_fonts, alert, report_bug } = app;
+        let focus = cx.focus_handle();
+        let presentations = cx.new(|cx| {
+            Presentations::new(
+                focus.clone(),
+                theme.clone(),
+                strings.clone(),
+                bundled_fonts,
+                window,
+                cx,
+            )
+        });
+        let error_alert =
+            cx.new(|cx| ErrorAlert::new(alert, presentations.clone(), strings.clone(), window, cx));
+        let look = StorageBarLook {
+            strings: strings.clone(),
+            theme: theme.clone(),
+            // The toolbar words no time.
+            time_zone: DesktopTimeZone::UTC,
+            report_bug: report_bug.clone(),
+        };
+        let handlers = Rc::new(toolbar_handlers(cx));
+        let toolbar = cx.new(|cx| {
+            GpuiStorageToolbar::new(StorageToolbarState::Unavailable, handlers, look, window, cx)
+        });
+        let subscriptions = [
+            cx.observe(&strings, |_, _, cx| cx.notify()),
+            cx.observe(&theme, |_, _, cx| cx.notify()),
+            cx.observe(&toolbar, |_, _, cx| cx.notify()),
+        ];
+        cx.on_release(|window, cx| {
+            if let Some(library) = &window.library {
+                library.close(cx);
+            }
+        })
+        .detach();
+        window.focus(&focus, cx);
+        Self {
+            focus,
+            frame: GpuiWindow::after_content(cx),
+            strings,
+            theme,
+            report_bug,
+            presentations,
+            toolbar,
+            library: None,
+            _error_alert: error_alert,
+            _subscriptions: subscriptions,
+        }
+    }
+
+    /// Show `library`: its whole list by album title, with the inspector closed.
+    pub fn open_library<E, S, D, C, H>(
+        &mut self,
+        library: StorageWindowLibrary<E, S, D, C, H>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) where
+        E: ReleaseEditor,
+        S: Sync,
+        D: Downloads,
+        C: OutputCalls,
+        H: ImageCore,
+    {
+        let parts = library_content::WindowParts {
+            strings: self.strings.clone(),
+            theme: self.theme.clone(),
+            report_bug: self.report_bug.clone(),
+            presentations: self.presentations.clone(),
+        };
+        self.library = Some(LibraryContent::new(library, parts, window, cx));
+        self.show_toolbar(window, cx);
+        cx.notify();
+    }
+
+    fn show_toolbar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let state = match &self.library {
+            Some(library) => library.toolbar_state(),
+            None => StorageToolbarState::Unavailable,
+        };
+        self.toolbar.update(cx, |toolbar, cx| toolbar.show(state, window, cx));
+    }
+
+    /// Draw again when the list's pane shows something else.
+    fn list_changed(&mut self, cx: &mut Context<Self>) {
+        if self.library.as_mut().is_some_and(|library| library.list_changed(cx)) {
+            cx.notify();
+        }
+    }
+
+    fn choose_filter(
+        &mut self,
+        filter: BridgeStorageFilter,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(library) = &mut self.library {
+            library.choose_filter(filter, cx);
+            self.show_toolbar(window, cx);
+        }
+    }
+
+    fn search(&mut self, search: String, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(library) = &mut self.library {
+            library.search(search, cx);
+            self.show_toolbar(window, cx);
+        }
+    }
+
+    fn show_inspector(&mut self, shown: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(library) = &mut self.library {
+            library.show_inspector(shown, window, cx);
+            self.show_toolbar(window, cx);
+            cx.notify();
+        }
+    }
+
+    /// The filter control chose a segment that names no filter: the filter stays as it was.
+    fn report_unknown_segment(
+        &mut self,
+        segment: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let bug = format!("The storage filter control chose {segment:?}, which names no filter");
+        (self.report_bug)(&bug);
+        if let Some(library) = &self.library {
+            let category = bae_gpui_bae_kit::BridgeErrorCategory::Internal;
+            library.show_error(&BridgeError::diagnostic(category, bug), window, cx);
+        }
+    }
+
+    fn body(&self, cx: &App) -> Div {
+        let theme = self.theme.read(cx).theme();
+        let strings = self.strings.read(cx);
+        let direction = TextDirection::translated(strings);
+        let Some(library) = &self.library else {
+            let unavailable = GpuiContentUnavailable {
+                title: text!(strings, Localizable, "No library loaded").into_owned().into(),
+                description: Some(
+                    text!(strings, Core, "ui.gpui.storage.no_library").into_owned().into(),
+                ),
+                actions: Vec::new(),
+            };
+            return div()
+                .flex_1()
+                .min_h_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(unavailable.element(theme, cx));
+        };
+        let list =
+            div().flex_1().min_w(px(440.)).min_h_0().flex().flex_col().children(library.list(
+                self.theme.read(cx).theme(),
+                self.strings.read(cx),
+                cx,
+            ));
+        let inspector = library.inspector().map(|inspector| {
+            div()
+                .w(px(440.))
+                .flex_none()
+                .h_full()
+                .flex()
+                .flex_col()
+                .map(|pane| match direction.is_rtl() {
+                    true => pane.border_r_1(),
+                    false => pane.border_l_1(),
+                })
+                .border_color(theme.color(GpuiThemeColor::HAIRLINE))
+                .child(inspector)
+        });
+        direction.row(div()).flex_1().min_h_0().child(list).children(inspector)
+    }
+}
+
+/// What the toolbar's controls ask of the window.
+fn toolbar_handlers(cx: &mut Context<GpuiStorageWindow>) -> StorageToolbarHandlers {
+    let view = cx.weak_entity();
+    let (filters, searches, inspectors, segments) =
+        (view.clone(), view.clone(), view.clone(), view);
+    StorageToolbarHandlers {
+        choose_filter: Box::new(move |filter, window, cx| {
+            drop(filters.update(cx, |view, cx| view.choose_filter(filter, window, cx)));
+        }),
+        search: Box::new(move |search, window, cx| {
+            drop(searches.update(cx, |view, cx| view.search(search, window, cx)));
+        }),
+        show_inspector: Box::new(move |shown, window, cx| {
+            drop(inspectors.update(cx, |view, cx| view.show_inspector(shown, window, cx)));
+        }),
+        unknown_segment: Box::new(move |segment, window, cx| {
+            let report = |view: &mut GpuiStorageWindow, cx: &mut Context<GpuiStorageWindow>| {
+                view.report_unknown_segment(segment, window, cx)
+            };
+            drop(segments.update(cx, report));
+        }),
+    }
+}
+
+impl Render for GpuiStorageWindow {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let body = self.body(cx);
+        let toolbar = self.toolbar.update(cx, |toolbar, cx| toolbar.toolbar(window, cx));
+        let theme = self.theme.read(cx).theme();
+        let strings = self.strings.read(cx);
+        let frame = self.frame.titled_frame(
+            WindowFrame::for_window(window),
+            body,
+            toolbar,
+            theme,
+            strings,
+            cx,
+        );
+        // Drawn last, so that a menu or an alert covers the window.
+        let frame = frame.child(self.presentations.clone());
+        let root = focus::window_root(frame, &self.focus)
+            .on_action(|_: &CloseWindow, window, _| window.remove_window());
+        let root = ViewWorkCounter::root(root, cx);
+        shot_elements::shot_root(root, cx)
+    }
+}

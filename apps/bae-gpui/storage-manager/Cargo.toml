@@ -27,7 +27,4 @@ workspace = true
 
 # The crate layout declares the Mac module imports before the Rust port uses them.
 [package.metadata.cargo-machete]
-ignored = [
-    "bae-gpui-release-editing",
-    "bae-gpui-storage-cells",
-]
+ignored = ["bae-gpui-release-editing"]

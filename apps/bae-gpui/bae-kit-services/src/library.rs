@@ -533,15 +533,6 @@ impl Library<AppHandle> {
         self.handle.editing()
     }
 
-    pub fn storage_manager_reads(&self) -> crate::StorageManagerReads {
-        crate::StorageManagerReads::bridge(self.handle.transfers(), self.reporter.clone())
-    }
-
-    /// The release editor's commands that move releases between this device and the cloud.
-    pub fn release_editor(&self) -> Arc<impl crate::ReleaseEditor> {
-        self.handle.transfers()
-    }
-
     pub fn device_storage_calls(&self) -> Arc<impl crate::DeviceStorageCalls> {
         self.handle.settings()
     }

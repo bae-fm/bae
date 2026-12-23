@@ -14,12 +14,13 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     close_library, HostStartError, HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryCalls,
-    LibraryRemovals, LibrarySession, LibrarySessionOpener, Outcome, PreparedLibrary, ResetLibrary,
+    LibraryRemovals, LibrarySession, LibrarySessionOpener, Outcome, PreparedLibrary, ResetLibrary, ImageCore,
     WelcomeListings,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 #[cfg(debug_assertions)]
 use bae_gpui_bae_kit_views::test_work::{TestWork, Work};
+use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::{
     desktop_services::DesktopServices,
@@ -30,6 +31,7 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::GpuiSettingsWindow;
+use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowApp};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity,
     Task, WeakEntity, Window,
@@ -361,6 +363,54 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         );
         (services.report_screen)(BridgeScreen::Settings);
         Some(settings)
+    }
+
+    /// The content of the Storage Manager window, for `window`, which shows it with its
+    /// `theme`. `open_settings` shows Settings.
+    pub fn storage_window(
+        &self,
+        theme: Entity<GpuiWindowTheme>,
+        open_settings: WindowAction,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<GpuiStorageWindow>
+    where
+        H::Handle: DesktopServices<Host = H> + LibraryCalls + ImageCore,
+    {
+        let reporter = self.reporter.clone();
+        let app = StorageWindowApp {
+            strings: self.strings.clone(),
+            theme,
+            bundled_fonts: self.bundled_fonts,
+            alert: self.alert.clone(),
+            report_bug: Rc::new(move |bug| reporter.report("Storage Manager", bug)),
+        };
+        let view = cx.new(|cx| GpuiStorageWindow::new(app, window, cx));
+        let (Some(services), Some(service)) =
+            (self.lifecycle.services.as_ref(), self.lifecycle.service.as_ref())
+        else {
+            return view;
+        };
+        let root = cx.weak_entity();
+        let choose_folder: ChooseFolder = Rc::new(move |panel, answer, _, cx| {
+            let asked = root.update(cx, |root, cx| root.open_library_file_panel(panel, answer, cx));
+            match asked {
+                Ok(asked) => asked,
+                Err(error) => {
+                    tracing::debug!(%error, "A folder was asked for after the app's view closed");
+                    None
+                }
+            }
+        });
+        service.open_in_storage_window(
+            &view,
+            services.host.clone(),
+            open_settings,
+            choose_folder,
+            window,
+            cx,
+        );
+        view
     }
 
     pub(super) fn profile_view(&self) -> Option<AnyElement> {
