@@ -8,7 +8,7 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, BridgeBootstrapStep, BridgeClosingProgress,
+    diagnostics::report_bug, BridgeActivityBar, BridgeBootstrapStep, BridgeClosingProgress,
     BridgeDownloadTransferProgress, BridgeError, BridgeErrorCategory, BridgeFastValue,
     BridgeFastValueChange, BridgeImportFastValue, BridgeImportFastValueChange,
     BridgeMoveToThisDeviceProgress, BridgeOpenProgress, BridgeReleaseUploadTransfer,
@@ -211,15 +211,16 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
     }
 
     /// Fill a stream from changes whose values come in several kinds. `split` divides a change
-    /// into its key and value, and `read` takes this stream's kind out of the value or gives the
-    /// value back. A value of another kind is a bug in the bridge: its key holds nothing, the
-    /// first such value goes to `reporter`, and `other_kind` answers what that internal error is
-    /// to the feed.
+    /// into its key and value, and `read` takes this stream's kind out of the value, or the
+    /// failed read the value tells for its key, or gives the value back. A key whose value tells
+    /// a failed read holds nothing, and `on_error` hears the error. A value of another kind is a
+    /// bug in the bridge: its key holds nothing, the first such value goes to `reporter`, and
+    /// `other_kind` answers what that internal error is to the feed.
     fn fill_kind<S: FastStream, K: Debug + 'static>(
         &self,
         source: Arc<S>,
         split: impl Fn(S::Change) -> (Vec<u8>, Option<K>) + 'static,
-        read: fn(K) -> Result<V, K>,
+        read: impl Fn(K) -> Result<Result<V, BridgeError>, K> + 'static,
         name: &'static str,
         reporter: Arc<dyn BugReporter>,
         other_kind: fn(BridgeError) -> Result<Option<V>, BridgeError>,
@@ -229,8 +230,8 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         let reported = Cell::new(false);
         let split = move |change| {
             let (key, value) = split(change);
-            let value = match value.map(read).transpose() {
-                Ok(value) => Ok(value),
+            let value = match value.map(&read).transpose() {
+                Ok(value) => value.transpose(),
                 Err(other) if !reported.replace(true) => {
                     let detail = format!("The {name} feed delivered {other:?}");
                     report_bug(reporter.as_ref(), "Read a fast value", &detail, &detail);
@@ -254,6 +255,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         cx: &App,
     ) -> (Self, LatestFeed<V>) {
         let stream = Self::default();
+        let read = move |value| read(value).map(Ok);
         let feed = stream.fill_kind(source, split, read, name, reporter, Err, on_error, cx);
         (stream, feed)
     }
@@ -269,6 +271,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         cx: &App,
     ) -> LatestFeed<V> {
         let split = |change: BridgeTransfersFastValueChange| (change.key, change.value);
+        let read = move |value| read(value).map(Ok);
         self.fill_kind(source, split, read, name, reporter, Err, on_error, cx)
     }
 
@@ -371,7 +374,8 @@ impl LatestStream<f64> {
     }
 
     /// Fill with the share of each Activity line's batch bytes done, by the line's number as
-    /// decimal text (`BridgeActivityLine`).
+    /// decimal text (`BridgeActivityLine`). A line whose latest read failed has none, and
+    /// `on_error` hears why.
     pub fn feed_bars(
         &self,
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
@@ -383,7 +387,12 @@ impl LatestStream<f64> {
             source,
             |change| (change.key, change.value),
             |value| match value {
-                BridgeFastValue::BatchShare { fraction } => Ok(fraction),
+                BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Share { fraction } } => {
+                    Ok(Ok(fraction))
+                }
+                BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Failed { error } } => {
+                    Ok(Err(error))
+                }
                 other => Err(other),
             },
             "Activity bar",
@@ -409,7 +418,7 @@ impl LatestStream<BridgeDownloadTransferProgress> {
             source,
             |change: BridgeTransfersFastValueChange| (change.key, change.value),
             |value| match value {
-                BridgeTransfersFastValue::Download { progress } => Ok(progress),
+                BridgeTransfersFastValue::Download { progress } => Ok(Ok(progress)),
                 other => Err(other),
             },
             "download",

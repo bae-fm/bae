@@ -681,14 +681,6 @@ impl<V: Clone + PartialEq> StreamWriter<V> {
         self.deliver(count, |writes| writes.reset(HashMap::new()));
         self.values.fail(error, count);
     }
-
-    /// One key's read failed: the stream stops naming `key` until the next
-    /// read of it, the other keys stay, and the host pulls `error`. `count`
-    /// is the failed read's part of the store's count.
-    pub fn remove_and_fail(&self, key: &[u8], error: BridgeError, count: Option<&Undelivered>) {
-        self.deliver(count, |writes| writes.remove(key));
-        self.values.fail(error, count);
-    }
 }
 
 impl<V: Clone + PartialEq> Drop for StreamWriter<V> {

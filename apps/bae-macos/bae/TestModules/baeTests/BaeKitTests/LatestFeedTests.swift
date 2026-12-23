@@ -280,6 +280,20 @@ struct LatestFeedTests {
         for feed in feeds { feed.cancel() }
     }
 
+    /// Delivers `bar` as `line`'s value.
+    private func deliver(
+        _ line: BridgeActivityLine,
+        _ bar: BridgeActivityBar,
+        from handle: ActivityBarsHandle
+    ) {
+        handle.bars.deliver([
+            BridgeFastValueChange(
+                key: Data(String(line.rawValue).utf8),
+                value: .activityBar(bar: bar)
+            )
+        ])
+    }
+
     /// Delivers `line`'s bar and waits until the store has taken it, and with
     /// it everything delivered before.
     private func read(
@@ -293,17 +307,14 @@ struct LatestFeedTests {
         }
         defer { following.stop() }
         following.follow(store.bar(line))
-        handle.bars.deliver([
-            BridgeFastValueChange(
-                key: Data(String(line.rawValue).utf8),
-                value: .batchShare(fraction: share)
-            )
-        ])
+        deliver(line, .share(fraction: share), from: handle)
         try await Wait.until { shown.last == share }
     }
 
-    @Test("a failed read of the Activity bars shows until every line has a bar")
-    func aFailedBarsReadShowsUntilEveryLineHasABar() async throws {
+    @Test(
+        "a line's failed bar read empties its bar and shows until every line has a bar"
+    )
+    func aLinesFailedBarReadShowsUntilEveryLineHasABar() async throws {
         let handle = ActivityBarsHandle()
         let store = SyncActivityStore()
         let feed = store.feedBars(
@@ -311,11 +322,22 @@ struct LatestFeedTests {
             bugReporter: RecordingBugReporter()
         )
         defer { feed.cancel() }
+        let shown = ShownShare()
+        let following = ValueFollowing<Double> { value, _ in shown.last = value
+        }
+        defer { following.stop() }
+        following.follow(store.bar(.uploads))
+        try await read(.uploads, 0.3, from: handle, into: store)
 
-        handle.bars.fail(
-            BridgeError.Diagnostic(category: .database, detail: "no bars")
+        deliver(
+            .uploads,
+            .failed(
+                error: .Diagnostic(category: .database, detail: "no bar")
+            ),
+            from: handle
         )
         try await Wait.until { store.error != nil }
+        #expect(shown.last == nil)
 
         // Other lines' bars arrive while the uploads' line has none.
         try await read(.pins, 0.1, from: handle, into: store)

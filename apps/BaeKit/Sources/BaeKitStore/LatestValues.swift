@@ -88,16 +88,23 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
 
     let routes = KeyRoutes<Value>()
     private let read: @Sendable (any Sendable) -> Value?
+    /// The failed read a fed value tells for its key, in place of a value.
+    private let failure: @Sendable (any Sendable) -> (any Error)?
     private let held: OSAllocatedUnfairLock<Held>
 
     /// `read` answers the value a stream of this kind holds, out of the
-    /// component's values it is fed.
+    /// component's values it is fed, and `failure` the failed read such a
+    /// value tells instead, for a stream whose values can.
     private init<Fast: Sendable>(
         holding values: [Data: Value],
         written: Bool = false,
+        failure: @escaping @Sendable (Fast) -> (any Error)? = {
+            (_: Fast) in nil
+        },
         read: @escaping @Sendable (Fast) -> Value?
     ) {
         self.read = { ($0 as? Fast).flatMap(read) }
+        self.failure = { ($0 as? Fast).flatMap(failure) }
         held = OSAllocatedUnfairLock(
             uncheckedState: Held(
                 backing: values.isEmpty && !written ? .unfed : .fixed,
@@ -129,18 +136,24 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
     }
 
     /// Take the changes a pull answers: keep each key's latest value and
-    /// hand it to the views following the key. A value of another kind is a
-    /// bug in the bridge: its key holds nothing, and the feed's first one is
-    /// answered, for the caller to report.
+    /// hand it to the views following the key. A key whose value tells a
+    /// failed read holds nothing, and the failures are answered. A value of
+    /// another kind is a bug in the bridge: its key holds nothing, and the
+    /// feed's first one is answered, for the caller to report.
     @MainActor
     fileprivate func take(
         _ changes: [(key: Data, value: (any Sendable)?)]
-    ) -> (any Sendable)? {
+    ) -> (other: (any Sendable)?, failures: [any Error]) {
         var other: (any Sendable)?
+        var failures: [any Error] = []
         let taken = changes.map { change in
             (
                 key: change.key,
-                value: change.value.flatMap { value in
+                value: change.value.flatMap { value -> Value? in
+                    if let error = failure(value) {
+                        failures.append(error)
+                        return nil
+                    }
                     let kind = read(value)
                     if kind == nil { other = value }
                     return kind
@@ -158,7 +171,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
         for change in taken {
             routes.hand(change.value, to: change.key)
         }
-        return first
+        return (first, failures)
     }
 
     /// The feed ended: hold nothing, and tell every view following a key.
@@ -193,10 +206,10 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
 
     /// Hold what `open` starts feeding, until the returned feed is
     /// cancelled or dropped, handing each pulled value to the views
-    /// following its key, and each pulled failure to `onFailedRead`. The
-    /// first pulled value of another kind goes to `bugReporter`, and to
-    /// `onFailedRead` as a failed read. `onRead` hears each pull that answers
-    /// with values, once the stream holds them.
+    /// following its key, and each failed read, pulled or told by a key's
+    /// value, to `onFailedRead`. The first pulled value of another kind goes
+    /// to `bugReporter`, and to `onFailedRead` as a failed read. `onRead`
+    /// hears each pull that answers with values, once the stream holds them.
     func fed<Stream: FastStream>(
         bugReporter: any BridgeBugReporter,
         onRead: @escaping @MainActor @Sendable () -> Void = {},
@@ -233,13 +246,14 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
                 // work, so a test has nothing of it to hold.
                 unanswered: nil,
                 onValue: { [self] changes in
-                    let other = take(
+                    let (other, failures) = take(
                         Stream.keyed(changes)
                             .map {
                                 (key: $0.key, value: $0.value)
                             }
                     )
                     onRead()
+                    for failure in failures { onFailedRead(failure) }
                     guard let other else { return }
                     onOtherKind(
                         logger.reportBug(
@@ -436,20 +450,30 @@ extension LatestStream where Value == Double {
     }
 
     /// The share of each Activity line's batch bytes done, by the line's
-    /// number as decimal text (`BridgeActivityLine`); a preview's holds
-    /// `values` and nothing feeds it.
+    /// number as decimal text (`BridgeActivityLine`), none for a line whose
+    /// latest read failed; a preview's holds `values` and nothing feeds it.
     public static func activityBars(holding values: [String: Value] = [:])
         -> LatestStream
     {
-        LatestStream(holding: keyed(values)) {
-            (value: BridgeFastValue) in
-            if case .batchShare(let fraction) = value {
-                fraction
+        LatestStream(
+            holding: keyed(values),
+            failure: { (value: BridgeFastValue) in
+                if case .activityBar(.failed(let error)) = value {
+                    error
+                }
+                else {
+                    nil
+                }
+            },
+            read: { (value: BridgeFastValue) in
+                if case .activityBar(.share(let fraction)) = value {
+                    fraction
+                }
+                else {
+                    nil
+                }
             }
-            else {
-                nil
-            }
-        }
+        )
     }
 
     /// Fill with the Activity lines' batches, telling `onRead` each pull that

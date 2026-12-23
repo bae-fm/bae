@@ -24,13 +24,23 @@ pub enum BridgeArtworkUnreadable {
     Unreadable { detail: String },
 }
 
+/// A transfer line's bar, as the line's latest read left it.
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
+pub enum BridgeActivityBar {
+    /// The share of the line's batch bytes done, from 0 to 1.
+    Share { fraction: f64 },
+    /// Why the line's latest read failed. The line has no share until it is
+    /// read again.
+    Failed { error: bae_bridge_shared::BridgeError },
+}
+
 /// A value core sends many times a second, as one key of a
 /// `FastValueStream` holds it. A stream holds one variant for every key.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeFastValue {
-    /// The share of a transfer line's batch bytes done, from 0 to 1; keyed
-    /// by the Activity line, under the key `BridgeActivityLine` gives it.
-    BatchShare { fraction: f64 },
+    /// A transfer line's bar; keyed by the Activity line, under the key
+    /// `BridgeActivityLine` gives it.
+    ActivityBar { bar: BridgeActivityBar },
     /// How far an open of a library has come; a stream's one key, `""`,
     /// while the open runs a step.
     OpenProgress { progress: super::BridgeOpenProgress },

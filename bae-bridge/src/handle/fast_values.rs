@@ -24,10 +24,10 @@ impl AppHandle {
 
 #[uniffi::export]
 impl AppHandle {
-    /// Write the share of each Activity transfer line's batch bytes done
-    /// into a stream by line, under the key `BridgeActivityLine` gives it.
-    /// A failed read empties the stream, and the app's next pull gets the
-    /// error; the next bars fill the stream again.
+    /// Write each Activity transfer line's bar into a stream by line, under
+    /// the key `BridgeActivityLine` gives it: the share of the line's batch
+    /// bytes done, or why the line's latest read failed. A line's failed read
+    /// leaves the other lines' bars.
     pub fn feed_activity_bars(&self) -> Arc<FastValueStream> {
         crate::screens::activity_bars(self.runtime.clone(), self.run_feed())
     }

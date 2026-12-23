@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge.AppHandleInterface
+import uniffi.bae_bridge.BridgeActivityBar
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge.BridgeClosingProgress
 import uniffi.bae_bridge.BridgeFastValue
@@ -58,6 +59,8 @@ internal fun TransfersFastValueStream.pulls() = FastPulls({ next().map { it.key 
  */
 class LatestStream<V : Any> private constructor(
     values: Map<String, V>?,
+    /** The failed read a fed value tells for its key, in place of a value. */
+    private val failure: (Any) -> BridgeException? = { null },
     private val read: (Any) -> V?,
 ) {
     /** Whether the stream holds a shot's or a test's values, which nothing feeds. */
@@ -90,13 +93,22 @@ class LatestStream<V : Any> private constructor(
         if (held != value) routes.hand(key, value)
     }
 
-    /** Take the changes a pull answers: keep each key's latest value and hand it to the Views following the key. */
-    private fun take(changes: List<Pair<ByteArray, Any?>>) {
+    /**
+     * Take the changes a pull answers: keep each key's latest value and hand it to the Views following the key.
+     * A key whose value tells a failed read holds nothing, and [onError] hears the failure.
+     */
+    private fun take(
+        changes: List<Pair<ByteArray, Any?>>,
+        onError: (BridgeException) -> Unit,
+    ) {
         for ((bytes, pulled) in changes) {
             val key = bytes.decodeToString()
-            val value = pulled?.let { checkNotNull(read(it)) { "a stream was fed $it" } }
+            val failed = pulled?.let(failure)
+            val value =
+                if (failed == null) pulled?.let { checkNotNull(read(it)) { "a stream was fed $it" } } else null
             if (value == null) values.remove(key) else values[key] = value
             routes.hand(key, value)
+            failed?.let(onError)
         }
     }
 
@@ -109,8 +121,8 @@ class LatestStream<V : Any> private constructor(
     /**
      * Hold what [open] starts feeding, pulling its values in [scope] until the
      * returned feed is cancelled, and handing each to the Views following its
-     * key on the main thread. [onError] hears each failed read on the main
-     * thread, and the pulls go on.
+     * key on the main thread. [onError] hears each failed read, pulled or told
+     * by a key's value, on the main thread, and the pulls go on.
      */
     internal fun fed(
         scope: CoroutineScope,
@@ -121,7 +133,8 @@ class LatestStream<V : Any> private constructor(
         val stream = open()
         fed = true
         // A stream answers only once a value is due, so it owes the app no value while nothing moves.
-        val pulls = ScreenSubscription.ofChanges(pulled(stream.next, stream.cancel), scope, ::take, onError)
+        val pulls =
+            ScreenSubscription.ofChanges(pulled(stream.next, stream.cancel), scope, { take(it, onError) }, onError)
         // The feed's end reaches the Views on the main thread, as each pulled value does, even once its scope ends.
         return LatestFeed(pulls) { scope.launch(NonCancellable + Dispatchers.Main.immediate) { empty() } }
     }
@@ -137,10 +150,14 @@ class LatestStream<V : Any> private constructor(
 
         /**
          * The share of each Activity transfer line's batch bytes done, from 0 to 1, by the line's
-         * [streamKey]; a shot's stream holds [values] and nothing feeds it.
+         * [streamKey], none for a line whose latest read failed; a shot's stream holds [values] and
+         * nothing feeds it.
          */
         fun activityBars(values: Map<BridgeActivityLine, Double>? = null): LatestStream<Double> =
-            LatestStream(values?.mapKeys { it.key.streamKey }) { (it as? BridgeFastValue.BatchShare)?.fraction }
+            LatestStream(
+                values?.mapKeys { it.key.streamKey },
+                failure = { ((it as? BridgeFastValue.ActivityBar)?.bar as? BridgeActivityBar.Failed)?.error },
+            ) { ((it as? BridgeFastValue.ActivityBar)?.bar as? BridgeActivityBar.Share)?.fraction }
 
         /**
          * The parts of the playing track whose bytes this device holds, by track id; a shot's

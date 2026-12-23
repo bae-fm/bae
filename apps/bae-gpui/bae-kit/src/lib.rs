@@ -45,7 +45,7 @@ pub use bae_bridge::{
     BridgeLibrarySetup, BridgeLibraryState, BridgeUnfinishedRemoval, BugReporter, CauseChain,
     FastValueStream, OpenedLibrary, PanicDetails,
 };
-pub use bae_bridge::{BridgeActivityLine, BridgeTrackChoice};
+pub use bae_bridge::{BridgeActivityBar, BridgeActivityLine, BridgeTrackChoice};
 pub use bae_bridge::{BridgeDay, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra};
 
 pub use bae_bridge::{picture_extensions, picture_mime_types, BridgePictureTiles, BridgeTileLevel};

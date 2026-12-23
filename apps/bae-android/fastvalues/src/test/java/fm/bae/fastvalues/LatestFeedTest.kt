@@ -12,9 +12,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import uniffi.bae_bridge.BridgeActivityBar
 import uniffi.bae_bridge.BridgeActivityLine
 import uniffi.bae_bridge.BridgeFastValue
 import uniffi.bae_bridge.BridgeFastValueChange
@@ -88,7 +90,7 @@ class LatestFeedTest {
             val stream = LatestStream.activityBars()
             val pulls = PulledChanges()
             stream.fed(feedScope(), { error -> throw AssertionError("no read failed", error) }) { pulls.pulls() }
-            pulls.change(BridgeActivityLine.UPLOADS.streamKey to BridgeFastValue.BatchShare(0.43))
+            pulls.change(BridgeActivityLine.UPLOADS.streamKey to share(0.43))
             runCurrent()
 
             val shown = mutableListOf<Pair<Double?, FastValueArrival>>()
@@ -98,7 +100,28 @@ class LatestFeedTest {
             assertEquals(listOf<Pair<Double?, FastValueArrival>>(0.43 to FastValueArrival.CURRENT), shown)
         }
 
+    @Test
+    fun aFailedBarLeavesItsKeyEmptyAndReachesOnError() =
+        runTest(main) {
+            val stream = LatestStream.activityBars()
+            val pulls = PulledChanges()
+            val errors = mutableListOf<BridgeException>()
+            stream.fed(feedScope(), errors::add) { pulls.pulls() }
+            val key = BridgeActivityLine.UPLOADS.streamKey
+            val failure = BridgeException.Diagnostic(BridgeErrorCategory.Database, "read failed")
+            pulls.change(key to share(0.43))
+            runCurrent()
+
+            pulls.change(key to BridgeFastValue.ActivityBar(BridgeActivityBar.Failed(failure)))
+            runCurrent()
+
+            assertNull(stream.latest(key))
+            assertEquals(listOf<BridgeException>(failure), errors)
+        }
+
     private fun feedScope() = CoroutineScope(SupervisorJob() + main)
+
+    private fun share(fraction: Double) = BridgeFastValue.ActivityBar(BridgeActivityBar.Share(fraction))
 
     private fun download(bytesDone: ULong) =
         BridgeTransfersFastValue.Download(BridgeDownloadTransferProgress(bytesDone, 100uL, bytesDone.toDouble() / 100, null))

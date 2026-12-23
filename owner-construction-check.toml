@@ -993,6 +993,8 @@ task_types = [
     "bae_store::live_query::CancellableLiveQuery",
     # One live query's results for an async reader, for as long as it reads.
     "bae_store::live_results::LiveResults",
+    # The rows of one live query's latest result, for as long as its reader reads.
+    "bae_store::live_results::LatestRows",
     "bae_bridge_settings::screens::AddDeviceStatusSubscription",
     "bae_bridge_settings::screens::AdminChangesSubscription",
     "bae_bridge_albums::screens::detail::AlbumHeadSubscription",

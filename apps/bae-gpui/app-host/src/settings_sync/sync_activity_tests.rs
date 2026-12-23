@@ -4,8 +4,8 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeActivityLine, BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange,
-    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity,
+    BridgeActivityBar, BridgeActivityLine, BridgeError, BridgeErrorCategory, BridgeFastValue,
+    BridgeFastValueChange, BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity,
 };
 use bae_gpui_bae_kit_services::SyncActivityStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -109,10 +109,9 @@ fn uploading_line_and_bar_deliver_independently(cx: &mut TestAppContext) {
     assert_eq!(row_updates.take(), ["uploading"]);
     assert_eq!(bar_value.get(), None);
 
-    test.fake.bars.owe(Ok(vec![BridgeFastValueChange {
-        key: b"0".to_vec(),
-        value: Some(BridgeFastValue::BatchShare { fraction: 0.5 }),
-    }]));
+    test.fake
+        .bars
+        .owe(Ok(vec![BridgeFastValueChange { key: b"0".to_vec(), value: Some(share(0.5)) }]));
     test.settle(cx);
     assert!(row_updates.take().is_empty());
     assert_eq!(bar_value.get(), Some(0.5));
@@ -180,15 +179,20 @@ fn a_failed_line_read_shows_until_that_line_is_read_again(cx: &mut TestAppContex
     test.finish("Show a transfer line's failed read", cx);
 }
 
-/// One line's bar as the stream pushes it: the line's number as decimal text, and no value once
-/// the line's read fails.
-fn bar_change(key: &[u8], fraction: Option<f64>) -> BridgeFastValueChange {
-    let value = fraction.map(|fraction| BridgeFastValue::BatchShare { fraction });
-    BridgeFastValueChange { key: key.to_vec(), value }
+/// A line's bar with `fraction` of its batch done.
+fn share(fraction: f64) -> BridgeFastValue {
+    BridgeFastValue::ActivityBar { bar: BridgeActivityBar::Share { fraction } }
+}
+
+/// One line's bar as the stream pushes it, under the line's number as decimal text.
+fn bar_change(key: &[u8], value: BridgeFastValue) -> BridgeFastValueChange {
+    BridgeFastValueChange { key: key.to_vec(), value: Some(value) }
 }
 
 #[gpui::test]
-fn a_failed_bar_read_shows_until_that_line_has_its_bar_again(cx: &mut TestAppContext) {
+fn a_failed_bar_empties_its_key_and_shows_until_that_line_has_its_bar_again(
+    cx: &mut TestAppContext,
+) {
     let test = ActivityTest::new(cx);
     let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
     let shown = |cx: &TestAppContext| cx.read(|cx| test.activity.error(cx).cloned());
@@ -197,21 +201,32 @@ fn a_failed_bar_read_shows_until_that_line_has_its_bar_again(cx: &mut TestAppCon
         test.settle(cx);
     };
     push(vec![
-        bar_change(b"0", Some(0.1)),
-        bar_change(b"1", Some(0.2)),
-        bar_change(b"2", Some(0.3)),
+        bar_change(b"0", share(0.1)),
+        bar_change(b"1", share(0.2)),
+        bar_change(b"2", share(0.3)),
     ]);
+    let pins = Rc::new(Cell::new(None));
+    let following = cx.update(|_| {
+        let bar = pins.clone();
+        let (initial, following) =
+            test.activity.bar(BridgeActivityLine::Pins).follow(move |value, _| {
+                bar.set(value.copied());
+            });
+        pins.set(initial);
+        following
+    });
 
-    push(vec![bar_change(b"1", None)]);
-    test.fake.bars.owe(Err(error.clone()));
-    test.settle(cx);
+    let failed = BridgeActivityBar::Failed { error: error.clone() };
+    push(vec![bar_change(b"1", BridgeFastValue::ActivityBar { bar: failed })]);
+    assert_eq!(pins.get(), None);
     assert_eq!(shown(cx), Some(error.clone()));
     assert_eq!(test.failures.take(), std::slice::from_ref(&error));
 
-    push(vec![bar_change(b"0", Some(0.5))]);
+    push(vec![bar_change(b"0", share(0.5))]);
     assert_eq!(shown(cx), Some(error));
-    push(vec![bar_change(b"1", Some(0.2))]);
+    push(vec![bar_change(b"1", share(0.2))]);
     assert_eq!(shown(cx), None);
+    drop(following);
 
     test.finish("Show one line's failed bar read", cx);
 }
@@ -221,9 +236,9 @@ fn a_bar_read_again_before_its_failure_is_pulled_shows_no_failure(cx: &mut TestA
     let test = ActivityTest::new(cx);
     let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
     test.fake.bars.owe(Ok(vec![
-        bar_change(b"0", Some(0.1)),
-        bar_change(b"1", Some(0.2)),
-        bar_change(b"2", Some(0.3)),
+        bar_change(b"0", share(0.1)),
+        bar_change(b"1", share(0.2)),
+        bar_change(b"2", share(0.3)),
     ]));
     test.settle(cx);
 
@@ -301,7 +316,7 @@ async fn check_activity_glide(
     let publish = |fraction| {
         test.fake.bars.owe(Ok(vec![BridgeFastValueChange {
             key: b"0".to_vec(),
-            value: Some(BridgeFastValue::BatchShare { fraction }),
+            value: Some(share(fraction)),
         }]));
     };
     publish(0.25);

@@ -29,8 +29,8 @@ public final class SyncActivityStore {
     public nonisolated let bars: LatestStream<Double>
 
     /// The reads that can fail, each until it is read again. `bars` is the
-    /// stream of the transfer lines' bars, whose failures name no line: it
-    /// counts as read again once every line has a bar.
+    /// stream of the transfer lines' bars, whose failures the store keeps as
+    /// one: it counts as read again once every line has a bar.
     public enum Read: CaseIterable, Sendable {
         case indicator
         case syncing
@@ -104,10 +104,8 @@ public final class SyncActivityStore {
         .uploads, .pins, .movingToThisDevice,
     ]
 
-    /// Clear the bars' failed read once every line has a bar, since core
-    /// takes a line's bar out of the stream when a read of the line fails, and
-    /// writes it again once it reads the line again. The line may have its bar
-    /// back before the app pulls the failure.
+    /// Clear the bars' failed read once every line has a bar, since a line
+    /// whose read failed has none until core reads it again.
     private func clearBarsFailureOnceRead() {
         guard Self.barLines.allSatisfy({ bar($0).holdsValue }) else { return }
         failures.answered(.bars)
