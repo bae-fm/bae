@@ -78,8 +78,9 @@ where Row.ID: Sendable {
         LoadEpoch(instance: ObjectIdentifier(self))
     }
 
-    /// Whether a read of the list failed since it last opened its reads.
-    public private(set) var readFailed = false
+    /// Whether a read of the list failed and has not answered since.
+    public var readFailed: Bool { !failedReads.isEmpty }
+    private var failedReads: Set<ListRead> = []
 
     /// The rows the view last delivered. Views read it while they draw, so
     /// Observation tracks it: a view that keeps the delivery as a value,
@@ -237,7 +238,7 @@ where Row.ID: Sendable {
     public func resume() {
         guard cancelled else { return }
         cancelled = false
-        if readFailed { readFailed = false }
+        forgetFailedReads()
         guard initialLoadError == nil else {
             startInitialLoad()
             return
@@ -264,11 +265,16 @@ where Row.ID: Sendable {
 
     private func openCount() {
         countDeliveries?.stop()
-        guard let query = opened({ try queries.count() }) else { return }
+        guard let query = opened(.count, { try queries.count() }) else {
+            return
+        }
         countDeliveries = ScreenSubscription(
             query,
-            onValue: { [weak self] count in self?.apply(count) },
-            onError: { [weak self] error in self?.failed(error) }
+            onValue: { [weak self] count in
+                self?.answered(.count)
+                self?.apply(count)
+            },
+            onError: { [weak self] error in self?.failed(.count, error) }
         )
     }
 
@@ -280,6 +286,7 @@ where Row.ID: Sendable {
             makeSections(),
             onValue: { [weak self] sections in
                 guard let self else { return }
+                answered(.sections)
                 if self.sections != sections { self.sections = sections }
                 sectionsAnswered = true
                 settled()
@@ -287,7 +294,7 @@ where Row.ID: Sendable {
             onError: { [weak self] error in
                 guard let self else { return }
                 sectionsAnswered = true
-                failed(error)
+                failed(.sections, error)
                 settled()
             }
         )
@@ -315,19 +322,22 @@ where Row.ID: Sendable {
         firstAnswered = false
         reported = rows
         guard
-            let query = opened({
-                try queries.view(
-                    UInt64(rows.lowerBound),
-                    UInt64(rows.upperBound)
-                )
-            })
+            let query = opened(
+                .view,
+                {
+                    try queries.view(
+                        UInt64(rows.lowerBound),
+                        UInt64(rows.upperBound)
+                    )
+                }
+            )
         else { return }
         view = OpenView(
             query: query,
             deliveries: ScreenSubscription(
                 query.values,
                 onValue: { [weak self] delivery in self?.take(delivery) },
-                onError: { [weak self] error in self?.failed(error) }
+                onError: { [weak self] error in self?.failed(.view, error) }
             )
         )
         if !detailCards.isEmpty { query.setDetailCards?(detailCards) }
@@ -410,6 +420,7 @@ extension PaginatedList {
 
     fileprivate func take(_ next: ListViewDelivery<Row>) {
         firstAnswered = true
+        answered(.view)
         if next != delivered {
             // Marks alone change no row the list holds.
             if next.start != delivered?.start || next.rows != delivered?.rows {
@@ -483,7 +494,7 @@ extension PaginatedList {
 
     private func openReads(at rows: ClosedRange<Int>) {
         if initialLoadError != nil { initialLoadError = nil }
-        if readFailed { readFailed = false }
+        forgetFailedReads()
         // The count read before is not this read's: the list holds none until
         // the new one answers.
         count = nil
@@ -540,10 +551,10 @@ extension PaginatedList {
 
     // MARK: - Failures
 
-    fileprivate func failed(_ error: any Error) {
+    private func failed(_ read: ListRead, _ error: any Error) {
         guard let failure = DisplayError(error) else { return }
         logger.error("Live list read failed: \(String(reflecting: error))")
-        if !readFailed { readFailed = true }
+        failedReads.insert(read)
         if !firstReadAnswered {
             initialLoadError = failure
             rowWaiting.releaseAll()
@@ -551,6 +562,19 @@ extension PaginatedList {
             return
         }
         onError(error)
+    }
+
+    /// `read` answered, so a failure it had is over.
+    private func answered(_ read: ListRead) {
+        if failedReads.contains(read) {
+            failedReads.remove(read)
+        }
+    }
+
+    private func forgetFailedReads() {
+        if !failedReads.isEmpty {
+            failedReads = []
+        }
     }
 }
 
@@ -582,12 +606,12 @@ extension PaginatedList {
 
     /// What `open` returns, or nil after reporting its failure: a list over
     /// a request core refuses opens no read.
-    fileprivate func opened<T>(_ open: () throws -> T) -> T? {
+    private func opened<T>(_ read: ListRead, _ open: () throws -> T) -> T? {
         do {
             return try open()
         }
         catch {
-            failed(error)
+            failed(read, error)
             return nil
         }
     }
@@ -657,6 +681,13 @@ extension PaginatedList {
                 (position: delivered.start + $0, id: $1.id)
             }
     }
+}
+
+/// One of the list's live reads.
+private enum ListRead {
+    case view
+    case count
+    case sections
 }
 
 /// A list's open view: the query the list reports the rows on screen to,

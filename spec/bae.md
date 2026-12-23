@@ -941,28 +941,30 @@ under that row. While the rows, their count, the artists' groups and core's
 place for the card come from different states of the library, the Mac grid keeps
 drawing the rows it has, so that the detail moves together with its rows, and an
 album that the person opens in that time shows its detail with the new rows.
-When a read of the list has failed, the grid doesn't wait, and shows no detail
-until the reads agree. A write that moves the entry, such as a new title under a
-title sort, keeps the detail with it. Revealing an album opens it and scrolls to
-the associated entry. A write that moves the entry while the
+While a read of the list has failed and hasn't answered since, the grid doesn't
+wait, and shows no detail until the reads agree. When core's read of the open
+album's place fails, the Mac grid shows the failure, and shows no detail for
+that album until the read answers. A write that moves the entry, such as a new
+title under a title sort, keeps the detail with it. Revealing an album opens it
+and scrolls to the associated entry. A write that moves the entry while the
 reveal waits sends the reveal to its new place. Revealing a track from search,
 Go to album or Go to Now Playing also scrolls that track into view within the
 album and calls attention to it. The album's detail builds the track rows as
 they come near the view and keeps each row it built while it stays open, and it
-builds the row of the track that the last navigation to the album named
-wherever that row stands: the detail's read names the track, and core answers
-with the row's group, the group's column and its row in that column. A release
-the person picks drops the named track. Unless the album's detail is open
-already among the rows the grid has built around the view, the grid sets the
-scroll in one frame so that the album's card is at the top of the view, as far
-as the content's end allows. When the content's end stops the card short of
-the top, the album's detail opens under the card and brings the card to the
-top, as far as the content with the open detail allows, on the opening's
-spring, so that the spring rests with the card there and the detail's first
-track rows in view. For a track, the grid then sets the scroll in one frame so
-that the track's row is in the middle of the view, unless the whole row shows
-already. The person's own scroll, a plain click on a card, or another album
-opening ends a reveal that has not finished.
+builds the row of the track that the last navigation to the album named wherever
+that row stands: the detail's read names the track, and core answers with the
+row's group, the group's column and its row in that column. A release the person
+picks drops the named track. Unless the album's detail is open already among the
+rows the grid has built around the view, the grid sets the scroll in one frame
+so that the album's card is at the top of the view, as far as the content's end
+allows. When the content's end stops the card short of the top, the album's
+detail opens under the card and brings the card to the top, as far as the
+content with the open detail allows, on the opening's spring, so that the spring
+rests with the card there and the detail's first track rows in view. For a
+track, the grid then sets the scroll in one frame so that the track's row is in
+the middle of the view, unless the whole row shows already. The person's own
+scroll, a plain click on a card, or another album opening ends a reveal that has
+not finished.
 
 The library's heading above the grid collapses as the grid scrolls through its
 first 64 points, and the grid grows by the height the heading gives up. Once

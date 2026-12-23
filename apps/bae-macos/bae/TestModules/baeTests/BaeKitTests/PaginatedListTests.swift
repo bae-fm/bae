@@ -320,6 +320,29 @@ struct PaginatedListTests {
     }
 
     @MainActor
+    @Test("a failed read is over once the same read answers again")
+    func failedReadAnswersAgain() async throws {
+        let probe = ProbeList(ids(0...9))
+        let failures = FailureRecorder()
+        let list = PaginatedList(
+            queries: probe.queries,
+            onError: { failures.record($0) }
+        )
+        await list.loadInitial()
+        try await Wait.until { list.count != nil }
+
+        probe.failViews(
+            BridgeError.Diagnostic(category: .database, detail: "locked")
+        )
+        try await Wait.until { !failures.reportedFailures().isEmpty }
+        #expect(list.readFailed)
+
+        probe.set(ids(0...10))
+        try await Wait.until { !list.readFailed }
+        list.cancel()
+    }
+
+    @MainActor
     @Test("reopening a list drops the count it held until the new one arrives")
     func reopenDropsCount() async throws {
         let probe = ProbeList(ids(0...199))
