@@ -18,7 +18,8 @@ use gpui::{
 
 use crate::{
     control::{help_tip, symbol, Control},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    inks::Inks,
+    shot_elements::shot_text,
     ButtonAction, ButtonKind, ButtonTone, GpuiButton, GpuiItem, GpuiMenuItem, MenuEntry, MenuKind,
     MenuOpener, MenuPlacement, MenuRequest, Presentations, StatusGlyph, WindowAction,
 };
@@ -28,24 +29,38 @@ const CENTERED_HEIGHT: gpui::Pixels = px(300.);
 /// opacity-notice-secondary in the design system.
 const SECONDARY_ON_FILL: f32 = 0.72;
 
-/// How a notice sits in its place.
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// How a notice sits in its place, with what only that place takes.
 pub enum NoticeLook {
     /// Padded and filled with its tone's notice color.
-    Filled,
+    Filled(NoticeRow),
     /// No fill, in the screen's own text.
-    Quiet,
+    Quiet(NoticeRow),
     /// A view that failed whole: in the middle of its space, with the buttons
     /// in a row under the words.
-    Centered,
+    Centered(NoticeCentered),
     /// The centred layout on the picture viewer's dark stage.
-    CenteredOnStage,
+    CenteredOnStage(NoticeCentered),
+}
+
+/// What a filled or quiet notice has beside its words.
+#[derive(Default)]
+pub struct NoticeRow {
+    pub buttons: NoticeButtons,
+    pub dismiss: Option<NoticeDismiss>,
+}
+
+/// What a centred notice has beside its words.
+#[derive(Default)]
+pub struct NoticeCentered {
+    /// The button that leaves the screen the notice fills, first in the row.
+    pub leave: Option<NoticeAction>,
 }
 
 /// Where the buttons of a filled or quiet notice go.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum NoticeButtons {
     /// On the title's line at the end, the words wrapping beside them.
+    #[default]
     Inline,
     /// On a line of their own under the words.
     Below,
@@ -137,22 +152,10 @@ pub struct GpuiNotice {
     pub heading: NoticeHeading,
     pub tone: StatusTone,
     pub look: NoticeLook,
-    pub buttons: NoticeButtons,
-    /// The button of a centred notice that leaves the screen it fills, first
-    /// in the row.
-    pub leave: Option<NoticeAction>,
     pub secondary: Option<NoticeAction>,
     pub action: Option<NoticeAction>,
     pub details: Option<NoticeDetails>,
-    pub dismiss: Option<NoticeDismiss>,
     pub bundled_fonts: bool,
-}
-
-/// The colors the notice's words take.
-#[derive(Clone, Copy)]
-struct Inks {
-    primary: Rgba,
-    secondary: Rgba,
 }
 
 impl GpuiNotice {
@@ -167,26 +170,29 @@ impl GpuiNotice {
             heading,
             tone,
             look,
-            buttons: NoticeButtons::Inline,
-            leave: None,
             secondary: None,
             action: None,
             details: None,
-            dismiss: None,
             bundled_fonts: true,
         }
     }
 
-    pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> AnyElement {
-        match self.look {
-            NoticeLook::Filled | NoticeLook::Quiet => self.row(theme, strings, cx),
-            NoticeLook::Centered | NoticeLook::CenteredOnStage => self.centered(theme, strings, cx),
+    pub fn element(mut self, theme: GpuiTheme, strings: &Strings, cx: &App) -> AnyElement {
+        match &mut self.look {
+            NoticeLook::Filled(row) | NoticeLook::Quiet(row) => {
+                let (buttons, dismiss) = (row.buttons, row.dismiss.take());
+                self.row(buttons, dismiss, theme, strings, cx)
+            }
+            NoticeLook::Centered(centered) | NoticeLook::CenteredOnStage(centered) => {
+                let leave = centered.leave.take();
+                self.centered(leave, theme, strings, cx)
+            }
         }
     }
 
     fn inks(&self, theme: GpuiTheme) -> Inks {
         match self.look {
-            NoticeLook::Filled => {
+            NoticeLook::Filled(_) => {
                 let primary = if StatusGlyph::symbol_path(self.tone).is_some() {
                     theme.color(GpuiThemeColor::ON_NOTICE)
                 } else {
@@ -197,11 +203,11 @@ impl GpuiNotice {
                     secondary: theme.color(GpuiThemeColor::TEXT_PRIMARY).opacity(SECONDARY_ON_FILL),
                 }
             }
-            NoticeLook::Quiet | NoticeLook::Centered => Inks {
+            NoticeLook::Quiet(_) | NoticeLook::Centered(_) => Inks {
                 primary: theme.color(GpuiThemeColor::TEXT_PRIMARY),
                 secondary: theme.color(GpuiThemeColor::TEXT_SECONDARY),
             },
-            NoticeLook::CenteredOnStage => {
+            NoticeLook::CenteredOnStage(_) => {
                 let secondary = theme.color(GpuiThemeColor::ON_FILL_SECONDARY);
                 Inks { primary: secondary, secondary }
             }
@@ -228,10 +234,17 @@ impl GpuiNotice {
         style.styled_div(self.bundled_fonts)
     }
 
-    fn row(mut self, theme: GpuiTheme, strings: &Strings, cx: &App) -> AnyElement {
+    fn row(
+        mut self,
+        buttons: NoticeButtons,
+        dismiss: Option<NoticeDismiss>,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &App,
+    ) -> AnyElement {
         let direction = TextDirection::translated(strings);
         let inks = self.inks(theme);
-        let fill = (self.look == NoticeLook::Filled).then(|| self.fill(theme));
+        let fill = matches!(self.look, NoticeLook::Filled(_)).then(|| self.fill(theme));
         let row_opening = self
             .details
             .as_ref()
@@ -240,7 +253,7 @@ impl GpuiNotice {
         let id = self.id.clone();
         let glyph = StatusGlyph {
             tone: self.tone,
-            icon: glyph_icon(&GpuiThemeTextStyle::BODY),
+            icon: notice_glyph_icon(&GpuiThemeTextStyle::BODY),
             frame: None,
             muted: false,
             label: None,
@@ -248,15 +261,18 @@ impl GpuiNotice {
         .element(theme, cx);
 
         let words = self.words(theme, inks, cx);
-        let below = self.buttons == NoticeButtons::Below;
-        let choices = self.choice_buttons(theme, strings, cx);
+        let below = buttons == NoticeButtons::Below;
+        let choices = self.choice_buttons(below, theme, strings, cx);
         let (under, beside) = if below { (choices, None) } else { (None, choices) };
-        let dismiss = self.dismiss.take().map(|dismiss| {
+        let dismiss = dismiss.map(|dismiss| {
             let id = ElementId::from((self.id.clone(), "dismiss"));
             dismiss_button(id, dismiss, theme, strings, cx)
         });
-        let under_gap =
-            if self.look == NoticeLook::Quiet { ThemeSpace::INLINE } else { ThemeSpace::RELATED };
+        let under_gap = if matches!(self.look, NoticeLook::Quiet(_)) {
+            ThemeSpace::INLINE
+        } else {
+            ThemeSpace::RELATED
+        };
         let title_line = direction
             .row(div())
             .items_start()
@@ -319,10 +335,7 @@ impl GpuiNotice {
             self.details.as_ref().is_some_and(|details| details.opening == NoticeOpening::Row);
         let (name, words) = match &self.heading {
             NoticeHeading::Line(line) => {
-                let color =
-                    if self.tone == StatusTone::Neutral { inks.secondary } else { inks.primary };
-                let words =
-                    div().text_color(color).child(shot_text(line.clone(), cx)).into_any_element();
+                let words = div().child(shot_text(line.clone(), cx)).into_any_element();
                 (line.clone(), words)
             }
             NoticeHeading::Titled { title, advice, listed } => {
@@ -359,15 +372,8 @@ impl GpuiNotice {
                     Control::new(ElementId::from((self.id.clone(), "open")), name, &details.focus)
                         .tab_stop(details.tab_stop);
                 let view = control.element(div().child(words), Role::Button, theme);
-                let mut semantics = Semantics::new(ShotRole::Button, "Button");
-                semantics.label = Some(control.label.to_string());
                 let open = details.open.clone();
-                shot_button(
-                    control.action(view, false, move |window, cx| open(window, cx)),
-                    semantics,
-                    &control.focus,
-                    cx,
-                )
+                control.pressed_button(view, move |window, cx| open(window, cx), cx)
             }
             None => words,
         }
@@ -375,8 +381,13 @@ impl GpuiNotice {
 
     /// Details, when it is a button, then the secondary button, then the
     /// action.
-    fn choice_buttons(&mut self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Option<Div> {
-        let below = self.buttons == NoticeButtons::Below;
+    fn choice_buttons(
+        &mut self,
+        below: bool,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &App,
+    ) -> Option<Div> {
         let details = self.details_button(theme, strings, cx).map(|button| {
             // Under the words Details pulls out by its padding, so its text
             // lines up with the words above.
@@ -413,12 +424,8 @@ impl GpuiNotice {
         Some(
             GpuiButton {
                 kind: ButtonKind::Borderless,
-                tone: if self.look == NoticeLook::CenteredOnStage {
-                    ButtonTone::Muted
-                } else {
-                    ButtonTone::Inherited
-                },
-                stage: self.look == NoticeLook::CenteredOnStage,
+                tone: if self.on_stage() { ButtonTone::Muted } else { ButtonTone::Inherited },
+                stage: self.on_stage(),
                 ..Default::default()
             }
             .element(
@@ -431,12 +438,17 @@ impl GpuiNotice {
         )
     }
 
+    fn on_stage(&self) -> bool {
+        matches!(self.look, NoticeLook::CenteredOnStage(_))
+    }
+
     fn action_button(&self, action: NoticeAction, theme: GpuiTheme, cx: &App) -> AnyElement {
-        let centered = matches!(self.look, NoticeLook::Centered | NoticeLook::CenteredOnStage);
+        let centered =
+            matches!(self.look, NoticeLook::Centered(_) | NoticeLook::CenteredOnStage(_));
         let button = GpuiButton {
             tone: if centered { ButtonTone::Muted } else { ButtonTone::Inherited },
-            stage: self.look == NoticeLook::CenteredOnStage,
-            tinted: self.look == NoticeLook::Filled,
+            stage: self.on_stage(),
+            tinted: matches!(self.look, NoticeLook::Filled(_)),
             ..Default::default()
         };
         let control = action.control;
@@ -456,10 +468,16 @@ impl GpuiNotice {
 
     /// The glyph and the title in one row, the advice under them, then the
     /// buttons in a row.
-    fn centered(mut self, theme: GpuiTheme, strings: &Strings, cx: &App) -> AnyElement {
+    fn centered(
+        mut self,
+        leave: Option<NoticeAction>,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &App,
+    ) -> AnyElement {
         let direction = TextDirection::translated(strings);
         let inks = self.inks(theme);
-        let on_stage = self.look == NoticeLook::CenteredOnStage;
+        let on_stage = self.on_stage();
         let (title, advice): (SharedString, Option<SharedString>) = match &self.heading {
             NoticeHeading::Line(line) => {
                 (line.strip_suffix('.').map_or_else(|| line.clone(), SharedString::new), None)
@@ -472,13 +490,13 @@ impl GpuiNotice {
         let heading = GpuiThemeTextStyle::HEADING;
         let glyph = if on_stage {
             StatusGlyph::symbol_path(self.tone).map(|path| {
-                symbol(path, glyph_icon(&heading).circle_symbol_size(), inks.secondary)
+                symbol(path, notice_glyph_icon(&heading).circle_symbol_size(), inks.secondary)
                     .into_any_element()
             })
         } else {
             StatusGlyph {
                 tone: self.tone,
-                icon: glyph_icon(&heading),
+                icon: notice_glyph_icon(&heading),
                 frame: None,
                 muted: true,
                 label: None,
@@ -504,7 +522,7 @@ impl GpuiNotice {
                     .text_color(title_color)
                     .child(shot_text(title, cx)),
             );
-        let leave = self.leave.take().map(|action| self.action_button(action, theme, cx));
+        let leave = leave.map(|action| self.action_button(action, theme, cx));
         let details = self.details_button(theme, strings, cx);
         let secondary = self.secondary.take().map(|action| self.action_button(action, theme, cx));
         let action = self.action.take().map(|action| self.action_button(action, theme, cx));
@@ -581,7 +599,7 @@ impl RenderOnce for ChoiceButton {
 }
 
 /// The glyph is 1.19 times the text beside it.
-fn glyph_icon(text: &GpuiThemeTextStyle) -> GpuiThemeIcon {
+pub fn notice_glyph_icon(text: &GpuiThemeTextStyle) -> GpuiThemeIcon {
     GpuiThemeIcon { size: text.size * 1.19, weight: text.weight }
 }
 
@@ -614,15 +632,8 @@ fn dismiss_button(
             theme,
         )
         .tooltip(help_tip(control.label.clone(), theme));
-    let mut semantics = Semantics::new(ShotRole::Button, "Button");
-    semantics.label = Some(control.label.to_string());
     let press = dismiss.press;
-    shot_button(
-        control.action(view, false, move |window, cx| press(window, cx)),
-        semantics,
-        &control.focus,
-        cx,
-    )
+    control.pressed_button(view, move |window, cx| press(window, cx), cx)
 }
 
 #[cfg(test)]
@@ -640,14 +651,14 @@ mod notices_rows_steps {
 
     #[test]
     fn filled_takes_the_tint() {
-        let (inks, theme) = inks(NoticeLook::Filled);
+        let (inks, theme) = inks(NoticeLook::Filled(Default::default()));
         let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
         assert_eq!(inks.secondary, primary.opacity(0.72));
     }
 
     #[test]
     fn quiet_keeps_secondary() {
-        let (inks, theme) = inks(NoticeLook::Quiet);
+        let (inks, theme) = inks(NoticeLook::Quiet(Default::default()));
         assert_eq!(inks.secondary, theme.color(GpuiThemeColor::TEXT_SECONDARY));
     }
 }

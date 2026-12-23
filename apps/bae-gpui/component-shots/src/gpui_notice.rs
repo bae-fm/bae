@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::Control, GpuiNotice, NoticeAction, NoticeButtons, NoticeDetails, NoticeDismiss,
-    NoticeHeading, NoticeLook, NoticeOpening,
+    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, AnyElement, App, ParentElement, Styled};
@@ -22,7 +22,7 @@ const CLOSE_FAILED: &str = "Could not close the library";
 #[derive(Clone, Copy)]
 struct Shown {
     tone: StatusTone,
-    look: NoticeLook,
+    look: Look,
     title: &'static str,
     advice: Option<&'static str>,
     action: Option<&'static str>,
@@ -31,9 +31,18 @@ struct Shown {
     dismiss: bool,
 }
 
+/// The notice's looks, as the preview names them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Look {
+    Filled,
+    Quiet,
+    Centered,
+    CenteredOnStage,
+}
+
 const PLAIN: Shown = Shown {
     tone: StatusTone::Neutral,
-    look: NoticeLook::Filled,
+    look: Look::Filled,
     title: "",
     advice: None,
     action: None,
@@ -134,7 +143,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 16] = [
         draw(
             Shown {
                 tone: StatusTone::Warning,
-                look: NoticeLook::Quiet,
+                look: Look::Quiet,
                 title: "Dropbox signed this device out.",
                 action: Some("Open Sync Settings"),
                 below: true,
@@ -148,7 +157,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 16] = [
         draw(
             Shown {
                 tone: StatusTone::Danger,
-                look: NoticeLook::Quiet,
+                look: Look::Quiet,
                 title: CLOSE_FAILED,
                 dismiss: true,
                 ..PLAIN
@@ -160,7 +169,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 16] = [
         draw(
             Shown {
                 tone: StatusTone::Danger,
-                look: NoticeLook::Quiet,
+                look: Look::Quiet,
                 title: CLOSE_FAILED,
                 details: Some(NoticeOpening::Row),
                 dismiss: true,
@@ -173,7 +182,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 16] = [
         draw(
             Shown {
                 tone: StatusTone::Danger,
-                look: NoticeLook::Centered,
+                look: Look::Centered,
                 title: "Could not read your library",
                 action: Some("Retry"),
                 details: Some(NoticeOpening::Button),
@@ -186,7 +195,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 16] = [
         draw(
             Shown {
                 tone: StatusTone::Danger,
-                look: NoticeLook::CenteredOnStage,
+                look: Look::CenteredOnStage,
                 title: "Could not read your library",
                 action: Some("Retry"),
                 details: Some(NoticeOpening::Button),
@@ -208,8 +217,19 @@ fn draw(shown: Shown, cx: &App) -> AnyElement {
         },
         None => NoticeHeading::Line(shown.title.into()),
     };
-    let mut notice = GpuiNotice::new("notice", heading, shown.tone, shown.look);
-    notice.buttons = if shown.below { NoticeButtons::Below } else { NoticeButtons::Inline };
+    let row = NoticeRow {
+        buttons: if shown.below { NoticeButtons::Below } else { NoticeButtons::Inline },
+        dismiss: shown
+            .dismiss
+            .then(|| NoticeDismiss { focus: cx.focus_handle(), press: Rc::new(|_, _| ()) }),
+    };
+    let notice_look = match shown.look {
+        Look::Filled => NoticeLook::Filled(row),
+        Look::Quiet => NoticeLook::Quiet(row),
+        Look::Centered => NoticeLook::Centered(Default::default()),
+        Look::CenteredOnStage => NoticeLook::CenteredOnStage(Default::default()),
+    };
+    let mut notice = GpuiNotice::new("notice", heading, shown.tone, notice_look);
     notice.action = shown.action.map(|label| {
         NoticeAction::new(Control::new("notice-action", label, &cx.focus_handle()), |_, _| ())
     });
@@ -219,12 +239,9 @@ fn draw(shown: Shown, cx: &App) -> AnyElement {
         tab_stop: true,
         open: Rc::new(|_, _| ()),
     });
-    notice.dismiss = shown
-        .dismiss
-        .then(|| NoticeDismiss { focus: cx.focus_handle(), press: Rc::new(|_, _| ()) });
     let notice = notice.element(theme, &look.strings(), cx);
     // The stage look sits on the picture viewer's backdrop.
-    if shown.look == NoticeLook::CenteredOnStage {
+    if shown.look == Look::CenteredOnStage {
         preview(
             div()
                 .w_full()

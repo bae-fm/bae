@@ -54,7 +54,7 @@ pub struct SheetRequest {
 /// An alert to open over the window.
 pub struct AlertRequest {
     pub title: SharedString,
-    pub message: SharedString,
+    pub message: Option<SharedString>,
     pub details: Option<GpuiErrorDetailsText>,
     pub suppression: Option<AlertSuppression>,
     /// The default first and Cancel last.

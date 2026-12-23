@@ -46,13 +46,8 @@ impl GpuiDisclosure {
             self.control.focus.focus(window, cx);
         }
 
-        let glyph = if self.expanded {
-            "keyboard_arrow_down.svg"
-        } else if self.direction.is_rtl() {
-            "chevron_left.svg"
-        } else {
-            "chevron_right.svg"
-        };
+        let glyph =
+            if self.expanded { "keyboard_arrow_down.svg" } else { self.direction.forward_symbol() };
         let mut item = GpuiItem::new(self.label);
         item.lead = Some(
             symbol(

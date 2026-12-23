@@ -2,15 +2,20 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_catalog_name,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
     BridgeReleaseRecord,
 };
 use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text};
 use gpui::{
-    div, px, App, ElementId, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
+    div, px, App, ElementId, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString,
+    Styled, Window,
 };
 
 use crate::link_text::link;
+
+/// The arrow after a link's name: the Mac's 8.3 points at the desktop's symbol
+/// scale.
+const ARROW: GpuiThemeIcon = GpuiThemeIcon { size: px(8.3), weight: FontWeight::NORMAL };
 
 type OpenRecord = Rc<dyn Fn(&BridgeReleaseRecord, &mut Window, &mut App)>;
 
@@ -41,13 +46,7 @@ impl RenderOnce for GpuiRecordLinks {
                     .whitespace_nowrap()
                     .text_color(color)
                     .child(shot_text(name.clone(), cx))
-                    .child(
-                        div().size(px(12.)).flex().items_center().justify_center().child(symbol(
-                            "north_east.svg",
-                            px(8.3),
-                            color,
-                        )),
-                    );
+                    .child(symbol("north_east.svg", ARROW.symbol_size(), color));
                 let open = self.open.clone();
                 let id = ElementId::from((ElementId::from("release-record"), name.clone()));
                 link(

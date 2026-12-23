@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, StatusTone},
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgeErrorCategory,
 };
 use gpui::{
@@ -14,8 +14,8 @@ use gpui::{
 
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
-    AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiErrorDetails, GpuiNotice, NoticeDetails,
-    NoticeHeading, NoticeLook, NoticeOpening,
+    notice_glyph_icon, AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiErrorDetails, GpuiNotice,
+    NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening,
 };
 
 pub(super) struct StartupFailure {
@@ -110,8 +110,12 @@ impl StartupFailure {
             advice: Some(line.into()),
             listed: Vec::new(),
         };
-        let mut notice =
-            GpuiNotice::new("startup", heading, StatusTone::Danger, NoticeLook::Centered);
+        let mut notice = GpuiNotice::new(
+            "startup",
+            heading,
+            StatusTone::Danger,
+            NoticeLook::Centered(Default::default()),
+        );
         notice.details = Some(NoticeDetails {
             opening: NoticeOpening::Button,
             focus: self.details_button.clone(),
@@ -150,7 +154,7 @@ impl StartupFailure {
             .child(GpuiAlert {
                 theme,
                 title: self.title(cx).into(),
-                message: self.category_line(cx).into(),
+                message: Some(self.category_line(cx).into()),
                 details: Some(GpuiErrorDetails::new(
                     self.causes.clone().into(),
                     None,
@@ -186,8 +190,6 @@ impl Render for StartupFailure {
 }
 
 pub(super) fn failure_glyph(theme: GpuiTheme) -> gpui::Svg {
-    let heading = GpuiThemeTextStyle::HEADING;
-    // The centered notice scales its glyph from the text beside it.
-    let glyph = GpuiThemeIcon { size: heading.size * 1.19, weight: heading.weight };
+    let glyph = notice_glyph_icon(&GpuiThemeTextStyle::HEADING);
     symbol("error.svg", glyph.circle_symbol_size(), theme.color(GpuiThemeColor::TEXT_SECONDARY))
 }

@@ -73,7 +73,7 @@ impl GpuiAlertButton {
 pub struct GpuiAlert {
     pub theme: GpuiTheme,
     pub title: SharedString,
-    pub message: SharedString,
+    pub message: Option<SharedString>,
     pub details: Option<GpuiErrorDetails>,
     pub suppression: Option<AnyElement>,
     /// List the default first and Cancel last.
@@ -100,7 +100,9 @@ impl RenderOnce for GpuiAlert {
         let centered = self.details.is_none()
             && self.suppression.is_none()
             && fits_on_one_line(window, &self.title, &strong, self.bundled_fonts, text_width)
-            && fits_on_one_line(window, &self.message, &body, self.bundled_fonts, text_width);
+            && self.message.as_ref().is_none_or(|message| {
+                fits_on_one_line(window, message, &body, self.bundled_fonts, text_width)
+            });
         let title = keep_line_endings_together(&self.title);
         // The row makes the box of causes as wide as its words, as the board's is.
         let details = self.details.map(|details| {
@@ -143,7 +145,7 @@ impl RenderOnce for GpuiAlert {
             .debug_selector(|| "alert".into())
             .role(Role::AlertDialog)
             .aria_label(self.title.clone())
-            .aria_description(self.message.clone())
+            .when_some(self.message.clone(), |panel, message| panel.aria_description(message))
             .w(width)
             .rounded(ThemeRadius::PANEL)
             .bg(theme.surfaces().elevated)
@@ -165,7 +167,7 @@ impl RenderOnce for GpuiAlert {
                     .gap(ThemeSpace::FIELD_INSET)
                     .when(centered, |text| text.text_center())
                     .child(strong.styled_div(self.bundled_fonts).child(shot_text(title, cx)))
-                    .children((!self.message.is_empty()).then(|| shot_text(self.message, cx))),
+                    .children(self.message.map(|message| shot_text(message, cx))),
             )
             .children(details)
             .children(suppression)

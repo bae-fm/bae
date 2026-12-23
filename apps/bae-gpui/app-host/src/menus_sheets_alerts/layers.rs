@@ -35,7 +35,7 @@ fn raise_alert(stage: &mut Fixture, title: &'static str, states_failure: bool) -
     };
     let request = AlertRequest {
         title: title.into(),
-        message: "The library stays in the cloud.".into(),
+        message: Some("The library stays in the cloud.".into()),
         details: None,
         suppression: None,
         answers: vec![

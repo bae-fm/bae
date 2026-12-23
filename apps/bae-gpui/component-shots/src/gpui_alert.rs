@@ -84,7 +84,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 9] = [
             .child(GpuiAlert {
                 theme,
                 title: TITLE.into(),
-                message: MESSAGE.into(),
+                message: Some(MESSAGE.into()),
                 actions: choices(cx),
                 details: None,
                 suppression: None,
@@ -128,7 +128,7 @@ fn alert(
         .child(GpuiAlert {
             theme: BaeShotLook::COMPONENT.theme(),
             title: title.into(),
-            message: message.into(),
+            message: Some(message.into()),
             details,
             suppression,
             actions,

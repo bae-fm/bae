@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::bridge_words::StatusTone;
 use bae_gpui_bae_kit_views::{
-    control::Control, ButtonAction, GpuiButton, GpuiRow, RowPress, RowPressKind,
+    control::Control, ButtonAction, GpuiButton, GpuiRow, RowPress, RowPressKind, RowText,
 };
 use bae_gpui_components::{BoxRow, GpuiBox};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -41,8 +41,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 17] = [
     component("gpui.component.row.note-tone-danger", |w, cx| {
         draw(
             |row| {
-                row.note = Some(NOTE.into());
-                row.note_tone = Some(StatusTone::Danger);
+                row.note = Some(RowText { text: NOTE.into(), tone: Some(StatusTone::Danger) });
             },
             w,
             cx,
@@ -59,8 +58,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 17] = [
 ];
 
 fn value(row: &mut GpuiRow, tone: Option<StatusTone>) {
-    row.value = Some("Synced".into());
-    row.value_tone = tone;
+    row.value = Some(RowText { text: "Synced".into(), tone });
 }
 
 fn button(label: &'static str, enabled: bool, cx: &App) -> AnyElement {

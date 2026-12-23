@@ -7,13 +7,12 @@ use std::{cell::RefCell, rc::Rc};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
-    strings::{LocalePreferences, MessageBugs, Strings},
     theme::{GpuiTheme, GpuiWindowTheme},
 };
 use bae_gpui_bae_kit_views::{
     control::Control, error_details_alert, focus, view_work_counter::ViewWorkCounter, GpuiMenuItem,
     GpuiNotice, NoticeAction, NoticeDetails, NoticeDismiss, NoticeHeading, NoticeLook,
-    NoticeOpening, Presentations,
+    NoticeOpening, NoticeRow, Presentations,
 };
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::web_links::{open_website, WebLinkError};
@@ -24,7 +23,7 @@ use gpui::{
     WindowAppearance,
 };
 
-use crate::FakeApp;
+use crate::{test_strings::english, FakeApp};
 
 /// A window of one drawing, for a component that its caller draws as a value.
 struct Stage<F: 'static>(F);
@@ -107,13 +106,6 @@ fn theme() -> GpuiTheme {
     GpuiTheme::resolve(Default::default(), WindowAppearance::Light)
 }
 
-fn english() -> Strings {
-    Strings::new(
-        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve(),
-        MessageBugs::new(|message| panic!("{message}")),
-    )
-}
-
 /// The focus of one control, kept while its window draws again.
 fn focus(key: &'static str, window: &mut Window, cx: &mut App) -> FocusHandle {
     window.use_keyed_state(key, cx, |_, cx| cx.focus_handle()).read(cx).clone()
@@ -140,7 +132,7 @@ fn warning(id: &'static str) -> GpuiNotice {
         advice: Some("No track on this release matches these files.".into()),
         listed: Vec::new(),
     };
-    GpuiNotice::new(id, heading, StatusTone::Warning, NoticeLook::Filled)
+    GpuiNotice::new(id, heading, StatusTone::Warning, NoticeLook::Filled(Default::default()))
 }
 
 #[gpui::test]
@@ -200,7 +192,8 @@ async fn each_way_in_and_out_answers_alone(_cx: &mut TestAppContext) {
     let drawn = asked.clone();
     let mut window = stage(&app, move |window, cx| {
         let line = NoticeHeading::Line(SharedString::from("Could not reach the cloud."));
-        let mut buttons = GpuiNotice::new("sync", line, StatusTone::Danger, NoticeLook::Filled);
+        let look = NoticeLook::Filled(Default::default());
+        let mut buttons = GpuiNotice::new("sync", line, StatusTone::Danger, look);
         let retry = Control::new("sync-retry", "Retry", &focus("retry-focus", window, cx));
         buttons.action = Some(NoticeAction::new(retry, drawn.press("retry")));
         buttons.details = Some(NoticeDetails {
@@ -210,16 +203,17 @@ async fn each_way_in_and_out_answers_alone(_cx: &mut TestAppContext) {
             open: Rc::new(drawn.press("details")),
         });
         let line = NoticeHeading::Line(SharedString::from("Could not close the library"));
-        let mut row = GpuiNotice::new("close", line, StatusTone::Danger, NoticeLook::Quiet);
+        let dismiss = NoticeDismiss {
+            focus: focus("dismiss-focus", window, cx),
+            press: Rc::new(drawn.press("dismiss")),
+        };
+        let look = NoticeLook::Quiet(NoticeRow { dismiss: Some(dismiss), ..Default::default() });
+        let mut row = GpuiNotice::new("close", line, StatusTone::Danger, look);
         row.details = Some(NoticeDetails {
             opening: NoticeOpening::Row,
             focus: focus("row-focus", window, cx),
             tab_stop: true,
             open: Rc::new(drawn.press("row")),
-        });
-        row.dismiss = Some(NoticeDismiss {
-            focus: focus("dismiss-focus", window, cx),
-            press: Rc::new(drawn.press("dismiss")),
         });
         div()
             .w(px(600.))
@@ -250,12 +244,14 @@ async fn each_way_in_and_out_answers_alone(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_notice_choice_opens_its_targets(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
     let strings = english();
     let asked = Asked::default();
     let drawn = asked.clone();
     let (mut window, _) = stacked(&app, move |stack, window, cx| {
         let line = NoticeHeading::Line(SharedString::from("Already in your library."));
-        let mut notice = GpuiNotice::new("filed", line, StatusTone::Warning, NoticeLook::Filled);
+        let look = NoticeLook::Filled(Default::default());
+        let mut notice = GpuiNotice::new("filed", line, StatusTone::Warning, look);
         let control = Control::new("view", "View in library", &focus("view-focus", window, cx));
         let choices = vec![
             GpuiMenuItem::new("First album", drawn.press("first")),
@@ -266,11 +262,14 @@ async fn a_notice_choice_opens_its_targets(_cx: &mut TestAppContext) {
     })
     .await;
 
+    counter.take();
     window.click("view");
     app.cx.run_until_parked();
+    WorkBudget::discrete("Open a notice's choices").check(&counter.take()).unwrap();
     assert!(asked.take().is_empty());
     window.click("menu-line-1");
     app.cx.run_until_parked();
+    WorkBudget::discrete("Pick a notice's target").check(&counter.take()).unwrap();
     assert_eq!(asked.take(), ["second"]);
     assert!(window.visual.debug_bounds("menu-face-0").is_none(), "the menu closed");
     close(window);

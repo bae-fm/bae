@@ -211,8 +211,7 @@ pub(crate) fn menu_line(
                 }
                 None => (None, None),
             };
-            let chevron =
-                if look.direction.is_rtl() { "chevron_left.svg" } else { "chevron_right.svg" };
+            let chevron = look.direction.forward_symbol();
             let trail = div()
                 .map(|view| {
                     if look.direction.is_rtl() {

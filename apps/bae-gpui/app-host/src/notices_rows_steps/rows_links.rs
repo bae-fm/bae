@@ -1,9 +1,10 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{theme::ThemeOpacity, BridgeCatalog, BridgeReleaseRecord};
-use bae_gpui_bae_kit_views::{GpuiRow, RowPress, RowPressKind};
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiRow, RowPress, RowPressKind};
 use bae_gpui_components::GpuiRecordLinks;
 use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, Background, InteractiveElement, IntoElement, ParentElement, Styled, TestAppContext,
 };
@@ -14,6 +15,7 @@ use crate::FakeApp;
 #[gpui::test]
 async fn disabled_pressed_row_dims_once(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
     let strings = english();
     let asked = Asked::default();
     let drawn = asked.clone();
@@ -47,9 +49,12 @@ async fn disabled_pressed_row_dims_once(_cx: &mut TestAppContext) {
             assert!(painted, "{id} paints its fill at {opacity}");
         });
     }
-    window.click("off-row");
-    window.click("shown-row");
-    app.cx.run_until_parked();
+    for (id, what) in [("off-row", "Press a disabled row"), ("shown-row", "Press a row")] {
+        counter.take();
+        window.click(id);
+        app.cx.run_until_parked();
+        WorkBudget::discrete(what).check(&counter.take()).unwrap();
+    }
     assert_eq!(asked.take(), ["shown-row"]);
     close(window);
     app.finish();
@@ -58,6 +63,7 @@ async fn disabled_pressed_row_dims_once(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn wide_item_wraps_inside_the_row(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
     for (width, wraps) in [(112., true), (400., false)] {
         let opened = Rc::new(RefCell::new(Vec::new()));
         let seen = opened.clone();
@@ -92,8 +98,10 @@ async fn wide_item_wraps_inside_the_row(_cx: &mut TestAppContext) {
             assert_eq!(second.left() - first.right(), px(12.));
             assert_eq!(second.top(), first.top());
         }
+        counter.take();
         window.click("release-record-Discogs");
         app.cx.run_until_parked();
+        WorkBudget::discrete("Open a catalog link").check(&counter.take()).unwrap();
         assert_eq!(*opened.borrow(), [BridgeCatalog::Discogs]);
         window.activate_accessibility();
         app.cx.run_until_parked();

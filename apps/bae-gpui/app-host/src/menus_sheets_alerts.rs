@@ -35,7 +35,7 @@ impl Render for AlertFixture {
         let alert = GpuiAlert {
             theme: GpuiTheme::resolve(Default::default(), window.appearance()),
             title: "Error".into(),
-            message: "Something went wrong.".into(),
+            message: Some("Something went wrong.".into()),
             details: None,
             suppression: None,
             actions: vec![

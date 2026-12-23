@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeMemberRef, ImageTurn,
 };
-use bae_gpui_bae_kit_services::{ImageCore, LibraryImages};
+use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use gpui::{
     div, px, AnyElement, App, ElementId, IntoElement, ParentElement, Pixels, SharedString, Styled,
@@ -28,18 +28,20 @@ impl GpuiPersonTag {
         }
     }
 
-    /// The tag of a member, whose picture the library's image store loads.
+    /// The tag of a member, whose picture the library's image store loads. `id`
+    /// keys the picture, one for each place the person is drawn.
     pub fn load<H: ImageCore>(
+        id: ElementId,
         person: &BridgeMemberRef,
         strong: bool,
         theme: GpuiTheme,
         direction: TextDirection,
-        images: &LibraryImages<H>,
+        images: &ImageStore<H>,
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
         let picture = Avatar::load(
-            ElementId::from(SharedString::from(person.member.clone())),
+            id,
             &person.member,
             &person.initials,
             person.avatar_version.as_deref(),

@@ -254,7 +254,7 @@ impl LibraryNotice {
                 .child(GpuiAlert {
                     theme,
                     title: title.clone().into(),
-                    message: shown.line.into(),
+                    message: Some(shown.line.into()),
                     details: Some(details),
                     suppression: None,
                     actions: vec![dismiss],

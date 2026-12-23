@@ -13,6 +13,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
             qr: "bae-pairing-4F7K-2M9Q".into(),
             code: "4F7K-2M9Q".into(),
             share: Some(Rc::new(|_, _, _| ())),
+            report_bug: Rc::new(|bug| panic!("{bug}")),
         };
         preview(code.element(look.theme(), &look.strings(), window, cx))
     })];

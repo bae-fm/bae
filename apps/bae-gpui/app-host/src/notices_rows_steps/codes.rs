@@ -1,7 +1,7 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::BridgeRestoreCodeShare;
+use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeRestoreCodeShare};
 use bae_gpui_bae_kit_services::RestoreCodeReveal;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiQrCode};
@@ -21,6 +21,11 @@ type Share = Rc<dyn Fn(&str, &mut gpui::Window, &mut gpui::App)>;
 /// The margin around a QR symbol, in modules.
 const QUIET_ZONE: usize = 4;
 
+/// A bug sink for a drawing that reports none.
+fn no_bugs() -> Rc<dyn Fn(&str)> {
+    Rc::new(|bug| panic!("{bug}"))
+}
+
 /// The shape of a restore code with an S3 key inside: base32 after its
 /// prefix, 497 bytes in all, which takes 65 modules a side.
 fn code_with_key() -> String {
@@ -34,7 +39,12 @@ async fn drawn_width(app: &FakeApp, payload: String) -> f32 {
     let mut window = stage(app, move |window, cx| {
         div()
             .flex()
-            .child(GpuiQrCode(payload.clone().into()).element(&strings, window, cx))
+            .child(GpuiQrCode { payload: payload.clone().into(), report_bug: no_bugs() }.element(
+                theme(),
+                &strings,
+                window,
+                cx,
+            ))
             .into_any_element()
     })
     .await;
@@ -113,6 +123,7 @@ async fn scanned_and_typed_codes_stay_apart(_cx: &mut TestAppContext) {
     const TYPED: &str = "4F7K-2M9Q";
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let scanned = format!("bae-pairing-{TYPED}-with-the-storage-key");
+    let counter = app.cx.update(ViewWorkCounter::install);
     for shares in [true, false] {
         let shared = Rc::new(RefCell::new(Vec::new()));
         let strings = english();
@@ -130,6 +141,7 @@ async fn scanned_and_typed_codes_stay_apart(_cx: &mut TestAppContext) {
                 qr: qr.clone().into(),
                 code: TYPED.into(),
                 share,
+                report_bug: no_bugs(),
             }
             .element(theme(), &strings, window, cx)
         })
@@ -140,13 +152,17 @@ async fn scanned_and_typed_codes_stay_apart(_cx: &mut TestAppContext) {
         let drawn = drawn_modules(&mut window);
         assert!(drawn == encoded(&scanned), "the QR code carries the scanned code");
         assert!(drawn != encoded(TYPED), "the QR code is not the typed code");
+        counter.take();
         window.click("scan-code-copy");
         app.cx.run_until_parked();
+        WorkBudget::discrete("Copy the scan code").check(&counter.take()).unwrap();
         assert_eq!(window.visual.read_from_clipboard().unwrap().text().as_deref(), Some(TYPED));
         assert_eq!(window.visual.debug_bounds("scan-code-share").is_some(), shares);
         if shares {
+            counter.take();
             window.click("scan-code-share");
             app.cx.run_until_parked();
+            WorkBudget::discrete("Share the scan code").check(&counter.take()).unwrap();
             assert_eq!(*shared.borrow(), [TYPED]);
         }
         window.activate_accessibility();
@@ -174,19 +190,17 @@ async fn masked_code_copies_whole_without_being_read_out(_cx: &mut TestAppContex
     let calls = Arc::new(FakeRestoreCode::new(line.clone(), Ok(share)));
     let reveal = app.cx.update(|cx| cx.new(|_| RestoreCodeReveal::default()));
     let strings = english();
-    let drawn = reveal.clone();
+    let shown = reveal.clone();
+    let code = app.cx.update(|cx| {
+        let strings = cx.new(|_| strings);
+        let theme = GpuiWindowTheme::fixed(theme(), cx);
+        cx.new(|cx| GpuiRestoreCode::new(shown, strings, theme, |_, _, _| (), |_, _, _| (), cx))
+    });
     let counter = app.cx.update(ViewWorkCounter::install);
-    let mut window = stage(&app, move |window, cx| {
-        let code = GpuiRestoreCode {
-            reveal: drawn.clone(),
-            title: None,
-            needs_s3_key: false,
-            print: Rc::new(|_, _, _| ()),
-            open_details: Rc::new(|_, _, _| ()),
-        };
+    let mut window = stage(&app, move |_, _| {
         // A row gives the code its own width unless the code refuses it.
         let column = div().w(px(600.)).flex().items_center();
-        column.child(code.element(theme(), &strings, window, cx)).into_any_element()
+        column.child(code.clone()).into_any_element()
     })
     .await;
     app.cx.update(|cx| {

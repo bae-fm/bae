@@ -46,6 +46,7 @@ async fn card(app: &FakeApp, countdown: Option<u64>) -> (HarnessWindow, Answers)
                 theme,
                 now,
                 move |answer, _, _| answered.borrow_mut().push(answer),
+                |bug| panic!("{bug}"),
                 cx,
             )
         });
@@ -100,19 +101,33 @@ async fn card_draws_once_a_second_and_answers_nothing(_cx: &mut TestAppContext) 
 #[gpui::test]
 async fn card_answers_once(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
     for (press, play) in [("enter", true), ("escape", false)] {
         let (mut window, answers) = card(&app, None).await;
-        window.shortcut(press);
-        window.shortcut(press);
-        app.cx.run_until_parked();
+        // The card's focus draws once more in the next frame.
+        pass(&app, &mut window, Duration::ZERO);
+        for _ in 0..2 {
+            counter.take();
+            window.shortcut(press);
+            app.cx.run_until_parked();
+            WorkBudget::discrete("Answer the pause by key")
+                .check(&work(&counter, &mut window))
+                .unwrap();
+        }
         assert_eq!(*answers.borrow(), [SidePauseAnswer { keep_pausing: true, play }], "{press}");
         close(window);
     }
     for (id, play) in [("side-pause-play", true), ("side-pause-close", false)] {
         let (mut window, answers) = card(&app, None).await;
-        window.click(id);
-        window.click(id);
-        app.cx.run_until_parked();
+        pass(&app, &mut window, Duration::ZERO);
+        for _ in 0..2 {
+            counter.take();
+            window.click(id);
+            app.cx.run_until_parked();
+            WorkBudget::discrete("Answer the pause by button")
+                .check(&work(&counter, &mut window))
+                .unwrap();
+        }
         assert_eq!(*answers.borrow(), [SidePauseAnswer { keep_pausing: true, play }], "{id}");
         close(window);
     }
@@ -122,17 +137,25 @@ async fn card_answers_once(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn scrim_answers_close_and_the_card_does_not(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let counter = app.cx.update(ViewWorkCounter::install);
     let (mut window, answers) = card(&app, None).await;
+    pass(&app, &mut window, Duration::ZERO);
     let card = window.visual.debug_bounds("side-pause").unwrap();
     assert_eq!(card.top(), px(0.), "the card is at the window's top");
     window.visual.simulate_click(card.center(), Modifiers::none());
     app.cx.run_until_parked();
     assert!(answers.borrow().is_empty());
 
+    assert!(window.visual.debug_bounds("side-pause-hint").is_none());
+    counter.take();
     window.click("side-pause-keep");
     app.cx.run_until_parked();
+    WorkBudget::discrete("Clear the pause's box").check(&work(&counter, &mut window)).unwrap();
+    assert!(window.visual.debug_bounds("side-pause-hint").is_some());
+    let card = window.visual.debug_bounds("side-pause").unwrap();
     window.visual.simulate_click(point(px(10.), card.bottom() + px(20.)), Modifiers::none());
     app.cx.run_until_parked();
+    WorkBudget::discrete("Click the pause's scrim").check(&work(&counter, &mut window)).unwrap();
     assert_eq!(*answers.borrow(), [SidePauseAnswer { keep_pausing: false, play: false }]);
     close(window);
     app.finish();

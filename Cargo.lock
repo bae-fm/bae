@@ -1948,7 +1948,6 @@ dependencies = [
  "bae-gpui-bae-kit-store",
  "gpui",
  "qrcode",
- "tracing",
 ]
 
 [[package]]

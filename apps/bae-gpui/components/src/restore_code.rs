@@ -4,7 +4,9 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure, StatusTone},
     strings::Strings,
     text,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
+    theme::{
+        GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace,
+    },
     BridgeRestoreCodeShare,
 };
 use bae_gpui_bae_kit_services::{RestoreCodeReveal, RestoreCodeState};
@@ -14,29 +16,39 @@ use bae_gpui_bae_kit_views::{
     Pasteboard,
 };
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, Entity, IntoElement, ParentElement, SharedString,
-    Styled, Window,
+    div, prelude::FluentBuilder, AnyElement, App, Context, Entity, FocusHandle, IntoElement,
+    ParentElement, Render, SharedString, Styled, Window,
 };
 
 use crate::{GpuiNote, SelectableText};
+#[cfg(debug_assertions)]
+use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 
 type PrintCode = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 type OpenFailure = Rc<dyn Fn(&DisplayError, &mut Window, &mut App)>;
 
 /// The person's restore code in Settings: masked until they show it, with Copy
-/// and Print. The screen owns `reveal`, opens it with the screen and closes it
-/// when the screen goes away.
+/// and Print. The screen that shows the view owns `reveal`, opens it with the
+/// screen and closes it when the screen goes away.
 pub struct GpuiRestoreCode {
-    pub reveal: Entity<RestoreCodeReveal>,
+    reveal: Entity<RestoreCodeReveal>,
+    strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
     /// The screen's heading over the section.
     pub title: Option<SharedString>,
     /// An S3 library opens only with an access key, which the code does not
     /// carry.
     pub needs_s3_key: bool,
     /// Prints the code, given in groups of four.
-    pub print: PrintCode,
+    print: PrintCode,
     /// Opens the causes of a failure.
-    pub open_details: OpenFailure,
+    open_details: OpenFailure,
+    /// Whether the person copied this code, which the Copy button says.
+    copied: bool,
+    details_focus: FocusHandle,
+    show_focus: FocusHandle,
+    print_focus: FocusHandle,
+    copy_focus: FocusHandle,
 }
 
 /// What a press on the code's row needs.
@@ -46,13 +58,178 @@ struct CodeRow {
 }
 
 impl GpuiRestoreCode {
-    pub fn element(
-        self,
+    pub fn new(
+        reveal: Entity<RestoreCodeReveal>,
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        print: impl Fn(&str, &mut Window, &mut App) + 'static,
+        open_details: impl Fn(&DisplayError, &mut Window, &mut App) + 'static,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        cx.observe(&strings, |_, _, cx| cx.notify()).detach();
+        cx.observe(&theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(&reveal, |code, reveal, cx| {
+            let holds_code = matches!(
+                reveal.read(cx).state(),
+                RestoreCodeState::Masked(_) | RestoreCodeState::Shown(_)
+            );
+            code.copied &= holds_code;
+            cx.notify();
+        })
+        .detach();
+        Self {
+            reveal,
+            strings,
+            theme,
+            title: None,
+            needs_s3_key: false,
+            print: Rc::new(print),
+            open_details: Rc::new(open_details),
+            copied: false,
+            details_focus: cx.focus_handle(),
+            show_focus: cx.focus_handle(),
+            print_focus: cx.focus_handle(),
+            copy_focus: cx.focus_handle(),
+        }
+    }
+
+    fn failure(
+        &self,
+        error: &bae_gpui_bae_kit::BridgeError,
         theme: GpuiTheme,
         strings: &Strings,
-        window: &mut Window,
-        cx: &mut App,
+        cx: &App,
     ) -> AnyElement {
+        let Some(error) = error.display_error(strings) else {
+            unreachable!("a cancelled generation closes the reveal");
+        };
+        let details = error.detail.is_some().then(|| {
+            let open = self.open_details.clone();
+            let failure = error.clone();
+            NoticeDetails {
+                opening: NoticeOpening::Button,
+                focus: self.details_focus.clone(),
+                tab_stop: true,
+                open: Rc::new(move |window, cx| open(&failure, window, cx)),
+            }
+        });
+        let mut notice = GpuiNotice::new(
+            "restore-code-failure",
+            NoticeHeading::Line(error.line.into()),
+            StatusTone::Danger,
+            NoticeLook::Filled(Default::default()),
+        );
+        notice.details = details;
+        notice.element(theme, strings, cx)
+    }
+
+    fn code_row(
+        &self,
+        row: CodeRow,
+        theme: GpuiTheme,
+        strings: &Strings,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let mono = GpuiThemeTextStyle::MONO;
+        let code = if row.shown {
+            div()
+                .flex_1()
+                .min_w_0()
+                .child(SelectableText {
+                    id: "restore-code".into(),
+                    text: row.share.code.clone().into(),
+                    cut: None,
+                    single_line: false,
+                    theme,
+                })
+                .into_any_element()
+        } else {
+            masked_code(&row.share.masked_groups, theme, strings, cx)
+        };
+        let reveal = self.reveal.clone();
+        let shown = row.shown;
+        let toggle_label = if shown {
+            text!(strings, Localizable, "Hide")
+        } else {
+            text!(strings, Localizable, "Show")
+        };
+        let toggle = GpuiButton::default().element(
+            Control::new("restore-code-show", toggle_label.into_owned(), &self.show_focus),
+            theme,
+            ButtonAction::Press,
+            move |_, cx| {
+                reveal.update(cx, |reveal, cx| {
+                    if shown {
+                        reveal.hide(cx);
+                    } else {
+                        reveal.show(cx);
+                    }
+                });
+            },
+            cx,
+        );
+        let print = self.print.clone();
+        let printed = row.share.code.clone();
+        let print = GpuiButton::default().element(
+            Control::new(
+                "restore-code-print",
+                text!(strings, Localizable, "Print…").into_owned(),
+                &self.print_focus,
+            ),
+            theme,
+            ButtonAction::Press,
+            move |window, cx| print(&printed, window, cx),
+            cx,
+        );
+        let (icon, copy_label) = if self.copied {
+            ("check.svg", text!(strings, Localizable, "Copied"))
+        } else {
+            ("content_copy.svg", text!(strings, Localizable, "Copy"))
+        };
+        let full_code = row.share.code;
+        let entity = cx.entity();
+        let copy = GpuiButton { kind: ButtonKind::Icon(icon), ..Default::default() }.element(
+            Control::new("restore-code-copy", copy_label.into_owned(), &self.copy_focus),
+            theme,
+            ButtonAction::Press,
+            move |_, cx| {
+                Pasteboard::copy(&full_code, cx);
+                entity.update(cx, |code, cx| {
+                    code.copied = true;
+                    cx.notify();
+                });
+            },
+            cx,
+        );
+        mono.styled_div(true)
+            .w_full()
+            .flex()
+            .items_center()
+            .gap(ThemeSpace::RELATED)
+            .bg(theme.surfaces().surface)
+            .rounded(ThemeRadius::CARD)
+            .px(ThemeSpace::GROUP)
+            .py(ThemeSpace::RELATED + ThemeSpace::LINE)
+            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
+            .child(code)
+            .child(toggle)
+            .child(print)
+            .child(copy)
+            .into_any_element()
+    }
+}
+
+impl Render for GpuiRestoreCode {
+    fn render(
+        &mut self,
+        #[cfg_attr(not(debug_assertions), allow(unused_variables))] window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        #[cfg(debug_assertions)]
+        ViewWorkCounter::render(window, cx);
+        let theme = self.theme.read(cx).theme();
+        let strings_entity = self.strings.clone();
+        let strings = strings_entity.read(cx);
         let mut row = None;
         let content = match self.reveal.read(cx).state() {
             RestoreCodeState::Closed => div().into_any_element(),
@@ -72,14 +249,11 @@ impl GpuiRestoreCode {
                 row = Some(CodeRow { share: share.clone(), shown: true });
                 div().into_any_element()
             }
-            RestoreCodeState::Failed(error) => {
-                let error = error.clone();
-                self.failure(&error, theme, strings, window, cx)
-            }
+            RestoreCodeState::Failed(error) => self.failure(error, theme, strings, cx),
         };
         let has_code = row.is_some();
         let content = match row {
-            Some(row) => self.code_row(row, theme, strings, window, cx),
+            Some(row) => self.code_row(row, theme, strings, cx),
             None => content,
         };
         let note = |words: Cow<'_, str>| GpuiNote(words.into_owned().into()).element(theme, cx);
@@ -106,144 +280,10 @@ impl GpuiRestoreCode {
             .into_any_element();
         // GPUI measures text unwrapped, so without a zero minimum the whole code
         // would set the section's width and push its buttons out of the window.
-        GpuiSection { eyebrow: None, title: self.title, content, footer: None }
+        GpuiSection { eyebrow: None, title: self.title.clone(), content, footer: None }
             .element(theme, cx)
             .w_full()
             .min_w_0()
-            .into_any_element()
-    }
-
-    fn failure(
-        &self,
-        error: &bae_gpui_bae_kit::BridgeError,
-        theme: GpuiTheme,
-        strings: &Strings,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> AnyElement {
-        let Some(error) = error.display_error(strings) else {
-            unreachable!("a cancelled generation closes the reveal");
-        };
-        let focus = window.use_keyed_state("restore-code-details", cx, |_, cx| cx.focus_handle());
-        let details = error.detail.is_some().then(|| {
-            let open = self.open_details.clone();
-            let failure = error.clone();
-            NoticeDetails {
-                opening: NoticeOpening::Button,
-                focus: focus.read(cx).clone(),
-                tab_stop: true,
-                open: Rc::new(move |window, cx| open(&failure, window, cx)),
-            }
-        });
-        let mut notice = GpuiNotice::new(
-            "restore-code-failure",
-            NoticeHeading::Line(error.line.into()),
-            StatusTone::Danger,
-            NoticeLook::Filled,
-        );
-        notice.details = details;
-        notice.element(theme, strings, cx)
-    }
-
-    fn code_row(
-        &self,
-        row: CodeRow,
-        theme: GpuiTheme,
-        strings: &Strings,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> AnyElement {
-        let focus = window.use_keyed_state("restore-code-controls", cx, |_, cx| {
-            (cx.focus_handle(), cx.focus_handle(), cx.focus_handle())
-        });
-        let (show_focus, print_focus, copy_focus) = focus.read(cx).clone();
-        let copied = window.use_keyed_state("restore-code-copied", cx, |_, _| false);
-        let mono = GpuiThemeTextStyle::MONO;
-        let code = if row.shown {
-            div()
-                .flex_1()
-                .min_w_0()
-                .child(SelectableText {
-                    id: "restore-code".into(),
-                    text: row.share.code.clone().into(),
-                    cut: None,
-                    single_line: false,
-                    theme,
-                })
-                .into_any_element()
-        } else {
-            masked_code(&row.share.masked_groups, theme, strings, cx)
-        };
-        let reveal = self.reveal.clone();
-        let shown = row.shown;
-        let toggle_label = if shown {
-            text!(strings, Localizable, "Hide")
-        } else {
-            text!(strings, Localizable, "Show")
-        };
-        let toggle = GpuiButton::default().element(
-            Control::new("restore-code-show", toggle_label.into_owned(), &show_focus),
-            theme,
-            ButtonAction::Press,
-            move |_, cx| {
-                reveal.update(cx, |reveal, cx| {
-                    if shown {
-                        reveal.hide(cx);
-                    } else {
-                        reveal.show(cx);
-                    }
-                });
-            },
-            cx,
-        );
-        let print = self.print.clone();
-        let printed = row.share.code.clone();
-        let print = GpuiButton::default().element(
-            Control::new(
-                "restore-code-print",
-                text!(strings, Localizable, "Print…").into_owned(),
-                &print_focus,
-            ),
-            theme,
-            ButtonAction::Press,
-            move |window, cx| print(&printed, window, cx),
-            cx,
-        );
-        let was_copied = *copied.read(cx);
-        let (icon, copy_label) = if was_copied {
-            ("check.svg", text!(strings, Localizable, "Copied"))
-        } else {
-            ("content_copy.svg", text!(strings, Localizable, "Copy"))
-        };
-        let full_code = row.share.code;
-        let copy = GpuiButton { kind: ButtonKind::Icon(icon), ..Default::default() }.element(
-            Control::new("restore-code-copy", copy_label.into_owned(), &copy_focus),
-            theme,
-            ButtonAction::Press,
-            move |_, cx| {
-                Pasteboard::copy(&full_code, cx);
-                copied.update(cx, |copied, cx| {
-                    *copied = true;
-                    cx.notify();
-                });
-            },
-            cx,
-        );
-        mono.styled_div(true)
-            .w_full()
-            .flex()
-            .items_center()
-            .gap(ThemeSpace::RELATED)
-            .bg(theme.surfaces().surface)
-            .rounded(ThemeRadius::CARD)
-            .px(ThemeSpace::GROUP)
-            .py(ThemeSpace::RELATED + ThemeSpace::LINE)
-            .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(code)
-            .child(toggle)
-            .child(print)
-            .child(copy)
-            .into_any_element()
     }
 }
 

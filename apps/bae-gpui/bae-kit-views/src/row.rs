@@ -8,8 +8,8 @@ use bae_gpui_bae_kit::{
     },
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, Div, ElementId, FocusHandle, IntoElement,
-    ParentElement, Pixels, Rgba, Role, SharedString, StatefulInteractiveElement, Styled,
+    div, prelude::FluentBuilder, px, AnyElement, App, ElementId, FocusHandle, IntoElement,
+    ParentElement, Pixels, Role, SharedString, StatefulInteractiveElement, Styled,
 };
 
 /// The height of a row in a settings box: size-row in the design system.
@@ -17,7 +17,8 @@ pub const ROW_HEIGHT: Pixels = px(40.);
 
 use crate::{
     control::{symbol, Control},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    inks::Inks,
+    shot_elements::shot_text,
     status_chip::{self, StatusChip},
     WindowAction,
 };
@@ -50,11 +51,9 @@ pub struct GpuiRow {
     pub lead: Option<AnyElement>,
     /// The info button and its tip beside the name.
     pub info: Option<AnyElement>,
-    pub value: Option<SharedString>,
-    /// Colors the value and puts a dot of the tone before it.
-    pub value_tone: Option<StatusTone>,
-    pub note: Option<SharedString>,
-    pub note_tone: Option<StatusTone>,
+    /// A tone colors the value and puts a dot of the tone before it.
+    pub value: Option<RowText>,
+    pub note: Option<RowText>,
     pub chip: Option<SharedString>,
     pub controls: Vec<AnyElement>,
     /// The name heads the row, as a person's does.
@@ -66,11 +65,16 @@ pub struct GpuiRow {
     pub press: Option<RowPress>,
 }
 
-/// The colors the row's words take.
-#[derive(Clone, Copy)]
-struct Inks {
-    primary: Rgba,
-    secondary: Rgba,
+/// A row's value or note, and the tone that colors it.
+pub struct RowText {
+    pub text: SharedString,
+    pub tone: Option<StatusTone>,
+}
+
+impl<T: Into<SharedString>> From<T> for RowText {
+    fn from(text: T) -> Self {
+        Self { text: text.into(), tone: None }
+    }
 }
 
 impl GpuiRow {
@@ -80,9 +84,7 @@ impl GpuiRow {
             lead: None,
             info: None,
             value: None,
-            value_tone: None,
             note: None,
-            note_tone: None,
             chip: None,
             controls: Vec::new(),
             strong: false,
@@ -151,18 +153,17 @@ impl GpuiRow {
             .opacity(words_opacity)
             .child(title)
             .children(self.note.map(|note| {
-                let color = self
-                    .note_tone
-                    .map_or(inks.secondary, |tone| status_chip::text_color(tone, theme));
+                let color =
+                    note.tone.map_or(inks.secondary, |tone| status_chip::text_color(tone, theme));
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(color)
-                    .child(shot_text(note, cx))
+                    .child(shot_text(note.text, cx))
             }));
 
-        let value = self.value.filter(|value| !value.is_empty()).map(|value| {
+        let value = self.value.filter(|value| !value.text.is_empty()).map(|value| {
             let color =
-                self.value_tone.map_or(inks.secondary, |tone| status_chip::text_color(tone, theme));
+                value.tone.map_or(inks.secondary, |tone| status_chip::text_color(tone, theme));
             direction
                 .row(div())
                 .flex_none()
@@ -172,17 +173,14 @@ impl GpuiRow {
                 .opacity(words_opacity)
                 .text_color(color)
                 .children(
-                    self.value_tone
-                        .map(|_| div().size(px(7.)).rounded_full().flex_none().bg(color)),
+                    value.tone.map(|_| div().size(px(7.)).rounded_full().flex_none().bg(color)),
                 )
-                .child(shot_text(value, cx))
+                .child(shot_text(value.text, cx))
         });
         let chevron = chevron.map(|page| {
-            let icon = symbol(
-                direction.forward_symbol(),
-                GpuiThemeIcon::SMALL.symbol_size(),
-                inks.secondary,
-            );
+            let color = if page { inks.secondary } else { inks.primary };
+            let icon =
+                symbol(direction.forward_symbol(), GpuiThemeIcon::SMALL.symbol_size(), color);
             div()
                 .flex_none()
                 .flex()
@@ -198,7 +196,9 @@ impl GpuiRow {
                 let control =
                     Control::new(press.id, spoken.clone(), &press.focus).enabled(self.enabled);
                 let view = control.element(div().flex_1().min_w_0().flex(), Role::Button, theme);
-                (button(control, view.child(words), press.perform, cx), None)
+                let perform = press.perform;
+                let view = view.child(words);
+                (control.pressed_button(view, move |window, cx| perform(window, cx), cx), None)
             }
             press => (words.into_any_element(), press),
         };
@@ -248,7 +248,8 @@ impl GpuiRow {
                 }
                 let view =
                     view.when(!self.enabled && !self.nested, |row| row.opacity(ThemeOpacity::OFF));
-                button(control, view, press.perform, cx)
+                let perform = press.perform;
+                control.pressed_button(view, move |window, cx| perform(window, cx), cx)
             }
             None => row.into_any_element(),
         }
@@ -258,8 +259,9 @@ impl GpuiRow {
     /// is the button.
     fn spoken_name(&self, whole_row: bool, strings: &Strings) -> SharedString {
         let separator = text!(strings, Core, "core.label.list_separator");
-        let value = self.value.as_ref().filter(|_| whole_row);
-        [Some(&self.label), self.chip.as_ref(), self.note.as_ref(), value]
+        let value = self.value.as_ref().filter(|_| whole_row).map(|value| &value.text);
+        let note = self.note.as_ref().map(|note| &note.text);
+        [Some(&self.label), self.chip.as_ref(), note, value]
             .into_iter()
             .flatten()
             .filter(|part| !part.is_empty())
@@ -268,21 +270,4 @@ impl GpuiRow {
             .join(&separator)
             .into()
     }
-}
-
-fn button(
-    control: Control,
-    view: gpui::Stateful<Div>,
-    perform: WindowAction,
-    cx: &App,
-) -> AnyElement {
-    let mut semantics = Semantics::new(ShotRole::Button, "Button");
-    semantics.label = Some(control.label.to_string());
-    semantics.enabled = control.enabled;
-    shot_button(
-        control.action(view, false, move |window, cx| perform(window, cx)),
-        semantics,
-        &control.focus,
-        cx,
-    )
 }

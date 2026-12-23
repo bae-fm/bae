@@ -389,7 +389,7 @@ impl Render for LaunchNotice {
                 GpuiAlert {
                     theme,
                     title: self.copy.title.clone(),
-                    message: self.copy.recovery.clone(),
+                    message: Some(self.copy.recovery.clone()),
                     details,
                     suppression: None,
                     actions,

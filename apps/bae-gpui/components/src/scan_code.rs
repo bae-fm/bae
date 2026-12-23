@@ -25,6 +25,8 @@ pub struct GpuiScanCode {
     pub code: SharedString,
     /// Hands the code's text to the system's share sheet.
     pub share: Option<ShareCode>,
+    /// Takes a QR payload that no symbol holds.
+    pub report_bug: Rc<dyn Fn(&str)>,
 }
 
 impl GpuiScanCode {
@@ -39,7 +41,8 @@ impl GpuiScanCode {
             (cx.focus_handle(), cx.focus_handle())
         });
         let (copy_focus, share_focus) = focus.read(cx).clone();
-        let qr = GpuiQrCode(self.qr).element(strings, window, cx);
+        let qr = GpuiQrCode { payload: self.qr, report_bug: self.report_bug }
+            .element(theme, strings, window, cx);
         let code = self.code.clone();
         let copy = GpuiButton::default().element(
             Control::new(

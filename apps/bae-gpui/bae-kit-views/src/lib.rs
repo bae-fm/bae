@@ -17,6 +17,7 @@ mod fast_value_glide;
 pub mod focus;
 mod heart;
 mod help_tag;
+mod inks;
 mod item;
 mod logo;
 mod logo_motion;
@@ -72,8 +73,8 @@ pub use menu_view::{GpuiMenu, GpuiMenuInPlace, MenuEvent, MenuKind, MenuPlacemen
 pub use modal_overlay::{face_shadow, modal_overlay};
 pub use motion_settings::MotionSettings;
 pub use notice::{
-    GpuiNotice, NoticeAction, NoticeButtons, NoticeDetails, NoticeDismiss, NoticeHeading,
-    NoticeLook, NoticeOpening,
+    notice_glyph_icon, GpuiNotice, NoticeAction, NoticeButtons, NoticeCentered, NoticeDetails,
+    NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
 };
 pub use pasteboard::Pasteboard;
 pub use pop_up_button::GpuiPopUpButton;
@@ -84,7 +85,7 @@ pub use presentations::{
 };
 pub use progress_indicator::progress_indicator;
 pub use qr_code::GpuiQrCode;
-pub use row::{GpuiRow, RowPress, RowPressKind, ROW_HEIGHT};
+pub use row::{GpuiRow, RowPress, RowPressKind, RowText, ROW_HEIGHT};
 pub use section::{GpuiSection, SectionFooter};
 pub use side_pause::{GpuiSidePause, SidePauseAnswer};
 pub use spinner::GpuiSpinner;

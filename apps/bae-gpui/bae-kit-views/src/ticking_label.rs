@@ -10,11 +10,12 @@ use bae_gpui_bae_kit::{
     BridgeDurationClock,
 };
 
-/// Shapes each value within a box sized by a separate sample.
+/// Shapes each value within a box sized by separate samples.
 pub struct TickingLabel {
     text: SharedString,
     font: Font,
-    widest: SharedString,
+    /// The words the label can show at their widest.
+    widest: Vec<SharedString>,
     size: Pixels,
     height: Pixels,
     color: Hsla,
@@ -37,7 +38,7 @@ impl TickingLabel {
         Self {
             text: SharedString::default(),
             font,
-            widest,
+            widest: vec![widest],
             size,
             height,
             color,
@@ -46,6 +47,13 @@ impl TickingLabel {
             report_bug: Rc::new(report_bug),
             clock_text: ShownText::default(),
         }
+    }
+
+    /// Sizes the label by the widest of `words`, for words of which no one is
+    /// the widest in every language.
+    pub fn sized_by(mut self, words: Vec<SharedString>) -> Self {
+        self.widest = words;
+        self
     }
 
     pub fn show(&mut self, text: SharedString, cx: &mut Context<Self>) {
@@ -73,8 +81,8 @@ impl TickingLabel {
             (self.report_bug)("The ticking label lost its font");
             return;
         };
-        if self.widest != widest || self.font != font {
-            self.widest = widest;
+        if self.widest != [widest.clone()] || self.font != font {
+            self.widest = vec![widest];
             self.font = font;
             self.width = None;
             cx.notify();
@@ -104,9 +112,15 @@ impl Render for TickingLabel {
         let width = match self.width {
             Some(width) => width,
             None => {
-                let width = text_system
-                    .shape_line(self.widest.clone(), self.size, &[self.run(&self.widest)], None)
-                    .width()
+                let width = self
+                    .widest
+                    .iter()
+                    .map(|words| {
+                        text_system
+                            .shape_line(words.clone(), self.size, &[self.run(words)], None)
+                            .width()
+                    })
+                    .fold(Pixels::ZERO, Pixels::max)
                     .ceil();
                 self.width = Some(width);
                 width

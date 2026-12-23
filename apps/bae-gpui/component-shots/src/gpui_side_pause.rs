@@ -46,7 +46,15 @@ fn draw(
         let strings = cx.new(|_| look.strings());
         let theme = GpuiWindowTheme::fixed(look.theme(), cx);
         cx.new(|cx| {
-            let mut card = GpuiSidePause::new(prompt, strings, theme, now, |_, _, _| (), cx);
+            let mut card = GpuiSidePause::new(
+                prompt,
+                strings,
+                theme,
+                now,
+                |_, _, _| (),
+                |bug| panic!("{bug}"),
+                cx,
+            );
             card.set_keep_pausing(keep_pausing, cx);
             card
         })

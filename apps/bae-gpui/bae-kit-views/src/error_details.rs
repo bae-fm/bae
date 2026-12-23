@@ -15,7 +15,7 @@ use gpui::{
 
 use crate::{
     control::{help_tip, symbol, Control},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::shot_text,
     AlertAnswer, AlertButtonRole, AlertRequest, Pasteboard,
 };
 
@@ -72,8 +72,6 @@ impl GpuiErrorDetails {
     pub fn element(self, theme: GpuiTheme, bundled_fonts: bool, cx: &App) -> impl IntoElement {
         let excerpt = keep_line_endings_together(self.text.displayed());
         let copy = Control::new("alert-copy", self.copy_label, &self.copy_focus);
-        let mut semantics = Semantics::new(ShotRole::Button, "Button");
-        semantics.label = Some(copy.label.to_string());
         let side = GpuiThemeIcon::SMALL.symbol_size();
         let button = copy
             .element(
@@ -91,10 +89,9 @@ impl GpuiErrorDetails {
             )
             .focus(|button| button.opacity(1.))
             .tooltip(help_tip(copy.label.clone(), theme));
-        let button = shot_button(
-            copy.action(button, false, move |_, cx| Pasteboard::copy(self.text.original(), cx)),
-            semantics,
-            &copy.focus,
+        let button = copy.pressed_button(
+            button,
+            move |_, cx| Pasteboard::copy(self.text.original(), cx),
             cx,
         );
         div()
@@ -142,7 +139,7 @@ pub fn error_details_alert(
     };
     Some(AlertRequest {
         title,
-        message: advice.unwrap_or_default(),
+        message: advice,
         details: Some(details),
         suppression: None,
         answers: vec![ok],

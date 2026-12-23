@@ -1,11 +1,11 @@
-use std::{rc::Rc, sync::Arc};
+use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeError, BridgeRestoreCodeShare};
+use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeError, BridgeRestoreCodeShare};
 use bae_gpui_bae_kit_services::{RestoreCodeCalls, RestoreCodeReveal};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_components::GpuiRestoreCode;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{AnyElement, App, AppContext, Window};
+use gpui::{AnyElement, App, AppContext, IntoElement, Window};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
@@ -51,23 +51,25 @@ impl RestoreCodeCalls for Share {
 
 fn draw(shown: bool, s3: bool, window: &mut Window, cx: &mut App) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
-    let reveal = window.use_keyed_state("restore-code-reveal", cx, |_, cx| {
+    let code = window.use_keyed_state("restore-code", cx, |_, cx| {
         let reveal = cx.new(|_| RestoreCodeReveal::default());
         reveal.update(cx, |reveal, cx| {
             reveal.open(Arc::new(Share), &UnansweredCount::default(), cx);
         });
-        reveal
+        let strings = cx.new(|_| look.strings());
+        let theme = GpuiWindowTheme::fixed(look.theme(), cx);
+        let shared = reveal.clone();
+        let view = cx.new(|cx| {
+            let mut view =
+                GpuiRestoreCode::new(shared, strings, theme, |_, _, _| (), |_, _, _| (), cx);
+            view.needs_s3_key = s3;
+            view
+        });
+        (reveal, view)
     });
-    let reveal = reveal.read(cx).clone();
+    let (reveal, view) = code.read(cx).clone();
     if shown {
         reveal.update(cx, |reveal, cx| reveal.show(cx));
     }
-    let code = GpuiRestoreCode {
-        reveal,
-        title: None,
-        needs_s3_key: s3,
-        print: Rc::new(|_, _, _| ()),
-        open_details: Rc::new(|_, _, _| ()),
-    };
-    preview(code.element(look.theme(), &look.strings(), window, cx))
+    preview(view.into_any_element())
 }

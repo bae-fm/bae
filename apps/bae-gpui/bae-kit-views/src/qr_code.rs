@@ -1,11 +1,13 @@
-use bae_gpui_bae_kit::{strings::Strings, text};
+use std::rc::Rc;
+
+use bae_gpui_bae_kit::{bridge_words::StatusTone, strings::Strings, text, theme::GpuiTheme};
 use gpui::{
     canvas, div, fill, point, px, size, App, Bounds, InteractiveElement, IntoElement,
     ParentElement, Pixels, Rgba, SharedString, Styled, Window,
 };
-use qrcode::{Color, EcLevel, QrCode};
+use qrcode::{types::QrError, Color, EcLevel, QrCode};
 
-use crate::shot_elements::labelled_image;
+use crate::{shot_elements::labelled_image, GpuiNotice, NoticeHeading, NoticeLook};
 
 /// The smallest a module is drawn, in points: the 360 points a version 20 code
 /// (105 modules with its quiet zone) takes for a phone camera to resolve it
@@ -21,7 +23,12 @@ const BLACK: Rgba = Rgba { r: 0., g: 0., b: 0., a: 1. };
 /// on white at the low error correction level, whose fewer and larger modules
 /// a camera resolves from further away, inside its quiet zone, and as wide as
 /// its modules need. A reader hears one image.
-pub struct GpuiQrCode(pub SharedString);
+pub struct GpuiQrCode {
+    pub payload: SharedString,
+    /// Takes a payload that no symbol holds, which the person sees as a
+    /// failure where the code would be.
+    pub report_bug: Rc<dyn Fn(&str)>,
+}
 
 /// A symbol's modules, row by row, without the quiet zone.
 struct Modules {
@@ -30,11 +37,34 @@ struct Modules {
 }
 
 impl GpuiQrCode {
-    pub fn element(self, strings: &Strings, window: &mut Window, cx: &mut App) -> gpui::AnyElement {
-        let payload = self.0;
-        let modules = window.use_keyed_state(payload.clone(), cx, |_, _| encode(&payload));
+    pub fn element(
+        self,
+        theme: GpuiTheme,
+        strings: &Strings,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> gpui::AnyElement {
+        let payload = self.payload;
+        let report_bug = self.report_bug;
+        let modules = window.use_keyed_state(payload.clone(), cx, |_, _| match encode(&payload) {
+            Ok(modules) => Some(modules),
+            Err(error) => {
+                report_bug(&format!(
+                    "No QR symbol holds a {}-byte payload: {error}",
+                    payload.len()
+                ));
+                None
+            }
+        });
         let Some(modules) = modules.read(cx).as_ref() else {
-            return div().into_any_element();
+            let line = text!(strings, Core, "core.error.category.internal").into_owned();
+            return GpuiNotice::new(
+                "qr-code-failure",
+                NoticeHeading::Line(line.into()),
+                StatusTone::Danger,
+                NoticeLook::Quiet(Default::default()),
+            )
+            .element(theme, strings, cx);
         };
         let side = px((modules.side + 2 * QUIET_ZONE) as f32 * MODULE_SIDE);
         let count = modules.side;
@@ -52,17 +82,12 @@ impl GpuiQrCode {
     }
 }
 
-fn encode(payload: &str) -> Option<Modules> {
-    match QrCode::with_error_correction_level(payload.as_bytes(), EcLevel::L) {
-        Ok(code) => Some(Modules {
-            side: code.width(),
-            dark: code.to_colors().into_iter().map(|color| color == Color::Dark).collect(),
-        }),
-        Err(error) => {
-            tracing::error!("No QR symbol holds a {}-byte payload: {error}", payload.len());
-            None
-        }
-    }
+fn encode(payload: &str) -> Result<Modules, QrError> {
+    let code = QrCode::with_error_correction_level(payload.as_bytes(), EcLevel::L)?;
+    Ok(Modules {
+        side: code.width(),
+        dark: code.to_colors().into_iter().map(|color| color == Color::Dark).collect(),
+    })
 }
 
 fn paint(bounds: Bounds<Pixels>, count: usize, dark: &[bool], window: &mut Window) {

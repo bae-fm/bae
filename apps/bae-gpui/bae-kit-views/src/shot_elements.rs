@@ -107,6 +107,14 @@ pub fn shot_text(text: impl Into<SharedString>, cx: &App) -> AnyElement {
     text.into_any_element()
 }
 
+/// Records `text` for an element that paints those words itself.
+pub fn shot_painted_text(element: impl IntoElement, text: SharedString, cx: &App) -> AnyElement {
+    if cx.has_global::<ShotPaint>() {
+        return observe(element, Observation::Text(text), cx);
+    }
+    element.into_any_element()
+}
+
 pub fn shot_button(
     element: impl IntoElement,
     semantics: Semantics,
