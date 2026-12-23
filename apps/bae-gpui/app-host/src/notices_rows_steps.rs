@@ -10,9 +10,9 @@ use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_alert, focus, view_work_counter::ViewWorkCounter, GpuiMenuItem,
-    GpuiNotice, NoticeAction, NoticeDetails, NoticeDismiss, NoticeHeading, NoticeLook,
-    NoticeOpening, NoticeRow, Presentations,
+    control::Control, error_details_alert, focus, view_work_counter::ViewWorkCounter,
+    GpuiErrorDetailsText, GpuiMenuItem, GpuiNotice, NoticeAction, NoticeDetails, NoticeDismiss,
+    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations,
 };
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::web_links::{open_website, WebLinkError};
@@ -236,12 +236,13 @@ async fn details_open_in_the_windows_stack(_cx: &mut TestAppContext) {
     let strings = english();
     let line = DisplayError::new("Could not reach the cloud.".into());
     assert!(
-        error_details_alert(&line, line.line.clone().into(), None, &strings).is_none(),
-        "a failure its own line states whole opens nothing"
+        GpuiErrorDetailsText::from_failure(&line, &line.line).is_none(),
+        "a failure its own line states whole has nothing to open"
     );
     let titled: SharedString = "Key not checked".into();
-    let request = error_details_alert(&line, titled, Some("Your key is saved.".into()), &strings)
+    let causes = GpuiErrorDetailsText::from_failure(&line, &titled)
         .expect("a titled notice leaves the line to Details");
+    let request = error_details_alert(causes, titled, Some("Your key is saved.".into()), &strings);
     let (mut window, stack) = stacked(&app, |_, _, _| div().into_any_element()).await;
     window.visual.update(|window, cx| {
         stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));

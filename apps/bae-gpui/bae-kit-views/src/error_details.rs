@@ -123,22 +123,20 @@ impl GpuiErrorDetails {
 }
 
 /// The alert a failure's Details opens in its window's stack: the title the
-/// failure was shown under, what to do about it, the causes and OK. Nothing
-/// opens for a failure that `title` states whole: one with no detail, shown by
-/// its own line.
+/// failure was shown under, what to do about it, the causes and OK. The causes
+/// are [`GpuiErrorDetailsText::from_failure`]'s for that title.
 pub fn error_details_alert(
-    error: &DisplayError,
+    details: GpuiErrorDetailsText,
     title: SharedString,
     advice: Option<SharedString>,
     strings: &Strings,
-) -> Option<AlertRequest> {
-    let details = GpuiErrorDetailsText::from_failure(error, &title)?;
+) -> AlertRequest {
     let ok = AlertAnswer {
         label: text!(strings, Localizable, "OK").into_owned().into(),
         role: AlertButtonRole::Action,
         choose: Rc::new(|_, _| ()),
     };
-    Some(AlertRequest {
+    AlertRequest {
         title,
         message: advice,
         details: Some(details),
@@ -147,7 +145,7 @@ pub fn error_details_alert(
         // The notice it opened from goes on stating the failure.
         states_failure: false,
         scrim: true,
-    })
+    }
 }
 
 /// Keep the last two words of each line together.

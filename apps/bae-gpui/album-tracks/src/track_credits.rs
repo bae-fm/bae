@@ -14,8 +14,8 @@ use bae_gpui_bae_kit_services::{AlbumDetailsReads, DetailReader};
 use bae_gpui_bae_kit_store::{Delivery, UnansweredCount};
 use bae_gpui_bae_kit_views::{
     error_details_alert, shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiDivider,
-    GpuiNotice, GpuiPopover, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening,
-    PopoverPlacement, PopoverRequest, Presentations,
+    GpuiErrorDetailsText, GpuiNotice, GpuiPopover, NoticeDetails, NoticeHeading, NoticeLook,
+    NoticeOpening, PopoverPlacement, PopoverRequest, Presentations,
 };
 use bae_gpui_components::GpuiLinkText;
 use gpui::{
@@ -346,18 +346,16 @@ impl GpuiTrackCredits {
 
 impl GpuiTrackCredits {
     /// The notice's way into the causes behind a failed read.
-    fn details(&self, error: &DisplayError) -> NoticeDetails {
+    fn details(&self, title: SharedString, causes: GpuiErrorDetailsText) -> NoticeDetails {
         let stack = self.stack.clone();
         let strings = self.strings.clone();
-        let failure = error.clone();
         NoticeDetails {
             opening: NoticeOpening::Button,
             focus: self.details_focus.clone(),
             tab_stop: true,
             open: Rc::new(move |window, cx| {
-                let title = failure.line.clone().into();
-                let alert = error_details_alert(&failure, title, None, strings.read(cx))
-                    .expect("a failure with a detail has causes to show");
+                let alert =
+                    error_details_alert(causes.clone(), title.clone(), None, strings.read(cx));
                 // A released stack's window is gone, with its popovers.
                 drop(stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx)));
             }),
@@ -382,13 +380,16 @@ impl Render for GpuiTrackCredits {
                 Some(face.element(strings.read(cx), window, cx))
             }
             Some(Err(error)) => {
+                let line: SharedString = error.line.clone().into();
                 let mut notice = GpuiNotice::new(
                     "track-credits-failure",
-                    NoticeHeading::Line(error.line.clone().into()),
+                    NoticeHeading::Line(line.clone()),
                     StatusTone::Danger,
                     NoticeLook::Centered(Default::default()),
                 );
-                notice.details = error.detail.is_some().then(|| self.details(error));
+                // A failure with no causes says all it has in its line.
+                notice.details = GpuiErrorDetailsText::from_failure(error, &line)
+                    .map(|causes| self.details(line, causes));
                 Some(notice.element(theme, strings.read(cx), cx))
             }
         };

@@ -4,8 +4,8 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
 };
 use bae_gpui_bae_kit_views::{
-    error_details_alert, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
-    NoticeOpening, Presentations, WindowAction,
+    error_details_alert, GpuiErrorDetailsText, GpuiNotice, NoticeAction,
+    NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
 };
 use gpui::{AnyElement, App, ElementId, Entity, FocusHandle, SharedString, Window};
 
@@ -47,7 +47,7 @@ impl FailedReadNotice {
             move |window, cx| retry(window, cx),
         );
         // A failure with no causes says all it has in its line.
-        if error.detail.is_some() {
+        if let Some(causes) = GpuiErrorDetailsText::from_failure(&error, &line) {
             let presentations = presentations.clone();
             let strings = strings.clone();
             notice.details = Some(NoticeDetails {
@@ -55,12 +55,11 @@ impl FailedReadNotice {
                 focus: details_focus,
                 tab_stop: true,
                 open: std::rc::Rc::new(move |window, cx| {
-                    let request = error_details_alert(&error, line.clone(), None, strings.read(cx));
-                    if let Some(request) = request {
-                        presentations.update(cx, |presentations, cx| {
-                            presentations.open_alert(request, window, cx);
-                        });
-                    }
+                    let request =
+                        error_details_alert(causes.clone(), line.clone(), None, strings.read(cx));
+                    presentations.update(cx, |presentations, cx| {
+                        presentations.open_alert(request, window, cx);
+                    });
                 }),
             });
         }

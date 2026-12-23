@@ -18,8 +18,8 @@ use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
     error_details_alert,
     shot_elements::{labelled_image, shot_text},
-    GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening, StatusGlyph,
-    WindowAction,
+    GpuiErrorDetailsText, GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
+    NoticeOpening, StatusGlyph, WindowAction,
 };
 use bae_gpui_components::{GpuiProgress, GpuiProgressTrack, ProgressFill, ProgressStep};
 use bae_gpui_services::candidate_picks::{LoadingPick, ReleaseSelectionFailure};
@@ -236,9 +236,10 @@ fn failure_notice(
     cx: &App,
 ) -> Div {
     let part = |part: &'static str| ElementId::NamedChild(Arc::new(row.id.clone()), part.into());
+    let line: SharedString = error.line.clone().into();
     let mut notice = GpuiNotice::new(
         part("failure"),
-        NoticeHeading::Line(error.line.clone().into()),
+        NoticeHeading::Line(line.clone()),
         StatusTone::Danger,
         NoticeLook::Filled(Default::default()),
     );
@@ -249,16 +250,16 @@ fn failure_notice(
             move |window, cx| retry(window, cx),
         )
     });
-    notice.details = error.detail.is_some().then(|| {
+    // A failure with no causes says all it has in its line.
+    notice.details = GpuiErrorDetailsText::from_failure(&error, &line).map(|causes| {
         let (stack, strings) = (actions.stack.clone(), actions.strings.clone());
         NoticeDetails {
             opening: NoticeOpening::Button,
             focus: row.focus.details.clone(),
             tab_stop: true,
             open: Rc::new(move |window, cx| {
-                let title = error.line.clone().into();
-                let request = error_details_alert(&error, title, None, strings.read(cx))
-                    .expect("Details shows only for a failure with a detail");
+                let request =
+                    error_details_alert(causes.clone(), line.clone(), None, strings.read(cx));
                 stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
             }),
         }
