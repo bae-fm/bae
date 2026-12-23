@@ -4,10 +4,20 @@ load(":check.bzl", "windows_metadata")
 
 check_srcs()
 
-# Agents who change Windows code and CI on main check the program and its
-# Rust dependencies on the Linux workers. The check stops before linking.
+# Agents who change Windows code check the program and its Rust dependencies
+# on the Linux workers with `selected_metadata`. CI on main checks them with
+# `release_metadata`, which compiles bae's crates with debug assertions off, as
+# a release build does, so agents who add or edit code under
+# `cfg(debug_assertions)` run it too. Both checks stop before linking.
 windows_metadata(
     name = "metadata",
+    program = "//apps/bae-gpui:bae",
+    tags = ["manual"],
+)
+
+windows_metadata(
+    name = "release_metadata",
+    debug_assertions = False,
     program = "//apps/bae-gpui:bae",
     tags = ["manual"],
 )
@@ -31,5 +41,5 @@ build_test(
     name = "compile_test",
     size = "small",
     tags = ["ci", "manual"],
-    targets = [":selected_metadata"],
+    targets = [":release_metadata"],
 )
