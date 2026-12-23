@@ -9,13 +9,17 @@ use url::Url;
 use super::WebLinkError;
 
 pub(super) fn open(url: Url, window: &mut Window, cx: &mut App) -> Task<Result<(), WebLinkError>> {
-    // A compositor that cannot export the window leaves the browser's chooser
-    // without an owner, which the portal allows.
-    let owner = HasWindowHandle::window_handle(window)
-        .ok()
-        .zip(window.display_handle().ok())
-        .map(|(window, display)| (window.as_raw(), display.as_raw()));
+    // Without its handles the window cannot own the browser's chooser, which the
+    // portal allows.
+    let owner = match (HasWindowHandle::window_handle(window), window.display_handle()) {
+        (Ok(window), Ok(display)) => Some((window.as_raw(), display.as_raw())),
+        (Err(error), _) | (_, Err(error)) => {
+            tracing::warn!("The browser chooser opens with no owner window: {error}");
+            None
+        }
+    };
     cx.spawn(async move |_| {
+        // A compositor that cannot export the window gives no identifier.
         let owner = match owner {
             Some((window, display)) => {
                 WindowIdentifier::from_raw_handle(&window, Some(&display)).await

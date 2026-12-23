@@ -49,14 +49,15 @@ pub fn share_text(
     window: &mut Window,
     cx: &mut App,
 ) -> Result<(), ShareError> {
-    let owner = window_owner(window).ok_or(ShareError)?;
+    let failed = |error: &dyn std::fmt::Display| {
+        tracing::warn!("Windows could not open the share sheet: {error}");
+        ShareError
+    };
+    let owner = window_owner(window).map_err(|error| failed(&error))?;
     if cx.has_global::<Offer>() {
         cx.remove_global::<Offer>();
     }
-    offer(HSTRING::from(title), HSTRING::from(text), owner, cx).map_err(|error| {
-        tracing::warn!("Windows could not open the share sheet: {error}");
-        ShareError
-    })
+    offer(HSTRING::from(title), HSTRING::from(text), owner, cx).map_err(|error| failed(&error))
 }
 
 fn offer(

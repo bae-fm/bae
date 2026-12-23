@@ -6,7 +6,6 @@ use std::{
 
 use bae_gpui_bae_kit::{diagnostics::warn_file_picker, picture_extensions};
 use gpui::AsyncWindowContext;
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows::{
     core::{HRESULT, PCWSTR},
     Win32::{
@@ -25,6 +24,7 @@ use windows::{
 };
 
 use super::{FilePanelError, FilePanelMode, NativeResult};
+use crate::window_owner::window_owner;
 
 pub(super) async fn pick(
     mode: &FilePanelMode,
@@ -34,14 +34,9 @@ pub(super) async fn pick(
     cx: &mut AsyncWindowContext,
 ) -> NativeResult {
     let hwnd = cx
-        .update(|window, _| match HasWindowHandle::window_handle(window) {
-            Ok(handle) => match handle.as_raw() {
-                RawWindowHandle::Win32(handle) => Ok(HWND(handle.hwnd.get() as *mut _)),
-                _ => Err(FilePanelError::Setup("The owner has no Win32 window".into())),
-            },
-            Err(error) => Err(FilePanelError::Setup(error.to_string())),
-        })
-        .map_err(|error| FilePanelError::Setup(error.to_string()))??;
+        .update(|window, _| window_owner(window))
+        .map_err(|error| FilePanelError::Setup(error.to_string()))?
+        .map_err(|error| FilePanelError::Setup(error.to_string()))?;
 
     // Run on GPUI's STA with no App borrow across the native modal loop.
     let _apartment = Apartment::enter().map_err(setup_error)?;
