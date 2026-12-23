@@ -111,9 +111,6 @@ struct OpenedFolderTests {
                     try await welcome.settle {
                         try Self.words(of: welcome).contains("Error")
                     }
-                    try await welcome.settle {
-                        try Self.words(of: welcome).contains("Error")
-                    }
                 }
                 #expect(welcome.calls("import.addWatchedFolder").isEmpty)
             }

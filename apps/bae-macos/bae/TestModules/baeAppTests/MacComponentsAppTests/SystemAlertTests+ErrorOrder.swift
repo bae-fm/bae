@@ -121,19 +121,15 @@ extension SystemAlertTests {
     /// The texts the alert window shows. An alert keeps its last two words on
     /// one line, with a no-break space between them.
     private func words(in alert: NSWindow) -> [String] {
-        var found: [String] = []
-        func visit(_ view: NSView) {
-            if let field = view as? NSTextField {
-                found.append(
-                    field.stringValue.replacingOccurrences(
+        autoreleasepool {
+            alert.contentView.map(SnapshotTestSupport.descendants(of:))?
+                .compactMap { $0 as? NSTextField }
+                .map {
+                    $0.stringValue.replacingOccurrences(
                         of: "\u{00A0}",
                         with: " "
                     )
-                )
-            }
-            view.subviews.forEach(visit)
+                } ?? []
         }
-        autoreleasepool { alert.contentView.map(visit) }
-        return found
     }
 }
