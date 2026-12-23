@@ -2,8 +2,7 @@ use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeCloudProvider, BridgeDropboxLocation, BridgeError, BridgeSaveSyncConfig,
-    BridgeServerStatus, BridgeStorageFolder, BridgeStorageLocation, BridgeSubsonicStatus,
-    BridgeSubsonicView,
+    BridgeStorageFolder, BridgeStorageLocation, BridgeSubsonicStatus, BridgeSubsonicView,
 };
 use bae_gpui_bae_kit_services::{
     Automation, CloudSyncSetup, LibraryNameStore, LibrarySessionHandle, LibrarySettings,
@@ -192,17 +191,14 @@ fn subsonic_password_reaches_the_status_read(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn automation_config_reaches_the_status(cx: &mut TestAppContext) {
+fn automation_config_is_saved(cx: &mut TestAppContext) {
     let test = ServiceTest::new(cx);
     let automation = Automation::new(test.handle.settings());
-    let status = test.follow(automation.subscribe_status(), cx);
     test.held("set_mcp_server_config", async move { automation.set_config(true, 4000).await }, cx)
         .unwrap();
-    assert!(matches!(
-        status.borrow().as_ref().expect("The status was read"),
-        BridgeServerStatus::Running { url } if url == "http://127.0.0.1:4000/mcp"
-    ));
-    test.finish("Turn the automation server on and follow its status");
+    let config = test.answered(test.handle.settings().get_config(), cx).unwrap();
+    assert_eq!((config.mcp.enabled, config.mcp.port), (true, 4000));
+    test.finish("Turn the automation server on");
 }
 
 #[gpui::test]

@@ -13,18 +13,8 @@ pub struct FakeConfigSettings {
     edit_result: Result<(), BridgeError>,
     subsonic: Mutex<SessionRead<BridgeSubsonicView>>,
     password_answer: Mutex<Option<BridgeSubsonicView>>,
-    mcp_status: Mutex<SessionRead<BridgeServerStatus>>,
     mcp_token: Mutex<String>,
     discogs: Mutex<Discogs>,
-}
-
-/// What the MCP server does with the settings `mcp`, with its port free.
-fn server_status(mcp: &BridgeMcpConfig) -> BridgeServerStatus {
-    if mcp.enabled {
-        BridgeServerStatus::Running { url: format!("http://127.0.0.1:{}/mcp", mcp.port) }
-    } else {
-        BridgeServerStatus::Disabled
-    }
 }
 
 struct Discogs {
@@ -39,10 +29,8 @@ impl FakeConfigSettings {
         config: Result<BridgeConfig, BridgeError>,
         edit_result: Result<(), BridgeError>,
     ) -> Self {
-        let mcp_status = config.as_ref().map(|config| server_status(&config.mcp));
         Self {
             line,
-            mcp_status: Mutex::new(SessionRead::new(mcp_status.map_err(Clone::clone))),
             config: Mutex::new(SessionRead::new(config)),
             edit_result,
             subsonic: Mutex::new(SessionRead::new(Ok(BridgeSubsonicView {
@@ -140,16 +128,9 @@ impl FakeConfigSettings {
     pub async fn set_mcp_server_config(&self, enabled: bool, port: u16) -> Result<(), BridgeError> {
         self.write("set_mcp_server_config", format!("{enabled}, {port}"), |config| {
             config.mcp = BridgeMcpConfig { enabled, port };
-            self.mcp_status.lock().unwrap().change(|status| {
-                *status = server_status(&config.mcp);
-                Ok(())
-            })
+            Ok(())
         })
         .await
-    }
-
-    pub fn subscribe_mcp_server_status(&self) -> Arc<PulledValues<BridgeServerStatus>> {
-        self.mcp_status.lock().unwrap().subscribe(&self.line, "subscribe_mcp_server_status")
     }
 
     pub fn generate_mcp_token(&self) -> String {

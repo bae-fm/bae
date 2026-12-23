@@ -84,7 +84,7 @@ impl From<coven::StoreKeyState> for BridgeStoreKeyState {
 
 /// What the app shows for an embedded server: off, reachable at a URL, or
 /// stopped with the reason it failed.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeServerStatus {
     Disabled,
     Running { url: String },
@@ -92,7 +92,7 @@ pub enum BridgeServerStatus {
 }
 
 /// Why an embedded server is not running.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, uniffi::Enum)]
 pub enum BridgeServerError {
     InvalidConfig { detail: String },
     CredentialUnavailable { detail: String },
