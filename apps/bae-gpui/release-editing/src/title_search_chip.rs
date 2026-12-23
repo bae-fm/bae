@@ -152,12 +152,26 @@ impl TitleSearchChip {
     }
 
     fn commit_changes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let artist = self.artist.read(cx).text();
-        let album = self.album.read(cx).text();
+        let artist = self.artist.read(cx).text().to_owned();
+        let album = self.album.read(cx).text().to_owned();
         if artist == self.search.artist && album == self.search.album {
             return;
         }
-        let (album, artist) = (album.to_owned(), artist.to_owned());
+        // A run trims the words it searches by, and a blank title names none, so it may
+        // answer with the words it has now. The fields go back to those until it differs.
+        let unchanged = artist.trim() == self.search.artist && album.trim() == self.search.album;
+        if unchanged || album.trim().is_empty() {
+            for (field, words) in
+                [(&self.artist, &self.search.artist), (&self.album, &self.search.album)]
+            {
+                field.update(cx, |field, cx| field.set_text(words.clone(), window, cx));
+            }
+            self.size = None;
+            cx.notify();
+        }
+        if unchanged {
+            return;
+        }
         let edit = BridgeLookupChoiceEdit::SearchBy { album, artist };
         (self.actions.edit)(edit, window, cx);
     }

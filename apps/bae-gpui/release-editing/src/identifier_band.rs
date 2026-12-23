@@ -224,11 +224,7 @@ impl GpuiIdentifierBand {
     fn disc_id_chips(&self, strings: &Strings) -> Vec<GpuiIdentifierChip> {
         let id = SharedString::from("identifier-disc");
         let label = SharedString::from(Signal::DiscId.label(strings));
-        let empty = |help: Option<SharedString>| {
-            let mut chip = GpuiIdentifierChip::dash(id.clone(), label.clone(), ChipContent::Empty);
-            chip.help = help;
-            chip
-        };
+        let empty = |help| GpuiIdentifierChip::empty(id.clone(), label.clone(), help);
         match &self.run.disc_id {
             BridgeDiscIdStep::Reading => vec![reading_chip(id.clone(), label.clone())],
             BridgeDiscIdStep::Absent => {
@@ -309,11 +305,7 @@ impl GpuiIdentifierBand {
     fn barcode_chips(&self, strings: &Strings) -> Vec<GpuiIdentifierChip> {
         let id = SharedString::from("identifier-barcode");
         let label = SharedString::from(Signal::Barcode.label(strings));
-        let empty = |help| {
-            let mut chip = GpuiIdentifierChip::dash(id.clone(), label.clone(), ChipContent::Empty);
-            chip.help = Some(help);
-            chip
-        };
+        let empty = |help| GpuiIdentifierChip::empty(id.clone(), label.clone(), Some(help));
         match &self.run.barcode {
             BridgeBarcodeStep::Absent => {
                 vec![empty(words(text!(strings, Localizable, "No barcode source")))]
@@ -359,13 +351,8 @@ impl GpuiIdentifierBand {
         let label = words(text!(strings, Localizable, "Catalog #"));
         match &self.run.catalog {
             BridgeCatalogStep::NoneFound => {
-                let mut chip = GpuiIdentifierChip::dash(
-                    "identifier-catalog".into(),
-                    label,
-                    ChipContent::Empty,
-                );
-                chip.help = Some(words(text!(strings, Localizable, "None found")));
-                vec![chip]
+                let help = words(text!(strings, Localizable, "None found"));
+                vec![GpuiIdentifierChip::empty("identifier-catalog".into(), label, Some(help))]
             }
             BridgeCatalogStep::Numbers { rows, .. } => rows
                 .iter()
@@ -390,9 +377,8 @@ impl GpuiIdentifierBand {
         match &self.run.isrc {
             BridgeIsrcStep::Reading => reading_chip(id, label),
             BridgeIsrcStep::Absent => {
-                let mut chip = GpuiIdentifierChip::dash(id, label, ChipContent::Empty);
-                chip.help = Some(words(text!(strings, Localizable, "No ISRC in the files’ tags")));
-                chip
+                let help = words(text!(strings, Localizable, "No ISRC in the files’ tags"));
+                GpuiIdentifierChip::empty(id, label, Some(help))
             }
             BridgeIsrcStep::Read { shown, more_count, isrcs, lookup, chip } => {
                 let content = ChipContent::Values(IdentifierChipValues {
@@ -439,14 +425,12 @@ impl GpuiIdentifierBand {
             .child(chip.element(theme, strings, cx));
         // The button sets what it will do when pressed.
         let expands = !self.lists_catalog_candidates;
-        let band = cx.entity().downgrade();
+        let band = cx.entity();
         control.pressed_button(
             button,
             false,
             move |_, cx| {
-                // A press can arrive as the band closes, which leaves nothing to list.
-                let _closed =
-                    band.update(cx, |band, cx| band.set_lists_catalog_candidates(expands, cx));
+                band.update(cx, |band, cx| band.set_lists_catalog_candidates(expands, cx));
             },
             cx,
         )
@@ -480,7 +464,7 @@ impl Render for GpuiIdentifierBand {
             .debug_selector(|| "identifier-band".into())
             .flex()
             .flex_wrap()
-            .items_start()
+            .items_center()
             .w_full()
             .gap(ThemeSpace::COMPACT)
             .children(chips)

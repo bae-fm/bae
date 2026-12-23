@@ -21,7 +21,7 @@ use bae_gpui_release_editing::{
     GpuiIdentifierBand, GpuiIdentifierChipView, GpuiIdentifierValuesPopover, IdentifierBandActions,
     IdentifierBandWindow,
 };
-use bae_gpui_work_budgets::run_answer;
+use bae_gpui_work_budgets::{run_answer, title_words_put_back};
 use gpui::{
     div, px, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, Styled, TestAppContext, Window, WindowId,
@@ -30,7 +30,7 @@ use gpui::{
 use super::bare_run;
 use crate::{
     component_window::{dark_theme, ComponentWindow},
-    test_strings::english,
+    test_strings::strings_in,
 };
 
 type Edits = Rc<RefCell<Vec<BridgeLookupChoiceEdit>>>;
@@ -59,13 +59,20 @@ impl Render for BandFixture {
 type Retries = Rc<Cell<usize>>;
 
 async fn open(run: BridgeIdentifyRun) -> (ComponentWindow<BandFixture>, Edits, Retries) {
+    open_in("en-US", run).await
+}
+
+async fn open_in(
+    language: &'static str,
+    run: BridgeIdentifyRun,
+) -> (ComponentWindow<BandFixture>, Edits, Retries) {
     let edits = Edits::default();
     let sent = edits.clone();
     let retries = Retries::default();
     let asked = retries.clone();
     let window = ComponentWindow::open(move |window, cx| {
         let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::STANDARD), cx);
-        let strings = cx.new(|_| english());
+        let strings = cx.new(|_| strings_in(language));
         let root = cx.focus_handle();
         let stack = cx.new(|cx| {
             Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)
@@ -170,17 +177,21 @@ async fn a_press_on_retry_asks_the_failed_lookups_again(_cx: &mut TestAppContext
     window.finish();
 }
 
-#[gpui::test]
-async fn leaving_a_changed_title_field_searches_by_the_new_words(_cx: &mut TestAppContext) {
-    let run = BridgeIdentifyRun {
+/// A run that searched by its title and found releases.
+fn searched_run() -> BridgeIdentifyRun {
+    BridgeIdentifyRun {
         search: BridgeSearchStep::Searched {
             album: "Low Tide Hours".into(),
             artist: "Mara Quill".into(),
             chip: chip(BridgeChipLook::Found, BridgeChipTrailing::Nothing),
         },
         ..bare_run()
-    };
-    let (mut window, edits, _) = open(run).await;
+    }
+}
+
+#[gpui::test]
+async fn leaving_a_changed_title_field_searches_by_the_new_words(_cx: &mut TestAppContext) {
+    let (mut window, edits, _) = open(searched_run()).await;
     window.input("Focus the artist", |input| input.click("identifier-title-artist"));
     window.input("Leave the artist unchanged", |input| input.click("identifier-title-album"));
     assert_eq!(edits.take(), []);
@@ -193,6 +204,52 @@ async fn leaving_a_changed_title_field_searches_by_the_new_words(_cx: &mut TestA
     let search =
         BridgeLookupChoiceEdit::SearchBy { album: "Low Tide Hours".into(), artist: "J".into() };
     assert_eq!(edits.take(), [search]);
+    window.finish();
+}
+
+#[gpui::test]
+async fn leaving_a_cleared_title_field_shows_the_words_searched_by(_cx: &mut TestAppContext) {
+    let (mut window, edits, _) = open(searched_run()).await;
+    window.input("Focus the title", |input| input.click("identifier-title-album"));
+    window.input("Select the title", |input| input.shortcut("ctrl-a"));
+    window.input("Clear the title", |input| input.shortcut("backspace"));
+    window.counted(title_words_put_back("Leave the title cleared"), |input| {
+        input.click("identifier-title-artist");
+    });
+
+    // A blank title names none, so core may answer with the run it has.
+    let search =
+        BridgeLookupChoiceEdit::SearchBy { album: String::new(), artist: "Mara Quill".into() };
+    assert_eq!(edits.take(), [search]);
+
+    window.input("Focus the title again", |input| input.click("identifier-title-album"));
+    window.input("Leave the title as it is", |input| input.click("identifier-title-artist"));
+    assert_eq!(edits.take(), []);
+
+    // What typing adds to shows what the field holds.
+    window.input("Focus the title to type", |input| input.click("identifier-title-album"));
+    window.input("Go to the end of the title", |input| input.shortcut("end"));
+    window.input("Type after the title", |input| input.type_text("!"));
+    window.input("Leave the title changed", |input| input.click("identifier-title-artist"));
+    let search = BridgeLookupChoiceEdit::SearchBy {
+        album: "Low Tide Hours!".into(),
+        artist: "Mara Quill".into(),
+    };
+    assert_eq!(edits.take(), [search]);
+    window.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_reads_a_chip_in_the_readers_list(_cx: &mut TestAppContext) {
+    let (mut window, _, _) = open_in("ja-JP", stated_run()).await;
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
+
+    let chips = read(&mut window);
+    assert!(
+        chips.iter().any(|(_, label)| label.ends_with("、0412345678901")),
+        "the barcode chip is not read with the Japanese separator: {chips:#?}"
+    );
     window.finish();
 }
 

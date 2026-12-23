@@ -136,6 +136,13 @@ pub fn run_answer(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(1, "GPUI draws the answer")
 }
 
+/// A press that leaves a title search field whose words the chip puts back.
+#[cfg(debug_assertions)]
+pub fn title_words_put_back(interaction: &'static str) -> WorkBudget {
+    WorkBudget::discrete(interaction)
+        .allow_draws(3, "GPUI draws the press, the release and the words put back")
+}
+
 /// A press on a button of the pictures sheet, whose write or dialog answers once.
 #[cfg(debug_assertions)]
 pub fn picture_action(interaction: &'static str) -> WorkBudget {

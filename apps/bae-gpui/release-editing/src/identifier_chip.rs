@@ -278,6 +278,11 @@ pub struct GpuiIdentifierChip {
 }
 
 impl GpuiIdentifierChip {
+    /// The chip `id` of a kind of identifier with no value here, and `help` that says why.
+    pub(crate) fn empty(id: SharedString, label: SharedString, help: Option<SharedString>) -> Self {
+        Self { help, ..Self::dash(id, label, ChipContent::Empty) }
+    }
+
     /// The chip `id` that says nothing ran here: its name, any value it holds and a dash.
     pub fn dash(id: SharedString, label: SharedString, content: ChipContent) -> Self {
         let style = match content {
@@ -296,8 +301,8 @@ impl GpuiIdentifierChip {
         }
     }
 
-    /// What a screen reader reads for a chip that is one button: its parts, with a comma
-    /// between.
+    /// What a screen reader reads for a chip that is one button: its parts, as a list in the
+    /// reader's language.
     fn spoken(&self, strings: &Strings) -> SharedString {
         let mut parts = vec![self.label.to_string()];
         match &self.content {
@@ -308,7 +313,7 @@ impl GpuiIdentifierChip {
         if let ChipTrailing::Wait(wait) = self.trailing {
             parts.push(wait.words(strings).to_string());
         }
-        parts.join(", ").into()
+        parts.join(&text!(strings, Core, "core.label.list_separator")).into()
     }
 }
 
@@ -500,7 +505,8 @@ impl GpuiIdentifierChipView {
             ChipContent::Values(values) => {
                 let shown = SharedString::from(values.shown.clone());
                 parts.push(part(value(), "value", shown));
-                if let (Some(more), Some(handles)) = (values.more_title(strings), &self.values) {
+                if let Some(more) = values.more_title(strings) {
+                    let handles = self.values.as_ref().expect("a chip with values has its handles");
                     parts.push(self.more_button(values, more, handles, theme, strings, cx));
                 }
             }
