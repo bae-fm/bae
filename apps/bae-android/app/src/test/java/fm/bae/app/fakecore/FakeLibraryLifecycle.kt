@@ -95,7 +95,7 @@ internal class FakeLibraryLifecycle(
 
     /** Runs while a library opens, on the opening thread. */
     @Volatile
-    var onOpen: (libraryId: String) -> Unit = {}
+    var onOpen: () -> Unit = {}
 
     /** Runs as a library closes, on the closing thread; what it throws is the close's failure. */
     @Volatile
@@ -125,7 +125,7 @@ internal class FakeLibraryLifecycle(
         restorePlayback: Boolean,
     ) {
         recorded += LifecycleCall.Open(libraryId, restorePlayback)
-        onOpen(libraryId)
+        onOpen()
         openFailures[libraryId]?.let { throw it }
     }
 
