@@ -244,12 +244,8 @@ macro_rules! key_of {
 /// A row of the grid's window as its read returns it: the row's key, its
 /// album's card, grouped by artist the album's other credits, and the place
 /// among the cards asked about of the first one the row is.
-pub(crate) type WindowRow = (
-    OrderKey,
-    AlbumGridCard,
-    Option<bae_records::records::fragments::AlbumCreditsBeside>,
-    Option<u64>,
-);
+pub(crate) type WindowRow =
+    (OrderKey, AlbumGridCard, Option<bae_records::records::fragments::AlbumCreditsBeside>, String);
 
 /// One window of the grid as the screen shows it.
 #[derive(Debug, Clone, PartialEq)]
@@ -275,7 +271,7 @@ pub(crate) fn album_window_read(
     macro_rules! rows {
         ($statement:expr, |$row:ident| $beside:expr) => {
             coven::ReadAs::new($statement, |$row| {
-                (key_of!($row), $row.shown, $beside, $row.detail_card)
+                (key_of!($row), $row.shown, $beside, $row.detail_cards)
             })
         };
     }
@@ -332,21 +328,25 @@ pub(crate) fn album_window_of(
     request: &MarkedWindow<Vec<BridgeAlbumCard>>,
     rows: Vec<WindowRow>,
 ) -> Result<AlbumWindowRead, DbError> {
-    let marks: Vec<Option<u64>> = rows.iter().map(|(.., mark)| *mark).collect();
-    let cards = &request.marks;
-    let detail_rows = cards
+    // Each row's cards, by their places among those asked about.
+    let marks: Vec<Vec<usize>> = rows
         .iter()
-        .map(|card| {
-            // The read marks a row with the first of the cards it is, which
-            // is an earlier one than `card` when a card was asked about twice.
-            let first = cards.iter().position(|other| other == card).map(|place| place as u64);
-            let row = marks.iter().position(|mark| *mark == first).map(|row| row as u64);
-            BridgeAlbumDetailRow { card: card.clone(), row }
+        .map(|(.., places)| {
+            serde_json::from_str(places).expect("json_group_array gives an array of card places")
+        })
+        .collect();
+    let detail_rows = request
+        .marks
+        .iter()
+        .enumerate()
+        .map(|(place, card)| {
+            let row = marks.iter().position(|places| places.contains(&place));
+            BridgeAlbumDetailRow { card: card.clone(), row: row.map(|row| row as u64) }
         })
         .collect();
     let rows = rows
         .into_iter()
-        .map(|(key, shown, beside, _mark)| {
+        .map(|(key, shown, beside, _places)| {
             let mut appearance = shown.record()?;
             if let Some(beside) = beside {
                 appearance.display_artist_line = beside.into_line()?;

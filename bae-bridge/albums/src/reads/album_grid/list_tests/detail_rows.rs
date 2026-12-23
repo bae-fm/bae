@@ -56,13 +56,7 @@ async fn a_window_marks_the_row_of_a_card() {
 /// window marks the one in the card's section.
 #[tokio::test]
 async fn a_grouped_window_marks_the_card_in_its_section() {
-    let (db, _dir) = grouped_library().await;
-    RecordsFixture::new()
-        .album(&grouped_album(5), "Album F", None, &[PERSON_A, PERSON_B])
-        .release(&grouped_album(5), &grouped_release(5))
-        .write(&test_records(&db))
-        .await;
-    // E, then B's B, D and F, then A's A, C and F.
+    let (db, _dir) = library_with_a_shared_album().await;
     let (under_b, under_a) = (card(5, Some(PERSON_B)), card(5, Some(PERSON_A)));
     assert_eq!(
         detail_rows(&db, true, top(10), vec![under_a.clone()]).await,
@@ -72,16 +66,58 @@ async fn a_grouped_window_marks_the_card_in_its_section() {
         detail_rows(&db, true, top(10), vec![under_b.clone()]).await,
         [marked(under_b.clone(), Some(3))]
     );
-    let no_section = card(5, None);
-    assert_eq!(
-        detail_rows(&db, true, top(10), vec![no_section.clone()]).await,
-        [marked(no_section, None)]
-    );
     let second = key_of_row(&db, &by_title(), true, 1).await;
     assert_eq!(
         detail_rows(&db, true, from_key(second, 3), vec![under_b.clone()]).await,
         [marked(under_b, Some(2))]
     );
+}
+
+/// A card with no section, or with one whose group lacks the album, is the
+/// album's first card, as core's place of it is.
+#[tokio::test]
+async fn a_grouped_window_marks_the_first_card_without_the_cards_section() {
+    let (db, _dir) = library_with_a_shared_album().await;
+    let (no_section, elsewhere) = (card(5, None), card(5, Some(PERSON_C)));
+    assert_eq!(
+        detail_rows(&db, true, top(10), vec![no_section.clone()]).await,
+        [marked(no_section, Some(3))]
+    );
+    assert_eq!(
+        detail_rows(&db, true, top(10), vec![elsewhere.clone()]).await,
+        [marked(elsewhere, Some(3))]
+    );
+}
+
+/// The flat grid has one card of each album, whichever section is asked.
+#[tokio::test]
+async fn a_flat_window_marks_the_albums_card_for_any_section() {
+    let (db, _dir) = grouped_library().await;
+    let c = card(2, Some(PERSON_A));
+    assert_eq!(detail_rows(&db, false, top(10), vec![c.clone()]).await, [marked(c, Some(2))]);
+}
+
+/// Two cards that the grid has as one each say its row.
+#[tokio::test]
+async fn cards_that_are_one_row_each_say_it() {
+    let (db, _dir) = library_with_a_shared_album().await;
+    let (no_section, under_b) = (card(5, None), card(5, Some(PERSON_B)));
+    assert_eq!(
+        detail_rows(&db, true, top(10), vec![no_section.clone(), under_b.clone()]).await,
+        [marked(no_section, Some(3)), marked(under_b, Some(3))]
+    );
+}
+
+/// The grouped library with Album F, which artists A and B share: its rows are
+/// E, then B's B, D and F, then A's A, C and F.
+async fn library_with_a_shared_album() -> (Store, bae_util::test_files::TestFolder) {
+    let (db, dir) = grouped_library().await;
+    RecordsFixture::new()
+        .album(&grouped_album(5), "Album F", None, &[PERSON_A, PERSON_B])
+        .release(&grouped_album(5), &grouped_release(5))
+        .write(&test_records(&db))
+        .await;
+    (db, dir)
 }
 
 #[tokio::test]

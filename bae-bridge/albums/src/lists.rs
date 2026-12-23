@@ -29,10 +29,9 @@ impl ViewRows {
 }
 
 /// One card of the album grid: the album's card, and grouped by artist the
-/// one in the group of the artist `section_id`. A window marks only the row
-/// with both, so a card with no section marks no row of the grid grouped by
-/// artist, and a card with one marks no row of the flat grid, whose cards
-/// have none.
+/// one in the group of the artist `section_id` when that group holds the
+/// album, else the album's first card. The flat grid has one card of each
+/// album, whichever section the card names.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, uniffi::Record)]
 pub struct BridgeAlbumCard {
     pub album_id: String,
