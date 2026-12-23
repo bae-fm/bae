@@ -70,6 +70,11 @@ impl<C: Copy> CapturePlan<C> {
         Ok(Self(selected.into_values().skip(shard.index).step_by(shard.count).collect()))
     }
 
+    /// Whether this shard has no scene to take.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     pub fn scenes(self) -> impl Iterator<Item = (Scene<C>, BoardSize)> {
         self.0.into_iter()
     }

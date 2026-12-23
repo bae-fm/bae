@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_bae_kit::theme::GpuiThemeTextStyle;
 use bae_gpui_bae_kit_views::shot_elements::{observed, scroll_clip, shot_root, Role, Semantics};
@@ -8,6 +8,7 @@ use gpui::{
 };
 
 use super::*;
+use crate::Shard;
 
 struct Tiles {
     scroll: ScrollHandle,
@@ -137,4 +138,69 @@ fn gpui_capture_matches_a_fresh_draw_at_two_x() {
     assert!(elements
         .iter()
         .any(|element| { element["role"] == "button" && element["label"] == "Open tile" }));
+}
+
+struct PanicsInPaint;
+
+impl Render for PanicsInPaint {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        canvas(|_, _, _| (), |_, (), _, _| panic!("the paint panicked")).size_full()
+    }
+}
+
+#[test]
+#[expect(clippy::disallowed_methods, reason = "the test reads back its own output directory")]
+fn gpui_capture_takes_the_scenes_after_failed_ones() {
+    let output = PathBuf::from(std::env::var_os("TEST_TMPDIR").unwrap()).join("failed-scenes");
+    std::fs::create_dir(&output).unwrap();
+    let scenes = ["gpui.test.a-error", "gpui.test.b-panic", "gpui.test.c-drawn"]
+        .map(|name| Scene { name, draw: () });
+    let plan = CapturePlan::new(
+        &scenes,
+        "gpui.test.",
+        "gpui.test.a-error@160x100;gpui.test.b-panic@160x100;gpui.test.c-drawn@160x100",
+        Shard::new(0, 1).unwrap(),
+    )
+    .unwrap();
+    let renderer = ShotRenderer::new().unwrap();
+
+    let error = plan
+        .take_shots(&output, |scene, size| match scene.name {
+            "gpui.test.a-error" => Err(io::Error::other("the draw failed").into()),
+            "gpui.test.b-panic" => renderer.capture(
+                scene.name,
+                size,
+                BaeShotLook::COMPONENT,
+                |_, cx| cx.new(|_| PanicsInPaint),
+                component_settle,
+            ),
+            _ => Ok(tile_shot()),
+        })
+        .unwrap_err()
+        .to_string();
+
+    assert_eq!(
+        error,
+        "scene capture failed:\n\
+         gpui.test.a-error: the draw failed\n\
+         gpui.test.b-panic: panicked: the paint panicked"
+    );
+    let mut files: Vec<_> = std::fs::read_dir(&output)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    files.sort();
+    assert_eq!(
+        files,
+        [
+            "gpui.test.a-error@gpui.failed",
+            "gpui.test.b-panic@gpui.failed",
+            "gpui.test.c-drawn@gpui.json",
+            "gpui.test.c-drawn@gpui.png",
+        ]
+    );
+    let reason =
+        |name: &str| std::fs::read_to_string(output.join(format!("{name}@gpui.failed"))).unwrap();
+    assert_eq!(reason("gpui.test.a-error"), "the draw failed");
+    assert_eq!(reason("gpui.test.b-panic"), "panicked: the paint panicked");
 }

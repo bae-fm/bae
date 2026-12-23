@@ -41,19 +41,14 @@ pub fn take() -> gpui::Result<()> {
         )
         .collect();
     let plan = CapturePlan::new(&scenes, &selection, &sizes, shard)?;
-    let mut scenes = plan.scenes().peekable();
-    if scenes.peek().is_none() {
+    if plan.is_empty() {
         return Ok(());
     }
     let renderer = ShotRenderer::new()?;
-    for (scene, size) in scenes {
-        let shot = match scene.draw {
-            Draw::Component(draw) => {
-                capture_component(&renderer, Scene { name: scene.name, draw }, size)?
-            }
-            Draw::Screen(draw) => draw(&renderer, scene.name, size)?,
-        };
-        shot.write(&output, scene.name)?;
-    }
-    Ok(())
+    plan.take_shots(&output, |scene, size| match scene.draw {
+        Draw::Component(draw) => {
+            capture_component(&renderer, Scene { name: scene.name, draw }, size)
+        }
+        Draw::Screen(draw) => draw(&renderer, scene.name, size),
+    })
 }

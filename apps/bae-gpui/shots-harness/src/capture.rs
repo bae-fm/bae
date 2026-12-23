@@ -1,4 +1,13 @@
-use std::{cell::RefCell, fs::File, io, path::Path, rc::Rc, sync::Arc};
+use std::{
+    any::Any,
+    cell::RefCell,
+    fs::File,
+    io,
+    panic::{catch_unwind, AssertUnwindSafe},
+    path::Path,
+    rc::Rc,
+    sync::Arc,
+};
 
 use bae_gpui_bae_kit::{
     appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
@@ -15,7 +24,7 @@ use gpui::{
 use gpui_renderer_wgpu::{wgpu, CosmicTextSystem, WgpuContext};
 use image::{codecs::png::PngEncoder, ExtendedColorType, ImageEncoder, RgbaImage};
 
-use crate::{elements::Frame, BoardSize};
+use crate::{elements::Frame, BoardSize, CapturePlan, Scene};
 
 #[derive(Clone, Copy)]
 pub struct BaeShotLook {
@@ -190,6 +199,55 @@ impl ShotRenderer {
             .into());
         }
         Ok(CapturedShot { pixels, json })
+    }
+}
+
+impl<C: Copy> CapturePlan<C> {
+    /// Draws each planned scene and writes its shot into `output`. A scene whose draw or write
+    /// fails or panics gets `<name>@gpui.failed` with the reason, and the later scenes are still
+    /// taken. The error then names each failed scene with its reason.
+    pub fn take_shots(
+        self,
+        output: &Path,
+        mut draw: impl FnMut(Scene<C>, BoardSize) -> gpui::Result<CapturedShot>,
+    ) -> gpui::Result<()> {
+        let mut failures = Vec::new();
+        for (scene, size) in self.scenes() {
+            let name = scene.name;
+            // Each scene draws in an app and a window of its own, so a panic leaves the
+            // later scenes nothing half changed.
+            let taken = catch_unwind(AssertUnwindSafe(|| {
+                draw(scene, size).and_then(|shot| shot.write(output, name))
+            }));
+            let reason = match taken {
+                Ok(Ok(())) => continue,
+                Ok(Err(error)) => format!("{error:#}"),
+                Err(panic) => format!("panicked: {}", panic_message(panic.as_ref())),
+            };
+            failures.push(format!("{name}: {reason}"));
+            if let Err(error) = write_failure(output, name, &reason) {
+                failures.push(format!("{name}: writing its .failed file: {error}"));
+            }
+        }
+        if failures.is_empty() {
+            return Ok(());
+        }
+        Err(io::Error::other(format!("scene capture failed:\n{}", failures.join("\n"))).into())
+    }
+}
+
+#[expect(clippy::disallowed_methods, reason = "Bazel supplies the shot output directory")]
+fn write_failure(output: &Path, name: &str, reason: &str) -> io::Result<()> {
+    std::fs::write(output.join(format!("{name}@gpui.failed")), reason)
+}
+
+fn panic_message(panic: &(dyn Any + Send)) -> &str {
+    if let Some(message) = panic.downcast_ref::<&str>() {
+        message
+    } else if let Some(message) = panic.downcast_ref::<String>() {
+        message
+    } else {
+        "with a value that is no text"
     }
 }
 

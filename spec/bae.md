@@ -10085,7 +10085,10 @@ app to reach that call and finish the other work before the capture proceeds.
 The harness then refreshes the window and records visible elements from the
 final paint. The renderer reads pixels from that same draw. The shot saves
 the picture at 2× and reports element positions and scroll clips in logical
-window points.
+window points. The harness attempts each selected scene. For a scene whose draw
+or write fails or panics, the harness writes the reason into
+`<name>@gpui.failed` beside the shots, and after the last scene the test fails
+and names each failed scene.
 
 The GPUI motion recorder uses the fake core with GPUI and its platform
 interface. A scene declares its fixture, initial pose, expected refresh slots
