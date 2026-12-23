@@ -4,7 +4,8 @@ use bae_gpui_bae_kit::BridgeLibraryBrowseSection;
 
 /// The space between rows and between the cards of a row.
 pub(crate) const ROW_GAP: f64 = 32.;
-const SIDE_INSET: f64 = 16.;
+/// The space beside the rows, and between a card and the detail under it.
+pub(crate) const SIDE_INSET: f64 = 16.;
 
 /// Horizontal destinations at the available width, in logical points.
 #[derive(Clone, Copy, Debug, PartialEq)]

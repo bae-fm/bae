@@ -4,14 +4,20 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, ThemeRadius};
-use bae_gpui_bae_kit_services::ImageCore;
+use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
 use gpui::{
     div, point, px, size, AnyElement, AnyView, App, AvailableSpace, Bounds, BoxShadow, Context,
     InteractiveElement, IntoElement, Pixels, Point, Styled, Window,
 };
 
 use super::{cards::Placed, GpuiAlbumGrid};
-use crate::AlbumGridMetrics;
+use crate::{AlbumGridAnchor, AlbumGridRows, AlbumOrder};
+
+/// How far below the panel its shadow starts, and how far it blurs.
+const SHADOW_OFFSET: f64 = 18.;
+const SHADOW_BLUR: f64 = 28.;
+/// How far the panel's shadow reaches below the panel.
+pub(super) const SHADOW_REACH: f64 = SHADOW_OFFSET + SHADOW_BLUR;
 
 /// Builds the view of the detail of the album with the given ID.
 pub(super) type DetailBuilder = Rc<dyn Fn(&str, &mut Window, &mut App) -> AnyView>;
@@ -26,8 +32,14 @@ pub(super) struct DetailView {
 /// The detail the rows have.
 pub(super) struct ShownDetail {
     detail: DetailView,
-    /// The list position of the card the detail is under.
-    position: usize,
+    /// The card the detail is under, which core places.
+    card: AlbumCard,
+}
+
+impl ShownDetail {
+    pub(super) fn card(&self) -> &AlbumCard {
+        &self.card
+    }
 }
 
 /// The shown detail, rendered and measured for one draw.
@@ -54,8 +66,8 @@ impl MeasuredDetail {
         let bounds = Bounds::new(origin, size(width, px(self.height as f32)));
         let shadow = BoxShadow {
             color: theme.color(GpuiThemeColor::SHADOW).into(),
-            offset: point(px(0.), px(18.)),
-            blur_radius: px(28.),
+            offset: point(px(0.), px(SHADOW_OFFSET as f32)),
+            blur_radius: px(SHADOW_BLUR as f32),
             spread_radius: px(0.),
             inset: false,
         };
@@ -86,24 +98,12 @@ fn measure(view: &DetailView, width: f64, window: &mut Window, cx: &mut App) -> 
 }
 
 impl<H: ImageCore> GpuiAlbumGrid<H> {
-    /// Whether the rows' detail is not the open album's at `position`.
-    pub(super) fn detail_moves(&self, position: Option<usize>) -> bool {
-        let Some(position) = position else { return false };
-        !self.shown.as_ref().is_some_and(|shown| {
-            Some(&shown.detail.album_id) == self.album.as_ref() && shown.position == position
-        })
-    }
-
-    /// Choose the detail the rows have, and render it. `position` is where
-    /// core places the open album's card, none while it has not.
-    ///
-    /// The open album's detail shows once it has something to show and a card
-    /// to be under. Until then the detail of the album open before stays,
-    /// under the card it was under.
+    /// Render the detail that `rows`, in `order`, are to have, at their width.
+    /// None when they are to have none, or core has not placed its card.
     pub(super) fn lay_detail(
         &mut self,
-        position: Option<usize>,
-        metrics: AlbumGridMetrics,
+        order: &AlbumOrder,
+        rows: &AlbumGridRows,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<MeasuredDetail> {
@@ -113,49 +113,54 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 DetailView { album_id, view }
             });
         }
-        let width = metrics.row_width;
-        let open = self.detail.clone().and_then(|detail| {
-            // Rendering the view starts its reads, placed or not.
-            let (content, height) = measure(&detail, width, window, cx);
-            let kept = self
-                .shown
-                .as_ref()
-                .filter(|shown| shown.detail.album_id == detail.album_id)
-                .map(|shown| shown.position);
-            let position = position.or(kept)?;
-            (height > 0.).then_some((detail, position, content, height))
+        let width = rows.metrics().row_width;
+        // Rendering the open album's view starts its reads, placed or not.
+        let open = self.detail.clone().map(|detail| {
+            let measured = measure(&detail, width, window, cx);
+            (detail, measured)
         });
-        if let Some((detail, position, content, height)) = open {
-            self.leave_detail_anchor(Some(&detail.album_id));
-            self.shown = Some(ShownDetail { detail, position });
-            return Some(MeasuredDetail { position, height, content });
-        }
-        // Nothing of the open album to show: its own detail leaves, and so
-        // does any once no album is open.
-        if self.shown.as_ref().is_some_and(|shown| {
-            self.album.as_ref().is_none_or(|album| *album == shown.detail.album_id)
-        }) {
-            if self.album.is_none() {
-                self.leave_detail_anchor(None);
-            }
-            self.shown = None;
-        }
-        let shown = self.shown.as_ref()?;
-        let (detail, position) = (shown.detail.clone(), shown.position);
-        let (content, height) = measure(&detail, width, window, cx);
-        Some(MeasuredDetail { position, height, content })
+        self.choose_detail(order, open.as_ref().map(|(_, (_, height))| *height), rows, cx);
+        let position = self.detail_position(order, cx)?;
+        let shown = self.shown.as_ref()?.detail.clone();
+        let (content, height) = match open {
+            Some((detail, measured)) if detail.album_id == shown.album_id => measured,
+            _ => measure(&shown, width, window, cx),
+        };
+        (height > 0.).then_some(MeasuredDetail { position, height, content })
     }
 
-    /// An anchor on the shown detail stays with its card when the rows are
-    /// about to lose that detail for the one of `album`.
-    fn leave_detail_anchor(&mut self, album: Option<&String>) {
-        let Some(shown) = &self.shown else { return };
-        if Some(&shown.detail.album_id) == album {
-            return;
-        }
-        let Some(frame) = &self.frame else { return };
-        if let Some(anchor) = &mut self.anchor {
-            anchor.leave_detail(&frame.rows, self.offset, &|position| frame.card_at(position));
-        }
+    /// Say which album's detail the rows are to have, and under which card.
+    /// The open album's detail shows once it has something to show and core has
+    /// placed its card in `order`. Until then the detail of the album open
+    /// before stays, under its own card.
+    fn choose_detail(
+        &mut self,
+        order: &AlbumOrder,
+        open_height: Option<f64>,
+        rows: &AlbumGridRows,
+        cx: &Context<Self>,
+    ) {
+        let next = match (&self.detail, self.open_card(), open_height) {
+            (Some(detail), Some(card), Some(height)) => {
+                let request = Self::place_request(order, card.clone());
+                match self.places.read(cx).answer(&request) {
+                    Some(Ok(Some(_))) if height > 0. => {
+                        Some(ShownDetail { detail: detail.clone(), card })
+                    }
+                    // The grid can't say where the open album is.
+                    Some(Err(_)) => None,
+                    // The open album's own detail leaves once it has nothing to
+                    // show.
+                    _ => self
+                        .shown
+                        .take()
+                        .filter(|shown| shown.detail.album_id != detail.album_id || height > 0.),
+                }
+            }
+            _ => None,
+        };
+        let stays = next.as_ref().map(|shown| shown.detail.album_id.as_str());
+        AlbumGridAnchor::leave_detail(&mut self.anchor, rows, stays);
+        self.shown = next;
     }
 }

@@ -741,9 +741,10 @@ heading pushes it off. The grid keeps a slot on top as the Mac grid does (*How
 the album grid moves*) through a change of columns, a new order, grouping turned
 on or off, and albums coming or going above it. It keeps drawing the old order
 until core has placed that album in the new one and the rows at that place have
-loaded, and, when the new order groups by artist, until core has also placed the
-open album's card in it. When core's read of a place fails, the grid shows the
-failure, and keeps its place in the list when the place is that album's. Grouped
+loaded, and until core has also placed the open album's card in it. When core's
+read of a place fails, the grid shows the failure, keeps its place in the list
+when the place is that album's, and shows no detail for an open album whose card
+it couldn't place. Grouped
 by artist, one card of the open album shows as open, the card of the entry that
 the grid keeps the album's detail with (below), and a press of that card closes
 the album. A place whose album the grid hasn't read shows a still square where

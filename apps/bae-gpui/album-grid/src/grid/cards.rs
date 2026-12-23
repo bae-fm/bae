@@ -24,7 +24,10 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
-use super::{menu::card_menu, AlbumTargets, DrawnAt, GpuiAlbumGrid, ThumbDrag};
+use super::{
+    detail::SHADOW_REACH as DETAIL_SHADOW_REACH, menu::card_menu, AlbumTargets, DrawnAt,
+    GpuiAlbumGrid, ThumbDrag,
+};
 use crate::{
     AlbumGridRow, AlbumGridRowHeights, AlbumGridRows, AlbumOrder, GpuiAlbumTile,
     GpuiArtistGroupHeading, TileLines,
@@ -269,13 +272,18 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                         drawn.elements.push(placed);
                     }
                 }
-                AlbumGridRow::Detail { .. } => {
-                    if let Some(detail) = detail.take() {
-                        let origin = point(px(metrics.row_left as f32), top);
-                        let width = px(metrics.row_width as f32);
-                        drawn.elements.extend(detail.placed(origin, width, draw.theme));
-                    }
-                }
+                // The detail is placed below, as its shadow reaches further
+                // than a card's.
+                AlbumGridRow::Detail { .. } => {}
+            }
+        }
+        if let Some(row) = rows.detail() {
+            let top = row.top - self.offset;
+            if top < height && top + row.height + DETAIL_SHADOW_REACH > 0. {
+                let detail = detail.take().expect("rows with a detail row come with its view");
+                let origin = point(px(metrics.row_left as f32), px(top as f32));
+                let width = px(metrics.row_width as f32);
+                drawn.elements.extend(detail.placed(origin, width, draw.theme));
             }
         }
         if let Some(thumb) = self.thumb(view, draw.theme, cx) {

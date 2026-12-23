@@ -177,13 +177,13 @@ const PITCH: f64 = 218. + HEIGHTS.card_text + 32.;
 
 #[test]
 fn scroll_sets_anchor() {
-    let anchor = AlbumGridAnchor::on_top(&flat(80), PITCH * 3. + 10., &loaded_card);
+    let anchor = AlbumGridAnchor::on_top(&flat(80), PITCH * 3. + 10., &loaded_card, None);
     assert_eq!(anchor, anchored(12, 10.));
 }
 
 #[test]
 fn half_scrolled_row_gives_way() {
-    let anchor = AlbumGridAnchor::on_top(&flat(80), PITCH * 3.6, &loaded_card).unwrap();
+    let anchor = AlbumGridAnchor::on_top(&flat(80), PITCH * 3.6, &loaded_card, None).unwrap();
     assert_eq!(anchor.position(), 16);
     assert!(anchor.delta < 0.);
 }
@@ -201,11 +201,16 @@ fn with_an_open_row() -> (AlbumGridRows, f64) {
     (rows, top)
 }
 
+/// The anchor at `offset` in rows whose detail is under `card(8)`.
+fn on_detail(rows: &AlbumGridRows, offset: f64) -> AlbumGridAnchor {
+    AlbumGridAnchor::on_top(rows, offset, &loaded_card, Some(&card(8))).unwrap()
+}
+
 #[test]
 fn detail_anchor() {
     let (rows, top) = with_an_open_row();
-    let anchor = AlbumGridAnchor::on_top(&rows, top + 20., &loaded_card).unwrap();
-    let slot = AlbumGridSlot::Detail { position: 8 };
+    let anchor = on_detail(&rows, top + 20.);
+    let slot = AlbumGridSlot::Detail { card: card(8), position: 8 };
     assert_eq!(anchor, AlbumGridAnchor { slot, delta: 20. });
     assert_eq!(anchor.offset(&rows), Some(top + 20.));
 }
@@ -213,7 +218,7 @@ fn detail_anchor() {
 #[test]
 fn detail_stays_on_top() {
     let (rows, top) = with_an_open_row();
-    let anchor = AlbumGridAnchor::on_top(&rows, top + 700., &loaded_card).unwrap();
+    let anchor = on_detail(&rows, top + 700.);
     assert_eq!((anchor.position(), anchor.delta), (8, 700.));
 }
 

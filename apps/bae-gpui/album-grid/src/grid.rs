@@ -168,8 +168,8 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     build_detail: DetailBuilder,
     /// The view of the open album's detail.
     detail: Option<DetailView>,
-    /// The detail the rows have, and the position of the card it is under: the
-    /// open album's, or while that one has nothing to show yet, the one before.
+    /// The detail the rows have, and the card it is under: the open album's,
+    /// or while that one has nothing to show yet, the one before.
     shown: Option<ShownDetail>,
 }
 
@@ -351,8 +351,13 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return;
         }
         self.offset = offset;
-        self.anchor =
-            AlbumGridAnchor::on_top(&frame.rows, offset, &|position| frame.card_at(position));
+        let detail = self.shown.as_ref().map(detail::ShownDetail::card);
+        self.anchor = AlbumGridAnchor::on_top(
+            &frame.rows,
+            offset,
+            &|position| frame.card_at(position),
+            detail,
+        );
         cx.emit(AlbumGridScrolled(px(offset as f32)));
         cx.notify();
     }
