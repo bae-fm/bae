@@ -6,7 +6,7 @@
     /// This device's open invites, a list a test hands the app at a time.
     public final class FakeInvites: InvitesSubscription, @unchecked Sendable {
         public let values: PullQueue<[BridgeInviteEntry]>
-        /// The invites the read handed the app last.
+        /// The newest list, whether handed to the app or still owed to it.
         private let entries = Recorded<[BridgeInviteEntry]>([])
 
         public init(line: OwedAnswers) {
