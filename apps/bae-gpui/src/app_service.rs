@@ -130,16 +130,15 @@ impl<H: LibrarySessionHandle> AppService<H> {
         );
         let mut subsonic_read = ScreenSubscription::default();
         let subsonic_store = cx.new(|cx| {
+            let report = report.clone();
             subsonic_read.start_with_context(
                 settings.subscribe_subsonic(),
                 &unanswered,
                 cx,
-                |store: &mut SubsonicStore, answer, cx| {
+                move |store: &mut SubsonicStore, answer, cx| {
                     match answer {
                         Ok(view) => store.apply(view, cx),
-                        Err(error) => {
-                            super::diagnostics::log_failure("Follow Subsonic status", &error)
-                        }
+                        Err(error) => report("Follow Subsonic status", &error, cx),
                     }
                     Delivery::Unchanged
                 },
