@@ -24,6 +24,15 @@ fn open_alert(stage: &mut Fixture, title: &'static str) -> PresentationId {
 }
 
 fn raise_alert(stage: &mut Fixture, title: &'static str, states_failure: bool) -> PresentationId {
+    let request = alert_request(stage, title, states_failure);
+    stage
+        .update(|stage, window, cx| {
+            stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx))
+        })
+        .expect("the alert opens")
+}
+
+fn alert_request(stage: &Fixture, title: &'static str, states_failure: bool) -> AlertRequest {
     let answers = stage.answers.clone();
     let answer = |label: &'static str, role: AlertButtonRole| {
         let answers = answers.clone();
@@ -34,7 +43,7 @@ fn raise_alert(stage: &mut Fixture, title: &'static str, states_failure: bool) -
             choose: Rc::new(move |_, _| answers.borrow_mut().push(name.clone())),
         }
     };
-    let request = AlertRequest {
+    AlertRequest {
         title: title.into(),
         message: Some("The library stays in the cloud.".into()),
         details: None,
@@ -45,12 +54,7 @@ fn raise_alert(stage: &mut Fixture, title: &'static str, states_failure: bool) -
         ],
         states_failure,
         scrim: true,
-    };
-    stage
-        .update(|stage, window, cx| {
-            stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx))
-        })
-        .expect("the alert opens")
+    }
 }
 
 /// Open a sheet of a fixed height over `content`, noting whether it is covered.
@@ -161,7 +165,7 @@ async fn an_alert_is_a_sheet_on_its_window(_cx: &mut TestAppContext) {
     stage.keys("tab");
     stage.keys("tab");
     stage.keys("tab");
-    stage.layers.window.press_space();
+    stage.layers.component.input.press_space();
     stage.settle();
     assert_eq!(stage.answers().len(), 1, "Tab stays on the alert's buttons");
     assert_ne!(stage.answers(), ["next"]);
@@ -218,9 +222,9 @@ async fn a_failures_alert_stays_when_its_sheet_closes(_cx: &mut TestAppContext) 
 async fn an_alert_from_a_layer_shows_on_its_panel(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let sheet = open_sheet(&mut stage, sheet_content);
-    assert!(stage.layers.window.visual.debug_bounds("open-sheet").is_some());
+    assert!(stage.layers.component.input.visual.debug_bounds("open-sheet").is_some());
     let alert = open_alert(&mut stage, "Remove Home music?");
-    assert!(stage.layers.window.visual.debug_bounds("covered-sheet").is_some());
+    assert!(stage.layers.component.input.visual.debug_bounds("covered-sheet").is_some());
     stage.keys("escape");
     assert_eq!(stage.answers(), ["cancel"]);
     assert!(!stage.is_open(alert) && stage.is_open(sheet));
@@ -232,7 +236,7 @@ async fn the_error_alert_shows_over_the_sheet(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let sheet = open_sheet(&mut stage, sheet_content);
     open_alert(&mut stage, "Error");
-    stage.layers.window.click("alert-answer-0");
+    stage.layers.component.input.click("alert-answer-0");
     stage.settle();
     assert_eq!(stage.answers(), ["remove"], "the alert takes the click over the sheet");
     assert!(stage.is_open(sheet));
@@ -242,9 +246,10 @@ async fn the_error_alert_shows_over_the_sheet(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn the_caller_does_not_read_the_binding(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
-    stage.layers.counter.take();
-    open_alert(&mut stage, "Error");
-    WorkBudget::discrete("Raise an alert").check(&stage.layers.counter.take()).unwrap();
+    let request = alert_request(&stage, "Error", false);
+    stage.layers.component.update("Raise an alert", |stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx)).unwrap();
+    });
     stage.input("Answer the alert", |window| window.shortcut("escape"));
     stage.finish();
 }
@@ -255,7 +260,7 @@ async fn an_alert_asked_for_at_first_build_is_raised(_cx: &mut TestAppContext) {
     // The stack takes a request from the window's first turn, before a draw.
     let id = open_alert(&mut stage, "Error");
     assert!(stage.is_open(id));
-    assert!(stage.layers.window.visual.debug_bounds("alert").is_some());
+    assert!(stage.layers.component.input.visual.debug_bounds("alert").is_some());
     stage.finish();
 }
 
@@ -359,12 +364,11 @@ async fn resize_builds_no_content(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     open_sheet(&mut stage, sheet_content);
     assert_eq!(stage.bounds("sheet").size.height, px(600. - 40.));
-    stage.layers.counter.take();
-    stage.layers.window.resize(size(px(700.), px(500.)));
-    stage.settle();
-    assert_eq!(stage.bounds("sheet").size.height, px(500. - 40.));
     // A resize draws the window again, and each view in it once.
-    WorkBudget::discrete("Resize under a sheet").check(&stage.layers.counter.take()).unwrap();
+    stage.layers.component.counted(WorkBudget::discrete("Resize under a sheet"), |window| {
+        window.resize(size(px(700.), px(500.)))
+    });
+    assert_eq!(stage.bounds("sheet").size.height, px(500. - 40.));
     stage.finish();
 }
 
@@ -393,13 +397,13 @@ async fn a_frozen_spinner_over_a_sheet_asks_for_no_draw(_cx: &mut TestAppContext
         let content = cx.new(|_| WaitingContent { motion, focus: focus.clone() });
         (content.into(), focus)
     });
-    stage.layers.counter.take();
-    stage.layers.app.cx.background_executor.advance_clock(Duration::from_secs(1));
-    stage.settle();
-    WorkBudget::discrete("A frozen spinner over a sheet")
-        .allow_draws(0, "frozen motion moves nothing")
-        .check(&stage.layers.counter.take())
-        .unwrap();
+    let budget = WorkBudget::discrete("A frozen spinner over a sheet")
+        .allow_draws(0, "frozen motion moves nothing");
+    stage
+        .layers
+        .component
+        .app
+        .counted(budget, |app| app.cx.background_executor.advance_clock(Duration::from_secs(1)));
     stage.finish();
 }
 
@@ -407,7 +411,7 @@ async fn a_frozen_spinner_over_a_sheet_asks_for_no_draw(_cx: &mut TestAppContext
 async fn panel_follows_and_keeps_key(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let sheet = open_sheet(&mut stage, sheet_content);
-    stage.layers.window.resize(size(px(700.), px(500.)));
+    stage.layers.component.input.resize(size(px(700.), px(500.)));
     stage.settle();
     assert_eq!(stage.bounds("sheet").center().x, px(350.));
     stage.keys("escape");
@@ -445,12 +449,12 @@ async fn closing_the_window_withdraws_its_entries(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     open_sheet(&mut stage, sheet_content);
     let stack = stage.update(|stage, _, _| stage.stack.downgrade());
-    let Fixture { layers: LayerWindow { view, mut window, app, .. }, .. } = stage;
+    let LayerWindow { view, mut component } = stage.layers;
     drop(view);
-    window.visual.update(|window, _| window.remove_window());
-    app.cx.run_until_parked();
+    component.input.visual.update(|window, _| window.remove_window());
+    component.app.cx.run_until_parked();
     assert!(stack.upgrade().is_none());
-    app.finish();
+    component.app.finish();
 }
 
 #[gpui::test]
@@ -483,17 +487,17 @@ impl Render for EnvironmentProbe {
 #[gpui::test]
 async fn layer_reads_the_environment(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
-    let store = stage.layers.app.cx.new(|_| SharedString::from("rip.log"));
+    let store = stage.layers.component.app.cx.new(|_| SharedString::from("rip.log"));
     let read = store.clone();
     open_sheet(&mut stage, move |_, cx| {
         let focus = cx.focus_handle();
         let probe = cx.new(|_| EnvironmentProbe { store: read, focus: focus.clone() });
         (probe.into(), focus)
     });
-    let scheme = stage.layers.window.visual.update(|window, _| window.appearance());
+    let scheme = stage.layers.component.input.visual.update(|window, _| window.appearance());
     assert!(stage.node("Label", &format!("rip.log {scheme:?}")).is_some());
 
-    store.update(&mut stage.layers.app.cx, |name, cx| {
+    store.update(&mut stage.layers.component.app.cx, |name, cx| {
         *name = "cover.jpg".into();
         cx.notify();
     });
@@ -513,10 +517,16 @@ async fn paste_reaches_the_layer(_cx: &mut TestAppContext) {
         let focus = entity.read(cx).editor().read(cx).focus_handle(cx);
         (entity.into(), focus)
     });
-    stage.layers.app.cx.write_to_clipboard(ClipboardItem::new_string("Low Tide Hours".into()));
+    stage
+        .layers
+        .component
+        .app
+        .cx
+        .write_to_clipboard(ClipboardItem::new_string("Low Tide Hours".into()));
     stage.keys("ctrl-v");
     let field = field.borrow().clone().expect("the sheet has its field");
-    let text = stage.layers.app.cx.read(|cx| field.read(cx).editor().read(cx).text().to_owned());
+    let text =
+        stage.layers.component.app.cx.read(|cx| field.read(cx).editor().read(cx).text().to_owned());
     assert_eq!(text, "Low Tide Hours");
     stage.finish();
 }
@@ -527,7 +537,7 @@ async fn system_sheet(_cx: &mut TestAppContext) {
     open_sheet(&mut stage, sheet_content);
     for _ in 0..4 {
         stage.keys("tab");
-        stage.layers.window.press_space();
+        stage.layers.component.input.press_space();
         stage.settle();
     }
     assert!(stage.answers().is_empty(), "Tab never leaves the sheet for the window behind");

@@ -122,7 +122,7 @@ impl Fixture {
     }
 
     pub(super) fn settle(&mut self) {
-        self.layers.app.settle().unwrap();
+        self.layers.component.app.settle().unwrap();
     }
 
     /// Run `input` and check the draws it took against the limit for one input.
@@ -138,7 +138,8 @@ impl Fixture {
         let stage = self.layers.view.clone();
         let result = self
             .layers
-            .window
+            .component
+            .input
             .visual
             .update(|window, cx| stage.update(cx, |stage, cx| update(stage, window, cx)));
         self.settle();
@@ -168,19 +169,20 @@ impl Fixture {
 
     pub(super) fn bounds(&mut self, selector: &'static str) -> gpui::Bounds<Pixels> {
         self.layers
-            .window
+            .component
+            .input
             .visual
             .debug_bounds(selector)
             .unwrap_or_else(|| panic!("nothing is drawn as {selector}"))
     }
 
     pub(super) fn click_at(&mut self, position: Point<Pixels>) {
-        self.layers.window.visual.simulate_click(position, Modifiers::none());
+        self.layers.component.input.visual.simulate_click(position, Modifiers::none());
         self.settle();
     }
 
     pub(super) fn keys(&mut self, keys: &str) {
-        self.layers.window.shortcut(keys);
+        self.layers.component.input.shortcut(keys);
         self.settle();
     }
 
@@ -194,11 +196,11 @@ impl Fixture {
 
     /// The accessibility node of `role` named `label`.
     pub(super) fn node(&mut self, role: &str, label: &str) -> Option<serde_json::Value> {
-        if !self.layers.window.visual.update(|window, _| window.is_a11y_active()) {
-            self.layers.window.activate_accessibility();
+        if !self.layers.component.input.visual.update(|window, _| window.is_a11y_active()) {
+            self.layers.component.input.activate_accessibility();
             self.settle();
         }
-        let tree = self.layers.window.tree();
+        let tree = self.layers.component.input.tree();
         tree["nodes"]
             .as_object()
             .expect("GPUI reports nodes")

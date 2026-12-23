@@ -98,30 +98,30 @@ impl Stage {
 
     fn connect(&mut self, connecting: Option<Connecting>) {
         let view = self.layers.view.clone();
-        self.layers.window.visual.update(|_, cx| {
+        self.layers.component.input.visual.update(|_, cx| {
             view.update(cx, |view, cx| {
                 view.connecting = connecting;
                 cx.notify();
             })
         });
-        self.layers.app.settle().unwrap();
+        self.layers.component.app.settle().unwrap();
     }
 
     /// List `receivers` in place of the ones listed, as the receivers' live query does, and draw
     /// the frame after, when a popover whose button left closes.
     fn list(&mut self, receivers: Vec<BridgeListedCastReceiver>) {
         let view = self.layers.view.clone();
-        self.layers.window.visual.update(|_, cx| {
+        self.layers.component.input.visual.update(|_, cx| {
             view.update(cx, |view, cx| {
                 view.receivers = receivers;
                 cx.notify();
             })
         });
-        self.layers.app.settle().unwrap();
-        self.layers.window.visual.update(|window, cx| {
+        self.layers.component.app.settle().unwrap();
+        self.layers.component.input.visual.update(|window, cx| {
             window.simulate_next_frame(cx);
         });
-        self.layers.app.settle().unwrap();
+        self.layers.component.app.settle().unwrap();
     }
 
     fn calls(&self) -> Vec<String> {
@@ -129,7 +129,7 @@ impl Stage {
     }
 
     fn words(&mut self) -> Vec<String> {
-        self.layers.window.painted_texts().into_iter().map(|(words, _)| words).collect()
+        self.layers.component.input.painted_texts().into_iter().map(|(words, _)| words).collect()
     }
 
     /// The words the open details paint, from their title on.
@@ -141,7 +141,7 @@ impl Stage {
 
     /// Where the window paints `words`, which it paints once.
     fn painted(&mut self, words: &str) -> Bounds<Pixels> {
-        let painted = self.layers.window.painted_texts();
+        let painted = self.layers.component.input.painted_texts();
         let mut shown = painted.into_iter().filter(|(shown, _)| shown == words);
         let (_, bounds) = shown.next().unwrap_or_else(|| panic!("the window paints {words}"));
         assert!(shown.next().is_none(), "the window paints {words} twice");
@@ -162,9 +162,9 @@ impl Stage {
 
     /// The names of the window's buttons, sorted.
     fn button_names(&mut self) -> Vec<String> {
-        self.layers.window.activate_accessibility();
-        self.layers.app.settle().unwrap();
-        let tree = self.layers.window.tree();
+        self.layers.component.input.activate_accessibility();
+        self.layers.component.app.settle().unwrap();
+        let tree = self.layers.component.input.tree();
         let mut names: Vec<_> = tree["nodes"]
             .as_object()
             .expect("GPUI reports nodes")
@@ -271,20 +271,27 @@ async fn the_wait_shows_on_the_row_of_its_receiver(_cx: &mut TestAppContext) {
     stage.connect(Some(Connecting { receiver: kitchen().receiver, owner_deciding: false }));
     assert_eq!(stage.words(), ["Den receiver", "UPnP", "Kitchen", "Connecting…"]);
 
-    assert!(stage.layers.window.visual.debug_bounds("spinner-den").is_none());
+    assert!(stage.layers.component.input.visual.debug_bounds("spinner-den").is_none());
     let spinner = stage
         .layers
-        .window
+        .component
+        .input
         .visual
         .debug_bounds("spinner-kitchen")
         .expect("the row shows a spinner");
-    let row = stage.layers.window.visual.debug_bounds("cast-kitchen").expect("the row is a button");
+    let row = stage
+        .layers
+        .component
+        .input
+        .visual
+        .debug_bounds("cast-kitchen")
+        .expect("the row is a button");
     assert!(row.contains(&spinner.center()), "{spinner:?} in {row:?}");
 
     // The button's name says the wait, so a screen reader reads no spinner beside it.
-    stage.layers.window.activate_accessibility();
-    stage.layers.app.settle().unwrap();
-    let tree = stage.layers.window.tree();
+    stage.layers.component.input.activate_accessibility();
+    stage.layers.component.app.settle().unwrap();
+    let tree = stage.layers.component.input.tree();
     let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
     assert!(nodes.values().all(|node| node["aria"]["role"] != "ProgressIndicator"), "{tree}");
     stage.close();
@@ -362,7 +369,7 @@ async fn details_close_when_the_receiver_leaves_the_list(_cx: &mut TestAppContex
     stage.open_details("more-kitchen");
 
     stage.list(vec![den()]);
-    assert!(stage.layers.window.visual.debug_bounds("cast-receiver-details").is_none());
+    assert!(stage.layers.component.input.visual.debug_bounds("cast-receiver-details").is_none());
     assert_eq!(stage.words(), ["Den receiver", "UPnP"]);
     stage.close();
 }
@@ -382,7 +389,8 @@ async fn details_wrap_a_long_model_and_address(_cx: &mut TestAppContext) {
     let values = [stage.painted(model), stage.painted(address)];
     let details = stage
         .layers
-        .window
+        .component
+        .input
         .visual
         .debug_bounds("cast-receiver-details")
         .expect("the details are open");

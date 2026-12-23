@@ -80,9 +80,9 @@ impl Stage {
 
     /// The accessibility nodes of `role`, in no order.
     fn nodes(&mut self, role: &str) -> Vec<Value> {
-        self.layers.window.activate_accessibility();
-        self.layers.app.settle().unwrap();
-        let tree = self.layers.window.tree();
+        self.layers.component.input.activate_accessibility();
+        self.layers.component.app.settle().unwrap();
+        let tree = self.layers.component.input.tree();
         let nodes = tree["nodes"].as_object().expect("GPUI reports nodes");
         nodes.values().filter(|node| node["aria"]["role"] == role).cloned().collect()
     }
@@ -110,7 +110,7 @@ async fn choosing_a_destination_sends_it_once(_cx: &mut TestAppContext) {
             ("\"This computer\"".to_owned(), "\"True\"".to_owned()),
         ]
     );
-    let painted = stage.layers.window.painted_texts();
+    let painted = stage.layers.component.input.painted_texts();
     let words: Vec<_> = painted.iter().map(|(words, _)| words.as_str()).collect();
     assert_eq!(words, ["This computer", "This computer", "Cloud"]);
     let cloud = painted[2].1.center();
