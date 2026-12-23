@@ -4607,8 +4607,8 @@ release in Storage Manager, whose *Retry* queues the release's pin again; nothin
 track plays, leaves no record: its failure goes to whatever read it. A release
 becomes pinned only once every file lands. The
 queue is kept on the device across restarts, entries and pause: a release that
-wasn't fully pinned stays as it was, and the entry that was downloading
-downloads again from its start. coven downloads each file whole first and pins
+wasn't fully pinned stays as it was, and the pin that was downloading
+continues from the bytes it kept. coven downloads each file whole first and pins
 nothing until then; one write pins every file of the release once the last is whole and takes it out of the queue
 ([coven §17.8](https://github.com/bae-fm/coven/blob/main/spec/coven.md#178-cache-and-pinning)),
 so a failed or cancelled pin leaves no file of it pinned. The release
