@@ -82,7 +82,7 @@ fn balanced_width(
         let lines = window
             .text_system()
             .shape_text(text.clone(), font_size, std::slice::from_ref(&run), Some(width), None)
-            .expect("shaping a title succeeds");
+            .expect("shaping the text succeeds");
         let count: usize = lines.iter().map(|line| line.wrap_boundaries().len() + 1).sum();
         let widest = lines.iter().map(|line| line.width()).fold(Pixels::ZERO, Pixels::max);
         (count, widest)

@@ -5,10 +5,10 @@
 /* A Gpui component is the Mac component it ports, drawn in the app's face: the desktop components' styles draw their text in --font-sans, which each Gpui component's root sets to Inter (desktopParts). */
 .bae-g { --font-sans: var(--font-gpui); }
 .bae-g, .bae-g * { font-optical-sizing: none !important; }
-/* The app fills each line with the words that fit, so the boards turn off `text-wrap: pretty` and `balance`, which the Mac sheets set. The exceptions are the text that the app wraps another way: an alert's title and an error's causes, whose last two words the app keeps together, as `pretty` does, and a step's headline, whose lines the app balances. */
+/* The app fills each line with the words that fit, so the boards turn off `text-wrap: pretty` and `balance`, which the Mac sheets set. The exceptions are the text that the app wraps another way: an alert's title and an error's causes, whose last two words the app keeps together, as `pretty` does, and a step's headline and the line under it, whose lines the app balances. */
 .bae-g, .bae-g * { text-wrap-style: auto !important; }
 .bae-g .bae-m-alert-title, .bae-g .bae-errdis-chain { text-wrap-style: pretty !important; }
-.bae-g .bae-m-step-title { text-wrap-style: balance !important; }
+.bae-g .bae-m-step-title, .bae-g .bae-m-step-text { text-wrap-style: balance !important; }
 /* Code fields, restore codes and file name examples use Inter at the monospaced type sizes. */
 .bae-g.bae-m-field, .bae-g.bae-m-restore, .bae-g.bae-m-filename { --font-mono: var(--font-gpui); }
 .bae-g.bae-m-sitelinks, .bae-g.bae-m-persontag { font-family: var(--font-sans); }

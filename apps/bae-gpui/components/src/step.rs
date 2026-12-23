@@ -1,7 +1,6 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
 use gpui::{
-    div, px, AnyElement, App, Div, InteractiveElement, ParentElement, Pixels, SharedString, Styled,
+    div, px, AnyElement, Div, InteractiveElement, ParentElement, Pixels, SharedString, Styled,
 };
 
 use crate::GpuiBalancedText;
@@ -20,7 +19,6 @@ impl GpuiStep {
         self,
         title_selector: &'static str,
         content: impl IntoIterator<Item = AnyElement>,
-        cx: &App,
     ) -> Div {
         let heading = div()
             .max_w(HEADING_WIDTH)
@@ -40,7 +38,7 @@ impl GpuiStep {
             .children(self.text.map(|text| {
                 div()
                     .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(text, cx))
+                    .child(GpuiBalancedText { text, max_width: HEADING_WIDTH })
             }));
 
         GpuiThemeTextStyle::BODY

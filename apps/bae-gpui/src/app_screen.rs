@@ -317,7 +317,6 @@ pub(super) fn keychain_locked<H: LibraryRemovalHost<Handle: DesktopServices>>(
         .element(
             "library-locked-title",
             [GpuiStepActions::element(vec![button]).into_any_element()],
-            cx,
         )
         .into_any_element()
 }

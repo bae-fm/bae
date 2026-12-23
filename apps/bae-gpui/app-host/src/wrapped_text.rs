@@ -1,11 +1,12 @@
 //! Wrapped text breaks and aligns its lines as the boards' browser does: the space where a line
 //! wraps hangs past the line, and is no part of the line's width.
 
-use bae_gpui_bae_kit::theme::GpuiThemeTextStyle;
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeTextStyle};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
+use bae_gpui_components::GpuiStep;
 use gpui::{
-    black, div, AppContext, Context, IntoElement, ParentElement, Pixels, Render, Styled, TextAlign,
-    Window,
+    black, div, px, size, AppContext, Context, IntoElement, ParentElement, Pixels, Render, Styled,
+    TextAlign, Window, WindowAppearance,
 };
 
 use crate::painted_scene::{Painted, Painter, SCALE};
@@ -54,4 +55,31 @@ fn a_centred_line_centres_its_words_without_the_space_after_them() {
     // The words leave less than a point of the line, half of which is before them.
     let moved = centred.sprites[0].bounds.origin.x - left.sprites[0].bounds.origin.x;
     assert!((0.0..=SCALE).contains(&moved.as_f32()), "the first line moved {moved:?}");
+}
+
+/// A step whose line is one word too long for one line of the heading.
+struct LongLineStep;
+
+impl Render for LongLineStep {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        GpuiStep {
+            title: "word".into(),
+            text: Some(["word"; 13].join(" ").into()),
+            theme: GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
+        }
+        .element("step-title", [])
+    }
+}
+
+#[test]
+fn the_line_under_a_steps_headline_leaves_no_word_alone() {
+    // Wider than the heading and the step's padding, so the heading takes its full width.
+    let painted =
+        Painter::new().paint_sized(size(px(600.), px(300.)), |_, cx| cx.new(|_| LongLineStep));
+    let line = GpuiThemeTextStyle::BODY.line_height.expect("the role names a line height");
+    let bottoms = painted.sprites.iter().map(|sprite| sprite.bounds.bottom().as_f32());
+    let lowest = bottoms.clone().fold(0., f32::max);
+    let last_line = bottoms.filter(|bottom| lowest - bottom < line.as_f32() * SCALE / 2.).count();
+    assert!(last_line > "word".len(), "the last line has {last_line} letters");
 }

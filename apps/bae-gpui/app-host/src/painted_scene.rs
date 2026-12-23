@@ -10,8 +10,8 @@ use std::{
 use bae_gpui_shots_harness::{bundled_text_system, component_settle, headless_context};
 use gpui::{
     px, size, AnyWindowHandle, App, Background, Bounds, DevicePixels, Entity, HeadlessAppContext,
-    HeadlessAtlas, Hsla, PlatformAtlas, PlatformHeadlessRenderer, Render, ScaledPixels, Scene,
-    Size, SpriteAnimationId, Window,
+    HeadlessAtlas, Hsla, Pixels, PlatformAtlas, PlatformHeadlessRenderer, Render, ScaledPixels,
+    Scene, Size, SpriteAnimationId, Window,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
 use image::RgbaImage;
@@ -113,8 +113,17 @@ impl Painter {
         &mut self,
         build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
     ) -> Painted {
+        self.paint_sized(size(px(400.), px(300.)), build)
+    }
+
+    /// [`Painter::paint`] in a window of `window_size`.
+    pub(crate) fn paint_sized<V: Render>(
+        &mut self,
+        window_size: Size<Pixels>,
+        build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+    ) -> Painted {
         let window: AnyWindowHandle =
-            self.cx.open_window(size(px(400.), px(300.)), build).expect("the window opens").into();
+            self.cx.open_window(window_size, build).expect("the window opens").into();
         self.cx.simulate_window_scale_factor_change(window, SCALE);
         component_settle(&mut self.cx, window).expect("the window draws");
         self.cx.capture_screenshot(window).expect("the renderer keeps the scene");

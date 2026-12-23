@@ -11,6 +11,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
                 text: None,
                 theme: BaeShotLook::COMPONENT.theme(),
             }
-            .element("step-title", [preview_slot("Code", cx)], cx),
+            .element("step-title", [preview_slot("Code", cx)]),
         )
     })];
