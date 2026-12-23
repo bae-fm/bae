@@ -9630,8 +9630,10 @@ each frame has the cards and the detail, and they limit the draws of each
 motion on displays of 60 and 120 Hz. Opening a detail, or switching it to
 another row, takes at most 38 and 69 draws, switching it within its row 5 and
 5, closing it 34 and 65, a change of columns from a window resize 35 and 66,
-one from the full-width setting 34 and 65, opening or closing the side pane 28
-and 53, and a quick run of these inputs 53 and 102.
+one from the full-width setting 34 and 65, and opening or closing the side pane
+28 and 53. A quick run makes six of these inputs, each before the spring before
+it rests: each input takes at most 6 draws, and the frames between and after the
+inputs take at most 53 and 102 draws in all.
 
 An ordinary input test locates controls by their identities and measured
 bounds. It finishes counting before it activates accessibility and draws the
