@@ -13,34 +13,35 @@ use bae_gpui_bae_kit::{
     BridgeScreen, BridgeUnfinishedRemoval, BugReporter, CauseChain,
 };
 use bae_gpui_bae_kit_services::{
-    close_library, HostStartError, HostWiring, LaunchProblems, LibraryCalls,
-    LibraryRemovalFinished, LibraryRemovalHost, LibraryRemovalProgress, LibraryRemovals,
-    LibrarySession, LibrarySessionOpener, Outcome, PreparedLibrary, WelcomeListings,
+    close_library, HostStartError, HostWiring, LaunchProblems, LibraryBootstrapHost, LibraryCalls,
+    LibraryRemovals, LibrarySession, LibrarySessionOpener, Outcome, PreparedLibrary,
+    WelcomeListings,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 #[cfg(debug_assertions)]
 use bae_gpui_bae_kit_views::test_work::{TestWork, Work};
+use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::{
     desktop_services::DesktopServices,
     file_panels::{FilePanel, FilePanelError, FilePanelResult},
     import_folder_entry::open_targets,
-    load_error::{LoadAction, LoadError},
+    load_error::{LoadAction, LoadError, LoadStep},
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_settings_window::GpuiSettingsWindow;
+use bae_gpui_welcome_screen::{GpuiWelcome, GpuiWelcomeContext, WelcomeEvent};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, AsyncApp, BackgroundExecutor, Context, Entity,
-    Task, WeakEntity, Window,
+    Subscription, Task, WeakEntity, Window,
 };
 
 use crate::{
-    app_screen::{AppScreen, LibraryFailure, LibraryNotice, LoadingWork, ProgressScreen},
+    app_screen::{AppScreen, LoadingWork, ProgressScreen},
     app_service::AppService,
     application_services::ApplicationServices,
     diagnostics::log_failure,
     instance::{Edition, OpenRequest},
     launch_notice::show_folder_without_library,
-    library_open_progress::progress_view,
     startup_failure::StartupFailure,
     RootView,
 };
@@ -58,7 +59,6 @@ pub(super) struct PendingOpen {
 pub(super) enum LibraryRequest {
     Discover,
     Open(String),
-    FinishRemoval,
     CloseWindow(AnyWindowHandle),
 }
 
@@ -83,18 +83,20 @@ impl LibraryOperation {
 }
 
 /// What is made over a started host, which `ApplicationServices` makes once.
-pub(super) struct HostServices<H: LibraryRemovalHost> {
+pub(super) struct HostServices<H: LibraryBootstrapHost<Handle: DesktopServices>> {
     host: Arc<H>,
     wiring: HostWiring<H>,
     library_listing: Entity<WelcomeListings>,
     library_removals: Entity<LibraryRemovals<H>>,
     launch_problems: LaunchProblems,
+    /// The name this computer goes by among the person's devices.
+    device_name: String,
     sorts: BrowseSortPreferences,
     /// Reports a screen the person opened to telemetry.
     report_screen: Rc<dyn Fn(BridgeScreen)>,
 }
 
-impl<H: LibraryRemovalHost> HostServices<H> {
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> HostServices<H> {
     pub(super) fn new(
         host: Arc<H>,
         reporter: Arc<dyn BugReporter>,
@@ -105,24 +107,22 @@ impl<H: LibraryRemovalHost> HostServices<H> {
     ) -> Self {
         let wiring = HostWiring::new(host.clone(), reporter, UnansweredCount::default());
         let library_listing = cx.new(|_| WelcomeListings::default());
-        let library_removals = cx.new(|_| {
-            LibraryRemovals::new(wiring.clone(), |error| {
-                log_failure("Read library progress", &error)
-            })
-        });
+        let library_removals = cx.new(|_| LibraryRemovals::new(wiring.clone(), log_feed_failure));
+        let device_name = gethostname::gethostname().to_string_lossy().into_owned();
         Self {
             host,
             wiring,
             library_listing,
             library_removals,
             launch_problems,
+            device_name,
             sorts,
             report_screen,
         }
     }
 }
 
-impl<H: LibraryRemovalHost> Clone for HostServices<H> {
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Clone for HostServices<H> {
     fn clone(&self) -> Self {
         Self {
             host: self.host.clone(),
@@ -130,13 +130,14 @@ impl<H: LibraryRemovalHost> Clone for HostServices<H> {
             library_listing: self.library_listing.clone(),
             library_removals: self.library_removals.clone(),
             launch_problems: self.launch_problems.clone(),
+            device_name: self.device_name.clone(),
             sorts: self.sorts.clone(),
             report_screen: self.report_screen.clone(),
         }
     }
 }
 
-pub(super) struct LibraryLifecycle<H: LibraryRemovalHost<Handle: DesktopServices>> {
+pub(super) struct LibraryLifecycle<H: LibraryBootstrapHost<Handle: DesktopServices>> {
     services: Option<HostServices<H>>,
     service: Option<AppService<H::Handle>>,
     operation: Option<LibraryOperation>,
@@ -144,7 +145,7 @@ pub(super) struct LibraryLifecycle<H: LibraryRemovalHost<Handle: DesktopServices
     closing_window: bool,
 }
 
-impl<H: LibraryRemovalHost<Handle: DesktopServices>> LibraryLifecycle<H> {
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> LibraryLifecycle<H> {
     pub(super) fn new() -> Self {
         Self {
             services: None,
@@ -210,13 +211,10 @@ impl RootView {
         mut on_line: impl FnMut(String, &mut App) + 'static,
     ) -> gpui::Result<bool> {
         let root = root.read(cx);
-        if matches!(
-            root.screen,
-            AppScreen::Notice(_)
-                | AppScreen::KeychainLocked { .. }
-                | AppScreen::StartupFailure(_)
-                | AppScreen::EmptyLibraryList
-        ) {
+        let failed =
+            matches!(root.screen, AppScreen::KeychainLocked { .. } | AppScreen::StartupFailure(_));
+        // The welcome shows where the fixture's library was to open.
+        if failed || root.welcome.is_some() {
             return Err(io::Error::other("The fixture's library did not open").into());
         }
         let Some(service) = &root.lifecycle.service else { return Ok(false) };
@@ -265,7 +263,7 @@ impl RootView {
 #[cfg(debug_assertions)]
 const CHANGE_LIBRARY_SESSION: &str = "Change library session";
 
-impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     #[cfg(all(debug_assertions, feature = "test-utils"))]
     pub const SESSION_CHANGE_WORK: &'static str = CHANGE_LIBRARY_SESSION;
 
@@ -402,9 +400,53 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
     }
 
     fn set_screen(&mut self, screen: AppScreen, cx: &mut Context<Self>) {
+        // A welcome screen lasts as long as the screen that shows it.
+        self.welcome = match (&screen, &self.lifecycle.service) {
+            (AppScreen::Home, None) => self.make_welcome(cx),
+            _ => None,
+        };
         self.screen = screen;
         cx.notify();
         self.deliver_opens(cx);
+    }
+
+    /// The welcome screen over the running library host, none before it runs.
+    fn make_welcome(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> Option<(Entity<GpuiWelcome<H>>, Subscription)> {
+        let services = self.lifecycle.services.as_ref()?;
+        let context = GpuiWelcomeContext {
+            wiring: services.wiring.clone(),
+            listings: services.library_listing.clone(),
+            removals: services.library_removals.clone(),
+            launch_problems: services.launch_problems.clone(),
+            device_name: services.device_name.clone(),
+            load_error: self.lifecycle.load_error.clone(),
+            feed_failed: log_feed_failure,
+            theme: self.theme.clone(),
+            strings: self.strings.clone(),
+            stack: self.presentations.clone(),
+        };
+        let welcome = cx.new(|cx| GpuiWelcome::new(context, cx));
+        let events = cx.subscribe(&welcome, |root, _, event, cx| root.welcome_asked(event, cx));
+        Some((welcome, events))
+    }
+
+    fn welcome_asked(&mut self, event: &WelcomeEvent<H::Prepared>, cx: &mut Context<Self>) {
+        match event {
+            WelcomeEvent::Open(id) => self.request(LibraryRequest::Open(id.clone()), cx),
+            WelcomeEvent::Created(prepared) => self
+                .open_prepared_library(prepared.clone(), None, cx)
+                .expect("the welcome screen shows over a running library host"),
+            WelcomeEvent::Retry(load) => match &load.step {
+                LoadStep::List => self.request(LibraryRequest::Discover, cx),
+                LoadStep::Open { library_id } => {
+                    self.request(LibraryRequest::Open(library_id.clone()), cx)
+                }
+                LoadStep::Reset { .. } => unreachable!("no reset runs from the welcome screen"),
+            },
+        }
     }
 
     /// Take in the folders a launch names once a library is open, or say that one must be.
@@ -425,11 +467,7 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
                 }
             }
             (
-                AppScreen::Home
-                | AppScreen::EmptyLibraryList
-                | AppScreen::StartupFailure(_)
-                | AppScreen::KeychainLocked { .. }
-                | AppScreen::Notice(_),
+                AppScreen::Home | AppScreen::StartupFailure(_) | AppScreen::KeychainLocked { .. },
                 _,
             ) => {
                 if let Some(PendingOpen { edition, .. }) = self.opens.drain(..).next_back() {
@@ -459,21 +497,6 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
         self.set_screen(AppScreen::Home, cx);
     }
 
-    fn show_notice(
-        &mut self,
-        failure: LibraryFailure,
-        retry: Option<LibraryRequest>,
-        cx: &mut Context<Self>,
-    ) {
-        self.stop_closing_window(cx);
-        let screen = if failure.is_silent() {
-            AppScreen::Home
-        } else {
-            AppScreen::Notice(LibraryNotice::new(failure, retry))
-        };
-        self.set_screen(screen, cx);
-    }
-
     /// A locked keychain takes the window until the person retries.
     fn show_keychain_locked(&mut self, library_id: String, cx: &mut Context<Self>) {
         self.stop_closing_window(cx);
@@ -481,7 +504,7 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
     }
 
     /// Shows why the open a switch asked for failed, over the open library, which stays on
-    /// screen. With no library open, the failure takes the window.
+    /// screen, or on the welcome when none is open.
     fn show_open_failure(
         &mut self,
         id: String,
@@ -498,49 +521,51 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
             self.set_screen(AppScreen::Home, cx);
             return;
         }
-        let Some(load) = load else {
-            match cleanup {
-                Some(cleanup) => self.show_notice(LibraryFailure::Close(cleanup), None, cx),
-                None => self.show_home(cx),
+        if let Some(cleanup) = cleanup {
+            self.report_close_failure(&cleanup, cx);
+        }
+        self.stop_closing_window(cx);
+        match load {
+            Some(load) if load.action == Some(LoadAction::FinishDeletion) => {
+                self.record_unfinished_removal(
+                    BridgeUnfinishedRemoval { error: load.error, files_remain: false },
+                    cx,
+                );
             }
-            return;
-        };
-        let (failure, retry) = match load.action {
-            Some(LoadAction::FinishDeletion) => (
-                LibraryFailure::Removal(BridgeUnfinishedRemoval {
-                    error: load.error,
-                    files_remain: false,
-                }),
-                None,
-            ),
-            Some(LoadAction::Retry) => {
-                (LibraryFailure::Load { error: load, cleanup }, Some(LibraryRequest::Open(id)))
-            }
-            _ => (LibraryFailure::Load { error: load, cleanup }, None),
-        };
-        self.show_notice(failure, retry, cx);
+            load => self.lifecycle.load_error = load,
+        }
+        self.set_screen(AppScreen::Home, cx);
     }
 
     /// Shows why this device's libraries could not be listed.
     fn show_list_failure(&mut self, error: BridgeError, cx: &mut Context<Self>) {
         log_failure("Find the device's libraries", &error);
-        let Some(load) = LoadError::list(error) else {
-            self.show_home(cx);
-            return;
-        };
-        let retry = (load.action == Some(LoadAction::Retry)).then_some(LibraryRequest::Discover);
-        self.show_notice(LibraryFailure::Load { error: load, cleanup: None }, retry, cx);
+        self.lifecycle.load_error = LoadError::list(error);
+        self.show_home(cx);
     }
 
-    fn show_unfinished_removal(
+    /// Records a removal that stopped partway, which the welcome screen shows.
+    fn record_unfinished_removal(
         &mut self,
         removal: BridgeUnfinishedRemoval,
         cx: &mut Context<Self>,
     ) {
         log_failure("Finish removing the library", &removal.error);
-        let retry = (removal.files_remain && removal.error.offers_retry())
-            .then_some(LibraryRequest::FinishRemoval);
-        self.show_notice(LibraryFailure::Removal(removal), retry, cx);
+        let services = self.lifecycle.services.as_ref().expect("a removal runs on the host");
+        services
+            .library_removals
+            .update(cx, |removals, _| removals.record_unfinished(Some(removal)));
+    }
+
+    /// Says that closing a library failed, over whatever the window shows next.
+    fn report_close_failure(&mut self, error: &BridgeError, cx: &mut Context<Self>) {
+        let strings = self.strings.read(cx);
+        let title = text!(strings, Core, "ui.gpui.library_close.title").into_owned();
+        // A cancelled close is no failure.
+        if let Some(shown) = error.display_error(strings) {
+            let window = self.window.window_id();
+            self.alert.update(cx, |alert, cx| alert.report(window, shown, Some(title), cx));
+        }
     }
 
     pub(super) fn request(&mut self, request: LibraryRequest, cx: &mut Context<Self>) {
@@ -577,20 +602,20 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
         if already_open {
             self.set_screen(AppScreen::Home, cx);
         } else if self.lifecycle.service.is_none() {
-            self.screen = AppScreen::Loading(LoadingWork::FindingLibraries);
+            self.set_screen(AppScreen::Loading(LoadingWork::FindingLibraries), cx);
         }
         let background = cx.background_executor().clone();
         let closing = previous.map(|service| {
             let (closing, steps) = services.wiring.closing_steps(log_progress_failure, cx);
-            let view = progress_view(
+            let view = GpuiProgressContainer::of_steps(
                 |strings| text!(strings, Localizable, "Closing the library…"),
                 steps.steps(),
                 self.strings.clone(),
                 self.theme.clone(),
                 cx,
             );
-            self.screen =
-                AppScreen::Loading(LoadingWork::Closing(ProgressScreen { view, _read: steps }));
+            let screen = LoadingWork::Closing(ProgressScreen { view, _read: steps });
+            self.set_screen(AppScreen::Loading(screen), cx);
             service.close(background.clone(), Some(closing), cx)
         });
         cx.notify();
@@ -607,7 +632,8 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
                     log_failure("Close the library", &error);
                     if wanted.strong_count() != 0 {
                         drop(weak.update(cx, |root, cx| {
-                            root.show_notice(LibraryFailure::Close(error), None, cx)
+                            root.report_close_failure(&error, cx);
+                            root.show_home(cx);
                         }));
                         return;
                     }
@@ -619,9 +645,6 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
             let id = match request {
                 LibraryRequest::Open(id) => Some(id),
                 LibraryRequest::Discover => Self::discover(&weak, &services, &wanted, cx).await,
-                LibraryRequest::FinishRemoval => {
-                    Self::finish_removal(&weak, &services, &wanted, cx).await
-                }
                 LibraryRequest::CloseWindow(window) => {
                     drop(window.update(cx, |_, window, cx| {
                         window.remove_window();
@@ -633,7 +656,7 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
             let Some(id) = id else { return };
             let Ok((opening, language)) = weak.update(cx, |root, cx| {
                 let (opening, progress) = services.wiring.open_progress(log_progress_failure, cx);
-                let view = progress_view(
+                let view = GpuiProgressContainer::of_steps(
                     |strings| text!(strings, Localizable, "Opening the library…"),
                     progress.steps(),
                     root.strings.clone(),
@@ -737,13 +760,14 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
                 return None;
             }
         };
-        services
-            .library_removals
-            .update(cx, |removals, _| removals.record_unfinished(removal.clone()));
         if let Some(removal) = removal {
-            drop(weak.update(cx, |root, cx| root.show_unfinished_removal(removal, cx)));
+            drop(weak.update(cx, |root, cx| {
+                root.record_unfinished_removal(removal, cx);
+                root.show_home(cx);
+            }));
             return None;
         }
+        services.library_removals.update(cx, |removals, _| removals.record_unfinished(None));
         let listed = cx.update(|cx| {
             services.library_listing.update(cx, |listing, cx| {
                 listing.refresh(services.host.clone(), services.wiring.unanswered(), cx)
@@ -782,75 +806,17 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
         });
         match first {
             Ok(Some(library)) if library.is_openable() => return Some(library.id),
+            // The welcome lists the library with why it doesn't open.
             Ok(Some(library)) => {
-                let retry = match &library.state {
-                    BridgeLibraryState::Unreadable { error } => {
-                        log_failure("Read the first library", error);
-                        error.offers_retry().then_some(LibraryRequest::Discover)
-                    }
-                    _ => None,
-                };
-                self.show_notice(LibraryFailure::Unreadable(library), retry, cx);
+                if let BridgeLibraryState::Unreadable { error } = &library.state {
+                    log_failure("Read the first library", error);
+                }
+                self.show_home(cx);
             }
-            Ok(None) => self.set_screen(AppScreen::EmptyLibraryList, cx),
+            Ok(None) => self.show_home(cx),
             Err(error) => self.show_list_failure(error, cx),
         }
         None
-    }
-
-    /// Finishes the removal that stopped partway, then finds the library to open.
-    async fn finish_removal(
-        weak: &WeakEntity<Self>,
-        services: &HostServices<H>,
-        wanted: &Weak<()>,
-        cx: &mut AsyncApp,
-    ) -> Option<String> {
-        let removals = &services.library_removals;
-        let (finish, finished) = async_channel::bounded(1);
-        let (_subscription, running) = weak
-            .update(cx, |root, cx| {
-                let subscription =
-                    cx.subscribe(removals, move |_, _, _: &LibraryRemovalFinished, _| {
-                        finish.try_send(()).ok();
-                    });
-                let (strings, theme) = (root.strings.clone(), root.theme.clone());
-                let view = removals.update(cx, |removals, cx| {
-                    removals.finish_files(cx);
-                    let Some(LibraryRemovalProgress::FinishingFiles(steps)) = removals.progress()
-                    else {
-                        return None;
-                    };
-                    Some(progress_view(
-                        |strings| {
-                            text!(strings, Core, "core.library.setup_step.finishing_removals")
-                        },
-                        steps.steps(),
-                        strings,
-                        theme,
-                        cx,
-                    ))
-                });
-                let running = view.is_some();
-                if let Some(view) = view {
-                    root.set_screen(AppScreen::Loading(LoadingWork::FinishingRemovals(view)), cx);
-                }
-                (subscription, running)
-            })
-            .ok()?;
-        if running && finished.recv().await.is_err() {
-            return None;
-        }
-        if wanted.strong_count() == 0 {
-            return None;
-        }
-        let leftover = removals.read_with(cx, |removals, _| removals.leftover().cloned());
-        match leftover {
-            Some(removal) => {
-                drop(weak.update(cx, |root, cx| root.show_unfinished_removal(removal, cx)));
-                None
-            }
-            None => Self::discover(weak, services, wanted, cx).await,
-        }
     }
 
     /// Shows the opened library, then closes the one it replaces.
@@ -925,7 +891,8 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
                         Ok(()) => root.request(LibraryRequest::CloseWindow(window), cx),
                         Err(error) => {
                             log_failure("Save playback before quitting", &error);
-                            root.show_notice(LibraryFailure::Close(error), None, cx);
+                            root.stop_closing_window(cx);
+                            root.report_close_failure(&error, cx);
                         }
                     }));
                 })
@@ -966,6 +933,10 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
 }
 
 fn log_progress_failure(error: BridgeError, _: &mut App) {
+    log_failure("Read library progress", &error);
+}
+
+fn log_feed_failure(error: BridgeError) {
     log_failure("Read library progress", &error);
 }
 

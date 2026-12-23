@@ -267,6 +267,8 @@ flate2 = "=1.1.10"
 ashpd = { version = "=0.14.3", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = "0.2"
+# The name a computer goes by, which the GPUI app gives the library as this device's.
+gethostname = "1.1.0"
 # The GPUI instance worker queues open requests for the app thread.
 async-channel = { version = "2.5", default-features = false, features = ["std"] }
 # The GPUI app's UI framework and its platforms, pinned exactly: a release

@@ -244,7 +244,8 @@ impl FakeApp {
     }
 
     /// The detail of the error the window's alert shows.
-    pub fn shown_error_detail(&self) -> Option<String> {
+    #[cfg(test)]
+    pub(crate) fn shown_error_detail(&self) -> Option<String> {
         let window = self.root.window_id();
         self.cx.update(|cx| {
             let root = self.root.read(cx).expect("the test window is open");

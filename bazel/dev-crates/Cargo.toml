@@ -260,6 +260,7 @@ futures-sink-0_3_34 = { package = "futures-sink", version = "=0.3.34", default-f
 futures-task-0_3_34 = { package = "futures-task", version = "=0.3.34", default-features = false, features = ["alloc", "std"] }
 futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-features = true, features = ["alloc", "async-await", "async-await-macro", "channel", "futures-channel", "futures-io", "futures-macro", "futures-sink", "io", "memchr", "sink", "slab", "std"] }
 generic-array-0_14_7 = { package = "generic-array", version = "=0.14.7", default-features = false, features = ["more_lengths"] }
+gethostname-1_1_0 = { package = "gethostname", version = "=1.1.0", default-features = false }
 getrandom-0_2_17 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["js", "js-sys", "rdrand", "std", "wasm-bindgen"] }
 getrandom-0_3_4 = { package = "getrandom", version = "=0.3.4", default-features = false, features = ["std"] }
 getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false, features = ["std", "sys_rng"] }
@@ -551,7 +552,7 @@ rustc-hash-1_1_0 = { package = "rustc-hash", version = "=1.1.0", default-feature
 rustc-hash-2_1_5 = { package = "rustc-hash", version = "=2.1.5", default-features = true, features = ["std"] }
 rustc_version-0_4_1 = { package = "rustc_version", version = "=0.4.1", default-features = false }
 rustix-0_38_44 = { package = "rustix", version = "=0.38.44", default-features = false, features = ["alloc", "fs", "libc-extra-traits", "std"] }
-rustix-1_1_5 = { package = "rustix", version = "=1.1.5", default-features = true, features = ["alloc", "fs", "process", "std", "time"] }
+rustix-1_1_5 = { package = "rustix", version = "=1.1.5", default-features = true, features = ["alloc", "fs", "process", "std", "system", "time"] }
 rustls-0_23_49 = { package = "rustls", version = "=0.23.49", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "log", "logging", "std", "tls12"] }
 rustls-pki-types-1_14_0 = { package = "rustls-pki-types", version = "=1.14.0", default-features = true, features = ["alloc", "std"] }
 rustls-platform-verifier-0_7_1 = { package = "rustls-platform-verifier", version = "=0.7.1", default-features = false }
@@ -994,6 +995,7 @@ futures-task-0_3_34 = { package = "futures-task", version = "=0.3.34", default-f
 futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-features = true, features = ["alloc", "async-await", "async-await-macro", "channel", "futures-channel", "futures-io", "futures-macro", "futures-sink", "io", "memchr", "sink", "slab", "std"] }
 fxhash-0_2_1 = { package = "fxhash", version = "=0.2.1", default-features = false }
 generic-array-0_14_7 = { package = "generic-array", version = "=0.14.7", default-features = false, features = ["more_lengths"] }
+gethostname-1_1_0 = { package = "gethostname", version = "=1.1.0", default-features = false }
 getrandom-0_2_17 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["js", "js-sys", "rdrand", "std", "wasm-bindgen"] }
 getrandom-0_3_4 = { package = "getrandom", version = "=0.3.4", default-features = false, features = ["std"] }
 getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false, features = ["std", "sys_rng"] }
@@ -1663,6 +1665,7 @@ futures-task-0_3_34 = { package = "futures-task", version = "=0.3.34", default-f
 futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-features = true, features = ["alloc", "async-await", "async-await-macro", "channel", "futures-channel", "futures-io", "futures-macro", "futures-sink", "io", "memchr", "sink", "slab", "std"] }
 fxhash-0_2_1 = { package = "fxhash", version = "=0.2.1", default-features = false }
 generic-array-0_14_7 = { package = "generic-array", version = "=0.14.7", default-features = false, features = ["more_lengths"] }
+gethostname-1_1_0 = { package = "gethostname", version = "=1.1.0", default-features = false }
 getrandom-0_2_17 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["js", "js-sys", "rdrand", "std", "wasm-bindgen"] }
 getrandom-0_3_4 = { package = "getrandom", version = "=0.3.4", default-features = false, features = ["std"] }
 getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false, features = ["std", "sys_rng"] }
@@ -2243,6 +2246,7 @@ futures-task-0_3_34 = { package = "futures-task", version = "=0.3.34", default-f
 futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-features = true, features = ["alloc", "async-await", "async-await-macro", "channel", "futures-channel", "futures-io", "futures-macro", "futures-sink", "io", "memchr", "sink", "slab", "std"] }
 fxhash-0_2_1 = { package = "fxhash", version = "=0.2.1", default-features = false }
 generic-array-0_14_7 = { package = "generic-array", version = "=0.14.7", default-features = false, features = ["more_lengths"] }
+gethostname-1_1_0 = { package = "gethostname", version = "=1.1.0", default-features = false }
 getrandom-0_2_17 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["js", "js-sys", "rdrand", "std", "wasm-bindgen"] }
 getrandom-0_3_4 = { package = "getrandom", version = "=0.3.4", default-features = false, features = ["std"] }
 getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false, features = ["std", "sys_rng"] }

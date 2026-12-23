@@ -21,7 +21,8 @@ async fn library_session_shows_a_failed_close_after_a_cancelled_seed(_cx: &mut T
         Err(BridgeError::diagnostic(BridgeErrorCategory::Internal, "The fixture could not close"));
     let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
     app.settle().unwrap();
-    assert!(app.window.visual.debug_bounds("library-details").is_some());
+    assert_eq!(app.shown_error_detail().as_deref(), Some("The fixture could not close"));
+    assert!(app.window.visual.debug_bounds("open-library-failed-seed").is_some());
     app.finish();
 }
 
@@ -76,7 +77,7 @@ async fn library_session_dismisses_discovery_details(_cx: &mut TestAppContext) {
     app.settle().unwrap();
     assert!(app.window.visual.debug_bounds("alert-causes").is_some());
     app.interaction(WorkBudget::discrete("Dismiss library error details"), |window| {
-        window.click("dismiss-library-details");
+        window.click("alert-answer-0");
     });
     assert!(app.window.visual.debug_bounds("alert-causes").is_none());
     assert!(app.window.visual.debug_bounds("library-details").is_some());
@@ -89,16 +90,24 @@ async fn library_session_retries_discovery(_cx: &mut TestAppContext) {
     let mut app = discovery_failure_window().await;
     app.interaction(
         WorkBudget::discrete("Retry finding libraries")
-            .allow_draws(3, "The finding indicator appears before the retry result"),
+            .allow_draws(5, "The finding indicator and the welcome's own read appear before the result"),
         |window| window.click("retry-library"),
     );
     assert!(app.window.visual.debug_bounds("library-details").is_some());
     assert!(app.window.visual.debug_bounds("retry-library").is_some());
     let calls = app.host.line.calls();
     let names: Vec<_> = calls.iter().map(|call| call.name.as_str()).collect();
+    // The welcome screen reads the libraries each time it appears.
     assert_eq!(
         names,
-        ["unfinished_removal", "list_libraries", "unfinished_removal", "list_libraries"]
+        [
+            "unfinished_removal",
+            "list_libraries",
+            "list_libraries",
+            "unfinished_removal",
+            "list_libraries",
+            "list_libraries"
+        ]
     );
     app.finish();
 }

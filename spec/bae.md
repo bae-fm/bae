@@ -124,8 +124,16 @@ The window centres a spinner with the translated message “Finding your librari
 While bae opens or closes a library, a spinner names the operation until a
 step arrives. The stage then shows the step's name and progress.
 The app opens the first listed library when it can open as it stands. The
-window shows the current profile's name after the library opens. The welcome
-view says “No libraries” when the device has none (§9.1).
+window shows the current profile's name after the library opens. With no
+library open, the window shows the welcome: bae's logo, “Your music,
+everywhere” and the libraries on this computer, with **Create new library…**
+when it has none (§5.6). The name of the computer is the name this device goes
+by in a library it creates. The welcome says above the rest why this build
+cannot sign in to Dropbox or OneDrive, when it cannot. A library that failed to
+open says why under its row, with **Retry** when the same open can get past the
+failure. A failed read of the libraries and a removal that left files on this
+computer each say why, with **Retry**. An alert reports a close that failed
+(§9.1).
 
 On Windows and Linux, bae draws the caption when the desktop uses client
 decorations. Its buttons minimize, maximize or restore, and close the window.

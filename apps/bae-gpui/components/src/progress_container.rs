@@ -1,4 +1,4 @@
-use std::any::Any;
+use std::{any::Any, borrow::Cow};
 
 use bae_gpui_bae_kit::{
     bridge_catalog_apply_step_line,
@@ -6,8 +6,9 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgeCatalogApplyStep, BridgeClosingProgress, BridgeMessage,
 };
+use bae_gpui_bae_kit_services::ProgressStep as SetupStep;
 use bae_gpui_bae_kit_store::{FastValueArrival, LatestSource};
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiSpinner};
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Entity, IntoElement,
     ParentElement, Render, SharedString, StyleRefinement, Styled, Window,
@@ -80,6 +81,49 @@ impl GpuiProgressContainer {
         let track_theme = theme.read(cx).theme();
         let track = cx.new(|cx| GpuiProgressTrack::new("step-progress-track", track_theme, cx));
         Self { step: None, strings, theme, look, track, idle: Box::new(idle), following: None }
+    }
+
+    /// The view of a call's `steps`, which shows `title` while no step runs.
+    pub fn of_steps<S: SetupStep>(
+        title: fn(&Strings) -> Cow<'static, str>,
+        steps: &LatestSource<S>,
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        let idle_theme = theme.clone();
+        Self::following_steps(
+            move |strings, cx| {
+                GpuiSpinner::new(title(strings), idle_theme.read(cx).theme()).into_any_element()
+            },
+            steps,
+            strings,
+            theme,
+            cx,
+        )
+    }
+
+    /// The view of a call's `steps`, which shows `idle` while no step runs.
+    pub fn following_steps<S: SetupStep>(
+        idle: impl Fn(&Strings, &App) -> AnyElement + 'static,
+        steps: &LatestSource<S>,
+        strings: Entity<Strings>,
+        theme: Entity<GpuiWindowTheme>,
+        cx: &mut App,
+    ) -> Entity<Self> {
+        let view = cx.new(|cx| Self::new(strings, theme, ProgressLook::Stage, idle, cx));
+        Self::follow(
+            &view,
+            steps,
+            |step: &S| ProgressStep {
+                message: BridgeMessage { key: step.key().to_owned(), args: Vec::new() },
+                fill: step.fraction().map_or(ProgressFill::Indeterminate, |fraction| {
+                    ProgressFill::Counted(fraction as f32)
+                }),
+            },
+            cx,
+        );
+        view
     }
 
     /// Read the source's current step before layout and subscribe to its changes.

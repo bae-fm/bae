@@ -7,7 +7,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     configure_local_logging, configure_rust_diagnostics, BridgeAppDir, BridgeDiagnosticsConfig,
-    BridgeError, BridgeHost, BridgeLibrarySetup, BugReporter,
+    BridgeHost, BridgeLibrarySetup, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
     close_library, LibrarySessionOpener, Outcome, PreparedLibrary, Sync as _,
@@ -86,36 +86,6 @@ async fn library_session_rejects_a_switch_before_the_host_is_ready(cx: &mut Test
     });
 }
 
-#[gpui::test]
-async fn library_session_shows_details_for_a_broken_notice(cx: &mut TestAppContext) {
-    use bae_gpui_services::load_error::{LoadError, LoadStep};
-
-    use crate::app_screen::{LibraryFailure, LibraryNotice};
-
-    let counter = cx.update(ViewWorkCounter::install);
-    let window = preview_window(cx).await;
-    let mut visual = VisualTestContext::from_window(window.into(), cx);
-    let root = window.root(&mut visual).unwrap();
-    let budget = WorkBudget::discrete("Show a broken library's notice");
-    tests::counted(cx, &counter, budget, || {
-        root.update(&mut visual, |root, cx| {
-            root.screen = AppScreen::Notice(LibraryNotice::new(
-                LibraryFailure::Load {
-                    error: LoadError {
-                        step: LoadStep::List,
-                        error: BridgeError::Cancelled,
-                        action: None,
-                    },
-                    cleanup: None,
-                },
-                None,
-            ));
-            cx.notify();
-        });
-    });
-    assert!(visual.debug_bounds("library-details").is_some());
-}
-
 #[derive(Clone, Default)]
 struct BugReports(Arc<Mutex<Vec<String>>>);
 
@@ -162,9 +132,7 @@ async fn profile(
         let profile = root.read_with(cx, |view, _| {
             assert!(!matches!(
                 view.screen,
-                AppScreen::Notice(_)
-                    | AppScreen::KeychainLocked { .. }
-                    | AppScreen::StartupFailure(_)
+                AppScreen::KeychainLocked { .. } | AppScreen::StartupFailure(_)
             ));
             view.active_service().map(|service| service.profile().clone())
         });

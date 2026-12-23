@@ -8,7 +8,6 @@ pub mod instance;
 mod launch_notice;
 mod launch_window;
 mod library_lifecycle;
-mod library_open_progress;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod media_session;
 #[cfg(unix)]
@@ -43,7 +42,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeHost, CauseChain,
 };
-use bae_gpui_bae_kit_services::LibraryRemovalHost;
+use bae_gpui_bae_kit_services::LibraryBootstrapHost;
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow, ToggleWindowMaximized},
     GpuiSpinner, Presentations,
@@ -53,6 +52,7 @@ use bae_gpui_services::{
     app_error_alert::AppErrorAlert, artwork::GpuiArtworkAnalyzer,
     desktop_services::DesktopServices, file_panels::FilePanels,
 };
+use bae_gpui_welcome_screen::GpuiWelcome;
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
     ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
@@ -63,17 +63,16 @@ use startup_failure::StartupFailure;
 const WINDOW_TITLE: &str = "bae";
 
 /// The opening window observes the app's strings and the window's theme.
-pub struct RootView<H: LibraryRemovalHost<Handle: DesktopServices> = BridgeHost> {
+pub struct RootView<H: LibraryBootstrapHost<Handle: DesktopServices> = BridgeHost> {
     focus: FocusHandle,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     reporter: diagnostics::Reporter,
     screen: AppScreen,
+    /// The welcome screen, while the home shows with no library open.
+    welcome: Option<(Entity<GpuiWelcome<H>>, Subscription)>,
     lifecycle: LibraryLifecycle<H>,
     retry_focus: FocusHandle,
-    details_focus: FocusHandle,
-    copy_focus: FocusHandle,
-    dismiss_focus: FocusHandle,
     _theme_observer: Subscription,
     _decoration_observer: Subscription,
     frame: GpuiWindow,
@@ -93,7 +92,7 @@ pub struct RootView<H: LibraryRemovalHost<Handle: DesktopServices> = BridgeHost>
     _error_alert: Entity<ErrorAlert>,
 }
 
-impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
     pub fn show_startup_details(
         &mut self,
@@ -112,7 +111,7 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> RootView<H> {
     }
 }
 
-impl<H: LibraryRemovalHost<Handle: DesktopServices>> Render for RootView<H> {
+impl<H: LibraryBootstrapHost<Handle: DesktopServices>> Render for RootView<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
@@ -125,22 +124,15 @@ impl<H: LibraryRemovalHost<Handle: DesktopServices>> Render for RootView<H> {
                     .into_any_element(),
             },
             AppScreen::StartupFailure(failure) => failure.clone().into_any_element(),
-            // With no library open, the home draws nothing.
-            AppScreen::Home => self.profile_view().unwrap_or_else(|| div().into_any_element()),
+            AppScreen::Home => match (self.profile_view(), &self.welcome) {
+                (Some(profile), _) => profile,
+                (None, Some((welcome, _))) => welcome.clone().into_any_element(),
+                // Before the library host runs there is nothing to show.
+                (None, None) => div().into_any_element(),
+            },
             AppScreen::KeychainLocked { library_id } => {
                 app_screen::keychain_locked(self, library_id, theme, cx)
             }
-            AppScreen::EmptyLibraryList => {
-                let style = bae_gpui_bae_kit::theme::GpuiThemeTextStyle::BODY;
-                div()
-                    .p(ThemeSpace::EDGE)
-                    .font(style.font())
-                    .text_size(style.size)
-                    .text_color(theme.color(bae_gpui_bae_kit::theme::GpuiThemeColor::TEXT_PRIMARY))
-                    .child(text!(self.strings.read(cx), Core, "ui.gpui.no_libraries"))
-                    .into_any_element()
-            }
-            AppScreen::Notice(notice) => notice.render(self, theme, cx).into_any_element(),
         };
         let body = div().min_h_0().flex_1().flex().items_center().justify_center().child(content);
         let frame = self.frame.frame(
@@ -242,7 +234,7 @@ pub fn open_fixed_window(
 
 /// Opens the player over a supplied host and appearance.
 #[cfg(any(test, feature = "test-utils"))]
-pub fn open_window_with_host<H: LibraryRemovalHost<Handle: DesktopServices>>(
+pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     cx: &mut App,
     theme: GpuiTheme,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
@@ -255,7 +247,7 @@ pub fn open_window_with_host<H: LibraryRemovalHost<Handle: DesktopServices>>(
     cx.open_window(window_frame::primary_options(), root)
 }
 
-fn open_themed_window<H: LibraryRemovalHost<Handle: DesktopServices>>(
+fn open_themed_window<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
@@ -270,7 +262,7 @@ fn open_themed_window<H: LibraryRemovalHost<Handle: DesktopServices>>(
 }
 
 #[cfg(any(test, feature = "test-utils"))]
-pub fn player_root_with_host<H: LibraryRemovalHost<Handle: DesktopServices>>(
+pub fn player_root_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     cx: &mut App,
     theme: GpuiTheme,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
@@ -292,7 +284,7 @@ pub fn player_root_with_host<H: LibraryRemovalHost<Handle: DesktopServices>>(
     )
 }
 
-fn window_root<H: LibraryRemovalHost<Handle: DesktopServices>>(
+fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     cx: &mut App,
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
@@ -416,11 +408,9 @@ fn window_root<H: LibraryRemovalHost<Handle: DesktopServices>>(
                 theme,
                 reporter: library_reporter,
                 screen: opening,
+                welcome: None,
                 lifecycle: LibraryLifecycle::new(),
                 retry_focus: cx.focus_handle().tab_stop(true),
-                details_focus: cx.focus_handle().tab_stop(true),
-                copy_focus: cx.focus_handle().tab_stop(true),
-                dismiss_focus: cx.focus_handle().tab_stop(true),
                 _theme_observer: observer,
                 _decoration_observer: decorations,
                 frame: GpuiWindow::new(cx),

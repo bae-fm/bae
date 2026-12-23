@@ -55,6 +55,14 @@ impl<H: LibraryHost> HostWiring<H> {
         Self { host, reporter, unanswered }
     }
 
+    pub fn host(&self) -> &Arc<H> {
+        &self.host
+    }
+
+    pub fn reporter(&self) -> &Arc<dyn BugReporter> {
+        &self.reporter
+    }
+
     /// The count of first answers and commands of what is made over this host.
     pub fn unanswered(&self) -> &UnansweredCount {
         &self.unanswered

@@ -13,8 +13,8 @@ use gpui::{
 };
 
 use bae_gpui_bae_kit_views::{
-    control::{symbol, Control},
-    notice_glyph_icon, AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiErrorDetails, GpuiNotice,
+    control::Control,
+    AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiErrorDetails, GpuiNotice,
     NoticeDetails, NoticeHeading, NoticeLook, NoticeOpening,
 };
 
@@ -182,9 +182,4 @@ impl Render for StartupFailure {
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(self.notice(theme, cx))
     }
-}
-
-pub(super) fn failure_glyph(theme: GpuiTheme) -> gpui::Svg {
-    let glyph = notice_glyph_icon(&GpuiThemeTextStyle::HEADING);
-    symbol("error.svg", glyph.circle_symbol_size(), theme.color(GpuiThemeColor::TEXT_SECONDARY))
 }

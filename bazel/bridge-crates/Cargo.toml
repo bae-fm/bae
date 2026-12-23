@@ -1775,6 +1775,7 @@ futures-task-0_3_34 = { package = "futures-task", version = "=0.3.34", default-f
 futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-features = true, features = ["alloc", "async-await", "async-await-macro", "channel", "futures-channel", "futures-io", "futures-macro", "futures-sink", "io", "memchr", "sink", "slab", "std"] }
 fxhash-0_2_1 = { package = "fxhash", version = "=0.2.1", default-features = false }
 generic-array-0_14_7 = { package = "generic-array", version = "=0.14.7", default-features = false, features = ["more_lengths"] }
+gethostname-1_1_0 = { package = "gethostname", version = "=1.1.0", default-features = false }
 getrandom-0_2_17 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["js", "js-sys", "rdrand", "std", "wasm-bindgen"] }
 getrandom-0_3_4 = { package = "getrandom", version = "=0.3.4", default-features = false, features = ["std"] }
 getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false, features = ["std", "sys_rng"] }
@@ -3680,6 +3681,7 @@ futures-task-0_3_34 = { package = "futures-task", version = "=0.3.34", default-f
 futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-features = true, features = ["alloc", "async-await", "async-await-macro", "channel", "futures-channel", "futures-io", "futures-macro", "futures-sink", "io", "memchr", "sink", "slab", "std"] }
 fxhash-0_2_1 = { package = "fxhash", version = "=0.2.1", default-features = false }
 generic-array-0_14_7 = { package = "generic-array", version = "=0.14.7", default-features = false, features = ["more_lengths"] }
+gethostname-1_1_0 = { package = "gethostname", version = "=1.1.0", default-features = false }
 getrandom-0_2_17 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["js", "js-sys", "rdrand", "std", "wasm-bindgen"] }
 getrandom-0_3_4 = { package = "getrandom", version = "=0.3.4", default-features = false, features = ["std"] }
 getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false, features = ["std", "sys_rng"] }

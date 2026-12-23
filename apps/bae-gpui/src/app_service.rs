@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeError,
 };
 use bae_gpui_bae_kit_services::{
-    Library, LibraryCalls, LibraryRemovalHost, LibrarySession, LibrarySettings,
+    Library, LibraryBootstrapHost, LibraryCalls, LibrarySession, LibrarySettings,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
@@ -58,7 +58,7 @@ impl<H: DesktopServices> AppService<H> {
     pub(super) fn new(
         session: LibrarySession<H>,
         sorts: BrowseSortPreferences,
-        root: &super::RootView<impl LibraryRemovalHost<Handle = H>>,
+        root: &super::RootView<impl LibraryBootstrapHost<Handle = H>>,
         unanswered: UnansweredCount,
         cx: &mut App,
     ) -> Self
@@ -193,7 +193,7 @@ impl<H: DesktopServices> AppService<H> {
     /// Takes the system's media controls. A library this one replaces releases them first.
     pub(super) fn open_media(
         &mut self,
-        root: &super::RootView<impl LibraryRemovalHost<Handle = H>>,
+        root: &super::RootView<impl LibraryBootstrapHost<Handle = H>>,
         cx: &mut App,
     ) {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
