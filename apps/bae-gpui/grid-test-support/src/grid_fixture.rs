@@ -244,8 +244,8 @@ pub(crate) fn grouping_budget() -> WorkBudget {
 }
 
 impl GridFixture {
-    /// More frames than the slowest spring takes.
-    const MOTION_FRAMES: u32 = 40;
+    /// Longer than any spring takes.
+    const SPRINGS_TIME: std::time::Duration = std::time::Duration::from_millis(667);
 
     /// How often the grid has told the heading where to be.
     pub(crate) fn offsets_reported(&self) -> usize {
@@ -477,7 +477,7 @@ impl GridFixture {
 
     /// Let longer than any spring takes pass, with no frame drawn.
     pub(crate) fn pass_the_springs(&mut self) {
-        self.app.cx.executor().advance_clock(FRAME * Self::MOTION_FRAMES);
+        self.app.cx.executor().advance_clock(Self::SPRINGS_TIME);
     }
 
     /// How opaque the panel of the open detail, and the view in it, paint.
@@ -516,7 +516,8 @@ impl GridFixture {
     /// Show the frames of a motion, more of them than the slowest spring takes,
     /// and `read` each.
     pub(crate) fn each_motion_frame<T>(&mut self, mut read: impl FnMut(&mut Self) -> T) -> Vec<T> {
-        (0..Self::MOTION_FRAMES)
+        let frames = Self::SPRINGS_TIME.as_nanos() / self.frame_time.as_nanos();
+        (0..frames)
             .map(|_| {
                 self.frame();
                 read(self)
