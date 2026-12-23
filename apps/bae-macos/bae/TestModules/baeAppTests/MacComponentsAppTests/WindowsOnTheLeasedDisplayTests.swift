@@ -43,6 +43,7 @@ struct WindowsOnTheLeasedDisplayTests {
                 }
                 .sheet(isPresented: $shown.sheet) {
                     Color.clear.frame(width: 300, height: 200)
+                        .background { DisableSheetAnimation() }
                 }
         }
     }
@@ -72,6 +73,18 @@ struct WindowsOnTheLeasedDisplayTests {
         }
     }
 
+    /// The windows that the app shows, by their window numbers.
+    private func visibleWindows() -> [Int: String] {
+        autoreleasepool {
+            Dictionary(
+                uniqueKeysWithValues: NSApp.windows.filter(\.isVisible)
+                    .map {
+                        ($0.windowNumber, "\(type(of: $0)) at \($0.frame)")
+                    }
+            )
+        }
+    }
+
     @Test(
         "a window, its sheet and the alert on the sheet are on the display",
         AppHost.foreground
@@ -95,6 +108,8 @@ struct WindowsOnTheLeasedDisplayTests {
 
     @Test("a window larger than the display fails its test and never shows")
     func aWindowTooLarge() async throws {
+        // An alert of an earlier test can leave its glass window visible.
+        let before = visibleWindows()
         var opened = false
         await #expect(throws: LeasedDisplay.WindowOffDisplay.self) {
             try await SnapshotTestSupport.withHostedWindow(
@@ -103,7 +118,8 @@ struct WindowsOnTheLeasedDisplayTests {
             ) { _, _ in opened = true }
         }
         #expect(!opened)
-        #expect(autoreleasepool { !NSApp.windows.contains(where: \.isVisible) })
+        let shown = visibleWindows().filter { before[$0.key] == nil }
+        #expect(shown.isEmpty)
     }
 
     @Test(
