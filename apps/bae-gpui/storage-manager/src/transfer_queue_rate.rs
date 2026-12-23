@@ -19,9 +19,9 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::line_width;
 use bae_gpui_services::output_store::OutputStore;
 use gpui::{
-    div, size, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
-    Pixels, Render, Role, SharedString, Size, StatefulInteractiveElement, Styled, Subscription,
-    TextAlign, Window,
+    div, size, AnyView, App, AppContext, Context, Div, Entity, InteractiveElement, IntoElement,
+    ParentElement, Pixels, Render, Role, SharedString, Size, StatefulInteractiveElement,
+    StyleRefinement, Styled, Subscription, TextAlign, Window,
 };
 
 use crate::{QueuePauseButton, QueuePausePlacement, QueuePauses, StorageBarLook, StorageQueueKind};
@@ -98,7 +98,8 @@ pub struct QueueStores {
 }
 
 /// A transfer queue's arrow, then its rate, or how far its export has got, or in their place what
-/// holds it back, and the button that pauses it. The rate is a label that follows its stream.
+/// holds it back. The rate is a label that follows its stream. [`Self::row`] adds the button that
+/// pauses the queue.
 pub struct GpuiTransferQueueRate {
     queue: TransferQueue,
     stores: QueueStores,
@@ -154,18 +155,37 @@ impl GpuiTransferQueueRate {
         cx.notify();
     }
 
-    /// The room the row takes, which its parent caches it in.
-    pub fn size(&self, window: &mut Window, cx: &mut App) -> Size<Pixels> {
+    /// The queue's row: this view, then the button that pauses the queue. The two are cached side
+    /// by side, as GPUI renders every view inside a cached view that it renders again, so a button
+    /// inside this view would render with each new rate.
+    pub fn row(rate: &Entity<Self>, window: &mut Window, cx: &mut App) -> Div {
+        let (size, button, direction) = rate.update(cx, |rate, cx| {
+            let direction = TextDirection::translated(rate.look.strings.read(cx));
+            (rate.size(window, cx), rate.button.clone(), direction)
+        });
+        let side = GpuiThemeIcon::CHIP.symbol_size();
+        let rate_style = StyleRefinement::default().flex_none().w(size.width).h(size.height);
+        let button_style = StyleRefinement::default().flex_none().size(side);
+        direction
+            .row(div())
+            .flex_none()
+            .w(size.width + ThemeSpace::COMPACT + side)
+            .h(size.height)
+            .items_center()
+            .gap(ThemeSpace::COMPACT)
+            .child(AnyView::from(rate.clone()).cached(rate_style))
+            .child(AnyView::from(button).cached(button_style))
+    }
+
+    /// The room the arrow and the words take.
+    fn size(&self, window: &mut Window, cx: &mut App) -> Size<Pixels> {
         let style = GpuiThemeTextStyle::BODY;
         let words = match self.queue.hold(&self.look, cx) {
             Some(hold) => line_width(hold, GpuiThemeTextStyle::BODY, window),
             None => self.rate.update(cx, |rate, _| rate.width(window)) + ThemeSpace::LINE * 2.,
         };
         size(
-            GpuiThemeIcon::SMALL.symbol_size()
-                + words
-                + GpuiThemeIcon::CHIP.symbol_size()
-                + ThemeSpace::COMPACT * 2.,
+            GpuiThemeIcon::SMALL.symbol_size() + ThemeSpace::COMPACT + words,
             style.line_height.expect("body line height"),
         )
     }
@@ -344,6 +364,5 @@ impl Render for GpuiTransferQueueRate {
             .text_color(secondary)
             .child(glyph)
             .child(words)
-            .child(self.button.clone())
     }
 }

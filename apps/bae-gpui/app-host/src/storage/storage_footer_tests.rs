@@ -13,7 +13,8 @@ use bae_gpui_services::{
     desktop_services::DesktopServices, output_store::OutputStore, outputs::Outputs,
 };
 use bae_gpui_storage_manager::{
-    GpuiStorageFooter, GpuiTransferQueueRate, QueuePauses, QueueStores, StorageSummary,
+    GpuiStorageFooter, GpuiTransferQueueRate, QueuePauseButton, QueuePauses, QueueStores,
+    StorageSummary,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -258,6 +259,8 @@ async fn a_new_rate_renders_one_leaf_and_a_changed_queue_one_row(_cx: &mut TestA
         let rendered: usize = work.values().map(|window| window.renders[view].len()).sum();
         assert_eq!(rendered, 1, "{view}: {work:#?}");
     }
+    let button = type_name::<QueuePauseButton>();
+    assert!(work.values().all(|window| !window.renders.contains_key(button)), "{work:#?}");
     assert!(footer.words().contains(&"7.2 MB/s".to_owned()));
 
     let window = footer.test.window;

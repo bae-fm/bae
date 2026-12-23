@@ -19,7 +19,7 @@ use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use bae_gpui_storage_manager::{
     GpuiTransferQueueRate, QueuePauses, QueueStores, StorageBarLook, TransferQueue,
 };
-use gpui::{div, AnyElement, App, AppContext, Entity, IntoElement, ParentElement, Styled, Window};
+use gpui::{AnyElement, App, AppContext, Entity, IntoElement, Window};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
@@ -166,6 +166,5 @@ fn draw(queue: TransferQueue, window: &mut Window, cx: &mut App) -> AnyElement {
             (streams, row)
         });
     let row = shown.read(cx).1.clone();
-    let size = row.update(cx, |row, cx| row.size(window, cx));
-    preview(div().w(size.width).h(size.height).child(row)).into_any_element()
+    preview(GpuiTransferQueueRate::row(&row, window, cx)).into_any_element()
 }

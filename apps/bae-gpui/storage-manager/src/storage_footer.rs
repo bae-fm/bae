@@ -10,9 +10,8 @@ use bae_gpui_bae_kit_views::{
     shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiErrorLine,
 };
 use gpui::{
-    div, AnyElement, AnyView, AppContext, Context, Entity, InteractiveElement, IntoElement,
-    ParentElement, Render, Role, SharedString, StatefulInteractiveElement, StyleRefinement, Styled,
-    Subscription, Window,
+    div, AnyElement, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
+    Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription, Window,
 };
 
 use crate::{GpuiTransferQueueRate, QueuePauses, QueueStores, StorageBarLook, TransferQueue};
@@ -144,12 +143,12 @@ impl Render for GpuiStorageFooter {
         let summary = self.summary_line(cx);
         let theme = self.look.theme.read(cx).theme();
         let direction = TextDirection::translated(self.look.strings.read(cx));
-        let mut rows = Vec::new();
-        for row in self.rows.iter().flatten() {
-            let size = row.update(cx, |row, cx| row.size(window, cx));
-            let style = StyleRefinement::default().flex_none().w(size.width).h(size.height);
-            rows.push(AnyView::from(row.clone()).cached(style));
-        }
+        let rows: Vec<_> = self
+            .rows
+            .iter()
+            .flatten()
+            .map(|row| GpuiTransferQueueRate::row(row, window, cx))
+            .collect();
         direction
             .row(GpuiThemeTextStyle::BODY.styled_div(true))
             .w_full()
