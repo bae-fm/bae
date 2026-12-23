@@ -5,6 +5,8 @@
     function Notice(props) {
       var tone = props.tone || 'neutral';
       var centered = props.layout === 'centered';
+      var title = props.title != null ? h(P.WrappedText, { text: props.title }) : null;
+      var subtitle = props.subtitle ? h(P.WrappedText, { text: props.subtitle }) : null;
       // Centred, the notice is quiet words: its button's label is secondary text, so nothing in it is brighter than the message; Details is in the accent, as in every notice, apart from the grey title.
       var stage = centered && !!props.stage;
       var primary = props.action ? h(P.Button, { key: 'p', muted: centered, tinted: !props.quiet, stage: stage }, props.action) : null;
@@ -15,14 +17,14 @@
       var leave = centered && props.leave ? h(P.Button, { key: 'l', muted: true }, props.leave) : null;
       if (centered) {
         // The glyph sits beside the title only; a subtitle is its own smaller, grey line under them, so the two lines read as a heading and what to do.
-        var title = h(React.Fragment, null,
-          h('div', { className: 'bae-notice-centered-title' }, noticeGlyph(tone, props.icon, { centered: true, set: P.glyphs }), h('div', { className: cx('bae-notice-title', props.subtitle && 'bae-notice-title-strong') }, props.title), props.children),
-          props.subtitle ? h('div', { className: 'bae-notice-centered-sub' }, props.subtitle) : null);
-        return NoticeBox(tone, props.icon, h('div', { className: 'bae-m-notice' }, title, primary || secondary || leave ? h('div', { className: 'bae-notice-centered-row' }, leave, secondary, primary) : null), { platform: 'bae-m-notice-box', quiet: props.quiet, centered: true, stage: props.stage });
+        var message = h(React.Fragment, null,
+          h('div', { className: 'bae-notice-centered-title' }, noticeGlyph(tone, props.icon, { centered: true, set: P.glyphs }), h('div', { className: cx('bae-notice-title', subtitle && 'bae-notice-title-strong') }, title), props.children),
+          subtitle ? h('div', { className: 'bae-notice-centered-sub' }, subtitle) : null);
+        return NoticeBox(tone, props.icon, h('div', { className: 'bae-m-notice' }, message, primary || secondary || leave ? h('div', { className: 'bae-notice-centered-row' }, leave, secondary, primary) : null), { platform: 'bae-m-notice-box', quiet: props.quiet, centered: true, stage: props.stage });
       }
       // The buttons sit on the text's line at the right, secondary first; `buttons: 'below'` puts them on a line of their own under the text.
       var below = props.buttons === 'below';
-      var words = h('div', { key: 'w', className: 'bae-m-notice-words' }, noticeWords(props));
+      var words = h('div', { key: 'w', className: 'bae-m-notice-words' }, noticeWords({ title: title, subtitle: subtitle, opens: props.opens, children: props.children }));
       var buttons = primary || secondary ? h('div', { key: 'b', className: below ? 'bae-m-notice-below' : 'bae-m-notice-buttons' }, secondary, primary) : null;
       // One top row, aligned to the title's line: the words, inline buttons, the ×; `below` buttons are a second row.
       var top = h('div', { className: 'bae-m-notice-top' }, words, below ? null : buttons, dismiss);
@@ -33,10 +35,8 @@
     }
     // An error's causes, one a line, in an inset panel with Copy in its corner.
     function ErrorDetails(props) {
-      // Keep the last two words of a cause together, as SwiftUI's text wraps them.
-      var details = props.details.replace(/(\S) (?=\S+[ \t]*$)/gm, '$1\u00a0');
       return h('div', { className: 'bae-errdis-panel bae-errdis-panel-hover' },
-        h('div', { className: 'bae-errdis-chain' }, details),
+        h('div', { className: 'bae-errdis-chain' }, h(P.WrappedText, { text: props.details })),
         h(Glyph, { set: P.glyphs, name: 'copy', size: 'small', className: 'bae-errdis-copy', button: 'Copy details' }));
     }
     // Label and value pairs in two columns, the labels in secondary text: a file's facts, a release's fields, an album's credits. `facts` is a list of [label, value] pairs, or text with one "Label: value" a pair, separated by semicolons; a pair with no value is left out. `numeric` names the labels whose values are numbers, drawn in tabular figures (Size).

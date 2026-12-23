@@ -258,8 +258,8 @@
     function omittedAudioAdvice(count) {
       if (mac) {
         return count === 1
-          ? 'No track on this release matches this file, so it stays out of your library. To import it, pick another\u00a0release.'
-          : 'No track on this release matches these files, so they stay out of your library. To import them, pick another\u00a0release.';
+          ? 'No track on this release matches this file, so it stays out of your library. To import it, pick another release.'
+          : 'No track on this release matches these files, so they stay out of your library. To import them, pick another release.';
       }
       return count === 1 ? 'The release has no track that matches this file.' : 'The release has no tracks that match these files.';
     }

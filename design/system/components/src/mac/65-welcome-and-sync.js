@@ -130,7 +130,7 @@
       return h('div', { className: 'bae-m-cloudhome' },
         h(P.Section, { title: 'Cloud home' },
           h(P.Box, null, rows),
-          provider === 's3' && props.oldKey ? h(P.Notice, { tone: 'info', dismiss: true, title: 'Saved the new S3 key.', subtitle: deleteOldKey(props.oldKey).replace('s console', 's\u00a0console') }) : null));
+          provider === 's3' && props.oldKey ? h(P.Notice, { tone: 'info', dismiss: true, title: 'Saved the new S3 key.', subtitle: deleteOldKey(props.oldKey) }) : null));
     }
 
     // The S3 storage form for a new library: where the data goes and the key that reaches it, then Cancel and Set up. `opened`: the sheet has just opened, so the Endpoint field has the focus, as a sheet's first field does. `error`: 'none', or what S3 storage refused: 'key' and 'denied' show above the form, 'region' under the region, and 'bucket' and 'occupied' under the bucket.

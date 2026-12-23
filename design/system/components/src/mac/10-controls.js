@@ -1,7 +1,7 @@
   // ---- macOS ----
   // The Mac app's components are also the Windows and Linux app's (Gpui…, in gpui/): that app is a port of the Mac app, and draws each component as the Mac app does except where Windows and Linux differ. Each desktop file makes its components once for each platform (desktopControls, desktopLibrary and the rest), and each draws the platform's own components as P.<Name>.
-  // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `appIcon`, the platform whose icon the alert shows; `sheetClass`, the system or in-window sheet style; `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `passwordAutoFill`, whether the system offers saved passwords under an empty field; `qrCodes`, the QR symbols the app's encoder makes (MAC_QR or GPUI_QR).
-  var MAC = { glyphs: 'mac', localDevice: 'This Mac', revealFolder: 'Reveal in Finder', addedPicture: 'From this Mac', appIcon: 'macos', sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', passwordAutoFill: true };
+  // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `appIcon`, the platform whose icon the alert shows; `sheetClass`, the system or in-window sheet style; `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `passwordAutoFill`, whether the system offers saved passwords under an empty field; `qrCodes`, the QR symbols the app's encoder makes (MAC_QR or GPUI_QR); `movesWordDown`, whether the system's text moves a word down to a short last word (MacWrappedText).
+  var MAC = { glyphs: 'mac', localDevice: 'This Mac', revealFolder: 'Reveal in Finder', addedPicture: 'From this Mac', appIcon: 'macos', sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', passwordAutoFill: true, movesWordDown: true };
   Object.assign(MAC, {
     deviceName: 'this Mac',
     cameraDenied: 'Camera access is off. Enable it in System Settings, or paste the code below.',
@@ -28,6 +28,36 @@
       input,
       h('span', { className: 'bae-g-field-caret-line', 'aria-hidden': true },
         h('span', { className: 'bae-g-field-caret-value' }, value)));
+  }
+  // `text` with each paragraph's lines broken as SwiftUI's Text breaks them on macOS (NSParagraphStyle's `pushOut` line break strategy): when a paragraph takes exactly two lines and the second is one word of at most 10 characters, punctuation included, the word before moves down to it. Measured on macOS 27.2: longer last words and paragraphs of three or more lines keep the word alone, at each width and type size.
+  function MacWrappedText(props) {
+    var words = React.useRef(null);
+    React.useLayoutEffect(function () {
+      var measure = function () {
+        var node = words.current.firstChild, range = document.createRange(), broken = props.text, start = 0;
+        // Lines are counted with an ordinary space before the last word.
+        node.data = props.text;
+        var lineTops = function (from, to) {
+          range.setStart(node, from);
+          range.setEnd(node, to);
+          return Array.from(new Set(Array.from(range.getClientRects(), function (r) { return r.top; })));
+        };
+        props.text.split('\n').forEach(function (paragraph) {
+          var space = paragraph.lastIndexOf(' '), end = start + paragraph.length;
+          if (space > 0 && paragraph.length - space - 1 <= 10) {
+            var tops = lineTops(start, end);
+            if (tops.length === 2 && lineTops(start + space + 1, end)[0] === tops[1]) broken = broken.slice(0, start + space) + '\u00a0' + broken.slice(start + space + 1);
+          }
+          start = end + 1;
+        });
+        node.data = broken;
+      };
+      measure();
+      var observer = new ResizeObserver(measure);
+      observer.observe(words.current.closest('div'));
+      return function () { observer.disconnect(); };
+    }, [props.text]);
+    return h('span', { ref: words }, props.text);
   }
   // The controls that the Mac app and its Windows and Linux port draw alike, made for the platform P (desktopParts).
   function desktopControls(P) {
@@ -107,8 +137,10 @@
     }
     // One value of a file name pattern, as macOS's token field draws it: the accent colour, its words in the field's font, small corners, no ×.
     function Token(props) { return h('span', { className: 'bae-m-token' }, props.children); }
+    // One text, `text`, its lines broken as the platform breaks them (`movesWordDown`). Its parent is the block that wraps it.
+    var WrappedText = P.movesWordDown ? MacWrappedText : function (props) { return props.text; };
     // A red line under a field that says what is wrong with what the person typed, on the field's leading edge.
-    function ErrorLine(props) { return h('div', { className: 'bae-m-errorline' }, props.children); }
+    function ErrorLine(props) { return h('div', { className: 'bae-m-errorline' }, h(P.WrappedText, { text: props.children })); }
     // The round back button before a page's heading, named for where it goes back to (`to`): a Settings page under another, a person's or a work's page in the Library's heading, a playlist open in the side pane.
     function BackButton(props) {
       return h('button', { type: 'button', className: 'bae-m-back', 'aria-label': 'Back to ' + props.to },
@@ -465,7 +497,7 @@
       WelcomeWindow: WelcomeWindow, QRScanner: QRScanner, SettingsSidebar: SettingsSidebar, PageHeading: PageHeading,
       SettingsWindow: SettingsWindow, Nested: Nested, FieldRow: FieldRow, FileNameField: FileNameField,
       BackButton: BackButton, Item: Item, Button: Button,
-      TextField: TextField, PortField: PortField, PinField: PinField, FormField: FormField, Token: Token, ErrorLine: ErrorLine,
+      TextField: TextField, PortField: PortField, PinField: PinField, FormField: FormField, Token: Token, WrappedText: WrappedText, ErrorLine: ErrorLine,
       Section: Section, Box: Box, CopyText: CopyText, Disclosure: Disclosure, Note: Note,
       Switch: Switch, Radio: Radio, PictureChoice: PictureChoice, SegmentedControl: SegmentedControl, Stepper: Stepper, AccentPicker: picker,
       Spinner: spinner, Progress: Progress('bae-m'), Menu: Menu, MenuItem: MenuItem };
