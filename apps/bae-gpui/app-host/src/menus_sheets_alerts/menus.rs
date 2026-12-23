@@ -382,30 +382,42 @@ async fn a_menu_button_is_a_pop_up_that_press_opens(_cx: &mut TestAppContext) {
     close_pop_up(app, window);
 }
 
-#[gpui::test]
-async fn a_pop_ups_menu_lies_where_its_board_sets_it(_cx: &mut TestAppContext) {
-    // The boards set the menu 31 points before a plain button's leading edge
-    // and 19 before a filled one's, which has 12 points before its value.
+/// Open a pop-up's menu in `language` and check that it reaches `out` points
+/// past the button's leading edge.
+async fn check_pop_up_menu_edge(native: bool, language: &'static str, out: Pixels) {
+    let (app, mut window) = open_pop_up(native, language).await;
+    let button = window.visual.debug_bounds("share").unwrap();
+    window.click("share");
+    app.settle().unwrap();
+    let face = window.visual.debug_bounds("menu-face-0").unwrap();
     // Arabic leads from the right.
-    for (native, language, out) in [
-        (false, "en-US", px(31.)),
-        (true, "en-US", px(19.)),
-        (false, "ar", px(31.)),
-        (true, "ar", px(19.)),
-    ] {
-        let (app, mut window) = open_pop_up(native, language).await;
-        let button = window.visual.debug_bounds("share").unwrap();
-        window.click("share");
-        app.settle().unwrap();
-        let face = window.visual.debug_bounds("menu-face-0").unwrap();
-        let measured = if language == "ar" {
-            face.right() - button.right()
-        } else {
-            button.left() - face.left()
-        };
-        assert_eq!(measured, out, "native: {native}, language: {language}");
-        close_pop_up(app, window);
-    }
+    let measured =
+        if language == "ar" { face.right() - button.right() } else { button.left() - face.left() };
+    assert_eq!(measured, out);
+    close_pop_up(app, window);
+}
+
+// The boards set the menu 31 points before a plain button's leading edge and
+// 19 before a filled one's, which has 12 points before its value.
+
+#[gpui::test]
+async fn a_plain_pop_ups_menu_lies_where_its_board_sets_it(_cx: &mut TestAppContext) {
+    check_pop_up_menu_edge(false, "en-US", px(31.)).await;
+}
+
+#[gpui::test]
+async fn a_filled_pop_ups_menu_lies_where_its_board_sets_it(_cx: &mut TestAppContext) {
+    check_pop_up_menu_edge(true, "en-US", px(19.)).await;
+}
+
+#[gpui::test]
+async fn a_plain_pop_ups_menu_mirrors_from_the_right(_cx: &mut TestAppContext) {
+    check_pop_up_menu_edge(false, "ar", px(31.)).await;
+}
+
+#[gpui::test]
+async fn a_filled_pop_ups_menu_mirrors_from_the_right(_cx: &mut TestAppContext) {
+    check_pop_up_menu_edge(true, "ar", px(19.)).await;
 }
 
 #[gpui::test]
