@@ -8477,9 +8477,9 @@ own answer: busy (another connection held it past SQLite's wait, the store
 open in another process, coven's own work the call waits on, or what it read
 changed under it), damaged (a page SQLite can't read, a file that isn't a
 database, a stored value nothing writes), or refused (anything else). bae-store's
-`database_failure.rs` classes `CompiledSchemaUnchecked` and
-`UnusableFingerprint` as refused, and so `CompiledSchemaDiffers`: an open
-refuses a library whose schema differs from the one bae's build compiled for it.
+`database_failure.rs` classes `CompiledSchemaUnchecked` as refused, and so
+`CompiledSchemaDiffers`: an open refuses a library whose schema differs from the
+one bae's build compiled for it.
 Appendix G lists which categories offer it.
 The network category's line, "Could not reach the cloud. Check your
 connection.", leaves out "try again", since *Retry* says it.
@@ -9953,7 +9953,11 @@ build compiled for the parts the library creates, and a library that differs
 fails to open, naming each difference. A schema can declare only one SQL
 function of a given name. Each declaration specifies how many arguments the
 function takes. bae's build writes the fingerprint of each part and of each
-test part, and coven checks the merged fingerprint once as the library opens.
+test part. bae merges a schema's fingerprints once in a process, into the
+`CompiledSchema` that it gives coven at each open, and coven compares the
+library's whole schema with it once as the library opens. coven checks what the
+schema's triggers on coven's own tables may do at the first open alone, since a
+library that matches the same schema has the same triggers.
 The fragments with no inputs of each crate whose parts the
 migration lists are views of the schema, named `<crate>__<fragment>` in
 lowercase, which the crate's view part creates after the crate's own parts; a

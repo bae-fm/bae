@@ -6,7 +6,7 @@
 /// originals its files are staged from. The store is closed before its runtime
 /// ends, as a store still syncing must be.
 pub fn run_on_library_with_storage(
-    schema: bae_store::Schema,
+    schema: &'static bae_store::Schema,
     test: impl AsyncFnOnce(&bae_store::Store, &coven::MemoryStorage, &bae_util::test_files::TestFolder)
         + Send
         + 'static,

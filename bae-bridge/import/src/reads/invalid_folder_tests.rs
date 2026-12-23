@@ -27,7 +27,7 @@ const WATCHED: &str = "/watched";
 /// folder that failed validation holding a playable file, a damaged one, a cue
 /// sheet and two images, and a folder that passed. Raise `version` when the
 /// scan stores different rows.
-const SCANNED: KeptSeeds = KeptSeeds {
+static SCANNED: KeptSeeds = KeptSeeds {
     schema: bae_app_base::SCHEMA,
     version: 1,
     sizes: &[1],

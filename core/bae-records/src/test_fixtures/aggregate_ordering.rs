@@ -21,7 +21,7 @@ const TRACK_PERSON_SECOND: &str = "8ccac2a7-7e60-4f52-881e-0b349ff78cc5";
 /// credited to two composers. Each list's rows are written in an order other
 /// than their own, so a read that orders them shows it does.
 pub async fn aggregate_db(
-    schema: bae_store::Schema,
+    schema: &'static bae_store::Schema,
 ) -> (bae_store::Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = bae_store::test_fixtures::temp_db(schema).await;
     RecordsFixture::new()
@@ -80,7 +80,7 @@ fn credited_tracks(tracks: &[(&str, &str)]) -> RecordsFixture {
 /// The library a queue item's track artists are read from, on `schema`:
 /// [`credited_tracks`] with one track.
 pub async fn queue_db(
-    schema: bae_store::Schema,
+    schema: &'static bae_store::Schema,
 ) -> (bae_store::Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = bae_store::test_fixtures::temp_db(schema).await;
     credited_tracks(&[(TRACK_A, "Track Title A")]).write(&test_records(&db)).await;
@@ -90,7 +90,7 @@ pub async fn queue_db(
 /// The library a release's detail is read from, on `schema`:
 /// [`credited_tracks`] with a second track, credited to none of its own.
 pub async fn release_detail_db(
-    schema: bae_store::Schema,
+    schema: &'static bae_store::Schema,
 ) -> (bae_store::Store, bae_util::test_files::TestFolder) {
     let (db, tmp) = bae_store::test_fixtures::temp_db(schema).await;
     credited_tracks(&[(TRACK_A, "Track Title A"), (TRACK_B, "Track Title B")])

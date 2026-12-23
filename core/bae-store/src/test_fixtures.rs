@@ -1,9 +1,18 @@
 //! Test stores on a schema and the rows tests seed them with, for the tests of
 //! this crate and every crate that builds on it.
 
+/// The schema of a store with no part, for a test of the store itself.
+#[cfg(test)]
+pub(crate) static NO_PARTS: &crate::Schema = {
+    static SCHEMA: crate::Schema = crate::Schema::new(&[]);
+    &SCHEMA
+};
+
 /// A store on `schema` in a fresh temp directory, under the real clock.
 /// The `TestFolder` owns the file, so it must outlive the handle.
-pub async fn temp_db(schema: crate::Schema) -> (crate::Store, bae_util::test_files::TestFolder) {
+pub async fn temp_db(
+    schema: &'static crate::Schema,
+) -> (crate::Store, bae_util::test_files::TestFolder) {
     let tmp = bae_util::test_files::TestFolder::new();
     let db =
         crate::Store::new_test(schema, tmp.path(), std::sync::Arc::new(coven::SystemClock)).await;
@@ -13,7 +22,7 @@ pub async fn temp_db(schema: crate::Schema) -> (crate::Store, bae_util::test_fil
 /// `temp_db`, with the bugs its calls carry back heard by the sink it returns,
 /// for a test that takes them.
 pub async fn temp_db_hearing_bugs(
-    schema: crate::Schema,
+    schema: &'static crate::Schema,
 ) -> (crate::Store, bae_util::test_files::TestFolder, std::sync::Arc<coven::task::HeardBugs>) {
     let tmp = bae_util::test_files::TestFolder::new();
     let heard = coven::task::HeardBugs::shared();
@@ -33,7 +42,9 @@ pub fn fixed_now() -> time::UtcDateTime {
 }
 
 /// `temp_db` under that pinned clock instead of the system one.
-pub async fn empty_db(schema: crate::Schema) -> (crate::Store, bae_util::test_files::TestFolder) {
+pub async fn empty_db(
+    schema: &'static crate::Schema,
+) -> (crate::Store, bae_util::test_files::TestFolder) {
     let tmp = bae_util::test_files::TestFolder::new();
     let db = crate::Store::new_test(
         schema,

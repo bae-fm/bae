@@ -248,7 +248,7 @@ mod window_cost {
         })
     }
 
-    const SEEDS: KeptSeeds = KeptSeeds {
+    static SEEDS: KeptSeeds = KeptSeeds {
         schema: bae_app_base::SCHEMA,
         version: SEED_VERSION,
         sizes: &SIZES,

@@ -387,7 +387,7 @@ fn write_test_part(
     Ok(())
 }
 
-/// The Rust bae-app-base includes for its `schema.toml`'s `text`: `SCHEMA`,
+/// The Rust bae-app-base includes for its `schema.toml`'s `text`: `PARTS`,
 /// the migration's parts in crate order.
 pub fn library_schema(text: &str) -> Result<String, ManifestError> {
     let file = "bae-app-base/schema.toml";
@@ -399,14 +399,14 @@ pub fn library_schema(text: &str) -> Result<String, ManifestError> {
             "{file}: `desktop_only` names {unlisted}, which `crates` does not list"
         )));
     }
-    let mut out = String::from("pub const SCHEMA: bae_store::Schema = bae_store::Schema::new(&[\n");
+    let mut out = String::from("const PARTS: &[&[bae_store::SchemaPart]] = &[\n");
     for name in &manifest.crates {
         if manifest.desktop_only.contains(name) {
             out.push_str("#[cfg(desktop)]\n");
         }
         push_line(&mut out, format!("{}::SCHEMA_PARTS,", name.replace('-', "_")));
     }
-    out.push_str("]);\n");
+    out.push_str("];\n");
     Ok(out)
 }
 

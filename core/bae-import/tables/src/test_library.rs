@@ -72,7 +72,7 @@ impl Library {
 
     /// [`Library::new`] over a library opened on `schema`, for the tests of a
     /// crate that adds tables above these.
-    pub async fn over(schema: bae_store::Schema) -> Self {
+    pub async fn over(schema: &'static bae_store::Schema) -> Self {
         let (db, tmp) = empty_db(schema).await;
         let mut library = Self::on(db).await;
         library._tmp = Some(tmp);

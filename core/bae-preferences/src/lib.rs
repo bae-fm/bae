@@ -52,7 +52,10 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 
 /// The schema this crate's tests open their stores on: the preferences' part.
 #[cfg(test)]
-const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[SCHEMA_PARTS]);
+static TEST_SCHEMA: &bae_store::Schema = {
+    static SCHEMA: bae_store::Schema = bae_store::Schema::new(&[SCHEMA_PARTS]);
+    &SCHEMA
+};
 
 /// The largest transfer concurrency the UI offers and the setters accept.
 pub const MAX_CONCURRENT_TRANSFERS: u32 = 8;

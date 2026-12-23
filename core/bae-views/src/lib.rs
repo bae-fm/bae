@@ -72,15 +72,18 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 /// playback's (the tables its tests read), the transfers' (the queues the
 /// release listing's pin triggers fire on) and the views'.
 #[cfg(test)]
-const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
-    bae_store::SCHEMA_PARTS,
-    bae_records::SCHEMA_PARTS,
-    bae_members::SCHEMA_PARTS,
-    bae_sync_status::SCHEMA_PARTS,
-    bae_playback::SCHEMA_PARTS,
-    bae_transfers::SCHEMA_PARTS,
-    SCHEMA_PARTS,
-]);
+static TEST_SCHEMA: &bae_store::Schema = {
+    static SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+        bae_store::SCHEMA_PARTS,
+        bae_records::SCHEMA_PARTS,
+        bae_members::SCHEMA_PARTS,
+        bae_sync_status::SCHEMA_PARTS,
+        bae_playback::SCHEMA_PARTS,
+        bae_transfers::SCHEMA_PARTS,
+        SCHEMA_PARTS,
+    ]);
+    &SCHEMA
+};
 
 /// The library's store, as the library's views read it.
 #[derive(Clone, Debug)]

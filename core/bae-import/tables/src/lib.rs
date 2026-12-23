@@ -96,15 +96,18 @@ pub fn key_hex_list<'a>(keys: impl Iterator<Item = &'a bae_import_base::Candidat
 /// part, records' and release storage's parts, people's and membership's,
 /// preferences', playback's and import's.
 #[cfg(any(test, feature = "test-utils"))]
-pub const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
-    bae_store::SCHEMA_PARTS,
-    bae_local_cache::SCHEMA_PARTS,
-    bae_records::SCHEMA_PARTS,
-    bae_members::SCHEMA_PARTS,
-    bae_preferences::SCHEMA_PARTS,
-    bae_playback::SCHEMA_PARTS,
-    crate::SCHEMA_PARTS,
-]);
+pub static TEST_SCHEMA: &bae_store::Schema = {
+    static SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+        bae_store::SCHEMA_PARTS,
+        bae_local_cache::SCHEMA_PARTS,
+        bae_records::SCHEMA_PARTS,
+        bae_members::SCHEMA_PARTS,
+        bae_preferences::SCHEMA_PARTS,
+        bae_playback::SCHEMA_PARTS,
+        crate::SCHEMA_PARTS,
+    ]);
+    &SCHEMA
+};
 
 /// The library's store, as import reads and writes its own tables in it.
 #[derive(Clone, Debug)]

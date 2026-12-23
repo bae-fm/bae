@@ -1,15 +1,18 @@
 //! A table of notes by topic and a statement that counts a topic's notes, on
 //! which this crate's tests read and write.
 
-use crate::{Schema, SchemaPart};
+use crate::Schema;
 use coven::{Returning, Statement};
 
-pub(crate) static LIBRARY: &[&[SchemaPart]] = &[&[crate::NOTES_TABLE]];
+pub(crate) static LIBRARY: &Schema = {
+    static SCHEMA: Schema = Schema::new(&[&[crate::NOTES_TABLE]]);
+    &SCHEMA
+};
 
 /// The footprint sqlive-compose's compiler builds of `sql` against `LIBRARY`,
 /// which each read written here ships as a generated read does.
 pub(crate) fn footprint_of(sql: &str) -> Vec<u8> {
-    let schema: Vec<String> = Schema::new(LIBRARY).sql().map(str::to_owned).collect();
+    let schema: Vec<String> = LIBRARY.sql().map(str::to_owned).collect();
     let probe = sqlive_reads::SchemaProbe::open(&schema, &[], &[]).unwrap();
     probe.compiled_footprint(sql).unwrap().expect("sqlive analyzes the read").encode()
 }
@@ -81,5 +84,5 @@ pub(crate) async fn add_note(store: &crate::Store, topic: &str, body: &str) {
 }
 
 pub(crate) async fn notes_store() -> (crate::Store, impl Sized) {
-    crate::test_fixtures::temp_db(Schema::new(LIBRARY)).await
+    crate::test_fixtures::temp_db(LIBRARY).await
 }

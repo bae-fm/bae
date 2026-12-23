@@ -19,7 +19,7 @@ const RELEASES: [&str; 2] = ["first", "second"];
 
 /// The library every test here reads: [`RELEASES`] as a scan stored them.
 /// Raise `version` when the scan stores different rows.
-const SCANNED: KeptSeeds = KeptSeeds {
+static SCANNED: KeptSeeds = KeptSeeds {
     schema: bae_app_base::SCHEMA,
     version: 1,
     sizes: &[RELEASES.len() as u64],

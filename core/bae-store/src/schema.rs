@@ -176,10 +176,17 @@ pub struct SchemaCollation {
 /// The schema a store migrates to: each crate's parts, in crate order. They
 /// run in that order as one migration, so a trigger's part runs after the
 /// part creating the table it fires on; a view's or a trigger's body may name
-/// a table a later part creates.
-#[derive(Clone, Copy)]
+/// a table a later part creates. A schema is one `static` of the process,
+/// which every open of its libraries reads by reference. The `static` has a
+/// name of its own, since Rust lends no unnamed value that contains a cell
+/// for the rest of the process.
 pub struct Schema {
     parts: &'static [&'static [SchemaPart]],
+    /// The schema bae's build compiled its statements against, read from the
+    /// parts' fingerprints as the first library opens. coven remembers in it
+    /// what it checked of the schema alone, so later opens don't check that
+    /// again.
+    compiled: std::sync::OnceLock<coven::CompiledSchema>,
     /// Triggers of the parts that a test created again from their own
     /// definitions (`Schema::trigger_first`), which run after every part and
     /// leave the fingerprint as it is.
@@ -199,6 +206,7 @@ impl Schema {
     pub const fn new(parts: &'static [&'static [SchemaPart]]) -> Self {
         Self {
             parts,
+            compiled: std::sync::OnceLock::new(),
             #[cfg(any(test, feature = "test-utils"))]
             recreated: &[],
             #[cfg(any(test, feature = "test-utils"))]
@@ -206,23 +214,25 @@ impl Schema {
         }
     }
 
-    /// The fingerprint texts of this schema: the base and the piece of each
-    /// part the library creates, which coven merges and checks the library's
-    /// whole schema against as it opens.
-    pub fn fingerprints(self) -> Vec<&'static str> {
-        let mut texts = vec![BASE_FINGERPRINT];
-        texts.extend(self.parts().map(|part| part.fingerprint));
-        #[cfg(any(test, feature = "test-utils"))]
-        texts.extend(self.raised_by.map(|part| part.fingerprint));
-        texts
+    /// The schema bae's build compiled its statements against: the base and
+    /// the piece of each part the library creates, which coven merges and
+    /// compares with the library's whole schema at each open.
+    pub fn compiled(&self) -> &coven::CompiledSchema {
+        self.compiled.get_or_init(|| {
+            let mut texts = vec![BASE_FINGERPRINT];
+            texts.extend(self.parts().map(|part| part.fingerprint));
+            #[cfg(any(test, feature = "test-utils"))]
+            texts.extend(self.raised_by.map(|part| part.fingerprint));
+            coven::CompiledSchema::new(&texts).expect("bae's build writes each part's fingerprint")
+        })
     }
 
-    fn parts(self) -> impl Iterator<Item = &'static SchemaPart> {
+    fn parts(&self) -> impl Iterator<Item = &'static SchemaPart> {
         self.parts.iter().flat_map(|parts| parts.iter())
     }
 
     /// Every SQL file of the schema, in the order they run.
-    pub fn sql(self) -> impl Iterator<Item = &'static str> {
+    pub fn sql(&self) -> impl Iterator<Item = &'static str> {
         let parts = self.parts().flat_map(|part| part.sql.iter().copied());
         #[cfg(any(test, feature = "test-utils"))]
         let parts = parts.chain(self.recreated.iter().copied());
@@ -230,12 +240,12 @@ impl Schema {
     }
 
     /// The declarations of the parts' host tables, in part order.
-    pub fn host_tables(self) -> Vec<&'static str> {
+    pub fn host_tables(&self) -> Vec<&'static str> {
         self.parts().flat_map(|part| part.host_tables.iter().copied()).collect()
     }
 
     /// The SQL functions the parts name, each once however many parts list it.
-    pub fn functions(self) -> Vec<&'static SchemaFunction> {
+    pub fn functions(&self) -> Vec<&'static SchemaFunction> {
         let mut functions: Vec<&'static SchemaFunction> = Vec::new();
         for function in self.parts().flat_map(|part| part.functions.iter().copied()) {
             if !functions.iter().any(|seen| std::ptr::eq(*seen, function)) {
@@ -246,7 +256,7 @@ impl Schema {
     }
 
     /// The collations the parts name, each once however many parts list it.
-    pub fn collations(self) -> Vec<&'static SchemaCollation> {
+    pub fn collations(&self) -> Vec<&'static SchemaCollation> {
         let mut collations: Vec<&'static SchemaCollation> = Vec::new();
         for collation in self.parts().flat_map(|part| part.collations.iter().copied()) {
             if !collations.iter().any(|seen| std::ptr::eq(*seen, collation)) {
@@ -260,11 +270,11 @@ impl Schema {
     /// the schema changed in a way only SQL makes; coven makes no schema
     /// change outside a migration. The part's fingerprint joins the schema's.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn followed_by(self, part: SchemaPart) -> Self {
+    pub fn followed_by(&self, part: SchemaPart) -> &'static Self {
         let part: &'static [SchemaPart] = Box::leak(Box::new([part]));
         let mut parts = self.parts.to_vec();
         parts.push(part);
-        Self { parts: Box::leak(parts.into_boxed_slice()), ..self }
+        Self::changed(Box::leak(parts.into_boxed_slice()), self.recreated, self.raised_by)
     }
 
     /// This schema with its trigger `name` created again from its own
@@ -272,7 +282,7 @@ impl Schema {
     /// SQLite runs. The schema's fingerprint stays the same: an entry has no
     /// position.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn trigger_first(self, name: &str) -> Self {
+    pub fn trigger_first(&self, name: &str) -> &'static Self {
         let opening = format!("CREATE TRIGGER IF NOT EXISTS {name} ");
         let created = self
             .sql()
@@ -285,15 +295,27 @@ impl Schema {
         let sql = format!("DROP TRIGGER {name};\n{created}\n");
         let mut recreated = self.recreated.to_vec();
         recreated.push(Box::leak(sql.into_boxed_str()));
-        Self { recreated: Box::leak(recreated.into_boxed_slice()), ..self }
+        Self::changed(self.parts, Box::leak(recreated.into_boxed_slice()), self.raised_by)
     }
 
     /// This schema with `part` run as a breaking migration 2 after its own,
     /// as an update of the app that brings a new schema does. The part's
     /// fingerprint joins the schema's.
     #[cfg(any(test, feature = "test-utils"))]
-    pub fn raised_by(self, part: SchemaPart) -> Self {
-        Self { raised_by: Some(part), ..self }
+    pub fn raised_by(&self, part: SchemaPart) -> &'static Self {
+        Self::changed(self.parts, self.recreated, Some(part))
+    }
+
+    /// A schema a test makes of another, which stays for the rest of the
+    /// process, as the app's own schema does.
+    #[cfg(any(test, feature = "test-utils"))]
+    fn changed(
+        parts: &'static [&'static [SchemaPart]],
+        recreated: &'static [&'static str],
+        raised_by: Option<SchemaPart>,
+    ) -> &'static Self {
+        let compiled = std::sync::OnceLock::new();
+        Box::leak(Box::new(Self { parts, compiled, recreated, raised_by }))
     }
 
     /// The library's first write, which `coven::CovenBuilder::create_store`
@@ -301,7 +323,7 @@ impl Schema {
     /// order. bae asks coven for no circles at creation, so the write names
     /// none.
     pub fn first_write(
-        self,
+        &self,
     ) -> impl FnOnce(&coven::MemberWrite<'_>, &[coven::CircleId]) -> coven::CovenResult<()>
            + Send
            + 'static {
@@ -314,7 +336,7 @@ impl Schema {
 
     /// The parts' writes for a member's device as its registration applies,
     /// in part order.
-    pub fn joining_writes(self) -> Vec<JoiningWrite> {
+    pub fn joining_writes(&self) -> Vec<JoiningWrite> {
         self.parts().filter_map(|part| part.joining_write).collect()
     }
 
@@ -322,23 +344,23 @@ impl Schema {
     /// in part order. coven runs them in this order, and fails a transaction
     /// where a function writes a table an earlier one follows, so a part
     /// that follows another part's output goes after it.
-    pub fn before_commits(self) -> Vec<(BeforeCommit, &'static [&'static str])> {
+    pub fn before_commits(&self) -> Vec<(BeforeCommit, &'static [&'static str])> {
         self.parts().filter_map(|part| part.before_commit).collect()
     }
 
     /// The synced tables the parts declare, in part order.
-    pub fn synced_tables(self) -> Vec<coven::SyncedTable> {
+    pub fn synced_tables(&self) -> Vec<coven::SyncedTable> {
         self.parts().flat_map(|part| (part.synced_tables)()).collect()
     }
 
     /// The namespaces the parts declare, in part order.
-    pub fn namespaces(self) -> Vec<coven::Namespace> {
+    pub fn namespaces(&self) -> Vec<coven::Namespace> {
         self.parts().flat_map(|part| (part.namespaces)()).collect()
     }
 
     /// The store's migrations: the schema as migration 1, each SQL file run in
     /// order inside coven's migration transaction.
-    pub fn migrations(self) -> Vec<coven::Migration> {
+    pub fn migrations(&'static self) -> Vec<coven::Migration> {
         let initial = coven::Migration::addition_with(1, "initial", move |context| {
             for sql in self.sql() {
                 context.execute_batch(sql)?;
@@ -369,7 +391,10 @@ impl Schema {
 /// tables, host tables, namespaces, migrations, collations, SQL functions, writes for a
 /// member's device and functions before each commit `schema`'s parts
 /// declare.
-pub fn configure_store(builder: coven::CovenBuilder, schema: Schema) -> coven::CovenBuilder {
+pub fn configure_store(
+    builder: coven::CovenBuilder,
+    schema: &'static Schema,
+) -> coven::CovenBuilder {
     let mut builder = builder
         .sqlite_settings(coven::SqliteSettings {
             cache_size: Some(coven::CacheSize::Kibibytes(PAGE_CACHE_KIB)),
@@ -379,7 +404,7 @@ pub fn configure_store(builder: coven::CovenBuilder, schema: Schema) -> coven::C
         .host_tables(&schema.host_tables())
         .namespaces(schema.namespaces())
         .migrations(schema.migrations())
-        .compiled_schema(&schema.fingerprints());
+        .compiled_schema(schema.compiled());
     for collation in schema.collations() {
         builder = builder.collation(collation.name, collation.version, collation.compare);
     }
@@ -414,7 +439,7 @@ impl Schema {
     /// own SQL functions there, with device 1 as this device, and runs the schema's statements in order. The function is a
     /// `test-utils` item, so every crate's tests open a bare library through
     /// this one place.
-    pub fn open_bare_library(self, conn: &rusqlite::Connection) {
+    pub fn open_bare_library(&self, conn: &rusqlite::Connection) {
         for function in self.functions() {
             register_bare_function(conn, function);
         }

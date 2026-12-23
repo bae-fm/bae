@@ -66,16 +66,19 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 /// The schema the tests of the import list, and of the crates above it, open
 /// their stores on: the tables' schema and the list's part.
 #[cfg(any(test, feature = "test-utils"))]
-pub const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
-    bae_store::SCHEMA_PARTS,
-    bae_local_cache::SCHEMA_PARTS,
-    bae_records::SCHEMA_PARTS,
-    bae_members::SCHEMA_PARTS,
-    bae_preferences::SCHEMA_PARTS,
-    bae_playback::SCHEMA_PARTS,
-    bae_import_tables::SCHEMA_PARTS,
-    crate::SCHEMA_PARTS,
-]);
+pub static TEST_SCHEMA: &bae_store::Schema = {
+    static SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+        bae_store::SCHEMA_PARTS,
+        bae_local_cache::SCHEMA_PARTS,
+        bae_records::SCHEMA_PARTS,
+        bae_members::SCHEMA_PARTS,
+        bae_preferences::SCHEMA_PARTS,
+        bae_playback::SCHEMA_PARTS,
+        bae_import_tables::SCHEMA_PARTS,
+        crate::SCHEMA_PARTS,
+    ]);
+    &SCHEMA
+};
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use candidate_detail::CandidateDraftPane;

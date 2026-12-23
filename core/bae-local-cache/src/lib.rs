@@ -11,4 +11,7 @@ pub mod tiles;
 include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 
 #[cfg(test)]
-const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[SCHEMA_PARTS]);
+static TEST_SCHEMA: &bae_store::Schema = {
+    static SCHEMA: bae_store::Schema = bae_store::Schema::new(&[SCHEMA_PARTS]);
+    &SCHEMA
+};

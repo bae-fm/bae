@@ -28,7 +28,7 @@ pub const TEST_CREATOR: &str = "Test Creator";
 /// write writes the rows every library starts with.
 pub async fn create_test_store(
     builder: coven::CovenBuilder,
-    schema: crate::Schema,
+    schema: &'static crate::Schema,
     name: &str,
     device_name: &str,
 ) -> Result<coven::CovenHandle, coven::StoreCreationError> {
@@ -57,7 +57,7 @@ pub fn owner_credentials() -> coven::S3Credentials {
 /// ([`crate::test_fixtures::kept_store::blank_store_in`]) with its storage set
 /// up on `storage`, once it has synced.
 pub async fn create_first_store(
-    schema: crate::Schema,
+    schema: &'static crate::Schema,
     coven_app_dir: &std::path::Path,
     sources: &crate::TestSources,
     storage: Arc<coven::MemoryStorage>,
@@ -88,7 +88,7 @@ pub async fn create_first_store(
 /// `schema` over `storage`, that device's own connection to the library's
 /// storage.
 pub async fn restore_store(
-    schema: crate::Schema,
+    schema: &'static crate::Schema,
     installation: &coven::Coven,
     sources: &crate::TestSources,
     storage: Arc<coven::MemoryStorage>,
@@ -108,7 +108,7 @@ pub async fn restore_store(
 /// `credentials` when the code carries no key. It returns once the showing
 /// device has approved the request, or `None` when the pairing ended first.
 pub async fn pair_store(
-    schema: crate::Schema,
+    schema: &'static crate::Schema,
     installation: &coven::Coven,
     sources: &crate::TestSources,
     storage: Arc<coven::MemoryStorage>,
@@ -134,7 +134,7 @@ pub const SYNC_OFTEN: std::time::Duration = std::time::Duration::from_millis(100
 /// library: a schema `Schema::raised_by` raised is an update of the app that
 /// brings a new schema.
 pub async fn reopen_store(
-    schema: crate::Schema,
+    schema: &'static crate::Schema,
     installation: &coven::Coven,
     sources: &crate::TestSources,
     storage: Arc<coven::MemoryStorage>,
@@ -435,7 +435,7 @@ pub struct TwoStores {
 /// ends: a store still syncing as its runtime shuts down has its next
 /// store call cancelled, which coven reports as a panic.
 #[cfg(any(test, feature = "test-utils"))]
-pub fn run_two_store_test<F>(schema: crate::Schema, test: F)
+pub fn run_two_store_test<F>(schema: &'static crate::Schema, test: F)
 where
     F: AsyncFnOnce(&TwoStores) + Send + 'static,
 {
@@ -450,7 +450,7 @@ where
 
 #[cfg(any(test, feature = "test-utils"))]
 impl TwoStores {
-    async fn new(schema: crate::Schema) -> Self {
+    async fn new(schema: &'static crate::Schema) -> Self {
         let sources = crate::TestSources::system();
         let storage = Arc::new(
             coven::MemoryStorage::builder().clock(sources.clock().clone()).build().unwrap(),

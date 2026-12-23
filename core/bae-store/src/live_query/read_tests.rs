@@ -1,6 +1,6 @@
 use super::{LiveRead, LiveRequest};
 use crate::live_query::{CancellableLiveQuery, LiveQueryError};
-use crate::{Schema, Store};
+use crate::Store;
 use bae_util::test_channels::HANG_GUARD;
 use std::sync::{mpsc, Arc, Mutex};
 use tokio_util::sync::CancellationToken;
@@ -56,7 +56,7 @@ async fn replaced_while_reading<Request: LiveRequest + std::fmt::Debug>(
     held: Request,
     current: Request,
 ) -> Request {
-    let (store, _tmp) = crate::test_fixtures::temp_db(Schema::new(&[])).await;
+    let (store, _tmp) = crate::test_fixtures::temp_db(crate::test_fixtures::NO_PARTS).await;
     let (query, mut hold) = holding(&store, initial.clone(), held.clone());
     let read = Arc::new(LiveRead::new(query, |_, value| Some(value)));
     assert_eq!(read.next().await.unwrap(), initial);
@@ -93,7 +93,7 @@ async fn a_read_for_a_replaced_id_is_passed_over() {
 /// request to it reads nothing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_read_whose_query_ended_takes_a_new_request_and_reads_nothing() {
-    let (store, _tmp) = crate::test_fixtures::temp_db(Schema::new(&[])).await;
+    let (store, _tmp) = crate::test_fixtures::temp_db(crate::test_fixtures::NO_PARTS).await;
     let query = store
         .subscribe_reconfigurable(None::<String>, |_: &Option<String>| {
             Ok::<NoReads, crate::DbError>(no_reads())
@@ -129,7 +129,7 @@ async fn a_read_whose_query_ended_takes_a_new_request_and_reads_nothing() {
 /// counts no request.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_new_request_counts_until_its_value_is_handled() {
-    let (store, _tmp) = crate::test_fixtures::temp_db(Schema::new(&[])).await;
+    let (store, _tmp) = crate::test_fixtures::temp_db(crate::test_fixtures::NO_PARTS).await;
     let query = store
         .subscribe_reconfigurable(None::<String>, |_: &Option<String>| {
             Ok::<NoReads, crate::DbError>(no_reads())

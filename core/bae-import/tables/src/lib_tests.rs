@@ -156,7 +156,7 @@ pub async fn watched_root() -> (Store, bae_util::test_files::TestFolder, std::pa
 /// [`watched_root`] over a library opened on `schema`, for the tests of a
 /// crate that adds tables above these.
 pub async fn watched_root_over(
-    schema: bae_store::Schema,
+    schema: &'static bae_store::Schema,
 ) -> (Store, bae_util::test_files::TestFolder, std::path::PathBuf) {
     let (db, tmp) = empty_db(schema).await;
     let root = tmp.path().join("watched");

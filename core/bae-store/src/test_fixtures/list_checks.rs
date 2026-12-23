@@ -12,7 +12,7 @@ use crate::{DbError, ListWindow, Schema, WindowRead};
 /// index, and sorts at most the rows that tie on that term, which lets SQLite
 /// stop at the limit.
 pub async fn assert_windows_seek_their_first_term(
-    schema: Schema,
+    schema: &'static Schema,
     windows: &[(PlanOf, &str, &str)],
 ) {
     let (db, _tmp) = temp_db(schema).await;
@@ -28,7 +28,7 @@ pub async fn assert_windows_seek_their_first_term(
 /// order's first row with the index leading with its first term, reads that
 /// index in order and sorts at most the rows that tie on the first term,
 /// which lets SQLite stop at the limit.
-pub async fn assert_tops_read_their_first_term(schema: Schema, tops: &[(PlanOf, &str)]) {
+pub async fn assert_tops_read_their_first_term(schema: &'static Schema, tops: &[(PlanOf, &str)]) {
     let (db, _tmp) = temp_db(schema).await;
     for &(plan_of, index) in tops {
         let steps = unbound_plan_steps(&db, plan_of).await;

@@ -43,7 +43,7 @@ mod tests {
     }
 
     /// A library of 300 albums, made once and copied by each test.
-    const LIBRARY: KeptSeeds = KeptSeeds {
+    static LIBRARY: KeptSeeds = KeptSeeds {
         schema: bae_app_base::SCHEMA,
         version: 1,
         sizes: &[300],

@@ -1683,6 +1683,10 @@ task_types = [
 # every picture job reads: the process is its scope.
 "core/bae-pictures/src/vips.rs" = ["START"]
 
+# The library's schema, which keeps what coven checked of it: every open in the
+# process reads the one value.
+"core/bae-app-base/src/schema.rs" = ["SCHEMA"]
+
 # An owner's constructor, clone or inner struct builds the owner, and the
 # parts it holds that nothing else shares; a static holds what the process
 # shares. Each row is the owner's own construction.
@@ -1917,6 +1921,9 @@ task_types = [
 "core/bae-playback/src/tables/timeline.rs" = ["PlaybackTimelineRow::new"]
 "core/bae-playback/src/track_buffered.rs" = ["PlayingBytes::new"]
 "core/bae-records/src/records.rs" = ["Records::new"]
+# A schema's `static` builds it once in the process, and it keeps what coven
+# checked of it for each open of its libraries.
+"core/bae-store/src/schema.rs" = ["Schema::new"]
 "core/bae-store/src/store.rs" = [
     "Store::new",
 ]

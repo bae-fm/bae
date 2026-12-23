@@ -19,7 +19,7 @@ use crate::{configure_store, Schema, Store, TestSources};
 /// entries it opens with saved at `keychain`. Close it before copying the
 /// folder.
 pub async fn create_kept(
-    schema: Schema,
+    schema: &'static Schema,
     coven_dir: &Path,
     keychain: &Path,
     clock: ClockRef,
@@ -41,7 +41,7 @@ pub async fn create_kept(
 /// The store `id` that `create_kept` made, in a copy of its closed folder at
 /// `coven_dir`, over a copy of the keychain file saved at `keychain`.
 pub async fn open_kept(
-    schema: Schema,
+    schema: &'static Schema,
     coven_dir: &Path,
     keychain: &Path,
     id: StoreId,
@@ -62,7 +62,7 @@ pub type SeedFn =
 /// Stores on one schema, grown by one seed function to each of `sizes`, made
 /// once and kept under `target/bench-seed`, so that every run opens a copy.
 pub struct KeptSeeds {
-    pub schema: Schema,
+    pub schema: &'static Schema,
     /// Raise this when `seed` writes different rows, so that KeptSeeds makes
     /// the seeds again.
     pub version: u32,
@@ -178,7 +178,7 @@ impl KeptSeeds {
 /// The store every test starts from: the one `Store::new_test_within` opens
 /// in a copy of a blank store of `schema` (`blank_store_in`), in `directory`.
 pub(crate) async fn open_blank_copy(
-    schema: Schema,
+    schema: &'static Schema,
     directory: &Path,
     sources: &TestSources,
 ) -> coven::CovenHandle {
@@ -195,7 +195,7 @@ pub(crate) async fn open_blank_copy(
 /// a test that needs two stores in one installation, identities of its own, or
 /// a store's creation itself creates each store with `create_test_store`.
 pub async fn blank_store_in(
-    schema: Schema,
+    schema: &'static Schema,
     coven_app_dir: &Path,
     sources: &TestSources,
     configure: impl FnOnce(coven::CovenBuilder) -> coven::CovenBuilder,
@@ -233,7 +233,7 @@ pub async fn blank_store_in(
 /// builder on `sources` that `configure` gives what the caller needs beyond
 /// bae's store.
 async fn open_over_saved_keychain(
-    schema: Schema,
+    schema: &'static Schema,
     coven_app_dir: &Path,
     keychain: &Path,
     id: StoreId,
@@ -288,7 +288,7 @@ mod tests {
             Box::pin(async {})
         }
         let kept = |seed: SeedFn, seed_name| KeptSeeds {
-            schema: Schema::new(&[]),
+            schema: crate::test_fixtures::NO_PARTS,
             version: 1,
             sizes: &[1],
             seed,

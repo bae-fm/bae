@@ -310,7 +310,7 @@ impl TestDevice {
     /// Close the device's library and open its store again on `schema` in
     /// place of bae's own, as an update of the app that brings a new schema
     /// does (`Schema::raised_by`), then sync again.
-    pub async fn reopen_with(&mut self, schema: bae_store::Schema) {
+    pub async fn reopen_with(&mut self, schema: &'static bae_store::Schema) {
         self.close().await;
         self.open_again(schema).await;
         self.store().start_sync().await.unwrap();
@@ -341,7 +341,7 @@ impl TestDevice {
 
     /// Open the device's closed store again on `schema`, then run its library
     /// over it.
-    async fn open_again(&mut self, schema: bae_store::Schema) {
+    async fn open_again(&mut self, schema: &'static bae_store::Schema) {
         let handle = stores::reopen_store(
             schema,
             &self.installation,

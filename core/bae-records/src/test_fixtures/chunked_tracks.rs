@@ -7,7 +7,7 @@
 pub const SQL_MAX_IN_VARS: usize = 20;
 
 pub async fn chunked_track_db(
-    schema: bae_store::Schema,
+    schema: &'static bae_store::Schema,
 ) -> (bae_store::Store, bae_util::test_files::TestFolder, Vec<String>) {
     let (db, tmp) = bae_store::test_fixtures::temp_db(schema).await;
     let track_ids = track_ids(SQL_MAX_IN_VARS * 3);

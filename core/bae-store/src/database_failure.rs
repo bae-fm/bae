@@ -85,10 +85,9 @@ fn coven_database_failure(error: &coven::DbError) -> DatabaseFailure {
         // build compiled for it, and a read that runs on a database whose open
         // checked none or whose compiled text is no footprint: made again, the
         // call fails the same way.
-        E::CompiledSchemaDiffers(_)
-        | E::CompiledSchemaUnchecked
-        | E::UnusableFingerprint(_)
-        | E::UndecodableFootprint(_) => Refused,
+        E::CompiledSchemaDiffers(_) | E::CompiledSchemaUnchecked | E::UndecodableFootprint(_) => {
+            Refused
+        }
         E::NoClaim
         | E::ClaimNumberExhausted
         | E::WriteNumberExhausted

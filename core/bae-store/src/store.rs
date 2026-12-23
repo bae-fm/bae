@@ -370,7 +370,11 @@ impl Store {
     /// bae's declarations. A bug one of its calls carries back fails the
     /// test as the store drops.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn new_test(schema: crate::Schema, directory: &Path, clock: ClockRef) -> Self {
+    pub async fn new_test(
+        schema: &'static crate::Schema,
+        directory: &Path,
+        clock: ClockRef,
+    ) -> Self {
         Self::new_test_reporting_to(schema, directory, clock, coven::task::HeardBugs::shared())
             .await
     }
@@ -379,7 +383,7 @@ impl Store {
     /// where a test of a bug takes it.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn new_test_reporting_to(
-        schema: crate::Schema,
+        schema: &'static crate::Schema,
         directory: &Path,
         clock: ClockRef,
         bugs: BugSinkRef,
@@ -392,7 +396,7 @@ impl Store {
     /// store's test sources share it.
     #[cfg(any(test, feature = "test-utils"))]
     pub async fn new_test_within(
-        schema: crate::Schema,
+        schema: &'static crate::Schema,
         directory: &Path,
         clock: ClockRef,
         bugs: BugSinkRef,

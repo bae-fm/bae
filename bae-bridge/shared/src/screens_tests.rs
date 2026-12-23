@@ -30,10 +30,11 @@ fn a_pull_has_begun_once_the_call_first_returns() {
     let driver = runtime();
     // Never driven, so nothing a pull hands it ever runs.
     let idle = runtime();
-    let (store, _tmp) =
-        driver.block_on(bae_store::test_fixtures::temp_db(bae_store::Schema::new(&[
-            bae_preferences::SCHEMA_PARTS,
-        ])));
+    static PREFERENCES: &bae_store::Schema = {
+        static SCHEMA: bae_store::Schema = bae_store::Schema::new(&[bae_preferences::SCHEMA_PARTS]);
+        &SCHEMA
+    };
+    let (store, _tmp) = driver.block_on(bae_store::test_fixtures::temp_db(PREFERENCES));
     let values = LiveValues::new(
         bae_preferences::subscribe_preferences(&store)
             .process(|preferences| Ok(preferences.max_concurrent_uploads.get())),

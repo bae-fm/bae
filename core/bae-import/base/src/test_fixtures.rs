@@ -24,13 +24,16 @@ use lofty::tag::TagExt;
 /// under import's tables, with the local cache, records, people and
 /// membership, and preferences.
 #[cfg(test)]
-pub const BASE_TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
-    bae_store::SCHEMA_PARTS,
-    bae_local_cache::SCHEMA_PARTS,
-    bae_records::SCHEMA_PARTS,
-    bae_members::SCHEMA_PARTS,
-    bae_preferences::SCHEMA_PARTS,
-]);
+pub static BASE_TEST_SCHEMA: &bae_store::Schema = {
+    static SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+        bae_store::SCHEMA_PARTS,
+        bae_local_cache::SCHEMA_PARTS,
+        bae_records::SCHEMA_PARTS,
+        bae_members::SCHEMA_PARTS,
+        bae_preferences::SCHEMA_PARTS,
+    ]);
+    &SCHEMA
+};
 
 /// The JPEG magic bytes, which are all the import checks to take a file as an
 /// image.
@@ -259,7 +262,7 @@ pub fn extracted_signals() -> bae_identify::signals::Signals {
 #[cfg(any(test, feature = "test-utils"))]
 #[expect(clippy::disallowed_methods, reason = "test code: it takes the runtime the test runs on")]
 pub async fn test_sessions_over(
-    schema: bae_store::Schema,
+    schema: &'static bae_store::Schema,
 ) -> (crate::catalog_sessions::CatalogSessions, bae_store::Store, TestFolder) {
     let temp_dir = TestFolder::new();
     let db = bae_store::Store::new_test(

@@ -21,7 +21,7 @@ const SEED_VERSION: u32 = 1;
 
 /// The kept seeds of `SIZES`: each size is a copy of the one before, grown to
 /// its size.
-const SEEDS: KeptSeeds = KeptSeeds {
+static SEEDS: KeptSeeds = KeptSeeds {
     schema: bae_app_base::SCHEMA,
     version: SEED_VERSION,
     sizes: &SIZES,

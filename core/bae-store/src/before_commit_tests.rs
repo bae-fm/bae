@@ -1,6 +1,6 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::{Schema, SchemaPart};
+use crate::Schema;
 
 static RUNS: AtomicUsize = AtomicUsize::new(0);
 
@@ -9,13 +9,17 @@ fn count_run(_: &crate::CommitContext<'_>) -> Result<(), coven::DbError> {
     Ok(())
 }
 
-const PARTS: &[SchemaPart] = &[crate::FOLLOWED_ROWS.before_commit(count_run, &["followed_rows"])];
+static FOLLOWED: &Schema = {
+    static SCHEMA: Schema =
+        Schema::new(&[&[crate::FOLLOWED_ROWS.before_commit(count_run, &["followed_rows"])]]);
+    &SCHEMA
+};
 
 /// A function runs in a transaction whose statements may write a table it
 /// follows, and in no other.
 #[tokio::test]
 async fn a_function_runs_only_when_a_table_it_follows_may_be_written() {
-    let (db, _tmp) = crate::test_fixtures::temp_db(Schema::new(&[PARTS])).await;
+    let (db, _tmp) = crate::test_fixtures::temp_db(FOLLOWED).await;
     let before = RUNS.load(Ordering::SeqCst);
 
     db.call(|sql| Ok(sql.sql.execute("INSERT INTO other_rows (id) VALUES (1)", [])?))

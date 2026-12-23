@@ -44,7 +44,7 @@ fn both_ways(field: Fields) -> [(Fields, Direction); 2] {
 
 /// A library of 300 releases, each with an album, an artist and zero to three
 /// files, made once and copied by each test.
-const LIBRARY: KeptSeeds = KeptSeeds {
+static LIBRARY: KeptSeeds = KeptSeeds {
     schema: bae_app_base::SCHEMA,
     version: 2,
     sizes: &[300],

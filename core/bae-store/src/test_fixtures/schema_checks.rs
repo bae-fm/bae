@@ -5,7 +5,7 @@ use crate::Schema;
 
 /// The tables `schema` creates that aren't `STRICT`, which store a value of
 /// the wrong type rather than refuse it.
-pub fn loose_tables(schema: Schema) -> Vec<String> {
+pub fn loose_tables(schema: &Schema) -> Vec<String> {
     let conn = rusqlite::Connection::open_in_memory().expect("an in-memory database opens");
     schema.open_bare_library(&conn);
     let loose = conn
@@ -25,7 +25,7 @@ pub fn loose_tables(schema: Schema) -> Vec<String> {
 /// The tables of bae's own that `schema` creates with no primary key, which
 /// coven can't tell the rows of apart: a read of such a table reruns for every
 /// write to it. coven's own `coven_` tables are coven's to key.
-pub fn keyless_tables(schema: Schema) -> Vec<String> {
+pub fn keyless_tables(schema: &Schema) -> Vec<String> {
     let conn = rusqlite::Connection::open_in_memory().expect("an in-memory database opens");
     schema.open_bare_library(&conn);
     let keyless = conn
@@ -46,7 +46,7 @@ pub fn keyless_tables(schema: Schema) -> Vec<String> {
 }
 
 /// The names of the tables and triggers `schema` creates.
-pub fn tables_and_triggers(schema: Schema) -> Vec<String> {
+pub fn tables_and_triggers(schema: &Schema) -> Vec<String> {
     let conn = rusqlite::Connection::open_in_memory().expect("an in-memory database opens");
     schema.open_bare_library(&conn);
     let names = conn
@@ -60,7 +60,7 @@ pub fn tables_and_triggers(schema: Schema) -> Vec<String> {
 }
 
 /// The tables `schema` creates that name `table` in a foreign key, by name.
-pub fn tables_referencing(schema: Schema, table: &str) -> Vec<String> {
+pub fn tables_referencing(schema: &Schema, table: &str) -> Vec<String> {
     let conn = rusqlite::Connection::open_in_memory().expect("an in-memory database opens");
     schema.open_bare_library(&conn);
     let referencing = conn
@@ -80,7 +80,7 @@ pub fn tables_referencing(schema: Schema, table: &str) -> Vec<String> {
 /// Each column an `UPDATE OF` trigger of `schema` names that its table
 /// doesn't have, as `trigger: table.column`. SQLite accepts a name no column
 /// has, and the trigger then never fires on it.
-pub fn absent_update_of_columns(schema: Schema) -> Vec<String> {
+pub fn absent_update_of_columns(schema: &Schema) -> Vec<String> {
     let conn = rusqlite::Connection::open_in_memory().expect("an in-memory database opens");
     schema.open_bare_library(&conn);
     let update_of = regex::Regex::new(r"(?is)UPDATE OF\s+(.+?)\s+ON\s+(\w+)").unwrap();
@@ -117,7 +117,7 @@ pub fn absent_update_of_columns(schema: Schema) -> Vec<String> {
 }
 
 /// The names of the triggers `schema` creates on `table`.
-pub fn triggers_on(schema: Schema, table: &str) -> Vec<String> {
+pub fn triggers_on(schema: &Schema, table: &str) -> Vec<String> {
     let conn = rusqlite::Connection::open_in_memory().expect("an in-memory database opens");
     schema.open_bare_library(&conn);
     let triggers = conn
@@ -133,7 +133,7 @@ pub fn triggers_on(schema: Schema, table: &str) -> Vec<String> {
 }
 
 /// The `CREATE TABLE` statement `schema` creates `table` with.
-pub fn table_definition(schema: Schema, table: &str) -> String {
+pub fn table_definition(schema: &Schema, table: &str) -> String {
     let conn = rusqlite::Connection::open_in_memory().expect("an in-memory database opens");
     schema.open_bare_library(&conn);
     conn.query_row(

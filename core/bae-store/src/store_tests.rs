@@ -1,8 +1,8 @@
-use crate::{DbError, Schema};
+use crate::DbError;
 
 #[tokio::test]
 async fn processing_runs_off_the_runtime_and_preserves_database_errors() {
-    let (db, _tmp) = crate::test_fixtures::temp_db(Schema::new(&[])).await;
+    let (db, _tmp) = crate::test_fixtures::temp_db(crate::test_fixtures::NO_PARTS).await;
     let runtime_thread = std::thread::current().id();
     let fetched_thread = db
         .read(|sql| {
@@ -39,7 +39,8 @@ async fn processing_runs_off_the_runtime_and_preserves_database_errors() {
 #[tokio::test]
 async fn a_call_that_panics_is_reported_once_by_the_store() {
     use bae_util::task_failure::ReportedBug;
-    let (db, _tmp, heard) = crate::test_fixtures::temp_db_hearing_bugs(Schema::new(&[])).await;
+    let (db, _tmp, heard) =
+        crate::test_fixtures::temp_db_hearing_bugs(crate::test_fixtures::NO_PARTS).await;
 
     let error =
         db.call(|_| -> Result<(), DbError> { panic!("note 43 has no title") }).await.unwrap_err();
@@ -55,7 +56,7 @@ async fn a_call_that_panics_is_reported_once_by_the_store() {
 /// error it was, not as a coven error that wraps it.
 #[tokio::test]
 async fn a_closure_failure_comes_back_as_itself() {
-    let (db, _tmp) = crate::test_fixtures::temp_db(Schema::new(&[])).await;
+    let (db, _tmp) = crate::test_fixtures::temp_db(crate::test_fixtures::NO_PARTS).await;
 
     let read = db.read(|_| Err::<(), _>(DbError::unreadable("x", 1))).await.unwrap_err();
     assert!(matches!(read, DbError::Unreadable { .. }), "{read:?}");

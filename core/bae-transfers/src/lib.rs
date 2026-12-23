@@ -67,12 +67,15 @@ include!(concat!(env!("OUT_DIR"), "/schema.rs"));
 /// storage's parts, preferences' (the save presets a queued save names) and
 /// the transfers'.
 #[cfg(test)]
-const TEST_SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
-    bae_store::SCHEMA_PARTS,
-    bae_records::SCHEMA_PARTS,
-    bae_preferences::SCHEMA_PARTS,
-    SCHEMA_PARTS,
-]);
+static TEST_SCHEMA: &bae_store::Schema = {
+    static SCHEMA: bae_store::Schema = bae_store::Schema::new(&[
+        bae_store::SCHEMA_PARTS,
+        bae_records::SCHEMA_PARTS,
+        bae_preferences::SCHEMA_PARTS,
+        SCHEMA_PARTS,
+    ]);
+    &SCHEMA
+};
 
 /// The download queue, of pins and moves-to-this-device: its table, and the bytes its
 /// active download has moved.

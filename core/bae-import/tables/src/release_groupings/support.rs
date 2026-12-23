@@ -16,7 +16,7 @@ pub async fn scanned(
 /// [`scanned`] over a library opened on `schema`, for the tests of a crate
 /// that adds tables above these.
 pub async fn scanned_over(
-    schema: bae_store::Schema,
+    schema: &'static bae_store::Schema,
     names: &[&str],
 ) -> (Store, bae_util::test_files::TestFolder, Vec<FolderCandidate>) {
     let root = host_root("/music");
@@ -32,7 +32,7 @@ pub async fn scanned_folders(
 
 /// [`scanned_folders`] over a library opened on `schema`.
 pub async fn scanned_folders_over(
-    schema: bae_store::Schema,
+    schema: &'static bae_store::Schema,
     folders: Vec<FolderCandidate>,
 ) -> (Store, bae_util::test_files::TestFolder, Vec<FolderCandidate>) {
     let (db, temp) = empty_db(schema).await;
