@@ -5,16 +5,17 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiTheme, GpuiThemeColor, ThemeSpace},
 };
-use bae_gpui_bae_kit_services::{ImageCore, ImageResult, ImageStore};
+use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{control::ControlElement, view_work_counter::ViewWorkCounter};
 use bae_gpui_services::lightbox_place::{LightboxImage, LightboxPlace};
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, Context, ElementId, Entity, FocusHandle,
-    InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels, Render, Role,
-    SharedString, StatefulInteractiveElement, Styled, Window,
+    div, prelude::FluentBuilder, px, AnyElement, AnyView, App, AppContext, Context, ElementId,
+    Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Pixels,
+    Render, Role, SharedString, StatefulInteractiveElement, StyleRefinement, Styled, WeakEntity,
+    Window,
 };
 
-use crate::{GpuiLightboxCaption, GpuiThumbnailStrip, PictureLoad};
+use crate::{GpuiLightboxCaption, GpuiThumbnailStrip};
 
 mod stage;
 
@@ -89,13 +90,11 @@ where
 
 struct Lightbox<Item: LightboxImage, H> {
     bound: Option<GpuiLightbox<Item, H>>,
-    /// The shown picture as the library answers for it, asked once the stage knows its size.
-    load: Option<PictureLoad<H>>,
-    close: FocusHandle,
-    previous: FocusHandle,
-    next: FocusHandle,
-    retry: FocusHandle,
-    details: FocusHandle,
+    controls: stage::Controls,
+    /// The shown picture, which outlasts a stage whose arrows or theme it does not follow.
+    picture: Option<Entity<stage::ShownPicture<H>>>,
+    /// The view of what the lightbox shows over its foot, which each bind makes or keeps.
+    stage: Option<Entity<stage::Stage<Item, H>>>,
 }
 
 impl<Item: LightboxImage + 'static, H: ImageCore> Lightbox<Item, H>
@@ -103,15 +102,7 @@ where
     Item::Id: 'static,
 {
     fn new(cx: &mut Context<Self>) -> Self {
-        Self {
-            bound: None,
-            load: None,
-            close: cx.focus_handle(),
-            previous: cx.focus_handle(),
-            next: cx.focus_handle(),
-            retry: cx.focus_handle(),
-            details: cx.focus_handle(),
-        }
+        Self { bound: None, controls: stage::Controls::new(cx), picture: None, stage: None }
     }
 
     fn bind(
@@ -120,33 +111,36 @@ where
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let image = lightbox.place.current.image();
-        if self.load.as_ref().is_some_and(|load| load.source() != image) {
-            self.load = None;
-            // A failed picture's controls leave with it, so the lightbox takes back their keys.
-            if self.retry.is_focused(window) || self.details.is_focused(window) {
-                window.focus(&lightbox.focus, cx);
+        let source = lightbox.place.current.image();
+        let picture = match self.picture.take() {
+            Some(picture) if picture.read(cx).shows(source) => picture,
+            replaced => {
+                // A failed picture's controls leave with it, so the lightbox takes back their
+                // keys.
+                if replaced.is_some() && self.controls.failure_focused(window) {
+                    window.focus(&lightbox.focus, cx);
+                }
+                cx.new(|_| stage::ShownPicture::new(source.clone()))
             }
+        };
+        self.picture = Some(picture.clone());
+        if !self.stage.as_ref().is_some_and(|stage| stage.read(cx).draws(&lightbox, &picture)) {
+            let (controls, owner) = (self.controls.clone(), cx.weak_entity());
+            self.stage =
+                Some(cx.new(|cx| stage::Stage::new(&lightbox, picture, controls, owner, cx)));
         }
         self.bound = Some(lightbox);
         cx.notify();
     }
 
-    fn answered(&mut self, answer: ImageResult, cx: &mut Context<Self>) {
-        let load = self.load.as_mut().expect("only the picture asked for answers");
-        load.answer(answer);
-        if let Some(failure) = load.lightbox_failure() {
-            tracing::warn!(?failure, picture = ?load.source(), "Lightbox picture failed");
-        }
-        cx.notify();
-    }
-
-    fn retry(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.load = None;
-        // Retry leaves the screen, so the lightbox takes its keys back.
-        let bound = self.bound.as_ref().expect("a lightbox binds before it draws");
-        window.focus(&bound.focus, cx);
-        cx.notify();
+    /// Read what the caller last gave `lightbox`, for a control of its stage.
+    fn asked<T>(
+        lightbox: &WeakEntity<Self>,
+        cx: &App,
+        read: impl FnOnce(&GpuiLightbox<Item, H>) -> T,
+    ) -> T {
+        let lightbox = lightbox.upgrade().expect("a lightbox lasts while its stage is drawn");
+        read(lightbox.read(cx).bound.as_ref().expect("a lightbox binds before its stage draws"))
     }
 
     fn key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -201,6 +195,14 @@ where
         });
         let strip =
             strip.map(|strip| strings.update(cx, |s, cx| strip.element("strip", s, window, cx)));
+        let stage = self.stage.clone().expect("a lightbox binds before it renders");
+        let stage = AnyView::from(stage);
+        // GPUI leaves a reused view's nodes out of the tree that a screen reader reads.
+        let stage = if window.is_a11y_active() {
+            stage.into_any_element()
+        } else {
+            stage.cached(StyleRefinement::default().size_full()).into_any_element()
+        };
         let view = div()
             .id("lightbox")
             .role(Role::Dialog)
@@ -218,7 +220,7 @@ where
                     on_dismiss(window, cx);
                 }
             })
-            .child(stage::StageElement::new(cx.entity()))
+            .child(div().w_full().flex_grow(1.).min_h_0().child(stage))
             .child(GpuiLightboxCaption::element(label, theme, cx))
             .when_some(strip, |view, strip| view.child(strip));
         ControlElement::modal(view)

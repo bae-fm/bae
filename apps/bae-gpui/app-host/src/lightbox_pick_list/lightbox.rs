@@ -1,12 +1,13 @@
 //! The lightbox over its window answers the person, and shows why a picture did not load.
 
-use std::{rc::Rc, sync::Arc};
+use std::{collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{strings::Strings, theme::AccentChoice, BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_views::{
-    focus, view_work_counter::ViewWorkCounter, PresentationId, Presentations, SheetFace,
-    SheetRequest,
+    focus,
+    view_work_counter::{ViewWorkCounter, WindowWork},
+    PresentationId, Presentations, SheetFace, SheetRequest,
 };
 use bae_gpui_components::GpuiLightbox;
 use bae_gpui_fake_core::FakeImages;
@@ -15,7 +16,7 @@ use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement, Pixels,
-    Point, Render, Styled, TestAppContext, Window,
+    Point, Render, Styled, TestAppContext, Window, WindowId,
 };
 
 use crate::{
@@ -222,7 +223,7 @@ impl Stage {
         draws: usize,
         why: &'static str,
         input: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow),
-    ) {
+    ) -> HashMap<WindowId, WindowWork> {
         self.settle();
         let budget = WorkBudget::discrete(name).allow_draws(draws, why);
         let (settling, images) = (&self.settling, &self.images);
@@ -230,7 +231,7 @@ impl Stage {
         app.counted(budget, |app| {
             input(window);
             settling.wait(&app.cx, |_| images.unanswered_images()).unwrap();
-        });
+        })
     }
 
     fn click_at(&mut self, name: &'static str, at: Point<Pixels>) {
@@ -326,6 +327,49 @@ async fn an_arrow_shows_the_picture_beside(_cx: &mut TestAppContext) {
     assert_eq!(stage.told().0, "back");
     assert!(stage.texts().contains(&"back.jpg".to_owned()));
     assert_eq!(stage.told().1, 0, "an arrow is not a click beside the picture");
+    stage.finish();
+}
+
+/// Show the other picture of the pair, then take a frame of the strip's glide to it, and give
+/// the views each of the two drew.
+fn glide_to_the_other_picture(stage: &mut Stage) -> [HashMap<WindowId, WindowWork>; 2] {
+    stage.layer.component.app.cx.update(|cx| cx.set_reduce_motion(false));
+    // Settling leaves the clock where it is, so the strip's glide is still at its start.
+    let shown = stage.input("Press Right", 3, "the new picture and the strip", |window| {
+        window.shortcut("right");
+    });
+    let frame = stage.input("A frame of the glide", 2, "the strip's next place", |window| {
+        window.visual.executor().advance_clock(Duration::from_millis(100));
+        window.visual.update(|window, cx| window.simulate_next_frame(cx));
+    });
+    [shown, frame]
+}
+
+#[gpui::test]
+async fn a_frame_of_the_strips_glide_leaves_the_stage_as_it_is(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(PAIR).await;
+    let [shown, frame] = glide_to_the_other_picture(&mut stage);
+    let rendered = |counts: &HashMap<WindowId, WindowWork>, view: &str| {
+        counts.values().any(|window| window.renders.keys().any(|name| name.ends_with(view)))
+    };
+    assert!(rendered(&shown, "::stage::Stage"), "the new picture draws the stage");
+    assert!(rendered(&frame, "::thumbnail_strip::Strip"), "the strip glides");
+    assert!(!rendered(&frame, "::stage::Stage"), "the glide is the strip's alone");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_keeps_the_stage_through_a_glide(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(PAIR).await;
+    stage.layer.component.input.activate_accessibility();
+    stage.settle();
+    glide_to_the_other_picture(&mut stage);
+    let tree = stage.layer.component.input.tree();
+    let nodes = tree["nodes"].as_object().expect("the tree lists its nodes");
+    let names: Vec<_> = nodes.values().filter_map(|node| node["aria"]["label"].as_str()).collect();
+    for name in ["Close", "Previous", "Next", "back.jpg"] {
+        assert!(names.contains(&name), "{name}: {names:?}");
+    }
     stage.finish();
 }
 

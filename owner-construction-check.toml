@@ -922,11 +922,12 @@ task_types = [
     "bae_gpui_components::thumbnail_strip::Bound",
     "bae_gpui_components::thumbnail_strip::element::StripElement",
     "bae_gpui_components::thumbnail_strip::Thumbnail",
-    # A mounted lightbox keeps the shown picture's load and drops it when it leaves the
-    # window. Its stage is one element, built for each draw.
+    # A mounted lightbox keeps its stage and the shown picture's load and drops them when it
+    # leaves the window. A stage's one element is built for each draw.
     "bae_gpui_components::lightbox::GpuiLightbox",
     "bae_gpui_components::lightbox::Lightbox",
-    "bae_gpui_components::lightbox::Load",
+    "bae_gpui_components::lightbox::stage::ShownPicture",
+    "bae_gpui_components::lightbox::stage::Stage",
     "bae_gpui_components::lightbox::stage::StageElement",
     # A viewer closes the source and its reads when it leaves the picture.
     "bae_gpui_bae_kit_services::picture_tile_source::PictureTileSource",

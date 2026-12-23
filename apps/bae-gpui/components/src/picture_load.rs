@@ -118,10 +118,6 @@ impl<H: ImageCore> PictureLoad<H> {
         matches!(self.state, State::Failed(_))
     }
 
-    pub(crate) fn source(&self) -> &ImageContent {
-        &self.source
-    }
-
     /// Why the load gives a lightbox no picture to show. There is no reason while the library
     /// has yet to answer, for a picture, or for a read that was cancelled or that ended as the
     /// library closes.
