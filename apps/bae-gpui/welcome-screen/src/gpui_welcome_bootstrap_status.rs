@@ -62,7 +62,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeBootstrapStatus<H> {
             })
             .into();
         let details_label = text!(strings, Localizable, "Details").into_owned();
-        let details = record.reason.detail.clone().map(|detail| {
+        let details = record.reason.detail.clone().and_then(|detail| {
             let shown = DisplayError {
                 line: reason.to_string(),
                 detail: Some(detail),
@@ -76,14 +76,14 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeBootstrapStatus<H> {
                 Some(reason.clone()),
                 &self.stack,
                 &self.strings,
-            );
-            GpuiButton::default().element(
+            )?;
+            Some(GpuiButton::default().element(
                 Control::new(("welcome-pending-details", index), details_label, &focus),
                 theme,
                 ButtonAction::Press,
                 move |window, cx| open(window, cx),
                 cx,
-            )
+            ))
         });
         div()
             .w_full()

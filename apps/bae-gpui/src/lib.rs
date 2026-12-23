@@ -246,16 +246,8 @@ pub fn open_window_with_host<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     report_screen: Rc<dyn Fn(BridgeScreen)>,
     computer: ThisComputer,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
-    let root = player_root_with_host(
-        cx,
-        theme,
-        preferences,
-        bugs,
-        host,
-        sorts,
-        report_screen,
-        computer,
-    );
+    let root =
+        player_root_with_host(cx, theme, preferences, bugs, host, sorts, report_screen, computer);
     cx.open_window(window_frame::primary_options(), root)
 }
 

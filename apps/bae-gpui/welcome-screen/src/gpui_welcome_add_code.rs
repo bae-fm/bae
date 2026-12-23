@@ -137,7 +137,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         });
         let subscriptions = vec![
             cx.subscribe_in(&code, window, |view, code, event, window, cx| match event {
-                EditorEvent::Edited => {
+                EditorEvent::Edited { .. } => {
                     let text = code.read(cx).text().to_owned();
                     view.form.update(cx, |form, cx| form.edit(text, cx));
                 }
@@ -293,7 +293,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
         let theme = self.context.theme.clone();
         let name = name_editor("welcome-name", theme, &self.context.strings, window, cx);
         let events = cx.subscribe_in(&name, window, |view, _, event, window, cx| match event {
-            EditorEvent::Edited => cx.notify(),
+            EditorEvent::Edited { .. } => cx.notify(),
             EditorEvent::Submitted => view.join(cx),
             EditorEvent::Escaped => view.close(window, cx),
             EditorEvent::Blurred => {}
@@ -315,7 +315,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
                 editor.set_escape_handler();
             });
             cx.subscribe_in(editor, window, |view, _, event, window, cx| match event {
-                EditorEvent::Edited => cx.notify(),
+                EditorEvent::Edited { .. } => cx.notify(),
                 EditorEvent::Submitted => view.submit_key(cx),
                 EditorEvent::Escaped => view.escape(window, cx),
                 EditorEvent::Blurred => {}

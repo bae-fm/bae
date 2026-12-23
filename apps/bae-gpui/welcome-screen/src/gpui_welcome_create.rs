@@ -45,7 +45,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
         let theme = context.theme.clone();
         let name = name_editor("welcome-name", theme, &context.strings, window, cx);
         let events = cx.subscribe_in(&name, window, |view, name, event, _, cx| match event {
-            EditorEvent::Edited => {
+            EditorEvent::Edited { .. } => {
                 let text = name.read(cx).text().to_owned();
                 view.form.update(cx, |form, cx| form.set_name(text, cx));
             }
