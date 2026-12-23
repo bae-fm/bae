@@ -7759,8 +7759,9 @@ plays, its row says Playing in place of its kind. Each receiver's menu offers
 *Details…* and offers *Disconnect* for the one playing. On Android and iOS, the
 screen reader names each receiver's More button by the receiver, such as
 *Options for Kitchen*. Details opens a
-sheet on the phones and a popover on macOS, titled with the receiver's name and
-showing its Type, its Model, left out when it states none, and its Address.
+sheet on the phones and a popover on macOS, Windows and Linux, titled with the
+receiver's name and showing its Type, its Model, left out when it states none,
+and its Address.
 On macOS, VoiceOver reads the title and the detail rows. The popover shows
 no status, since the row already says Playing. The picker shows each
 receiver once the same way, with no separate row for the connection under way, and

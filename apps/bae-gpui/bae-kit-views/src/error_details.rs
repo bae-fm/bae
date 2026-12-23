@@ -91,6 +91,7 @@ impl GpuiErrorDetails {
             .tooltip(help_tip(copy.label.clone(), theme));
         let button = copy.pressed_button(
             button,
+            false,
             move |_, cx| Pasteboard::copy(self.text.original(), cx),
             cx,
         );

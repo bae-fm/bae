@@ -195,7 +195,10 @@ impl GpuiRow {
                 let view = control.element(div().flex_1().min_w_0().flex(), Role::Button, theme);
                 let perform = press.perform;
                 let view = view.child(words);
-                (control.pressed_button(view, move |window, cx| perform(window, cx), cx), None)
+                (
+                    control.pressed_button(view, false, move |window, cx| perform(window, cx), cx),
+                    None,
+                )
             }
             press => (words.into_any_element(), press),
         };
@@ -250,7 +253,7 @@ impl GpuiRow {
                 let view =
                     view.when(!self.enabled && !self.nested, |row| row.opacity(ThemeOpacity::OFF));
                 let perform = press.perform;
-                control.pressed_button(view, move |window, cx| perform(window, cx), cx)
+                control.pressed_button(view, false, move |window, cx| perform(window, cx), cx)
             }
             None => row.into_any_element(),
         }

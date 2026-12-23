@@ -62,7 +62,6 @@ ignored = [
     "bae-gpui-import-confirmation",
     "bae-gpui-import-window",
     "bae-gpui-library-kit",
-    "bae-gpui-now-playing",
     "bae-gpui-picture-gallery",
     "bae-gpui-playback-panes",
     "bae-gpui-playlists",

@@ -431,7 +431,7 @@ async fn a_filled_pop_ups_menu_mirrors_from_the_right(_cx: &mut TestAppContext) 
     check_pop_up_menu_edge(true, "ar", px(19.)).await;
 }
 
-/// Where the window paints `words`, as a shot records them.
+/// Where the window paints `words`.
 fn painted_words(window: &mut HarnessWindow, words: &'static str) -> Bounds<Pixels> {
     let painted = window.painted_texts().into_iter().rfind(|(text, _)| text == words);
     painted.expect("the window paints the words").1

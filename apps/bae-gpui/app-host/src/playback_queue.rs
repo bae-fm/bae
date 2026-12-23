@@ -1,3 +1,4 @@
+mod cast_rows_tests;
 mod cast_start_tests;
 mod cast_tests;
 mod history_store_tests;

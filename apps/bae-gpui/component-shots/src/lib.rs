@@ -25,6 +25,8 @@ mod gpui_box;
 #[cfg(target_os = "linux")]
 mod gpui_button;
 #[cfg(target_os = "linux")]
+mod gpui_cast_row;
+#[cfg(target_os = "linux")]
 mod gpui_checkbox;
 #[cfg(target_os = "linux")]
 mod gpui_close_button;
@@ -194,6 +196,7 @@ mod scenes {
             &super::gpui_artist_album_tile::SCENES,
             &super::gpui_button::SCENES,
             &super::gpui_checkbox::SCENES,
+            &super::gpui_cast_row::SCENES,
             &super::gpui_switch::SCENES,
             &super::gpui_stepper::SCENES,
             &super::gpui_accent_picker::SCENES,

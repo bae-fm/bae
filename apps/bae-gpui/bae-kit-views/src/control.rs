@@ -85,17 +85,18 @@ impl Control {
         self.bind_action(view, default, false, action)
     }
 
-    /// `view` as this control's button, which `press` answers.
-    pub(crate) fn pressed_button(
+    /// `view` as this control's button, which `press` answers. A `default` one also answers Enter.
+    pub fn pressed_button(
         &self,
         view: ControlView,
+        default: bool,
         press: impl Fn(&mut Window, &mut App) + 'static,
         cx: &App,
     ) -> AnyElement {
         let mut semantics = Semantics::new(shot_elements::Role::Button, "Button");
         semantics.label = Some(self.label.to_string());
         semantics.enabled = self.enabled;
-        shot_elements::shot_button(self.action(view, false, press), semantics, &self.focus, cx)
+        shot_elements::shot_button(self.action(view, default, press), semantics, &self.focus, cx)
     }
 
     pub fn native_caption_action(

@@ -9,9 +9,8 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use gpui::{
-    canvas, div, point, prelude::FluentBuilder, px, App, IntoElement, LineCap, ParentElement,
-    PathBuilder, PathStyle, Pixels, RenderOnce, Rgba, SharedString, StrokeOptions, Styled, Task,
-    Window,
+    canvas, div, point, px, App, IntoElement, LineCap, ParentElement, PathBuilder, PathStyle,
+    Pixels, RenderOnce, Rgba, SharedString, StrokeOptions, Styled, Task, Window,
 };
 
 use crate::{progress_indicator, shot_elements::shot_text, MotionSettings};
@@ -24,7 +23,8 @@ const SIDE: Pixels = px(16.);
 /// The indeterminate spinner and the label that says what the app is doing.
 #[derive(IntoElement)]
 pub struct GpuiSpinner {
-    label: SharedString,
+    /// `None` for a spinner a screen reader doesn't read.
+    label: Option<SharedString>,
     shows_label: bool,
     theme: GpuiTheme,
     motion: Option<MotionSettings>,
@@ -33,14 +33,20 @@ pub struct GpuiSpinner {
 
 impl GpuiSpinner {
     pub fn new(label: impl Into<SharedString>, theme: GpuiTheme) -> Self {
-        Self { label: label.into(), shows_label: true, theme, motion: None, side: SIDE }
+        Self { label: Some(label.into()), shows_label: true, theme, motion: None, side: SIDE }
     }
 
     pub fn named_only(label: impl Into<SharedString>, theme: GpuiTheme) -> Self {
-        Self { label: label.into(), shows_label: false, theme, motion: None, side: SIDE }
+        Self { label: Some(label.into()), shows_label: false, theme, motion: None, side: SIDE }
     }
     pub fn unnamed(strings: &Strings, theme: GpuiTheme) -> Self {
         Self::named_only(text!(strings, Controls, "Loading"), theme)
+    }
+
+    /// The spokes alone, for a place whose own name already says what the app is waiting on, as a
+    /// row that is one button does.
+    pub fn unread(theme: GpuiTheme) -> Self {
+        Self { label: None, shows_label: false, theme, motion: None, side: SIDE }
     }
 
     /// Draw the spokes in a square `side` wide.
@@ -90,24 +96,25 @@ impl RenderOnce for GpuiSpinner {
             (steps % SPOKES as u128) as usize
         });
         let color = self.theme.color(GpuiThemeColor::TEXT_PRIMARY);
-        let label = GpuiThemeTextStyle::DETAIL
-            .styled_div(true)
-            .min_w_0()
-            .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text(self.label.clone(), cx));
+        let spokes = Spokes { step, color, side: self.side };
+        let Some(name) = self.label else {
+            return spokes.into_any_element();
+        };
+        let label = self.shows_label.then(|| {
+            GpuiThemeTextStyle::DETAIL
+                .styled_div(true)
+                .min_w_0()
+                .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
+                .child(shot_text(name.clone(), cx))
+        });
 
         div()
             .flex()
             .items_center()
             .gap(ThemeSpace::RELATED)
-            .child(progress_indicator(
-                "spinner-indicator",
-                self.label,
-                None,
-                Spokes { step, color, side: self.side },
-                cx,
-            ))
-            .when(self.shows_label, |spinner| spinner.child(label))
+            .child(progress_indicator("spinner-indicator", name, None, spokes, cx))
+            .children(label)
+            .into_any_element()
     }
 }
 
