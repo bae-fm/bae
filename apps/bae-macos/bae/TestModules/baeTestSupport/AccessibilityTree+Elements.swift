@@ -37,6 +37,19 @@ extension AccessibilityTree {
         return try Reader.children(of: listed.element, subject: subject)
             .flatMap(walk)
     }
+
+    /// The elements of a tree's `nodes` that the one at `index` holds at any
+    /// depth, in the tree's order.
+    static func nodes(under index: Int, in nodes: [Node]) -> [Node] {
+        // Each element comes after the one that holds it.
+        var inside: Set<Int> = [index]
+        for later in nodes.indices {
+            if let parent = nodes[later].parent, inside.contains(parent) {
+                inside.insert(later)
+            }
+        }
+        return inside.subtracting([index]).sorted().map { nodes[$0] }
+    }
 }
 
 extension AccessibilityTree.Node {

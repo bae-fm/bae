@@ -69,13 +69,6 @@ extension AccessibilityTree {
             sheets.count >= depth ? sheets[depth - 1] : nil,
             "the tree of \(listing) lists no sheet \(window)"
         )
-        // Each element comes after the one that holds it.
-        var inside: Set<Int> = [sheet]
-        for index in nodes.indices {
-            if let parent = nodes[index].parent, inside.contains(parent) {
-                inside.insert(index)
-            }
-        }
-        return inside.subtracting([sheet]).sorted().map { nodes[$0] }
+        return Self.nodes(under: sheet, in: nodes)
     }
 }

@@ -40,15 +40,8 @@ struct SidePauseAccessibilityTests {
             },
             "\(tree.nodes.map { "\($0.role) \($0.names)" })"
         )
-        // A node's parent comes before it, so one pass finds what the card
-        // holds at any depth.
-        var inside: Set<Int> = [card]
-        for (index, node) in tree.nodes.enumerated() {
-            if let parent = node.parent, inside.contains(parent) {
-                inside.insert(index)
-            }
-        }
-        let names = inside.flatMap { tree.nodes[$0].names }
+        let names = AccessibilityTree.nodes(under: card, in: tree.nodes)
+            .flatMap(\.names)
         #expect(names.contains(prompt.keepPausingLabel()))
         #expect(names.contains("Close"))
         #expect(names.contains("Play"))
